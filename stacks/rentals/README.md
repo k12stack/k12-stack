@@ -1,0 +1,42 @@
+# Facility Rentals
+Department: Facility Rentals (community use). Ported from FacilityLink. Board policy GKD (LOCAL), nonschool use of facilities.
+
+## How a booking moves
+Renter registers → staff verify the organization (insurance, rate class) → renter requests a date or a series → staff approve or deny with a reason → Facilities gets setup work and an HVAC run → staff record payment → after the event, damage comes out of the deposit and the rest is refunded.
+
+## Renters
+Outside groups sign up with Supabase Auth and call `register_renter`. They get a renter account, not a staff record, so no staff data is visible to them. They see their own organization, its bookings, payments and comments, the venue list and equipment catalog, and other bookings only as busy times (`venue_availability`). Organizations start Pending; nothing is approved until staff verify them.
+
+## Checks on every requested date
+| Check | Rule |
+|---|---|
+| Notice | At least `rental_min_notice_days` (7) ahead; staff may book any time |
+| Capacity | Attendance at or under the venue's capacity |
+| Length | 16 hours at most per booking |
+| District use first | No overlap with a blackout (testing days, school events) for that venue, campus or the district |
+| No double booking | No overlap with an approved booking; enforced in the database (exclusion constraint) |
+| Layout and equipment | From `settings.rental_layouts` and `rental_equipment` |
+
+A series (weekly, every two weeks, monthly, up to 52) creates the dates that pass and reports the rest with the reason.
+
+## Approval and money
+- **Approve** (Specialist+): organization Verified, insurance current through the event date, and the date still clear.
+- **Quote** (`rental_quote`, same formula everywhere): hourly rate by rate class (District partner, Nonprofit, Commercial) × hours + equipment + layout (tables $3, chairs $0.50) + custodial (event hours + 1) + deposit. FacilityLink's rates are the defaults; set your own per venue.
+- **Waivers** (Director+): fees only, never the deposit, and only with a stated public purpose (Tex. Const. art. III, sec. 52).
+- **Payments** (rentals staff): check, ACH, cash, purchase order or a card through a payment processor. Only a reference is stored; anything that looks like a card number is refused.
+- **Close-out**: damage is described, taken from the paid deposit, and the rest is refunded. Damage over the deposit is reported as still owed.
+
+## Hand-offs
+| Publishes | Who acts |
+|---|---|
+| `rentals.reservation.approved` | Facilities opens Low-priority "Event setup" work due an hour before, and schedules HVAC from an hour before to the end (`hvac_schedule`, for WebCTRL to pick up) |
+| `rentals.reservation.cancelled` | Facilities cancels the HVAC run and closes the setup work |
+| `rentals.payment.received` | Finance posts rental revenue to `settings.rental_revenue_account` |
+| `rentals.reservation.completed` | Finance records the deposit refund |
+| `rentals.reservation.requested` / `.denied`, `rentals.org.registered` / `.verified` | Trace and notices |
+
+## Not ported from FacilityLink
+The browser-side AI chat and "revenue intelligence", the demo calendar and the role picker (anyone could choose "admin"). Screens come with step 5. Sending HVAC times to WebCTRL needs a BACnet or WebCTRL API connector on the district server.
+
+## Client and tests
+`stacks/rentals/index.js` (with `parseCSV` and `parseICS` for staff bulk imports). Tests: `stacks/rentals/tests/rentals.test.sql`, `stacks/tests/rentals.test.mjs`.
