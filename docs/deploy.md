@@ -1,0 +1,76 @@
+# Deploy K12 Stack: GitHub, Supabase, Vercel
+
+Plan: GitHub holds the code. Supabase is the database (Postgres) with sign-in and file storage. Vercel hosts the web app and redeploys on every push. Use these cloud services for development, demos and pilots with **synthetic data only**. A district's production install runs the same stack on its own server (self-hosted Supabase in Docker), so student and staff records stay behind the district firewall.
+
+Before you publish anything:
+- **Ownership.** If any of this was built on district time or equipment, confirm with district counsel who owns it (board policy on employee-created works) before you make the repository public.
+- **License.** Pick one. Apache-2.0 is permissive and includes a patent grant. AGPL-3.0 requires anyone who hosts a modified version to share their changes. Add the matching `LICENSE` file when you create the repository.
+
+---
+
+## 1. GitHub (about 10 minutes)
+1. Sign in at github.com. Optional: create an organization named `k12-stack`, so the project isn't tied to a personal account.
+2. Click **New repository**. Name it `k12-stack` and choose **Private** for now; you can make it public later. Add a license if you've chosen one. Don't add a README; one is included.
+3. Upload the files, using either method:
+   - **Browser:** open the new repository and click **uploading an existing file**. Unzip `k12-stack.zip` and drag in everything inside the `k12-stack` folder (not the folder itself). Commit.
+   - **Command line:**
+     ```
+     cd k12-stack
+     git init
+     git add .
+     git commit -m "K12 Stack: prototype, brief, Core schema"
+     git branch -M main
+     git remote add origin https://github.com/YOUR-ACCOUNT/k12-stack.git
+     git push -u origin main
+     ```
+4. **Let Claude work in the repository:** connect GitHub in your Claude settings, and give the Claude GitHub App access to `k12-stack`. After that, a new chat can open the repository, read `CLAUDE.md` and push changes on a branch for you to review.
+
+## 2. Supabase (about 15 minutes)
+1. Sign in at supabase.com with your GitHub account. Click **New project** and name it `k12-stack-dev`.
+2. Pick a US region. Set a strong database password and keep it in a password manager.
+3. When the project is ready, open **SQL Editor**, paste in all of `supabase/migrations/0001_core.sql`, and click **Run**. Then do the same with `0002_core_services.sql`, `0003_procurement_finance_facilities.sql`, `0004_facilities_operations.sql`, `0005_table_grants.sql`, `0006_facility_rentals.sql`, `0007_capital_projects.sql`, `0008_core_admin.sql`, `0009_stack_launcher.sql` and `0010_capital_phase2.sql` (explicit access: nothing for signed-out visitors, read-only for signed-in staff). Always run migrations in number order. Turn on **pg_cron** (Database → Extensions) before `0004` so the hourly Facilities sweep is scheduled. It creates the Core tables, the security rules and the append-only audit log. (It has been tested on Postgres 16.)
+   - CLI alternative:
+     ```
+     npm i -g supabase
+     supabase login
+     supabase link --project-ref YOUR-REF
+     supabase db push
+     ```
+4. Open **Project Settings → API** and copy:
+   - **Project URL** and the **anon / publishable key.** These are safe in the browser because row-level security protects the data.
+   - **The service role / secret key.** It bypasses all security, so it goes only into server settings (Vercel environment variables). Never put it in code, GitHub or the browser.
+5. Under **Authentication**, keep email sign-in for development. For a district pilot, add **Azure (Microsoft Entra ID)** or **Google** sign-in so staff use their district accounts.
+6. Under **Storage**, create a private bucket named `documents` for board minutes, contracts and policies. Each file's SHA-256 goes in the `documents` table.
+
+### Demo project
+In a demo project only, run `supabase/seed/demo.sql` after the migrations, then turn on **Authentication › Sign In / Providers › Allow anonymous sign-ins**. Visitors land on the stacks (as on k12stack.org), open one, and can switch between that stack's demo roles (clerk, manager, director) to see approvals and separation of duties work. There are no passwords. The seed loads reference data, then runs real workflows through the server functions (requisitions, POs, invoices, a payment run, work orders, inspections, bookings, project commitments) so every screen starts with realistic data. Running it again is safe: the workflows run only once. The seed turns on `demo_mode`; a district's real project leaves it off, and demo logins stop working the moment it's off.
+
+### Loading a real district
+Sign in as the System Architect and use **Core › Import** with the templates in `templates/`: org chart, job titles, people, approval paths, settings, then each stack's data. Every file is checked before anything is saved.
+
+### AI intake (optional)
+The `wo-intake` Edge Function turns spoken reports into work order drafts. Keys go in Supabase secrets, never in code or Vercel:
+```
+supabase secrets set LLM_PROVIDER=anthropic LLM_MODEL=<model name> ANTHROPIC_API_KEY=<key> ALLOWED_ORIGIN=https://<your-app>.vercel.app
+supabase functions deploy wo-intake
+```
+On a district server use `LLM_PROVIDER=ollama` and `OLLAMA_URL` instead, so nothing leaves the building. Without a model, intake still saves a blank draft for the person to fill in.
+
+Read docs/security.md before connecting anything.
+
+## 3. Vercel (about 5 minutes)
+1. Sign in at vercel.com with GitHub. Click **Add New → Project** and import `k12-stack`.
+2. Settings: Framework Preset **Other**, Root Directory `./`, no build command. `vercel.json` already sends the home page to the prototype.
+3. Under **Settings › Environment Variables**, add `SUPABASE_URL` (Project URL) and `SUPABASE_PUBLISHABLE_KEY` (the publishable/anon key). `app/build-config.mjs` writes them into the page at build time and refuses a secret key. Then **Deploy**. The home page is the app; the old prototype stays at `/prototype/`.
+4. Never add the service-role key to Vercel. Server code that needs it runs in Supabase (Edge Functions, scheduled jobs).
+5. If the demo shouldn't be public, turn on deployment protection in the project settings.
+6. From now on, every push to `main` redeploys automatically, and every pull request gets its own preview link to review before merging.
+
+## 4. Working with Claude from here
+Start one chat per build step and begin with:
+> Open the k12-stack repository. Read CLAUDE.md and docs/stack-map.md. Do build step N on a new branch and open a pull request.
+
+Review the Vercel preview link, merge when it looks right, and Vercel deploys.
+
+## 5. Moving to a district server (later)
+The same code runs on the district's server using self-hosted Supabase (Docker Compose) and the web app served locally. The schema migrations stay the same. Only the environment variables change to point at the local database.

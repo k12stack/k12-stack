@@ -1,0 +1,65 @@
+# Stack map
+
+## Core (shared by every stack)
+| Part | What it does |
+|---|---|
+| Identity | One sign-in (Entra ID or Google on a district server). People, positions, org chart. |
+| Authority | Levels, department roles, the role catalog, approval limits, the approver list for official actions, delegation with end dates, quarterly access reviews. |
+| Events | Publish/subscribe bus. Every event is stored, so any record can be traced. |
+| Records | Shared master records: person, student, vendor, item, contract, account code, asset, location. |
+| Documents | Evidence archive. Each file is hashed (SHA-256), linked to the records it supports, and reused. |
+| Tasks | One engine for assignments: assign to several people, delegate, respond, show who completed what, keep history. |
+| Calendar | Statutory and board deadlines; tasks are generated from them. |
+| Assistant | Local model with the user's permissions; denied requests are logged. |
+| Audit | Hash-chained log of every change and every refusal. |
+
+## Stacks
+| Stack | Departments it usually serves | Main contents |
+|---|---|---|
+| Finance | Accounting, Accounts Payable, Budget, Treasury, Grants Accounting, Financial Reporting | General ledger and close, AP queue and payment runs, budget, cash, investments, debt, 5-year forecast, benchmarking, FIRST, GASB 101 |
+| People | HR, Payroll, Benefits | Positions, pay, payroll runs, TRS, deductions, tax filings, time clock and kiosks, leave, credentials, recruiting |
+| Procurement | Purchasing, Warehouse | Requisitions, bids, contracts and contract tracker, vendors and portal, inventory |
+| Facilities | Maintenance, Custodial, Energy | Work orders, preventive maintenance, assets, building automation, utilities |
+| Capital Projects | Bond and capital accounting, construction | Bond program, projects, pay applications, retainage, arbitrage, Bond Advisory Committee |
+| Transportation | Transportation, Fleet | Routes, GPS (Zonar), fleet maintenance, drivers, inspections |
+| Child Nutrition | Child Nutrition | Menus, meal counts, inventory, eligibility, claims |
+| Technology | IT, E-Rate | Help desk, devices, network, cybersecurity, E-Rate |
+| Facility Rentals | Facility Rentals (community use) | Renter accounts, venues and rates, requests and series, approvals, insurance, payments and deposits; setup work and HVAC through Facilities |
+| Governance | Board Services and Policy, Internal Audit | Agenda builder, meeting lifecycle and votes, minutes, board calendar, policy library, public information requests, grievances, committees, records retention, website. **Trustee Portal**: forum, questions, packets, training, conflicts. |
+| Student | Campuses, Student Services | Enrollment, attendance, grades, programs, discipline, TSDS/PEIMS |
+| Learning | Professional Learning | Courses, assigned training, completions |
+| Safety | Safety and Security | Visitors, drills, incidents, threat assessment |
+
+## Chief workspace (built from Core, not its own stack)
+For each department a chief owns, the workspace shows:
+- key-number dashboards with click-through;
+- tasks to assign and delegate;
+- a calendar;
+- board prep: owned agenda items, memos due, questions owed.
+
+## Event catalog (starter)
+| Event | From | Who listens and what they do |
+|---|---|---|
+| `facilities.part.issued` | Facilities (work order) | Procurement decrements inventory; Finance posts cost to the work order and asset |
+| `procurement.stock.low` | Procurement | Procurement drafts a reorder from usage |
+| `procurement.po.drafted` | Procurement | Procurement checks the contract (vendor, price, remaining limit, end date) |
+| `procurement.contract.limit_reached` | Procurement | Procurement drafts an amendment from a 12-month forecast; Governance adds a board item; Procurement suggests an alternate contract vendor or an emergency path |
+| `governance.item.approved` | Governance (vote) | The owning stack runs follow-through, e.g. raising the contract limit and releasing the held PO |
+| `procurement.po.released` | Procurement | Finance encumbers budget; the vendor is notified |
+| `procurement.goods.received` | Procurement | Inventory restocks; Finance enables the three-way match |
+| `finance.invoice.matched` | Finance | Finance queues payment for the next run |
+| `people.employee.terminated` | People | Time clock disables the badge; TRS ED90; benefits COBRA; Technology removes access |
+| `core.task.assigned` | Core (tasks) | The assignee's queue and alerts update (any stack creates tasks through Core) |
+| `core.task.completed` | Core (tasks) | The requesting stack closes its item, e.g. a public information response goes out |
+| `core.record.created` / `core.record.updated` | Core (records) | Stacks that hold work on that record refresh it |
+| `core.document.filed` | Core (documents) | Stacks link the document to their records |
+| `finance.board_threshold.changed` | Finance (CFO, with a board action) | Approval limits above the new threshold are lowered; open approvals are re-checked |
+| `procurement.requisition.submitted` | Procurement | Record of the request and its check result (contract, threshold, budget) |
+| `finance.invoice.received` | Finance | Traces the invoice to its PO |
+| `finance.payment.released` | Finance | The general ledger posts the run (step 4) |
+| `facilities.work_order.opened` / `facilities.work_order.completed` | Facilities | Dashboards; the requester is told |
+| `facilities.work_order.escalated` | Facilities (sweep) | The assignee and their manager are alerted |
+| `facilities.inspection.failed` / `facilities.inspection.passed` | Facilities | A failure opens follow-up work; Safety sees life-safety results |
+| `rentals.reservation.approved` / `rentals.reservation.cancelled` | Facility Rentals | Facilities opens or closes setup work and the HVAC run |
+| `rentals.payment.received` / `rentals.reservation.completed` | Facility Rentals | Finance posts revenue or the deposit refund |
+| `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
