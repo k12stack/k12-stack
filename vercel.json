@@ -1,0 +1,5 @@
+{
+  "buildCommand": "node app/build-config.mjs",
+  "outputDirectory": ".",
+  "rewrites": [{ "source": "/", "destination": "/app/index.html" }]
+}

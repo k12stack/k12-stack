@@ -1,0 +1,13 @@
+{
+  "name": "k12-stack",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:secrets && npm run test:sql && npm run test:js",
+    "test:secrets": "bash scripts/check-secrets.sh",
+    "test:sql": "bash core/tests/run.sh",
+    "test:js": "node --test core/tests/*.test.mjs stacks/tests/*.test.mjs supabase/functions/*/*.test.mjs templates/*.test.mjs",
+    "test:app": "node app/tests/smoke.mjs",
+    "templates": "python3 scripts/build_templates.py"
+  }
+}
