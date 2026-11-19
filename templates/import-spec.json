@@ -1,0 +1,866 @@
+[
+ {
+  "kind": "org_units",
+  "title": "Org chart",
+  "who": "System Architect",
+  "description": "Board, superintendent, chiefs and departments, and who each reports to. Load before people.",
+  "columns": [
+   {
+    "name": "id",
+    "required": true,
+    "type": "text",
+    "help": "Short id, letters, digits and _ only. Never changes.",
+    "example": "maintenance"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "Name people see.",
+    "example": "Maintenance"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "board | superintendent | chief | department",
+    "help": "What it is.",
+    "example": "department"
+   },
+   {
+    "name": "reports_to",
+    "required": false,
+    "type": "org unit id",
+    "help": "The unit above it. A department reports to a chief.",
+    "example": "coo"
+   },
+   {
+    "name": "head_email",
+    "required": false,
+    "type": "email",
+    "help": "The head's email; that person must be loaded too (load people, then re-run).",
+    "example": "dana.reyes@district.example"
+   }
+  ]
+ },
+ {
+  "kind": "roles",
+  "title": "Job titles",
+  "who": "System Architect",
+  "description": "Job titles and the base role each works at. Base roles set what a title may do: Clerk enters, Specialist corrects, Manager+ approves within a limit, Director staffs.",
+  "columns": [
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "Job title as people know it.",
+    "example": "HVAC Supervisor"
+   },
+   {
+    "name": "base_role",
+    "required": true,
+    "type": "Clerk | Specialist | Manager | Assistant Director | Director",
+    "help": "The level it works at.",
+    "example": "Manager"
+   }
+  ]
+ },
+ {
+  "kind": "people",
+  "title": "Staff and accounts",
+  "who": "System Architect",
+  "description": "Staff, their level, and their department role. When someone signs in with this email, their account links automatically.",
+  "columns": [
+   {
+    "name": "email",
+    "required": true,
+    "type": "email",
+    "help": "District email. Unique.",
+    "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "full_name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Dana Reyes"
+   },
+   {
+    "name": "title",
+    "required": false,
+    "type": "text",
+    "help": "Display title.",
+    "example": "Director of Maintenance"
+   },
+   {
+    "name": "level",
+    "required": true,
+    "type": "0-6",
+    "help": "0 trustee, 1-4 staff (4 = chief), 5 superintendent, 6 system architect.",
+    "example": "3"
+   },
+   {
+    "name": "employee_id",
+    "required": false,
+    "type": "text",
+    "help": "HR id, for matching to payroll.",
+    "example": "E10442"
+   },
+   {
+    "name": "department",
+    "required": false,
+    "type": "org unit id",
+    "help": "Department for the role below.",
+    "example": "maintenance"
+   },
+   {
+    "name": "job_title",
+    "required": false,
+    "type": "job title",
+    "help": "From the Job titles sheet. Required with department.",
+    "example": "Director"
+   },
+   {
+    "name": "supervisor_email",
+    "required": false,
+    "type": "email",
+    "help": "Who they report to. Load supervisors first or re-run.",
+    "example": "owen.park@district.example"
+   },
+   {
+    "name": "role_ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "For temporary assignments.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "approval_paths",
+  "title": "Approval paths",
+  "who": "System Architect",
+  "description": "Who may take each official action. One row per approver rule: a named person, a minimum job level, or a minimum staff level. Approval limits still apply.",
+  "columns": [
+   {
+    "name": "action",
+    "required": true,
+    "type": "action name",
+    "help": "stack.thing.verb, e.g. procurement.po.approve. See docs/stack-map.md.",
+    "example": "procurement.po.approve"
+   },
+   {
+    "name": "department",
+    "required": false,
+    "type": "org unit id",
+    "help": "Limit the rule to one department. Blank = any.",
+    "example": "maintenance"
+   },
+   {
+    "name": "approver_email",
+    "required": false,
+    "type": "email",
+    "help": "A named approver. Use one of the three approver columns.",
+    "example": ""
+   },
+   {
+    "name": "min_role",
+    "required": false,
+    "type": "base role or job title",
+    "help": "Anyone at this role or above in the department.",
+    "example": "Manager"
+   },
+   {
+    "name": "min_level",
+    "required": false,
+    "type": "1-5",
+    "help": "Anyone at this staff level or above.",
+    "example": ""
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Why, or the policy it comes from.",
+    "example": "CH(LOCAL)"
+   }
+  ]
+ },
+ {
+  "kind": "settings",
+  "title": "District settings",
+  "who": "Whoever owns each setting",
+  "description": "Change district settings in bulk. Each key's owner, type and limits are checked as if changed one at a time.",
+  "columns": [
+   {
+    "name": "key",
+    "required": true,
+    "type": "setting key",
+    "help": "See the Settings screen for every key.",
+    "example": "pm_lead_days"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "JSON value",
+    "help": "Numbers bare, text in quotes, lists in [ ].",
+    "example": "10"
+   }
+  ]
+ },
+ {
+  "kind": "records",
+  "title": "Shared records",
+  "who": "Any staff with a department role",
+  "description": "Locations, items, account codes and other shared records. Vendors, contracts and assets have their own sheets with more fields.",
+  "columns": [
+   {
+    "name": "kind",
+    "required": true,
+    "type": "location | item | account_code",
+    "help": "",
+    "example": "location"
+   },
+   {
+    "name": "key",
+    "required": true,
+    "type": "text",
+    "help": "The district's number for it.",
+    "example": "RBE"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Riverbend Elementary"
+   },
+   {
+    "name": "data",
+    "required": false,
+    "type": "JSON object",
+    "help": "Extra fields, e.g. zone, aliases, condition.",
+    "example": "{\"zone\":\"2\",\"aliases\":[\"Riverbend\"]}"
+   }
+  ]
+ },
+ {
+  "kind": "vendors",
+  "title": "Vendors",
+  "who": "Any staff with a department role",
+  "description": "Vendors with their paperwork status.",
+  "columns": [
+   {
+    "name": "key",
+    "required": true,
+    "type": "text",
+    "help": "Vendor number.",
+    "example": "V-1001"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Gulf Coast Supply"
+   },
+   {
+    "name": "w9_on_file",
+    "required": false,
+    "type": "yes | no",
+    "help": "",
+    "example": "yes"
+   },
+   {
+    "name": "ciq_on_file",
+    "required": false,
+    "type": "yes | no",
+    "help": "Conflict of interest questionnaire (Local Gov't Code 176).",
+    "example": "yes"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "How the district buys from them.",
+    "example": "Cooperative contract"
+   },
+   {
+    "name": "exempt",
+    "required": false,
+    "type": "yes | no",
+    "help": "Exempt from competitive procurement (e.g. utilities).",
+    "example": "no"
+   }
+  ]
+ },
+ {
+  "kind": "contracts",
+  "title": "Contracts",
+  "who": "Purchasing (Specialist+)",
+  "description": "Board-approved contracts and their not-to-exceed amounts.",
+  "columns": [
+   {
+    "name": "key",
+    "required": true,
+    "type": "text",
+    "help": "Contract number.",
+    "example": "K-2240"
+   },
+   {
+    "name": "vendor_key",
+    "required": true,
+    "type": "vendor number",
+    "help": "",
+    "example": "V-1001"
+   },
+   {
+    "name": "what",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Classroom and office supplies"
+   },
+   {
+    "name": "method",
+    "required": true,
+    "type": "text",
+    "help": "How it was procured.",
+    "example": "Cooperative contract"
+   },
+   {
+    "name": "nte",
+    "required": true,
+    "type": "number",
+    "help": "Board-approved not-to-exceed.",
+    "example": "450000"
+   },
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2025-02-01"
+   },
+   {
+    "name": "ends",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-01-31"
+   },
+   {
+    "name": "board_action",
+    "required": true,
+    "type": "text",
+    "help": "Minutes and item.",
+    "example": "MIN-2025-01-13 item 9"
+   },
+   {
+    "name": "spent_before",
+    "required": false,
+    "type": "number",
+    "help": "Spent under it before this system.",
+    "example": "402000"
+   }
+  ]
+ },
+ {
+  "kind": "budgets",
+  "title": "Budgets",
+  "who": "Budget office (Director+)",
+  "description": "Annual budget per account code.",
+  "columns": [
+   {
+    "name": "account_key",
+    "required": true,
+    "type": "account code key",
+    "help": "",
+    "example": "SUP"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "150000"
+   },
+   {
+    "name": "is_grant",
+    "required": false,
+    "type": "yes | no",
+    "help": "Grant accounts warn instead of stopping an overspend.",
+    "example": "no"
+   },
+   {
+    "name": "fiscal_year",
+    "required": false,
+    "type": "year",
+    "help": "Fiscal year by its ending year. Blank = current.",
+    "example": "2027"
+   }
+  ]
+ },
+ {
+  "kind": "assets",
+  "title": "Assets",
+  "who": "Facilities staff",
+  "description": "Equipment and buildings, with preventive maintenance schedules and replacement values (for FCI).",
+  "columns": [
+   {
+    "name": "key",
+    "required": true,
+    "type": "text",
+    "help": "Asset tag.",
+    "example": "AHU-C3"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "AHU C-3, 20 hp"
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "work order category",
+    "help": "",
+    "example": "HVAC"
+   },
+   {
+    "name": "make",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Trane"
+   },
+   {
+    "name": "model",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "M-Series"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "SN123"
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "64000"
+   },
+   {
+    "name": "acquired",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2021-06-01"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "20"
+   },
+   {
+    "name": "pm_interval_days",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "90"
+   },
+   {
+    "name": "next_pm",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "replacement_cost",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "120000"
+   }
+  ]
+ },
+ {
+  "kind": "inventory",
+  "title": "Inventory",
+  "who": "Purchasing (Specialist+)",
+  "description": "Stock on hand by item and location.",
+  "columns": [
+   {
+    "name": "item_key",
+    "required": true,
+    "type": "item key",
+    "help": "Load items on the Shared records sheet first.",
+    "example": "P-FILTER"
+   },
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "WH-MAIN"
+   },
+   {
+    "name": "on_hand",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "10"
+   },
+   {
+    "name": "reorder_point",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "4"
+   },
+   {
+    "name": "reorder_qty",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "20"
+   },
+   {
+    "name": "unit_cost",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "12.50"
+   }
+  ]
+ },
+ {
+  "kind": "inspection_points",
+  "title": "Inspection points",
+  "who": "Facilities managers",
+  "description": "Each extinguisher, AED, playground or roof section that gets inspected.",
+  "columns": [
+   {
+    "name": "template",
+    "required": true,
+    "type": "fire_extinguisher | aed | exit_lighting | playground | hvac_filter | roof",
+    "help": "",
+    "example": "fire_extinguisher"
+   },
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "area",
+    "required": true,
+    "type": "text",
+    "help": "Where it is.",
+    "example": "B-hall by room 204"
+   },
+   {
+    "name": "asset_key",
+    "required": false,
+    "type": "asset tag",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "venues",
+  "title": "Rental venues",
+  "who": "Facility Rentals (Manager+)",
+  "description": "Spaces outside groups can rent, with hourly rates by rate class.",
+  "columns": [
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Main gym"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "text",
+    "help": "Gym, Cafeteria, Auditorium, Field, Classroom, Library.",
+    "example": "Gym"
+   },
+   {
+    "name": "capacity",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "300"
+   },
+   {
+    "name": "rate_commercial",
+    "required": true,
+    "type": "number",
+    "help": "Per hour.",
+    "example": "120"
+   },
+   {
+    "name": "rate_nonprofit",
+    "required": false,
+    "type": "number",
+    "help": "Per hour.",
+    "example": "50"
+   },
+   {
+    "name": "rate_partner",
+    "required": false,
+    "type": "number",
+    "help": "Per hour, district partners.",
+    "example": "0"
+   },
+   {
+    "name": "deposit",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "100"
+   },
+   {
+    "name": "custodial_rate",
+    "required": false,
+    "type": "number",
+    "help": "Per hour.",
+    "example": "40"
+   },
+   {
+    "name": "hvac_zone",
+    "required": false,
+    "type": "text",
+    "help": "Building automation zone id.",
+    "example": "RBE-AHU-2"
+   }
+  ]
+ },
+ {
+  "kind": "blackouts",
+  "title": "Rental blackout dates",
+  "who": "Facility Rentals (Specialist+)",
+  "description": "District use first: testing days, school events, closures.",
+  "columns": [
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date-time",
+    "help": "YYYY-MM-DD HH:MM",
+    "example": "2027-04-14 00:00"
+   },
+   {
+    "name": "ends",
+    "required": true,
+    "type": "date-time",
+    "help": "",
+    "example": "2027-04-15 00:00"
+   },
+   {
+    "name": "reason",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "STAAR testing"
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "Blank = district-wide.",
+    "example": "RBE"
+   }
+  ]
+ },
+ {
+  "kind": "reservations",
+  "title": "Rental bookings",
+  "who": "Facility Rentals staff",
+  "description": "Bring in bookings from another system or a calendar export. Each row is checked like a request.",
+  "columns": [
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "venue",
+    "required": true,
+    "type": "venue name",
+    "help": "",
+    "example": "Main gym"
+   },
+   {
+    "name": "organization",
+    "required": true,
+    "type": "registered organization name",
+    "help": "",
+    "example": "Sugar Land Soccer Club"
+   },
+   {
+    "name": "event_name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "U12 practice"
+   },
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date-time",
+    "help": "YYYY-MM-DD HH:MM",
+    "example": "2027-03-02 17:00"
+   },
+   {
+    "name": "ends",
+    "required": true,
+    "type": "date-time",
+    "help": "",
+    "example": "2027-03-02 19:00"
+   },
+   {
+    "name": "attendance",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "30"
+   },
+   {
+    "name": "layout",
+    "required": false,
+    "type": "Banquet | Theater | Classroom | Reception | Boardroom | As is",
+    "help": "",
+    "example": "As is"
+   }
+  ]
+ },
+ {
+  "kind": "capital_projects",
+  "title": "Capital projects",
+  "who": "Construction (Manager+)",
+  "description": "Projects under a program, with their delivery method (Gov't Code 2269).",
+  "columns": [
+   {
+    "name": "program",
+    "required": true,
+    "type": "program id",
+    "help": "",
+    "example": "2023-BOND"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Riverbend Elementary renovation"
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "delivery_method",
+    "required": true,
+    "type": "delivery method",
+    "help": "From the district's list.",
+    "example": "Construction manager at risk"
+   },
+   {
+    "name": "manager_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "starts",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "substantial_completion",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2028-07-15"
+   }
+  ]
+ },
+ {
+  "kind": "project_budgets",
+  "title": "Project budgets",
+  "who": "Construction (Director+)",
+  "description": "Budget lines by project, cost code and funding source.",
+  "columns": [
+   {
+    "name": "project",
+    "required": true,
+    "type": "project id",
+    "help": "CP-100",
+    "example": "CP-100"
+   },
+   {
+    "name": "cost_code",
+    "required": true,
+    "type": "cost code",
+    "help": "",
+    "example": "02-100"
+   },
+   {
+    "name": "funding_source",
+    "required": true,
+    "type": "funding source id",
+    "help": "",
+    "example": "2023-A"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "30000000"
+   },
+   {
+    "name": "reason",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "GMP budget"
+   }
+  ]
+ }
+]
