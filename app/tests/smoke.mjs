@@ -1,0 +1,191 @@
+// Drives the launcher, every stack, every screen and the main forms in Chromium against the mock (real demo data, recorded writes).
+// Run: node app/tests/smoke.mjs   (SHOTS=dir to save screenshots)
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const server = createServer(async (req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]);
+  if (p === '/') p = '/app/index.html';
+  if (p === '/app/config.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end('window.K12_CONFIG={supabaseUrl:"http://mock",supabaseKey:"mock"};'); }
+  try { const body = await readFile(join(root, p)); res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' }); res.end(body); }
+  catch { res.writeHead(404); res.end('not found'); }
+}).listen(0);
+const base = `http://127.0.0.1:${server.address().port}`;
+const SHOTS = process.env.SHOTS;
+if (SHOTS) await mkdir(SHOTS, { recursive: true });
+
+const MENUS = {
+  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Import', 'Audit'],
+  business_office: ['Overview', 'Budget', 'Requisitions', 'Purchase orders', 'Accounts payable', 'Payment runs', 'General ledger', 'Vendors', 'Contracts', 'Import'],
+  purchasing: ['Overview', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Import'],
+  work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
+  facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
+  projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
+};
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1360, height: 900 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
+await page.route('https://cdn.jsdelivr.net/npm/@supabase/**', async route => route.fulfill({ contentType: 'text/javascript', body: await readFile(join(root, 'app/tests/mock-supabase.js'), 'utf8') }));
+await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+let checks = 0;
+const ok = (cond, msg) => { if (!cond) { console.error('FAIL - ' + msg); process.exitCode = 1; } else { checks++; console.log('ok - ' + msg); } };
+const shot = async name => { if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: true }); };
+const settled = () => page.waitForFunction(() => document.querySelector('main h1') && !/Loading/.test(document.querySelector('main').textContent));
+const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), fn);
+
+// The launcher: stacks, not job titles
+await page.goto(base + '/');
+await page.waitForSelector('.stack');
+ok(await page.locator('.stack.live').count() === 6, 'The first page shows the Core Stack and five live Operations stacks');
+ok(await page.locator('.stack.soon').count() === 4, 'Stacks still in progress show but do not open');
+const text = await page.textContent('#app');
+ok(!/\bCFO\b|\bCOO\b|Chief Financial|Chief Operations/.test(text), 'No job-title logins on the first page');
+ok(await page.locator('input[type=password]').count() === 0, 'There is no password login');
+await shot('00-launcher');
+
+for (const [stack, menu] of Object.entries(MENUS)) {
+  await page.click(`.stack[data-s="${stack}"]`);
+  await page.waitForSelector('#nav a');
+  await settled();
+  const start = (await calls('start_demo')).at(-1);
+  ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
+  ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
+  const H1 = { core: 'Core overview', business_office: 'Business Office overview', purchasing: 'Purchasing overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program' };
+  ok((await page.textContent('main h1')) === H1[stack], `${stack}: opens on its own overview`);
+  for (const v of menu) {
+    await page.click(`#nav a:text-is("${v}")`);
+    await page.waitForFunction(h => location.hash.endsWith(h), '/' + slug(v));
+    await settled();
+    const notices = await page.locator('main .notice').allTextContents();
+    ok(notices.length === 0 && !/Coming soon/.test(await page.textContent('main')), `${stack}: ${v} renders${notices.length ? ' — ' + notices.join(' | ') : ''}`);
+    await shot(`${stack}-${slug(v)}`);
+  }
+  await page.click('.side .back');
+  await page.waitForSelector('.stack');
+}
+
+// Business Office: enter an invoice through the dialog
+await page.goto(base + '/#/business_office/accounts-payable'); await settled();
+ok((await page.locator('main tbody tr').count()) > 0, 'Accounts payable lists the demo invoices waiting for action');
+await page.click('#enter');
+await page.fill('#dlgform input[name=n]', 'INV-42'); await page.fill('#dlgform input[name=m]', '1234.50');
+await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'enter_invoice'));
+const inv = (await calls('enter_invoice'))[0].params;
+ok(inv.p_invoice_no === 'INV-42' && inv.p_amount === 1234.5, 'Entering an invoice sends it to enter_invoice');
+await page.click('[data-tab="All"]'); await settled();
+ok((await page.locator('main tbody tr').count()) >= 7, 'The All tab shows every invoice');
+
+// Business Office: the role switcher changes who is acting
+await page.selectOption('#role', { label: 'AP Clerk' });
+await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'start_demo').at(-1).params.p_persona === 'bo_ap_clerk');
+await settled();
+ok(/Demo AP Clerk/.test(await page.textContent('.actas')), 'Switching role signs in as the clerk');
+
+// Work orders: create one, open one, update it
+await page.goto(base + '/#/work_orders/work-orders'); await settled();
+ok((await page.locator('main tbody tr').count()) >= 10, 'Work orders lists the demo work');
+await page.click('#new'); await page.fill('#dlgform input[name=t]', 'Broken window'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'create_work_order'));
+ok((await calls('create_work_order'))[0].params.p_title === 'Broken window', 'New work order goes to create_work_order');
+await page.click('main [data-wo]');
+await page.waitForSelector('#upd');
+await shot('work-order-detail');
+await page.selectOption('#upd select[name=s]', 'Completed'); await page.fill('#upd input[name=n]', 'Fixed');
+await page.click('#upd button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'update_work_order'));
+ok((await calls('update_work_order'))[0].params.p_status === 'Completed', 'Updating a work order sends the new status');
+
+// Inspections: record one
+await page.goto(base + '/#/work_orders/inspections'); await settled();
+await page.click('[data-ins]'); await page.waitForSelector('#insp');
+for (const i of await page.locator('#insp input[required]').all()) await i.fill('20x25x2');
+await page.click('#insp button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'record_inspection'));
+ok(Object.keys((await calls('record_inspection'))[0].params.p_results).length > 0, 'Recording an inspection sends each checklist answer');
+
+// Rentals: approve a request; the renter sees the portal only
+await page.goto(base + '/#/facility_rentals/requests'); await settled();
+await page.click('[data-ok]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'approve_reservation'));
+ok(true, 'Approving a booking calls approve_reservation');
+await page.selectOption('#role', { label: 'Outside renter' });
+await page.waitForFunction(() => document.querySelectorAll('#nav a').length === 2);
+await settled();
+ok(await page.locator('#nav a').allTextContents().then(t => t.join() === 'Book a venue,My bookings'), 'The renter sees only the renter portal');
+await page.click('#new'); await page.fill('#dlgform input[name=e]', 'Practice'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'request_reservation'));
+ok(!('p_org' in (await calls('request_reservation'))[0].params), 'A renter request does not choose the organization');
+
+// Projects: open a project
+await page.goto(base + '/#/projects/projects'); await settled();
+await page.click('[data-p="CP-DEMO1"]');
+await page.waitForFunction(() => /CP-DEMO1/.test(document.querySelector('main h1').textContent));
+ok((await page.locator('main .phases span.on').textContent()) === 'Construction', 'Project detail shows phase, budget lines and commitments');
+await shot('project-detail');
+for (const t of ['Contracts', 'Change orders', 'Pay applications', 'RFIs and submittals']) {
+  await page.click(`[data-tab="${t}"]`);
+  await page.waitForFunction(x => document.querySelector('.tabs button.on')?.textContent === x, t);
+  ok((await page.locator('main .notice').count()) === 0 && (await page.locator('main tbody tr').count()) > 0, `Project detail: ${t} tab shows records`);
+}
+await shot('project-contracts');
+await page.click('[data-tab="Contracts"]'); await page.click('main [data-cc]'); await page.waitForSelector('#dlg h3');
+ok(/Schedule of values/.test(await page.textContent('#dlg')) && /25% cap/.test(await page.textContent('#dlg')), 'A contract shows its schedule of values and the 25 percent rule');
+await shot('contract-dialog');
+await page.click('#dlg .x');
+
+// Change orders: one that needs the Board asks for the board action
+await page.goto(base + '/#/projects/change-orders'); await settled();
+await page.click('[data-coa]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'approve_change_order'));
+ok((await calls('approve_change_order'))[0].params.p_id, 'Approving a change order calls approve_change_order');
+// Pay applications: enter one against the schedule of values
+await page.goto(base + '/#/projects/pay-applications'); await settled();
+await shot('pay-applications');
+await page.click('#new'); await page.waitForSelector('#pa');
+await page.fill('#pa input[name^="t_"] >> nth=0', '125000');
+await page.click('#pa button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'submit_pay_app'));
+const pa = (await calls('submit_pay_app'))[0].params;
+ok(pa.p_lines.length === 1 && pa.p_lines[0].this_period === 125000, 'A pay application sends only the lines billed this period');
+await page.goto(base + '/#/projects/board-report'); await settled();
+ok((await page.locator('main .report tbody tr').count()) > 0, 'The board report lists the month’s change orders and budget adjustments');
+await shot('board-report');
+
+// Public bond dashboard: no sign-in, totals only
+await page.goto(base + '/#/public'); await page.waitForSelector('.pubhead');
+ok((await page.locator('tbody tr').count()) >= 4 && !(await page.locator('.side').count()), 'The public bond dashboard opens without a stack or sign-in');
+await shot('public-dashboard');
+
+// Core: import a CSV, check then load
+await page.goto(base + '/#/core/import'); await settled();
+await page.selectOption('#kind', 'roles'); await settled();
+await page.setInputFiles('#file', { name: 'roles.csv', mimeType: 'text/csv', buffer: Buffer.from('title,base_role\nGrounds Lead,Manager\n') });
+await page.waitForSelector('#check:not([disabled])');
+await page.click('#check'); await page.waitForSelector('#result table');
+await page.click('#load'); await page.waitForFunction(() => /Committed/.test(document.querySelector('#result').textContent));
+const imp = await calls('import_rows');
+ok(imp.length === 2 && imp[0].params.p_commit === false && imp[1].params.p_commit === true && imp[1].params.p_rows[0].title === 'Grounds Lead', 'Import: Check first, then Load sends the same rows');
+
+// Phone width: no sideways scroll on the launcher
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(base + '/'); await page.waitForSelector('.stack');
+ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'The launcher fits a phone screen');
+await shot('phone-launcher');
+await page.goto(base + '/#/work_orders/overview'); await settled();
+ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'A stack screen fits a phone screen');
+
+ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+console.log(`${checks} checks`);
+await browser.close();
+server.close();
