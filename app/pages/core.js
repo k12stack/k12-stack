@@ -1,0 +1,151 @@
+// Core Stack: the framework every district configures. The System Architect sets structure and approves nothing.
+import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table, kpis, head, card, opts, formDialog, $$ } from '../ui.js';
+
+const levelName = l => ['Trustee', 'Staff', 'Staff', 'Staff', 'Chief', 'Superintendent', 'System Architect'][l] ?? l;
+const BASES = ['Clerk', 'Specialist', 'Manager', 'Assistant Director', 'Director'];
+
+export default {
+  async Overview() {
+    const [people, units, rules, settings, stacks, batches, audit] = await Promise.all([
+      sel('people', 'id,level,active,demo'), sel('org_units', 'id,kind'), sel('authority_rules', 'id'), sel('settings', 'key,category'),
+      sel('stacks', 'id,name,enabled'), sel('import_batches', 'id,kind,filename,status,row_count,error_count,created_at', q => q.order('created_at', { ascending: false }).limit(6)).catch(() => []),
+      sel('audit_log', 'id,at,action,outcome,detail', q => q.order('id', { ascending: false }).limit(8))]);
+    const cats = [...new Set(settings.map(s => s.category))];
+    main().innerHTML = head('Core overview', 'The district’s framework. Set it up once here and every stack uses it: who works where, who may approve what, and how the district wants things done.') +
+      kpis([{ label: 'People', value: people.filter(p => p.active).length, sub: `${people.filter(p => p.level === 4).length} chiefs` },
+            { label: 'Departments', value: units.filter(u => u.kind === 'department').length, sub: `${units.filter(u => u.kind === 'chief').length} chief offices` },
+            { label: 'Approval rules', value: rules.length, sub: 'plus limits and no self-approval' },
+            { label: 'Settings', value: settings.length, sub: `${cats.length} areas` },
+            { label: 'Stacks on', value: stacks.filter(s => s.enabled).length, sub: `of ${stacks.length}` }]) +
+      `<div class="cols">` + card('Set up a district in this order', `<ol class="steps">
+          <li><b>Settings</b>: district name, branding, sign-in, fiscal year, thresholds.</li>
+          <li><b>Org chart</b>: chief offices and departments; give each department to a chief.</li>
+          <li><b>Job titles</b>: the district’s titles, each at one of five base roles.</li>
+          <li><b>People</b>: load staff from the HR export (Import › Staff and accounts).</li>
+          <li><b>Approval paths</b>: who approves what, by department.</li>
+          <li><b>Stacks</b>: turn on what the district uses, then load each stack’s data.</li></ol>`) +
+      card('Recent imports', table(batches, [{ h: 'When', v: r => when(r.created_at) }, { h: 'What', k: 'kind' }, { h: 'File', k: 'filename' }, { h: 'Rows', k: 'row_count', num: true }, { h: '', html: r => status(r.status) }], { empty: 'No imports yet. Templates are on the Import screen.' })) + `</div>` +
+      card('Latest audit entries', table(audit, [{ h: 'When', v: r => when(r.at) }, { h: 'Action', html: r => `<code>${esc(r.action)}</code>` }, { h: 'Outcome', html: r => pill(r.outcome, r.outcome === 'Allowed' ? 'ok' : 'bad') }, { h: 'Detail', k: 'detail' }]));
+  },
+
+  async People() {
+    const [people, roles, units, titles] = await Promise.all([
+      sel('people', 'id,full_name,title,email,level,active,demo', q => q.order('full_name')),
+      sel('role_assignments', 'person_id,department_id,role,ends'), sel('org_units', 'id,name,kind', q => q.order('name')),
+      sel('roles', 'name,base', q => q.order('name'))]);
+    const depts = units.filter(u => u.kind === 'department');
+    const rolesOf = id => roles.filter(r => r.person_id === id).map(r => `${r.role}, ${units.find(u => u.id === r.department_id)?.name || r.department_id}`).join('; ');
+    main().innerHTML = head('People and accounts', 'Add staff by email. The first time they sign in with that email, the account links to their record. Load many at once on Import › Staff and accounts.',
+        '<button class="primary" id="add">Add person</button><button class="ghost" id="staff">Assign to a department</button>') +
+      table(people, [{ h: 'Name', html: r => `<b>${esc(r.full_name)}</b>` }, { h: 'Email', k: 'email' }, { h: 'Title', k: 'title' }, { h: 'Level', v: r => levelName(r.level) },
+        { h: 'Departments and roles', v: r => rolesOf(r.id) }, { h: '', html: r => (r.active ? '' : pill('Inactive', 'bad')) + (r.demo ? pill('Demo') : '') }]);
+    bind('#add', 'click', () => formDialog('Add a person', [
+      { name: 'email', label: 'Work email', type: 'email', required: true }, { name: 'name', label: 'Full name', required: true },
+      { name: 'title', label: 'Title' }, { name: 'eid', label: 'Employee number' },
+      { name: 'level', label: 'Level', type: 'select', options: [1, 4, 5, 0].map(l => ({ value: String(l), label: `${l} · ${l === 1 ? 'Staff (roles come from departments)' : levelName(l)}` })) }],
+      'Save person', d => act('save_person', { p_email: d.email, p_full_name: d.name, p_level: +d.level, p_title: d.title || null, p_employee_id: d.eid || null }, 'Person saved')));
+    bind('#staff', 'click', () => formDialog('Assign to a department', [
+      { name: 'p', label: 'Person', type: 'select', options: people.filter(p => p.level < 6).map(p => ({ value: p.id, label: p.full_name })) },
+      { name: 'd', label: 'Department', type: 'select', options: depts.map(d => ({ value: d.id, label: d.name })) },
+      { name: 'r', label: 'Job title', type: 'select', options: titles.map(t => ({ value: t.name, label: `${t.name} (${t.base})` })) },
+      { name: 's', label: 'Reports to', type: 'select', blank: '(none)', options: people.map(p => ({ value: p.id, label: p.full_name })) }],
+      'Assign', d => act('staff_department', { p_person: d.p, p_department: d.d, p_role: d.r, p_supervisor: d.s || null }, 'Role assigned'),
+      'The System Architect, the chief over the department, or its Director can staff it. No one assigns themselves or a role at or above their own.'));
+  },
+
+  async 'Org chart'() {
+    const [units, people] = await Promise.all([sel('org_units', 'id,name,kind,reports_to,head_person', q => q.order('name')), sel('people', 'id,full_name')]);
+    const chiefs = units.filter(u => u.kind === 'chief' || u.kind === 'superintendent');
+    const under = id => units.filter(u => u.reports_to === id);
+    const nm = id => people.find(p => p.id === id)?.full_name || '';
+    const node = u => `<li><div class="node ${u.kind}"><span class="kind">${esc(u.kind)}</span><b>${esc(u.name)}</b>${u.head_person ? `<span class="muted"> · ${esc(nm(u.head_person))}</span>` : ''}
+        ${u.kind === 'department' ? `<label class="inline">Chief <select data-dept="${esc(u.id)}">${chiefs.map(c => `<option value="${c.id}" ${c.id === u.reports_to ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : ''}</div>
+        ${under(u.id).length ? `<ul>${under(u.id).map(node).join('')}</ul>` : ''}</li>`;
+    main().innerHTML = head('Org chart', 'Departments move between chiefs only here. Chiefs then staff and approve within the departments they own.', '<button class="primary" id="unit">Add unit</button>') +
+      card('', `<ul class="tree">${units.filter(u => !u.reports_to).map(node).join('')}</ul>`);
+    $$('select[data-dept]').forEach(s => s.addEventListener('change', () => act('assign_department_to_chief', { p_department: s.dataset.dept, p_chief: s.value }, 'Department moved')));
+    bind('#unit', 'click', () => formDialog('Add an org unit', [
+      { name: 'id', label: 'Short id', required: true, placeholder: 'grounds' }, { name: 'name', label: 'Name', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', options: ['department', 'chief', 'superintendent', 'board'] },
+      { name: 'to', label: 'Reports to', type: 'select', blank: '(none)', options: units.map(u => ({ value: u.id, label: u.name })) }],
+      'Save unit', d => act('save_org_unit', { p_id: d.id, p_name: d.name, p_kind: d.kind, p_reports_to: d.to || null }, 'Unit saved')));
+  },
+
+  async 'Job titles'() {
+    const roles = await sel('roles', 'name,base,approval_limit,is_base', q => q.order('base').order('name'));
+    main().innerHTML = head('Job titles', 'Use the district’s own titles. Each one works at one of five base roles, which set what it may do. Approval limits are set by the finance chief.', '<button class="primary" id="add">Add title</button>') +
+      `<div class="cols">${BASES.map(b => card(b, table(roles.filter(r => r.base === b), [{ h: 'Title', k: 'name' }, { h: 'Approval limit', num: true, v: r => r.approval_limit ? money(r.approval_limit) : 'default' }]))).join('')}</div>`;
+    bind('#add', 'click', () => formDialog('Add a job title', [{ name: 't', label: 'Job title', required: true, placeholder: 'HVAC Supervisor' },
+      { name: 'b', label: 'Base role', type: 'select', options: BASES }], 'Save title', d => act('save_role', { p_title: d.t, p_base: d.b }, 'Title saved')));
+  },
+
+  async 'Approval paths'({ me }) {
+    const [rules, people, units, roles] = await Promise.all([
+      sel('authority_rules', 'id,action,department,person_id,role_min,level_min,note', q => q.order('action')),
+      sel('people', 'id,full_name,email'), sel('org_units', 'id,name'), sel('roles', 'name')]);
+    const who = r => r.person_id ? (people.find(p => p.id === r.person_id)?.full_name || 'a named person') : r.role_min ? `${r.role_min} or above` : `Level ${r.level_min}+`;
+    const canEdit = (me.person?.level ?? 0) === 6;
+    const area = a => a.split('.')[0];
+    const groups = [...new Set(rules.map(r => area(r.action)))];
+    main().innerHTML = head('Approval paths', 'Who may take each official action. Approval limits, the board threshold and “no one approves their own work” always apply on top.',
+        canEdit ? '<button class="primary" id="add">Add rule</button>' : '') +
+      groups.map(g => card(g[0].toUpperCase() + g.slice(1), table(rules.filter(r => area(r.action) === g), [
+        { h: 'Action', html: r => `<code>${esc(r.action)}</code>` }, { h: 'Department', v: r => units.find(u => u.id === r.department)?.name || 'Any' },
+        { h: 'Approver', v: who }, { h: 'Note', k: 'note' }, { h: '', html: r => canEdit ? `<button class="ghost sm" data-del="${r.id}">Remove</button>` : '' }]))).join('');
+    bind('#add', 'click', () => formDialog('Add an approval rule', [
+      { name: 'a', label: 'Action', required: true, placeholder: 'procurement.po.approve', full: true },
+      { name: 'd', label: 'Department', type: 'select', blank: '(any)', options: units.map(u => ({ value: u.id, label: u.name })) },
+      { name: 'e', label: 'Named approver', type: 'select', blank: '(none)', options: people.filter(p => p.email).map(p => ({ value: p.email, label: p.full_name })) },
+      { name: 'r', label: 'or minimum role', type: 'select', blank: '(none)', options: roles.map(r => r.name) },
+      { name: 'l', label: 'or minimum level', type: 'select', blank: '(none)', options: ['1', '2', '3', '4', '5'] },
+      { name: 'n', label: 'Note', full: true }], 'Add rule',
+      d => act('save_approval_rule', { p_action: d.a, p_department: d.d || null, p_approver_email: d.e || null, p_role_min: d.r || null, p_level_min: d.l ? +d.l : null, p_note: d.n || null }, 'Rule added'),
+      'Pick one kind of approver: a named person, a minimum role, or a minimum level.'));
+    bind('[data-del]', 'click', (e, b) => act('remove_approval_rule', { p_id: +b.dataset.del }, 'Rule removed'));
+  },
+
+  async Settings() {
+    const rows = await sel('settings', 'key,label,category,value,value_type,owner,options,min_value,max_value,basis,description', q => q.order('category').order('key'));
+    const input = s => {
+      const v = s.value;
+      if (s.value_type === 'boolean') return `<select name="v"><option ${v === true ? 'selected' : ''}>true</option><option ${v === false ? 'selected' : ''}>false</option></select>`;
+      if (s.value_type === 'number') return `<input name="v" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
+      if (s.options) return `<select name="v">${opts(s.options, v)}</select>`;
+      if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" value="${esc(v ?? '')}">`;
+      if (s.value_type === 'list') return `<textarea name="v" rows="2">${esc((v || []).join('\n'))}</textarea>`;
+      return `<textarea name="v" rows="2">${esc(JSON.stringify(v))}</textarea>`;
+    };
+    const parse = (s, raw) => s.value_type === 'number' ? Number(raw) : s.value_type === 'boolean' ? raw === 'true'
+      : (s.value_type === 'text' || s.value_type === 'timezone') ? raw
+      : s.value_type === 'list' ? raw.split('\n').map(x => x.trim()).filter(Boolean) : JSON.parse(raw);
+    const owner = o => o === 'architect' ? 'System Architect' : o === 'cfo' ? 'Finance chief' : o === 'board' ? 'Board action' : (o || '').replace('department:', 'Director or chief of ');
+    const cats = [...new Set(rows.map(r => r.category))];
+    main().innerHTML = head('District settings', 'Every district choice in one place, each with an owner. You can change the ones you own; the server checks the owner and the limits.') +
+      cats.map(c => card(c, table(rows.filter(r => r.category === c), [
+        { h: 'Setting', html: s => `<b>${esc(s.label || s.key)}</b><div class="muted small">${esc(s.description || s.basis || '')}</div>` },
+        { h: 'Owner', v: s => owner(s.owner) },
+        { h: 'Value', html: s => `<form class="row tight" data-key="${esc(s.key)}">${input(s)}<button class="ghost sm">Save</button></form>` }]))).join('');
+    $$('form[data-key]').forEach(f => f.addEventListener('submit', e => {
+      e.preventDefault();
+      const s = rows.find(r => r.key === f.dataset.key);
+      let value; try { value = parse(s, new FormData(f).get('v')); } catch { return toast('That isn’t valid JSON.', 'bad'); }
+      act('set_setting', { p_key: s.key, p_value: value }, 'Setting saved');
+    }));
+  },
+
+  async Stacks() {
+    const rows = await sel('stacks', 'id,name,enabled', q => q.order('name'));
+    main().innerHTML = head('Stacks', 'Turn off what the district doesn’t use. Data stays; screens and imports hide.') +
+      table(rows, [{ h: 'Stack', html: r => `<b>${esc(r.name)}</b>` }, { h: 'Status', html: r => r.enabled ? pill('On', 'ok') : pill('Off') },
+        { h: '', html: r => `<button class="ghost sm" data-s="${r.id}" data-on="${!r.enabled}">${r.enabled ? 'Turn off' : 'Turn on'}</button>` }]);
+    bind('[data-s]', 'click', (e, b) => act('set_stack_enabled', { p_stack: b.dataset.s, p_enabled: b.dataset.on === 'true' }, 'Updated'));
+  },
+
+  async Audit() {
+    const rows = await sel('audit_log', 'id,at,action,outcome,detail', q => q.order('id', { ascending: false }).limit(200));
+    main().innerHTML = head('Audit log', 'Every change and every refusal, in a hash chain: altering any past row breaks every row after it.', '<button class="primary" id="verify">Verify the chain</button>') +
+      table(rows, [{ h: '#', k: 'id', num: true }, { h: 'When', v: r => when(r.at) }, { h: 'Action', html: r => `<code>${esc(r.action)}</code>` },
+        { h: 'Outcome', html: r => pill(r.outcome, r.outcome === 'Allowed' ? 'ok' : 'bad') }, { h: 'Detail', k: 'detail' }]);
+    bind('#verify', 'click', async () => { try { const r = await rpc('verify_audit_chain'); const x = Array.isArray(r) ? r[0] : r; toast(x.ok ? `Chain verified: ${x.rows_checked} rows intact` : `Altered at row ${x.first_broken}`, x.ok ? 'ok' : 'bad'); } catch (e) { toast(e.message, 'bad'); } });
+  },
+};
