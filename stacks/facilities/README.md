@@ -1,0 +1,53 @@
+# Facilities
+Departments: Maintenance, Custodial, Energy. Ported from the prototype's service desk and from MWOS (FacilityOS): deadlines and escalation, preventive maintenance, inspections, campus health, and voice intake.
+
+## Work orders
+Kinds: Corrective, Preventive, Inspection follow-up. Status: Open → Dispatched (when assigned) → In progress → On hold → Completed.
+- **Who:** the assignee moves their own work order. Facilities managers and up (and the chief over Facilities) assign, change priority and change any.
+- **Response deadlines** (`settings.wo_response_hours`): Emergency 8 hours, High 24, Medium 72, Low 168. A priority change resets the deadline from that moment. `work_order_sla` shows On track, At risk (last quarter of the window), Breached, Met or Missed. Preventive work isn't counted.
+- **Escalation:** the sweep raises open corrective work past its deadline one level (Low → Medium → High → Emergency). Work on hold is left alone.
+- **Offline devices:** pass a `client_ref` made on the device. Retrying the same submission returns the same work order instead of a duplicate.
+- **Categories:** `settings.wo_categories`.
+
+## Parts
+`issue_part` records the part at stock cost and publishes `facilities.part.issued`. Procurement takes it out of stock in the same transaction. Short stock is refused. `work_order_costs` gives parts cost per work order.
+
+## Assets and preventive maintenance
+Assets are Core records with `asset_details`: location, cost, acquired, useful life, make, model, serial, PM interval, last and next PM, replacement cost. The sweep opens a Low-priority preventive work order `pm_lead_days` (7) before each PM is due, one per asset at a time. Completing it sets the next PM.
+
+## Inspections
+`inspection_templates` (from MWOS, with the rule behind each): fire extinguisher (30 days, NFPA 10), AED (30, TEC 38.017), exit and emergency lighting (30, NFPA 101), playground (7), HVAC filter (90), roof and gutters (180).
+Managers register `inspection_points` (each extinguisher, AED, playground). Staff record results; every pass/fail item must be answered. Any failure opens follow-up work (High for life safety) that traces back to the inspection. `inspections_due` shows Never inspected, Overdue, Due this week or Current.
+
+## Campus health and FCI
+`campus_health` per location:
+- **Health** (MWOS weights): baseline condition (default 75) − 10 per open emergency − 4 per high − 1.5 per medium − 6 per failing inspection point − 3 per overdue PM − 5 per response breach, from 0 to 100. Every factor is its own column for click-through.
+- **FCI** (facility condition index): (repair estimates on open corrective work + replacement cost of assets past their useful life) ÷ replacement value of all assets at the location. Under 5% good, 5 to 10% fair, over 10% poor. It is blank until assets have replacement costs. MWOS labeled its health score "FCI"; here the two are kept separate.
+The sweep saves a daily snapshot to `campus_health_history` for trend lines.
+
+## Voice and AI intake
+1. The app sends what the person said to the `wo-intake` Edge Function (server). The model runs there, with keys in Supabase secrets; on a district server it is a local model.
+2. The function saves a **draft** (`save_wo_draft`). The database keeps only known locations, categories and priorities, and reports what's missing. Drafts are private to their author and rate-limited.
+3. The person reviews, edits and confirms (`confirm_wo_draft`). Only then is a work order created. What they changed is recorded to measure accuracy.
+
+## The sweep
+`facilities_sweep()` escalates, opens preventive work and saves health snapshots. It runs hourly under pg_cron and can't be called from the app.
+
+## Events
+| Publishes | When |
+|---|---|
+| `facilities.work_order.opened` | A work order is created (traces to the inspection or schedule that caused it) |
+| `facilities.work_order.escalated` | The sweep raised its priority |
+| `facilities.work_order.completed` | The work is done |
+| `facilities.part.issued` | A part is used on a work order |
+| `facilities.inspection.passed` / `facilities.inspection.failed` | An inspection is recorded |
+
+| Listens for | Purpose |
+|---|---|
+| `procurement.stock.low` | Show low stock on the technician's parts list (screen comes later) |
+
+## Not yet ported from MWOS
+Screens (technician home, supervisor zone analytics, dispatch map, offline queue, push alerts for emergencies) come with the chief workspace in step 5. AI troubleshooting chat and asset spec lookup come with the Core assistant. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.
+
+## Client and tests
+`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`; intake: `supabase/functions/wo-intake/*.test.mjs`.
