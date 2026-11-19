@@ -1,0 +1,69 @@
+-- Demo seed tests: it loads twice cleanly, its workflows ran through the real rules, and each stack's demo roles can do
+-- their job and only their job.
+\i supabase/seed/demo.sql
+\i supabase/seed/demo.sql
+select t_ok((select count(*) from demo_personas) = 16 and (select count(*) from people where demo) = 13, 'The demo seed loads, and loads again without duplicates');
+select t_ok((select count(distinct stack) from demo_personas) = 6 and (select count(*) from demo_personas where is_default) = 6, 'Every stack has demo roles and exactly one it opens as');
+select t_ok(not exists (select 1 from demo_personas where label ~* 'CFO|COO|Chief Financial|Chief Operations'), 'Demo logins are named for stacks, not job titles');
+select t_ok((select count(*) from auth.users where id = 'd0000000-0000-0000-0000-0000000000ff') = 0, 'The seeding session is removed');
+
+-- The workflows ran through the server functions
+select t_ok((select count(*) from requisitions where title like '%(demo)') = 9, 'Requisitions were submitted');
+select t_ok(exists (select 1 from requisitions where status = 'Stopped: over contract limit'), 'One requisition was stopped by the contract check');
+select t_ok((select count(*) from purchase_orders) >= 4 and (select count(*) from purchase_orders where status in ('Received','Closed')) = 3, 'POs were issued, received, and closed when paid');
+select t_ok((select count(*) from invoices where status = 'Match exception') = 1 and (select count(*) from invoices where status = 'Possible duplicate') = 1
+  and (select count(*) from invoices where status = 'Paid' and category is distinct from 'Construction pay application') = 2, 'Invoices hit the three-way match, the duplicate check and a released payment run');
+select t_ok((select count(*) from ledger where kind = 'expense') >= 2, 'Paying posted expenses to the ledger');
+select t_ok((select count(*) from work_orders where kind = 'Event setup') >= 1, 'Approving rentals sent setup work to Maintenance');
+select t_ok(exists (select 1 from work_orders where kind = 'Inspection follow-up'), 'A failed inspection opened follow-up work');
+select t_ok((select count(*) from work_order_sla where sla = 'Breached') >= 1, 'Some work is past its deadline');
+select t_ok((select count(*) from reservations where status = 'Approved') >= 5 and (select count(*) from rental_payments) >= 1, 'Bookings were approved and paid');
+select t_ok((select committed from program_summary where funding_source = 'DEMO-A') > 28000000, 'Projects have commitments');
+
+insert into auth.users (id, is_anonymous) values ('00000000-0000-0000-0000-0000000000f1', true);
+set role authenticated;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f1","is_anonymous":true}', false);
+
+select start_demo('core');
+select t_ok(whoami() -> 'person' ->> 'name' = 'Demo System Architect' and whoami() ->> 'district' = 'Demo ISD (synthetic)' and whoami() ->> 'stack' = 'core', 'Core: the demo System Architect');
+select t_ok(t_allowed(save_org_unit('grounds', 'Grounds', 'department', 'coo')), 'Core adds a department');
+select t_ok(t_allowed(assign_department_to_chief('grounds', 'cfo')), 'Core assigns a department to a chief');
+select t_ok(not t_allowed(authorize('procurement.po.approve', 'purchasing', 10)), 'Core approves nothing');
+
+select start_demo('bo_finance_chief');
+select t_ok(whoami() ->> 'stack' = 'business_office' and whoami() ->> 'role_label' = 'Finance chief', 'Business Office: the finance chief role');
+select t_ok(t_allowed(set_setting('ap_second_approval', '30000')), 'The finance chief changes finance settings');
+select t_ok((select count(*) from budget_status) >= 6, 'Business Office sees the budget');
+
+select start_demo('bo_ap_clerk');
+select t_ok(not t_allowed(approve_invoice((select id from invoices where status = 'Needs second approval' limit 1))), 'The AP clerk can''t approve invoices');
+
+select start_demo('wo_director');
+select t_ok((select count(*) from work_orders) >= 14 and (select count(*) from campus_health where key in ('RBE','LMS','FHS','CCE','OPM','PGE')) = 6, 'Work Order: work orders and campus health');
+select t_ok((select count(*) from asset_status) = 12, 'Work Order: assets');
+
+select start_demo('pur_manager');
+select t_ok((select count(*) from contract_status) >= 6 and (select count(*) from vendor_status) >= 8, 'Purchasing: contracts and vendors');
+
+select start_demo('pm_director');
+select t_ok((select count(*) from capital_projects) = 4, 'Projects: the bond program');
+
+select start_demo('fr_director');
+select t_ok((select count(*) from venues) >= 6, 'Rentals: venues');
+
+select start_demo('fr_renter');
+select t_ok(whoami() -> 'renter_org' ->> 'name' = 'Demo Soccer Club (synthetic)' and whoami() ->> 'stack' = 'facility_rentals', 'Renter: the demo club, inside the Facility Rental Stack');
+select t_ok(((request_reservation((select v.id from venues v where v.name = 'Main gym' limit 1), 'Demo practice', date_trunc('day', now()) + interval '40 days 10 hours',
+             date_trunc('day', now()) + interval '40 days 12 hours', 25)) -> 'dates' -> 0 ->> 'created')::boolean, 'Renter requests the gym');
+select t_ok((select count(*) from work_orders) = 0 and (select count(*) from invoices) = 0, 'Renter sees no district work or money');
+select end_demo();
+
+-- Project Management phase 2 demo (Part 3)
+reset role;
+select t_ok((select count(*) from construction_contracts) = 2 and (select count(*) from change_orders where status = 'Approved') = 3, 'Part 3: contracts and approved change orders');
+select t_ok((select count(*) from pay_apps where status = 'Paid') = 3 and exists (select 1 from invoices where category = 'Construction pay application' and status = 'Ready for approval'),
+            'Part 3: pay applications were paid through AP, and one waits in AP');
+select t_ok((select spent from project_cost_summary where project = 'CP-DEMO1' and cost_code = '02-100') = (select sum(amount_due) from pay_apps p join construction_contracts c on c.id = p.cc where c.project = 'CP-DEMO1' and p.status = 'Paid'),
+            'Part 3: construction spending equals what was paid on pay applications');
+select t_ok((public_bond_dashboard()) ->> 'enabled' = 'true', 'The demo publishes the public bond dashboard');
