@@ -1,0 +1,50 @@
+# Core
+Shared by every stack: identity, authority, events, records, documents, tasks, calendar, assistant, audit.
+
+Build step 2 put the server side of Core in `supabase/migrations/0002_core_services.sql` and a thin browser client in `core/client.js`. The server does every check. The client only calls it.
+
+## What's here
+| Part | Server functions | Rule it enforces |
+|---|---|---|
+| Authority | `authorize`, `delegate_authority`, `set_board_threshold`, `set_role_limit`, `assign_role`, `add_authority_rule` | One check for every official action. No one approves their own work. Whoever creates a vendor or employee record can't pay it. No limit exceeds the board threshold (CH(LOCAL)). Delegations always end. The System Architect changes structure and approves nothing. Every refusal is logged. |
+| Events | `publish`, `ack_event`, `event_trace` | Names are `stack.thing.happened`. Each event fans out to subscribing stacks' inboxes (`subscriptions`, `event_inbox`) and to `pg_notify('k12_events')`. A subscription may name a handler that runs at once (added in `0003`); a failed handler marks the inbox row Failed and the event stands. `caused_by` keeps the trace. |
+| Records | `save_record` | One copy of each vendor, item, contract, account code, asset and location. Clerks enter records and fix their own. Specialists and up correct anyone's. Every change carries the event that caused it. |
+| Documents | `file_document` | Filed once by SHA-256. Filing the same file again reuses it, counts the reuse and merges its links. |
+| Tasks | `create_task`, `delegate_task`, `complete_assignment` | One engine. Assign to several people, delegate only down the org chart, record who completed what, and close the task when everyone is done. |
+| Audit | `verify_audit_chain` | The log is append-only and hash-chained (time-zone safe). Verification finds the exact row that was altered. |
+
+Settings come from validated policy: `settings.board_threshold` (default $50,000, TEC 44.031 and CH(LOCAL)) changes only by the CFO with a board action reference.
+
+Tables have no insert or update policies. All writes go through the functions above, and signed-out visitors can't call them.
+
+## Using it from a page
+```js
+import { createClient } from '@supabase/supabase-js';
+import { core } from './core/client.js';
+const k12 = core(createClient(SUPABASE_URL, SUPABASE_ANON_KEY));
+const { allowed, reason } = await k12.authorize('procurement.po.approve', { department: 'maintenance', amount: 18250 });
+```
+
+## Tests
+`npm test` runs everything. `bash core/tests/run.sh <file>` runs one SQL test file, e.g. only the stack you touched.
+Each SQL test file gets its own throwaway Postgres database: a small stand-in for Supabase's `auth` schema (`core/tests/supabase_stub.sql`), every migration, a synthetic org (`core/tests/seed.sql`), and for stack tests the shared fixture (`stacks/tests/fixture.sql`). It needs `psql`, `createdb` and `dropdb` pointed at a Postgres 16 server you can create databases on.
+
+## Administration (`0008_core_admin.sql`)
+The framework a district configures. Every screen in Core › Admin calls one of these, and so does bulk import.
+
+| Part | Functions | Who |
+|---|---|---|
+| Accounts | `save_person` (by email; a first sign-in with that email links automatically) | System Architect |
+| Org chart | `save_org_unit`, `assign_department_to_chief` (the only way a department changes chiefs) | System Architect |
+| Job titles | `save_role` (each title works at one of the five base roles) | System Architect |
+| Staffing | `staff_department` (never yourself; only roles below your own unless Architect or chief) | Architect, the chief over the department, its Director |
+| Approval paths | `save_approval_rule`, `remove_approval_rule` (a person, a minimum role or a minimum level, optionally one department) | System Architect |
+| Settings | `set_setting` with a registry: category, label, type, limits, allowed values and an owner (Architect, CFO, a department's Director or chief, or the board) | The setting's owner |
+| Stacks | `set_stack_enabled` | System Architect |
+| Bulk import | `import_rows(kind, rows, commit)` for 17 kinds; a check run saves nothing; a load is all-or-nothing; history in `import_batches` | Anyone, with their own authority |
+| Demo logins | `start_demo`, `end_demo`, `whoami`; only with `settings.demo_mode` on, only for anonymous sessions, only onto people marked demo | Demo visitors |
+
+Templates for every import kind: `templates/` (CSV per kind and one Excel workbook).
+
+## Not in this step
+Calendar and the assistant come with the chief workspace (step 5). Students are added by the Student stack. Department heads assigning their own staff (today only the System Architect assigns roles) comes with the chief workspace.
