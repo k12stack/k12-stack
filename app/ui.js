@@ -1,0 +1,117 @@
+// Shared screen helpers. Every write is a server function that checks the signed-in person; this file only shows and asks.
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+
+const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
+export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+export const $ = s => document.querySelector(s);
+export const $$ = s => [...document.querySelectorAll(s)];
+export const main = () => $('#main');
+
+// ---------- formatting ----------
+export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const money = (n, cents = false) => n == null || n === '' ? '' : Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: cents ? 2 : 0, minimumFractionDigits: cents ? 2 : 0 });
+export const big = n => { const v = Number(n || 0); const a = Math.abs(v);
+  return a >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : a >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : a >= 1e4 ? `$${Math.round(v / 1e3)}K` : money(v); };
+export const num = n => n == null ? '' : Number(n).toLocaleString('en-US');
+export const pct = (a, b) => (+b ? Math.round((+a / +b) * 100) : 0);
+export const day = d => d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+export const when = d => d ? new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+export const ago = d => { if (!d) return ''; const h = (Date.now() - new Date(d)) / 36e5;
+  return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
+// Start and end of a Postgres range like ["2026-12-09 18:00:00+00","2026-12-09 21:00:00+00")
+const rangePart = (r, i) => { const m = [...String(r || '').matchAll(/(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d(?::\d\d)?)(?:\.\d+)?([+-]\d\d)(?::?(\d\d))?/g)][i];
+  return m ? `${m[1]}T${m[2]}${m[3]}:${m[4] || '00'}` : null; };
+export const rangeStart = r => rangePart(r, 0);
+export const rangeEnd = r => rangePart(r, 1);
+export const hours = r => { const a = rangeStart(r), b = rangeEnd(r); return a && b ? (new Date(b) - new Date(a)) / 36e5 : null; };
+
+// ---------- data ----------
+export async function rpc(fn, params = {}) {
+  const { data, error } = await sb.rpc(fn, params);
+  if (error) throw new Error(error.message);
+  if (data && data.allowed === false) throw new Error(data.reason || data.note || data.status || 'Not allowed');
+  return data;
+}
+export async function sel(table, cols = '*', build = q => q) {
+  const { data, error } = await build(sb.from(table).select(cols));
+  if (error) throw new Error(`${table}: ${error.message}`);
+  return data || [];
+}
+// Records (vendors, accounts, locations, items, assets, contracts) by id, for names in tables
+export async function records(kinds) {
+  const rows = await sel('records', 'id,kind,key,name', q => q.in('kind', kinds));
+  const by = Object.fromEntries(rows.map(r => [r.id, r]));
+  by.$list = kind => rows.filter(r => r.kind === kind).sort((a, b) => a.name.localeCompare(b.name));
+  by.$name = id => by[id]?.name || '';
+  by.$key = id => by[id]?.key || '';
+  return by;
+}
+export async function peopleNames() {
+  try { const p = await sel('people', 'id,full_name'); return Object.fromEntries(p.map(x => [x.id, x.full_name])); } catch { return {}; }
+}
+
+// ---------- feedback ----------
+export function toast(msg, kind = '') {
+  const t = $('#toast'); t.textContent = msg; t.className = kind; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 5200);
+}
+let rerender = async () => {};
+export const onRerender = fn => (rerender = fn);
+/** Call a server function, say what happened, redraw the screen. Refusals show the server's reason. */
+export async function act(fn, params, ok) {
+  try { const r = await rpc(fn, params); closeDialog(); toast(typeof ok === 'function' ? ok(r) : (ok || 'Saved'), 'ok'); await rerender(); return r; }
+  catch (e) { toast(e.message, 'bad'); return null; }
+}
+
+// ---------- building blocks ----------
+export const pill = (t, kind = '') => `<span class="pill ${kind}">${esc(t)}</span>`;
+export const tone = s => /Paid|Released|Approved|Completed|Met|Current|Verified|On track|PO issued|Received|Active|Ready to pay|Committed|Pass|Healthy/.test(s) ? 'ok'
+  : /Breached|Missed|Stopped|exception|duplicate|Denied|Overdue|Expired|Fail|Suspended|Emergency|Rejected|PM overdue/i.test(s) ? 'bad'
+  : /Pending|Requested|At risk|Due|Waiting|Held|second|Needs|On hold|High|Ends within|soon|Never|Draft|In progress|Dispatched/i.test(s) ? 'warn' : '';
+export const status = s => pill(s, tone(s));
+export const bar = (part, whole, warnAt = 90) => { const p = Math.min(100, pct(part, whole));
+  return `<div class="bar" title="${p}%"><span style="width:${p}%" class="${p >= warnAt ? 'hot' : ''}"></span></div>`; };
+
+export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null, cls = '' } = {}) {
+  if (!rows.length) return `<div class="empty">${esc(empty)}</div>`;
+  return `<div class="tablewrap ${cls}"><table><thead><tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r => `<tr ${rowAttr ? rowAttr(r) : ''}>${cols.map(c => `<td class="${c.num ? 'num' : ''}">${c.html ? c.html(r) : esc(c.v ? c.v(r) : r[c.k])}</td>`).join('')}</tr>`).join('')
+  }</tbody></table></div>`;
+}
+export const kpis = items => `<div class="kpis">${items.map(k => `<div class="kpi ${k.tone || ''}"><div class="kl">${esc(k.label)}</div><div class="kv">${k.value}</div>${k.sub ? `<div class="ks">${k.sub}</div>` : ''}</div>`).join('')}</div>`;
+export const head = (title, lead, actions = '') => `<div class="pagehead"><div><h1>${esc(title)}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</div>`;
+export const card = (title, body, extra = '') => `<section class="card">${title ? `<div class="cardhead"><h2>${esc(title)}</h2>${extra}</div>` : ''}${body}</section>`;
+export const opts = (list, val, label = x => x, value = x => x) => list.map(x => `<option value="${esc(value(x))}" ${value(x) === val ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
+export const formData = f => Object.fromEntries(new FormData(f).entries());
+export function bind(selector, ev, fn, root = document) {
+  root.querySelectorAll(selector).forEach(el => el.addEventListener(ev, e => { if (ev !== 'change' && ev !== 'input') e.preventDefault(); fn(e, el); }));
+}
+export function tabs(list, current, attr = 'data-tab') {
+  return `<div class="tabs">${list.map(t => `<button class="${t === current ? 'on' : ''}" ${attr}="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+}
+
+// ---------- dialog (forms and detail views) ----------
+export function openDialog(title, body, onReady) {
+  const d = $('#dlg');
+  d.innerHTML = `<div class="dlghead"><h2>${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">${body}</div>`;
+  d.querySelector('.x').addEventListener('click', closeDialog);
+  if (!d.open) d.showModal();
+  if (onReady) onReady(d);
+}
+export function closeDialog() { const d = $('#dlg'); if (d && d.open) d.close(); }
+/** A form in a dialog. fields: [{name,label,type,options,value,required,step,full,help}] */
+export function formDialog(title, fields, submitLabel, onSubmit, note = '') {
+  const field = f => {
+    const req = f.required ? 'required' : '';
+    const input = f.type === 'select' ? `<select name="${f.name}" ${req}>${f.blank ? `<option value="">${esc(f.blank)}</option>` : ''}${f.options.map(o => typeof o === 'string'
+        ? `<option ${o === f.value ? 'selected' : ''}>${esc(o)}</option>` : `<option value="${esc(o.value)}" ${o.value === f.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`
+      : f.type === 'textarea' ? `<textarea name="${f.name}" rows="3" ${req}>${esc(f.value ?? '')}</textarea>`
+      : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${req}>`;
+    return `<label class="${f.full ? 'full' : ''}">${esc(f.label)}${input}${f.help ? `<small>${esc(f.help)}</small>` : ''}</label>`;
+  };
+  openDialog(title, `${note ? `<p class="muted">${note}</p>` : ''}<form class="grid2" id="dlgform">${fields.map(field).join('')}
+    <div class="full formactions"><button type="button" class="ghost" id="dlgcancel">Cancel</button><button class="primary">${esc(submitLabel)}</button></div></form>`, d => {
+    d.querySelector('#dlgcancel').addEventListener('click', closeDialog);
+    d.querySelector('#dlgform').addEventListener('submit', e => { e.preventDefault(); onSubmit(formData(e.target)); });
+  });
+}
