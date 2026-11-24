@@ -14,7 +14,8 @@ begin;
 -- The demo district is the first organization (created by migration 0011). Trusted seed code works inside it.
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 update organizations set name = 'Demo ISD (synthetic)', slug = 'demo', kind = 'demo', public_slug_dashboard = true,
-       terms_accepted_at = coalesce(terms_accepted_at, now())
+       terms_accepted_at = coalesce(terms_accepted_at, now()),
+       seeded_at = coalesce(seeded_at, now())   -- sandboxes move the demo's dates forward from here
  where id = 'a0000000-0000-0000-0000-000000000001';
 
 update settings set value = '"Demo ISD (synthetic)"' where key = 'district_name';
