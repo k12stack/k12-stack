@@ -23,6 +23,7 @@ function whoami() {
   const person = d.person ? T.people.find(p => p.id === d.person) : null;
   const org = d.renter_org ? T.rental_orgs.find(o => o.id === d.renter_org) : null;
   return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)',
+    org: { kind: 'sandbox', name: 'Demo ISD (synthetic)', expires_at: new Date(Date.now() + 7 * 864e5).toISOString() },
     person: person && { id: person.id, name: person.full_name, title: person.title, level: person.level },
     renter_org: org && { id: org.id, name: org.name, status: org.status }, chief_of: [] };
 }
@@ -35,7 +36,8 @@ export function createClient() {
     from: query,
     rpc: async (fn, params) => {
       window.__calls.push({ fn, params });
-      if (fn === 'start_demo') { persona = params.p_persona; return { data: { allowed: true }, error: null }; }
+      if (fn === 'start_demo') { const fresh = !window.__sandbox; window.__sandbox = true; persona = params.p_persona; return { data: { allowed: true, new_sandbox: fresh }, error: null }; }
+      if (fn === 'reset_sandbox') { window.__sandbox = false; persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'end_demo') { persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'whoami') return { data: whoami(), error: null };
       if (fn === 'import_rows') return { data: { status: params.p_commit ? 'Committed' : 'Checked', rows: params.p_rows.length, errors: 0, results: params.p_rows.map((r, i) => ({ row: i + 1, ok: true, message: 'ok' })) }, error: null };
