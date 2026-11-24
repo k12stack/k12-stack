@@ -1,3 +1,5 @@
+-- Tests run inside the first organization (created by 0011_organizations); trusted test code sets it directly.
+select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 -- Test helpers, loaded by seed.sql (and on their own for tests that run without the test district, like demo.test.sql)
 create or replace function t_ok(cond boolean, msg text) returns void language plpgsql as $$
 begin
