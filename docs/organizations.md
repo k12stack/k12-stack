@@ -31,6 +31,14 @@ Only these work across organizations. Each is short and covered by tests:
 - `public_bond_dashboard`: one organization that has published its dashboard
 - `sweep_all_organizations`: hourly, once per district
 - `auth_user_for_email` and `link_staff_account`: link a sign-in to staff records
+- `_clone_org`: copies the demo district into a visitor's sandbox (server only)
+- `reset_sandbox`: throws away your own sandbox
+
+## Demo sandboxes
+- **A private copy.** The first time a demo visitor opens a stack, `start_demo` creates a sandbox organization and copies the demo district into it with `_clone_org`. Every row gets new ids, and dates move forward so the demo always looks current. That takes about a tenth of a second.
+- **One per visitor.** Switching roles reuses the same sandbox, and the visitor's changes never reach the demo district or anyone else.
+- **Cleanup.** "Start over" (`reset_sandbox`) deletes the sandbox. Sandboxes also expire after 7 days, and the hourly sweep removes them. At most 500 run at once.
+- **New tables.** A new district table is copied automatically once it has `org_id` (`_org_table`). Its keys are translated through its foreign keys, so give every id column a foreign key.
 
 ## Rules for new code
 - For a new district table: `select _org_table('table_name');`
