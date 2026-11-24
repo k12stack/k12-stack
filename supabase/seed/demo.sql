@@ -11,6 +11,12 @@
 
 begin;
 
+-- The demo district is the first organization (created by migration 0011). Trusted seed code works inside it.
+select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
+update organizations set name = 'Demo ISD (synthetic)', slug = 'demo', kind = 'demo', public_slug_dashboard = true,
+       terms_accepted_at = coalesce(terms_accepted_at, now())
+ where id = 'a0000000-0000-0000-0000-000000000001';
+
 update settings set value = '"Demo ISD (synthetic)"' where key = 'district_name';
 update settings set value = '"DEMO"' where key = 'district_short';
 update settings set value = 'true' where key = 'demo_mode';
@@ -27,7 +33,7 @@ insert into org_units (id, name, kind, reports_to) values
   ('maintenance','Maintenance','department','coo'), ('facility_rentals','Facility Rentals','department','coo'),
   ('construction','Construction and Capital Projects','department','coo'),
   ('purchasing','Purchasing','department','cfo'), ('accounts_payable','Accounts Payable','department','cfo')
-on conflict (id) do nothing;
+on conflict do nothing;
 insert into department_stacks values ('maintenance','facilities'), ('facility_rentals','rentals'), ('construction','capital'),
   ('purchasing','procurement'), ('accounts_payable','finance') on conflict do nothing;
 
@@ -78,7 +84,7 @@ insert into records (kind, key, name, data, owner_stack) values
   ('location','OPM','Oak Park Middle (demo)','{"zone":"2","aliases":["Oak Park"],"condition":79}','facilities'),
   ('location','PGE','Pecan Grove Elementary (demo)','{"zone":"3","aliases":["Pecan Grove"],"condition":91}','facilities'),
   ('location','WH-MAIN','Central warehouse (demo)','{}','procurement')
-on conflict (kind, key) do nothing;
+on conflict (org_id, kind, key) do nothing;
 
 -- Account codes (Texas FASRG-style: fund-function-object, synthetic)
 insert into records (kind, key, name, owner_stack) values
@@ -91,7 +97,7 @@ insert into records (kind, key, name, owner_stack) values
   ('account_code','RENT','199-00-5744 Facility rental revenue (demo)','finance'),
   ('account_code','BOND-A','6xx Bond Proposition A (demo)','finance'),
   ('account_code','BOND-B','6xx Bond Proposition B (demo)','finance')
-on conflict (kind, key) do nothing;
+on conflict (org_id, kind, key) do nothing;
 
 insert into budget_lines (account, fiscal_year, amount, is_grant)
 select id, fiscal_year(), amt, false from records r
@@ -115,7 +121,7 @@ insert into records (kind, key, name, owner_stack) values
   ('contract','K-JAN-1','Custodial chemicals and paper','procurement'),
   ('contract','K-CMAR-1','CMAR GMP, Riverbend renovation','procurement'),
   ('contract','K-AE-4','Architect, Lakeview Middle addition','procurement')
-on conflict (kind, key) do nothing;
+on conflict (org_id, kind, key) do nothing;
 insert into vendor_profiles (vendor, w9_on_file, ciq_on_file, basis, exempt)
 select r.id, x.w9, x.ciq, x.basis, x.ex from records r
 join (values ('V-COASTAL',true,true,'Cooperative contract',false), ('V-LONESTAR',true,true,'Cooperative contract',false),
@@ -142,7 +148,7 @@ insert into records (kind, key, name, owner_stack) values
   ('item','P-BELT','V-belt A42','procurement'), ('item','P-LED','LED tube, 4 ft, 15 W','procurement'),
   ('item','P-FLUSH','Flush valve rebuild kit','procurement'), ('item','P-TILE','Ceiling tile, 2x4','procurement'),
   ('item','P-CAP','Run capacitor 45/5 uF','procurement')
-on conflict (kind, key) do nothing;
+on conflict (org_id, kind, key) do nothing;
 insert into inventory (item, location, on_hand, reorder_point, reorder_qty, unit_cost)
 select i.id, w.id, x.oh, x.rp, x.rq, x.uc
 from (values ('P-FILTER',140,60,200,12.50), ('P-MOTOR',2,2,4,1280), ('P-BELT',18,10,24,9.75), ('P-LED',220,100,300,6.40),
@@ -158,7 +164,7 @@ insert into records (kind, key, name, owner_stack) values
   ('asset','FA-PNL','Fire alarm panel','facilities'), ('asset','ELEV-1','Hydraulic elevator','facilities'),
   ('asset','CT-1','Cooling tower CT-1','facilities'), ('asset','WH-2','Water heater, 100 gal','facilities'),
   ('asset','ROOF-G','Gym roof, modified bitumen','facilities'), ('asset','RTU-12','RTU-12 rooftop unit, 7.5 ton','facilities')
-on conflict (kind, key) do nothing;
+on conflict (org_id, kind, key) do nothing;
 insert into asset_details (asset, location, cost, acquired, life_years, source, category, make, model, pm_interval_days, next_pm, replacement_cost)
 select a.id, l.id, x.cost, current_date - x.age, x.life, 'Demo', x.cat, x.make, x.model, x.pm_int, current_date + x.pm, x.repl
 from (values ('RTU-3','RBE',38500,3000,20,'HVAC','Trane','Voyager',90,5,45000),
@@ -205,22 +211,22 @@ insert into rental_orgs (id, name, status, rate_class, insurance_expires) values
   ('d0000000-0000-0000-0000-0000000000a3','Gulf Coast Volleyball LLC (synthetic)','Verified','Commercial', current_date + 200),
   ('d0000000-0000-0000-0000-0000000000a4','Grace Community Choir (synthetic)','Verified','Nonprofit', current_date + 45),
   ('d0000000-0000-0000-0000-0000000000a5','Sugar Creek Robotics (synthetic)','Pending','Nonprofit', null)
-on conflict (id) do nothing;
+on conflict do nothing;
 
 -- Capital Projects: a bond program, two propositions, bond sales, four projects
 insert into capital_programs (id, name, kind, election_date, board_action) values
   ('DEMO-BOND','Demo Bond Program (synthetic)','Bond', current_date - 900, 'Order calling the election, MIN-DEMO item 4')
-on conflict (id) do nothing;
+on conflict do nothing;
 insert into funding_sources (id, program, name, kind, authorized, purpose, account)
 select x.id, 'DEMO-BOND', x.name, 'Bond proposition', x.auth, x.purpose, (select id from records where kind = 'account_code' and key = x.acct)
 from (values ('DEMO-A','Proposition A: schools and renovations',100000000,'New schools, renovations, land','BOND-A'),
              ('DEMO-B','Proposition B: technology',10000000,'Technology equipment and infrastructure','BOND-B')) x(id, name, auth, purpose, acct)
-on conflict (id) do nothing;
+on conflict do nothing;
 insert into bond_series (id, funding_source, sale_date, par_amount, note) values
   ('DEMO-2025A','DEMO-A', current_date - 700, 45000000, 'Series 2025A (synthetic)'),
   ('DEMO-2025B','DEMO-B', current_date - 700, 4000000, 'Series 2025B (synthetic)'),
   ('DEMO-2026A','DEMO-A', current_date - 200, 30000000, 'Series 2026A (synthetic)')
-on conflict (id) do nothing;
+on conflict do nothing;
 insert into capital_projects (id, program, name, location, delivery_method, phase, manager, starts, substantial_completion)
 select x.id, 'DEMO-BOND', x.name, l.id, x.dm, x.phase, x.mgr::uuid, current_date + x.s, current_date + x.sc
 from (values ('CP-DEMO1','Riverbend Elementary renovation','RBE','Construction manager at risk','Construction','d0000000-0000-0000-0000-000000000008',-200,540),
@@ -229,7 +235,7 @@ from (values ('CP-DEMO1','Riverbend Elementary renovation','RBE','Construction m
              ('CP-DEMO4','District-wide camera upgrade','FHS','Cooperative purchasing','Closeout','d0000000-0000-0000-0000-000000000008',-500,-20)
      ) x(id, name, lk, dm, phase, mgr, s, sc)
 join records l on l.kind = 'location' and l.key = x.lk
-on conflict (id) do nothing;
+on conflict do nothing;
 insert into project_budget (project, cost_code, funding_source, amount)
 select * from (values
   ('CP-DEMO1','01-100','DEMO-A',2500000::numeric), ('CP-DEMO1','01-200','DEMO-A',400000), ('CP-DEMO1','02-100','DEMO-A',30000000),
@@ -295,7 +301,7 @@ begin
     return;
   end if;
 
-  insert into auth.users (id, is_anonymous) values (uid, true) on conflict (id) do nothing;
+  insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
   perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
   insert into demo_sessions (auth_user_id, persona) values (uid, 'wo_tech');
 
@@ -486,7 +492,7 @@ begin
     return;
   end if;
 
-  insert into auth.users (id, is_anonymous) values (uid, true) on conflict (id) do nothing;
+  insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
   perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
   insert into demo_sessions (auth_user_id, persona) values (uid, 'pm_director') on conflict (auth_user_id) do update set persona = excluded.persona;
 
@@ -596,3 +602,4 @@ begin
 end $$;
 
 commit;
+select set_config('k12.org', '', false);
