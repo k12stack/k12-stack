@@ -1,0 +1,2 @@
+action,department,approver_email,min_role,min_level,note
+procurement.po.approve,maintenance,,Manager,,CH(LOCAL)

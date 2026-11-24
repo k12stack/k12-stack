@@ -1,0 +1,2 @@
+location_key,name,kind,capacity,rate_commercial,rate_nonprofit,rate_partner,deposit,custodial_rate,hvac_zone
+RBE,Main gym,Gym,300,120,50,0,100,40,RBE-AHU-2

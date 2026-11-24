@@ -1,0 +1,2 @@
+key,name,location_key,category,make,model,serial,cost,acquired,life_years,pm_interval_days,next_pm,replacement_cost
+AHU-C3,"AHU C-3, 20 hp",RBE,HVAC,Trane,M-Series,SN123,64000,2021-06-01,20,90,,120000
