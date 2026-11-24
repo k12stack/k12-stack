@@ -104,7 +104,8 @@ select t_ok(not exists (
   select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosecdef and pg_get_userbyid(p.proowner) <> 'k12_app'
      and p.proname not in ('current_org', 'public_bond_dashboard', 'sweep_all_organizations', 'create_organization',
-                           'choose_organization', 'auth_user_for_email', 'link_staff_account', 'start_demo', 'register_renter')),
+                           'choose_organization', 'auth_user_for_email', 'link_staff_account', 'start_demo', 'register_renter',
+                           '_clone_org', 'reset_sandbox')),
   'Every server function runs behind the wall, except the reviewed cross-district few');
 select t_ok(not exists (
   select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace

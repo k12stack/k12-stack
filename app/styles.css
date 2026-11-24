@@ -183,3 +183,5 @@ body.public { background: var(--bg); }
   main { padding: 0; max-width: none; } .card, .tablewrap { break-inside: avoid; border-color: #bbb; }
 }
 @media (max-width: 860px) { .pubwrap { padding: 0 16px; } }
+.topbar #resetbox { padding: 3px 10px; font-size: 12px; }
+@media (max-width: 760px) { .topbar #resetbox { display: none; } }

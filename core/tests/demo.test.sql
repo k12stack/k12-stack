@@ -59,10 +59,10 @@ select t_ok(((request_reservation((select v.id from venues v where v.name = 'Mai
 select t_ok((select count(*) from work_orders) = 0 and (select count(*) from invoices) = 0, 'Renter sees no district work or money');
 select end_demo();
 
--- Project Management phase 2 demo (Part 3)
+-- Project Management phase 2 demo (Part 3), in the demo district itself (the visits above ran in a sandbox)
 reset role;
-select t_ok((select count(*) from construction_contracts) = 2 and (select count(*) from change_orders where status = 'Approved') = 3, 'Part 3: contracts and approved change orders');
-select t_ok((select count(*) from pay_apps where status = 'Paid') = 3 and exists (select 1 from invoices where category = 'Construction pay application' and status = 'Ready for approval'),
+select t_ok((select count(*) from construction_contracts where org_id = 'a0000000-0000-0000-0000-000000000001') = 2 and (select count(*) from change_orders where status = 'Approved' and org_id = 'a0000000-0000-0000-0000-000000000001') = 3, 'Part 3: contracts and approved change orders');
+select t_ok((select count(*) from pay_apps where status = 'Paid' and org_id = 'a0000000-0000-0000-0000-000000000001') = 3 and exists (select 1 from invoices where category = 'Construction pay application' and status = 'Ready for approval' and org_id = 'a0000000-0000-0000-0000-000000000001'),
             'Part 3: pay applications were paid through AP, and one waits in AP');
 select t_ok((select spent from project_cost_summary where project = 'CP-DEMO1' and cost_code = '02-100') = (select sum(amount_due) from pay_apps p join construction_contracts c on c.id = p.cc where c.project = 'CP-DEMO1' and p.status = 'Paid'),
             'Part 3: construction spending equals what was paid on pay applications');

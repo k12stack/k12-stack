@@ -48,7 +48,12 @@ async function boot() {
   if (state.me.stack !== want.stack) {
     const p = state.personas.find(x => x.stack === want.stack && x.is_default);
     if (!p) return launcher(STACK_NAMES[want.stack] ? `${STACK_NAMES[want.stack]} isn't in this demo yet.` : null);
-    try { await rpc('start_demo', { p_persona: p.key }); state.me = await rpc('whoami'); } catch (e) { return launcher(e.message); }
+    try {
+      const r = await rpc('start_demo', { p_persona: p.key });
+      if (r && r.allowed === false) return launcher(r.reason);
+      if (r && r.new_sandbox) toast('Your private copy of the demo district is ready. Change anything: only you can see it.', 'ok');
+      state.me = await rpc('whoami');
+    } catch (e) { return launcher(e.message); }
   }
   const menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : want.stack] || ['Overview'];
   state.view = menu.find(v => slug(v) === want.view) || menu[0];
@@ -93,7 +98,7 @@ function launcher(problem = null) {
     <header class="lnav"><a class="logo" href="#/">${logo()}<span>K12<b>Stack</b></span></a><span class="lnav-r">Live demo · ${esc(state.me?.district || 'Demo ISD (synthetic)')}</span></header>
     <section class="hero"><div class="eyebrow">The K-12 Operations Stackverse · Live demo</div>
       <h1>Just keep <span>stacking.</span></h1>
-      <p>Pick a stack and work in it. Every screen runs on the real server rules: approval limits, separation of duties, Texas procurement thresholds and the audit log. The district is synthetic; nothing here is real data.</p>
+      <p>Pick a stack and work in it. You get your own private copy of the demo district: submit a work order, turn a requisition into a purchase order, approve a change order. Nobody else sees your changes. Every screen runs on the real server rules: approval limits, separation of duties, Texas procurement thresholds and the audit log. The district is synthetic; nothing here is real data.</p>
       ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}</section>
     <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 1</span><h2>Core Stack</h2><p>The foundation every other stack plugs into.</p></div>
       <button class="stack core ${has('core') ? 'live' : 'soon'}" data-s="core" ${has('core') ? '' : 'disabled'}>
@@ -126,12 +131,19 @@ function renderShell(stack, menu) {
         <small class="who">${esc(me.person?.name || me.renter_org?.name || '')}</small></div>
     </aside>
     <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
-      <span class="demo">Synthetic demo data</span></div><main id="main"><p class="muted">Loading…</p></main></div>`;
+      ${me.org?.kind === 'sandbox'
+        ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
+        : `<span class="demo">Synthetic demo data</span>`}</div><main id="main"><p class="muted">Loading…</p></main></div>`;
   $('#role').addEventListener('change', async e => {
     try { await rpc('start_demo', { p_persona: e.target.value }); toast(`Now acting as ${e.target.selectedOptions[0].text}`, 'ok'); await boot(); }
     catch (err) { toast(err.message, 'bad'); }
   });
   $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
+  $('#resetbox')?.addEventListener('click', async () => {
+    if (!confirm('Start over with a fresh copy of the demo district? Everything you changed will be deleted.')) return;
+    try { await rpc('reset_sandbox'); state.me = {}; toast('Your sandbox was cleared. Open any stack for a fresh copy.', 'ok'); location.hash = '#/'; }
+    catch (err) { toast(err.message, 'bad'); }
+  });
 }
 
 async function render() {

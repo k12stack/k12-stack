@@ -177,6 +177,14 @@ await page.click('#load'); await page.waitForFunction(() => /Committed/.test(doc
 const imp = await calls('import_rows');
 ok(imp.length === 2 && imp[0].params.p_commit === false && imp[1].params.p_commit === true && imp[1].params.p_rows[0].title === 'Grounds Lead', 'Import: Check first, then Load sends the same rows');
 
+// Private sandbox: the top bar says so, and Start over throws it away
+ok(/Your private sandbox/.test(await page.textContent('.topbar')), 'The top bar says this is your private sandbox');
+page.once('dialog', d => d.accept());
+await page.click('#resetbox');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reset_sandbox'));
+await page.waitForSelector('.stack');
+ok(true, 'Start over clears the sandbox and returns to the stacks');
+
 // Phone width: no sideways scroll on the launcher
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(base + '/'); await page.waitForSelector('.stack');
