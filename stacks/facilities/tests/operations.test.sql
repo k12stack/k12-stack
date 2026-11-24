@@ -31,12 +31,12 @@ select update_work_order(:'w_hold', 'On hold', null, 'Waiting on VFD');
 reset role;
 update work_orders set due_at = now() - interval '1 hour' where id in (:'w1', :'w_hold');
 select set_config('request.jwt.claim.sub', '', false);
-select facilities_sweep() as sw \gset
+select (sweep_all_organizations() -> 'district') as sw \gset
 select t_ok((:'sw'::jsonb ->> 'escalated')::int = 1, 'The sweep escalates overdue work');
 select t_ok((select priority = 'Emergency' and prev_priority = 'High' and escalated_at is not null from work_orders where id = :'w1'), 'High past its deadline becomes Emergency');
 select t_ok((select priority from work_orders where id = :'w_hold') = 'High', 'Work on hold is not escalated');
 select t_ok(exists (select 1 from events where name = 'facilities.work_order.escalated' and payload ->> 'work_order' = :'w1'), 'Escalation is announced');
-select t_ok((facilities_sweep() ->> 'escalated')::int = 0, 'Escalation resets the deadline, so it doesn''t escalate again at once');
+select t_ok(((sweep_all_organizations() -> 'district') ->> 'escalated')::int = 0, 'Escalation resets the deadline, so it doesn''t escalate again at once');
 select set_config('request.jwt.claim.sub', :'MIKE', false);
 do $$ begin
   perform facilities_sweep();
@@ -63,10 +63,10 @@ select t_ok((select count(*) from work_orders where client_ref = 'tablet7-0001')
 select t_ok(t_allowed(save_asset('AHU-C3', 'AHU C-3, 20 hp', 'RBE', 64000, current_date - 2000, 20, 'Imported', 'HVAC', 'Trane', 'M-Series', 'SN123', 90, current_date + 3, 120000)), 'An asset gets a 90-day PM schedule');
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
-select t_ok((facilities_sweep() ->> 'preventive_opened')::int = 1, 'The sweep opens PM work coming due');
+select t_ok(((sweep_all_organizations() -> 'district') ->> 'preventive_opened')::int = 1, 'The sweep opens PM work coming due');
 select id as pm from work_orders where kind = 'Preventive' \gset
 select t_ok((select priority = 'Low' and title like 'PM: AHU C-3%' and asset = t_rec('asset','AHU-C3') from work_orders where id = :'pm'), 'The PM work order is Low priority and tied to the asset');
-select t_ok((facilities_sweep() ->> 'preventive_opened')::int = 0, 'No second PM while one is open');
+select t_ok(((sweep_all_organizations() -> 'district') ->> 'preventive_opened')::int = 0, 'No second PM while one is open');
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'MIKE', false);
 select t_ok((select sla from work_order_sla where work_order = :'pm') = 'Not tracked', 'PM work is not counted against response deadlines');
@@ -123,7 +123,7 @@ select set_config('request.jwt.claim.sub', :'TIA', false);
 select t_ok((select count(*) from campus_health where key = 'LMS' and health is not null and fci is not null) = 0, 'A trustee sees no campus detail');
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
-select facilities_sweep();
+select (sweep_all_organizations() -> 'district');
 select t_ok(exists (select 1 from campus_health_history where location = t_rec('location','LMS') and taken_on = current_date), 'The sweep saves a daily health snapshot');
 
 -- ===== AI intake: drafts only, a person decides =====

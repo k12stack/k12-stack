@@ -1,0 +1,120 @@
+-- Organizations: one database, many districts, and no district can see or change another's data.
+-- District A is the test district (core/tests/seed.sql). District B is built here the way trusted server code builds one.
+\set ARCH '00000000-0000-0000-0000-000000000001'
+\set MIKE '00000000-0000-0000-0000-000000000006'
+\set A    'a0000000-0000-0000-0000-000000000001'
+\set B    'b0000000-0000-0000-0000-00000000000b'
+\set BEA  'b0000000-0000-0000-0000-0000000000b1'
+
+-- ===== District B =====
+insert into organizations (id, name, slug) values (:'B', 'Second ISD (synthetic)', 'second');
+select set_config('k12.org', :'B', false);
+insert into auth.users (id, is_anonymous) values (:'BEA', false);
+insert into people (id, auth_user_id, full_name, title, level) values (:'BEA', :'BEA', 'Bea Architect', 'System Architect', 6);
+insert into org_units (id, name, kind) values ('maintenance', 'Maintenance (District B)', 'department');
+insert into settings (key, value, basis) values ('district_name', '"Second ISD (synthetic)"', 'Test');
+insert into work_orders (title, priority) values ('District B leak', 'High') returning id as wob \gset
+select write_audit('test.district_b', 'Allowed', 'District B row');
+select set_config('k12.org', '', false);
+
+-- ===== The wall, as District A =====
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'ARCH', false);
+select t_ok(current_org() = :'A', 'A staff sign-in works in its own organization');
+select t_ok(not exists (select 1 from people where id = :'BEA'), 'District A can''t see District B''s people');
+select t_ok(not exists (select 1 from work_orders where id = :'wob'), 'District A can''t see District B''s work orders');
+select t_ok(not exists (select 1 from work_order_sla where work_order = :'wob'), 'Views are filtered too');
+select t_ok((select count(*) from org_units where id = 'maintenance') = 1
+            and (select name from org_units where id = 'maintenance') <> 'Maintenance (District B)',
+            'Both districts have a department called maintenance; each sees only its own');
+select t_ok((select value #>> '{}' from settings where key = 'district_name') is distinct from 'Second ISD (synthetic)', 'Settings are per district');
+select t_ok(not exists (select 1 from audit_log where detail = 'District B row'), 'District A can''t read District B''s audit log');
+select t_ok((select count(*) from organizations) = 1 and (select id from organizations) = :'A', 'A district sees only its own organization');
+select t_ok(not t_allowed(choose_organization(:'B')), 'You can''t switch into a district you don''t belong to');
+
+-- Server functions run behind the same wall
+select set_config('my.wob', :'wob', false);
+select set_config('request.jwt.claim.sub', :'MIKE', false);
+do $$ begin
+  perform update_work_order(current_setting('my.wob', true), 'Completed', null, 'closing another district''s work');
+exception when others then null;
+end $$;
+reset role;
+select t_ok((select status from work_orders where id = :'wob') = 'Open', 'A district''s functions can''t change another district''s work order');
+
+-- Even code that tries goes nowhere: k12_app, the role every server function runs as, is filtered by the wall
+select set_config('request.jwt.claim.sub', :'ARCH', false);
+set role k12_app;
+update work_orders set status = 'Completed' where id = :'wob';
+select t_ok((select count(*) from work_orders where id = :'wob') = 0, 'Server functions don''t even see the other district''s rows');
+do $$ begin
+  insert into settings (org_id, key, value, basis) values ('b0000000-0000-0000-0000-00000000000b', 'demo_mode', 'true', 'x');
+  raise exception 'FAIL - wrote into another district';
+exception when others then
+  if sqlerrm like 'FAIL%' then raise; end if;
+  raise notice 'ok - Server functions can''t write into another district';
+end $$;
+reset role;
+select t_ok((select status from work_orders where id = :'wob') = 'Open', 'District B''s work order is untouched');
+
+-- ===== The wall, as District B =====
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'BEA', false);
+select t_ok(current_org() = :'B', 'District B''s staff work in District B');
+reset role;
+set role k12_app;
+select t_ok(exists (select 1 from work_orders where id = :'wob') and (select count(*) from work_orders) = 1, 'District B''s server functions see only District B''s work orders');
+reset role;
+set role authenticated;
+select t_ok((select name from org_units where id = 'maintenance') = 'Maintenance (District B)', 'District B sees its own maintenance department');
+select t_ok(not exists (select 1 from people where id = :'ARCH'), 'District B can''t see District A''s people');
+
+-- ===== Signed-out visitors =====
+reset role;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select t_ok(current_org() is null, 'A signed-out visitor is in no organization');
+select t_ok((public_bond_dashboard('second')) ->> 'enabled' = 'false', 'A district''s bond dashboard is private until it publishes one');
+reset role;
+
+-- ===== Each district's audit chain stands on its own =====
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('k12.org', :'A', false);
+select write_audit('test.district_a', 'Allowed', 'District A row');
+select t_ok((select ok and rows_checked >= 1 from verify_audit_chain()), 'District A''s audit chain verifies');
+select set_config('k12.org', :'B', false);
+select t_ok((select ok and rows_checked = 1 from verify_audit_chain()), 'District B''s audit chain verifies on its own');
+select set_config('k12.org', '', false);
+
+-- ===== The sweep visits every district =====
+select t_ok((sweep_all_organizations()) ?& array['district', 'second'], 'The hourly sweep runs once per district');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'ARCH', false);
+do $$ begin
+  perform sweep_all_organizations();
+  raise exception 'FAIL - a user ran the all-districts sweep';
+exception when insufficient_privilege then
+  raise notice 'ok - Only the server runs the all-districts sweep';
+end $$;
+reset role;
+
+-- ===== Structure: nothing can quietly get around the wall =====
+select t_ok(not (select rolbypassrls from pg_roles where rolname = 'k12_app'), 'k12_app does not bypass row-level security');
+select t_ok(not exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef and pg_get_userbyid(p.proowner) <> 'k12_app'
+     and p.proname not in ('current_org', 'public_bond_dashboard', 'sweep_all_organizations', 'create_organization',
+                           'choose_organization', 'auth_user_for_email', 'link_staff_account', 'start_demo', 'register_renter')),
+  'Every server function runs behind the wall, except the reviewed cross-district few');
+select t_ok(not exists (
+  select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r'
+     and c.relname not in ('organizations', 'org_members', 'user_org', 'org_stacks', 'stacks', 'import_kinds',
+                           'demo_personas', 'demo_sessions', 'subscriptions')
+     and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
+                       and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
+  'Every district table has the organization wall');
+select t_ok(not exists (
+  select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'v' and not coalesce('security_invoker=true' = any (c.reloptions), false)),
+  'Every view runs as the person reading it, so the wall applies');

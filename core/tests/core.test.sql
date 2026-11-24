@@ -222,8 +222,10 @@ exception when others then
   if sqlerrm like 'FAIL%' then raise; end if;
   raise notice 'ok - Audit rows can''t be edited';
 end $$;
+-- A server job (no signed-in user) verifies inside one organization
+select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 set timezone = 'Pacific/Honolulu';
-select t_ok((select ok from verify_audit_chain()), 'The chain verifies in any server time zone');
+select t_ok((select ok and rows_checked > 0 from verify_audit_chain()), 'The chain verifies in any server time zone');
 reset timezone;
 -- Simulate tampering by someone with database superuser rights
 alter table audit_log disable trigger audit_no_update;

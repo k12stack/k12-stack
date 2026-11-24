@@ -48,6 +48,7 @@ Stacks publish and subscribe; they never call each other directly. The event nam
 - Synthetic data only outside a district's own server.
 - Anything a district sets up must be bulk-loadable: add a kind to scripts/import_spec.py and `_import_row` when a stack adds something districts configure.
 - District choices go in the settings registry (with an owner, type and limits), not in code.
+- Organizations (docs/organizations.md): one database, many districts. Every district table has org_id and the restrictive `org_wall` policy; every SECURITY DEFINER function is owned by k12_app, which can't bypass row-level security. In a migration, call `select _org_table('new_table');` for each new district table and end with `select _hand_functions_to_app();`. Never add to the cross-district allowlist without the owner's approval. core/tests/orgs.test.sql fails if any of this is missed.
 - Security rules are in docs/security.md: no keys in code (scripts/check-secrets.sh enforces it), every write is a server function, AI runs on the server and only drafts.
 
 ## Tests

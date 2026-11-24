@@ -1,3 +1,4 @@
+select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 -- Synthetic test org. No real people.
 -- ids: 0..01 architect, 02 superintendent, 03 CFO, 04 COO, 05 maintenance director,
 --      06 maintenance manager, 07 maintenance clerk, 08 maintenance specialist, 09 trustee,
