@@ -1,0 +1,38 @@
+# Organizations: many districts, one database, no shared data
+
+K12 Stack can host many districts (and private demo sandboxes) in one database. Each one is an **organization**. A district can never see or change another district's data, and the database enforces that, not just the app.
+
+## How isolation works
+1. **Every district table has `org_id`.** It's filled in automatically from `current_org()` when a row is added, so code never sets it by hand.
+2. **Every district table has a restrictive policy, `org_wall`:** `org_id = current_org()`. Restrictive policies are combined with AND, so no other policy, however broad, can reach another organization's rows.
+3. **Server functions run as `k12_app`,** a role that can't bypass row-level security. The wall applies inside every function, so a bug in a function still can't leak or change another district's rows.
+4. **Views run as the person reading them** (`security_invoker`), so the wall applies to every screen.
+5. **Ids a district chooses** (department ids, settings keys, job titles, cost codes, program ids) are unique per organization. Two districts can both have a `maintenance` department.
+6. **Audit logs are chained per organization.** Each district's chain verifies on its own.
+
+## Which organization am I in?
+`current_org()` checks, in order:
+
+1. The organization trusted server code set for the transaction: the hourly sweep, the public dashboard, the demo seed.
+2. The organization the user chose, if they belong to it.
+3. The organization where they have a staff record, or are a member.
+4. A renter's district.
+5. A demo login's district.
+
+No match means no organization, and no rows.
+
+## The reviewed cross-district functions
+Only these work across organizations. Each is short and covered by tests:
+- `current_org`
+- `choose_organization`
+- `create_organization`
+- `start_demo`
+- `register_renter`: the renter picks the district
+- `public_bond_dashboard`: one organization that has published its dashboard
+- `sweep_all_organizations`: hourly, once per district
+- `auth_user_for_email` and `link_staff_account`: link a sign-in to staff records
+
+## Rules for new code
+- For a new district table: `select _org_table('table_name');`
+- At the end of a migration: `select _hand_functions_to_app();`
+- `core/tests/orgs.test.sql` checks the structure: every table has the wall, every function is behind it except the list above, and every view runs as the reader.
