@@ -1001,7 +1001,7 @@
     "name": "employee_id",
     "required": true,
     "type": "text",
-    "help": "HR id, as on Core › People.",
+    "help": "HR id, as on Core \u203a People.",
     "example": "E10442"
    },
    {
