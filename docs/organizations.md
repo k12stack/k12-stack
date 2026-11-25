@@ -33,12 +33,20 @@ Only these work across organizations. Each is short and covered by tests:
 - `auth_user_for_email` and `link_staff_account`: link a sign-in to staff records
 - `_clone_org`: copies the demo district into a visitor's sandbox (server only)
 - `reset_sandbox`: throws away your own sandbox
+- `my_organizations`: lists the organizations you belong to
+- `_enable_stacks`: turns stacks on in your organization, copying the demo district's approval rules as a starting point
 
 ## Demo sandboxes
 - **A private copy.** The first time a demo visitor opens a stack, `start_demo` creates a sandbox organization and copies the demo district into it with `_clone_org`. Every row gets new ids, and dates move forward so the demo always looks current. That takes about a tenth of a second.
 - **One per visitor.** Switching roles reuses the same sandbox, and the visitor's changes never reach the demo district or anyone else.
 - **Cleanup.** "Start over" (`reset_sandbox`) deletes the sandbox. Sandboxes also expire after 7 days, and the hourly sweep removes them. At most 500 run at once.
 - **New tables.** A new district table is copied automatically once it has `org_id` (`_org_table`). Its keys are translated through its foreign keys, so give every id column a foreign key.
+
+## Signing up
+1. **Sign in.** Someone signs in with Google (Microsoft is next), opens **Start your district**, names the organization, picks stacks and accepts the Terms. `create_organization` then sets it up.
+2. **Starting setup.** The new organization gets settings, job titles, approval rules, inspection checklists and cost codes copied from the demo district. Its name is set and demo logins are off. The org chart starts with a board, a superintendent and two chiefs, plus one department for each stack.
+3. **Two hats.** The creator gets two staff records: a System Architect for Core, and a Director of each stack's department. "Acting as" switches between them.
+4. **Limits.** Each person can own up to 3 organizations in the pilot. Stacks can be added later from the organization's launcher (`add_stacks`).
 
 ## Rules for new code
 - For a new district table: `select _org_table('table_name');`
