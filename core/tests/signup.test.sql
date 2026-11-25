@@ -13,7 +13,7 @@ select t_ok(not t_allowed(create_organization('Demo Hack ISD', '{work_orders}', 
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-00000000000a","is_anonymous":false,"email":"gina@smalltown-isd.example","user_metadata":{"full_name":"Gina Ortiz"}}', false);
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{work_orders}', false)), 'The terms must be accepted');
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{flight_school}', true)), 'Only real stacks can be picked');
-select t_ok(not t_allowed(create_organization('Smalltown ISD', '{hr}', true)), 'Coming-soon stacks can''t be picked yet');
+select t_ok(not t_allowed(create_organization('Smalltown ISD', '{technology}', true)), 'Coming-soon stacks can''t be picked yet');
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{purchasing}', true)), 'Purchasing is part of the Finance and Business Office Stack now');
 
 -- ===== Gina creates Smalltown ISD with Work Orders and Finance and Business Office =====
