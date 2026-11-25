@@ -2,8 +2,8 @@
 -- their job and only their job.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo.sql
-select t_ok((select count(*) from demo_personas) = 16 and (select count(*) from people where demo) = 13, 'The demo seed loads, and loads again without duplicates');
-select t_ok((select count(distinct stack) from demo_personas) = 5 and (select count(*) from demo_personas where is_default) = 5, 'Every stack has demo roles and exactly one it opens as');
+select t_ok((select count(*) from demo_personas) = 21 and (select count(*) from people where demo) = 18, 'The demo seed loads, and loads again without duplicates');
+select t_ok((select count(distinct stack) from demo_personas) = 6 and (select count(*) from demo_personas where is_default) = 6, 'Every stack has demo roles and exactly one it opens as');
 select t_ok(not exists (select 1 from demo_personas where label ~* 'CFO|COO|Chief Financial|Chief Operations'), 'Demo logins are named for stacks, not job titles');
 select t_ok((select count(*) from auth.users where id = 'd0000000-0000-0000-0000-0000000000ff') = 0, 'The seeding session is removed');
 
@@ -67,3 +67,26 @@ select t_ok((select count(*) from pay_apps where status = 'Paid' and org_id = 'a
 select t_ok((select spent from project_cost_summary where project = 'CP-DEMO1' and cost_code = '02-100') = (select sum(amount_due) from pay_apps p join construction_contracts c on c.id = p.cc where c.project = 'CP-DEMO1' and p.status = 'Paid'),
             'Part 3: construction spending equals what was paid on pay applications');
 select t_ok((public_bond_dashboard()) ->> 'enabled' = 'true', 'The demo publishes the public bond dashboard');
+-- Human Resource Stack (Part 4)
+select t_ok((select count(*) from hr_employees where org_id = 'a0000000-0000-0000-0000-000000000001') = 20
+  and (select count(*) from employee_credentials where org_id = 'a0000000-0000-0000-0000-000000000001') >= 38
+  and (select count(*) from work_calendars where org_id = 'a0000000-0000-0000-0000-000000000001') = 3, 'Part 4: calendars, employees and credentials');
+select t_ok(exists (select 1 from credential_alerts where org_id = 'a0000000-0000-0000-0000-000000000001' and stage = 'Expired')
+  and exists (select 1 from tasks where org_id = 'a0000000-0000-0000-0000-000000000001' and title like '%has expired%'), 'Part 4: the sweep raised expired credentials and made tasks');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f1","is_anonymous":true}', false);
+select start_demo('hr_director');
+select t_ok(whoami() ->> 'stack' = 'hr' and (select count(*) from credential_status) >= 38, 'HR: the director sees every credential');
+select t_ok(exists (select 1 from credential_status where status = 'Expired') and exists (select 1 from credential_status where status = 'Critical')
+  and exists (select 1 from credential_status where status = 'Expiring'), 'HR: some credentials are expiring, some critical, some expired');
+select t_ok(exists (select 1 from pay_rates where status = 'Pending') and exists (select 1 from position_status where missing_credential)
+  and exists (select 1 from position_status where status = 'Vacant'), 'HR: a pay rate waits, a position lacks its certificate, one is vacant');
+select start_demo('hr_clerk');
+select t_ok(not t_allowed(approve_pay_rate((select id from pay_rates where status = 'Pending' limit 1))), 'HR: the clerk can''t approve pay');
+select start_demo('hr_employee');
+select t_ok((select count(distinct person) from credential_status) = 1 and (select count(*) from pay_rates) = 1, 'HR: an employee sees only their own records');
+select t_ok((pay_explainer(null)) -> 'lines' ->> 2 like 'You started on%', 'HR: the mid-year hire reads how their pay was figured');
+select t_ok(exists (select 1 from jsonb_array_elements((my_hr()) -> 'onboarding') i where i ->> 'owner' = 'employee' and not (i ->> 'done')::boolean),
+  'HR: My HR shows the employee their own onboarding items');
+select end_demo();
+reset role;
