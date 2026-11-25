@@ -185,3 +185,37 @@ body.public { background: var(--bg); }
 @media (max-width: 860px) { .pubwrap { padding: 0 16px; } }
 .topbar #resetbox { padding: 3px 10px; font-size: 12px; }
 @media (max-width: 760px) { .topbar #resetbox { display: none; } }
+
+/* ---------- sign in, wizard, your organization ---------- */
+.lnav-r a { color: var(--sky-2); text-decoration: none; }
+.lnav-r a:hover { text-decoration: underline; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--sky-2); font: inherit; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.hero .cta { display: inline-block; margin-top: 16px; color: var(--sky-2); font-weight: 600; text-decoration: none; }
+.hero .cta:hover { text-decoration: underline; }
+.hero.start { max-width: 720px; }
+.hero.start h2 { color: #dfe7f3; font-size: 22px; margin: 30px 0 10px; }
+.hero .small, .launch .small { font-size: 13.5px; color: var(--on-dark-2); line-height: 1.5; }
+.launch .small a, .wizard a { color: var(--sky-2); }
+.signin-box { margin-top: 26px; display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+button.big { padding: 13px 18px; font-size: 16px; border-radius: 10px; }
+.launch button.primary { background: var(--sky); color: #061021; border: 0; font-weight: 700; cursor: pointer; }
+.launch button.ghost { background: transparent; color: var(--on-dark-2); border: 1px solid var(--navy-line); }
+.launch button[disabled] { opacity: .55; cursor: not-allowed; }
+.orglist { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.orgrow { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--navy-line); border-radius: 12px; background: var(--navy-2); }
+.orgrow b { color: var(--on-dark); font-size: 16px; } .orgrow small { color: var(--on-dark-2); flex: 1; }
+.orgrow button { padding: 7px 14px; border-radius: 8px; }
+.wizard { margin-top: 22px; display: flex; flex-direction: column; gap: 18px; color: var(--on-dark); }
+.wizard > label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
+.wizard input[name=name] { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--navy-line); background: var(--navy-2); color: var(--on-dark); font-size: 16px; }
+.wizard fieldset { border: 1px solid var(--navy-line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.wizard legend { font-weight: 600; padding: 0 6px; }
+.wizard .pick { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.wizard .pick span { display: flex; flex-direction: column; } .wizard .pick small { color: var(--on-dark-2); font-size: 13.5px; line-height: 1.45; }
+.wizard .pick input, .wizard .terms input { margin-top: 4px; }
+.wizard .terms { flex-direction: row; gap: 10px; font-weight: 400; align-items: flex-start; color: var(--on-dark-2); line-height: 1.5; }
+.wizard button[type=submit] { align-self: flex-start; }
+.addstacks { margin-top: 22px; padding: 16px 18px; border: 1px dashed var(--navy-line); border-radius: 12px; display: flex; flex-direction: column; gap: 8px; color: var(--on-dark); }
+.addstacks h3 { margin: 0 0 4px; font-size: 18px; } .addstacks small { color: var(--on-dark-2); margin-left: 6px; }
+.addstacks button { align-self: flex-start; margin-top: 6px; padding: 9px 16px; border-radius: 9px; }

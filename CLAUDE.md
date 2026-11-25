@@ -36,6 +36,8 @@ docs/        stack-map.md, deploy.md, security.md
 | L5 Superintendent | need to know | Executive brief, approvals named in policy, change requests | Administer the system |
 | L0 Trustee | Trustee Portal | Forum (Gov't Code 551.006), board questions, packets, training, conflict affidavits | Read district records |
 
+Self-service sign-up (approved by the owner, Nov 2026): whoever creates an organization wears two hats, each its own staff record: System Architect (Core only, never approves) and Director of each stack they turn on. "Acting as" switches hats (`account_hats`, `switch_hat`). Each hat is checked separately.
+
 Rules everywhere: no one approves their own work. Whoever creates a vendor or employee record can't pay it. No limit can exceed the board threshold. Every official action is checked against an approver list on the server, not only by hiding buttons. Refusals are logged.
 
 ## Events (how stacks connect)
