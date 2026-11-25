@@ -100,3 +100,15 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok - Only the server copies organizations';
 end $$;
 reset role;
+
+-- ===== Re-running the demo seed touches only the demo district, never a sandbox =====
+-- (The SQL editor's role owns the tables, so the seed itself must stay behind the wall.)
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.jwt.claims', '', false);
+create temp table outside_before as
+  select org_id, key, value from settings where org_id <> 'a0000000-0000-0000-0000-000000000001';
+select count(*) as assets_before from asset_details \gset
+\i supabase/seed/demo.sql
+select t_ok(not exists (select 1 from outside_before b join settings s using (org_id, key) where s.value is distinct from b.value)
+            and (select count(*) from asset_details) = :assets_before,
+            'Running the demo seed again changes nothing in the sandboxes');
