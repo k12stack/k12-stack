@@ -13,7 +13,39 @@
 | Assistant | Local model with the user's permissions; denied requests are logged. |
 | Audit | Hash-chained log of every change and every refusal. |
 
-## Stacks
+## Who owns what (migration 0015)
+Every stack has one chief. Every department and every database module belongs to one stack. Live stacks are marked; the rest are listed in the wizard as coming soon.
+
+| Chief | Stack | Departments | Database modules | Status |
+|---|---|---|---|---|
+| COO | Work Order Stack | Maintenance | facilities | Live |
+| COO | Facility Rental Stack | Facility Rentals | rentals | Live |
+| COO | Project Management Stack | Construction and Capital Projects | capital | Live |
+| COO | Energy Management Stack | Energy Management | energy | Coming soon |
+| COO | Transportation Stack | Transportation | transportation | Coming soon |
+| CFO | Finance and Business Office Stack | Purchasing, Accounts Payable | procurement, finance | Live |
+| CHRO | Human Resource Stack | Human Resources | people | Coming soon |
+| CTO | Information Technology Stack | Information Technology | technology | Coming soon |
+| Chief of Staff | Board and Governance Stack | Board Services and Governance | governance | Coming soon |
+| CCO | Communications Stack | Communications | communications | Coming soon |
+
+## Stack to stack (from `stack_relationships`)
+Stacks never call each other. One publishes an event; another subscribes and acts.
+
+| When this stack | publishes | this stack | does this |
+|---|---|---|---|
+| Work Order | `facilities.part.issued` | Finance and Business Office | Decrements inventory; posts cost to the work order and asset |
+| Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work and HVAC |
+| Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Finance and Business Office | Posts rental revenue; refunds the deposit |
+| Finance and Business Office | `procurement.po.released`, `finance.payment.released` | Project Management | Commits project POs; records project actuals |
+| Finance and Business Office | `procurement.stock.low` | Work Order | Shows low stock on the technician's parts list |
+| Finance and Business Office | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
+| Board and Governance | `governance.item.approved` | Finance and Business Office | Raises the contract limit and releases the held PO |
+| Human Resource | `people.employee.terminated` | Information Technology | Removes access |
+
+Inside the Finance and Business Office Stack, Purchasing and Accounts Payable also talk through events (PO released → encumber budget; goods received → three-way match; invoice matched → payment run; payment released → general ledger).
+
+## Stack catalog (long-range)
 | Stack | Departments it usually serves | Main contents |
 |---|---|---|
 | Finance | Accounting, Accounts Payable, Budget, Treasury, Grants Accounting, Financial Reporting | General ledger and close, AP queue and payment runs, budget, cash, investments, debt, 5-year forecast, benchmarking, FIRST, GASB 101 |
