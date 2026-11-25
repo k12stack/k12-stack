@@ -654,11 +654,12 @@ on conflict (id) do update set full_name = excluded.full_name, title = excluded.
 
 update org_units set head_person = 'd0000000-0000-0000-0000-00000000000e' where id = 'chro' and head_person is null;
 update org_units set head_person = 'd0000000-0000-0000-0000-00000000000f' where id = 'human_resources' and head_person is null;
-insert into role_assignments (person_id, department_id, role, supervisor) values
-  ('d0000000-0000-0000-0000-00000000000f', 'human_resources', 'Director', 'd0000000-0000-0000-0000-00000000000e'),
-  ('d0000000-0000-0000-0000-000000000010', 'human_resources', 'Specialist', 'd0000000-0000-0000-0000-00000000000f'),
-  ('d0000000-0000-0000-0000-000000000011', 'human_resources', 'Clerk', 'd0000000-0000-0000-0000-00000000000f')
-on conflict (person_id, department_id) do nothing;
+insert into role_assignments (person_id, department_id, role, supervisor, starts)
+select v.p::uuid, 'human_resources', v.r, v.s::uuid, least(current_date, coalesce((select seeded_at::date from organizations where id = current_org()), current_date))
+from (values ('d0000000-0000-0000-0000-00000000000f', 'Director', 'd0000000-0000-0000-0000-00000000000e'),
+  ('d0000000-0000-0000-0000-000000000010', 'Specialist', 'd0000000-0000-0000-0000-00000000000f'),
+  ('d0000000-0000-0000-0000-000000000011', 'Clerk', 'd0000000-0000-0000-0000-00000000000f')) v(p, r, s)
+on conflict (person_id, department_id) do update set starts = least(role_assignments.starts, excluded.starts);
 
 -- Salary accounts (synthetic FASRG-style codes)
 insert into records (kind, key, name, owner_stack) values
@@ -709,7 +710,8 @@ declare
   spec constant uuid := 'd0000000-0000-0000-0000-000000000010';
   clerk constant uuid := 'd0000000-0000-0000-0000-000000000011';
   tch constant uuid := 'd0000000-0000-0000-0000-000000000012';
-  sy int := extract(year from current_date - interval '7 months')::int;
+  today date := least(current_date, coalesce((select seeded_at::date from organizations where id = current_org()), current_date)); -- sandboxes shift dates forward from here
+  sy int := extract(year from least(current_date, coalesce((select seeded_at::date from organizations where id = current_org()), current_date)) - interval '7 months')::int;
   sy_label text; hol date[]; hol12 date[]; t_first date; t_last date; a_first date; a_last date; y_first date; y_last date;
   thx date; late_start date; soon_start date; x record; r jsonb; p uuid; enterer uuid; approver uuid;
   E constant text := 'd1000000-0000-0000-0000-0000000000';
@@ -790,27 +792,27 @@ begin
     ((E || '14')::uuid, 'T-FHS-304', 120), ((E || '15')::uuid, 'X-RBE-001', 2600)
   ) v(person, code, days_ago) loop
     insert into hr_employees (person, hire_date, employment_type, pay_type, flsa, created_by)
-    values (x.person, current_date - x.days_ago, 'Full time', case when x.code in ('X-RBE-001', 'H-HR-003') then 'Hourly' else 'Salaried' end,
+    values (x.person, today - x.days_ago, 'Full time', case when x.code in ('X-RBE-001', 'H-HR-003') then 'Hourly' else 'Salaried' end,
       case when x.code in ('X-RBE-001', 'H-HR-003', 'H-HR-002') then 'Nonexempt' else 'Exempt' end, dir);
     insert into position_assignments (position, person, starts, created_by)
-    select id, x.person, current_date - x.days_ago, dir from positions where code = x.code;
+    select id, x.person, today - x.days_ago, dir from positions where code = x.code;
     update positions set status = 'Filled' where code = x.code;
     insert into background_checks (person, kind, checked_on, result, entered_by)
-    values (x.person, 'Fingerprint (FAST)', current_date - x.days_ago - 14, 'Cleared', spec);
+    values (x.person, 'Fingerprint (FAST)', today - x.days_ago - 14, 'Cleared', spec);
   end loop;
 
   -- ---------- A mid-year hire (the demo teacher, already started) and one starting soon ----------
-  late_start := greatest(t_first + 60, current_date - 21);
+  late_start := greatest(t_first + 60, today - 21);
   if late_start > t_last - 30 then late_start := t_first + 60; end if;
   select min(day) into late_start from calendar_workdays w join work_calendars c on c.id = w.calendar
   where c.code = '187SEP' and c.school_year = sy_label and w.day >= late_start;
-  soon_start := least(current_date + 21, t_last - 20);
+  soon_start := least(today + 21, t_last - 20);
   select min(day) into soon_start from calendar_workdays w join work_calendars c on c.id = w.calendar
   where c.code = '187SEP' and c.school_year = sy_label and w.day >= soon_start;
 
   perform pg_temp.act('hr_specialist');
-  perform pg_temp.ok(record_background_check(tch, least(late_start - 10, current_date), 'Cleared'), 'clearance, demo teacher');
-  perform pg_temp.ok(record_background_check((E || '11')::uuid, current_date - 3, 'Cleared'), 'clearance, upcoming hire');
+  perform pg_temp.ok(record_background_check(tch, least(late_start - 10, today), 'Cleared'), 'clearance, demo teacher');
+  perform pg_temp.ok(record_background_check((E || '11')::uuid, today - 3, 'Cleared'), 'clearance, upcoming hire');
   perform pg_temp.act('hr_clerk');
   perform pg_temp.ok(save_credential(tch, 'SBEC-CLASS', '3100448', late_start - 400, late_start - 400 + 1826), 'credential, demo teacher');
   perform pg_temp.act('hr_director');
@@ -875,8 +877,8 @@ begin
   ) v(person, ctype, left_days) loop
     perform pg_temp.ok(save_credential(x.person, x.ctype,
       case when x.ctype like 'SBEC%' then (2000000 + abs(hashtext(x.person::text || x.ctype)) % 999999)::text end,
-      current_date + x.left_days - (select coalesce(renew_years, 1) * 365 from credential_types where id = x.ctype),
-      current_date + x.left_days), 'credential ' || x.ctype);
+      today + x.left_days - (select coalesce(renew_years, 1) * 365 from credential_types where id = x.ctype),
+      today + x.left_days), 'credential ' || x.ctype);
   end loop;
   perform pg_temp.act('hr_specialist');
   for x in select c.id from employee_credentials c where c.person <> spec and c.verified_at is null
