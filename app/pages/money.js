@@ -28,7 +28,7 @@ async function newRequisition(R) {
 }
 
 const pages = {
-  async Overview({ stack }) {
+  async Overview() {
     const [budget, reqs, pos, inv, runs, contracts] = await Promise.all([
       sel('budget_status', '*', q => q.eq('fiscal_year', fy())), sel('requisitions', 'id,status,amount'), sel('purchase_orders', 'id,status,amount'),
       sel('invoices', 'id,status,amount,pay_amount'), sel('payment_runs', 'id,status,total,run_date', q => q.order('run_date', { ascending: false })),
@@ -39,18 +39,11 @@ const pages = {
     const apOpen = inv.filter(i => AP_OPEN.includes(i.status));
     const ready = inv.filter(i => i.status === 'Ready to pay');
     const pending = reqs.filter(r => r.status === 'Pending approval'), stopped = reqs.filter(r => /Stopped|Held/.test(r.status));
-    if (stack === 'purchasing') {
-      main().innerHTML = head('Purchasing overview', 'Requests, orders and the contracts behind them. Every requisition is checked for a contract, the competitive threshold and budget before anyone approves it.') +
-        kpis([{ label: 'Waiting for approval', value: pending.length, sub: big(sum(pending)), tone: pending.length ? 'warn' : '' },
-              { label: 'Stopped or held by a check', value: stopped.length, sub: 'contract, threshold or budget', tone: stopped.length ? 'bad' : '' },
-              { label: 'Open purchase orders', value: pos.filter(p => p.status === 'Issued').length, sub: big(sum(pos.filter(p => p.status === 'Issued'))) },
-              { label: 'Contracts ending in 90 days', value: contracts.filter(c => c.state !== 'Active').length, tone: contracts.some(c => c.state !== 'Active') ? 'warn' : '' }]) +
-        card('Contracts by room left under the board limit', table(contracts.sort((a, b) => a.remaining / a.nte - b.remaining / b.nte), [
-          { h: 'Contract', html: c => `<b>${esc(c.key)}</b> ${esc(c.what)}` }, { h: 'Vendor', k: 'vendor' }, { h: 'Board limit', num: true, v: c => money(c.nte) },
-          { h: 'Used', html: c => bar(c.used, c.nte) }, { h: 'Left', num: true, v: c => money(c.remaining) }, { h: 'Ends', v: c => day(c.ends) }, { h: '', html: c => status(c.state) }]));
-      return;
-    }
-    main().innerHTML = head('Business Office overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (July to June). Operating budget, the payables pipeline and cash going out.`) +
+    main().innerHTML = head('Finance and Business Office overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (July to June). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable), both under the CFO.`) +
+      kpis([{ label: 'Requisitions waiting for approval', value: pending.length, sub: big(sum(pending)), tone: pending.length ? 'warn' : '' },
+            { label: 'Stopped or held by a check', value: stopped.length, sub: 'contract, threshold or budget', tone: stopped.length ? 'bad' : '' },
+            { label: 'Open purchase orders', value: pos.filter(p => p.status === 'Issued').length, sub: big(sum(pos.filter(p => p.status === 'Issued'))) },
+            { label: 'Contracts ending in 90 days', value: contracts.filter(c => c.state !== 'Active').length, tone: contracts.some(c => c.state !== 'Active') ? 'warn' : '' }]) +
       kpis([{ label: 'Operating budget', value: big(B), sub: `${ops.length} accounts` },
             { label: 'Encumbered (open POs)', value: big(E), sub: `${pct(E, B)}% of budget` },
             { label: 'Spent', value: big(S), sub: `${pct(S, B)}% of budget` },
@@ -62,7 +55,10 @@ const pages = {
           { h: 'Used', html: b => bar(+b.encumbered + +b.spent, b.budget) }, { h: 'Available', num: true, v: b => money(b.available) }])) +
       card('Accounts payable pipeline', table(AP_OPEN.concat(['Ready to pay', 'Paid']).map(s => ({ s, rows: inv.filter(i => i.status === s) })).filter(x => x.rows.length), [
           { h: 'Status', html: x => status(x.s) }, { h: 'Invoices', num: true, v: x => x.rows.length }, { h: 'Amount', num: true, v: x => money(sum(x.rows)) }])) + `</div>` +
-      card('Payment runs', table(runs.slice(0, 5), [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.run_date) }, { h: 'Total', num: true, v: r => money(r.total, true) }, { h: '', html: r => status(r.status) }]));
+      `<div class="cols">` + card('Contracts by room left under the board limit', table(contracts.sort((a, b) => a.remaining / a.nte - b.remaining / b.nte).slice(0, 8), [
+          { h: 'Contract', html: c => `<b>${esc(c.key)}</b> ${esc(c.what)}` }, { h: 'Vendor', k: 'vendor' },
+          { h: 'Used', html: c => bar(c.used, c.nte) }, { h: 'Left', num: true, v: c => money(c.remaining) }, { h: '', html: c => status(c.state) }])) +
+      card('Payment runs', table(runs.slice(0, 5), [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.run_date) }, { h: 'Total', num: true, v: r => money(r.total, true) }, { h: '', html: r => status(r.status) }])) + `</div>`;
   },
 
   async Budget() {
