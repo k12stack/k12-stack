@@ -33,7 +33,7 @@ Six chief offices report to the Superintendent. Every stack belongs to exactly o
 |---|---|---|
 | COO, Chief Operations Officer | Work Order (`work_orders`), Facility Rental (`facility_rentals`), Project Management (`projects`), Energy Management (`energy`)*, Transportation (`transportation`)* | Maintenance, Facility Rentals, Construction and Capital Projects, Energy Management, Transportation |
 | CFO, Chief Financial Officer | Finance and Business Office (`business_office`) | Purchasing, Accounts Payable |
-| CHRO, Chief Human Resources Officer | Human Resource (`hr`)* | Human Resources |
+| CHRO, Chief Human Resources Officer | Human Resource (`hr`) | Human Resources |
 | CTO, Chief Technology Officer | Information Technology (`technology`)* | Information Technology |
 | Chief of Staff (`cos`) | Board and Governance (`governance`)* | Board Services and Governance |
 | CCO, Chief Communications Officer | Communications (`communications`)* | Communications |
