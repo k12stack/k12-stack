@@ -1,7 +1,7 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the stacks (as on k12stack.org). Each stack signs in as one of its demo roles; the server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big } from './ui.js';
-import { CORE, OPERATIONS, STACK_NAMES, MENUS, IMPORT_KINDS } from './stacks.js';
+import { CORE, CHIEFS, OPERATIONS, STACK_NAMES, MENUS, IMPORT_KINDS, ALIASES, chiefOf } from './stacks.js';
 import { parseCSV } from '/stacks/rentals/index.js';
 import corePages from './pages/core.js';
 import moneyPages from './pages/money.js';
@@ -10,14 +10,14 @@ import rentalPages from './pages/rentals.js';
 import projectPages from './pages/projects.js';
 
 export { esc, table, rangeStart } from './ui.js';
-const PAGES = { core: corePages, business_office: moneyPages, purchasing: moneyPages, work_orders: workPages, facility_rentals: rentalPages, projects: projectPages };
+const PAGES = { core: corePages, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages, projects: projectPages };
 const state = { me: null, personas: [], view: null };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 // ---------- routing: #/<stack>/<screen> ----------
 function route() {
   const [, stack, view] = location.hash.match(/^#\/([a-z_]+)(?:\/([a-z0-9-]+))?/) || [];
-  return { stack: stack || null, view: view || null };
+  return { stack: (stack && ALIASES[stack]) || stack || null, view: view || null };
 }
 function go(stack, view = null) {
   const h = stack ? `#/${stack}${view ? '/' + slug(view) : ''}` : '#/';
@@ -121,13 +121,18 @@ async function publicDashboard() {
       <p class="muted small">Published under the district’s commitment to a transparent construction program. Detailed records are available through a public information request (Gov’t Code ch. 552).</p></div>`;
 }
 
+// ---------- stacks grouped under the chief who owns them ----------
+const byChief = (stacks, tile) => CHIEFS.filter(c => stacks.some(s => s.chief === c.id)).map(c => `<div class="chiefgroup">
+    <div class="chiefhead"><span class="chiefbadge">${esc(c.short)}</span><b>${esc(c.title)}</b></div>
+    <div class="stackgrid">${stacks.filter(s => s.chief === c.id).map(tile).join('')}</div></div>`).join('');
+
 // ---------- the launcher: the Stackverse ----------
 function launcher(problem = null) {
   document.body.className = 'launch';
   if (isDistrict(state.me)) return districtLauncher(problem);
   const has = id => state.personas.some(p => p.stack === id);
   const tile = s => `<button class="stack ${s.live && has(s.id) ? 'live' : 'soon'}" data-s="${s.id}" ${s.live && has(s.id) ? '' : 'disabled'}>
-      <div class="stacktop"><span class="no">${esc(s.no)}</span>${s.live && has(s.id) ? '<span class="badge live">Live demo</span>' : '<span class="badge">In progress</span>'}</div>
+      <div class="stacktop"><span class="no">${esc(s.no)}</span>${s.live && has(s.id) ? '<span class="badge live">Live demo</span>' : '<span class="badge">Coming soon</span>'}</div>
       <h3>${esc(s.name)}</h3><div class="tag">${esc(s.tag)}</div><p>${esc(s.blurb)}</p>
       ${s.modules ? `<ul class="mods">${s.modules.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
       ${s.live && has(s.id) ? '<span class="open">Open the stack →</span>' : ''}</button>`;
@@ -143,8 +148,8 @@ function launcher(problem = null) {
         <div class="stacktop"><span class="no">00</span><span class="badge live">System administrator</span></div>
         <h3>${esc(CORE.name)}</h3><div class="tag">${esc(CORE.tag)}</div><p>${esc(CORE.blurb)}</p>
         <ul class="mods">${CORE.modules.map(m => `<li>${esc(m)}</li>`).join('')}</ul><span class="open">Open Core →</span></button></section>
-    <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 2</span><h2>Operations Stack</h2><p>The day-to-day engine. Each repository stands alone and shares Core's people, records and events.</p></div>
-      <div class="stackgrid">${OPERATIONS.map(tile).join('')}</div></section>
+    <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 2</span><h2>Operations Stack</h2><p>The day-to-day engine, grouped by the chief who owns each stack. No two stacks share a screen; they work together through Core's people, records and events.</p></div>
+      ${byChief(OPERATIONS, tile)}</section>
     <footer class="lfoot">Open source and district-owned. <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="/prototype/">Original prototype</a></footer>
   </div>`;
   bind('.stack.live', 'click', (e, el) => go(el.dataset.s));
@@ -172,8 +177,8 @@ function districtLauncher(problem) {
       <button class="stack core live" data-s="core"><div class="stacktop"><span class="no">00</span><span class="badge live">System Architect</span></div>
         <h3>${esc(CORE.name)}</h3><div class="tag">${esc(CORE.tag)}</div><p>${esc(CORE.blurb)}</p><span class="open">Open Core →</span></button></section>
     <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 2</span><h2>Your stacks</h2><p>You work in these as the Director.</p></div>
-      ${on.size ? `<div class="stackgrid">${OPERATIONS.filter(s => on.has(s.id)).map(tile).join('')}</div>` : '<div class="notice dark">No stacks yet. Add one below.</div>'}
-      ${offList.length ? `<div class="addstacks"><h3>Add a stack</h3>${offList.map(s => `<label><input type="checkbox" value="${s.id}"> ${esc(s.name)} <small>${esc(s.tag)}</small></label>`).join('')}
+      ${on.size ? byChief(OPERATIONS.filter(s => on.has(s.id)), tile) : '<div class="notice dark">No stacks yet. Add one below.</div>'}
+      ${offList.length ? `<div class="addstacks"><h3>Add a stack</h3>${offList.map(s => `<label><input type="checkbox" value="${s.id}"> ${esc(s.name)} <small>${esc(chiefOf(s.id)?.short || '')} · ${esc(s.tag)}</small></label>`).join('')}
         <button class="primary" id="addstacks">Add selected stacks</button></div>` : ''}</section>
     <footer class="lfoot"><a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="#/start">Switch organization</a></footer>
   </div>`;
@@ -206,7 +211,7 @@ async function startPage() {
   }
   let orgs = [], catalog = [];
   try { orgs = await rpc('my_organizations'); } catch { /* none */ }
-  try { catalog = await sel('stack_catalog', 'app_id,name,sort', q => q.order('sort')); } catch { /* none */ }
+  try { catalog = await sel('stack_catalog', 'app_id,name,chief,status,sort', q => q.order('sort')); } catch { /* none */ }
   const blurb = id => OPERATIONS.find(s => s.id === id)?.blurb || '';
   $('#app').innerHTML = shell(`<section class="hero start"><div class="eyebrow">Signed in as ${esc(me.email || '')}</div>
       <h1>${orgs.length ? 'Your organizations' : 'Create your organization'}</h1>
@@ -215,7 +220,9 @@ async function startPage() {
       <form id="wizard" class="wizard">
         <label>1. Organization name<input name="name" required minlength="2" maxlength="120" placeholder="Smalltown ISD"></label>
         <fieldset><legend>2. Stacks to start with (Core is always on)</legend>
-          ${catalog.map(c => `<label class="pick"><input type="checkbox" name="stack" value="${c.app_id}" ${c.app_id === 'work_orders' ? 'checked' : ''}><span><b>${esc(c.name)}</b><small>${esc(blurb(c.app_id))}</small></span></label>`).join('')}
+          ${CHIEFS.filter(h => catalog.some(c => c.chief === h.id)).map(h => `<div class="pickgroup"><div class="chiefhead"><span class="chiefbadge">${esc(h.short)}</span><b>${esc(h.title)}</b></div>
+            ${catalog.filter(c => c.chief === h.id).map(c => { const soon = c.status && c.status !== 'live';
+              return `<label class="pick ${soon ? 'soon' : ''}"><input type="checkbox" name="stack" value="${c.app_id}" ${soon ? 'disabled' : c.app_id === 'work_orders' ? 'checked' : ''}><span><b>${esc(c.name)}</b>${soon ? ' <span class="badge">Coming soon</span>' : ''}<small>${esc(blurb(c.app_id))}</small></span></label>`; }).join('')}</div>`).join('')}
         </fieldset>
         <label class="terms"><input type="checkbox" name="terms" required> 3. I agree to the <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a>, and I won't load student records into the cloud pilot.</label>
         <p class="small">You'll be the System Architect (you set up Core) and the Director of each stack you pick, and you can switch between the two. Approvals still need a second person, so invite your team in Core › People.</p>

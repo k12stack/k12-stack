@@ -219,3 +219,13 @@ button.big { padding: 13px 18px; font-size: 16px; border-radius: 10px; }
 .addstacks { margin-top: 22px; padding: 16px 18px; border: 1px dashed var(--navy-line); border-radius: 12px; display: flex; flex-direction: column; gap: 8px; color: var(--on-dark); }
 .addstacks h3 { margin: 0 0 4px; font-size: 18px; } .addstacks small { color: var(--on-dark-2); margin-left: 6px; }
 .addstacks button { align-self: flex-start; margin-top: 6px; padding: 9px 16px; border-radius: 9px; }
+
+/* Stacks grouped by the chief who owns them (0015) */
+.chiefgroup { margin: 0 0 22px; }
+.chiefhead { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; color: var(--on-dark-2); font-size: 15px; }
+.chiefhead b { color: inherit; font-weight: 600; }
+.chiefbadge { display: inline-block; min-width: 44px; text-align: center; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft, #e7efff); color: #12306b; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.pickgroup { margin: 8px 0 14px; }
+.pickgroup .chiefhead { color: inherit; }
+.pick.soon { opacity: .6; }
+.pick.soon input { cursor: not-allowed; }
