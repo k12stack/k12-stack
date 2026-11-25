@@ -795,8 +795,8 @@ begin
     values (x.person, today - x.days_ago, 'Full time', case when x.code in ('X-RBE-001', 'H-HR-003') then 'Hourly' else 'Salaried' end,
       case when x.code in ('X-RBE-001', 'H-HR-003', 'H-HR-002') then 'Nonexempt' else 'Exempt' end, dir);
     insert into position_assignments (position, person, starts, created_by)
-    select id, x.person, today - x.days_ago, dir from positions where code = x.code;
-    update positions set status = 'Filled' where code = x.code;
+    select id, x.person, today - x.days_ago, dir from positions where code = x.code and org_id = current_org();
+    update positions set status = 'Filled' where code = x.code and org_id = current_org();
     insert into background_checks (person, kind, checked_on, result, entered_by)
     values (x.person, 'Fingerprint (FAST)', today - x.days_ago - 14, 'Cleared', spec);
   end loop;
@@ -805,10 +805,10 @@ begin
   late_start := greatest(t_first + 60, today - 21);
   if late_start > t_last - 30 then late_start := t_first + 60; end if;
   select min(day) into late_start from calendar_workdays w join work_calendars c on c.id = w.calendar
-  where c.code = '187SEP' and c.school_year = sy_label and w.day >= late_start;
+  where c.code = '187SEP' and c.school_year = sy_label and c.org_id = current_org() and w.day >= late_start;
   soon_start := least(today + 21, t_last - 20);
   select min(day) into soon_start from calendar_workdays w join work_calendars c on c.id = w.calendar
-  where c.code = '187SEP' and c.school_year = sy_label and w.day >= soon_start;
+  where c.code = '187SEP' and c.school_year = sy_label and c.org_id = current_org() and w.day >= soon_start;
 
   perform pg_temp.act('hr_specialist');
   perform pg_temp.ok(record_background_check(tch, least(late_start - 10, today), 'Cleared'), 'clearance, demo teacher');
@@ -846,7 +846,7 @@ begin
     approver := case when x.person = dir or enterer = dir then chro else dir end;
     perform pg_temp.act(case when enterer = spec then 'hr_specialist' else 'hr_director' end);
     r := pg_temp.ok(enter_pay_rate(x.person, x.cal,
-      greatest((select hire_date from hr_employees where person = x.person), (select first_day from work_calendars where code = x.cal and school_year = sy_label)),
+      greatest((select hire_date from hr_employees where person = x.person and org_id = current_org()), (select first_day from work_calendars where code = x.cal and school_year = sy_label and org_id = current_org())),
       x.basis, x.annual, x.hourly), 'pay rate ' || x.basis);
     if x.person <> (E || '12')::uuid then -- Hannah Lee's rate waits in the approval queue
       perform pg_temp.act(case when approver = chro then 'hr_chief' else 'hr_director' end);
@@ -877,21 +877,21 @@ begin
   ) v(person, ctype, left_days) loop
     perform pg_temp.ok(save_credential(x.person, x.ctype,
       case when x.ctype like 'SBEC%' then (2000000 + abs(hashtext(x.person::text || x.ctype)) % 999999)::text end,
-      today + x.left_days - (select coalesce(renew_years, 1) * 365 from credential_types where id = x.ctype),
+      today + x.left_days - (select coalesce(renew_years, 1) * 365 from credential_types where id = x.ctype and org_id = current_org()),
       today + x.left_days), 'credential ' || x.ctype);
   end loop;
   perform pg_temp.act('hr_specialist');
-  for x in select c.id from employee_credentials c where c.person <> spec and c.verified_at is null
+  for x in select c.id from employee_credentials c where c.org_id = current_org() and c.person <> spec and c.verified_at is null
       and c.person <> (E || '11')::uuid order by c.entered_at loop
     perform pg_temp.ok(verify_credential(x.id), 'verify credential');
   end loop;
 
   -- ---------- Onboarding: HR's part done for the demo teacher; their own items wait for them ----------
   perform pg_temp.act('hr_clerk');
-  for x in select id from onboarding_items where person = tch and owner = 'hr' and done_at is null and item_key not in ('clearance', 'credential') loop
+  for x in select id from onboarding_items where org_id = current_org() and person = tch and owner = 'hr' and done_at is null and item_key not in ('clearance', 'credential') loop
     perform pg_temp.ok(complete_onboarding_item(x.id, 'Done (demo)'), 'onboarding item');
   end loop;
-  for x in select id from onboarding_items where person = (E || '11')::uuid and item_key = 'accounts' and done_at is null loop
+  for x in select id from onboarding_items where org_id = current_org() and person = (E || '11')::uuid and item_key = 'accounts' and done_at is null loop
     perform pg_temp.ok(complete_onboarding_item(x.id, 'Requested from Technology (demo)'), 'onboarding accounts');
   end loop;
 
