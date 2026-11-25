@@ -18,6 +18,10 @@ update organizations set name = 'Demo ISD (synthetic)', slug = 'demo', kind = 'd
        seeded_at = coalesce(seeded_at, now())   -- sandboxes move the demo's dates forward from here
  where id = 'a0000000-0000-0000-0000-000000000001';
 
+-- Part 1 runs behind the district wall, as the role every server function uses, so it can only touch the demo
+-- district. (The SQL editor's own role owns the tables and would otherwise see every district and sandbox.)
+set local role k12_app;
+
 update settings set value = '"Demo ISD (synthetic)"' where key = 'district_name';
 update settings set value = '"DEMO"' where key = 'district_short';
 update settings set value = 'true' where key = 'demo_mode';
@@ -278,6 +282,8 @@ insert into demo_personas (key, stack, role_label, is_default, label, descriptio
   ('pm_chief','projects','Operations chief',false,'Project Management Stack','Program oversight','d0000000-0000-0000-0000-000000000003',null,52)
 on conflict (key) do update set stack = excluded.stack, role_label = excluded.role_label, is_default = excluded.is_default,
   label = excluded.label, description = excluded.description, person = excluded.person, renter_org = excluded.renter_org, sort = excluded.sort;
+
+reset role;
 
 -- ===========================================================================
 -- Part 2. Real workflows, run once, acting as the demo staff
