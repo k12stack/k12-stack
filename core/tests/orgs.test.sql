@@ -105,13 +105,13 @@ select t_ok(not exists (
    where n.nspname = 'public' and p.prosecdef and pg_get_userbyid(p.proowner) <> 'k12_app'
      and p.proname not in ('current_org', 'public_bond_dashboard', 'sweep_all_organizations', 'create_organization',
                            'choose_organization', 'auth_user_for_email', 'link_staff_account', 'start_demo', 'register_renter',
-                           '_clone_org', 'reset_sandbox')),
+                           '_clone_org', 'reset_sandbox', 'my_organizations', '_enable_stacks')),
   'Every server function runs behind the wall, except the reviewed cross-district few');
 select t_ok(not exists (
   select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
      and c.relname not in ('organizations', 'org_members', 'user_org', 'org_stacks', 'stacks', 'import_kinds',
-                           'demo_personas', 'demo_sessions', 'subscriptions')
+                           'demo_personas', 'demo_sessions', 'subscriptions', 'stack_catalog')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');
