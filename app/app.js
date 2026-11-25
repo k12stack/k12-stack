@@ -8,9 +8,10 @@ import moneyPages from './pages/money.js';
 import workPages from './pages/workorders.js';
 import rentalPages from './pages/rentals.js';
 import projectPages from './pages/projects.js';
+import hrPages from './pages/hr.js';
 
 export { esc, table, rangeStart } from './ui.js';
-const PAGES = { core: corePages, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages, projects: projectPages };
+const PAGES = { core: corePages, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages, projects: projectPages, hr: hrPages };
 const state = { me: null, personas: [], view: null };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -91,7 +92,10 @@ async function boot() {
       state.me = await rpc('whoami');
     } catch (e) { return launcher(e.message); }
   }
-  const menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : want.stack] || ['Overview'];
+  // In the HR stack, someone without an HR role (an employee) sees only their own records
+  const hrSelf = want.stack === 'hr' && (state.me.persona ? state.me.persona === 'hr_employee'
+    : !(state.me.roles || []).some(r => r.department === 'human_resources') && !(state.me.chief_of || []).includes('chro') && state.me.person?.level !== 5);
+  const menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : want.stack] || ['Overview'];
   state.view = menu.find(v => slug(v) === want.view) || menu[0];
   renderShell(want.stack, menu);
   await render();
