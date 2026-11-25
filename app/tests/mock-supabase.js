@@ -5,10 +5,6 @@ const T = await (await fetch('/app/tests/snapshot.json')).json();
 let persona = null;
 window.__calls = [];
 
-const CATALOG = [
-  { app_id: 'work_orders', name: 'Work Order Stack', sort: 1 }, { app_id: 'purchasing', name: 'Purchasing Stack', sort: 2 },
-  { app_id: 'business_office', name: 'Business Office Stack', sort: 3 }, { app_id: 'facility_rentals', name: 'Facility Rental Stack', sort: 4 },
-  { app_id: 'projects', name: 'Project Management Stack', sort: 5 }];
 // A signed-in pilot user (set window.__signedIn = true): no organization until create_organization runs
 const pilot = { org: null, apps: [], hat: 'arch' };
 function pilotWhoami() {
@@ -17,7 +13,7 @@ function pilotWhoami() {
     person: pilot.org ? { id: pilot.hat, name: 'Gina Ortiz', title: pilot.hat === 'arch' ? 'System Architect' : 'Director', level: pilot.hat === 'arch' ? 6 : 3 } : null, chief_of: [], roles: [] };
 }
 function query(table) {
-  let rows = [...(table === 'stack_catalog' ? CATALOG : (T[table] || []))];
+  let rows = [...(T[table] || [])];
   const q = {
     select: () => q,
     eq: (c, v) => { rows = rows.filter(r => r[c] === v); return q; },
@@ -36,7 +32,8 @@ function whoami() {
   return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)',
     org: { kind: 'sandbox', name: 'Demo ISD (synthetic)', expires_at: new Date(Date.now() + 7 * 864e5).toISOString() },
     person: person && { id: person.id, name: person.full_name, title: person.title, level: person.level },
-    renter_org: org && { id: org.id, name: org.name, status: org.status }, chief_of: [] };
+    renter_org: org && { id: org.id, name: org.name, status: org.status }, chief_of: [],
+    apps: T.stack_catalog.filter(c => c.status === 'live').map(c => c.app_id) };
 }
 export function createClient() {
   return {
