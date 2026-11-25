@@ -12,6 +12,8 @@
 \set OTTO '00000000-0000-0000-0000-000000000027'
 
 -- ===== Turn HR on in the test district (trusted code, as the wizard would) =====
+reset role;
+select set_config('k12.org', :'A', false); -- each test file runs in its own session
 select t_ok((select status from stack_catalog where app_id = 'hr') = 'live', 'The Human Resource Stack is live');
 select _enable_stacks(array['hr'], null);
 select t_ok((select reports_to from org_units where id = 'human_resources') = 'chro', 'Human Resources reports to the CHRO');
