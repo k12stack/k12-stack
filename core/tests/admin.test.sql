@@ -99,9 +99,10 @@ select t_ok(t_allowed(set_setting('ap_second_approval', '30000')), 'Then the CFO
 select t_ok((select count(*) from audit_log where action = 'core.setting.set') = 0, 'Staff can''t read the audit log (the Architect can)');
 select set_config('request.jwt.claim.sub', :'ARCH', false);
 select t_ok((select count(*) from audit_log where action = 'core.setting.set' and outcome = 'Allowed') = 3, 'Every setting change is audited');
-select t_ok(t_allowed(set_stack_enabled('nutrition', false)), 'The Architect turns off a stack the district doesn''t use');
+select t_ok(not t_allowed(set_stack_enabled('nutrition', false)) and (select enabled from stacks where id = 'nutrition'),
+            'No one flips the shared stack switch: stacks are turned on per organization');
 select set_config('request.jwt.claim.sub', :'MIKE', false);
-select t_ok(not t_allowed(set_stack_enabled('nutrition', true)), 'Staff can''t');
+select t_ok(not t_allowed(set_stack_enabled('nutrition', true)), 'Staff can''t either');
 
 -- ===== Bulk import =====
 select set_config('request.jwt.claim.sub', :'ARCH', false);

@@ -8,7 +8,7 @@ export default {
   async Overview() {
     const [people, units, rules, settings, stacks, batches, audit] = await Promise.all([
       sel('people', 'id,level,active,demo'), sel('org_units', 'id,kind'), sel('authority_rules', 'id'), sel('settings', 'key,category'),
-      sel('stacks', 'id,name,enabled'), sel('import_batches', 'id,kind,filename,status,row_count,error_count,created_at', q => q.order('created_at', { ascending: false }).limit(6)).catch(() => []),
+      rpc('whoami').then(w => w.apps || []).catch(() => []), sel('import_batches', 'id,kind,filename,status,row_count,error_count,created_at', q => q.order('created_at', { ascending: false }).limit(6)).catch(() => []),
       sel('audit_log', 'id,at,action,outcome,detail', q => q.order('id', { ascending: false }).limit(8))]);
     const cats = [...new Set(settings.map(s => s.category))];
     main().innerHTML = head('Core overview', 'The district’s framework. Set it up once here and every stack uses it: who works where, who may approve what, and how the district wants things done.') +
@@ -16,7 +16,7 @@ export default {
             { label: 'Departments', value: units.filter(u => u.kind === 'department').length, sub: `${units.filter(u => u.kind === 'chief').length} chief offices` },
             { label: 'Approval rules', value: rules.length, sub: 'plus limits and no self-approval' },
             { label: 'Settings', value: settings.length, sub: `${cats.length} areas` },
-            { label: 'Stacks on', value: stacks.filter(s => s.enabled).length, sub: `of ${stacks.length}` }]) +
+            { label: 'Stacks on', value: stacks.length, sub: 'see Core › Stacks' }]) +
       `<div class="cols">` + card('Set up a district in this order', `<ol class="steps">
           <li><b>Settings</b>: district name, branding, sign-in, fiscal year, thresholds.</li>
           <li><b>Org chart</b>: chief offices and departments; give each department to a chief.</li>
@@ -134,11 +134,26 @@ export default {
   },
 
   async Stacks() {
-    const rows = await sel('stacks', 'id,name,enabled', q => q.order('name'));
-    main().innerHTML = head('Stacks', 'Turn off what the district doesn’t use. Data stays; screens and imports hide.') +
-      table(rows, [{ h: 'Stack', html: r => `<b>${esc(r.name)}</b>` }, { h: 'Status', html: r => r.enabled ? pill('On', 'ok') : pill('Off') },
-        { h: '', html: r => `<button class="ghost sm" data-s="${r.id}" data-on="${!r.enabled}">${r.enabled ? 'Turn off' : 'Turn on'}</button>` }]);
-    bind('[data-s]', 'click', (e, b) => act('set_stack_enabled', { p_stack: b.dataset.s, p_enabled: b.dataset.on === 'true' }, 'Updated'));
+    const [catalog, depts, chiefs, links, apps] = await Promise.all([
+      sel('stack_catalog', 'app_id,name,chief,status,sort', q => q.order('sort')), sel('catalog_departments', 'app_id,department_id,department_name,sort', q => q.order('sort')),
+      sel('chief_catalog', 'id,title,short,sort', q => q.order('sort')), sel('stack_relationships', '*'),
+      rpc('whoami').then(w => w.apps || []).catch(() => [])]);
+    const chiefOf = id => chiefs.find(c => c.id === id);
+    const nameOf = id => catalog.find(c => c.app_id === id)?.name || (id === 'core' ? 'Core Stack' : id);
+    const off = catalog.filter(c => c.status === 'live' && !apps.includes(c.app_id));
+    main().innerHTML = head('Stacks', 'Every stack belongs to one chief. Its departments sit under that chief, and inside each department people hold one of five roles: Clerk, Specialist, Manager, Assistant Director, Director. No two stacks share a screen or a department.',
+        off.length ? '<button class="primary" id="add">Add a stack</button>' : '') +
+      card('Who owns what', table(catalog, [
+        { h: 'Chief', html: c => `<b>${esc(chiefOf(c.chief)?.short || c.chief)}</b> <span class="muted">${esc(chiefOf(c.chief)?.title || '')}</span>` },
+        { h: 'Stack', html: c => `<b>${esc(c.name)}</b>` },
+        { h: 'Departments', v: c => depts.filter(d => d.app_id === c.app_id).map(d => d.department_name).join(', ') },
+        { h: 'Here', html: c => c.status !== 'live' ? pill('Coming soon') : apps.includes(c.app_id) ? pill('On', 'ok') : pill('Off') }])) +
+      card('How the stacks work together', table(links.filter(l => l.from_app !== l.to_app).sort((a, b) => nameOf(a.from_app).localeCompare(nameOf(b.from_app))), [
+        { h: 'When this stack…', html: l => `<b>${esc(nameOf(l.from_app))}</b>` }, { h: 'publishes', html: l => `<code>${esc(l.event)}</code>` },
+        { h: 'this stack…', html: l => `<b>${esc(nameOf(l.to_app))}</b>` }, { h: 'does this', k: 'purpose' }], { empty: 'No links yet.' })) +
+      `<p class="muted small">Stacks never call each other. One publishes an event; the other subscribes and acts, inside the same server rules and audit log.</p>`;
+    bind('#add', 'click', () => formDialog('Add a stack', [{ name: 'app', label: 'Stack', type: 'select', options: off.map(c => ({ value: c.app_id, label: `${c.name} (${chiefOf(c.chief)?.short || ''})` })) }],
+      'Add stack', d => act('add_stacks', { p_app_ids: [d.app] }, 'Stack added. You run it as the Director.')));
   },
 
   async Audit() {

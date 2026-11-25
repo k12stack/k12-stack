@@ -38,6 +38,7 @@ insert into org_units (id, name, kind, reports_to, head_person) values
   ('accounts_payable','Accounts Payable','department','cfo','00000000-0000-0000-0000-000000000013'),
   ('facility_rentals','Facility Rentals','department','coo','00000000-0000-0000-0000-000000000017'),
   ('construction','Construction and Capital Projects','department','coo','00000000-0000-0000-0000-000000000019');
+select _ensure_chiefs();   -- all six chief offices (0015)
 
 insert into department_stacks values ('maintenance','facilities'), ('purchasing','procurement'), ('accounts_payable','finance'), ('facility_rentals','rentals'), ('construction','capital');
 

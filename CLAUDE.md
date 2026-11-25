@@ -26,12 +26,26 @@ docs/        stack-map.md, deploy.md, security.md
 ```
 **Departments are not stacks.** A department is an org unit made up of people, roles and a reporting line, and it can move between chiefs. A stack is software, and it does not move. A chief's workspace is built from whatever departments report to them.
 
+## Chiefs and stacks (approved by the owner, Nov 2026; migration 0015)
+Six chief offices report to the Superintendent. Every stack belongs to exactly one chief, every department to exactly one stack, and every database module (`stacks.id`) to exactly one stack, so no two stacks share a screen, a department or a table. The source of truth is `chief_catalog`, `stack_catalog` and `catalog_departments`; Core › Stacks shows it.
+
+| Chief | Stacks (app id) | Departments |
+|---|---|---|
+| COO, Chief Operations Officer | Work Order (`work_orders`), Facility Rental (`facility_rentals`), Project Management (`projects`), Energy Management (`energy`)*, Transportation (`transportation`)* | Maintenance, Facility Rentals, Construction and Capital Projects, Energy Management, Transportation |
+| CFO, Chief Financial Officer | Finance and Business Office (`business_office`) | Purchasing, Accounts Payable |
+| CHRO, Chief Human Resources Officer | Human Resource (`hr`)* | Human Resources |
+| CTO, Chief Technology Officer | Information Technology (`technology`)* | Information Technology |
+| Chief of Staff (`cos`) | Board and Governance (`governance`)* | Board Services and Governance |
+| CCO, Chief Communications Officer | Communications (`communications`)* | Communications |
+
+\* coming soon: `status = 'coming_soon'` lists it in the wizard but it can't be turned on. Building one means setting it to `live` in its migration. Inside every department the roles are Clerk < Specialist < Manager < Assistant Director < Director. A new stack adds its row and departments to the catalog; it never reuses another stack's department or module. Stacks relate only through events (`stack_relationships` lists them).
+
 ## Authority model (do not change without the owner's approval)
 | Level | Who | Controls | Never |
 |---|---|---|---|
 | L6 System Architect | program owner | Structure, chiefs, role catalog, role assignments, integrations, security. Step-up sign-in; sessions time out after 20 minutes. | Approve anything, read records, or hold a department role |
 | CFO (a chief) | finance | District policy and finance/legal settings: policy validation, purchasing threshold (by board action), approval limits, Social Security | Restructure the system |
-| Chiefs | e.g. COO, CHRO, Chief of Staff | Their own departments: heads, staffing, limits within the board threshold, rules, delegation, access reviews | Move departments between chiefs |
+| Chiefs | COO, CFO, CHRO, CTO, Chief of Staff, CCO | Their own departments: heads, staffing, limits within the board threshold, rules, delegation, access reviews | Move departments between chiefs |
 | Dept roles | Clerk < Specialist < Manager < Assistant Director < Director | Clerk enters records. Specialist corrects anyone's entries. Manager+ approves within a limit. Director staffs the department. | Approve their own work |
 | L5 Superintendent | need to know | Executive brief, approvals named in policy, change requests | Administer the system |
 | L0 Trustee | Trustee Portal | Forum (Gov't Code 551.006), board questions, packets, training, conflict affidavits | Read district records |

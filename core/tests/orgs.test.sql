@@ -111,7 +111,8 @@ select t_ok(not exists (
   select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
      and c.relname not in ('organizations', 'org_members', 'user_org', 'org_stacks', 'stacks', 'import_kinds',
-                           'demo_personas', 'demo_sessions', 'subscriptions', 'stack_catalog')
+                           'demo_personas', 'demo_sessions', 'subscriptions', 'stack_catalog', 'chief_catalog',
+                           'catalog_departments')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');
