@@ -717,7 +717,7 @@ declare
   E constant text := 'd1000000-0000-0000-0000-0000000000';
 begin
   if not exists (select 1 from pg_tables where tablename = 'hr_employees') then return; end if;
-  if exists (select 1 from hr_employees) then
+  if exists (select 1 from hr_employees where org_id = current_org()) then -- this district only (sandboxes have their own copies)
     raise notice 'Human Resource demo already loaded; skipping Part 4.';
     return;
   end if;
