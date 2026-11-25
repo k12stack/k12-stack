@@ -24,7 +24,7 @@ Every stack has one chief. Every department and every database module belongs to
 | COO | Energy Management Stack | Energy Management | energy | Coming soon |
 | COO | Transportation Stack | Transportation | transportation | Coming soon |
 | CFO | Finance and Business Office Stack | Purchasing, Accounts Payable | procurement, finance | Live |
-| CHRO | Human Resource Stack | Human Resources | people | Coming soon |
+| CHRO | Human Resource Stack | Human Resources | people | Live |
 | CTO | Information Technology Stack | Information Technology | technology | Coming soon |
 | Chief of Staff | Board and Governance Stack | Board Services and Governance | governance | Coming soon |
 | CCO | Communications Stack | Communications | communications | Coming soon |
@@ -42,6 +42,9 @@ Stacks never call each other. One publishes an event; another subscribes and act
 | Finance and Business Office | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
 | Board and Governance | `governance.item.approved` | Finance and Business Office | Raises the contract limit and releases the held PO |
 | Human Resource | `people.employee.terminated` | Information Technology | Removes access |
+| Human Resource | `people.pay_rate.approved`, `people.calendar.saved` | Finance and Business Office | Payroll pays the approved check amount on the calendar's pay dates (HR sets pay; Finance pays it) |
+| Human Resource | `people.employee.hired`, `people.employee.terminated`, `people.position.vacated` | Finance and Business Office | Adds to payroll; final check; releases the salary encumbrance |
+| Human Resource | `people.employee.hired` | Information Technology | Creates accounts |
 
 Inside the Finance and Business Office Stack, Purchasing and Accounts Payable also talk through events (PO released → encumber budget; goods received → three-way match; invoice matched → payment run; payment released → general ledger).
 

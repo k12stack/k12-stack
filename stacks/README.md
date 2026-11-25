@@ -14,6 +14,7 @@ Shared things (vendors, contracts, items, accounts, assets, locations) are Core 
 | Facilities | Ported: work orders with deadlines and escalation, parts, assets and preventive maintenance, inspections, campus health and FCI, AI intake drafts (from MWOS). Building automation to come |
 | Facility Rentals | Ported from FacilityLink: renter accounts, venues, quotes, recurring requests, approvals with insurance checks, payments and deposits, setup work and HVAC through Facilities |
 | Capital Projects | Phase 1 of the Kahua replacement: programs, funding and bond sales, projects, budgets, transfers, commitments from Procurement and actuals from Finance |
+| People | Human Resource Stack phase 1 (0016): positions, work calendars and pay dates, pay rates with the mid-year annualizer and explainer, credentials with expiry alerts, clearances, onboarding, My HR. Payroll runs in Finance from HR's events |
 | Others | Not yet ported |
 
 Test fixtures shared by stack tests: `stacks/tests/fixture.sql`. Client tests: `stacks/tests/*.test.mjs`.

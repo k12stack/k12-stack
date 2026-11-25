@@ -39,3 +39,5 @@ set role anon;
 select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 10,
             'Anyone can read the catalog and the relationships (they hold no district data)');
 reset role;
+select t_ok((select status from stack_catalog where app_id = 'hr') = 'live' and (select chief from stack_catalog where app_id = 'hr') = 'chro',
+  'The Human Resource Stack is live under the CHRO');

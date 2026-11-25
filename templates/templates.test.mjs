@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const spec = JSON.parse(readFileSync(join(here, 'import-spec.json'), 'utf8'));
-const migration = readFileSync(join(here, '..', 'supabase', 'migrations', '0008_core_admin.sql'), 'utf8');
+// Import kinds are added by migrations (0008 for Core, later ones for each stack's own kinds)
+const migrations = join(here, '..', 'supabase', 'migrations');
+const migration = readdirSync(migrations).filter(f => f.endsWith('.sql')).sort().map(f => readFileSync(join(migrations, f), 'utf8')).join('\n');
 
 test('every kind has a CSV template whose header matches the spec', () => {
   const files = readdirSync(join(here, 'csv')).filter(f => f.endsWith('.csv')).sort();

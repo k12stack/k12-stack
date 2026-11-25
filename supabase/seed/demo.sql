@@ -610,5 +610,295 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 
+
+-- ===========================================================================
+-- Part 4. Human Resource Stack (migration 0016): the CHRO and HR staff, work calendars and pay dates, positions,
+-- employees, pay rates (with a mid-year hire whose pay is annualized), about 40 credentials (some active, some expiring,
+-- some expired), clearances and onboarding. Synthetic people only. Runs once.
+-- ===========================================================================
+set local role k12_app;
+
+do $$
+begin
+if not exists (select 1 from pg_tables where tablename = 'hr_employees') then
+  raise notice 'Run migration 0016 first; skipping Part 4.';
+  return;
+end if;
+
+-- The department under the CHRO, and the module behind it
+insert into org_units (id, name, kind, reports_to) values ('human_resources', 'Human Resources', 'department', 'chro') on conflict do nothing;
+insert into department_stacks values ('human_resources', 'people') on conflict do nothing;
+insert into org_stacks (org_id, stack_id) values (current_org(), 'people') on conflict do nothing;
+
+-- HR demo logins (demo = true) and synthetic employees (no logins)
+insert into people (id, full_name, title, level, email, employee_id, demo) values
+  ('d0000000-0000-0000-0000-00000000000e', 'Demo HR Chief', 'Chief Human Resources Officer', 4, 'chro@demo.k12stack.org', 'DEMO-0014', true),
+  ('d0000000-0000-0000-0000-00000000000f', 'Demo HR Director', 'Director of Human Resources', 3, 'hr@demo.k12stack.org', 'DEMO-0015', true),
+  ('d0000000-0000-0000-0000-000000000010', 'Demo HR Specialist', 'HR Specialist', 2, 'hrspec@demo.k12stack.org', 'DEMO-0016', true),
+  ('d0000000-0000-0000-0000-000000000011', 'Demo HR Clerk', 'HR Clerk', 2, 'hrclerk@demo.k12stack.org', 'DEMO-0017', true),
+  ('d0000000-0000-0000-0000-000000000012', 'Demo Teacher', 'Teacher, Grade 3', 1, 'teacher@demo.k12stack.org', 'DEMO-0018', true)
+on conflict (id) do update set full_name = excluded.full_name, title = excluded.title, level = excluded.level,
+  employee_id = excluded.employee_id, demo = true;
+
+insert into people (id, full_name, title, level, employee_id)
+select ('d1000000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid, nm, ttl, lvl, 'DEMO-' || (1100 + n)
+from (values (1, 'Maya Ellison (synthetic)', 'Principal, Riverbend Elementary', 3), (2, 'Marcus Webb (synthetic)', 'Principal, Lakeview Middle', 3),
+  (3, 'Renee Castillo (synthetic)', 'Principal, Founders High', 3), (4, 'Jordan Patel (synthetic)', 'Teacher, Grade 4', 1),
+  (5, 'Lena Ortiz (synthetic)', 'Teacher, Kindergarten', 1), (6, 'Sam Rivera (synthetic)', 'Teacher, Special Education', 1),
+  (7, 'Grace Kim (synthetic)', 'Teacher, Math 7', 1), (8, 'Omar Haddad (synthetic)', 'Teacher, Science 8', 1),
+  (9, 'Priya Nair (synthetic)', 'Teacher, English 6', 1), (10, 'Tyrell Brooks (synthetic)', 'Teacher and Coach, PE', 1),
+  (11, 'Elena Vasquez (synthetic)', 'Teacher, Math 8', 1), (12, 'Hannah Lee (synthetic)', 'Teacher, Biology', 1),
+  (13, 'David Chen (synthetic)', 'Teacher, U.S. History', 1), (14, 'Aaron Fisher (synthetic)', 'Teacher, Chemistry', 1),
+  (15, 'Rosa Mendez (synthetic)', 'Lead Custodian', 1)) v(n, nm, ttl, lvl)
+on conflict (id) do update set full_name = excluded.full_name, title = excluded.title;
+
+update org_units set head_person = 'd0000000-0000-0000-0000-00000000000e' where id = 'chro' and head_person is null;
+update org_units set head_person = 'd0000000-0000-0000-0000-00000000000f' where id = 'human_resources' and head_person is null;
+insert into role_assignments (person_id, department_id, role, supervisor) values
+  ('d0000000-0000-0000-0000-00000000000f', 'human_resources', 'Director', 'd0000000-0000-0000-0000-00000000000e'),
+  ('d0000000-0000-0000-0000-000000000010', 'human_resources', 'Specialist', 'd0000000-0000-0000-0000-00000000000f'),
+  ('d0000000-0000-0000-0000-000000000011', 'human_resources', 'Clerk', 'd0000000-0000-0000-0000-00000000000f')
+on conflict (person_id, department_id) do nothing;
+
+-- Salary accounts (synthetic FASRG-style codes)
+insert into records (kind, key, name, owner_stack) values
+  ('account_code', 'SAL-TCH', '199-11-6119 Teacher salaries (demo)', 'finance'),
+  ('account_code', 'SAL-ADM', '199-23-6119 Campus administration salaries (demo)', 'finance'),
+  ('account_code', 'SAL-CO', '199-41-6129 Central office salaries (demo)', 'finance'),
+  ('account_code', 'SAL-AUX', '199-51-6129 Custodial wages (demo)', 'finance')
+on conflict (org_id, kind, key) do nothing;
+
+-- The credential catalog (a starting template a district edits)
+insert into credential_types (id, name, kind, renew_years, cpe_hours, basis) values
+  ('SBEC-CLASS', 'Standard Classroom Teacher certificate', 'Certificate', 5, 150, 'TEC 21.003; 19 TAC ch. 232'),
+  ('SBEC-SPED', 'Special Education certificate', 'Certificate', 5, 150, 'TEC 21.003; 19 TAC ch. 232'),
+  ('SBEC-PRIN', 'Standard Principal certificate', 'Certificate', 5, 200, 'TEC 21.003; 19 TAC ch. 232'),
+  ('CPR', 'CPR and first aid', 'Training', 2, null, 'District practice for coaches and nurses'),
+  ('COMPLIANCE', 'Annual compliance training', 'Training', 1, null, 'District practice'),
+  ('HR-CERT', 'Professional HR certification', 'Certificate', 3, 60, 'District job description')
+on conflict do nothing;
+
+insert into onboarding_templates (id, name, items) values ('new_hire', 'New hire', '[
+  {"key": "clearance", "label": "Fingerprint clearance on file (TEC 22.0833)", "owner": "hr", "days": -1},
+  {"key": "credential", "label": "Certificate or license verified (TEC 21.003)", "owner": "hr", "days": 0},
+  {"key": "i9", "label": "Form I-9 completed within three business days (8 U.S.C. 1324a)", "owner": "hr", "days": 3},
+  {"key": "accounts", "label": "Accounts requested from Technology", "owner": "hr", "days": 0},
+  {"key": "trs", "label": "TRS membership reported", "owner": "hr", "days": 10},
+  {"key": "handbook", "label": "Read and acknowledge the employee handbook", "owner": "employee", "days": 5},
+  {"key": "benefits", "label": "Choose benefits (within 30 days of starting)", "owner": "employee", "days": 30}]')
+on conflict do nothing;
+
+-- Demo logins for the Human Resource Stack
+insert into demo_personas (key, stack, role_label, is_default, label, description, person, renter_org, sort) values
+  ('hr_director', 'hr', 'Director of Human Resources', true, 'Human Resource Stack', 'Positions, hiring, calendars, pay approvals', 'd0000000-0000-0000-0000-00000000000f', null, 60),
+  ('hr_specialist', 'hr', 'HR Specialist', false, 'Human Resource Stack', 'Pay rates, clearances, credential verification', 'd0000000-0000-0000-0000-000000000010', null, 61),
+  ('hr_clerk', 'hr', 'HR Clerk', false, 'Human Resource Stack', 'Enters credentials and checks off onboarding', 'd0000000-0000-0000-0000-000000000011', null, 62),
+  ('hr_chief', 'hr', 'HR chief', false, 'Human Resource Stack', 'Oversight of Human Resources', 'd0000000-0000-0000-0000-00000000000e', null, 63),
+  ('hr_employee', 'hr', 'Employee (teacher)', false, 'Human Resource Stack', 'An employee''s own view: calendar, paydays, pay explainer, credentials', 'd0000000-0000-0000-0000-000000000012', null, 64)
+on conflict (key) do update set stack = excluded.stack, role_label = excluded.role_label, is_default = excluded.is_default,
+  label = excluded.label, description = excluded.description, person = excluded.person, renter_org = excluded.renter_org, sort = excluded.sort;
+end $$;
+
+reset role;
+
+do $$
+declare
+  uid constant uuid := 'd0000000-0000-0000-0000-0000000000ff';
+  chro constant uuid := 'd0000000-0000-0000-0000-00000000000e';
+  dir constant uuid := 'd0000000-0000-0000-0000-00000000000f';
+  spec constant uuid := 'd0000000-0000-0000-0000-000000000010';
+  clerk constant uuid := 'd0000000-0000-0000-0000-000000000011';
+  tch constant uuid := 'd0000000-0000-0000-0000-000000000012';
+  sy int := extract(year from current_date - interval '7 months')::int;
+  sy_label text; hol date[]; hol12 date[]; t_first date; t_last date; a_first date; a_last date; y_first date; y_last date;
+  thx date; late_start date; soon_start date; x record; r jsonb; p uuid; enterer uuid; approver uuid;
+  E constant text := 'd1000000-0000-0000-0000-0000000000';
+begin
+  if not exists (select 1 from pg_tables where tablename = 'hr_employees') then return; end if;
+  if exists (select 1 from hr_employees) then
+    raise notice 'Human Resource demo already loaded; skipping Part 4.';
+    return;
+  end if;
+  sy_label := sy || '-' || (sy + 1);
+
+  insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  insert into demo_sessions (auth_user_id, persona) values (uid, 'hr_director') on conflict (auth_user_id) do update set persona = excluded.persona;
+
+  -- ---------- Work calendars (dates relative to today's school year) ----------
+  thx := make_date(sy, 11, 1) + ((4 - extract(isodow from make_date(sy, 11, 1))::int + 7) % 7) + 21; -- Thanksgiving
+  hol := array(select d::date from (
+      select make_date(sy, 9, 1) + ((8 - extract(isodow from make_date(sy, 9, 1))::int) % 7) as d                      -- Labor Day
+      union all select generate_series(thx - 3, thx + 1, interval '1 day')::date                                        -- Thanksgiving week
+      union all select generate_series(make_date(sy, 12, 21), make_date(sy + 1, 1, 2), interval '1 day')::date          -- Winter break
+      union all select make_date(sy + 1, 1, 1) + ((8 - extract(isodow from make_date(sy + 1, 1, 1))::int) % 7) + 14     -- MLK Day
+      union all select generate_series(make_date(sy + 1, 3, 1) + ((8 - extract(isodow from make_date(sy + 1, 3, 1))::int) % 7) + 7,
+                                       make_date(sy + 1, 3, 1) + ((8 - extract(isodow from make_date(sy + 1, 3, 1))::int) % 7) + 11, interval '1 day')::date -- Spring break
+      union all select make_date(sy + 1, 5, 31) - ((extract(isodow from make_date(sy + 1, 5, 31))::int + 6) % 7)        -- Memorial Day
+    ) h);
+  hol12 := array(select d from unnest(hol) d where d not between make_date(sy + 1, 3, 1) and make_date(sy + 1, 3, 31)) || make_date(sy, 7, 4);
+
+  t_first := make_date(sy, 8, 10) + ((8 - extract(isodow from make_date(sy, 8, 10))::int) % 7);
+  select d::date into t_last from generate_series(t_first, t_first + 400, interval '1 day') d
+  where extract(isodow from d) < 6 and d::date <> all (hol) order by d offset 186 limit 1;
+  a_first := make_date(sy, 7, 1) + ((8 - extract(isodow from make_date(sy, 7, 1))::int) % 7);
+  select d::date into a_last from generate_series(a_first, a_first + 400, interval '1 day') d
+  where extract(isodow from d) < 6 and d::date <> all (hol12) order by d offset 225 limit 1;
+  y_first := make_date(sy, 7, 1);
+  select d::date into y_last from generate_series(y_first, y_first + 400, interval '1 day') d
+  where extract(isodow from d) < 6 order by d offset 259 limit 1;
+
+  perform pg_temp.ok(save_work_calendar('187SEP', sy_label, 'Teachers, 187 days', t_first, t_last, hol, make_date(sy, 9, 15)), 'calendar 187SEP');
+  perform pg_temp.ok(save_work_calendar('226JUL', sy_label, 'Campus administrators, 226 days', a_first, a_last, hol12, make_date(sy, 7, 15)), 'calendar 226JUL');
+  perform pg_temp.ok(save_work_calendar('260JUL', sy_label, '12-month staff, 260 days (holidays paid)', y_first, y_last, '{}', make_date(sy, 7, 15)), 'calendar 260JUL');
+
+  -- ---------- Positions ----------
+  for x in select * from (values
+    (1, 'C-CHRO-001', 'Chief Human Resources Officer', null, 'chro', '260JUL', 'SAL-CO', null, 'Executive', null),
+    (2, 'H-HR-001', 'Director of Human Resources', null, 'human_resources', '260JUL', 'SAL-CO', 'HR-CERT', 'Admin 5', 'C-CHRO-001'),
+    (3, 'H-HR-002', 'HR Specialist', null, 'human_resources', '260JUL', 'SAL-CO', null, 'Admin 2', 'H-HR-001'),
+    (4, 'H-HR-003', 'HR Clerk', null, 'human_resources', '260JUL', 'SAL-CO', null, 'Clerical 3', 'H-HR-001'),
+    (5, 'P-RBE-001', 'Principal, Riverbend Elementary', 'RBE', null, '226JUL', 'SAL-ADM', 'SBEC-PRIN', 'Admin 6', null),
+    (6, 'P-LMS-001', 'Principal, Lakeview Middle', 'LMS', null, '226JUL', 'SAL-ADM', 'SBEC-PRIN', 'Admin 6', null),
+    (7, 'P-FHS-001', 'Principal, Founders High', 'FHS', null, '226JUL', 'SAL-ADM', 'SBEC-PRIN', 'Admin 7', null),
+    (8, 'T-RBE-101', 'Teacher, Grade 3', 'RBE', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-RBE-001'),
+    (9, 'T-RBE-102', 'Teacher, Grade 4', 'RBE', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-RBE-001'),
+    (10, 'T-RBE-103', 'Teacher, Kindergarten', 'RBE', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-RBE-001'),
+    (11, 'T-RBE-104', 'Teacher, Special Education', 'RBE', null, '187SEP', 'SAL-TCH', 'SBEC-SPED', 'Teacher scale', 'P-RBE-001'),
+    (12, 'T-RBE-105', 'Teacher, Grade 5', 'RBE', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-RBE-001'),
+    (13, 'T-LMS-201', 'Teacher, Math 7', 'LMS', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-LMS-001'),
+    (14, 'T-LMS-202', 'Teacher, Science 8', 'LMS', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-LMS-001'),
+    (15, 'T-LMS-203', 'Teacher, English 6', 'LMS', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-LMS-001'),
+    (16, 'T-LMS-204', 'Teacher and Coach, PE', 'LMS', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale + coaching', 'P-LMS-001'),
+    (17, 'T-LMS-205', 'Teacher, Math 8', 'LMS', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-LMS-001'),
+    (18, 'T-FHS-301', 'Teacher, Biology', 'FHS', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-FHS-001'),
+    (19, 'T-FHS-302', 'Teacher, U.S. History', 'FHS', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-FHS-001'),
+    (20, 'T-FHS-303', 'Teacher, Algebra I', 'FHS', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-FHS-001'),
+    (21, 'T-FHS-304', 'Teacher, Chemistry', 'FHS', null, '187SEP', 'SAL-TCH', 'SBEC-CLASS', 'Teacher scale', 'P-FHS-001'),
+    (22, 'X-RBE-001', 'Lead Custodian, Riverbend', 'RBE', null, '260JUL', 'SAL-AUX', null, 'Auxiliary 3', 'P-RBE-001')
+  ) v(n, code, title, campus, dept, cal, acct, cred, grade, boss) order by n loop
+    perform pg_temp.ok(save_position(x.code, x.title, x.campus, x.dept, x.cal, 1, x.acct, x.cred, x.grade, null, x.boss), 'position ' || x.code);
+  end loop;
+
+  -- ---------- Staff who were here before the system: employment, positions held, clearance on file ----------
+  for x in select * from (values
+    (chro, 'C-CHRO-001', 2200), (dir, 'H-HR-001', 1900), (spec, 'H-HR-002', 1100), (clerk, 'H-HR-003', 500),
+    ((E || '01')::uuid, 'P-RBE-001', 2400), ((E || '02')::uuid, 'P-LMS-001', 1500), ((E || '03')::uuid, 'P-FHS-001', 3100),
+    ((E || '04')::uuid, 'T-RBE-102', 1300), ((E || '05')::uuid, 'T-RBE-103', 2900), ((E || '06')::uuid, 'T-RBE-104', 800),
+    ((E || '07')::uuid, 'T-LMS-201', 1700), ((E || '08')::uuid, 'T-LMS-202', 600), ((E || '09')::uuid, 'T-LMS-203', 2100),
+    ((E || '10')::uuid, 'T-LMS-204', 1000), ((E || '12')::uuid, 'T-FHS-301', 450), ((E || '13')::uuid, 'T-FHS-302', 3600),
+    ((E || '14')::uuid, 'T-FHS-304', 120), ((E || '15')::uuid, 'X-RBE-001', 2600)
+  ) v(person, code, days_ago) loop
+    insert into hr_employees (person, hire_date, employment_type, pay_type, flsa, created_by)
+    values (x.person, current_date - x.days_ago, 'Full time', case when x.code in ('X-RBE-001', 'H-HR-003') then 'Hourly' else 'Salaried' end,
+      case when x.code in ('X-RBE-001', 'H-HR-003', 'H-HR-002') then 'Nonexempt' else 'Exempt' end, dir);
+    insert into position_assignments (position, person, starts, created_by)
+    select id, x.person, current_date - x.days_ago, dir from positions where code = x.code;
+    update positions set status = 'Filled' where code = x.code;
+    insert into background_checks (person, kind, checked_on, result, entered_by)
+    values (x.person, 'Fingerprint (FAST)', current_date - x.days_ago - 14, 'Cleared', spec);
+  end loop;
+
+  -- ---------- A mid-year hire (the demo teacher, already started) and one starting soon ----------
+  late_start := greatest(t_first + 60, current_date - 21);
+  if late_start > t_last - 30 then late_start := t_first + 60; end if;
+  select min(day) into late_start from calendar_workdays w join work_calendars c on c.id = w.calendar
+  where c.code = '187SEP' and c.school_year = sy_label and w.day >= late_start;
+  soon_start := least(current_date + 21, t_last - 20);
+  select min(day) into soon_start from calendar_workdays w join work_calendars c on c.id = w.calendar
+  where c.code = '187SEP' and c.school_year = sy_label and w.day >= soon_start;
+
+  perform pg_temp.act('hr_specialist');
+  perform pg_temp.ok(record_background_check(tch, least(late_start - 10, current_date), 'Cleared'), 'clearance, demo teacher');
+  perform pg_temp.ok(record_background_check((E || '11')::uuid, current_date - 3, 'Cleared'), 'clearance, upcoming hire');
+  perform pg_temp.act('hr_clerk');
+  perform pg_temp.ok(save_credential(tch, 'SBEC-CLASS', '3100448', late_start - 400, late_start - 400 + 1826), 'credential, demo teacher');
+  perform pg_temp.act('hr_director');
+  perform pg_temp.ok(hire_employee(tch, 'T-RBE-101', late_start), 'hire demo teacher');
+  perform pg_temp.ok(hire_employee((E || '11')::uuid, 'T-LMS-205', soon_start), 'hire upcoming teacher');
+
+  -- ---------- Pay rates: the Specialist enters, the Director approves (never their own) ----------
+  for x in select * from (values
+    (chro, '260JUL', 168000::numeric, null::numeric, 'Executive contract (board approved)'),
+    (dir, '260JUL', 104500, null, 'Administrative pay scale, grade 5'),
+    (spec, '260JUL', 58200, null, 'Administrative pay scale, grade 2'),
+    (clerk, '260JUL', null, 19.25, 'Clerical pay scale, grade 3'),
+    ((E || '01')::uuid, '226JUL', 108900, null, 'Administrative pay scale, grade 6'),
+    ((E || '02')::uuid, '226JUL', 112400, null, 'Administrative pay scale, grade 6'),
+    ((E || '03')::uuid, '226JUL', 121750, null, 'Administrative pay scale, grade 7'),
+    ((E || '04')::uuid, '187SEP', 63850, null, 'Teacher pay scale, step 4'),
+    ((E || '05')::uuid, '187SEP', 71200, null, 'Teacher pay scale, step 11'),
+    ((E || '06')::uuid, '187SEP', 66400, null, 'Teacher pay scale, step 2, plus special education stipend'),
+    ((E || '07')::uuid, '187SEP', 67900, null, 'Teacher pay scale, step 7'),
+    ((E || '08')::uuid, '187SEP', 62500, null, 'Teacher pay scale, step 1'),
+    ((E || '09')::uuid, '187SEP', 69300, null, 'Teacher pay scale, step 9'),
+    ((E || '10')::uuid, '187SEP', 70800, null, 'Teacher pay scale, step 3, plus coaching supplement'),
+    ((E || '13')::uuid, '187SEP', 76100, null, 'Teacher pay scale, step 18'),
+    ((E || '14')::uuid, '187SEP', 62500, null, 'Teacher pay scale, step 1'),
+    ((E || '15')::uuid, '260JUL', null, 17.50, 'Auxiliary pay scale, grade 3'),
+    (tch, '187SEP', 64200, null, 'Teacher pay scale, step 5'),
+    ((E || '11')::uuid, '187SEP', 65100, null, 'Teacher pay scale, step 6'),
+    ((E || '12')::uuid, '187SEP', 62500, null, 'Teacher pay scale, step 1')
+  ) v(person, cal, annual, hourly, basis) loop
+    enterer := case when x.person = spec then dir else spec end;
+    approver := case when x.person = dir or enterer = dir then chro else dir end;
+    perform pg_temp.act(case when enterer = spec then 'hr_specialist' else 'hr_director' end);
+    r := pg_temp.ok(enter_pay_rate(x.person, x.cal,
+      greatest((select hire_date from hr_employees where person = x.person), (select first_day from work_calendars where code = x.cal and school_year = sy_label)),
+      x.basis, x.annual, x.hourly), 'pay rate ' || x.basis);
+    if x.person <> (E || '12')::uuid then -- Hannah Lee's rate waits in the approval queue
+      perform pg_temp.act(case when approver = chro then 'hr_chief' else 'hr_director' end);
+      perform pg_temp.ok(approve_pay_rate((r ->> 'id')::uuid), 'approve pay rate ' || x.basis);
+    end if;
+  end loop;
+
+  -- ---------- Credentials: the clerk enters, the specialist verifies (dates relative to today) ----------
+  perform pg_temp.act('hr_clerk');
+  for x in select * from (values
+    (chro, 'HR-CERT', 700), (dir, 'HR-CERT', 64), (spec, 'COMPLIANCE', 210), (clerk, 'COMPLIANCE', 210),
+    ((E || '01')::uuid, 'SBEC-PRIN', 1100), ((E || '01')::uuid, 'COMPLIANCE', 210), ((E || '01')::uuid, 'CPR', 300),
+    ((E || '02')::uuid, 'SBEC-PRIN', 58), ((E || '02')::uuid, 'COMPLIANCE', 210),
+    ((E || '03')::uuid, 'SBEC-PRIN', 1500), ((E || '03')::uuid, 'COMPLIANCE', -9),
+    ((E || '04')::uuid, 'SBEC-CLASS', 980), ((E || '04')::uuid, 'COMPLIANCE', 210),
+    ((E || '05')::uuid, 'SBEC-CLASS', 24), ((E || '05')::uuid, 'COMPLIANCE', 210),
+    ((E || '06')::uuid, 'SBEC-CLASS', 1400), ((E || '06')::uuid, 'SBEC-SPED', 19), ((E || '06')::uuid, 'COMPLIANCE', 210),
+    ((E || '07')::uuid, 'SBEC-CLASS', 77), ((E || '07')::uuid, 'COMPLIANCE', 210),
+    ((E || '08')::uuid, 'SBEC-CLASS', 1650), ((E || '08')::uuid, 'COMPLIANCE', 210),
+    ((E || '09')::uuid, 'SBEC-CLASS', -15), ((E || '09')::uuid, 'COMPLIANCE', 210),
+    ((E || '10')::uuid, 'SBEC-CLASS', 600), ((E || '10')::uuid, 'CPR', 12), ((E || '10')::uuid, 'COMPLIANCE', 210),
+    ((E || '11')::uuid, 'SBEC-CLASS', 1700),
+    ((E || '12')::uuid, 'SBEC-CLASS', 1780), ((E || '12')::uuid, 'COMPLIANCE', 210),
+    ((E || '13')::uuid, 'SBEC-CLASS', 330), ((E || '13')::uuid, 'COMPLIANCE', 210), ((E || '13')::uuid, 'CPR', -40),
+    ((E || '14')::uuid, 'COMPLIANCE', 210),
+    ((E || '15')::uuid, 'COMPLIANCE', 85), ((E || '15')::uuid, 'CPR', 400),
+    (tch, 'COMPLIANCE', 210)
+  ) v(person, ctype, left_days) loop
+    perform pg_temp.ok(save_credential(x.person, x.ctype,
+      case when x.ctype like 'SBEC%' then (2000000 + abs(hashtext(x.person::text || x.ctype)) % 999999)::text end,
+      current_date + x.left_days - (select coalesce(renew_years, 1) * 365 from credential_types where id = x.ctype),
+      current_date + x.left_days), 'credential ' || x.ctype);
+  end loop;
+  perform pg_temp.act('hr_specialist');
+  for x in select c.id from employee_credentials c where c.person <> spec and c.verified_at is null
+      and c.person <> (E || '11')::uuid order by c.entered_at loop
+    perform pg_temp.ok(verify_credential(x.id), 'verify credential');
+  end loop;
+
+  -- ---------- Onboarding: HR's part done for the demo teacher; their own items wait for them ----------
+  perform pg_temp.act('hr_clerk');
+  for x in select id from onboarding_items where person = tch and owner = 'hr' and done_at is null and item_key not in ('clearance', 'credential') loop
+    perform pg_temp.ok(complete_onboarding_item(x.id, 'Done (demo)'), 'onboarding item');
+  end loop;
+  for x in select id from onboarding_items where person = (E || '11')::uuid and item_key = 'accounts' and done_at is null loop
+    perform pg_temp.ok(complete_onboarding_item(x.id, 'Requested from Technology (demo)'), 'onboarding accounts');
+  end loop;
+
+  delete from demo_sessions where auth_user_id = uid;
+  delete from auth.users where id = uid;
+  perform set_config('request.jwt.claims', '', true);
+
+  -- The hourly sweep raises the expiring and expired credentials and gives each person (and supervisor) a task
+  perform hr_sweep();
+end $$;
 commit;
 select set_config('k12.org', '', false);
