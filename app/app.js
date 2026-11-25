@@ -35,17 +35,53 @@ async function ensureSession() {
   return session;
 }
 
+// Small, safe session storage (it can be unavailable)
+const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
+                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } },
+                del: k => { try { sessionStorage.removeItem(k); } catch { /* ignore */ } } };
+const isDistrict = me => !!(me && me.signed_in && me.org && me.org.kind === 'district');
+
+async function signInWith(provider) {
+  later.set('k12.after', '#/start');
+  const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + '/' } });
+  if (error) toast(error.message, 'bad');
+}
+async function signOut() {
+  await sb.auth.signOut();
+  state.me = null;
+  if (location.hash && location.hash !== '#/') location.hash = '#/'; else boot();
+}
+const account = me => me?.signed_in
+  ? `<a href="#/start">${esc(me.email || 'Your account')}</a> · <button class="linkbtn" id="signout">Sign out</button>`
+  : `<a href="#/start" class="signin">Sign in · Start your district</a>`;
+function bindAccount() { $('#signout')?.addEventListener('click', signOut); }
+
 async function boot() {
   closeDialog();
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
   if (/^#\/public/.test(location.hash)) return publicDashboard();   // no sign-in
   try { await ensureSession(); } catch (e) { return launcher(e.message); }
+  if (/^#\/start/.test(location.hash)) return startPage();
   if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,description,stack,role_label,is_default,sort', q => q.order('sort')); } catch { /* not set up */ } }
   const want = route();
   try { state.me = await rpc('whoami'); } catch { state.me = {}; }
+  // Back from Google or Microsoft: carry on where the visitor was headed
+  const after = later.get('k12.after');
+  if (after && state.me.signed_in) { later.del('k12.after'); location.hash = after; return; }
   if (!want.stack) return launcher();
-  // Open the stack in the URL, signing in as its default role if needed
-  if (state.me.stack !== want.stack) {
+  if (isDistrict(state.me)) {
+    // Your own organization: Core as the System Architect, every other stack as your Director hat
+    if (want.stack !== 'core' && !(state.me.apps || []).includes(want.stack)) {
+      return launcher(`${STACK_NAMES[want.stack] || 'That stack'} isn't turned on for ${state.me.org.name}. Add it in Core › Stacks.`);
+    }
+    const hat = (state.me.hats || []).find(h => (want.stack === 'core' ? h.level >= 6 : h.level < 6));
+    if (hat && state.me.person?.id !== hat.person) {
+      try { await rpc('switch_hat', { p_person: hat.person }); state.me = await rpc('whoami'); } catch (e) { return launcher(e.message); }
+    }
+  } else if (state.me.signed_in) {
+    return launcher(state.me.org ? null : 'You are signed in. Create your organization to use the stacks, or sign out to try the demo.');
+  } else if (state.me.stack !== want.stack) {
+    // The demo: open the stack in the URL, signing in as its default role if needed
     const p = state.personas.find(x => x.stack === want.stack && x.is_default);
     if (!p) return launcher(STACK_NAMES[want.stack] ? `${STACK_NAMES[want.stack]} isn't in this demo yet.` : null);
     try {
@@ -88,6 +124,7 @@ async function publicDashboard() {
 // ---------- the launcher: the Stackverse ----------
 function launcher(problem = null) {
   document.body.className = 'launch';
+  if (isDistrict(state.me)) return districtLauncher(problem);
   const has = id => state.personas.some(p => p.stack === id);
   const tile = s => `<button class="stack ${s.live && has(s.id) ? 'live' : 'soon'}" data-s="${s.id}" ${s.live && has(s.id) ? '' : 'disabled'}>
       <div class="stacktop"><span class="no">${esc(s.no)}</span>${s.live && has(s.id) ? '<span class="badge live">Live demo</span>' : '<span class="badge">In progress</span>'}</div>
@@ -95,11 +132,12 @@ function launcher(problem = null) {
       ${s.modules ? `<ul class="mods">${s.modules.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
       ${s.live && has(s.id) ? '<span class="open">Open the stack →</span>' : ''}</button>`;
   $('#app').innerHTML = `<div class="launch-wrap">
-    <header class="lnav"><a class="logo" href="#/">${logo()}<span>K12<b>Stack</b></span></a><span class="lnav-r">Live demo · ${esc(state.me?.district || 'Demo ISD (synthetic)')}</span></header>
+    <header class="lnav"><a class="logo" href="#/">${logo()}<span>K12<b>Stack</b></span></a><span class="lnav-r">Live demo · ${esc(state.me?.district || 'Demo ISD (synthetic)')} · ${account(state.me)}</span></header>
     <section class="hero"><div class="eyebrow">The K-12 Operations Stackverse · Live demo</div>
       <h1>Just keep <span>stacking.</span></h1>
       <p>Pick a stack and work in it. You get your own private copy of the demo district: submit a work order, turn a requisition into a purchase order, approve a change order. Nobody else sees your changes. Every screen runs on the real server rules: approval limits, separation of duties, Texas procurement thresholds and the audit log. The district is synthetic; nothing here is real data.</p>
-      ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}</section>
+      ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}
+      <p><a class="cta" href="#/start">Ready for the real thing? Start your district's free pilot →</a></p></section>
     <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 1</span><h2>Core Stack</h2><p>The foundation every other stack plugs into.</p></div>
       <button class="stack core ${has('core') ? 'live' : 'soon'}" data-s="core" ${has('core') ? '' : 'disabled'}>
         <div class="stacktop"><span class="no">00</span><span class="badge live">System administrator</span></div>
@@ -110,32 +148,122 @@ function launcher(problem = null) {
     <footer class="lfoot">Open source and district-owned. <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="/prototype/">Original prototype</a></footer>
   </div>`;
   bind('.stack.live', 'click', (e, el) => go(el.dataset.s));
+  bindAccount();
   if (state.personas.length === 0 && !problem) {
     $('.hero').insertAdjacentHTML('beforeend', '<div class="notice dark">No demo logins are set up. Run <code>supabase/seed/demo.sql</code> in the demo project.</div>');
   }
 }
 const logo = () => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z" fill="#5b9dff"/><path d="m3 12 9 4.5 9-4.5" stroke="#5b9dff" stroke-width="1.8"/><path d="m3 16.5 9 4.5 9-4.5" stroke="#5b9dff" stroke-width="1.8" opacity=".6"/></svg>`;
 
+// ---------- your organization's launcher ----------
+function districtLauncher(problem) {
+  const me = state.me, on = new Set(me.apps || []);
+  const tile = s => `<button class="stack live" data-s="${s.id}">
+      <div class="stacktop"><span class="no">${esc(s.no)}</span><span class="badge live">On</span></div>
+      <h3>${esc(s.name)}</h3><div class="tag">${esc(s.tag)}</div><p>${esc(s.blurb)}</p><span class="open">Open the stack →</span></button>`;
+  const offList = OPERATIONS.filter(s => s.live && !on.has(s.id));
+  $('#app').innerHTML = `<div class="launch-wrap">
+    <header class="lnav"><a class="logo" href="#/">${logo()}<span>K12<b>Stack</b></span></a><span class="lnav-r">${esc(me.org.name)} · ${account(me)}</span></header>
+    <section class="hero"><div class="eyebrow">Your organization · cloud pilot</div>
+      <h1>${esc(me.org.name)}</h1>
+      <p>Core sets up your people, org chart, approval paths and settings. Open a stack to work in it. The cloud pilot is for operations data: please don't load student records.</p>
+      ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}</section>
+    <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 1</span><h2>Core Stack</h2><p>You set this up as the System Architect.</p></div>
+      <button class="stack core live" data-s="core"><div class="stacktop"><span class="no">00</span><span class="badge live">System Architect</span></div>
+        <h3>${esc(CORE.name)}</h3><div class="tag">${esc(CORE.tag)}</div><p>${esc(CORE.blurb)}</p><span class="open">Open Core →</span></button></section>
+    <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 2</span><h2>Your stacks</h2><p>You work in these as the Director.</p></div>
+      ${on.size ? `<div class="stackgrid">${OPERATIONS.filter(s => on.has(s.id)).map(tile).join('')}</div>` : '<div class="notice dark">No stacks yet. Add one below.</div>'}
+      ${offList.length ? `<div class="addstacks"><h3>Add a stack</h3>${offList.map(s => `<label><input type="checkbox" value="${s.id}"> ${esc(s.name)} <small>${esc(s.tag)}</small></label>`).join('')}
+        <button class="primary" id="addstacks">Add selected stacks</button></div>` : ''}</section>
+    <footer class="lfoot"><a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="#/start">Switch organization</a></footer>
+  </div>`;
+  bind('.stack.live', 'click', (e, el) => go(el.dataset.s));
+  bindAccount();
+  $('#addstacks')?.addEventListener('click', async () => {
+    const ids = [...document.querySelectorAll('.addstacks input:checked')].map(i => i.value);
+    if (!ids.length) return toast('Pick at least one stack.', 'bad');
+    try { const r = await rpc('add_stacks', { p_app_ids: ids }); if (r.allowed === false) return toast(r.reason, 'bad'); toast('Added. You run them as the Director.', 'ok'); await boot(); }
+    catch (e) { toast(e.message, 'bad'); }
+  });
+}
+
+// ---------- sign in, your organizations, and the setup wizard ----------
+async function startPage() {
+  document.body.className = 'launch';
+  let me = {}; try { me = await rpc('whoami'); } catch { /* signed out */ }
+  state.me = me;
+  const shell = inner => `<div class="launch-wrap"><header class="lnav"><a class="logo" href="#/">${logo()}<span>K12<b>Stack</b></span></a><span class="lnav-r">${account(me)}</span></header>${inner}
+    <footer class="lfoot"><a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a> · <a href="#/">Back to the demo</a></footer></div>`;
+  if (!me.signed_in) {
+    $('#app').innerHTML = shell(`<section class="hero start"><div class="eyebrow">Free cloud pilot</div><h1>Start your district.</h1>
+      <p>Sign in, name your organization and pick the stacks you want. You'll get Core plus those stacks, empty and ready for your data. Add more stacks any time.</p>
+      <div class="signin-box"><button class="primary big" id="google">Continue with Google</button>
+        <button class="ghost big" disabled title="Coming soon">Continue with Microsoft (coming soon)</button>
+        <p class="small">By continuing you agree to the <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a>. The pilot is for operations data; don't load student records.</p></div></section>`);
+    bindAccount();
+    $('#google').addEventListener('click', () => signInWith('google'));
+    return;
+  }
+  let orgs = [], catalog = [];
+  try { orgs = await rpc('my_organizations'); } catch { /* none */ }
+  try { catalog = await sel('stack_catalog', 'app_id,name,sort', q => q.order('sort')); } catch { /* none */ }
+  const blurb = id => OPERATIONS.find(s => s.id === id)?.blurb || '';
+  $('#app').innerHTML = shell(`<section class="hero start"><div class="eyebrow">Signed in as ${esc(me.email || '')}</div>
+      <h1>${orgs.length ? 'Your organizations' : 'Create your organization'}</h1>
+      ${orgs.length ? `<div class="orglist">${orgs.map(o => `<div class="orgrow"><b>${esc(o.name)}</b> <small>${esc(o.role)}</small><button class="primary sm" data-org="${o.id}">Open</button></div>`).join('')}</div>
+        <h2 class="mt">Create another</h2>` : '<p>Two minutes: a name, the stacks you want, and the pilot terms.</p>'}
+      <form id="wizard" class="wizard">
+        <label>1. Organization name<input name="name" required minlength="2" maxlength="120" placeholder="Smalltown ISD"></label>
+        <fieldset><legend>2. Stacks to start with (Core is always on)</legend>
+          ${catalog.map(c => `<label class="pick"><input type="checkbox" name="stack" value="${c.app_id}" ${c.app_id === 'work_orders' ? 'checked' : ''}><span><b>${esc(c.name)}</b><small>${esc(blurb(c.app_id))}</small></span></label>`).join('')}
+        </fieldset>
+        <label class="terms"><input type="checkbox" name="terms" required> 3. I agree to the <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a>, and I won't load student records into the cloud pilot.</label>
+        <p class="small">You'll be the System Architect (you set up Core) and the Director of each stack you pick, and you can switch between the two. Approvals still need a second person, so invite your team in Core › People.</p>
+        <button class="primary big" type="submit">Create organization</button>
+      </form></section>`);
+  bindAccount();
+  bind('[data-org]', 'click', async (e, b) => {
+    try { const r = await rpc('choose_organization', { p_org: b.dataset.org }); if (r.allowed === false) return toast(r.reason, 'bad'); state.me = null; location.hash = '#/'; }
+    catch (err) { toast(err.message, 'bad'); }
+  });
+  $('#wizard').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+      const r = await rpc('create_organization', { p_name: f.get('name'), p_stacks: f.getAll('stack'), p_accept_terms: f.get('terms') === 'on' });
+      if (r.allowed === false) return toast(r.reason, 'bad');
+      toast(`${f.get('name')} is ready.`, 'ok'); state.me = null; location.hash = '#/';
+    } catch (err) { toast(err.message, 'bad'); }
+  });
+}
+
 // ---------- inside a stack ----------
 function renderShell(stack, menu) {
   document.body.className = 'work';
-  const roles = state.personas.filter(p => p.stack === stack);
   const me = state.me;
+  const hats = isDistrict(me) ? (me.hats || []) : [];
+  const roles = hats.length ? hats.map(h => ({ key: h.person, role_label: h.label, description: h.level >= 6 ? 'Sets up Core. Never approves.' : 'Runs the stacks you turned on.' }))
+                            : state.personas.filter(p => p.stack === stack);
+  const acting = hats.length ? me.person?.id : me.persona;
   $('#app').innerHTML = `<aside class="side">
       <a class="logo" href="#/" title="All stacks">${logo()}<span>K12<b>Stack</b></span></a>
       <a class="back" href="#/">← All stacks</a>
       <div class="stackname">${esc(STACK_NAMES[stack] || '')}</div>
       <nav id="nav">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}">${esc(v)}</a>`).join('')}</nav>
-      <div class="actas"><label>Acting as<select id="role">${roles.map(r => `<option value="${esc(r.key)}" ${r.key === me.persona ? 'selected' : ''}>${esc(r.role_label)}</option>`).join('')}</select></label>
-        <small>${esc(roles.find(r => r.key === me.persona)?.description || '')}</small>
+      <div class="actas"><label>Acting as<select id="role">${roles.map(r => `<option value="${esc(r.key)}" ${r.key === acting ? 'selected' : ''}>${esc(r.role_label)}</option>`).join('')}</select></label>
+        <small>${esc(roles.find(r => r.key === acting)?.description || '')}</small>
         <small class="who">${esc(me.person?.name || me.renter_org?.name || '')}</small></div>
     </aside>
     <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
       ${me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
+        : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
         : `<span class="demo">Synthetic demo data</span>`}</div><main id="main"><p class="muted">Loading…</p></main></div>`;
   $('#role').addEventListener('change', async e => {
-    try { await rpc('start_demo', { p_persona: e.target.value }); toast(`Now acting as ${e.target.selectedOptions[0].text}`, 'ok'); await boot(); }
+    try {
+      if (hats.length) await rpc('switch_hat', { p_person: e.target.value }); else await rpc('start_demo', { p_persona: e.target.value });
+      toast(`Now acting as ${e.target.selectedOptions[0].text}`, 'ok'); await boot();
+    }
     catch (err) { toast(err.message, 'bad'); }
   });
   $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
