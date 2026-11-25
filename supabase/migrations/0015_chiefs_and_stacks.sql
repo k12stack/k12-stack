@@ -240,6 +240,7 @@ begin
 end $$;
 
 -- Demo logins: the Purchasing roles now open the Finance and Business Office Stack
+update demo_personas set is_default = false where stack = 'purchasing';   -- the merged stack keeps one default (AP Manager)
 update demo_personas set stack = 'business_office', label = 'Finance and Business Office Stack' where stack in ('purchasing', 'business_office');
 
 select _hand_functions_to_app();
