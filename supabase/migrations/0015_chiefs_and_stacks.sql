@@ -176,6 +176,7 @@ declare def text;
 begin
   select pg_get_functiondef(p.oid) into def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname = 'create_organization';
+  def := replace(def, E'\r', '');   -- functions pasted through the dashboard may carry Windows line endings
   if def is null or position(a in def) = 0 or position(b in def) = 0 or position(c in def) = 0 or position(e in def) = 0 then
     raise exception 'chiefs: create_organization changed; update this migration';
   end if;
@@ -192,6 +193,7 @@ declare def text; a text := '  n := _enable_stacks(p_app_ids, dir);';
 begin
   select pg_get_functiondef(p.oid) into def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname = 'add_stacks';
+  def := replace(def, E'\r', '');   -- functions pasted through the dashboard may carry Windows line endings
   if def is null or position(a in def) = 0 then raise exception 'chiefs: add_stacks changed; update this migration'; end if;
   execute replace(def, a, E'  if exists (select 1 from unnest(coalesce(p_app_ids, ''{}'')) x(i)\n'
     || E'              where i not in (select app_id from stack_catalog where status = ''live'')) then\n'
@@ -206,6 +208,7 @@ declare def text;
 begin
   select pg_get_functiondef(p.oid) into def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname = 'whoami';
+  def := replace(def, E'\r', '');   -- functions pasted through the dashboard may carry Windows line endings
   if def is null or position(a in def) = 0 then raise exception 'chiefs: whoami changed; update this migration'; end if;
   execute replace(def, a, E'(select coalesce(jsonb_agg(c.app_id order by c.sort), ''[]'') from stack_catalog c\n'
     || E'              where c.status = ''live'' and exists (select 1 from catalog_departments x join org_stacks s on s.stack_id = x.stack_id\n'
