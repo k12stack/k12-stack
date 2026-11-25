@@ -5,8 +5,19 @@ const T = await (await fetch('/app/tests/snapshot.json')).json();
 let persona = null;
 window.__calls = [];
 
+const CATALOG = [
+  { app_id: 'work_orders', name: 'Work Order Stack', sort: 1 }, { app_id: 'purchasing', name: 'Purchasing Stack', sort: 2 },
+  { app_id: 'business_office', name: 'Business Office Stack', sort: 3 }, { app_id: 'facility_rentals', name: 'Facility Rental Stack', sort: 4 },
+  { app_id: 'projects', name: 'Project Management Stack', sort: 5 }];
+// A signed-in pilot user (set window.__signedIn = true): no organization until create_organization runs
+const pilot = { org: null, apps: [], hat: 'arch' };
+function pilotWhoami() {
+  const hats = [{ person: 'arch', label: 'System Architect', level: 6, active: pilot.hat === 'arch' }, { person: 'dir', label: 'Director', level: 3, active: pilot.hat === 'dir' }];
+  return { signed_in: true, email: 'gina@smalltown-isd.example', district: pilot.org?.name, org: pilot.org, apps: pilot.apps, hats: pilot.org ? hats : [],
+    person: pilot.org ? { id: pilot.hat, name: 'Gina Ortiz', title: pilot.hat === 'arch' ? 'System Architect' : 'Director', level: pilot.hat === 'arch' ? 6 : 3 } : null, chief_of: [], roles: [] };
+}
 function query(table) {
-  let rows = [...(T[table] || [])];
+  let rows = [...(table === 'stack_catalog' ? CATALOG : (T[table] || []))];
   const q = {
     select: () => q,
     eq: (c, v) => { rows = rows.filter(r => r[c] === v); return q; },
@@ -39,7 +50,11 @@ export function createClient() {
       if (fn === 'start_demo') { const fresh = !window.__sandbox; window.__sandbox = true; persona = params.p_persona; return { data: { allowed: true, new_sandbox: fresh }, error: null }; }
       if (fn === 'reset_sandbox') { window.__sandbox = false; persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'end_demo') { persona = null; return { data: { allowed: true }, error: null }; }
-      if (fn === 'whoami') return { data: whoami(), error: null };
+      if (fn === 'whoami') return { data: window.__signedIn ? pilotWhoami() : whoami(), error: null };
+      if (fn === 'my_organizations') return { data: pilot.org ? [{ id: 'org1', name: pilot.org.name, role: 'owner' }] : [], error: null };
+      if (fn === 'create_organization') { pilot.org = { id: 'org1', name: params.p_name, kind: 'district' }; pilot.apps = params.p_stacks; return { data: { allowed: true, org: 'org1' }, error: null }; }
+      if (fn === 'switch_hat') { pilot.hat = params.p_person; return { data: { allowed: true }, error: null }; }
+      if (fn === 'add_stacks') { pilot.apps = [...pilot.apps, ...params.p_app_ids]; return { data: { allowed: true }, error: null }; }
       if (fn === 'import_rows') return { data: { status: params.p_commit ? 'Committed' : 'Checked', rows: params.p_rows.length, errors: 0, results: params.p_rows.map((r, i) => ({ row: i + 1, ok: true, message: 'ok' })) }, error: null };
       if (fn === 'request_reservation') return { data: { allowed: true, dates: [{ starts: params.p_starts, created: true, id: 'RES-9', total: 300 }] }, error: null };
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };

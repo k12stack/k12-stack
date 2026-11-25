@@ -193,6 +193,27 @@ await shot('phone-launcher');
 await page.goto(base + '/#/work_orders/overview'); await settled();
 ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'A stack screen fits a phone screen');
 
+// Sign up: the start page, the wizard, your organization, and hats
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.goto(base + '/#/start'); await page.waitForSelector('#google');
+ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service/.test(await page.textContent('.signin-box')), 'Signed out, the start page offers Google sign-in and links the terms');
+await page.evaluate(() => { window.__signedIn = true; });
+await page.evaluate(() => { location.hash = '#/start?x'; });
+await page.waitForSelector('#wizard');
+ok(await page.locator('#wizard input[name=stack]').count() === 5, 'Signed in, the wizard offers the five live stacks');
+await page.fill('#wizard input[name=name]', 'Smalltown ISD');
+await page.check('#wizard input[name=stack][value=purchasing]');
+await page.check('#wizard input[name=terms]');
+await page.click('#wizard button[type=submit]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'create_organization'));
+const made = (await calls('create_organization'))[0].params;
+ok(made.p_name === 'Smalltown ISD' && made.p_stacks.join() === 'work_orders,purchasing' && made.p_accept_terms === true, 'Creating sends the name, the stacks and the terms');
+await page.waitForSelector('.stack[data-s="work_orders"]');
+ok(/Smalltown ISD/.test(await page.textContent('.hero h1')) && await page.locator('.stackgrid .stack').count() === 2, 'Your organization opens with the stacks you picked');
+await page.click('.stack[data-s="work_orders"]'); await page.waitForSelector('#nav a'); await settled();
+ok((await calls('switch_hat')).at(-1)?.params.p_person === 'dir' && /Director/.test(await page.textContent('#role')), 'A stack opens with your Director hat');
+ok(/no student records/i.test(await page.textContent('.topbar')), 'The pilot reminds you not to load student records');
+
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);
 await browser.close();
