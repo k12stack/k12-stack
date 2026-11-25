@@ -56,6 +56,8 @@ export function createClient() {
       if (fn === 'request_reservation') return { data: { allowed: true, dates: [{ starts: params.p_starts, created: true, id: 'RES-9', total: 300 }] }, error: null };
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };
       if (fn === 'public_bond_dashboard') return { data: T.__public, error: null };
+if (fn === 'my_hr') return { data: T.__my_hr || { allowed: true }, error: null };
+if (fn === 'pay_explainer') return { data: T.__my_hr?.pay || { allowed: true, lines: [] }, error: null };
       if (fn === 'submit_pay_app') return { data: { allowed: true, id: 'PA-9', amount_due: 1000, retainage_to_date: 50 }, error: null };
       if (fn === 'submit_requisition') return { data: { allowed: true, id: 'REQ-9', status: 'Pending approval', note: 'ok' }, error: null };
       return { data: { allowed: true, id: 'X-1', status: 'OK' }, error: null };
