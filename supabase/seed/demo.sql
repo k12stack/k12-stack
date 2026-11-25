@@ -30,7 +30,9 @@ update settings set value = '"RENT"' where key = 'rental_revenue_account';
 -- Org chart
 insert into org_units (id, name, kind, reports_to) values
   ('board','Board of Trustees','board',null), ('supt','Superintendent','superintendent','board'),
-  ('cfo','Chief Financial Officer','chief','supt'), ('coo','Chief Operations Officer','chief','supt'),
+  ('coo','Chief Operations Officer','chief','supt'), ('cfo','Chief Financial Officer','chief','supt'),
+  ('chro','Chief Human Resources Officer','chief','supt'), ('cto','Chief Technology Officer','chief','supt'),
+  ('cos','Chief of Staff','chief','supt'), ('cco','Chief Communications Officer','chief','supt'),
   ('maintenance','Maintenance','department','coo'), ('facility_rentals','Facility Rentals','department','coo'),
   ('construction','Construction and Capital Projects','department','coo'),
   ('purchasing','Purchasing','department','cfo'), ('accounts_payable','Accounts Payable','department','cfo')
@@ -259,12 +261,12 @@ delete from demo_personas where key not in ('core','bo_ap_manager','bo_ap_clerk'
   'wo_director','wo_tech','wo_chief','fr_director','fr_coordinator','fr_renter','pm_director','pm_manager','pm_chief');
 insert into demo_personas (key, stack, role_label, is_default, label, description, person, renter_org, sort) values
   ('core','core','System Architect',true,'Core Stack','Accounts, org chart, departments to chiefs, job titles, approval paths, settings, bulk import','d0000000-0000-0000-0000-000000000001',null,1),
-  ('bo_ap_manager','business_office','AP Manager',true,'Business Office Stack','Approves invoices and builds payment runs','d0000000-0000-0000-0000-000000000004',null,10),
-  ('bo_ap_clerk','business_office','AP Clerk',false,'Business Office Stack','Enters and codes invoices','d0000000-0000-0000-0000-00000000000a',null,11),
-  ('bo_finance_chief','business_office','Finance chief',false,'Business Office Stack','Second approvals, payment release, budgets','d0000000-0000-0000-0000-000000000002',null,12),
-  ('pur_manager','purchasing','Purchasing Manager',true,'Purchasing Stack','Contracts, vendors and inventory','d0000000-0000-0000-0000-000000000005',null,20),
-  ('pur_buyer','purchasing','Buyer',false,'Purchasing Stack','Vendors, contracts and stock','d0000000-0000-0000-0000-00000000000b',null,21),
-  ('pur_requester','purchasing','Campus requester',false,'Purchasing Stack','Requests purchases and receives goods','d0000000-0000-0000-0000-000000000009',null,22),
+  ('bo_ap_manager','business_office','AP Manager',true,'Finance and Business Office Stack','Approves invoices and builds payment runs','d0000000-0000-0000-0000-000000000004',null,10),
+  ('bo_ap_clerk','business_office','AP Clerk',false,'Finance and Business Office Stack','Enters and codes invoices','d0000000-0000-0000-0000-00000000000a',null,11),
+  ('bo_finance_chief','business_office','Finance chief',false,'Finance and Business Office Stack','Second approvals, payment release, budgets','d0000000-0000-0000-0000-000000000002',null,12),
+  ('pur_manager','business_office','Purchasing Manager',false,'Finance and Business Office Stack','Contracts, vendors and inventory','d0000000-0000-0000-0000-000000000005',null,20),
+  ('pur_buyer','business_office','Buyer',false,'Finance and Business Office Stack','Vendors, contracts and stock','d0000000-0000-0000-0000-00000000000b',null,21),
+  ('pur_requester','business_office','Campus requester',false,'Finance and Business Office Stack','Requests purchases and receives goods','d0000000-0000-0000-0000-000000000009',null,22),
   ('wo_director','work_orders','Director of Maintenance',true,'Work Order Stack','Dispatch, approvals, PM and campus health','d0000000-0000-0000-0000-000000000006',null,30),
   ('wo_tech','work_orders','HVAC Technician',false,'Work Order Stack','Works orders, issues parts, records inspections','d0000000-0000-0000-0000-000000000009',null,31),
   ('wo_chief','work_orders','Operations chief',false,'Work Order Stack','Oversight across Maintenance, Rentals and Construction','d0000000-0000-0000-0000-000000000003',null,32),
