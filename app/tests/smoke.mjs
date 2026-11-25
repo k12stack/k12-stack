@@ -27,6 +27,7 @@ const MENUS = {
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
+  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Onboarding', 'My HR', 'Import'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
@@ -45,8 +46,8 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 // The launcher: stacks, not job titles
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
-ok(await page.locator('.stack.live').count() === 5, 'The first page shows the Core Stack and four live Operations stacks');
-ok(await page.locator('.stack.soon').count() === 6, 'Coming-soon stacks show but do not open');
+ok(await page.locator('.stack.live').count() === 6, 'The first page shows the Core Stack and five live stacks');
+ok(await page.locator('.stack.soon').count() === 5, 'Coming-soon stacks show but do not open');
 ok(await page.locator('.chiefgroup').count() === 6 && /Chief Human Resources Officer/.test(await page.textContent('#app')),
    'Stacks are grouped under the six chiefs who own them');
 ok(await page.locator('.chiefgroup:has-text("Chief Financial Officer") .stack').count() === 1
@@ -63,7 +64,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { core: 'Core overview', business_office: 'Finance and Business Office overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program' };
+  const H1 = { core: 'Core overview', business_office: 'Finance and Business Office overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview' };
   ok((await page.textContent('main h1')) === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
     await page.evaluate(() => { document.querySelector('main').dataset.stale = '1'; });
@@ -215,8 +216,8 @@ ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 4 && await page.locator('#wizard input[name=stack][disabled]').count() === 6,
-   'Signed in, the wizard offers the four live stacks and shows six coming soon');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 5 && await page.locator('#wizard input[name=stack][disabled]').count() === 5,
+   'Signed in, the wizard offers the five live stacks and shows five coming soon');
 ok(await page.locator('#wizard .pickgroup').count() === 6, 'The wizard groups stacks by chief');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
