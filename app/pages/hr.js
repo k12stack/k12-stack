@@ -1,13 +1,19 @@
 // Human Resource Stack (the CHRO's): people and positions, work calendars and pay dates, pay rates with a plain-language
-// explainer, credentials, clearances and onboarding. HR sets the rate and the calendar; payroll in the Finance and Business
-// Office Stack pays it. Every write is a server function that checks who you are (supabase/migrations/0016_hr.sql).
+// explainer, credentials, clearances, onboarding, and leave and absences. HR sets the rate, the calendar and the leave;
+// payroll in the Finance and Business Office Stack pays it and docks unpaid days. Every write is a server function that
+// checks who you are (supabase/migrations/0016_hr.sql, 0019_hr_leave.sql).
 import { main, esc, money, day, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog } from '../ui.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
 const TONE = { Active: 'ok', 'No expiration': 'ok', Expiring: 'warn', Critical: 'bad', Expired: 'bad' };
 const credPill = s => pill(s || '', TONE[s] || '');
 const list = v => Array.isArray(v) ? v : [];
-let credTab = 'Needs attention', payTab = 'Waiting for approval';
+let credTab = 'Needs attention', payTab = 'Waiting for approval', leaveTab = 'Waiting for a decision';
+const LEAVE_TONE = { Requested: 'warn', Approved: 'ok', Denied: 'bad', Withdrawn: '' };
+const COUNTS = { workdays: 'Workdays', calendar_days: 'Calendar days', workweeks: 'Workweeks' };
+const days = n => { const v = +n || 0; return `${Number.isInteger(v) ? v : v.toFixed(2).replace(/0$/, '')} day${v === 1 ? '' : 's'}`; };
+const charged = c => Object.entries(c || {}).map(([k, v]) => `${k} ${+v}`).join(' · ');
+const when = a => a.starts === a.ends ? day(a.starts) : `${day(a.starts)} to ${day(a.ends)}`;
 
 async function people() {
   const rows = await sel('people', 'id,full_name,employee_id,title');
@@ -26,6 +32,33 @@ async function explain(id) {
   openDialog(`How ${esc(strip(r?.person || 'this'))} pay was figured`, lines.length
     ? `<ol class="explain">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol><p class="small muted">HR sets the rate and the calendar. Payroll in the Business Office pays it and takes out deductions.</p>`
     : '<p class="muted">No approved pay rate to explain yet.</p>');
+}
+
+// How an absence was counted and charged, and why any pay was docked
+async function explainAbsence(id) {
+  let r;
+  try { r = await rpc('leave_explainer', { p_id: id }); } catch (e) { return openDialog('How this absence was counted', `<div class="notice">${esc(e.message)}</div>`); }
+  if (r?.allowed === false) return openDialog('How this absence was counted', `<div class="notice">${esc(r.reason)}</div>`);
+  const lines = list(r?.lines);
+  openDialog('How this absence was counted', lines.length ? `<ol class="explain">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol>
+    <p class="small muted">HR counts the days and charges your balances. Payroll in the Business Office takes any unpaid days out of your next check.</p>` : '<p class="muted">Nothing to explain yet.</p>');
+}
+
+// Request leave: for yourself (My HR) or, for HR, for anyone
+function requestDialog(types, P, self, defaultOrder) {
+  const bal = types.filter(t => t.balance && t.active).map(t => t.id);
+  formDialog(self ? 'Request leave' : 'Record an absence', [
+    ...(self ? [] : [{ name: 'p', label: 'Employee', type: 'select', options: personOpts(P), full: true }]),
+    { name: 't', label: 'Leave', type: 'select', full: true, options: types.filter(t => t.active).map(t => ({ value: t.id, label: `${t.name} (${COUNTS[t.counts] || t.counts})` })) },
+    { name: 's', label: 'First day', type: 'date', required: true }, { name: 'e', label: 'Last day', type: 'date', help: 'Blank for one day.' },
+    { name: 'h', label: 'Part of a day', type: 'select', blank: 'Whole day(s)', options: [{ value: '0.5', label: 'Half day' }, { value: '0.25', label: 'Quarter day' }] },
+    { name: 'o', label: 'Use my balances in this order', type: 'select', blank: `District default (${list(defaultOrder).join(', ') || bal.join(', ')})`,
+      options: [['LSL', 'STPB'], ['STPB', 'LSL'], ['VAC', 'LSL', 'STPB'], ['VAC', 'STPB', 'LSL']].filter(o => o.every(x => bal.includes(x))).map(o => ({ value: o.join(','), label: o.join(', then ') })) },
+    { name: 'v', label: 'Date of the assault (assault leave only)', type: 'date' }, { name: 'n', label: 'Note', full: true }],
+    self ? 'Send to my supervisor' : 'Record for approval', f => act('request_absence', { p_person: self || f.p, p_leave_type: f.t, p_starts: f.s, p_ends: f.e || null,
+      p_partial_days: f.h ? +f.h : null, p_use_order: f.o ? f.o.split(',') : null, p_note: f.n || null, p_event_date: f.v || null },
+    r => r.unpaid_days > 0 ? `Sent. ${days(r.unpaid_days)} aren't covered by leave and would be docked ${money(r.dock_amount, true)}.` : `Sent: ${days(r.workdays)}, covered by leave.`),
+    'Sick and personal leave count workdays on your calendar, so weekends and holidays don’t use leave. Temporary disability leave counts calendar days. Your supervisor or HR approves it; no one approves their own.');
 }
 
 const pages = {
@@ -193,6 +226,64 @@ const pages = {
       'The calendar comes from the position. Someone else approves it; no one sets or approves their own pay.'));
   },
 
+  async Leave() {
+    const [abs, bals, types, P, cals] = await Promise.all([sel('absence_status', '*', q => q.order('starts', { ascending: false })), sel('leave_balances', '*', q => q.order('full_name')),
+      sel('leave_types', '*', q => q.order('sort')), people(), sel('calendar_summary', 'school_year')]);
+    const T = ['Waiting for a decision', 'Approved', 'All', 'Balances', 'Leave types'];
+    const today = new Date().toISOString().slice(0, 10);
+    const ok = abs.filter(a => a.status === 'Approved');
+    const shown = leaveTab === 'Waiting for a decision' ? abs.filter(a => a.status === 'Requested') : leaveTab === 'Approved' ? ok : abs;
+    const docked = ok.filter(a => +a.dock_amount > 0);
+    const years = [...new Set(cals.map(c => c.school_year))].sort().reverse();
+    main().innerHTML = head('Leave and absences', 'Balances, requests and what each absence costs. Sick and personal leave count workdays on the employee’s calendar; when every balance is used, the rest is unpaid at the daily rate and payroll docks it.',
+      '<button class="ghost" id="grant">Grant the year’s leave</button><button class="ghost" id="adj">Carry in or adjust a balance</button><button class="primary" id="rec">Record an absence</button>') +
+      kpis([{ label: 'Waiting for a decision', value: abs.filter(a => a.status === 'Requested').length, tone: abs.some(a => a.status === 'Requested') ? 'warn' : '' },
+        { label: 'Out today', value: ok.filter(a => a.starts <= today && a.ends >= today).length },
+        { label: 'Days used', value: +ok.reduce((n, a) => n + (+a.workdays || 0), 0).toFixed(2), sub: `${ok.length} approved absences` },
+        { label: 'Docked', value: money(docked.reduce((n, a) => n + +a.dock_amount, 0), true), sub: `${docked.length} absence${docked.length === 1 ? '' : 's'} past every balance`, tone: docked.length ? 'warn' : '' },
+        { label: 'On FMLA', value: ok.filter(a => a.leave_type === 'FML' && a.ends >= today).length, sub: '29 U.S.C. 2612' }]) +
+      tabs(T, leaveTab) + (leaveTab === 'Balances'
+        ? table(bals, [{ h: 'Employee', html: b => `<b>${esc(strip(b.full_name))}</b><div class="small muted">${esc(b.employee_id || '')}</div>` },
+            { h: 'Leave', v: b => b.leave_name }, { h: 'Granted and carried in', num: true, v: b => +b.added || 0 }, { h: 'Used', num: true, v: b => +b.used || 0 },
+            { h: 'Balance', num: true, html: b => +b.balance > 0 ? `<b>${+b.balance}</b>` : pill('0', 'warn') }], { empty: 'No leave granted yet. Use Grant the year’s leave.' })
+        : leaveTab === 'Leave types'
+        ? table(types, [{ h: 'Leave', html: t => `<b>${esc(t.name)}</b> <span class="small muted">${esc(t.id)}</span>` }, { h: 'From', k: 'source' },
+            { h: 'Counts', v: t => COUNTS[t.counts] || t.counts }, { h: 'Each year', num: true, v: t => t.annual_grant ?? '' },
+            { h: 'Limit', v: t => t.limit_amount ? `${+t.limit_amount} ${COUNTS[t.counts]?.toLowerCase() || ''} ${({ rolling_12_months: 'in 12 months', fiscal_year: 'a fiscal year', per_event: 'per event' })[t.limit_period] || ''}` : '' },
+            { h: 'Pay', v: t => t.balance ? 'Uses a balance' : t.paid ? 'Paid' : 'Unpaid' }, { h: '', html: t => t.protects_job ? pill('Job protected', 'ok') : '' },
+            { h: 'Law or policy', html: t => `${esc(t.basis)}${t.note ? `<div class="small muted">${esc(t.note)}</div>` : ''}` }])
+        : table(shown, [{ h: 'Employee', html: a => `<b>${esc(strip(a.full_name))}</b><div class="small muted">${esc(a.employee_id || '')}</div>` },
+            { h: 'Leave', html: a => `${esc(a.leave_name)}${a.note ? `<div class="small muted">${esc(a.note)}</div>` : ''}` }, { h: 'Dates', v: when },
+            { h: 'Counts as', num: true, v: a => a.counts === 'calendar_days' ? `${a.calendar_days} calendar days` : days(a.workdays) },
+            { h: 'Charged to', v: a => charged(a.charged) || (a.leave_type === 'UNPD' ? 'Unpaid' : 'Paid, no balance used') },
+            { h: 'Docked', num: true, html: a => +a.dock_amount > 0 ? pill(`${days(a.unpaid_days)} · ${money(a.dock_amount, true)}`, 'bad') : '' },
+            { h: '', html: a => pill(a.status, LEAVE_TONE[a.status] || '') },
+            { h: '', html: a => `<button class="ghost sm" data-why="${a.id}">Explain</button>${a.status === 'Requested'
+              ? ` <button class="ghost sm" data-no="${a.id}">Deny</button> <button class="primary sm" data-yes="${a.id}">Approve</button>`
+              : a.status === 'Approved' ? ` <button class="ghost sm" data-undo="${a.id}">Cancel</button>` : ''}` }],
+            { empty: leaveTab === 'Waiting for a decision' ? 'Nothing waiting for a decision.' : 'No absences yet.' }));
+    bind('.tabs button', 'click', (e, b) => { leaveTab = b.dataset.tab; pages.Leave(); });
+    bind('[data-why]', 'click', (e, b) => explainAbsence(b.dataset.why));
+    bind('[data-yes]', 'click', (e, b) => act('approve_absence', { p_id: b.dataset.yes }, r => +r.dock_amount > 0
+      ? `Approved. ${days(r.unpaid_days)} unpaid: payroll will dock ${money(r.dock_amount, true)}.` : 'Approved. Payroll was told.'));
+    bind('[data-no]', 'click', (e, b) => formDialog('Deny this request', [{ name: 'n', label: 'Why (the employee sees this)', required: true, full: true }],
+      'Deny', f => act('deny_absence', { p_id: b.dataset.no, p_note: f.n }, 'Denied')));
+    bind('[data-undo]', 'click', (e, b) => formDialog('Cancel an approved absence', [{ name: 'n', label: 'Why', required: true, full: true }],
+      'Cancel the absence', f => act('withdraw_absence', { p_id: b.dataset.undo, p_note: f.n }, 'Cancelled. The days went back to the balance; payroll was told.'),
+      'Use this when the employee came to work after all, or the absence was entered by mistake.'));
+    bind('#rec', 'click', () => requestDialog(types, P, null));
+    bind('#grant', 'click', () => formDialog('Grant the year’s leave', [{ name: 'y', label: 'School year', type: 'select', options: years }],
+      'Grant', f => act('grant_annual_leave', { p_school_year: f.y }, r => `Granted ${r.granted} balances${r.already_granted ? ` (${r.already_granted} were already granted)` : ''}.`),
+      'Everyone with an approved pay rate on that year’s calendars gets each year’s leave. Someone who started after the first day gets it prorated by days paid, rounded to the half day. Vacation goes only to 12-month calendars.'));
+    bind('#adj', 'click', () => formDialog('Carry in or adjust a balance', [
+      { name: 'p', label: 'Employee', type: 'select', options: personOpts(P), full: true },
+      { name: 't', label: 'Leave', type: 'select', options: types.filter(t => t.balance).map(t => ({ value: t.id, label: t.name })) },
+      { name: 'k', label: 'Kind', type: 'select', options: [{ value: 'Carryover', label: 'Carried in (from another district or system)' }, { value: 'Adjustment', label: 'Correction' }] },
+      { name: 'd', label: 'Days (negative to take away)', type: 'number', step: '0.25', required: true }, { name: 'n', label: 'Reason', required: true, full: true }],
+      'Save', f => act('adjust_leave', { p_person: f.p, p_leave_type: f.t, p_days: +f.d, p_note: f.n, p_kind: f.k }, 'Saved'),
+      'State personal leave transfers with the employee from another Texas district (TEC 22.003(a)). A Specialist carries balances in; a Manager makes corrections.'));
+  },
+
   async Onboarding() {
     const [items, P] = await Promise.all([sel('onboarding_items', '*', q => q.order('due')), people()]);
     const who = [...new Set(items.map(i => i.person))];
@@ -211,6 +302,9 @@ const pages = {
     const cal = d.calendar || null, pay = d.pay || {};
     const pays = list(cal?.pay_dates), next = pays.filter(p => p >= new Date().toISOString().slice(0, 10)).slice(0, 6);
     const mine = list(d.onboarding).filter(i => !i.done);
+    let L = {};
+    try { L = await rpc('my_leave') || {}; } catch { /* leave isn't set up */ }
+    const lv = list(L.balances), other = list(L.other_leave), myAbs = list(L.absences);
     main().innerHTML = head('My HR', `${esc(strip(d.person?.name || ''))}${d.position ? ` · ${esc(d.position.title)}` : ''}${d.supervisor ? ` · reports to ${esc(strip(d.supervisor))}` : ''}`) +
       kpis([{ label: 'Next payday', value: cal?.next_pay ? day(cal.next_pay) : '—' },
         { label: 'Days worked this year', value: cal ? `${cal.days_worked ?? 0} of ${cal.contract_days ?? 0}` : '—', sub: cal ? `${esc(cal.code || '')} calendar` : '' },
@@ -220,10 +314,20 @@ const pages = {
         { h: '', html: i => i.owner === 'employee' ? `<button class="primary sm" data-mine="${i.id}">Done</button>` : '<span class="small muted">HR</span>' }])) : '') +
       `<div class="cols">` + card('How my pay is figured', list(pay.lines).length ? `<ol class="explain">${list(pay.lines).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="muted">No approved pay rate yet.</p>') +
       card('My paydays', next.length ? `<ul class="plain">${next.map(p => `<li>${day(p)}</li>`).join('')}</ul><p class="small muted">${pays.length} paydays on your calendar this year.</p>` : '<p class="muted">No calendar yet.</p>') + `</div>` +
+      card('My leave', (lv.length ? kpis(lv.map(b => ({ label: b.name, value: +b.balance || 0, sub: `${+b.used_this_year || 0} used of ${+b.granted_this_year || 0} this year` }))) : '<p class="muted">No leave granted yet this year.</p>') +
+        (other.length ? `<p class="small">${other.filter(o => o.remaining != null).map(o => `${esc(o.name)}: ${+o.remaining} ${esc(COUNTS[o.counts]?.toLowerCase() || '')} left`).join(' · ')}</p>` : '') +
+        table(myAbs, [{ h: 'Leave', v: a => (other.find(o => o.id === a.leave_type) || lv.find(b => b.id === a.leave_type))?.name || a.leave_type }, { h: 'Dates', v: when },
+          { h: 'Counts as', num: true, v: a => days(a.workdays) }, { h: 'Docked', num: true, html: a => +a.dock_amount > 0 ? pill(money(a.dock_amount, true), 'bad') : '' },
+          { h: '', html: a => pill(a.status, LEAVE_TONE[a.status] || '') },
+          { h: '', html: a => `<button class="ghost sm" data-why="${a.id}">Explain</button>${a.status === 'Requested' ? ` <button class="ghost sm" data-wd="${a.id}">Withdraw</button>` : ''}` }],
+          { empty: 'No absences this year.' }) + `<p><button class="primary" id="ask">Request leave</button></p>`) +
       card('My credentials', table(list(d.credentials), [{ h: 'Credential', k: 'credential' }, { h: 'Number', v: c => c.number || '' }, { h: 'Expires', v: c => day(c.expires) },
         { h: '', html: c => credPill(c.status) }, { h: '', html: c => c.verified ? pill('Verified', 'ok') : pill('Not verified yet', 'warn') }], { empty: 'None on file.' })) +
       `<p class="small muted">Questions about your rate or calendar go to Human Resources; questions about deductions go to payroll in the Business Office. Cleared fingerprint check on file: ${d.clearance ? day(d.clearance) : 'not yet'}.</p>`;
     bind('[data-mine]', 'click', (e, b) => act('complete_onboarding_item', { p_id: b.dataset.mine }, 'Checked off'));
+    bind('[data-why]', 'click', (e, b) => explainAbsence(b.dataset.why));
+    bind('[data-wd]', 'click', (e, b) => act('withdraw_absence', { p_id: b.dataset.wd }, 'Withdrawn'));
+    bind('#ask', 'click', async () => requestDialog(await sel('leave_types', '*', q => q.order('sort')), null, d.person?.id || 'me', L.default_order));
   },
 };
 
