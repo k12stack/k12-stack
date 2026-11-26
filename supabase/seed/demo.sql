@@ -992,6 +992,16 @@ begin
     raise notice 'Run migration 0020 first; skipping Part 6.';
     return;
   end if;
+  -- The hourly aide's login comes back on every run (Part 1 resets the demo logins)
+  insert into people (id, full_name, title, level, email, employee_id, demo) values
+    (aide, 'Demo Instructional Aide', 'Instructional Aide', 1, 'aide@demo.k12stack.org', 'DEMO-0019', true)
+  on conflict (id) do update set full_name = excluded.full_name, title = excluded.title, employee_id = excluded.employee_id, demo = true;
+  insert into people (id, full_name, title, level, employee_id) values (luis, 'Luis Romero (synthetic)', 'Custodian, Lakeview Middle', 1, 'DEMO-1117')
+  on conflict (id) do update set full_name = excluded.full_name, title = excluded.title;
+  insert into demo_personas (key, stack, role_label, is_default, label, description, person, renter_org, sort) values
+    ('hr_hourly', 'hr', 'Employee (hourly aide)', false, 'Human Resource Stack', 'An hourly employee''s view: clock in and out, this week''s hours, timesheets, leave', aide, null, 65)
+  on conflict (key) do update set stack = excluded.stack, role_label = excluded.role_label, label = excluded.label,
+    description = excluded.description, person = excluded.person, sort = excluded.sort;
   if exists (select 1 from time_punches where org_id = current_org()) then
     raise notice 'Timekeeping demo already loaded; skipping Part 6.';
     return;
@@ -1003,15 +1013,6 @@ begin
   tz := _hr_tz();
   this_week := _hr_week_start(today);
 
-  insert into people (id, full_name, title, level, email, employee_id, demo) values
-    (aide, 'Demo Instructional Aide', 'Instructional Aide', 1, 'aide@demo.k12stack.org', 'DEMO-0019', true)
-  on conflict (id) do update set full_name = excluded.full_name, title = excluded.title, employee_id = excluded.employee_id, demo = true;
-  insert into people (id, full_name, title, level, employee_id) values (luis, 'Luis Romero (synthetic)', 'Custodian, Lakeview Middle', 1, 'DEMO-1117')
-  on conflict (id) do update set full_name = excluded.full_name, title = excluded.title;
-  insert into demo_personas (key, stack, role_label, is_default, label, description, person, renter_org, sort) values
-    ('hr_hourly', 'hr', 'Employee (hourly aide)', false, 'Human Resource Stack', 'An hourly employee''s view: clock in and out, this week''s hours, timesheets, leave', aide, null, 65)
-  on conflict (key) do update set stack = excluded.stack, role_label = excluded.role_label, label = excluded.label,
-    description = excluded.description, person = excluded.person, sort = excluded.sort;
 
   insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
   perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
