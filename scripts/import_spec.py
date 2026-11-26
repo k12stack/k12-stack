@@ -198,4 +198,11 @@ KINDS = [
         col("checked_on", True, "date YYYY-MM-DD", "", "2026-07-15"),
         col("result", True, "Cleared | Needs review", "", "Cleared"),
         col("kind", False, "Fingerprint (FAST) | Name-based (DPS)", "", "Fingerprint (FAST)")]},
+    {"kind": "leave_balances", "title": "Leave balances", "who": "Human Resources (Specialist+)",
+     "description": "Opening leave balances carried in from another system or another Texas district (state personal leave transfers, TEC 22.003(a)). Matched by employee id.",
+     "columns": [
+        col("employee_id", True, "text", "HR id, as on Core › People.", "E10442"),
+        col("leave_type", True, "LSL | STPB | VAC", "A leave type with a balance.", "STPB"),
+        col("days", True, "number", "Days carried in.", "12.5"),
+        col("note", True, "text", "Where the balance comes from.", "Carried from prior system, June 30")]},
 ]
