@@ -33,8 +33,8 @@ export const OPERATIONS = [
     blurb: 'One stack for the CFO: requisitions and purchase orders checked against contracts and Texas procurement law (TEC 44.031), vendors and inventory, then budget, accounts payable with three-way match, payment runs and the general ledger (TASBO, FASRG).',
     modules: ['Budget', 'Requisitions and POs', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger'] },
   { id: 'hr', no: '07', chief: 'chro', name: 'Human Resource Stack', tag: 'People and positions', live: true,
-    blurb: 'Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding and an employee view. HR sets the pay; payroll in the Business Office pays it.',
-    modules: ['People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Onboarding', 'My HR'] },
+    blurb: 'Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, and an employee view. HR sets the pay; payroll in the Business Office pays it.',
+    modules: ['People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Onboarding', 'My HR'] },
   { id: 'technology', no: '08', chief: 'cto', name: 'Information Technology Stack', tag: 'Coming soon',
     blurb: 'Help desk, devices, network, cybersecurity and E-Rate.' },
   { id: 'governance', no: '09', chief: 'cos', name: 'Board and Governance Stack', tag: 'Coming soon',
@@ -55,7 +55,7 @@ export const MENUS = {
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   facility_rentals_renter: ['Book a venue', 'My bookings'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
-  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Onboarding', 'My HR', 'Import'],
+  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Onboarding', 'My HR', 'Import'],
   hr_employee: ['My HR'],
 };
 // What each stack can bulk load (Core can load everything)
@@ -64,5 +64,5 @@ export const IMPORT_KINDS = {
   work_orders: ['assets', 'inspection_points', 'records'],
   facility_rentals: ['venues', 'blackouts', 'reservations'],
   projects: ['capital_projects', 'project_budgets'],
-  hr: ['credential_types', 'positions', 'credentials', 'clearances'],
+  hr: ['credential_types', 'positions', 'credentials', 'clearances', 'leave_balances'],
 };
