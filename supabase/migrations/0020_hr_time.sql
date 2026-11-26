@@ -107,6 +107,7 @@ create policy hr_read on time_punches for select to authenticated
 create policy hr_read on timesheets for select to authenticated
   using ((select hr_staff()) or person = (select current_person_id()) or hr_reports_to(person, (select current_person_id())));
 create policy hr_read on time_alerts for select to authenticated using ((select hr_staff()));
+revoke all on time_pins, time_clocks from anon, authenticated;   -- keys and PINs never leave the server
 grant select (id, name, campus, active, last_seen, created_at, org_id) on time_clocks to authenticated;
 grant select on time_punches, timesheets, time_alerts to authenticated;
 -- time_pins: no one reads it but the server functions
