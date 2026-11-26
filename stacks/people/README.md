@@ -1,6 +1,6 @@
 # People (Human Resource Stack)
 
-The CHRO's stack: department `human_resources`, database module `people`, app id `hr` (migration `0016_hr.sql`).
+The CHRO's stack: department `human_resources`, database module `people`, app id `hr` (migrations `0016_hr.sql` to `0019_hr_leave.sql`).
 Core's `people` table stays the one copy of each person; HR adds detail tables keyed by `people.id`.
 
 ## Who decides what
@@ -20,6 +20,10 @@ Finance and Business Office Stack listens to HR's events and runs checks, taxes 
 | `people.pay_rate.enter` | Specialist | Never your own pay |
 | `people.pay_rate.approve` | Manager | Not whoever entered it, never your own pay |
 | `people.onboarding.start` / `.complete` | Specialist / Clerk | The employee checks off their own items |
+| `people.absence.enter` | Clerk | Record an absence for someone; anyone may request their own |
+| `people.absence.approve` | Manager | Or the employee's supervisor (through positions). Never your own |
+| `people.leave.grant` | Specialist | The year's grants and balances carried in |
+| `people.leave.adjust` | Manager | Corrections with a reason; cancelling an approved absence |
 
 The CHRO (chief over Human Resources) passes every role check. The System Architect sets HR up but can't read HR records.
 
@@ -28,16 +32,39 @@ The CHRO (chief over Human Resources) passes every role check. The System Archit
 - Credentials, clearances, employment, assignments, onboarding: HR roles, the CHRO, the Superintendent, the person, and
   their supervisor chain (the holder of the position their position reports to, and up).
 - Pay rates: HR and the person only.
+- Leave balances and absences: HR, the person and their supervisor chain.
 
 ## Data
 `credential_types`, `employee_credentials`, `credential_alerts`, `background_checks`, `work_calendars`, `calendar_workdays`,
 `pay_dates`, `positions`, `position_assignments`, `hr_employees`, `pay_rates`, `onboarding_templates`, `onboarding_items`.
-Views: `credential_status`, `position_status`, `hr_roster`, `calendar_summary`.
+`leave_types`, `leave_ledger` (every grant, carryover, use, adjustment and reversal), `absences`.
+Views: `credential_status`, `position_status`, `hr_roster`, `calendar_summary`, `absence_status`, `leave_balances`.
 
 ## Pay and the mid-year hire
 Daily rate = full-year amount ÷ contract days on the calendar. Someone who starts after the first day is paid the daily rate
 for the workdays left, spread evenly over the checks dated on or after the start date. The last check absorbs rounding.
 `pay_explainer()` turns that into plain sentences the employee reads in My HR.
+
+## Leave: what counts, what's used first, and what happens when it runs out
+| Leave | Counts | Paid | Limit | Basis |
+|---|---|---|---|---|
+| Local sick (LSL) | workdays | from a balance, 5 a year | | DEC(LOCAL) |
+| State personal (STPB) | workdays | from a balance, 5 a year, transfers between Texas districts | | TEC 22.003(a) |
+| Vacation (VAC), 12-month staff | workdays | from a balance, 10 a year | | DEC(LOCAL) |
+| Family and medical (FML) | workweeks | balances run alongside, the rest unpaid | 12 in a rolling 12 months | 29 U.S.C. 2612 |
+| Temporary disability (TDL) | calendar days | balances run alongside, the rest unpaid | 180 per event | TEC 21.409 |
+| Assault (ASLT) | calendar days | paid, no balance | until recovered, within 2 years | TEC 22.003(b) |
+| Military (MIL) | workdays | paid, no balance | 15 a fiscal year | Gov't Code 437.202 |
+| Jury duty (JURY) | workdays | paid, no balance | | DEC(LOCAL) |
+| Unpaid (UNPD) | workdays | unpaid | | DEC(LOCAL) |
+
+- **Workdays** are the days on the employee's own work calendar, so weekends, holidays and breaks don't use leave.
+- **Order of use:** the type asked for first, then the employee's chosen order (TEC 22.003(a) lets them choose), then the
+  district default (`hr_leave_default_order`, LSL, STPB, VAC).
+- **When it runs out:** the rest is unpaid at the daily rate from the approved pay rate (full-year amount ÷ contract days).
+  `people.absence.approved` tells payroll how many days to dock and at what rate. `leave_explainer()` says it in plain words.
+- **Grants:** each school year, prorated for a mid-year hire by days paid ÷ contract days, rounded to `hr_leave_round_to`.
+- Counsel flags are kept in each type's note (TDL day count, assault leave charging, military leave coverage).
 
 ## Events
 | Event | Who listens |
@@ -49,13 +76,16 @@ for the workdays left, spread evenly over the checks dated on or after the start
 | `people.position.vacated` | Finance: release the salary encumbrance |
 | `people.credential.expiring` / `.expired` | Raised once per stage by the hourly sweep, with a task for the employee and supervisor |
 | `people.onboarding.completed` | (dashboards) |
+| `people.absence.approved` | Finance: dock unpaid days at the daily rate from the next check |
+| `people.absence.cancelled` | Finance: give back any docked amount |
 
 ## Texas rules cited
 - TEC 21.003: an educator needs the right certificate for the assignment (positions flag a holder without it).
 - 19 TAC ch. 232: standard certificates renew every five years with continuing education.
 - TEC 22.0831 and 22.0833: fingerprint-based criminal history review for certified and noncertified employees.
 - TEC 22.083: the district stores only the date and result; the record stays with DPS.
+- TEC 22.003, TEC 21.409, Gov't Code 437.202, 29 U.S.C. 2612: leave, as in the table above.
 
 ## Coming next (see the build plan)
-Leave and absence with balances and docking, timekeeping and kiosk, employee relations (discipline, investigations,
+Timekeeping and kiosk, employee relations (discipline, investigations,
 grievances, accommodations), goals and evaluation, staff planning, benefits and the TRS calculator.
