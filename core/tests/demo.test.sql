@@ -2,7 +2,7 @@
 -- their job and only their job.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo.sql
-select t_ok((select count(*) from demo_personas) = 22 and (select count(*) from people where demo) = 19, 'The demo seed loads, and loads again without duplicates');
+select t_ok((select count(*) from demo_personas) = 22 and (select count(*) from people where demo) = 19, 'The demo seed loads, and loads again without duplicates (' || (select count(*) from demo_personas) || ' logins, ' || (select count(*) from people where demo) || ' demo people)');
 select t_ok((select count(distinct stack) from demo_personas) = 6 and (select count(*) from demo_personas where is_default) = 6, 'Every stack has demo roles and exactly one it opens as');
 select t_ok(not exists (select 1 from demo_personas where label ~* 'CFO|COO|Chief Financial|Chief Operations'), 'Demo logins are named for stacks, not job titles');
 select t_ok((select count(*) from auth.users where id = 'd0000000-0000-0000-0000-0000000000ff') = 0, 'The seeding session is removed');
