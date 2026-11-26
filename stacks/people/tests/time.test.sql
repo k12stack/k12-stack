@@ -159,3 +159,11 @@ select t_ok((select count(*) from tasks t join task_assignments a on a.task_id =
 select t_ok(exists (select 1 from tasks t join task_assignments a on a.task_id = t.id where t.title like '%still need approval' and a.assignee = :'DIR'),
   'When a week is still waiting after the grace days, HR is told');
 select t_ok(position('hr_time_sweep()' in pg_get_functiondef('sweep_all_organizations()'::regprocedure)) > 0, 'The hourly sweep runs the time reminders');
+
+-- ===== Trusted code that sees every district still reads this district's settings =====
+insert into organizations (id, name, slug, kind) values ('b0000000-0000-0000-0000-0000000000b7', 'Other ISD', 'other-isd-time', 'district') on conflict do nothing;
+insert into settings (org_id, key, value, basis, category, label, value_type, owner) values
+  ('b0000000-0000-0000-0000-0000000000b7', 'hr_time_zone', '"America/Denver"', 'Other district', 'Human Resources', 'Time zone', 'text', 'department:human_resources'),
+  ('b0000000-0000-0000-0000-0000000000b7', 'hr_time_week_start', '1', 'Other district', 'Human Resources', 'Workweek', 'number', 'department:human_resources')
+on conflict do nothing;
+select t_ok(_hr_tz() = 'America/Chicago' and _hr_week_start('2026-11-26') = '2026-11-22', 'Settings are read for this district only, even by trusted code');
