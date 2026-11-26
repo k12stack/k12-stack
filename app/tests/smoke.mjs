@@ -27,7 +27,7 @@ const MENUS = {
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
-  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Onboarding', 'My HR', 'Import'],
+  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Onboarding', 'My HR', 'Import'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
@@ -166,6 +166,16 @@ ok(pa.p_lines.length === 1 && pa.p_lines[0].this_period === 125000, 'A pay appli
 await page.goto(base + '/#/projects/board-report'); await settled();
 ok((await page.locator('main .report tbody tr').count()) > 0, 'The board report lists the month’s change orders and budget adjustments');
 await shot('board-report');
+
+// HR leave: approve a request from the queue; an absence explains how it was counted
+await page.goto(base + '/#/hr/leave'); await settled();
+ok((await page.locator('main tbody tr').count()) > 0, 'Leave lists the requests waiting for a decision');
+await page.click('main [data-yes]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'approve_absence'));
+ok(!!(await calls('approve_absence'))[0].params.p_id, 'Approving an absence calls approve_absence');
+await page.click('[data-tab="Balances"]'); await settled();
+ok((await page.locator('main tbody tr').count()) > 10, 'The Balances tab shows each employee\'s leave');
+await shot('hr-leave');
 
 // Public bond dashboard: no sign-in, totals only
 await page.goto(base + '/#/public'); await page.waitForSelector('.pubhead');
