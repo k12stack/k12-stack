@@ -2,7 +2,7 @@
 -- their job and only their job.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo.sql
-select t_ok((select count(*) from demo_personas) = 21 and (select count(*) from people where demo) = 18, 'The demo seed loads, and loads again without duplicates');
+select t_ok((select count(*) from demo_personas) = 22 and (select count(*) from people where demo) = 19, 'The demo seed loads, and loads again without duplicates');
 select t_ok((select count(distinct stack) from demo_personas) = 6 and (select count(*) from demo_personas where is_default) = 6, 'Every stack has demo roles and exactly one it opens as');
 select t_ok(not exists (select 1 from demo_personas where label ~* 'CFO|COO|Chief Financial|Chief Operations'), 'Demo logins are named for stacks, not job titles');
 select t_ok((select count(*) from auth.users where id = 'd0000000-0000-0000-0000-0000000000ff') = 0, 'The seeding session is removed');
@@ -68,7 +68,7 @@ select t_ok((select spent from project_cost_summary where project = 'CP-DEMO1' a
             'Part 3: construction spending equals what was paid on pay applications');
 select t_ok((public_bond_dashboard()) ->> 'enabled' = 'true', 'The demo publishes the public bond dashboard');
 -- Human Resource Stack (Part 4)
-select t_ok((select count(*) from hr_employees where org_id = 'a0000000-0000-0000-0000-000000000001') = 20
+select t_ok((select count(*) from hr_employees where org_id = 'a0000000-0000-0000-0000-000000000001') = 22
   and (select count(*) from employee_credentials where org_id = 'a0000000-0000-0000-0000-000000000001') >= 38
   and (select count(*) from work_calendars where org_id = 'a0000000-0000-0000-0000-000000000001') = 3, 'Part 4: calendars, employees and credentials');
 select t_ok(exists (select 1 from credential_alerts where org_id = 'a0000000-0000-0000-0000-000000000001' and stage = 'Expired')
@@ -88,5 +88,11 @@ select t_ok((select count(distinct person) from credential_status) = 1 and (sele
 select t_ok((pay_explainer(null)) -> 'lines' ->> 2 like 'You started on%', 'HR: the mid-year hire reads how their pay was figured');
 select t_ok(exists (select 1 from jsonb_array_elements((my_hr()) -> 'onboarding') i where i ->> 'owner' = 'employee' and not (i ->> 'done')::boolean),
   'HR: My HR shows the employee their own onboarding items');
+select start_demo('hr_hourly');
+select t_ok(((my_time()) ->> 'tracked')::boolean and ((my_time()) ->> 'has_pin')::boolean, 'HR: the hourly aide has a time card and a kiosk PIN');
+select start_demo('hr_director');
+select t_ok((kiosk_punch((select id from time_clocks where name like 'Riverbend%' limit 1), 'DEMO-KIOSK', 'DEMO-0019', '2580')) ->> 'allowed' = 'true',
+  'HR: the demo kiosk clocks the aide in with her ID and PIN');
+select t_ok(exists (select 1 from timesheet_status where status = 'Approved') and (select count(*) from time_clocks) = 2, 'HR: earlier weeks are approved; two kiosks are registered');
 select end_demo();
 reset role;
