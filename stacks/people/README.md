@@ -1,6 +1,6 @@
 # People (Human Resource Stack)
 
-The CHRO's stack: department `human_resources`, database module `people`, app id `hr` (migrations `0016_hr.sql` to `0019_hr_leave.sql`).
+The CHRO's stack: department `human_resources`, database module `people`, app id `hr` (migrations `0016_hr.sql` to `0020_hr_time.sql`).
 Core's `people` table stays the one copy of each person; HR adds detail tables keyed by `people.id`.
 
 ## Who decides what
@@ -24,6 +24,11 @@ Finance and Business Office Stack listens to HR's events and runs checks, taxes 
 | `people.absence.approve` | Manager | Or the employee's supervisor (through positions). Never your own |
 | `people.leave.grant` | Specialist | The year's grants and balances carried in |
 | `people.leave.adjust` | Manager | Corrections with a reason; cancelling an approved absence |
+| `people.time.clocks` | Manager | Register and retire kiosks |
+| `people.time.correct` | Specialist | Or the employee's supervisor. Add or remove a punch with a reason; never your own; never an approved week |
+| `people.time.pin` | Specialist | Reset someone's kiosk PIN (everyone sets their own) |
+| `people.timesheet.approve` | Manager | Or the employee's supervisor. Never your own; only after the week ends; no missing punches |
+| `people.timesheet.reopen` | Manager | Reopen an approved week; payroll is told to hold the hours |
 
 The CHRO (chief over Human Resources) passes every role check. The System Architect sets HR up but can't read HR records.
 
@@ -32,13 +37,14 @@ The CHRO (chief over Human Resources) passes every role check. The System Archit
 - Credentials, clearances, employment, assignments, onboarding: HR roles, the CHRO, the Superintendent, the person, and
   their supervisor chain (the holder of the position their position reports to, and up).
 - Pay rates: HR and the person only.
-- Leave balances and absences: HR, the person and their supervisor chain.
+- Leave balances and absences, punches and timesheets: HR, the person and their supervisor chain. Kiosk PINs and keys: no one (salted hashes, read only by the server).
 
 ## Data
 `credential_types`, `employee_credentials`, `credential_alerts`, `background_checks`, `work_calendars`, `calendar_workdays`,
 `pay_dates`, `positions`, `position_assignments`, `hr_employees`, `pay_rates`, `onboarding_templates`, `onboarding_items`.
 `leave_types`, `leave_ledger` (every grant, carryover, use, adjustment and reversal), `absences`.
-Views: `credential_status`, `position_status`, `hr_roster`, `calendar_summary`, `absence_status`, `leave_balances`.
+`time_clocks`, `time_pins`, `time_punches`, `timesheets`, `time_alerts`.
+Views: `credential_status`, `position_status`, `hr_roster`, `calendar_summary`, `absence_status`, `leave_balances`, `timesheet_status`, `punch_log`.
 
 ## Pay and the mid-year hire
 Daily rate = full-year amount ÷ contract days on the calendar. Someone who starts after the first day is paid the daily rate
@@ -66,6 +72,23 @@ for the workdays left, spread evenly over the checks dated on or after the start
 - **Grants:** each school year, prorated for a mid-year hire by days paid ÷ contract days, rounded to `hr_leave_round_to`.
 - Counsel flags are kept in each type's note (TDL day count, assault leave charging, military leave coverage).
 
+## Time: kiosks, timesheets and overtime
+- Nonexempt staff clock in at a **kiosk** (a shared device HR registers; it holds a secret key) with their employee ID and a
+  PIN they set themselves, or from **My HR** when `hr_time_web_punch` is on. The kiosk works out In or Out. Five wrong PINs
+  lock the PIN for 15 minutes, and the answer never says whether the ID or the PIN was wrong. Exempt staff don't clock in.
+- Each **workweek** (fixed, starting on `hr_time_week_start`, 29 CFR 778.105) is a timesheet. Hours over 40 are
+  **overtime** at 1.5 times the regular rate (29 U.S.C. 207(a)), or comp time at 1.5 hours per hour when
+  `hr_time_overtime_as` is Comp time (29 U.S.C. 207(o)). Leave isn't hours worked. Punches can be rounded to the nearest
+  `hr_time_round_minutes` (29 CFR 785.48(b)); the default is none.
+- A clock-in with no clock-out, a clock-out with no clock-in, or a shift over 16 hours must be fixed before the week can be
+  approved. The supervisor or HR adds or removes a punch with a reason; corrections are marked and the original stays.
+- The employee signs the week; the **supervisor approves** it (HR when there's no supervisor). `people.timesheet.approved`
+  gives payroll the regular hours, overtime hours (or comp hours) and the regular and overtime rates.
+- **Reminders:** each hour the sweep gives every supervisor one task per week listing the timesheets waiting for them; after
+  `hr_time_approval_days` HR gets a task; a clock-in with no clock-out after 16 hours gives the employee and supervisor a task.
+- `timesheet_explainer()` says how the week adds up; the supervisor sees hours, only HR and the employee see the rates.
+- Sandboxes now move the demo's dates by whole weeks, so workdays and workweeks keep their weekdays.
+
 ## Events
 | Event | Who listens |
 |---|---|
@@ -78,6 +101,9 @@ for the workdays left, spread evenly over the checks dated on or after the start
 | `people.onboarding.completed` | (dashboards) |
 | `people.absence.approved` | Finance: dock unpaid days at the daily rate from the next check |
 | `people.absence.cancelled` | Finance: give back any docked amount |
+| `people.timesheet.approved` | Finance: pay the regular and overtime hours (or book comp time) |
+| `people.timesheet.reopened` | Finance: hold or reverse the week's hours |
+| `people.timesheet.approval_due` / `.approval_late`, `people.time.missing_punch` | Raised once by the sweep, with a task |
 
 ## Texas rules cited
 - TEC 21.003: an educator needs the right certificate for the assignment (positions flag a holder without it).
@@ -85,7 +111,8 @@ for the workdays left, spread evenly over the checks dated on or after the start
 - TEC 22.0831 and 22.0833: fingerprint-based criminal history review for certified and noncertified employees.
 - TEC 22.083: the district stores only the date and result; the record stays with DPS.
 - TEC 22.003, TEC 21.409, Gov't Code 437.202, 29 U.S.C. 2612: leave, as in the table above.
+- 29 U.S.C. 207(a) and (o), 29 CFR 778.105, 29 CFR 785.48(b): overtime, comp time, the workweek and rounding.
 
 ## Coming next (see the build plan)
-Timekeeping and kiosk, employee relations (discipline, investigations,
+Employee relations (discipline, investigations,
 grievances, accommodations), goals and evaluation, staff planning, benefits and the TRS calculator.

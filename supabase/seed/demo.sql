@@ -972,5 +972,129 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 
+-- ===========================================================================
+-- Part 6. Timekeeping (migration 0020): two kiosks, hourly staff with PINs, three weeks of punches and this week so
+-- far. Two weeks are approved and sent to payroll; last week waits for the supervisors (one aide has a missing
+-- clock-out to fix, the custodians worked overtime). A demo login for an hourly aide. Synthetic people only.
+-- Demo kiosk key: DEMO-KIOSK. Demo PINs: the aide 2580, Rosa Mendez 1357, Luis Romero 4826, the HR clerk 3690.
+-- ===========================================================================
+do $$
+declare
+  uid constant uuid := 'd0000000-0000-0000-0000-0000000000ff';
+  aide constant uuid := 'd0000000-0000-0000-0000-000000000013';
+  rosa constant uuid := 'd1000000-0000-0000-0000-000000000015';
+  luis constant uuid := 'd1000000-0000-0000-0000-000000000017';
+  clerk constant uuid := 'd0000000-0000-0000-0000-000000000011';
+  today date := least(current_date, coalesce((select seeded_at::date from organizations where id = current_org()), current_date));
+  tz text; wk date; this_week date; c_rbe uuid; c_lms uuid; x record; d date; r jsonb; hired date; t record;
+begin
+  if not exists (select 1 from pg_tables where tablename = 'time_punches') then
+    raise notice 'Run migration 0020 first; skipping Part 6.';
+    return;
+  end if;
+  -- The hourly aide's login comes back on every run (Part 1 resets the demo logins)
+  insert into people (id, full_name, title, level, email, employee_id, demo) values
+    (aide, 'Demo Instructional Aide', 'Instructional Aide', 1, 'aide@demo.k12stack.org', 'DEMO-0019', true)
+  on conflict (id) do update set full_name = excluded.full_name, title = excluded.title, employee_id = excluded.employee_id, demo = true;
+  insert into people (id, full_name, title, level, employee_id) values (luis, 'Luis Romero (synthetic)', 'Custodian, Lakeview Middle', 1, 'DEMO-1117')
+  on conflict (id) do update set full_name = excluded.full_name, title = excluded.title;
+  insert into demo_personas (key, stack, role_label, is_default, label, description, person, renter_org, sort) values
+    ('hr_hourly', 'hr', 'Employee (hourly aide)', false, 'Human Resource Stack', 'An hourly employee''s view: clock in and out, this week''s hours, timesheets, leave', aide, null, 65)
+  on conflict (key) do update set stack = excluded.stack, role_label = excluded.role_label, label = excluded.label,
+    description = excluded.description, person = excluded.person, sort = excluded.sort;
+  if exists (select 1 from time_punches where org_id = current_org()) then
+    raise notice 'Timekeeping demo already loaded; skipping Part 6.';
+    return;
+  end if;
+  if not exists (select 1 from positions where org_id = current_org() and code = 'P-RBE-001') then
+    raise notice 'Load Part 4 first; skipping Part 6.';
+    return;
+  end if;
+  tz := _hr_tz();
+  this_week := _hr_week_start(today);
+
+
+  insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  insert into demo_sessions (auth_user_id, persona) values (uid, 'hr_director') on conflict (auth_user_id) do update set persona = excluded.persona;
+
+  -- ---------- Two positions, filled before the system ----------
+  perform pg_temp.ok(save_position('A-RBE-201', 'Instructional Aide', 'RBE', null, '187SEP', 1, 'SAL-AUX', null, 'Paraprofessional 2', null, 'P-RBE-001'), 'position aide');
+  perform pg_temp.ok(save_position('X-LMS-001', 'Custodian, Lakeview', 'LMS', null, '260JUL', 1, 'SAL-AUX', null, 'Auxiliary 2', null, 'P-LMS-001'), 'position custodian');
+  for x in select * from (values (aide, 'A-RBE-201', '187SEP', 16.50, 'Paraprofessional pay scale, step 3'), (luis, 'X-LMS-001', '260JUL', 17.25, 'Auxiliary pay scale, grade 2')) v(person, code, cal, rate, basis) loop
+    select first_day into hired from work_calendars where org_id = current_org() and code = x.cal and today between first_day - 60 and last_day order by first_day desc limit 1;
+    hired := coalesce(hired, today - 120) - 400;
+    insert into hr_employees (person, hire_date, employment_type, pay_type, flsa, created_by)
+    values (x.person, hired, 'Full time', 'Hourly', 'Nonexempt', 'd0000000-0000-0000-0000-00000000000f') on conflict do nothing;
+    insert into position_assignments (position, person, starts, created_by)
+    select id, x.person, hired, 'd0000000-0000-0000-0000-00000000000f' from positions where code = x.code and org_id = current_org();
+    update positions set status = 'Filled' where code = x.code and org_id = current_org();
+    insert into background_checks (person, kind, checked_on, result, entered_by)
+    values (x.person, 'Fingerprint (FAST)', hired - 14, 'Cleared', 'd0000000-0000-0000-0000-000000000010');
+    perform pg_temp.act('hr_specialist');
+    r := pg_temp.ok(enter_pay_rate(x.person, x.cal, (select first_day from work_calendars where org_id = current_org() and code = x.cal
+      and today between first_day - 60 and last_day order by first_day desc limit 1), x.basis, null, x.rate), 'pay rate ' || x.code);
+    perform pg_temp.act('hr_director');
+    perform pg_temp.ok(approve_pay_rate((r ->> 'id')::uuid), 'approve pay ' || x.code);
+  end loop;
+
+  -- ---------- Kiosks and PINs ----------
+  c_rbe := (pg_temp.ok(register_time_clock('Riverbend front office (demo)', 'RBE'), 'clock RBE') ->> 'id')::uuid;
+  c_lms := (pg_temp.ok(register_time_clock('Lakeview custodial office (demo)', 'LMS'), 'clock LMS') ->> 'id')::uuid;
+  update time_clocks set key_hash = _hr_hash(key_salt, 'DEMO-KIOSK') where id in (c_rbe, c_lms);
+  perform pg_temp.act('hr_specialist');
+  perform pg_temp.ok(set_time_pin('2580', aide), 'pin aide');
+  perform pg_temp.ok(set_time_pin('1357', rosa), 'pin rosa');
+  perform pg_temp.ok(set_time_pin('4826', luis), 'pin luis');
+  perform pg_temp.ok(set_time_pin('3690', clerk), 'pin clerk');
+
+  -- ---------- Punches: three weeks back and this week through yesterday, on each person's workdays ----------
+  -- person, clock, shift pieces (start, end) as hh:mi, Saturday overtime in the last week
+  for x in select * from (values
+    (aide, c_rbe, '187SEP', array['07:30', '15:30'], false),
+    (rosa, c_rbe, '260JUL', array['06:00', '11:30', '12:00', '15:00'], true),
+    (luis, c_lms, '260JUL', array['14:00', '22:30'], false),
+    (clerk, null::uuid, '260JUL', array['07:45', '12:00', '12:30', '16:45'], false)
+  ) v(person, clock, cal, pieces, saturday) loop
+    for d in select w.day from calendar_workdays w join work_calendars c on c.id = w.calendar
+        where c.org_id = current_org() and c.code = x.cal and w.day >= this_week - 21 and w.day < today order by w.day loop
+      for i in 1 .. array_length(x.pieces, 1) by 2 loop
+        -- the aide forgot to clock out last Thursday
+        insert into time_punches (person, punched_at, kind, source, clock, entered_by)
+        values (x.person, (d + (x.pieces[i])::time + make_interval(mins => (abs(hashtext(x.person::text || d::text || i)) % 7) - 3)) at time zone tz,
+          'In', case when x.clock is null then 'Web' else 'Kiosk' end, x.clock, x.person);
+        continue when x.person = aide and d = this_week - 7 + 4;
+        insert into time_punches (person, punched_at, kind, source, clock, entered_by)
+        values (x.person, (d + (x.pieces[i + 1])::time + make_interval(mins => (abs(hashtext(x.person::text || d::text || i || 'o')) % 9) - 2)) at time zone tz,
+          'Out', case when x.clock is null then 'Web' else 'Kiosk' end, x.clock, x.person);
+      end loop;
+    end loop;
+    if x.saturday then
+      insert into time_punches (person, punched_at, kind, source, clock, entered_by) values
+        (x.person, ((this_week - 1) + time '07:00') at time zone tz, 'In', 'Kiosk', x.clock, x.person),
+        (x.person, ((this_week - 1) + time '11:00') at time zone tz, 'Out', 'Kiosk', x.clock, x.person);
+    end if;
+  end loop;
+  -- Luis stayed late for a Friday-night event last week
+  update time_punches set punched_at = punched_at + interval '3 hours'
+  where person = luis and kind = 'Out' and (punched_at at time zone tz)::date = this_week - 7 + 5 and org_id = current_org();
+
+  -- ---------- Timesheets: the two earlier weeks approved and sent to payroll; last week waits ----------
+  for t in select distinct person, _hr_week_start((punched_at at time zone tz)::date) as wk from time_punches where org_id = current_org() loop
+    perform _hr_timesheet_sync(t.person, t.wk);
+  end loop;
+  perform pg_temp.act('hr_director');
+  for t in select id from timesheets where org_id = current_org() and week_start < this_week - 7 and status <> 'Approved' and jsonb_array_length(exceptions) = 0 loop
+    perform pg_temp.ok(approve_timesheet(t.id, 'Approved (demo)'), 'approve timesheet');
+  end loop;
+
+  delete from demo_sessions where auth_user_id = uid;
+  delete from auth.users where id = uid;
+  perform set_config('request.jwt.claims', '', true);
+
+  -- The sweep reminds each supervisor about last week
+  perform hr_time_sweep();
+end $$;
+
 commit;
 select set_config('k12.org', '', false);

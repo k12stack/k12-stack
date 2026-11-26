@@ -56,7 +56,7 @@ select t_ok((select ok and rows_checked >= :tpl_rows from verify_audit_chain()),
 select t_ok((public_bond_dashboard()) ->> 'enabled' = 'true', 'The sandbox has its own public bond dashboard');
 select set_config('k12.org', '', false);
 
--- Dates move forward with the calendar: a demo made 10 days ago looks made today
+-- Dates move forward with the calendar by whole weeks: a demo made 10 days ago moves 7, so a Monday stays a Monday
 update organizations set seeded_at = seeded_at - interval '10 days' where id = :'TPL';
 insert into auth.users (id, is_anonymous) values ('00000000-0000-0000-0000-0000000000f3', true);
 set role authenticated;
@@ -64,7 +64,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select (start_demo('pm_director')) ->> 'sandbox' as cal_box \gset
 reset role;
 select t_ok((select max(created_at) from work_orders where org_id = :'cal_box') - (select max(created_at) from work_orders where org_id = :'TPL')
-            = interval '10 days', 'Sandbox dates are moved forward so the demo always looks current');
+            = interval '7 days', 'Sandbox dates move forward by whole weeks, so workdays and workweeks keep their weekdays');
 
 -- ===== A renter in a sandbox =====
 set role authenticated;
