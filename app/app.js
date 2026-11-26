@@ -93,7 +93,7 @@ async function boot() {
     } catch (e) { return launcher(e.message); }
   }
   // In the HR stack, someone without an HR role (an employee) sees only their own records
-  const hrSelf = want.stack === 'hr' && (state.me.persona ? state.me.persona === 'hr_employee'
+  const hrSelf = want.stack === 'hr' && (state.me.persona ? ['hr_employee', 'hr_hourly'].includes(state.me.persona)
     : !(state.me.roles || []).some(r => r.department === 'human_resources') && !(state.me.chief_of || []).includes('chro') && state.me.person?.level !== 5);
   const menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : want.stack] || ['Overview'];
   state.view = menu.find(v => slug(v) === want.view) || menu[0];
