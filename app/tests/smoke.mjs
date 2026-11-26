@@ -27,7 +27,7 @@ const MENUS = {
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
-  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Onboarding', 'My HR', 'Import'],
+  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time', 'Kiosk', 'Onboarding', 'My HR', 'Import'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
@@ -176,6 +176,20 @@ ok(!!(await calls('approve_absence'))[0].params.p_id, 'Approving an absence call
 await page.click('[data-tab="Balances"]'); await settled();
 ok((await page.locator('main tbody tr').count()) > 10, 'The Balances tab shows each employee\'s leave');
 await shot('hr-leave');
+
+// HR time: approve last week's timesheet; the kiosk punches with the clock key, an employee ID and a PIN
+await page.goto(base + '/#/hr/time'); await settled();
+ok((await page.locator('main tbody tr').count()) > 0, 'Time lists last week\'s timesheets waiting for approval');
+await page.click('main [data-ok]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'approve_timesheet'));
+ok(!!(await calls('approve_timesheet'))[0].params.p_id, 'Approving a week calls approve_timesheet');
+await page.goto(base + '/#/hr/kiosk'); await settled();
+await page.fill('#kset input', 'DEMO-KIOSK'); await page.fill('#kpunch input[name=e]', 'DEMO-0019'); await page.fill('#kpunch input[name=p]', '2580');
+await page.click('#kpunch button');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'kiosk_punch'));
+const kp = (await calls('kiosk_punch'))[0].params;
+ok(kp.p_employee_id === 'DEMO-0019' && kp.p_pin === '2580' && kp.p_key === 'DEMO-KIOSK', 'The kiosk sends the clock key, employee ID and PIN');
+await shot('hr-kiosk');
 
 // Public bond dashboard: no sign-in, totals only
 await page.goto(base + '/#/public'); await page.waitForSelector('.pubhead');
