@@ -1,4 +1,4 @@
-// People (Human Resource Stack) client: thin wrappers over the server functions in 0016_hr.sql.
+// People (Human Resource Stack) client: thin wrappers over the server functions in 0016_hr.sql and 0019_hr_leave.sql.
 // Every call is checked on the server; a refusal comes back as { allowed: false, reason }.
 export const people = sb => {
   const call = (fn, args) => sb.rpc(fn, args).then(({ data, error }) => { if (error) throw new Error(error.message); return data; });
@@ -21,5 +21,15 @@ export const people = sb => {
     recordClearance: (person, checkedOn, result, kind = 'Fingerprint (FAST)') => call('record_background_check', { p_person: person, p_checked_on: checkedOn, p_result: result, p_kind: kind }),
     completeOnboarding: (id, note = null) => call('complete_onboarding_item', { p_id: id, p_note: note }),
     myHr: () => call('my_hr', {}),
+    requestAbsence: (person, leaveType, starts, o = {}) => call('request_absence', { p_person: person, p_leave_type: leaveType, p_starts: starts,
+      p_ends: o.ends ?? null, p_partial_days: o.partial ?? null, p_use_order: o.useOrder ?? null, p_note: o.note ?? null, p_event_date: o.eventDate ?? null }),
+    approveAbsence: (id, note = null) => call('approve_absence', { p_id: id, p_note: note }),
+    denyAbsence: (id, note) => call('deny_absence', { p_id: id, p_note: note }),
+    withdrawAbsence: (id, note = null) => call('withdraw_absence', { p_id: id, p_note: note }),
+    grantLeave: (schoolYear, person = null) => call('grant_annual_leave', { p_school_year: schoolYear, p_person: person }),
+    adjustLeave: (person, leaveType, days, note, kind = 'Adjustment', schoolYear = null) =>
+      call('adjust_leave', { p_person: person, p_leave_type: leaveType, p_days: days, p_note: note, p_kind: kind, p_school_year: schoolYear }),
+    explainAbsence: id => call('leave_explainer', { p_id: id }),
+    myLeave: (person = null) => call('my_leave', { p_person: person }),
   };
 };

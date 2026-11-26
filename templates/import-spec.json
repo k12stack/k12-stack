@@ -1076,5 +1076,41 @@
     "example": "Fingerprint (FAST)"
    }
   ]
+ },
+ {
+  "kind": "leave_balances",
+  "title": "Leave balances",
+  "who": "Human Resources (Specialist+)",
+  "description": "Opening leave balances carried in from another system or another Texas district (state personal leave transfers, TEC 22.003(a)). Matched by employee id.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id, as on Core \u203a People.",
+    "example": "E10442"
+   },
+   {
+    "name": "leave_type",
+    "required": true,
+    "type": "LSL | STPB | VAC",
+    "help": "A leave type with a balance.",
+    "example": "STPB"
+   },
+   {
+    "name": "days",
+    "required": true,
+    "type": "number",
+    "help": "Days carried in.",
+    "example": "12.5"
+   },
+   {
+    "name": "note",
+    "required": true,
+    "type": "text",
+    "help": "Where the balance comes from.",
+    "example": "Carried from prior system, June 30"
+   }
+  ]
  }
 ]
