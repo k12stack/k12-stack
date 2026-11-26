@@ -229,3 +229,13 @@ button.big { padding: 13px 18px; font-size: 16px; border-radius: 10px; }
 .pickgroup .chiefhead { color: inherit; }
 .pick.soon { opacity: .6; }
 .pick.soon input { cursor: not-allowed; }
+
+/* ---------- HR kiosk: big, simple, readable across a room ---------- */
+.kiosk { max-width: 520px; margin: 16px auto; text-align: center; }
+.kclock { font-family: var(--head); font-size: 56px; font-weight: 700; color: var(--ink); margin: 8px 0 16px; }
+.kform { display: grid; gap: 12px; text-align: left; }
+.kform input { font-size: 24px; padding: 12px; }
+.kform button { font-size: 20px; padding: 14px; }
+.kmsg { min-height: 64px; margin-top: 16px; padding: 14px; border-radius: 12px; font-size: 20px; font-weight: 600; }
+.kmsg.ok { background: var(--ok-bg); color: var(--ok); }
+.kmsg.bad { background: var(--bad-bg); color: var(--bad); }
