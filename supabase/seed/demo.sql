@@ -902,5 +902,75 @@ begin
   -- The hourly sweep raises the expiring and expired credentials and gives each person (and supervisor) a task
   perform hr_sweep();
 end $$;
+-- ===========================================================================
+-- Part 5. Leave and absences (migration 0019): this year's leave grants, a transfer of state personal leave, and
+-- absences that show each rule: sick days that fall back to state personal leave, days docked when every balance is
+-- gone, FMLA with paid leave running alongside, jury duty, and requests waiting for a decision. Synthetic people only.
+-- Dates come from the demo district's seed date. Runs once.
+-- ===========================================================================
+do $$
+declare
+  uid constant uuid := 'd0000000-0000-0000-0000-0000000000ff';
+  dir constant uuid := 'd0000000-0000-0000-0000-00000000000f';
+  tch constant uuid := 'd0000000-0000-0000-0000-000000000012';
+  E constant text := 'd1000000-0000-0000-0000-0000000000';
+  today date := least(current_date, coalesce((select seeded_at::date from organizations where id = current_org()), current_date));
+  sy_label text; cal uuid; wd date[]; i int; r jsonb; x record;
+begin
+  if not exists (select 1 from pg_tables where tablename = 'leave_ledger') then
+    raise notice 'Run migration 0019 first; skipping Part 5.';
+    return;
+  end if;
+  if exists (select 1 from leave_ledger where org_id = current_org()) then -- this district only
+    raise notice 'Leave demo already loaded; skipping Part 5.';
+    return;
+  end if;
+  select id, school_year into cal, sy_label from work_calendars
+  where org_id = current_org() and code = '187SEP' and today between first_day - 60 and last_day order by first_day desc limit 1;
+  if cal is null then raise notice 'No teacher calendar; skipping Part 5.'; return; end if;
+  -- The teacher calendar's workdays; i is the first workday on or after today (absences sit before it, requests after)
+  wd := array(select day from calendar_workdays where org_id = current_org() and calendar = cal order by day);
+  i := coalesce((select min(n) from generate_subscripts(wd, 1) n where wd[n] >= today), array_length(wd, 1));
+  i := greatest(i, 25);   -- early in the year, the "past" absences fall in the first weeks instead
+
+  insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  insert into demo_sessions (auth_user_id, persona) values (uid, 'hr_specialist') on conflict (auth_user_id) do update set persona = excluded.persona;
+
+  -- ---------- The year's grants (the Specialist), and state personal leave transferred in from another district ----------
+  perform pg_temp.ok(grant_annual_leave(sy_label), 'leave grants');
+  perform pg_temp.ok(adjust_leave((E || '05')::uuid, 'STPB', 23.5, 'Transferred from a prior Texas district (TEC 22.003(a))', 'Carryover', sy_label), 'carryover Lena');
+  perform pg_temp.ok(adjust_leave((E || '13')::uuid, 'STPB', 41, 'Balance carried from the prior system, June 30', 'Carryover', sy_label), 'carryover David');
+  perform pg_temp.ok(adjust_leave((E || '13')::uuid, 'LSL', 6, 'Local sick leave carried from the prior system, June 30', 'Carryover', sy_label), 'carryover David LSL');
+
+  -- ---------- Absences HR entered (the Clerk) and the Director approved ----------
+  for x in select * from (values
+    -- person, type, first workday (back from today), workdays, use order, note
+    ((E || '04')::uuid, 'LSL', 18, 2, null::text[], 'Sick (demo)'),
+    ((E || '05')::uuid, 'LSL', 12, 1, null, 'Doctor''s appointment (demo)'),
+    ((E || '09')::uuid, 'LSL', 24, 12, null, 'Extended illness (demo): every balance runs out, so 2 days are docked'),
+    ((E || '07')::uuid, 'FML', 20, 10, array['STPB', 'LSL'], 'FMLA (demo): state personal, then local sick, run alongside'),
+    ((E || '10')::uuid, 'JURY', 6, 2, null, 'Jury summons (demo)'),
+    ((E || '14')::uuid, 'LSL', 9, 6, null, 'Illness (demo): local sick leave, then a day of state personal')
+  ) v(person, ltype, back, days, use_order, note) loop
+    perform pg_temp.act('hr_clerk');
+    r := pg_temp.ok(request_absence(x.person, x.ltype, wd[i - x.back], wd[i - x.back + x.days - 1], null, x.use_order, x.note), 'absence ' || x.note);
+    perform pg_temp.act('hr_director');
+    perform pg_temp.ok(approve_absence((r ->> 'id')::uuid, 'Approved (demo)'), 'approve ' || x.note);
+  end loop;
+
+  -- ---------- Waiting for a decision: two staff requests and the demo teacher's own ----------
+  perform pg_temp.act('hr_clerk');
+  perform pg_temp.ok(request_absence((E || '13')::uuid, 'STPB', wd[least(i + 4, array_length(wd, 1))], wd[least(i + 5, array_length(wd, 1))],
+    null, null, 'Family event (demo)'), 'pending David');
+  perform pg_temp.ok(request_absence((E || '06')::uuid, 'LSL', wd[least(i + 2, array_length(wd, 1))], null, 0.5, null, 'Half day, appointment (demo)'), 'pending Sam');
+  perform pg_temp.act('hr_employee');
+  perform pg_temp.ok(request_absence(tch, 'STPB', wd[least(i + 8, array_length(wd, 1))], null, null, null, 'Personal day (demo)'), 'pending teacher');
+
+  delete from demo_sessions where auth_user_id = uid;
+  delete from auth.users where id = uid;
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
 commit;
 select set_config('k12.org', '', false);
