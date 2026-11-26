@@ -1,4 +1,4 @@
-// People (Human Resource Stack) client: thin wrappers over the server functions in 0016_hr.sql and 0019_hr_leave.sql.
+// People (Human Resource Stack) client: thin wrappers over the server functions in 0016_hr.sql, 0019_hr_leave.sql and 0020_hr_time.sql.
 // Every call is checked on the server; a refusal comes back as { allowed: false, reason }.
 export const people = sb => {
   const call = (fn, args) => sb.rpc(fn, args).then(({ data, error }) => { if (error) throw new Error(error.message); return data; });
@@ -31,5 +31,18 @@ export const people = sb => {
       call('adjust_leave', { p_person: person, p_leave_type: leaveType, p_days: days, p_note: note, p_kind: kind, p_school_year: schoolYear }),
     explainAbsence: id => call('leave_explainer', { p_id: id }),
     myLeave: (person = null) => call('my_leave', { p_person: person }),
+    registerClock: (name, campus = null) => call('register_time_clock', { p_name: name, p_campus_key: campus }),
+    retireClock: id => call('retire_time_clock', { p_id: id }),
+    setPin: (pin, person = null) => call('set_time_pin', { p_pin: pin, p_person: person }),
+    kioskPunch: (clock, key, employeeId, pin) => call('kiosk_punch', { p_clock: clock, p_key: key, p_employee_id: employeeId, p_pin: pin }),
+    punch: (kind = null) => call('punch', { p_kind: kind }),
+    correctPunch: (person, at, kind, reason) => call('correct_punch', { p_person: person, p_at: at, p_kind: kind, p_reason: reason }),
+    voidPunch: (id, reason) => call('void_punch', { p_id: id, p_reason: reason }),
+    submitTimesheet: (weekStart = null) => call('submit_timesheet', { p_week: weekStart }),
+    approveTimesheet: (id, note = null) => call('approve_timesheet', { p_id: id, p_note: note }),
+    returnTimesheet: (id, note) => call('return_timesheet', { p_id: id, p_note: note }),
+    reopenTimesheet: (id, reason) => call('reopen_timesheet', { p_id: id, p_reason: reason }),
+    explainTimesheet: id => call('timesheet_explainer', { p_id: id }),
+    myTime: () => call('my_time', {}),
   };
 };
