@@ -401,7 +401,7 @@ begin
   if v_due is not null then
     perform _er_task('sbec:' || p_id, c.case_no || ': report to SBEC by ' || to_char(v_due, 'FMMon FMDD'),
       'Substantiated educator misconduct. The superintendent reports to the State Board for Educator Certification within seven business days (TEC 21.006; 19 TAC 249.14). File it at tea.texas.gov and note the date in the case.',
-      v_due, array[_er_hr_head(), (select id from people where level = 5 and active limit 1)], 'people.investigation.sbec_report_due',
+      v_due, array[_er_hr_head(), coalesce((select head_person from org_units where kind = 'superintendent' and head_person is not null limit 1), (select id from people where level = 5 and active order by created_at limit 1))], 'people.investigation.sbec_report_due',
       jsonb_build_object('case', p_id, 'due', v_due));
   end if;
   perform _publish('people.investigation.finding', jsonb_build_object('case', p_id, 'finding', p_finding), null);
