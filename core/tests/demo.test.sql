@@ -94,5 +94,11 @@ select start_demo('hr_director');
 select t_ok((kiosk_punch((select id from time_clocks where name like 'Riverbend%' limit 1), 'DEMO-KIOSK', 'DEMO-0019', '2580')) ->> 'allowed' = 'true',
   'HR: the demo kiosk clocks the aide in with her ID and PIN');
 select t_ok(exists (select 1 from timesheet_status where status = 'Approved') and (select count(*) from time_clocks) = 2, 'HR: earlier weeks are approved; two kiosks are registered');
+select t_ok((select count(*) from er_case_status) = 10 and (select count(*) from er_case_status where kind = 'Investigation') = 2, 'HR: the director sees every employee relations case');
+select start_demo('hr_specialist');
+select t_ok(exists (select 1 from er_case_status where kind = 'Investigation' and status = 'Investigating'), 'HR: the specialist works the investigation assigned to them');
+select start_demo('hr_hourly');
+select t_ok((select count(*) from jsonb_array_elements((my_relations()) -> 'cases') c where c ->> 'kind' = 'Discipline' and c ->> 'acknowledged_at' is null) = 1
+  and not exists (select 1 from er_cases where kind = 'Investigation'), 'HR: the aide has a notice to acknowledge and sees no investigations');
 select end_demo();
 reset role;

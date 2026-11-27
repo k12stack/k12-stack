@@ -1,4 +1,4 @@
-// People (Human Resource Stack) client: thin wrappers over the server functions in 0016_hr.sql, 0019_hr_leave.sql and 0020_hr_time.sql.
+// People (Human Resource Stack) client: thin wrappers over the server functions in 0016_hr.sql, 0019_hr_leave.sql, 0020_hr_time.sql and 0022_hr_relations.sql.
 // Every call is checked on the server; a refusal comes back as { allowed: false, reason }.
 export const people = sb => {
   const call = (fn, args) => sb.rpc(fn, args).then(({ data, error }) => { if (error) throw new Error(error.message); return data; });
@@ -44,5 +44,24 @@ export const people = sb => {
     reopenTimesheet: (id, reason) => call('reopen_timesheet', { p_id: id, p_reason: reason }),
     explainTimesheet: id => call('timesheet_explainer', { p_id: id }),
     myTime: () => call('my_time', {}),
+    nextDisciplineStep: (person, category) => call('discipline_next_step', { p_person: person, p_category: category }),
+    issueDiscipline: (person, category, step, title, description, expectations, o = {}) => call('issue_discipline', { p_person: person, p_category: category,
+      p_step: step, p_title: title, p_description: description, p_expectations: expectations, p_days_suspended: o.days ?? null, p_skip_reason: o.skipReason ?? null,
+      p_investigation: o.investigation ?? null }),
+    acknowledgeDiscipline: (id, response = null) => call('acknowledge_discipline', { p_id: id, p_response: response }),
+    resolveDiscipline: (id, outcome, note) => call('resolve_discipline', { p_id: id, p_outcome: outcome, p_note: note }),
+    openInvestigation: (subject, allegation, title, summary, o = {}) => call('open_investigation', { p_subject: subject, p_allegation: allegation, p_title: title,
+      p_summary: summary, p_complainant: o.complainant ?? null, p_involves_student: o.involvesStudent ?? false }),
+    assignInvestigation: (id, investigator, due = null) => call('assign_investigation', { p_id: id, p_investigator: investigator, p_due: due }),
+    addCaseNote: (id, kind, body, visibleToEmployee = false) => call('add_case_note', { p_id: id, p_kind: kind, p_body: body, p_visible_to_employee: visibleToEmployee }),
+    recordFinding: (id, finding, summary) => call('record_finding', { p_id: id, p_finding: finding, p_summary: summary }),
+    closeInvestigation: (id, note) => call('close_investigation', { p_id: id, p_note: note }),
+    fileGrievance: (eventDate, title, summary, relief, person = null) => call('file_grievance', { p_event_date: eventDate, p_title: title, p_summary: summary, p_relief: relief, p_person: person }),
+    decideGrievance: (id, outcome, decision) => call('decide_grievance', { p_id: id, p_outcome: outcome, p_decision: decision }),
+    appealGrievance: (id, reason) => call('appeal_grievance', { p_id: id, p_reason: reason }),
+    requestAccommodation: (basis, requested, person = null) => call('request_accommodation', { p_basis: basis, p_requested: requested, p_person: person }),
+    decideAccommodation: (id, status, granted, note, o = {}) => call('decide_accommodation', { p_id: id, p_status: status, p_granted: granted, p_note: note,
+      p_review_on: o.reviewOn ?? null, p_medical_on_file: o.medicalOnFile ?? false }),
+    myRelations: () => call('my_relations', {}),
   };
 };

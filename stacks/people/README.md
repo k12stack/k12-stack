@@ -1,6 +1,6 @@
 # People (Human Resource Stack)
 
-The CHRO's stack: department `human_resources`, database module `people`, app id `hr` (migrations `0016_hr.sql` to `0020_hr_time.sql`).
+The CHRO's stack: department `human_resources`, database module `people`, app id `hr` (migrations `0016_hr.sql` to `0022_hr_relations.sql`).
 Core's `people` table stays the one copy of each person; HR adds detail tables keyed by `people.id`.
 
 ## Who decides what
@@ -29,6 +29,12 @@ Finance and Business Office Stack listens to HR's events and runs checks, taxes 
 | `people.time.pin` | Specialist | Reset someone's kiosk PIN (everyone sets their own) |
 | `people.timesheet.approve` | Manager | Or the employee's supervisor. Never your own; only after the week ends; no missing punches |
 | `people.timesheet.reopen` | Manager | Reopen an approved week; payroll is told to hold the hours |
+| `people.discipline.issue` | Manager | Final warnings, suspensions, termination recommendations, rescinding, the Board's decision. A supervisor issues steps 1-2 for their own team |
+| `people.er.open` | Specialist | Open an investigation; file a grievance or accommodation request for someone |
+| `people.er.assign` / `people.er.close` | Manager | Assign an investigator (never the subject, the complainant or someone who reports to the subject); close with what follows |
+| `people.grievance.decide` | Manager | Level One when there's no supervisor (otherwise the supervisor decides) |
+| `people.grievance.board` | Director | Record the Board's decision at Level Three |
+| `people.accommodation.decide` | Manager | The interactive process and the decision |
 
 The CHRO (chief over Human Resources) passes every role check. The System Architect sets HR up but can't read HR records.
 
@@ -38,13 +44,16 @@ The CHRO (chief over Human Resources) passes every role check. The System Archit
   their supervisor chain (the holder of the position their position reports to, and up).
 - Pay rates: HR and the person only.
 - Leave balances and absences, punches and timesheets: HR, the person and their supervisor chain. Kiosk PINs and keys: no one (salted hashes, read only by the server).
+- Employee relations: HR (Specialist and up), the CHRO and the Superintendent see every case; an investigator sees what
+  they're assigned; supervisors see their own team's discipline and the grievances they decide; employees see their own
+  discipline, grievances and accommodations, never an investigation.
 
 ## Data
 `credential_types`, `employee_credentials`, `credential_alerts`, `background_checks`, `work_calendars`, `calendar_workdays`,
 `pay_dates`, `positions`, `position_assignments`, `hr_employees`, `pay_rates`, `onboarding_templates`, `onboarding_items`.
 `leave_types`, `leave_ledger` (every grant, carryover, use, adjustment and reversal), `absences`.
-`time_clocks`, `time_pins`, `time_punches`, `timesheets`, `time_alerts`.
-Views: `credential_status`, `position_status`, `hr_roster`, `calendar_summary`, `absence_status`, `leave_balances`, `timesheet_status`, `punch_log`.
+`time_clocks`, `time_pins`, `time_punches`, `timesheets`, `time_alerts`, `er_cases`, `er_notes`, `er_alerts`.
+Views: `credential_status`, `position_status`, `hr_roster`, `calendar_summary`, `absence_status`, `leave_balances`, `timesheet_status`, `punch_log`, `er_case_status`.
 
 ## Pay and the mid-year hire
 Daily rate = full-year amount ÷ contract days on the calendar. Someone who starts after the first day is paid the daily rate
@@ -89,6 +98,24 @@ for the workdays left, spread evenly over the checks dated on or after the start
 - `timesheet_explainer()` says how the week adds up; the supervisor sees hours, only HR and the employee see the rates.
 - Sandboxes now move the demo's dates by whole weeks, so workdays and workweeks keep their weekdays.
 
+## Employee relations
+- **Progressive discipline:** 1 documented verbal warning, 2 written warning, 3 final written warning, 4 suspension without
+  pay (whole days, 29 CFR 541.602(b)(5)), 5 recommendation to terminate. Each step stays active `hr_discipline_active_months`;
+  the next step is suggested per category, and going higher needs a reason. The employee acknowledges receipt (not
+  agreement) and may respond in writing. A Chapter 21 contract employee's suspension or termination waits for the Board
+  (TEC 21.104, 21.156, 21.211); otherwise a suspension is docked by payroll at the daily rate.
+- **Investigations** work like work orders: opened, assigned with a due date and a task, interviews and evidence logged,
+  a finding by the investigator, closed by a Manager. A student may be marked as involved, never named. Substantiated
+  educator misconduct starts the superintendent's SBEC report, due in seven business days (TEC 21.006).
+- **Grievances** (DGBA(LOCAL)): file within 15 business days (later is flagged), a written decision at each level within
+  10, appeal within 10. Level One the supervisor, Level Two the Superintendent's designee, Level Three the Board
+  (closed session unless the employee asks, Gov't Code 551.074).
+- **Accommodations:** disability (42 U.S.C. 12112), pregnancy (42 U.S.C. 2000gg-1), religion (42 U.S.C. 2000e(j)). The
+  request, the interactive process, the decision and a review date. No diagnosis or medical details: medical records stay
+  in HR's separate confidential file (42 U.S.C. 12112(d), 29 CFR 1630.14). The supervisor is told only what to provide.
+- The sweep reminds employees to acknowledge, HR about late investigations and accommodation decisions, deciders about
+  late grievance levels, and HR about accommodation reviews.
+
 ## Events
 | Event | Who listens |
 |---|---|
@@ -104,6 +131,8 @@ for the workdays left, spread evenly over the checks dated on or after the start
 | `people.timesheet.approved` | Finance: pay the regular and overtime hours (or book comp time) |
 | `people.timesheet.reopened` | Finance: hold or reverse the week's hours |
 | `people.timesheet.approval_due` / `.approval_late`, `people.time.missing_punch` | Raised once by the sweep, with a task |
+| `people.discipline.suspension` / `.rescinded` | Finance: dock the suspension days at the daily rate, or give them back |
+| `people.discipline.issued`, `people.investigation.*`, `people.grievance.*`, `people.accommodation.*` | Tasks for the people who act next |
 
 ## Texas rules cited
 - TEC 21.003: an educator needs the right certificate for the assignment (positions flag a holder without it).
@@ -112,7 +141,8 @@ for the workdays left, spread evenly over the checks dated on or after the start
 - TEC 22.083: the district stores only the date and result; the record stays with DPS.
 - TEC 22.003, TEC 21.409, Gov't Code 437.202, 29 U.S.C. 2612: leave, as in the table above.
 - 29 U.S.C. 207(a) and (o), 29 CFR 778.105, 29 CFR 785.48(b): overtime, comp time, the workweek and rounding.
+- TEC 21.104, 21.156, 21.211, 21.006; DGBA(LOCAL); 42 U.S.C. 12112, 2000gg-1, 2000e(j): discipline, SBEC reporting,
+  grievances and accommodations.
 
 ## Coming next (see the build plan)
-Employee relations (discipline, investigations,
-grievances, accommodations), goals and evaluation, staff planning, benefits and the TRS calculator.
+Goals and evaluation, staff planning, benefits and the TRS calculator.

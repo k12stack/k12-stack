@@ -1096,5 +1096,87 @@ begin
   perform hr_time_sweep();
 end $$;
 
+-- ===========================================================================
+-- Part 7. Employee relations (migration 0022): progressive discipline at several steps (one waiting for the hourly
+-- aide to acknowledge), two investigations (one assigned to the HR Specialist), grievances at Level One, and
+-- accommodation requests with no medical details. Synthetic people only. Runs once.
+-- ===========================================================================
+do $$
+declare
+  uid constant uuid := 'd0000000-0000-0000-0000-0000000000ff';
+  aide constant uuid := 'd0000000-0000-0000-0000-000000000013';
+  spec constant uuid := 'd0000000-0000-0000-0000-000000000010';
+  E constant text := 'd1000000-0000-0000-0000-0000000000';
+  luis constant uuid := 'd1000000-0000-0000-0000-000000000017';
+  today date := current_date;
+  r jsonb; c uuid;
+begin
+  if not exists (select 1 from pg_tables where tablename = 'er_cases') then
+    raise notice 'Run migration 0022 first; skipping Part 7.';
+    return;
+  end if;
+  if exists (select 1 from er_cases where org_id = current_org()) then
+    raise notice 'Employee relations demo already loaded; skipping Part 7.';
+    return;
+  end if;
+  if not exists (select 1 from hr_employees where org_id = current_org() and person = aide) then
+    raise notice 'Load Parts 4 and 6 first; skipping Part 7.';
+    return;
+  end if;
+
+  insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  insert into demo_sessions (auth_user_id, persona) values (uid, 'hr_director') on conflict (auth_user_id) do update set persona = excluded.persona;
+
+  -- ---------- Progressive discipline ----------
+  perform pg_temp.ok(issue_discipline(luis, 'Attendance', 1, 'Late to the evening shift', 'Arrived after 2:15 PM on three days in two weeks.',
+    'Arrive by 2:00 PM, or call the head custodian before the shift.'), 'discipline luis 1');
+  r := pg_temp.ok(issue_discipline(luis, 'Attendance', 2, 'Late again after a verbal warning', 'Arrived at 2:40 PM after the documented warning.',
+    'Arrive by 2:00 PM. A further late arrival leads to a final written warning.'), 'discipline luis 2');
+  perform pg_temp.ok(issue_discipline((E || '10')::uuid, 'Conduct', 2, 'Unprofessional language at practice', 'Used profanity toward a game official on the field.',
+    'Model the conduct expected of students (Educators'' Code of Ethics, 19 TAC 247.2).', null, 'In front of students and families'), 'discipline tyrell');
+  perform pg_temp.ok(issue_discipline(aide, 'Attendance', 1, 'Two absences without calling in', 'Absent without notice on two Mondays this month.',
+    'Call the front office before 7:00 AM on any day you will be absent.'), 'discipline aide');
+  -- Luis signs for the first notice and answers it
+  update er_cases set acknowledged_at = now() - interval '9 days', status = 'Acknowledged', employee_response = 'My bus route changed; I have a new route now.'
+  where org_id = current_org() and person = luis and step = 1;
+  update er_cases set opened_on = today - 12 where org_id = current_org() and person = luis and step = 1;
+
+  -- ---------- Investigations ----------
+  r := pg_temp.ok(open_investigation((E || '08')::uuid, 'Workplace misconduct', 'Lab safety concerns',
+    'A colleague reports chemicals left unsecured in the science prep room and students sent in alone.', (E || '07')::uuid, true), 'investigation 1');
+  c := (r ->> 'id')::uuid;
+  perform pg_temp.ok(assign_investigation(c, spec, today + 14), 'assign investigation 1');
+  perform pg_temp.act('hr_specialist');
+  perform pg_temp.ok(add_case_note(c, 'Interview', 'Interviewed the complaining teacher; photographs of the prep room received.'), 'interview 1');
+  perform pg_temp.ok(add_case_note(c, 'Evidence', 'Checked the chemical inventory log: two entries missing for last week.'), 'evidence 1');
+  perform pg_temp.act('hr_director');
+  perform pg_temp.ok(open_investigation((E || '13')::uuid, 'Harassment or discrimination', 'Comments in the workroom',
+    'An anonymous report of repeated comments about a colleague''s accent.', null, false), 'investigation 2');
+
+  -- ---------- Grievances ----------
+  perform pg_temp.act('hr_specialist');
+  r := pg_temp.ok(file_grievance(today - 4, 'Overtime assignments', 'Weekend event overtime went to the same two people all fall.',
+    'Rotate event overtime by seniority.', (E || '15')::uuid), 'grievance rosa');
+  perform pg_temp.act('hr_director');
+  perform pg_temp.ok(decide_grievance((r ->> 'id')::uuid, 'Partly granted', 'Overtime will rotate from a posted list starting in January; past assignments stand.'), 'decide rosa');
+  perform pg_temp.act('hr_hourly');
+  perform pg_temp.ok(file_grievance(today - 2, 'Duty schedule', 'I was given bus duty every afternoon this month without notice.',
+    'Share afternoon bus duty on a posted rotation.'), 'grievance aide');
+
+  -- ---------- Accommodations (no medical details) ----------
+  perform pg_temp.act('hr_specialist');
+  r := pg_temp.ok(request_accommodation('Pregnancy (PWFA)', 'More frequent short breaks and a stool during hall duty.', (E || '05')::uuid), 'accommodation lena');
+  perform pg_temp.act('hr_director');
+  perform pg_temp.ok(decide_accommodation((r ->> 'id')::uuid, 'Approved', 'A stool at the hall duty post; a 5-minute break each hour, covered by the team.',
+    'Reasonable and effective; no undue hardship.', today + 120, false), 'decide lena');
+  perform pg_temp.act('hr_specialist');
+  perform pg_temp.ok(request_accommodation('Disability (ADA)', 'An anti-fatigue mat and a cart for the evening route.', (E || '15')::uuid), 'accommodation rosa');
+
+  delete from demo_sessions where auth_user_id = uid;
+  delete from auth.users where id = uid;
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
 commit;
 select set_config('k12.org', '', false);

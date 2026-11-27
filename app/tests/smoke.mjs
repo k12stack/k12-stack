@@ -27,7 +27,7 @@ const MENUS = {
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
-  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time', 'Kiosk', 'Onboarding', 'My HR', 'Import'],
+  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
@@ -190,6 +190,16 @@ await page.waitForFunction(() => window.__calls.some(c => c.fn === 'kiosk_punch'
 const kp = (await calls('kiosk_punch'))[0].params;
 ok(kp.p_employee_id === 'DEMO-0019' && kp.p_pin === '2580' && kp.p_key === 'DEMO-KIOSK', 'The kiosk sends the clock key, employee ID and PIN');
 await shot('hr-kiosk');
+
+// HR relations: assign an investigation like a work order
+await page.goto(base + '/#/hr/relations'); await settled();
+ok((await page.locator('main tbody tr').count()) > 0, 'Relations lists discipline on its first tab');
+await page.click('[data-tab="Investigations"]'); await settled();
+await page.click('main [data-assign]'); await page.waitForSelector('#dlgform');
+await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'assign_investigation'));
+ok(!!(await calls('assign_investigation'))[0].params.p_investigator, 'Assigning an investigation sends the investigator');
+await shot('hr-relations');
 
 // Public bond dashboard: no sign-in, totals only
 await page.goto(base + '/#/public'); await page.waitForSelector('.pubhead');
