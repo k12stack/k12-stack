@@ -25,6 +25,7 @@ insert into people (id, auth_user_id, full_name, title, level, employee_id) valu
   (:'SUPT', :'SUPT', 'Sam Superintendent', 'Superintendent', 5, 'E-28');
 update org_units set head_person = :'CHRO' where id = 'chro';
 update org_units set head_person = :'DIR' where id = 'human_resources';
+update org_units set head_person = :'SUPT' where kind = 'superintendent';
 insert into role_assignments (person_id, department_id, role, supervisor) values
   (:'DIR', 'human_resources', 'Director', :'CHRO'), (:'SPEC', 'human_resources', 'Specialist', :'DIR'), (:'CLERK', 'human_resources', 'Clerk', :'DIR');
 set role authenticated;
