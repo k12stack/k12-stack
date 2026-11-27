@@ -8,7 +8,7 @@ const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)'
 const TONE = { Active: 'ok', 'No expiration': 'ok', Expiring: 'warn', Critical: 'bad', Expired: 'bad' };
 const credPill = s => pill(s || '', TONE[s] || '');
 const list = v => Array.isArray(v) ? v : [];
-let credTab = 'Needs attention', payTab = 'Waiting for approval', leaveTab = 'Waiting for a decision', timeTab = 'Waiting for approval';
+let credTab = 'Needs attention', payTab = 'Waiting for approval', leaveTab = 'Waiting for a decision', timeTab = 'Waiting for approval', erTab = 'Discipline';
 const LEAVE_TONE = { Requested: 'warn', Approved: 'ok', Denied: 'bad', Withdrawn: '' };
 const COUNTS = { workdays: 'Workdays', calendar_days: 'Calendar days', workweeks: 'Workweeks' };
 const days = n => { const v = +n || 0; return `${Number.isInteger(v) ? v : v.toFixed(2).replace(/0$/, '')} day${v === 1 ? '' : 's'}`; };
@@ -56,6 +56,30 @@ async function explainWeek(id) {
   const lines = list(r?.lines);
   openDialog('How this week adds up', lines.length ? `<ol class="explain">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol>
     <p class="small muted">Your supervisor approves the week. Payroll in the Business Office pays approved hours on the next check.</p>` : '<p class="muted">Nothing to explain yet.</p>');
+}
+
+// One case: what happened, every note, and what the reader may do next
+const STEPS = ['Documented verbal warning', 'Written warning', 'Final written warning', 'Suspension without pay', 'Recommendation to terminate'];
+const ER_TONE = s => /Closed|Acknowledged|Approved|Granted/.test(s) ? 'ok' : /Pending|Requested|Level|New|Recommended/.test(s) ? 'warn' : /Not approved|Denied|Rescinded/.test(s) ? 'bad' : '';
+async function caseDialog(id, P) {
+  const [c] = await sel('er_case_status', '*', q => q.eq('id', id));
+  const notes = await sel('er_notes', 'kind,body,entered_at,entered_by,visible_to_employee', q => q.eq('case_id', id).order('entered_at'));
+  if (!c) return;
+  const facts = [['Status', c.status], ['Opened', day(c.opened_on)], c.due && ['Due', day(c.due)], c.assigned_name && ['Assigned to', strip(c.assigned_name)],
+    c.step && ['Step', `${c.step}. ${c.step_name}${c.days_suspended ? ` (${c.days_suspended} days)` : ''}`], c.category && ['Category', c.category],
+    c.board_action && ['Board action', 'Required (Chapter 21 contract)'], c.dock_amount && ['Docked', money(c.dock_amount, true)],
+    c.allegation && ['Allegation', c.allegation], c.involves_student && ['Student involved', 'Yes (not named here)'], c.finding && ['Finding', c.finding],
+    c.sbec_report_due && ['SBEC report due', day(c.sbec_report_due)], c.level && ['Level', `${c.level}${c.untimely ? ' (filed late)' : ''}`],
+    c.basis && ['Basis', c.basis], c.granted && ['Provided', c.granted], c.review_on && ['Review', day(c.review_on)], c.outcome && ['Outcome', c.outcome]].filter(Boolean);
+  openDialog(`${c.case_no} · ${strip(c.full_name)}`, `<p><b>${esc(c.title)}</b></p><dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <h3>Record</h3>${notes.length ? `<ol class="explain">${notes.map(n => `<li><b>${esc(n.kind)}</b> · ${day(n.entered_at)}${P ? ` · ${esc(P.$name(n.entered_by))}` : ''}${n.visible_to_employee ? ' · <span class="small muted">employee sees this</span>' : ''}<br>${esc(n.body)}</li>`).join('')}</ol>` : '<p class="muted">No notes yet.</p>'}
+    ${c.status !== 'Closed' ? '<p><button class="ghost" id="cnote">Add a note, interview or evidence</button></p>' : ''}`, d => {
+    d.querySelector('#cnote')?.addEventListener('click', () => formDialog(`Add to ${c.case_no}`, [
+      { name: 'k', label: 'What', type: 'select', options: ['Note', 'Interview', 'Evidence'] }, { name: 'b', label: 'What was said or found', type: 'textarea', required: true, full: true },
+      ...(c.kind !== 'Investigation' ? [{ name: 'v', label: 'Show to the employee', type: 'select', options: [{ value: '', label: 'No' }, { value: '1', label: 'Yes' }] }] : [])],
+      'Add', f => act('add_case_note', { p_id: id, p_kind: f.k, p_body: f.b, p_visible_to_employee: !!f.v }, 'Added'),
+      c.kind === 'Investigation' ? 'Confidential. Don’t name students; say a student was involved.' : ''));
+  });
 }
 
 // Request leave: for yourself (My HR) or, for HR, for anyone
@@ -394,6 +418,88 @@ const pages = {
     });
   },
 
+  async Relations() {
+    const [cases, P] = await Promise.all([sel('er_case_status', '*', q => q.order('opened_on', { ascending: false })), people()]);
+    const T = ['Discipline', 'Investigations', 'Grievances', 'Accommodations'];
+    const kind = { Discipline: 'Discipline', Investigations: 'Investigation', Grievances: 'Grievance', Accommodations: 'Accommodation' }[erTab];
+    const shown = cases.filter(c => c.kind === kind);
+    const open = k => cases.filter(c => c.kind === k && !c.closed_on && !['Closed', 'Rescinded'].includes(c.status));
+    main().innerHTML = head('Employee relations', 'Progressive discipline, investigations, grievances and accommodations. Confidential: HR sees every case, an investigator sees what they’re assigned, and employees see their own records except investigations.',
+      '<button class="ghost" id="newinv">Open an investigation</button><button class="primary" id="newdisc">Issue discipline</button>') +
+      kpis([{ label: 'Waiting to be acknowledged', value: cases.filter(c => c.kind === 'Discipline' && !c.acknowledged_at && ['Issued', 'Pending board action', 'Recommended'].includes(c.status)).length },
+        { label: 'Waiting on the Board', value: cases.filter(c => c.status === 'Pending board action').length, sub: 'TEC 21.104, 21.156' },
+        { label: 'Open investigations', value: open('Investigation').length, sub: `${cases.filter(c => c.kind === 'Investigation' && c.overdue).length} past due`, tone: cases.some(c => c.kind === 'Investigation' && c.overdue) ? 'bad' : '' },
+        { label: 'SBEC reports due', value: cases.filter(c => c.sbec_report_due && c.status !== 'Closed').length, sub: 'TEC 21.006', tone: cases.some(c => c.sbec_report_due && c.status !== 'Closed') ? 'warn' : '' },
+        { label: 'Grievances open', value: open('Grievance').length }, { label: 'Accommodations to decide', value: cases.filter(c => c.kind === 'Accommodation' && ['Requested', 'In discussion'].includes(c.status)).length }]) +
+      tabs(T, erTab) + table(shown, [{ h: 'Case', html: c => `<a href="#" data-case="${c.id}"><b>${esc(c.case_no)}</b></a><div class="small muted">${day(c.opened_on)}</div>` },
+        { h: 'Employee', html: c => `${esc(strip(c.full_name))}<div class="small muted">${esc(c.employee_id || '')}</div>` },
+        { h: kind === 'Discipline' ? 'Step' : kind === 'Investigation' ? 'Allegation' : kind === 'Grievance' ? 'Level' : 'Basis',
+          html: c => kind === 'Discipline' ? `${c.step}. ${esc(c.step_name)}<div class="small muted">${esc(c.category)}${c.days_suspended ? ` · ${c.days_suspended} days` : ''}</div>`
+            : kind === 'Investigation' ? `${esc(c.allegation || '')}${c.involves_student ? `<div class="small muted">Student involved</div>` : ''}`
+            : kind === 'Grievance' ? `Level ${c.level}${c.untimely ? ` ${pill('Filed late', 'warn')}` : ''}` : esc(c.basis || '') },
+        { h: 'About', html: c => `${esc(c.title)}${c.finding ? `<div class="small">${esc(c.finding)}</div>` : ''}${c.granted ? `<div class="small">${esc(c.granted)}</div>` : ''}` },
+        { h: kind === 'Discipline' ? 'Acknowledged' : 'Assigned to', html: c => kind === 'Discipline' ? (c.acknowledged_at ? day(c.acknowledged_at) : pill('Not yet', 'warn')) : esc(strip(c.assigned_name || '—')) },
+        { h: 'Due', html: c => c.due && !c.closed_on ? `${day(c.due)}${c.overdue ? ' ' + pill('Past due', 'bad') : ''}` : '' },
+        { h: '', html: c => pill(c.status, ER_TONE(c.status)) },
+        { h: '', html: c => kind === 'Investigation' ? (c.status === 'New' ? `<button class="primary sm" data-assign="${c.id}">Assign</button>` : c.status === 'Finding made' ? `<button class="primary sm" data-close="${c.id}">Close</button>` : ['Assigned', 'Investigating'].includes(c.status) ? `<button class="ghost sm" data-find="${c.id}">Finding</button>` : '')
+          : kind === 'Grievance' ? (/^Level/.test(c.status) ? `<button class="primary sm" data-decide="${c.id}">Decide</button>` : '')
+          : kind === 'Accommodation' ? (['Requested', 'In discussion'].includes(c.status) ? `<button class="primary sm" data-acc="${c.id}">Decide</button>` : '')
+          : c.status === 'Pending board action' ? `<button class="primary sm" data-board="${c.id}">Board decision</button>` : !['Rescinded', 'Closed'].includes(c.status) ? `<button class="ghost sm" data-rescind="${c.id}">Rescind</button>` : '' }],
+        { empty: `No ${erTab.toLowerCase()} yet.` }) +
+      (kind === 'Grievance' ? '<p><button class="ghost" id="newgr">File a grievance for an employee</button></p>' : kind === 'Accommodation' ? '<p><button class="ghost" id="newacc">Record a request for an employee</button></p>' : '') +
+      `<p class="small muted">${{ Discipline: 'Each step stays active for 12 months. Steps 1 and 2 can come from the supervisor; final warnings, suspensions and termination recommendations come from HR. For teachers on a Chapter 21 contract, a suspension without pay or termination goes to the Board.',
+        Investigation: 'Assign an investigator who isn’t the subject, the complainant or someone who reports to the subject. A substantiated finding of educator misconduct is reported to SBEC within seven business days (TEC 21.006).',
+        Grievance: 'DGBA(LOCAL): file within 15 business days of the event; each level decided in writing within 10 business days; appeal within 10. Level One is the supervisor, Level Two the Superintendent’s designee, Level Three the Board.',
+        Accommodation: 'Never record a diagnosis or medical details here. Medical documentation stays in HR’s separate confidential file (42 U.S.C. 12112(d)). The supervisor is told only what to provide.' }[kind]}</p>`;
+    bind('.tabs button', 'click', (e, b) => { erTab = b.dataset.tab; pages.Relations(); });
+    bind('[data-case]', 'click', (e, a) => caseDialog(a.dataset.case, P));
+    bind('#newdisc', 'click', () => formDialog('Issue discipline', [
+      { name: 'p', label: 'Employee', type: 'select', options: personOpts(P), full: true },
+      { name: 'c', label: 'Category', type: 'select', options: ['Attendance', 'Conduct', 'Performance', 'Policy', 'Safety'] },
+      { name: 's', label: 'Step', type: 'select', options: STEPS.map((n, i) => ({ value: String(i + 1), label: `${i + 1}. ${n}` })) },
+      { name: 't', label: 'Title', required: true, full: true }, { name: 'd', label: 'What happened (dates, facts)', type: 'textarea', required: true, full: true },
+      { name: 'x', label: 'What is expected from now on', type: 'textarea', required: true, full: true },
+      { name: 'n', label: 'Days of suspension (step 4)', type: 'number', step: '1' }, { name: 'r', label: 'Reason for skipping a step', full: true }],
+      'Issue', f => act('issue_discipline', { p_person: f.p, p_category: f.c, p_step: +f.s, p_title: f.t, p_description: f.d, p_expectations: f.x,
+        p_days_suspended: f.n ? +f.n : null, p_skip_reason: f.r || null }, r => r.status === 'Pending board action' ? 'Issued; it waits for the Board.' : r.dock_amount ? `Issued. Payroll will dock ${money(r.dock_amount, true)}.` : 'Issued. The employee is asked to acknowledge it.'),
+      'The system suggests the next step from the employee’s active record in that category; going higher needs a reason.'));
+    bind('#newinv', 'click', () => formDialog('Open an investigation', [
+      { name: 'p', label: 'Who it is about', type: 'select', options: personOpts(P), full: true },
+      { name: 'a', label: 'Allegation', type: 'select', options: ['Harassment or discrimination', 'Educator misconduct', 'Workplace misconduct', 'Policy violation', 'Retaliation', 'Other'] },
+      { name: 'c', label: 'Who reported it', type: 'select', blank: 'Anonymous or outside', options: personOpts(P) }, { name: 't', label: 'Title', required: true, full: true },
+      { name: 's', label: 'What is alleged', type: 'textarea', required: true, full: true },
+      { name: 'k', label: 'A student is involved', type: 'select', options: [{ value: '', label: 'No' }, { value: '1', label: 'Yes (don’t name them)' }] }],
+      'Open', f => act('open_investigation', { p_subject: f.p, p_allegation: f.a, p_title: f.t, p_summary: f.s, p_complainant: f.c || null, p_involves_student: !!f.k }, r => `Opened ${r.case_no}. Assign an investigator next.`)));
+    bind('[data-assign]', 'click', (e, b) => formDialog('Assign an investigator', [{ name: 'i', label: 'Investigator', type: 'select', options: personOpts(P), full: true },
+      { name: 'd', label: 'Due', type: 'date' }], 'Assign', f => act('assign_investigation', { p_id: b.dataset.assign, p_investigator: f.i, p_due: f.d || null }, 'Assigned. They have a task.')));
+    bind('[data-find]', 'click', (e, b) => formDialog('Record the finding', [{ name: 'f', label: 'Finding', type: 'select', options: ['Substantiated', 'Not substantiated', 'Inconclusive'] },
+      { name: 's', label: 'Why', type: 'textarea', required: true, full: true }], 'Record', f => act('record_finding', { p_id: b.dataset.find, p_finding: f.f, p_summary: f.s },
+      r => r.sbec_report_due ? `Recorded. Report to SBEC by ${day(r.sbec_report_due)} (TEC 21.006).` : 'Recorded.'), 'The assigned investigator records it.'));
+    bind('[data-close]', 'click', (e, b) => formDialog('Close the investigation', [{ name: 'n', label: 'What follows (discipline, training, no action)', required: true, full: true }],
+      'Close', f => act('close_investigation', { p_id: b.dataset.close, p_note: f.n }, 'Closed')));
+    bind('[data-decide]', 'click', (e, b) => formDialog('Decide this level', [{ name: 'o', label: 'Decision', type: 'select', options: ['Denied', 'Granted', 'Partly granted', 'Dismissed as untimely'] },
+      { name: 'd', label: 'The decision in writing', type: 'textarea', required: true, full: true }], 'Decide', f => act('decide_grievance', { p_id: b.dataset.decide, p_outcome: f.o, p_decision: f.d },
+      r => r.appeal_by ? `Decided. The employee may appeal by ${day(r.appeal_by)}.` : 'Decided and closed.')));
+    bind('[data-acc]', 'click', (e, b) => formDialog('Decide an accommodation', [
+      { name: 's', label: 'Decision', type: 'select', options: ['In discussion', 'Approved', 'Approved with an alternative', 'Not approved', 'Withdrawn'] },
+      { name: 'g', label: 'What will be provided', full: true }, { name: 'n', label: 'Reasons', type: 'textarea', required: true, full: true },
+      { name: 'r', label: 'Review on', type: 'date' }, { name: 'm', label: 'Medical documentation is in HR’s separate file', type: 'select', options: [{ value: '', label: 'No' }, { value: '1', label: 'Yes' }] }],
+      'Save', f => act('decide_accommodation', { p_id: b.dataset.acc, p_status: f.s, p_granted: f.g || null, p_note: f.n, p_review_on: f.r || null, p_medical_on_file: !!f.m }, 'Saved'),
+      'Don’t record a diagnosis or medical details. The supervisor is told only what to provide.'));
+    bind('[data-board]', 'click', (e, b) => formDialog('Record the Board’s decision', [{ name: 'o', label: 'Decision', type: 'select', options: ['Board approved', 'Board declined'] },
+      { name: 'n', label: 'Board action (date and item)', required: true, full: true }], 'Record', f => act('resolve_discipline', { p_id: b.dataset.board, p_outcome: f.o, p_note: f.n }, 'Recorded. Payroll was told if pay changes.')));
+    bind('[data-rescind]', 'click', (e, b) => formDialog('Rescind this action', [{ name: 'n', label: 'Why', required: true, full: true }],
+      'Rescind', f => act('resolve_discipline', { p_id: b.dataset.rescind, p_outcome: 'Rescinded', p_note: f.n }, 'Rescinded. Any docked pay is given back.')));
+    bind('#newgr', 'click', () => formDialog('File a grievance for an employee', [{ name: 'p', label: 'Employee', type: 'select', options: personOpts(P), full: true },
+      { name: 'e', label: 'Date of the event', type: 'date', required: true }, { name: 't', label: 'Title', required: true, full: true },
+      { name: 's', label: 'What happened', type: 'textarea', required: true, full: true }, { name: 'r', label: 'What they are asking for', required: true, full: true }],
+      'File', f => act('file_grievance', { p_event_date: f.e, p_title: f.t, p_summary: f.s, p_relief: f.r, p_person: f.p }, r => r.untimely ? 'Filed, flagged as late.' : `Filed. Level One decision due ${day(r.due)}.`)));
+    bind('#newacc', 'click', () => formDialog('Record an accommodation request', [{ name: 'p', label: 'Employee', type: 'select', options: personOpts(P), full: true },
+      { name: 'b', label: 'Basis', type: 'select', options: ['Disability (ADA)', 'Pregnancy (PWFA)', 'Religious practice'] },
+      { name: 'r', label: 'What change at work would help', type: 'textarea', required: true, full: true }],
+      'Record', f => act('request_accommodation', { p_basis: f.b, p_requested: f.r, p_person: f.p }, 'Recorded'), 'No diagnosis or medical details.'));
+  },
+
   async Onboarding() {
     const [items, P] = await Promise.all([sel('onboarding_items', '*', q => q.order('due')), people()]);
     const who = [...new Set(items.map(i => i.person))];
@@ -418,6 +524,9 @@ const pages = {
     let Tm = {};
     try { Tm = await rpc('my_time') || {}; } catch { /* timekeeping isn't set up */ }
     const wkT = Tm.week || {};
+    let ER = {};
+    try { ER = await rpc('my_relations') || {}; } catch { /* employee relations isn't set up */ }
+    const erc = list(ER.cases);
     main().innerHTML = head('My HR', `${esc(strip(d.person?.name || ''))}${d.position ? ` · ${esc(d.position.title)}` : ''}${d.supervisor ? ` · reports to ${esc(strip(d.supervisor))}` : ''}`) +
       kpis([{ label: 'Next payday', value: cal?.next_pay ? day(cal.next_pay) : '—' },
         { label: 'Days worked this year', value: cal ? `${cal.days_worked ?? 0} of ${cal.contract_days ?? 0}` : '—', sub: cal ? `${esc(cal.code || '')} calendar` : '' },
@@ -442,6 +551,12 @@ const pages = {
           { h: '', html: a => pill(a.status, LEAVE_TONE[a.status] || '') },
           { h: '', html: a => `<button class="ghost sm" data-why="${a.id}">Explain</button>${a.status === 'Requested' ? ` <button class="ghost sm" data-wd="${a.id}">Withdraw</button>` : ''}` }],
           { empty: 'No absences this year.' }) + `<p><button class="primary" id="ask">Request leave</button></p>`) +
+      card('My records', (erc.length ? table(erc, [{ h: 'Case', html: c => `<b>${esc(c.case_no)}</b><div class="small muted">${day(c.opened_on)}</div>` },
+          { h: 'What', html: c => `${esc(c.kind === 'Discipline' ? `${c.step_name} (${c.category})` : c.kind)}<div class="small">${esc(c.title)}</div>${c.expectations ? `<div class="small muted">Expected: ${esc(c.expectations)}</div>` : ''}${c.granted ? `<div class="small muted">Provided: ${esc(c.granted)}</div>` : ''}` },
+          { h: '', html: c => pill(c.status, ER_TONE(c.status)) },
+          { h: '', html: c => `<button class="ghost sm" data-erv="${c.id}">Read</button>${c.kind === 'Discipline' && !c.acknowledged_at && c.status !== 'Rescinded' ? ` <button class="primary sm" data-ack="${c.id}">Acknowledge</button>` : ''}${c.kind === 'Grievance' && c.status === 'Decided' && c.due && c.due >= new Date().toISOString().slice(0, 10) ? ` <button class="primary sm" data-appeal="${c.id}">Appeal</button>` : ''}` }])
+          : '<p class="muted">No discipline, grievances or accommodation requests.</p>') +
+        `<p><button class="ghost" id="mygr">File a grievance</button> <button class="ghost" id="myacc">Ask for an accommodation</button></p>`) +
       card('My credentials', table(list(d.credentials), [{ h: 'Credential', k: 'credential' }, { h: 'Number', v: c => c.number || '' }, { h: 'Expires', v: c => day(c.expires) },
         { h: '', html: c => credPill(c.status) }, { h: '', html: c => c.verified ? pill('Verified', 'ok') : pill('Not verified yet', 'warn') }], { empty: 'None on file.' })) +
       `<p class="small muted">Questions about your rate or calendar go to Human Resources; questions about deductions go to payroll in the Business Office. Cleared fingerprint check on file: ${d.clearance ? day(d.clearance) : 'not yet'}.</p>`;
@@ -452,6 +567,23 @@ const pages = {
     bind('#pin', 'click', () => formDialog('Your kiosk PIN', [{ name: 'p', label: 'PIN (4 to 8 digits)', type: 'password', required: true }],
       'Save', f => act('set_time_pin', { p_pin: f.p }, 'Saved. Use it with your employee ID at any kiosk.'), 'Don’t share it. Five wrong tries lock it for 15 minutes.'));
     bind('[data-wk]', 'click', (e, b) => explainWeek(b.dataset.wk));
+    bind('[data-erv]', 'click', (e, b) => { const c = erc.find(x => x.id === b.dataset.erv) || {};
+      openDialog(`${c.case_no} · ${c.kind}`, `<p><b>${esc(c.title)}</b></p>${c.summary ? `<p>${esc(c.summary)}</p>` : ''}${c.expectations ? `<p><b>Expected from now on:</b> ${esc(c.expectations)}</p>` : ''}${c.requested ? `<p><b>Asked for:</b> ${esc(c.requested)}</p>` : ''}${c.granted ? `<p><b>Provided:</b> ${esc(c.granted)}</p>` : ''}
+        <ol class="explain">${list(c.notes).map(n => `<li><b>${esc(n.kind)}</b> · ${day(n.at)}<br>${esc(n.body)}</li>`).join('')}</ol>`); });
+    bind('[data-ack]', 'click', (e, b) => formDialog('Acknowledge receipt', [{ name: 'r', label: 'Your written response (optional)', type: 'textarea', full: true }],
+      'Acknowledge', f => act('acknowledge_discipline', { p_id: b.dataset.ack, p_response: f.r || null }, 'Acknowledged. Your response is kept with the notice.'),
+      'Acknowledging means you received this notice, not that you agree with it.'));
+    bind('[data-appeal]', 'click', (e, b) => formDialog('Appeal to the next level', [{ name: 'r', label: 'Why the decision should change', type: 'textarea', required: true, full: true }],
+      'Appeal', f => act('appeal_grievance', { p_id: b.dataset.appeal, p_reason: f.r }, 'Appealed. The next level decides in writing.')));
+    bind('#mygr', 'click', () => formDialog('File a grievance', [{ name: 'e', label: 'Date of what you\u2019re grieving', type: 'date', required: true },
+      { name: 't', label: 'Title', required: true, full: true }, { name: 's', label: 'What happened', type: 'textarea', required: true, full: true },
+      { name: 'r', label: 'What you are asking for', required: true, full: true }],
+      'File', f => act('file_grievance', { p_event_date: f.e, p_title: f.t, p_summary: f.s, p_relief: f.r }, r => `Filed. Your supervisor decides by ${day(r.due)}.`),
+      'File within 15 business days of the event (DGBA(LOCAL)). You may appeal each decision.'));
+    bind('#myacc', 'click', () => formDialog('Ask for an accommodation', [{ name: 'b', label: 'Basis', type: 'select', options: ['Disability (ADA)', 'Pregnancy (PWFA)', 'Religious practice'] },
+      { name: 'r', label: 'What change at work would help', type: 'textarea', required: true, full: true }],
+      'Send to HR', f => act('request_accommodation', { p_basis: f.b, p_requested: f.r }, 'Sent. HR will contact you to talk it through.'),
+      'Don\u2019t include a diagnosis or medical details. If HR needs medical information, they\u2019ll ask for it separately and keep it in a confidential file.'));
     bind('[data-sign]', 'click', (e, b) => act('submit_timesheet', { p_week: b.dataset.sign }, 'Signed and sent to your supervisor.'));
     bind('#ask', 'click', async () => requestDialog(await sel('leave_types', '*', q => q.order('sort')), null, d.person?.id || 'me', L.default_order));
   },
