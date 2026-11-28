@@ -9,9 +9,11 @@ import workPages from './pages/workorders.js';
 import rentalPages from './pages/rentals.js';
 import projectPages from './pages/projects.js';
 import hrPages from './pages/hr.js';
+import itPages from './pages/it.js';
+import { accessPage } from './pages/access.js';
 
 export { esc, table, rangeStart } from './ui.js';
-const PAGES = { core: corePages, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages, projects: projectPages, hr: hrPages };
+const PAGES = { core: { ...corePages, Access: accessPage }, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages, projects: projectPages, hr: hrPages, technology: itPages };
 const state = { me: null, personas: [], view: null };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
