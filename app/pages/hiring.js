@@ -135,7 +135,7 @@ async function applicationDialog(id, ctxIn = {}) {
         <h4>Files</h4>${list(a.files).length ? `<ul class="plain">${list(a.files).map(x => `<li><a href="#" data-file="${esc(x.path)}">${esc(x.name)}</a> <span class="small muted">${esc(x.kind)}</span></li>`).join('')}</ul>` : '<p class="muted small">None.</p>'}
         ${a.letter ? `<h4>Letter of intent</h4><p class="small">${nl(a.letter)}</p>` : ''}
         ${qs.length ? `<h4>Screening answers</h4><ul class="plain">${qs.map(q => `<li><span class="small muted">${esc(q.q)}</span><br>${esc(a.answers?.[q.id] ?? '')}</li>`).join('')}</ul>` : ''}
-        ${f ? `<h4>Pre-employment affidavit <span class="small muted">(HR only, TEC 22A.055)</span></h4>${f.any_yes ? pill('A yes answer needs review', 'bad') : pill('All no', 'ok')} ${f.reviewed_at ? pill('Reviewed ' + day(f.reviewed_at), 'ok') : ''}
+        ${f ? `<h4>Pre-employment affidavit <span class="small muted">(HR only, TEC 22A.055)</span></h4>${f.any_yes ? pill('A yes answer needs review', 'bad') : pill('No disclosures', 'ok')} ${f.reviewed_at ? pill('Reviewed ' + day(f.reviewed_at), 'ok') : ''}
           <ul class="plain small">${AFFIDAVIT.map((t, i) => `<li>${esc(t)}: <b>${f.answers?.['q' + (i + 1)] ? 'Yes' : 'No'}</b></li>`).join('')}</ul>${f.facts ? `<p class="small"><b>Facts given:</b> ${esc(f.facts)}</p>` : ''}
           <p class="small muted">Signed “${esc(f.signed_name)}” ${esc(day(f.signed_at))}. Check the Do Not Hire Registry and SBEC before an offer.</p>${!f.reviewed_at ? '<button class="ghost sm" id="affrev">Record HR review</button>' : ''}` : ''}
       </section>
