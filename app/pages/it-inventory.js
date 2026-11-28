@@ -1,6 +1,6 @@
 // IT inventory: equipment (devices and network gear in one list), supplies with a recommended action for each,
 // and replacement plans that turn age, warranty, repairs and criticality into a year-by-year spend.
-import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, kpis, head, card, formDialog, openDialog, toast, $, rec } from '../ui.js';
+import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec } from '../ui.js';
 
 const campus = n => String(n || '').replace(' (demo)', '');
 async function caps() { try { return new Set(await rpc('my_capabilities', { p_app: 'technology' })); } catch { return new Set(); } }
@@ -43,7 +43,7 @@ async function drawEquipment(C) {
     </div>
     <div class="chips" role="group" aria-label="Filter by condition">${['', 'Past expected life', 'Due this year', 'Warranty expired', 'Warranty ends in 90 days', 'Down or degraded'].map(f =>
       `<button class="chip ${f === eq.flag ? 'on' : ''}" data-flag="${esc(f)}">${f || 'All'}${f && flagCount[f] != null ? ` <span>${num(flagCount[f])}</span>` : ''}</button>`).join('')}</div>` +
-    table(d.rows, [
+    tableFixed(d.rows, [
       { h: 'Equipment', html: r => `<b>${esc(r.tag)}</b> ${esc(r.name)}<div class="small muted">${[r.model !== r.name ? r.model : '', r.serial].filter(Boolean).map(esc).join(' · ')}</div>` },
       { h: 'Category', v: r => r.category }, { h: 'Where', html: r => `${esc(campus(r.site))}${r.assigned ? `<div class="small muted">${esc(r.assigned)}</div>` : ''}` },
       { h: 'Age', html: r => `<div class="agebar" title="${r.age} of ${r.life_years} years"><span style="width:${Math.min(100, r.age / r.life_years * 100)}%" class="${r.age >= r.life_years ? 'hot' : ''}"></span></div><span class="small">${r.age} of ${r.life_years} yrs</span>` },
@@ -158,7 +158,7 @@ function spendChart(f) {
       ${ticks.map(t => `<line x1="${padL}" x2="${W - 10}" y1="${y(t)}" y2="${y(t)}" class="vgrid"/><text x="${padL - 8}" y="${y(t) + 4}" text-anchor="end" class="vtick">${big(t)}</text>`).join('')}
       <line x1="${padL + step}" x2="${padL + step}" y1="${padT}" y2="${H - padB}" class="vsep"/>${bars}</svg>
     <figcaption class="vlegend">${GROUPS.map((g, i) => `<span><i style="background:${COLORS[i]}"></i>${esc(g)}</span>`).join('')}</figcaption></figure>
-    <details class="tableview"><summary>Show as a table</summary>${table(cols, [{ h: 'Year', v: c => c.label }, ...GROUPS.map((g, i) => ({ h: g, num: true, v: c => c.g[i] ? money(c.g[i]) : '' })), { h: 'Total', num: true, v: c => money(c.total) }])}</details>`;
+    <details class="tableview"><summary>Show as a table</summary>${tableFixed(cols, [{ h: 'Year', v: c => c.label }, ...GROUPS.map((g, i) => ({ h: g, num: true, v: c => c.g[i] ? money(c.g[i]) : '' })), { h: 'Total', num: true, v: c => money(c.total) }])}</details>`;
 }
 
 function planCard(p, C) {

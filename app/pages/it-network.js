@@ -1,6 +1,6 @@
 // Network command center: health, a live map that draws itself from uplinks, alerts folded to their root cause,
 // UPS runtime, and a searchable list that scales to thousands of devices. Visible with "See network health".
-import { main, esc, money, num, day, ago, rpc, act, pill, table, openDialog, closeDialog, toast, rec } from '../ui.js';
+import { main, esc, money, num, day, ago, rpc, act, pill, tableFixed as table, openDialog, closeDialog, toast, rec } from '../ui.js';
 
 const campus = n => String(n || '').replace(' (demo)', '');
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };

@@ -72,12 +72,71 @@ export const status = s => pill(s, tone(s));
 export const bar = (part, whole, warnAt = 90) => { const p = Math.min(100, pct(part, whole));
   return `<div class="bar" title="${p}%"><span style="width:${p}%" class="${p >= warnAt ? 'hot' : ''}"></span></div>`; };
 
-export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null, cls = '' } = {}) {
+// A table of records. Past 8 rows it gets a search box, up to three filters (columns with a short list of values) and
+// shows the first `limit` rows with a button for the rest, so the same screen works for a district of 40 staff or 4,000.
+// Pass { search: false } where the screen already searches (or pages on the server).
+let tableSeq = 0;
+const plainText = s => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null, cls = '', search = true, limit = 100 } = {}) {
   if (!rows.length) return `<div class="empty">${esc(empty)}</div>`;
-  return `<div class="tablewrap ${cls}"><table><thead><tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${
-    rows.map(r => `<tr ${rowAttr ? rowAttr(r) : ''}>${cols.map(c => `<td class="${c.num ? 'num' : ''}">${c.html ? c.html(r) : esc(c.v ? c.v(r) : r[c.k])}</td>`).join('')}</tr>`).join('')
-  }</tbody></table></div>`;
+  const cellHtml = (r, c) => c.html ? c.html(r) : esc(c.v ? c.v(r) : r[c.k]);
+  const tools = search !== false && rows.length > 8;
+  const html = rows.map(r => cols.map(c => cellHtml(r, c)));
+  const text = html.map(cells => cells.map(plainText));
+  let filters = [];
+  if (tools) {
+    filters = cols.map((c, i) => ({ c, i, vals: [...new Set(text.map(t => t[i]).filter(Boolean))] }))
+      .filter(f => !f.c.num && f.c.h && f.vals.length >= 2 && f.vals.length <= 12 && f.vals.length < rows.length && f.vals.every(v => v.length <= 40))
+      .slice(0, 3);
+  }
+  const fcols = new Set(filters.map(f => f.i));
+  const id = 'tb' + (++tableSeq);
+  const bar = tools ? `<div class="tbar" role="search">
+    <label class="tq"><span class="tsr">Search this list</span><input type="search" data-tq placeholder="Search ${rows.length} rows" aria-controls="${id}"></label>
+    ${filters.map(f => `<label class="tf"><span class="tsr">${esc(f.c.h)}</span><select data-tcol="${f.i}" aria-label="${esc(f.c.h)}">
+      <option value="">${esc(f.c.h)}: all</option>${f.vals.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(v => `<option>${esc(v)}</option>`).join('')}</select></label>`).join('')}
+    <span class="tcount small muted" data-tcount aria-live="polite">${rows.length > limit ? `Showing ${limit} of ${rows.length}` : `${rows.length} rows`}</span>
+  </div>` : '';
+  const body = rows.map((r, n) => `<tr ${rowAttr ? rowAttr(r) : ''}${tools ? ` data-ts="${esc(text[n].join(' ').toLowerCase())}"` : ''}${tools && n >= limit ? ' hidden' : ''}>${
+    cols.map((c, i) => `<td class="${c.num ? 'num' : ''}"${fcols.has(i) ? ` data-f="${esc(text[n][i])}"` : ''}>${html[n][i]}</td>`).join('')}</tr>`).join('');
+  const grid = `<div class="tablewrap ${cls}"><table id="${id}"><thead><tr>${
+    cols.map(c => `<th class="${c.num ? 'num' : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  if (!tools) return grid;
+  return `<div class="tbox" data-tbox data-limit="${limit}">${bar}${grid}<div class="empty" data-tnone hidden>No rows match. Clear the search or a filter.</div>${
+    rows.length > limit ? `<button type="button" class="btn tmore" data-tmore>Show all ${rows.length}</button>` : ''}</div>`;
 }
+// The search box and filters work by delegation, so tables drawn at any time are live without wiring.
+function runTable(box) {
+  const q = (box.querySelector('[data-tq]')?.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const fs = [...box.querySelectorAll('[data-tcol]')].filter(s => s.value).map(s => [+s.dataset.tcol, s.value]);
+  const all = box.dataset.all === '1', limit = +box.dataset.limit || 100;
+  let match = 0, shown = 0;
+  const rows = box.querySelectorAll(':scope > .tablewrap > table > tbody > tr');
+  for (const tr of rows) {
+    const ok = q.every(w => (tr.dataset.ts || '').includes(w)) && fs.every(([i, v]) => tr.cells[i]?.dataset.f === v);
+    if (ok) match++;
+    const vis = ok && (all || match <= limit);
+    tr.hidden = !vis;
+    if (vis) shown++;
+  }
+  const filtered = q.length || fs.length;
+  const count = box.querySelector('[data-tcount]');
+  if (count) count.textContent = shown < match ? `Showing ${shown} of ${match}${filtered ? ' matching' : ''}` : filtered ? `${match} of ${rows.length} match` : `${rows.length} rows`;
+  const none = box.querySelector('[data-tnone]');
+  if (none) none.hidden = match > 0;
+  const more = box.querySelector('[data-tmore]');
+  if (more) { more.hidden = shown >= match; more.textContent = `Show all ${match}`; }
+}
+if (typeof document !== 'undefined' && !document.k12Tables) {
+  document.k12Tables = true;
+  const onEdit = e => { const box = e.target.closest?.('[data-tbox]'); if (box && e.target.matches('[data-tq], [data-tcol]')) runTable(box); };
+  document.addEventListener('input', onEdit);
+  document.addEventListener('change', onEdit);
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-tmore]'); if (!b) return; const box = b.closest('[data-tbox]'); box.dataset.all = '1'; runTable(box); });
+}
+// Same as table() without the search box, for screens that search on their own.
+export const tableFixed = (rows, cols, opts = {}) => table(rows, cols, { ...opts, search: false });
 export const kpis = items => `<div class="kpis">${items.map(k => `<div class="kpi ${k.tone || ''}"><div class="kl">${esc(k.label)}</div><div class="kv">${k.value}</div>${k.sub ? `<div class="ks">${k.sub}</div>` : ''}</div>`).join('')}</div>`;
 export const head = (title, lead, actions = '') => `<div class="pagehead"><div><h1>${esc(title)}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</div>`;
 export const card = (title, body, extra = '') => `<section class="card">${title ? `<div class="cardhead"><h2>${esc(title)}</h2>${extra}</div>` : ''}${body}</section>`;
