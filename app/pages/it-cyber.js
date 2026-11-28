@@ -188,7 +188,7 @@ function overview(el, C) {
         <p class="cy-help">Each square is one requirement. Select a square for the law, what the records show and what to do.</p></div>
       <div class="cy-score"><div class="meta">Compliance score</div><div class="n">${(+L.score).toFixed(1)}</div>
         <div class="meta">Legal requirements count three times as much as best practices; "at risk" counts as half.</div>
-        <div class="cy-trend" aria-label="Score at each saved audit">${pts.map((p, i) => `<div class="${p.d ? '' : 'now'}" title="${p.d ? day(p.d) : 'Now'}: ${p.s.toFixed(1)}"><span>${Math.round(p.s)}</span><b style="height:${Math.max(4, p.s / max * 54)}px"></b>${p.d ? esc(new Date(p.d).toLocaleDateString('en-US', { month: 'short' })) : 'Now'}</div>`).join('')}</div>
+        <div class="cy-trend" aria-label="Score at each saved audit">${pts.map((p, i) => `<div class="${p.d ? '' : 'now'}" title="${p.d ? day(p.d) : 'Now'}: ${p.s.toFixed(1)}"><span>${Math.round(p.s)}</span><b style="height:${Math.max(4, p.s / max * 54)}px"></b>${p.d ? esc(new Date(p.d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : 'Now'}</div>`).join('')}</div>
         <div class="meta">${C.last_run ? `Last saved audit ${day(C.last_run.run_at)}${C.last_run.by ? ` by ${esc(C.last_run.by)}` : ''}: ${C.last_run.required_met} of ${C.last_run.required_total} met.` : 'No audit saved yet.'}</div></div>
     </section>` +
     (open.length ? `<div class="notice">${open.map(i => incidentAlert(i)).join('<br>')}</div>` : '') +
@@ -239,7 +239,7 @@ function requirements(el, C) {
 
 function reqDialog(i, C) {
   if (!i) return;
-  openDialog(i.title, `<p>${chip(i.status)} <span class="cy-help">${esc(i.required ? 'Required by ' + i.source.toLowerCase() : 'Best practice')} · ${esc(i.frequency)}</span></p>
+  openDialog(i.title, `<p>${chip(i.status)} <span class="cy-help">${esc(i.required ? (i.source === 'Texas law' ? 'Required by Texas law' : 'Required by federal law') : 'Best practice')} · ${esc(i.frequency)}</span></p>
     <p>${esc(i.plain)}</p>
     <div class="facts"><div><span>Source</span>${esc(i.citation)}</div><div><span>Owner</span>${esc(i.owner || '—')}</div></div>
     <h3>What the records show</h3><p>${esc(i.detail || '')}</p>
@@ -296,7 +296,7 @@ function steps(i, C) {
 function incidents(el, C) {
   const xs = C.incidents || [];
   el.innerHTML = box('Report an incident', `<p>Report a security incident to the Texas Cyber Command within 48 hours of discovering it. School districts use the same form to meet the TEA requirement. Calling the hotline also counts.</p>
-      <div class="row"><a href="${REPORT_URL}" target="_blank" rel="noopener">Open the state reporting page</a><span class="cy-help">Hotline (877) 347-2476</span>
+      <div class="row"><a href="${REPORT_URL}" target="_blank" rel="noopener">Open the state reporting page</a><span class="cy-help" style="margin:0 14px">Hotline (877) 347-2476</span>
       ${C.can_manage ? '<button class="primary" id="newinc">Log an incident here</button>' : ''}</div>
       <p class="cy-help">Logging it here starts the clocks: 48-hour state report, TEA and parent notice if student information is involved, the final report 10 business days after recovery, and Attorney General notice at 250 or more Texans.</p>`) +
     (xs.length ? xs.map(i => box(`${i.ref} · ${i.title}`, `<div class="cy-help">${esc(i.kind)} · discovered ${stamp(i.detected_at)}${i.student_data ? ` · student information involved` : ''}${i.texans_affected ? ` · ${num(i.texans_affected)} people` : ''}</div>
