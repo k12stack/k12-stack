@@ -5,8 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>K12 Stack · Live demo</title>
 <meta name="description" content="Open, district-owned K-12 operations software. Live demo with a synthetic district.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="https://www.k12stack.org/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+// Light is the default. The visitor's choice is applied before paint, and any
+// [data-theme-toggle] button switches it. k12stack.org passes its theme as ?theme=
+// so moving from the website to the demo keeps the same look.
+(function () {
+  try {
+    var q = (location.search.match(/[?&]theme=(light|dark)/) || [])[1];
+    if (q) localStorage.setItem('theme', q);
+  } catch (e) {}
+  try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-theme-toggle]');
+    if (!b) return;
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (err) {}
+  });
+})();
+</script>
 <link rel="stylesheet" href="/app/styles.css">
 <script src="/app/config.js"></script>
 </head>

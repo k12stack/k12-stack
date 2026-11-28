@@ -30,7 +30,7 @@ export const OPERATIONS = [
   { id: 'transportation', no: '05', chief: 'coo', name: 'Transportation Stack', tag: 'Coming soon',
     blurb: 'Routing, fleet and rider-cost intelligence for student transportation.' },
   { id: 'business_office', no: '06', chief: 'cfo', name: 'Finance and Business Office Stack', tag: 'Purchasing and finance', live: true,
-    blurb: 'One stack for the CFO: requisitions and purchase orders checked against contracts and Texas procurement law (TEC 44.031), vendors and inventory, then budget, accounts payable with three-way match, payment runs and the general ledger (TASBO, FASRG).',
+    blurb: 'Purchasing and finance in one stack: requisitions and purchase orders checked against contracts and Texas procurement law (TEC 44.031), vendors and inventory, then budget, accounts payable with three-way match, payment runs and the general ledger (TASBO, FASRG).',
     modules: ['Budget', 'Requisitions and POs', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger'] },
   { id: 'hr', no: '07', chief: 'chro', name: 'Human Resource Stack', tag: 'People and positions', live: true,
     blurb: 'Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, a kiosk time clock with weekly timesheets and overtime, progressive discipline, investigations, grievances and accommodations, and an employee view. HR sets the pay; payroll in the Business Office pays it.',
@@ -41,6 +41,8 @@ export const OPERATIONS = [
     blurb: 'Board agendas, meetings and votes, policy library, public information requests and records retention.' },
   { id: 'communications', no: '10', chief: 'cco', name: 'Communications Stack', tag: 'Coming soon',
     blurb: 'Templated, multi-channel district communications and notifications.' },
+  { id: 'assistant', no: '11', chief: 'cto', name: 'District AI Assistant', tag: 'Coming soon',
+    blurb: 'A chat assistant inside every stack, on a model the district can host itself and trained for school operations. Until then, subscribers can connect an assistant they already use.' },
 ];
 export const STACK_NAMES = Object.fromEntries([CORE, ...OPERATIONS].map(s => [s.id, s.name]));
 // Old links: the Purchasing Stack is part of the Finance and Business Office Stack now
