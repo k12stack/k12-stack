@@ -1,6 +1,6 @@
 // Cybersecurity compliance: every Texas and federal requirement that applies to the district, checked against the
 // district's own records. The live view is recomputed on every visit; "Run audit" saves a dated record for the board.
-import { main, esc, num, day, rpc, act, bind, head, kpis, table, formDialog, openDialog, $ } from '../ui.js';
+import { main, esc, num, day, rpc, act, bind, head, kpis, tableFixed as table, formDialog, openDialog, $ } from '../ui.js';
 
 const ST = {
   'Not met': { k: 'bad', rank: 0, label: 'Not met' },
