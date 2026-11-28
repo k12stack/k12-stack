@@ -89,6 +89,8 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: -.02em; font-weight: 700;
 body.work #app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
 .side { background: var(--surface); border-right: 1px solid var(--line); color: var(--ink); padding: 16px 12px; display: flex; flex-direction: column; gap: 10px;
   position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; }
+.side { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.side:hover { scrollbar-color: var(--line-strong) transparent; }
 .side .logo { padding: 2px 8px 6px; }
 .side .logo svg { height: 30px; }
 .side .back { color: var(--muted); text-decoration: none; font-size: 13px; padding: 0 8px; }
