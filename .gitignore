@@ -5,3 +5,5 @@ node_modules/
 .vercel/
 supabase/.temp/
 .DS_Store
+# build output (app/build-config.mjs)
+public/
