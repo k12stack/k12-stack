@@ -141,7 +141,7 @@ export default {
     const chiefOf = id => chiefs.find(c => c.id === id);
     const nameOf = id => catalog.find(c => c.app_id === id)?.name || (id === 'core' ? 'Core Stack' : id);
     const off = catalog.filter(c => c.status === 'live' && !apps.includes(c.app_id));
-    main().innerHTML = head('Stacks', 'Every stack belongs to one chief. Its departments sit under that chief, and inside each department people hold one of five roles: Clerk, Specialist, Manager, Assistant Director, Director. No two stacks share a screen or a department.',
+    main().innerHTML = head('Stacks', 'Your district decides who runs each stack and which departments do its work. Inside each department people hold one of five roles: Clerk, Specialist, Manager, Assistant Director, Director. No two stacks share a screen or a department.',
         off.length ? '<button class="primary" id="add">Add a stack</button>' : '') +
       card('Who owns what', table(catalog, [
         { h: 'Chief', html: c => `<b>${esc(chiefOf(c.chief)?.short || c.chief)}</b> <span class="muted">${esc(chiefOf(c.chief)?.title || '')}</span>` },
