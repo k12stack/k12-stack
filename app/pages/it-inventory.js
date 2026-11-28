@@ -5,7 +5,7 @@ import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, kpis
 const campus = n => String(n || '').replace(' (demo)', '');
 async function caps() { try { return new Set(await rpc('my_capabilities', { p_app: 'technology' })); } catch { return new Set(); } }
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
-const FLAG_TONE = { 'Past expected life': 'bad', 'Due next year': 'warn', 'Warranty expired': 'warn', 'Warranty ends in 90 days': 'warn', OK: 'ok' };
+const FLAG_TONE = { 'Past expected life': 'bad', 'Due this year': 'warn', 'Warranty expired': 'warn', 'Warranty ends in 90 days': 'warn', OK: 'ok' };
 
 // Five spend groups, always in this order and color (validated categorical slots 1-5)
 const GROUPS = ['Network', 'Wireless', 'Power', 'Servers', 'Devices and classroom'];
@@ -32,7 +32,7 @@ async function drawEquipment(C) {
   $('#eqbody').innerHTML = kpis([
     { label: 'Items', value: num(s.count), sub: `${big(s.value)} to replace` },
     { label: 'Past expected life', value: num(s.past_life), sub: big(s.past_life_cost), tone: s.past_life ? 'bad' : 'ok' },
-    { label: 'Due next year', value: num(s.due_next), sub: big(s.due_next_cost), tone: s.due_next ? 'warn' : '' },
+    { label: 'Due this year', value: num(s.due_next), sub: big(s.due_next_cost), tone: s.due_next ? 'warn' : '' },
     { label: 'Warranty expired', value: num(s.warranty_expired), tone: 'warn' },
     { label: 'Warranty ends in 90 days', value: num(s.warranty_90), tone: s.warranty_90 ? 'warn' : '' }]) +
     `<div class="filterbar">
@@ -41,10 +41,10 @@ async function drawEquipment(C) {
       <label>Campus<select id="eqsite"><option value="">All</option>${d.facets.site.map(f => `<option value="${esc(f.v)}" ${f.v === eq.site ? 'selected' : ''}>${esc(campus(f.v))} (${num(f.n)})</option>`).join('')}</select></label>
       <label>Sort<select id="eqsort">${[['score', 'Replacement priority'], ['age', 'Oldest'], ['warranty', 'Warranty ending'], ['cost', 'Most expensive'], ['tag', 'Asset tag']].map(([v, l]) => `<option value="${v}" ${v === eq.sort ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     </div>
-    <div class="chips" role="group" aria-label="Filter by condition">${['', 'Past expected life', 'Due next year', 'Warranty expired', 'Warranty ends in 90 days', 'Down or degraded'].map(f =>
+    <div class="chips" role="group" aria-label="Filter by condition">${['', 'Past expected life', 'Due this year', 'Warranty expired', 'Warranty ends in 90 days', 'Down or degraded'].map(f =>
       `<button class="chip ${f === eq.flag ? 'on' : ''}" data-flag="${esc(f)}">${f || 'All'}${f && flagCount[f] != null ? ` <span>${num(flagCount[f])}</span>` : ''}</button>`).join('')}</div>` +
     table(d.rows, [
-      { h: 'Equipment', html: r => `<b>${esc(r.tag)}</b> ${esc(r.name)}<div class="small muted">${esc(r.model || '')}${r.serial ? ' · ' + esc(r.serial) : ''}</div>` },
+      { h: 'Equipment', html: r => `<b>${esc(r.tag)}</b> ${esc(r.name)}<div class="small muted">${[r.model !== r.name ? r.model : '', r.serial].filter(Boolean).map(esc).join(' · ')}</div>` },
       { h: 'Category', v: r => r.category }, { h: 'Where', html: r => `${esc(campus(r.site))}${r.assigned ? `<div class="small muted">${esc(r.assigned)}</div>` : ''}` },
       { h: 'Age', html: r => `<div class="agebar" title="${r.age} of ${r.life_years} years"><span style="width:${Math.min(100, r.age / r.life_years * 100)}%" class="${r.age >= r.life_years ? 'hot' : ''}"></span></div><span class="small">${r.age} of ${r.life_years} yrs</span>` },
       { h: 'Warranty', html: r => r.warranty_ends ? (new Date(r.warranty_ends) >= new Date() ? `<span class="small">Until ${day(r.warranty_ends)}</span>` : pill('Expired', 'warn')) : '<span class="small muted">None</span>' },
