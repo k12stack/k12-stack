@@ -153,7 +153,7 @@ function launcher(problem = null) {
         <h3>${esc(CORE.name)}</h3><div class="tag">${esc(CORE.tag)}</div><p>${esc(CORE.blurb)}</p>
         <ul class="mods">${CORE.modules.map(m => `<li>${esc(m)}</li>`).join('')}</ul><span class="open">Open Core</span></button></section>
     <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 2</span><h2>Operations Stack</h2><p>The day-to-day engine. Your district decides who runs each stack, and every stack works through Core's people, records and events.</p></div>
-      <div class="stackgrid">${OPERATIONS.map(tile).join('')}</div></section>
+      <div class="stackgrid">${[...OPERATIONS].sort((a, b) => !!(b.live && has(b.id)) - !!(a.live && has(a.id))).map(tile).join('')}</div></section>
     <footer class="lfoot">Open source and district-owned. <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="/prototype/">Original prototype</a></footer>
   </div>`;
   bind('.stack.live', 'click', (e, el) => go(el.dataset.s));
