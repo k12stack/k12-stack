@@ -91,7 +91,7 @@ const CSS = `
 .noc .rec{background:rgba(5,12,20,.6);border-color:var(--line)}
 .noc-foot{margin-top:16px;font-size:12px;color:var(--muted)}
 .uptbl .mins{font-size:16px}
-@media (max-width:1180px){.noc-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g-alerts{grid-column:1/3;grid-row:auto;max-height:none}.g-sites{grid-column:1/3}}
+@media (max-width:1180px){.noc-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g-alerts{grid-column:1/3;grid-row:auto;max-height:none}.g-sites{grid-column:1/3}.maplayout{grid-template-columns:1fr}.maplegend{gap:4px 12px;font-size:11px;right:12px}}
 @media (max-width:760px){.noc{padding:14px}.noc-grid{grid-template-columns:1fr}.g-health,.g-map,.g-alerts,.g-sites{grid-column:1}.g-health{grid-template-columns:1fr;justify-items:center}
  .noc-search input{width:100%}.noc-search{width:100%}.maplayout{grid-template-columns:1fr}.nd .stats{grid-template-columns:repeat(2,1fr)}.g-map,.mapbox{min-height:380px}}
 @media (prefers-reduced-motion:reduce){.livedot{animation:none}.drawer{transition:none}}
@@ -299,11 +299,15 @@ class NetMap {
       c.font = '600 12px "Public Sans",system-ui,sans-serif'; c.fillStyle = '#e2f5ff'; c.fillText(nodes[this.sel][6], x + 15, y - 8); }
     // labels
     c.textAlign = 'center'; c.font = '12px "Public Sans",system-ui,sans-serif';
-    sites.forEach((s, si) => { const p = this.sp[si], x = this.sx(p.x), y = this.sy(p.y), r = p.r * this.v.s; const prob = this.siteBad[si] || this.siteWarn[si];
+    // Problem campuses get first claim on label space; a label that would overlap one already drawn moves above its campus or is skipped
+    const placed = [], hit = (a) => placed.some(b => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]);
+    const rank = si => this.siteBad[si] ? 0 : this.siteWarn[si] ? 1 : si === 0 ? 2 : 3;
+    sites.map((s, si) => si).sort((a, b) => rank(a) - rank(b)).forEach(si => { const s = sites[si], p = this.sp[si], x = this.sx(p.x), y = this.sy(p.y), r = p.r * this.v.s; const prob = this.siteBad[si] || this.siteWarn[si];
       if (!(r > 34 || prob || si === 0)) return; if (x < -50 || x > W + 50 || y < -20 || y > H + 40) return;
-      const label = si === 0 ? 'Data center' : campus(s.name);
-      c.fillStyle = 'rgba(3,9,15,.75)'; const w = c.measureText(label).width + 10; c.fillRect(x - w / 2, y + r + 4, w, 17);
-      c.fillStyle = this.siteBad[si] ? COL.bad : this.siteWarn[si] ? COL.warn : '#a9c6d6'; c.fillText(label, x, y + r + 16); });
+      const label = si === 0 ? 'Data center' : campus(s.name), w = c.measureText(label).width + 10;
+      let box = [x - w / 2, y + r + 4, w, 17]; if (hit(box)) { box = [x - w / 2, y - r - 21, w, 17]; if (hit(box)) return; }
+      placed.push(box); c.fillStyle = 'rgba(3,9,15,.8)'; c.fillRect(...box);
+      c.fillStyle = this.siteBad[si] ? COL.bad : this.siteWarn[si] ? COL.warn : '#a9c6d6'; c.fillText(label, x, box[1] + 12); });
     if (rs > 120) { c.font = '11px "Public Sans",system-ui,sans-serif'; c.fillStyle = '#a9c6d6';
       for (let i = 0; i < nodes.length; i++) { const k = nodes[i][2]; if (k === 'A' || (k === 'U' && rs < 200)) continue; const x = this.sx(this.nx[i]), y = this.sy(this.ny[i]); if (x < 0 || x > W || y < 0 || y > H) continue;
         c.fillText(nodes[i][6].replace(/^[A-Z0-9]+-/, ''), x, y - size(k) - 5); } }
