@@ -33,8 +33,8 @@ export const OPERATIONS = [
     blurb: 'Purchasing and finance in one stack: requisitions and purchase orders checked against contracts and Texas procurement law (TEC 44.031), vendors and inventory, then budget, accounts payable with three-way match, payment runs and the general ledger (TASBO, FASRG).',
     modules: ['Budget', 'Requisitions and POs', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger'] },
   { id: 'hr', no: '07', chief: 'chro', name: 'Human Resource Stack', tag: 'People and positions', live: true,
-    blurb: 'Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, a kiosk time clock with weekly timesheets and overtime, progressive discipline, investigations, grievances and accommodations, and an employee view. HR sets the pay; payroll in the Business Office pays it.',
-    modules: ['People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time and kiosk', 'Employee relations', 'Onboarding', 'My HR'] },
+    blurb: 'Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, a kiosk time clock with weekly timesheets and overtime, progressive discipline, investigations, grievances and accommodations, hiring from job description to hire with a job board on k12stack.org, and an employee view. HR sets the pay; payroll in the Business Office pays it.',
+    modules: ['People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time and kiosk', 'Employee relations', 'Hiring and job board', 'Onboarding', 'My HR'] },
   { id: 'technology', no: '08', chief: 'cto', name: 'Information Technology Stack', tag: 'Help desk and devices', live: true,
     blurb: 'Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.',
     modules: ['Tickets', 'Equipment', 'Supplies', 'Replacement plans', 'Purchasing', 'Network command center', 'Cybersecurity compliance', 'Team'] },
@@ -58,8 +58,8 @@ export const MENUS = {
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   facility_rentals_renter: ['Book a venue', 'My bookings'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
-  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
-  hr_employee: ['My HR'],
+  hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
+  hr_employee: ['My HR', 'Jobs', 'My hiring'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
 };
 // Screens that need a permission; people without it don't see them in the menu
