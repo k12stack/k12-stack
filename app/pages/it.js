@@ -5,6 +5,7 @@ import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, statu
 import { accessPanel } from './access.js';
 import invPages from './it-inventory.js';
 import netPages from './it-network.js';
+import cyberPages from './it-cyber.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
 const STATUSES = ['New', 'Assigned', 'In progress', 'Waiting on parts', 'Waiting on requester', 'Resolved', 'Closed'];
@@ -379,5 +380,5 @@ const pages = {
   },
 };
 delete pages.Devices;
-Object.assign(pages, invPages, netPages);
+Object.assign(pages, invPages, netPages, cyberPages);
 export default pages;

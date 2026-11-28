@@ -36,8 +36,8 @@ export const OPERATIONS = [
     blurb: 'Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, a kiosk time clock with weekly timesheets and overtime, progressive discipline, investigations, grievances and accommodations, and an employee view. HR sets the pay; payroll in the Business Office pays it.',
     modules: ['People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time and kiosk', 'Employee relations', 'Onboarding', 'My HR'] },
   { id: 'technology', no: '08', chief: 'cto', name: 'Information Technology Stack', tag: 'Help desk and devices', live: true,
-    blurb: 'Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime.',
-    modules: ['Tickets', 'Equipment', 'Supplies', 'Replacement plans', 'Purchasing', 'Network command center', 'Team'] },
+    blurb: 'Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.',
+    modules: ['Tickets', 'Equipment', 'Supplies', 'Replacement plans', 'Purchasing', 'Network command center', 'Cybersecurity compliance', 'Team'] },
   { id: 'governance', no: '09', chief: 'cos', name: 'Board and Governance Stack', tag: 'Coming soon',
     blurb: 'Board agendas, meetings and votes, policy library, public information requests and records retention.' },
   { id: 'communications', no: '10', chief: 'cco', name: 'Communications Stack', tag: 'Coming soon',
@@ -60,10 +60,10 @@ export const MENUS = {
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
   hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
   hr_employee: ['My HR'],
-  technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Team', 'Automations'],
+  technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
 };
 // Screens that need a permission; people without it don't see them in the menu
-export const MENU_NEEDS = { technology: { Network: 'technology.network.view' } };
+export const MENU_NEEDS = { technology: { Network: 'technology.network.view', Cybersecurity: 'technology.cyber.view' } };
 
 // What each stack can bulk load (Core can load everything)
 export const IMPORT_KINDS = {
