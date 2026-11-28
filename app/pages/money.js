@@ -39,7 +39,7 @@ const pages = {
     const apOpen = inv.filter(i => AP_OPEN.includes(i.status));
     const ready = inv.filter(i => i.status === 'Ready to pay');
     const pending = reqs.filter(r => r.status === 'Pending approval'), stopped = reqs.filter(r => /Stopped|Held/.test(r.status));
-    main().innerHTML = head('Finance and Business Office overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (July to June). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable), both under the CFO.`) +
+    main().innerHTML = head('Finance and Business Office overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (July to June). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable).`) +
       kpis([{ label: 'Requisitions waiting for approval', value: pending.length, sub: big(sum(pending)), tone: pending.length ? 'warn' : '' },
             { label: 'Stopped or held by a check', value: stopped.length, sub: 'contract, threshold or budget', tone: stopped.length ? 'bad' : '' },
             { label: 'Open purchase orders', value: pos.filter(p => p.status === 'Issued').length, sub: big(sum(pos.filter(p => p.status === 'Issued'))) },
