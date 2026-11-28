@@ -3,6 +3,8 @@
 import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card, tabs,
   peopleNames, formDialog, openDialog, formData, toast, $, rec } from '../ui.js';
 import { accessPanel } from './access.js';
+import invPages from './it-inventory.js';
+import netPages from './it-network.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
 const STATUSES = ['New', 'Assigned', 'In progress', 'Waiting on parts', 'Waiting on requester', 'Resolved', 'Closed'];
@@ -376,4 +378,6 @@ const pages = {
         { h: 'Runs', num: true, v: r => r[2] ? count(r[2]) : '' }, { h: 'Last', v: r => r[2] && last(r[2]) ? ago(last(r[2])) : '' }]);
   },
 };
+delete pages.Devices;
+Object.assign(pages, invPages, netPages);
 export default pages;
