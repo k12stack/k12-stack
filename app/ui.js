@@ -98,6 +98,23 @@ export function openDialog(title, body, onReady) {
   if (!d.open) d.showModal();
   if (onReady) onReady(d);
 }
+// ---------- recommendations: a verdict, a one-line summary, and every reason behind an (i) button ----------
+const INFO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r="0.7" fill="currentColor"/></svg>';
+let recN = 0;
+export function rec(r, label = 'Recommendation') {
+  if (!r || !r.verdict) return '';
+  const reasons = typeof r.reasons === 'string' ? JSON.parse(r.reasons || '[]') : (r.reasons || []);
+  const id = `why${++recN}`;
+  return `<div class="rec ${esc(r.tone || 'ok')}"><div class="rechead"><div class="rectext"><span class="reclabel">${esc(label)}</span> <b>${esc(r.verdict)}</b><div class="recsum">${esc(r.summary || '')}</div></div>
+${reasons.length ? `<button type="button" class="infobtn" aria-expanded="false" aria-controls="${id}" aria-label="Why this recommendation" title="Why">${INFO}</button>` : ''}</div>
+${reasons.length ? `<ul class="why" id="${id}" hidden>${reasons.map(x => `<li class="${x.ok === true ? 'ok' : x.ok === false ? 'bad' : 'warn'}">${esc(x.text)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+  const b = e.target.closest?.('.infobtn'); if (!b) return;
+  const w = document.getElementById(b.getAttribute('aria-controls')); if (!w) return;
+  const open = w.hidden; w.hidden = !open; b.setAttribute('aria-expanded', String(open));
+});
+
 export function closeDialog() { const d = $('#dlg'); if (d && d.open) d.close(); }
 /** A form in a dialog. fields: [{name,label,type,options,value,required,step,full,help}] */
 export function formDialog(title, fields, submitLabel, onSubmit, note = '') {

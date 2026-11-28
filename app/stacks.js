@@ -35,8 +35,9 @@ export const OPERATIONS = [
   { id: 'hr', no: '07', chief: 'chro', name: 'Human Resource Stack', tag: 'People and positions', live: true,
     blurb: 'Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, a kiosk time clock with weekly timesheets and overtime, progressive discipline, investigations, grievances and accommodations, and an employee view. HR sets the pay; payroll in the Business Office pays it.',
     modules: ['People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time and kiosk', 'Employee relations', 'Onboarding', 'My HR'] },
-  { id: 'technology', no: '08', chief: 'cto', name: 'Information Technology Stack', tag: 'Coming soon',
-    blurb: 'Help desk, devices, network, cybersecurity and E-Rate.' },
+  { id: 'technology', no: '08', chief: 'cto', name: 'Information Technology Stack', tag: 'Help desk and devices', live: true,
+    blurb: 'Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime.',
+    modules: ['Tickets', 'Equipment', 'Supplies', 'Replacement plans', 'Purchasing', 'Network command center', 'Team'] },
   { id: 'governance', no: '09', chief: 'cos', name: 'Board and Governance Stack', tag: 'Coming soon',
     blurb: 'Board agendas, meetings and votes, policy library, public information requests and records retention.' },
   { id: 'communications', no: '10', chief: 'cco', name: 'Communications Stack', tag: 'Coming soon',
@@ -51,7 +52,7 @@ export const chiefOf = id => CHIEFS.find(c => c.id === OPERATIONS.find(s => s.id
 
 // Screens in each stack, in menu order. The renter sees only the renter portal.
 export const MENUS = {
-  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Import', 'Audit'],
+  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Import', 'Audit'],
   business_office: ['Overview', 'Budget', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
@@ -59,7 +60,11 @@ export const MENUS = {
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
   hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
   hr_employee: ['My HR'],
+  technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Team', 'Automations'],
 };
+// Screens that need a permission; people without it don't see them in the menu
+export const MENU_NEEDS = { technology: { Network: 'technology.network.view' } };
+
 // What each stack can bulk load (Core can load everything)
 export const IMPORT_KINDS = {
   business_office: ['budgets', 'vendors', 'contracts', 'inventory', 'records'],

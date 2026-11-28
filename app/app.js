@@ -1,7 +1,7 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the stacks (as on k12stack.org). Each stack signs in as one of its demo roles; the server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big } from './ui.js';
-import { CORE, CHIEFS, OPERATIONS, STACK_NAMES, MENUS, IMPORT_KINDS, ALIASES, chiefOf } from './stacks.js';
+import { CORE, CHIEFS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES, chiefOf } from './stacks.js';
 import { parseCSV } from '/stacks/rentals/index.js';
 import corePages from './pages/core.js';
 import moneyPages from './pages/money.js';
@@ -9,9 +9,11 @@ import workPages from './pages/workorders.js';
 import rentalPages from './pages/rentals.js';
 import projectPages from './pages/projects.js';
 import hrPages from './pages/hr.js';
+import itPages from './pages/it.js';
+import { accessPage } from './pages/access.js';
 
 export { esc, table, rangeStart } from './ui.js';
-const PAGES = { core: corePages, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages, projects: projectPages, hr: hrPages };
+const PAGES = { core: { ...corePages, Access: accessPage }, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages, projects: projectPages, hr: hrPages, technology: itPages };
 const state = { me: null, personas: [], view: null };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -95,7 +97,10 @@ async function boot() {
   // In the HR stack, someone without an HR role (an employee) sees only their own records
   const hrSelf = want.stack === 'hr' && (state.me.persona ? ['hr_employee', 'hr_hourly'].includes(state.me.persona)
     : !(state.me.roles || []).some(r => r.department === 'human_resources') && !(state.me.chief_of || []).includes('chro') && state.me.person?.level !== 5);
-  const menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : want.stack] || ['Overview'];
+  let menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : want.stack] || ['Overview'];
+  // Some screens need a permission (Network); people without it don't see them in the menu
+  const needs = MENU_NEEDS[want.stack];
+  if (needs) { let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ } menu = menu.filter(v => !needs[v] || mine.includes(needs[v])); }
   state.view = menu.find(v => slug(v) === want.view) || menu[0];
   renderShell(want.stack, menu);
   await render();

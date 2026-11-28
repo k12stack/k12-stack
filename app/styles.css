@@ -285,6 +285,120 @@ button.big { padding: 12px 18px; font-size: 16px; min-height: 48px; }
 .kmsg.ok { background: var(--ok-bg); color: var(--ok); }
 .kmsg.bad { background: var(--bad-bg); color: var(--bad); }
 
+/* ---------- recommendations (verdict + reasons behind the (i) button) ---------- */
+.rec { border: 1px solid var(--line); border-left: 3px solid var(--ok); border-radius: 10px; background: var(--surface); padding: 12px 14px; margin: 12px 0; }
+.rec.warn { border-left-color: var(--warn); } .rec.bad { border-left-color: var(--bad); }
+.rechead { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.reclabel { color: var(--muted); font-size: 13px; }
+.rec b { color: var(--ink); }
+.rec.ok b { color: var(--ok); } .rec.warn b { color: var(--warn); } .rec.bad b { color: var(--bad); }
+.recsum { margin-top: 2px; color: var(--ink-2); font-size: 14px; }
+.infobtn { flex: none; width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.infobtn:hover, .infobtn[aria-expanded="true"] { color: var(--brand); border-color: var(--brand); background: var(--brand-soft); }
+.infobtn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.why { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.why li { position: relative; padding-left: 22px; }
+.why li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+.why li.ok::before { content: "✓"; color: var(--ok); } .why li.bad::before { content: "✕"; color: var(--bad); } .why li.warn::before { content: "!"; color: var(--warn); left: 4px; }
+.recact { margin: -4px 0 12px; }
+
+/* ---------- purchase requests and their steps ---------- */
+.reqlist { display: grid; gap: 14px; }
+.reqcard { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--surface); }
+.reqtop { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.reqtop h3 { margin: 2px 0; font-size: 17px; }
+.reqamt { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 12px 0 8px; flex-wrap: wrap; }
+.steps li { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--surface-subtle); color: var(--muted); border: 1px solid var(--line); }
+.steps li.done { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+.steps li.on { color: var(--brand); background: var(--brand-soft); border-color: var(--brand); font-weight: 600; }
+.reqact { margin-top: 10px; align-items: flex-end; }
+.reqact .grow { flex: 1; min-width: 220px; }
+
+/* ---------- team map ---------- */
+.mapwrap { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 16px; align-items: start; }
+.teammap { width: 100%; height: auto; display: block; }
+.teammap .mapbg { fill: var(--surface-subtle); stroke: var(--line); }
+.mapcampus rect { fill: var(--surface); stroke: var(--line-strong); }
+.mapcampus text { font-size: 12px; fill: var(--ink-2); }
+.mapperson circle { fill: var(--brand); stroke: var(--surface); stroke-width: 3; }
+.mapperson text { font-size: 11px; font-weight: 700; fill: #fff; }
+.maplist { display: grid; gap: 10px; }
+.mapper { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+@media (max-width: 760px) { .mapwrap { grid-template-columns: 1fr; } .reqtop { flex-direction: column; } }
+
+/* ---------- access ---------- */
+.accbar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; margin-bottom: 8px; }
+.accbar .small { flex: 1; min-width: 240px; }
+.accarea { font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 0 6px; }
+.acclist { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.accrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 14px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--surface); }
+.accrow:first-child { border-top: 0; }
+.accsel { min-width: 170px; }
+.acceff { min-width: 64px; text-align: right; }
+@media (max-width: 760px) { .accrow { grid-template-columns: 1fr auto; } .accsrc { grid-column: 1; } .accsel { grid-column: 1; } }
+.notice.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+
+/* ---------- IT inventory: filters, chips, equipment list, supplies, replacement plan ---------- */
+:root, [data-theme="light"] { --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600; --viz-5: #ee7fac; }
+[data-theme="dark"] { --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; }
+.filterbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 4px 0 12px; }
+.filterbar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.filterbar .grow { flex: 1; min-width: 240px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+.chip:hover { background: var(--hover); }
+.chip.on { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); }
+.chip span { color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.clickrow { cursor: pointer; }
+.clickrow:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin: 10px 0; }
+.pager .small { margin-right: auto; }
+.agebar { width: 96px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; margin-bottom: 3px; }
+.agebar span { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
+.agebar span.hot { background: var(--bad); }
+.score { display: inline-block; min-width: 34px; padding: 2px 8px; border-radius: 6px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; background: var(--surface-subtle); }
+.score.s2 { background: var(--warn-bg); color: var(--warn); }
+.score.s3 { background: var(--bad-bg); color: var(--bad); }
+.supgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.supcard { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+.suptop { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.suptop h3 { margin: 0 0 2px; font-size: 16px; }
+.cover { text-align: right; line-height: 1.1; }
+.cover b { display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cover span { font-size: 12px; color: var(--muted); }
+.cover.hot b { color: var(--bad); }
+.vizfig { margin: 0; }
+.vizfig svg { width: 100%; height: auto; display: block; }
+.vizfig .vgrid { stroke: var(--line); stroke-width: 1; }
+.vizfig .vsep { stroke: var(--line-strong); stroke-dasharray: 3 4; }
+.vizfig .vtick, .vizfig .vsub { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.vizfig .vlab { font-size: 12px; fill: var(--ink); font-weight: 600; }
+.vizfig .vval { font-size: 12px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.vizfig .vbar rect { stroke: var(--surface); stroke-width: 0; }
+.vizfig .vbar:hover rect, .vizfig .vbar:focus rect { opacity: .82; }
+.vizfig rect.backlog { opacity: .78; }
+.vlegend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+.vlegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.tableview { margin-top: 10px; }
+.tableview summary { cursor: pointer; color: var(--brand); font-size: 13px; }
+.planlist { display: grid; gap: 14px; margin-top: 14px; }
+.plancard { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--surface); }
+.plancard.adopted { border-color: var(--ok); box-shadow: inset 3px 0 0 var(--ok); }
+.plantop { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.plantop h3 { margin: 2px 0; font-size: 17px; }
+.planyears { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; margin: 14px 0; }
+.py { display: flex; flex-direction: column; gap: 1px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.py b { font-size: 13px; }
+.pybar { position: relative; height: 70px; background: var(--surface-subtle); border-radius: 4px; margin-bottom: 4px; overflow: hidden; }
+.pybar span { position: absolute; left: 0; right: 0; bottom: 0; background: var(--viz-1); border-radius: 4px 4px 0 0; }
+.pybar i { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed var(--ink-2); }
+.planfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 16px; font-size: 13px; margin-bottom: 4px; }
+.planfacts span { display: block; color: var(--muted); font-size: 12px; }
+.planfacts b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.planfacts b.bad { color: var(--bad); }
+@media (max-width: 760px) { .supgrid { grid-template-columns: 1fr; } .filterbar .grow { min-width: 100%; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; }
 }
