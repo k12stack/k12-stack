@@ -145,11 +145,13 @@ function teamMap(campuses, people) {
   const pad = 0.006, minLat = Math.min(...lats) - pad, maxLat = Math.max(...lats) + pad, minLng = Math.min(...lngs) - pad, maxLng = Math.max(...lngs) + pad;
   const W = 640, H = 380, x = lng => ((lng - minLng) / (maxLng - minLng)) * (W - 40) + 20, y = lat => (1 - (lat - minLat) / (maxLat - minLat)) * (H - 40) + 20;
   const initials = n => n.replace('Demo ', '').split(' ').map(w => w[0]).join('').slice(0, 2);
+  const right = c => x(c.lng) > W * 0.62, lx = c => right(c) ? x(c.lng) - 11 : x(c.lng) + 11, py = p => Math.max(16, y(p.lat) - 20);
+  const placed = [], ly = c => { let yy = y(c.lat) + 4; while (placed.some(q => Math.abs(q.y - yy) < 14 && Math.abs(q.x - lx(c)) < 150)) yy += 14; placed.push({ x: lx(c), y: yy }); return yy; };
   return `<svg class="teammap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of campuses and team members sharing their location">
     <rect x="0" y="0" width="${W}" height="${H}" rx="10" class="mapbg"/>
     ${campuses.map(c => `<g class="mapcampus"><rect x="${x(c.lng) - 7}" y="${y(c.lat) - 7}" width="14" height="14" rx="3"/>
-      <text x="${x(c.lng) + 11}" y="${y(c.lat) + 4}">${esc(campus(c.name))}${c.open ? ` · ${c.open} open` : ''}</text></g>`).join('')}
-    ${people.filter(p => p.lat).map(p => `<g class="mapperson"><circle cx="${x(p.lng)}" cy="${y(p.lat)}" r="13"/><text x="${x(p.lng)}" y="${y(p.lat) + 4}" text-anchor="middle">${esc(initials(p.name))}</text></g>`).join('')}
+      <text x="${lx(c)}" y="${ly(c)}" text-anchor="${right(c) ? 'end' : 'start'}">${esc(campus(c.name))}${c.open ? ` · ${c.open} open` : ''}</text></g>`).join('')}
+    ${people.filter(p => p.lat).map(p => `<g class="mapperson"><circle cx="${x(p.lng)}" cy="${py(p)}" r="13"/><text x="${x(p.lng)}" y="${py(p) + 4}" text-anchor="middle">${esc(initials(p.name))}</text></g>`).join('')}
   </svg>`;
 }
 
