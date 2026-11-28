@@ -310,7 +310,7 @@ class NetMap {
       c.fillStyle = this.siteBad[si] ? COL.bad : this.siteWarn[si] ? COL.warn : '#a9c6d6'; c.fillText(label, x, box[1] + 12); });
     if (rs > 120) { c.font = '11px "Public Sans",system-ui,sans-serif'; c.fillStyle = '#a9c6d6';
       for (let i = 0; i < nodes.length; i++) { const k = nodes[i][2]; if (k === 'A' || (k === 'U' && rs < 200)) continue; const x = this.sx(this.nx[i]), y = this.sy(this.ny[i]); if (x < 0 || x > W || y < 0 || y > H) continue;
-        c.fillText(nodes[i][6].replace(/^[A-Z0-9]+-/, ''), x, y - size(k) - 5); } }
+        const t = nodes[i][6].replace(/^[A-Z0-9]+-/, ''), w = c.measureText(t).width + 4, box = [x - w / 2, y - size(k) - 16, w, 13]; if (hit(box)) continue; placed.push(box); c.fillText(t, x, y - size(k) - 5); } }
     c.textAlign = 'start';
   }
 }
