@@ -188,7 +188,7 @@ function applicationForm(job, p, files) {
   const need = list(job.attachments).length ? list(job.attachments) : ['Resume'];
   return `<form id="appform" class="appform" novalidate>
   <section class="card"><h2>1. About you</h2><p class="small muted">Filled in from <a href="#/careers/profile" target="_blank" rel="noopener">your K12 Stack profile</a>. Changes here update it too.</p>
-    ${r.done < r.total ? `<div class="notice">Your profile is ${r.done} of ${r.total} ready. <a href="#/careers/profile" target="_blank" rel="noopener">Finish it in a new tab</a>, then reload this page, and this application fills in for you.</div>` : ''}
+    ${r.done < r.total && !job.anonymous ? `<div class="notice">Your profile is ${r.done} of ${r.total} ready. <a href="#/careers/profile" target="_blank" rel="noopener">Finish it in a new tab</a>, then reload this page, and this application fills in for you.</div>` : ''}
     <details class="fromprofile" ${done ? '' : 'open'}><summary>${done ? `${esc(p.full_name)} · ${esc(p.email)} · ${esc(p.phone)}${p.city ? ' · ' + esc(p.city) : ''} <span class="small muted">Review or change</span>` : 'Your details'}</summary><div class="grid2">
     <label>Full legal name<input name="full_name" required value="${esc(p.full_name || '')}"></label><label>Email<input name="email" type="email" required value="${esc(p.email || '')}"></label>
     <label>Phone<input name="phone" type="tel" required value="${esc(p.phone || '')}"></label><label>City<input name="city" value="${esc(p.city || '')}"></label>
