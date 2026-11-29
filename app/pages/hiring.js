@@ -141,9 +141,13 @@ async function applicationDialog(id, ctxIn = {}) {
       </section>
       <section><h3>Interviews</h3>${ivs.length ? `<ul class="plain">${ivHtml}</ul>` : '<p class="muted small">None scheduled.</p>'}
         <h3>References <span class="small muted">${recv} of ${refs.length} received</span></h3>${refs.length ? `<ul class="plain">${refHtml}</ul>` : '<p class="muted small">None listed.</p>'}${open ? '<button class="ghost sm" id="addref">Add a reference</button>' : ''}
+        <h3>Emails</h3><div id="emails"><p class="muted small">Loading…</p></div>
         <h3>Record</h3><ol class="explain">${events.map(e => `<li><b>${esc(e.kind)}</b> · ${esc(day(e.entered_at))}${e.entered_by ? ' · ' + esc(P.$name(e.entered_by)) : ''}${e.visible_to_candidate ? ' · <span class="small muted">candidate sees this</span>' : ''}<br>${nl(e.body)}</li>`).join('')}</ol>
         <button class="ghost sm" id="note">Add a note</button></section></div>`, d => {
     const q = s2 => d.querySelector(s2);
+    rpc('application_emails', { p_id: id }).then(r => { const el = q('#emails'); if (!el) return; const em = list(r.emails);
+      el.innerHTML = em.length ? `<ul class="plain emails">${em.map(m => `<li>${pill(m.status, m.status === 'Sent' ? 'ok' : m.status === 'Failed' ? 'bad' : m.status === 'Skipped' ? '' : 'warn')} ${esc(m.subject)}<br><span class="small muted">To ${esc(m.name ? m.name + ', ' : '')}${esc(m.to)} · ${esc(when(m.sent || m.created))}${m.error ? ' · ' + esc(m.error) : ''}</span></li>`).join('')}</ul>`
+        : '<p class="muted small">None yet. Candidates get an email for each update they can see; references get theirs when you request them.</p>'; }).catch(() => { const el = q('#emails'); if (el) el.innerHTML = ''; });
     bind('[data-file]', 'click', (e, el) => fileLink(el.dataset.file), d);
     q('#note')?.addEventListener('click', () => formDialog('Add a note', [{ name: 'b', label: 'Note (the candidate doesn’t see notes)', type: 'textarea', required: true, full: true }], 'Add',
       v => act('add_application_note', { p_id: id, p_body: v.b }, 'Added')));
@@ -176,8 +180,10 @@ async function applicationDialog(id, ctxIn = {}) {
     bind('[data-refreq]', 'click', async (e, b) => { try { const r = await rpc('request_reference', { p_id: b.dataset.refreq }); const ref = refs.find(x => x.id === b.dataset.refreq);
       const link = `${location.origin}/#/reference/${r.token}`;
       try { await navigator.clipboard.writeText(link); } catch { /* not allowed */ }
-      composeDialog(kit.templates, kit.brand, { ...ctx, to: ref.email || '', reference: { name: ref.name, link } }, async (key, subj, body) => {
-        closeDialog(); toast('Reference requested. The link is copied; it works once, without an account.', 'ok'); applicationDialog(id, ctxIn); }, 'reference_request');
+      const how = !ref.email ? `No email on file for ${ref.name}. The link is copied; send it another way or call them.`
+        : r.email_status === 'Skipped' ? `Reference requested. ${r.email_error || 'This email wasn’t sent.'} The link is copied.`
+        : `Reference requested. We emailed ${ref.name} at ${ref.email}; the link is also copied. It works once, without an account.`;
+      toast(how, ref.email && r.email_status !== 'Skipped' ? 'ok' : ''); applicationDialog(id, ctxIn);
     } catch (err) { toast(err.message, 'bad'); } }, d);
     bind('[data-refrec]', 'click', (e, b) => formDialog('Record a phone reference', [{ name: 's', label: 'Result', type: 'select', options: ['Received', 'Declined', 'Unable to reach'] },
       { name: 'r', label: 'Rating', type: 'select', blank: 'No rating', options: ['5', '4', '3', '2', '1'] },
@@ -188,7 +194,7 @@ async function applicationDialog(id, ctxIn = {}) {
       'Add', v => act('add_reference', { p_application: id, p: { name: v.n, title: v.t, organization: v.o, relationship: v.r, email: v.e, phone: v.p, supervisor: v.s === 'true' } }, 'Added')));
     q('#affrev')?.addEventListener('click', () => formDialog('Record the affidavit review', [{ name: 'n', label: 'What you checked and decided (Do Not Hire Registry, SBEC, the facts given)', type: 'textarea', required: true, full: true }],
       'Record review', v => act('review_affidavit', { p_id: id, p_note: v.n }, 'Reviewed')));
-    q('#send')?.addEventListener('click', () => composeDialog(kit.templates, kit.brand, ctx, (key, subj, body) => act('log_communication', { p_id: id, p_template: key, p_subject: subj, p_body: body, p_to_candidate: true }, 'Recorded. The candidate sees it under My applications.'),
+    q('#send')?.addEventListener('click', () => composeDialog(kit.templates, kit.brand, ctx, (key, subj, body) => act('log_communication', { p_id: id, p_template: key, p_subject: subj, p_body: body, p_to_candidate: true }, r => r.email_status === 'Skipped' ? `Recorded. The candidate sees it under My applications. ${r.email_error || ''}` : 'Sent. The candidate gets it by email and under My applications.'),
       a.status === 'Interview' ? 'interview_invite' : a.status === 'Not selected' ? 'not_selected' : a.status === 'Offer' ? 'offer_letter' : 'application_received'));
     q('#offer')?.addEventListener('click', () => formDialog('Make an offer', [{ name: 's', label: 'Annual salary', type: 'number', required: true, value: job?.salary_min || '' },
       { name: 'b', label: 'Start date', type: 'date', required: true, value: job?.start_date || '' }, { name: 'r', label: 'Answer by', type: 'date', required: true }, { name: 'n', label: 'Note to the candidate', type: 'textarea', full: true }],
