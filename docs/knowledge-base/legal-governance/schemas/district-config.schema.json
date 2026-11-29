@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://k12stack.org/schemas/legal-governance/district-config.schema.json",
+  "title": "District legal configuration (one version)",
+  "description": "District tables, behind org_wall. Never shared across districts.",
+  "type": "object",
+  "required": [
+    "org_id",
+    "version",
+    "baseline_version",
+    "effective_date",
+    "status",
+    "values",
+    "approvals",
+    "change_reason"
+  ],
+  "properties": {
+    "org_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "baseline_version": {
+      "type": "string"
+    },
+    "effective_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "pending_approval",
+        "approved",
+        "effective",
+        "superseded",
+        "rolled_back"
+      ]
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "value",
+          "decided_by",
+          "decision_reference"
+        ],
+        "properties": {
+          "value": {},
+          "decided_by": {
+            "type": "string"
+          },
+          "decision_reference": {
+            "type": "string"
+          },
+          "policy_document_sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legal_review_status": {
+            "enum": [
+              "not_needed",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "next_review_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      }
+    },
+    "av_interpretations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "interpretation",
+          "responsible_authority",
+          "rationale",
+          "departments",
+          "approval_date",
+          "next_review_date"
+        ],
+        "properties": {
+          "interpretation": {
+            "enum": [
+              "fixed_period",
+              "department_period_within_limits",
+              "event_based",
+              "purpose_completed",
+              "until_superseded",
+              "permanent",
+              "legal_review_before_disposition"
+            ]
+          },
+          "period_years": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "event": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department_limits_years": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "responsible_authority": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval_date": {
+            "type": "string"
+          },
+          "next_review_date": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "local_extensions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "extra_years",
+          "authority"
+        ],
+        "properties": {
+          "extra_years": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "authority": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "by",
+          "role",
+          "at"
+        ],
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "change_reason": {
+      "type": "string"
+    },
+    "impact_preview_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://k12stack.org/schemas/legal-governance/setting-definition.schema.json",
+  "title": "Legal or governance setting definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "name",
+    "category",
+    "ui_section",
+    "value_type",
+    "default_value",
+    "allowed_values",
+    "governing_rules",
+    "owner",
+    "district_modifiable",
+    "legal_review",
+    "explanation",
+    "legal_significance",
+    "operational_consequence",
+    "affected_modules",
+    "dependent_settings",
+    "affected_workflows",
+    "required_validation",
+    "potential_conflicts",
+    "required_approvals",
+    "migration_behavior",
+    "rollback_behavior",
+    "significant_change"
+  ],
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "mandatory_legal_requirement",
+        "regulatory_requirement",
+        "district_policy_decision",
+        "configurable_operational_practice",
+        "recommended_safeguard",
+        "unresolved_legal_interpretation"
+      ]
+    },
+    "ui_section": {
+      "type": "string"
+    },
+    "value_type": {
+      "enum": [
+        "boolean",
+        "number",
+        "text",
+        "enum",
+        "list",
+        "object",
+        "person"
+      ]
+    },
+    "default_value": {},
+    "allowed_values": {},
+    "governing_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "owner": {
+      "type": "string"
+    },
+    "district_modifiable": {
+      "type": "boolean"
+    },
+    "legal_review": {
+      "enum": [
+        "none",
+        "recommended",
+        "required"
+      ]
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "legal_significance": {
+      "type": "string"
+    },
+    "operational_consequence": {
+      "type": "string"
+    },
+    "affected_modules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dependent_settings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "affected_workflows": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "required_validation": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "potential_conflicts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "required_approvals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "migration_behavior": {
+      "type": "string"
+    },
+    "rollback_behavior": {
+      "type": "string"
+    },
+    "significant_change": {
+      "type": "boolean"
+    }
+  }
+}

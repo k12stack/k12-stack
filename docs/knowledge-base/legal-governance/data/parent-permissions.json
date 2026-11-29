@@ -1,0 +1,130 @@
+{
+  "about": "Independent permission categories. A restriction in one never propagates to another without a documented rule or approved district determination.",
+  "categories": [
+    {
+      "id": "identity",
+      "name": "Parent or legal guardian identity",
+      "legal_basis": "34 CFR §99.3; Tex. Educ. Code §26.002",
+      "rules": [
+        "R-US-FERPA-001",
+        "R-TX-EDC-001"
+      ],
+      "note": "Verified by the campus from enrollment and legal documents."
+    },
+    {
+      "id": "conservatorship_status",
+      "name": "Conservatorship status",
+      "legal_basis": "Tex. Fam. Code ch. 153",
+      "rules": [
+        "R-TX-FAM-001",
+        "R-TX-FAM-003"
+      ],
+      "note": "Recorded from the order; never inferred."
+    },
+    {
+      "id": "view_education_records",
+      "name": "View educational records (grades, attendance, report cards)",
+      "legal_basis": "34 CFR §99.4; Tex. Educ. Code §26.004; Tex. Fam. Code §153.073(a)(3)",
+      "rules": [
+        "R-US-FERPA-002",
+        "R-TX-EDC-002",
+        "R-TX-FAM-001"
+      ],
+      "note": "Granted to either parent unless specifically revoked."
+    },
+    {
+      "id": "view_discipline",
+      "name": "View discipline information",
+      "legal_basis": "Tex. Educ. Code §26.004(b)(4)",
+      "rules": [
+        "R-TX-EDC-002"
+      ],
+      "note": "Included in written records; other students' information never shown."
+    },
+    {
+      "id": "receive_information",
+      "name": "Receive school communications and information",
+      "legal_basis": "Tex. Educ. Code §26.008; Tex. Fam. Code §153.073(a)(1)",
+      "rules": [
+        "R-TX-EDC-003",
+        "R-TX-FAM-001"
+      ],
+      "note": "Required notices can't be switched off by preference."
+    },
+    {
+      "id": "educational_decisions",
+      "name": "Make educational decisions",
+      "legal_basis": "Tex. Fam. Code §153.132(7)-(8)",
+      "rules": [
+        "R-TX-FAM-003"
+      ],
+      "note": "Set from the order; joint arrangements need review."
+    },
+    {
+      "id": "communicate_with_staff",
+      "name": "Communicate with school personnel",
+      "legal_basis": "Tex. Fam. Code §153.073(a)(5)",
+      "rules": [
+        "R-TX-FAM-001"
+      ],
+      "note": "Separate from records access."
+    },
+    {
+      "id": "attend_events",
+      "name": "Attend school events and activities",
+      "legal_basis": "Tex. Fam. Code §153.073(a)(6)",
+      "rules": [
+        "R-TX-FAM-001"
+      ],
+      "note": "Can be limited by order or by campus safety restrictions."
+    },
+    {
+      "id": "participate_activities",
+      "name": "Participate in school activities (volunteer, chaperone)",
+      "legal_basis": "District policy",
+      "rules": [],
+      "note": "District procedure; may require background check."
+    },
+    {
+      "id": "physical_possession",
+      "name": "Physical possession of the child",
+      "legal_basis": "Tex. Fam. Code §153.074; court order",
+      "rules": [
+        "R-TX-FAM-002"
+      ],
+      "note": "Set only from the order."
+    },
+    {
+      "id": "authorized_pickup",
+      "name": "Authorized pickup and release",
+      "legal_basis": "District procedures; court order",
+      "rules": [
+        "R-TX-FAM-002"
+      ],
+      "note": "Does not follow from records access."
+    },
+    {
+      "id": "contact_restrictions",
+      "name": "Restrictions on contact",
+      "legal_basis": "Court order",
+      "rules": [],
+      "note": "Protective orders; enforced on messaging, events and pickup separately."
+    },
+    {
+      "id": "emergency_contact",
+      "name": "Emergency contact authorization",
+      "legal_basis": "Tex. Fam. Code §153.073(a)(7)",
+      "rules": [
+        "R-TX-FAM-001"
+      ],
+      "note": "Separate from pickup."
+    },
+    {
+      "id": "update_contact_info",
+      "name": "Update contact information",
+      "legal_basis": "District policy; order",
+      "rules": [],
+      "note": "District procedure."
+    }
+  ]
+}

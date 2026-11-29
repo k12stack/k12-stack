@@ -10,13 +10,13 @@ What this knowledge base does not yet establish, and what a district's counsel a
 | G3 | Local Schedule **TX** series | Needed by districts that assess or collect taxes | Section 02 |
 | G4 | **13 TAC Chapter 7** electronic records and microfilm rules | Required before any "scan, then destroy paper" feature | Sections 04, 06, 08 |
 | G5 | **LGC Chapter 204** (microfilm) | Same | Section 08 |
-| G6 | **FERPA** (34 CFR Part 99): parent definition, rights of non-custodial parents, rights transfer at 18, directory information, record of disclosures | Student records, parent portal | Sections 01, 07; docs/design/lms-family-access.md |
-| G7 | **IDEA** destruction-of-information rule | Special education disposition notice | Sections 01, 06 |
+| G6 | **FERPA** (34 CFR Part 99). *Partly closed 2026-11-29:* §§99.3 and 99.4 VERIFIED (see [legal-governance 01](../legal-governance/01-legal-framework.md)). Still open: §99.5 transfer at 18, §99.31 dependents, §99.37 directory information, full §99.32 | Student records, parent portal | Sections 01, 07; docs/design/lms-family-access.md |
+| G7 | **IDEA** destruction-of-information rule. *Closed 2026-11-29:* 34 CFR §300.624 VERIFIED (legal-governance 01) | Special education disposition notice | Sections 01, 06 |
 | G8 | **2 CFR Part 200** record retention section and its current number | Grant records; SD cites an outdated section | Section 01 |
 | G9 | **Penal Code §37.10** | Felony exposure for records tampering | Section 01 |
 | G10 | **Gov't Code Chapter 552** exceptions, third-party notice, charges, AG previous determinations on FERPA redaction | Disclosure workflow | Section 07 |
 | G11 | TEC and TAC sections Schedule SD cites in its remarks | Underlying requirements | Section 01 |
-| G12 | Texas **Family Code** conservatorship provisions on access to a child's records (commonly cited as §153.073) | Parent portal custody rules | docs/design/lms-family-access.md |
+| G12 | Texas **Family Code** conservatorship provisions. *Mostly closed 2026-11-29:* §§153.012, 153.073, 153.074, 153.132 VERIFIED (legal-governance 01). Joint managing conservatorship still open | Parent portal custody rules | docs/design/lms-family-access.md |
 | G13 | Texas student data privacy law (for example Education Code Chapter 32) and COPPA | AI tools and vendor contracts | Section 10 |
 | G14 | Penalties and case law on spoliation; when the duty to preserve begins | Hold triggers | Section 05 |
 | G15 | Section headings for GR Part 4 rows from GR1075-15 onward and GR5750 (not captured) | Navigation only | data/ |

@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://k12stack.org/schemas/legal-governance/court-order.schema.json",
+  "title": "Court order affecting a student",
+  "type": "object",
+  "required": [
+    "order_id",
+    "student",
+    "document_sha256",
+    "review_status",
+    "effective_date",
+    "expiration_date",
+    "affects"
+  ],
+  "properties": {
+    "order_id": {
+      "type": "string"
+    },
+    "student": {
+      "type": "string"
+    },
+    "document_sha256": {
+      "type": "string"
+    },
+    "court": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cause_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "review_status": {
+      "enum": [
+        "uploaded",
+        "under_review",
+        "reviewed",
+        "ambiguous",
+        "superseded"
+      ]
+    },
+    "reviewed_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reviewed_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "effective_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "expiration_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "affects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "guardian",
+          "permission",
+          "effect"
+        ],
+        "properties": {
+          "guardian": {
+            "type": "string"
+          },
+          "permission": {
+            "type": "string"
+          },
+          "effect": {
+            "enum": [
+              "grant",
+              "deny",
+              "limit",
+              "no_change",
+              "unclear"
+            ]
+          },
+          "conditions": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "order_reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "address_redaction": {
+      "type": "boolean"
+    },
+    "next_review_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    }
+  }
+}

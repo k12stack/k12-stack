@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://k12stack.org/schemas/legal-governance/parent-permission.schema.json",
+  "title": "One guardian's permissions for one student",
+  "type": "object",
+  "required": [
+    "student",
+    "guardian",
+    "identity_verified",
+    "permissions"
+  ],
+  "properties": {
+    "student": {
+      "type": "string"
+    },
+    "guardian": {
+      "type": "string"
+    },
+    "identity_verified": {
+      "type": "boolean"
+    },
+    "relationship": {
+      "enum": [
+        "natural_parent",
+        "adoptive_parent",
+        "guardian",
+        "acting_as_parent",
+        "invitee"
+      ]
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "state",
+          "basis"
+        ],
+        "properties": {
+          "state": {
+            "enum": [
+              "allowed",
+              "denied",
+              "limited",
+              "LEGAL REVIEW REQUIRED"
+            ]
+          },
+          "basis": {
+            "type": "string"
+          },
+          "rule_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "order_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approved_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effective_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "expiration_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,6 +2,9 @@
 
 All changes to the Texas records management knowledge base. Newest first. Format: version, date, what changed, sources.
 
+## 1.1.0 — 2026-11-29
+**Verified** (through the legal-governance engine research): 34 CFR §§99.3, 99.4, 300.624; Tex. Educ. Code §§26.002, 26.004, 26.008(a); Tex. Fam. Code §§153.012, 153.073, 153.074, 153.132. Gaps G6 (partly), G7 and G12 (mostly) updated. Earlier REQUIRES REVIEW and UNVERIFIED statements about these sources in sections 01 and 06 are **superseded** by [legal-governance 01](../legal-governance/01-legal-framework.md); they are left in place for history.
+
 ## 1.0.0 — 2026-11-29
 First version.
 

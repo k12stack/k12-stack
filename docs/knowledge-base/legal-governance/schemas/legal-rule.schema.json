@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://k12stack.org/schemas/legal-governance/legal-rule.schema.json",
+  "title": "Legal rule",
+  "description": "One legal requirement or configurable rule in a baseline.",
+  "type": "object",
+  "required": [
+    "rule_id",
+    "rule_name",
+    "jurisdiction",
+    "legal_domain",
+    "applicable_departments",
+    "applicable_modules",
+    "record_series",
+    "authority_type",
+    "authority_level",
+    "citation",
+    "source_ids",
+    "source_url",
+    "source_revision_date",
+    "last_verified_date",
+    "effective_date",
+    "superseded_date",
+    "description",
+    "legal_significance",
+    "operational_consequence",
+    "legal_interpretation",
+    "configuration_type",
+    "setting_keys",
+    "default_value",
+    "allowed_values",
+    "required",
+    "district_override",
+    "department_override",
+    "legal_review_required",
+    "verification_status",
+    "dependencies",
+    "downstream_impacts",
+    "enforcement_behavior",
+    "audit_requirements",
+    "change_history"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "rule_id": {
+      "type": "string",
+      "pattern": "^R-[A-Z]+-[A-Z0-9]+-\\d{3}$"
+    },
+    "rule_name": {
+      "type": "string"
+    },
+    "jurisdiction": {
+      "type": "string"
+    },
+    "legal_domain": {
+      "enum": [
+        "records_retention",
+        "destruction",
+        "legal_holds",
+        "secure_destruction",
+        "electronic_records",
+        "av_retention",
+        "governance",
+        "privacy",
+        "public_information",
+        "personal_devices",
+        "parental_rights",
+        "ai_governance"
+      ]
+    },
+    "applicable_departments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "applicable_modules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "record_series": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "authority_type": {
+      "enum": [
+        "federal_law",
+        "federal_regulation",
+        "state_law",
+        "state_regulation",
+        "court_order",
+        "regulatory_requirement",
+        "regulatory_guidance",
+        "board_policy",
+        "administrative_regulation",
+        "department_procedure",
+        "user_preference",
+        "technical_standard"
+      ]
+    },
+    "authority_level": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 8
+    },
+    "citation": {
+      "type": "string"
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_revision_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "last_verified_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "effective_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "superseded_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "description": {
+      "type": "string"
+    },
+    "legal_significance": {
+      "type": "string"
+    },
+    "operational_consequence": {
+      "type": "string"
+    },
+    "legal_interpretation": {
+      "type": "string"
+    },
+    "configuration_type": {
+      "enum": [
+        "fixed",
+        "district_configurable",
+        "department_configurable",
+        "informational"
+      ]
+    },
+    "setting_keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "default_value": {},
+    "allowed_values": {},
+    "required": {
+      "type": "boolean"
+    },
+    "district_override": {
+      "enum": [
+        "none",
+        "lengthen_only",
+        "within_limits",
+        "full"
+      ]
+    },
+    "department_override": {
+      "enum": [
+        "none",
+        "lengthen_within_district_limits",
+        "within_limits",
+        "full"
+      ]
+    },
+    "legal_review_required": {
+      "type": "boolean"
+    },
+    "verification_status": {
+      "enum": [
+        "VERIFIED",
+        "REGULATORY GUIDANCE",
+        "DISTRICT CONFIGURATION",
+        "LEGAL REVIEW REQUIRED",
+        "UNVERIFIED",
+        "SUPERSEDED"
+      ]
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "downstream_impacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "enforcement_behavior": {
+      "enum": [
+        "block",
+        "warn",
+        "require_approval",
+        "escalate",
+        "inform"
+      ]
+    },
+    "audit_requirements": {
+      "type": "string"
+    },
+    "change_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "date",
+          "version",
+          "change"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # LMS family access: primary caregiver and invitations
 
-Status: **design decision, approved by the owner (Nov. 29, 2026)**, with legal points marked for counsel review. Not built yet.
+Status: **design decision, approved by the owner (Nov. 29, 2026)**, with legal points marked for counsel review. Not built yet. Legal parents' permissions come from the independent permission matrix in [legal-governance 11](../knowledge-base/legal-governance/11-parental-rights-and-portal-access.md); this design covers invitations for everyone else.
 
 ## The owner's rule
 Each student has **one primary caregiver**. The primary caregiver controls family access for that student and can give access to anyone they choose by sending an **email invitation from the parent portal**.
@@ -23,7 +23,7 @@ These come from student privacy law and Texas custody law. They were **not** ver
 
 | Point | Design response | Status |
 |---|---|---|
-| Under FERPA, a parent generally keeps the right to see their child's education records unless a court order or other legal document says otherwise. Texas law gives conservator parents rights to records as well. The primary caregiver therefore **cannot remove another legal parent's access** by not inviting them. | Legal parents and guardians verified by the campus get access through the district, not through an invitation. Only the campus can limit a legal parent, and only with a court order on file. | UNVERIFIED — LEGAL REVIEW REQUIRED |
+| FERPA gives either parent full rights unless a court order, statute or legally binding document **specifically revokes** them (34 CFR §99.4). Conservator parents have records access unless limited by court order (Tex. Fam. Code §153.073). The primary caregiver therefore **cannot remove another legal parent's access** by not inviting them. | Legal parents and guardians verified by the campus get access through the district's permission matrix ([legal-governance 11](../knowledge-base/legal-governance/11-parental-rights-and-portal-access.md)), not through an invitation. Only a reviewed court order changes a legal parent's permissions, category by category. | VERIFIED (34 CFR §99.4; Fam. Code §153.073). Interaction with Educ. Code §26.002: LEGAL REVIEW REQUIRED (conflict CF-001) |
 | Showing education records to someone who isn't a parent (a grandparent, a sitter) generally needs the parent's written consent. | The invitation, with its scopes, **is** the written consent. It's stored as a consent record and retained under Schedule SD3225-02c. Each view by an invitee is logged as a disclosure (SD3225-02a/b). | Consent design: REQUIRES REVIEW. Retention series: VERIFIED (Schedule SD) |
 | At 18 (or on college enrollment), FERPA rights move to the student. | On the student's 18th birthday the student becomes the owner of family access. Invitations stay active only if the student re-confirms them. Parents who claim the student as a tax dependent may keep access if district policy allows. | UNVERIFIED — LEGAL REVIEW REQUIRED |
 | Court orders change over time. | Custody documents are filed in the student's record (Schedule SD3200-03: until the student is 18 or withdrawal + 2 years, whichever sooner; superseded orders AV). A new order triggers a campus review of access. | Retention: VERIFIED. Process: REQUIRES REVIEW |
