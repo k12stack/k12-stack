@@ -31,7 +31,8 @@ $b$ || anchor);
 end $$;
 
 -- 3. Sandboxes made before this fix: point their campus columns at their own campus records (matched by kind and key)
-create temporary table _campus_fix on commit drop as
+drop table if exists _campus_fix;
+create temporary table _campus_fix as
   select s.org_id, t.id as old, s.id as new
     from records t join records s on s.kind = t.kind and s.key = t.key and s.org_id <> t.org_id
     join organizations o on o.id = s.org_id and o.kind = 'sandbox'
@@ -47,6 +48,8 @@ update sub_profiles p set
   blocked_campuses = coalesce((select array_agg(coalesce((select f.new from _campus_fix f where f.org_id = p.org_id and f.old = e), e) order by o)
                          from unnest(p.blocked_campuses) with ordinality x(e, o)), p.blocked_campuses)
  where exists (select 1 from organizations o where o.id = p.org_id and o.kind = 'sandbox');
+
+drop table _campus_fix;
 
 -- 4. Demo logins for people who existed before the campus stack
 update people set demo = true where id in ('d1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000015')
