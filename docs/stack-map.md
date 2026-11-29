@@ -91,6 +91,8 @@ For each department a chief owns, the workspace shows:
 | `core.legal_config.proposed` | Core (legal configuration) | The required approvers' queues update; the change shows as pending in Legal & Compliance |
 | `governance.hold.placed` | Core (legal holds; Board and Governance screens) | Custodians get notices; every guarded table refuses to delete covered records |
 | `governance.hold.released` | Core (legal holds) | Released records return to retention review; nothing is destroyed |
+| `governance.disposition.approved` | Core (disposition; Board and Governance screens) | The request can be carried out; gates run again at execution |
+| `governance.disposition.executed` | Core (disposition) | Stacks drop references to destroyed records; backups age out on schedule |
 | `core.legal_config.approved` | Core (legal configuration) | Stacks that use the setting re-read it from its effective date (`legal_value`) |
 | `finance.board_threshold.changed` | Finance (CFO, with a board action) | Approval limits above the new threshold are lowered; open approvals are re-checked |
 | `procurement.requisition.submitted` | Procurement | Record of the request and its check result (contract, threshold, budget) |

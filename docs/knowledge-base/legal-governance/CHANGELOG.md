@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — 2026-11-29
+**Phase 4 database**: migration `0071_legal_disposition.sql`.
+- Retention is computed only from VERIFIED, simple periods with a recorded trigger date, plus district extensions. AV uses the district's approved interpretation (fixed period only; others need a person); unconfigured AV, PERMANENT, compound periods and missing trigger dates are never turned into dates. Destroy-by series are flagged for a person to confirm.
+- `disposition_gates` runs the gates on any record: classified, schedule adopted, rule exists, expired (every series on the record), no hold, no other restriction (special education parent notice, record still exists). `eligible_for_disposition` lists eligible records and destroys nothing.
+- `request_destruction` (staff, never the System Architect) accepts only eligible records and refuses the rest with reasons. `approve_destruction` needs the roles the district's settings require (RMO, department head, superintendent, counsel for listed categories), dual approval, no self-approval, never the Architect.
+- `execute_destruction` re-runs every gate (a hold placed after approval wins and the record is skipped), requires a method allowed for the request's confidentiality (a plain delete is refused), logs every copy from lineage (backups age out on the district's schedule), issues a certificate id, and writes the PERMANENT `disposition_log`, which no one can change or delete (GR1000-40b).
+- `core/tests/legal_disposition.test.sql`: 43 checks.
+
 ## 1.3.0 — 2026-11-29
 **Phase 3 database**: migration `0070_legal_holds.sql`.
 - `record_classifications` (several series per record), `record_lineage` (every copy a record reached), `legal_holds`, `legal_hold_notices`, all behind `org_wall`.
