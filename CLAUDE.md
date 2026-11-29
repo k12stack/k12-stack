@@ -20,14 +20,14 @@ supabase/    database migrations (Postgres with row-level security); writes go t
 app/         the web app (no build step): stack launcher, then app/pages/<stack>.js; app/portal.js is each district's public portals (#/d/<slug>, see docs/design/district-portals.md); app/tests/smoke.mjs drives it against app/tests/snapshot.json
              (when screens read new tables or columns, rebuild it with scripts/app-snapshot.sh against a local database built from the migrations and scripts/load-demo.sh, with PGTZ=America/Chicago so "last week" lands where the screens expect; server-function answers for newer screens live in app/tests/rpc-fixtures.js)
 templates/   bulk-import templates (CSV per kind + Excel workbook), generated from scripts/import_spec.py
-supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus, demo_students (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)
+supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus, demo_students, demo_learning (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)
 prototype/   the original single-file clickable demo (reference only; do not add features here)
 docs/        stack-map.md, deploy.md, security.md; knowledge-base/ (reference material, e.g. texas-records-management/); design/ (approved designs not yet built)
 ```
 **Departments are not stacks.** A department is an org unit made up of people, roles and a reporting line, and it can move between chiefs. A stack is software, and it does not move. A chief's workspace is built from whatever departments report to them.
 
 ## Chiefs and stacks (approved by the owner, Nov 2026; migration 0015)
-Six chief offices report to the Superintendent. Every stack belongs to exactly one chief, every department to exactly one stack, and every database module (`stacks.id`) to exactly one stack, so no two stacks share a screen, a department or a table. The source of truth is `chief_catalog`, `stack_catalog` and `catalog_departments`; Core › Stacks shows it.
+Seven chief offices report to the Superintendent (the CAO was added in 0061). Every stack belongs to exactly one chief, every department to exactly one stack, and every database module (`stacks.id`) to exactly one stack, so no two stacks share a screen, a department or a table. The source of truth is `chief_catalog`, `stack_catalog` and `catalog_departments`; Core › Stacks shows it.
 
 | Chief | Stacks (app id) | Departments |
 |---|---|---|
@@ -37,6 +37,7 @@ Six chief offices report to the Superintendent. Every stack belongs to exactly o
 | CTO, Chief Technology Officer | Information Technology (`technology`)* | Information Technology |
 | Chief of Staff (`cos`) | Board and Governance (`governance`)* | Board Services and Governance |
 | CCO, Chief Communications Officer | Communications (`communications`)* | Communications |
+| CAO, Chief Academic Officer (0061) | Campus and Student Services (`campus`), Teaching and Learning (`learning`)* (0076, docs/design/lms.md) | Campus Services (plus every campus), Curriculum and Instruction |
 
 \* coming soon: `status = 'coming_soon'` lists it in the wizard but it can't be turned on. Building one means setting it to `live` in its migration. Inside every department the roles are Clerk < Specialist < Manager < Assistant Director < Director. A new stack adds its row and departments to the catalog; it never reuses another stack's department or module. Stacks relate only through events (`stack_relationships` lists them).
 

@@ -50,7 +50,7 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 ok(await page.locator('.stack.live').count() === 8, 'The first page shows the Core Stack and seven live stacks');
-ok(await page.locator('.stack.soon').count() === 5 && await page.locator('.stack.soon[disabled]').count() === 5, 'Coming-soon stacks show but do not open');
+ok(await page.locator('.stack.soon').count() === 6 && await page.locator('.stack.soon[disabled]').count() === 6, 'Coming-soon stacks show but do not open');
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
 ok(await page.locator('.stack[data-s="business_office"]').count() === 1

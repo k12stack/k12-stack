@@ -96,6 +96,11 @@ For each department a chief owns, the workspace shows:
 | `student.guardian.verified` | Student (campus office) | The parent portal opens for that parent; messaging adds them to the student's family |
 | `student.court_order.uploaded` | Student (campus office) | Reviewers' queues update; affected permissions show LEGAL REVIEW REQUIRED, nothing else changes |
 | `student.court_order.reviewed` | Student (legal counsel or privacy officer) | Portal, messaging, transportation and exports re-read permissions and address redaction |
+| `learning.assignment.published` | Teaching and Learning (teacher) | Students' to-do lists update; families can be notified |
+| `learning.work.submitted` | Teaching and Learning (student) | The teacher's to-grade count updates |
+| `learning.grade.entered` | Teaching and Learning (teacher) | Released grades reach the family portal |
+| `learning.grades.released` | Teaching and Learning (teacher) | Held grades reach students and families |
+| `learning.enrollment.added` | Teaching and Learning (campus scheduler) | The student sees the class; its teachers see the student |
 | `student.family.welcomed` | Student (campus office) | Welcome emails go out to verified families who haven't registered |
 | `student.family.registered` | Student (family portal) | The parent's portal account is linked; messaging can reach them there |
 | `student.family.restricted_invite` | Student (parent portal) | The campus office is alerted that a restricted address was invited |

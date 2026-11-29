@@ -1,0 +1,91 @@
+-- Demo district: Teaching and Learning (migration 0076). Synthetic only; never run in a real district.
+-- Run after demo_students.sql. The standards are a SYNTHETIC demo set (framework "Demo standards"), not TEKS text.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  rbe uuid; lms uuid; fhs uuid; yr uuid; sem uuid;
+  -- teachers (demo_campus)
+  t3 uuid := 'd0000000-0000-0000-0000-000000000012';   -- Demo Teacher, Grade 3 (RBE)
+  tk uuid := 'd1000000-0000-0000-0000-000000000005';   -- Kindergarten (RBE)
+  tm7 uuid := 'd1000000-0000-0000-0000-000000000007';  -- Math 7 (LMS)
+  te6 uuid := 'd1000000-0000-0000-0000-000000000009';  -- English 6 (LMS)
+  tbio uuid := 'd1000000-0000-0000-0000-000000000012'; -- Biology (FHS)
+  tush uuid := 'd1000000-0000-0000-0000-000000000013'; -- U.S. History (FHS)
+  -- students (demo_students)
+  s_mia uuid := 'd5000000-0000-0000-0000-000000000001'; s_eli uuid := 'd5000000-0000-0000-0000-000000000002';
+  s_nora uuid := 'd5000000-0000-0000-0000-000000000003'; s_jay uuid := 'd5000000-0000-0000-0000-000000000004';
+  s_ana uuid := 'd5000000-0000-0000-0000-000000000005'; s_ben uuid := 'd5000000-0000-0000-0000-000000000006';
+  c record; a uuid; cls uuid; std uuid[]; d date := current_date; daily uuid; assess uuid; i int;
+begin
+  perform set_config('k12.org', t::text, true);
+  select id into rbe from records where org_id = t and kind = 'location' and name like 'Riverbend Elementary%';
+  select id into lms from records where org_id = t and kind = 'location' and name like 'Lakeview Middle%';
+  select id into fhs from records where org_id = t and kind = 'location' and name like 'Founders High%';
+  insert into org_stacks (org_id, stack_id) values (t, 'learning') on conflict do nothing;
+  if exists (select 1 from courses where org_id = t) then perform set_config('k12.org', '', true); return; end if;
+
+  insert into academic_sessions (id, name, kind, starts_on, ends_on, org_id)
+  values ('d9000000-0000-0000-0000-000000000001', '2026-27', 'school_year', make_date(extract(year from d - 200)::int, 8, 12), make_date(extract(year from d - 200)::int + 1, 5, 28), t)
+  returning id into yr;
+  insert into academic_sessions (name, kind, parent, starts_on, ends_on, org_id)
+  select 'Six weeks ' || n, 'grading_period', yr, (select starts_on from academic_sessions where id = yr) + (n - 1) * 42,
+         (select starts_on from academic_sessions where id = yr) + n * 42 - 1, t from generate_series(1, 6) n;
+
+  -- A synthetic standards set for the demo (not TEKS text)
+  insert into standards (framework, code, statement, subject, grade, org_id) values
+    ('Demo standards', 'DM3.1', 'Demo: adds and subtracts within 1,000 (synthetic)', 'Mathematics', '3', t),
+    ('Demo standards', 'DM3.2', 'Demo: represents fractions on a number line (synthetic)', 'Mathematics', '3', t),
+    ('Demo standards', 'DR3.1', 'Demo: retells a story''s key events in order (synthetic)', 'Reading', '3', t),
+    ('Demo standards', 'DM7.1', 'Demo: solves proportional relationships (synthetic)', 'Mathematics', '7', t),
+    ('Demo standards', 'DM7.2', 'Demo: writes and solves one-variable equations (synthetic)', 'Mathematics', '7', t),
+    ('Demo standards', 'DE6.1', 'Demo: supports a claim with text evidence (synthetic)', 'English', '6', t),
+    ('Demo standards', 'DB.1', 'Demo: explains how cells carry out life processes (synthetic)', 'Science', 'HS', t),
+    ('Demo standards', 'DH.1', 'Demo: explains causes of a historical event (synthetic)', 'Social Studies', 'HS', t);
+
+  insert into courses (code, title, subject, grade_levels, org_id) values
+    ('DEMO-MATH3', 'Math, Grade 3', 'Mathematics', '{3}', t), ('DEMO-READ3', 'Reading, Grade 3', 'Reading', '{3}', t),
+    ('DEMO-K', 'Kindergarten', 'Self-contained', '{K}', t), ('DEMO-MATH7', 'Math, Grade 7', 'Mathematics', '{7}', t),
+    ('DEMO-ENG6', 'English, Grade 6', 'English', '{6}', t), ('DEMO-BIO', 'Biology', 'Science', '{9,10}', t),
+    ('DEMO-USH', 'U.S. History', 'Social Studies', '{11}', t);
+
+  for c in select * from (values
+      ('DEMO-MATH3', rbe, '01', '1', t3, array[s_mia]::uuid[], array['DM3.1', 'DM3.2']),
+      ('DEMO-READ3', rbe, '01', '2', t3, array[s_mia]::uuid[], array['DR3.1']),
+      ('DEMO-K', rbe, '01', 'AM', tk, array[s_eli]::uuid[], array[]::text[]),
+      ('DEMO-MATH7', lms, '03', '3', tm7, array[s_jay]::uuid[], array['DM7.1', 'DM7.2']),
+      ('DEMO-ENG6', lms, '02', '2', te6, array[s_nora]::uuid[], array['DE6.1']),
+      ('DEMO-BIO', fhs, '04', '4', tbio, array[s_ben]::uuid[], array['DB.1']),
+      ('DEMO-USH', fhs, '01', '1', tush, array[s_ana]::uuid[], array['DH.1'])) x(code, campus, sec, per, teacher, kids, stds) loop
+    insert into classes (course, campus, session, section, period, name, org_id)
+    select id, c.campus, yr, c.sec, c.per, title || ' (period ' || c.per || ')', t from courses where org_id = t and code = c.code returning id into cls;
+    insert into class_staff (class, person, role, starts_on, org_id) values (cls, c.teacher, 'teacher', d - 120, t);
+    insert into class_enrollments (class, student, starts_on, org_id) select cls, k, d - 120, t from unnest(c.kids) k;
+    insert into grading_categories (class, name, weight, org_id) values (cls, 'Daily work', 40, t) returning id into daily;
+    insert into grading_categories (class, name, weight, org_id) values (cls, 'Assessments', 60, t) returning id into assess;
+    insert into record_classifications (table_name, record_id, series_number, trigger_dates, source, org_id)
+    values ('classes', cls::text, 'SD3325-02', '{}', 'default_map', t) on conflict do nothing;
+    std := array(select id from standards where org_id = t and code = any (c.stds) order by code);
+    -- Four assignments per class: graded, graded quiz, missing, and one coming up
+    for i in 1..4 loop
+      insert into assignments (class, title, instructions, category, points, due_at, status, standards, created_by, created_at, org_id)
+      values (cls, case i when 1 then 'Practice set 1' when 2 then 'Unit quiz' when 3 then 'Practice set 2' else 'Project check-in' end,
+              'Demo assignment (synthetic).', case when i = 2 then assess else daily end, case when i = 2 then 50 else 20 end,
+              case i when 1 then d - 20 when 2 then d - 12 when 3 then d - 4 else d + 5 end + time '16:00', 'published', std, c.teacher, now() - interval '30 days', t)
+      returning id into a;
+      if i in (1, 2) then
+        insert into submissions (assignment, student, state, body, attempt, submitted_at, receipt, org_id)
+        select a, k, 'returned', 'Demo work (synthetic).', 1, now() - make_interval(days => case i when 1 then 21 else 13 end), repeat('a', 64), t from unnest(c.kids) k;
+        insert into grades (assignment, student, score, feedback, standard_levels, graded_by, graded_at, released_at, org_id)
+        select a, k, case i when 1 then 17 else 41 end, case i when 1 then 'Good work. Check your regrouping.' else 'Solid. Review problem 4.' end,
+               coalesce((select jsonb_object_agg(sid, case i when 1 then 3 else 4 end) from unnest(std) sid), '{}'), c.teacher,
+               now() - make_interval(days => case i when 1 then 18 else 10 end), now() - make_interval(days => case i when 1 then 18 else 10 end), t
+          from unnest(c.kids) k;
+      end if;
+    end loop;
+  end loop;
+  -- One accommodation: Jay gets extra time on the upcoming check-in (no reason stored)
+  insert into assignment_overrides (assignment, student, extra_minutes, kind, set_by, org_id)
+  select x.id, s_jay, 1440, 'accommodation', tm7, t from assignments x join classes k on k.id = x.class join courses co on co.id = k.course
+   where co.code = 'DEMO-MATH7' and x.title = 'Project check-in' and x.org_id = t;
+  perform set_config('k12.org', '', true);
+end $seed$;
