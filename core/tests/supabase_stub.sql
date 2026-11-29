@@ -3,7 +3,7 @@
 create schema if not exists auth;
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
-create table if not exists auth.users (id uuid primary key, email text, is_anonymous boolean not null default false);
+create table if not exists auth.users (id uuid primary key, email text, is_anonymous boolean not null default false, email_confirmed_at timestamptz, last_sign_in_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb default '{}');
 -- Like Supabase: the claims arrive as request.jwt.claims (JSON) or the older request.jwt.claim.sub
 create or replace function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb,
@@ -23,3 +23,20 @@ grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
 -- Supabase grants table access to these roles by default and relies on row-level security
 alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant usage, select on sequences to anon, authenticated, service_role;
+-- pg_cron, pg_net and Storage, as far as the migrations use them (schedules are recorded, never run)
+create schema if not exists cron;
+create table if not exists cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text);
+create or replace function cron.schedule(p_name text, p_schedule text, p_command text) returns bigint language sql as $$
+  insert into cron.job (jobname, schedule, command) values (p_name, p_schedule, p_command)
+  on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;
+create or replace function cron.unschedule(p_job bigint) returns boolean language sql as $$ with d as (delete from cron.job where jobid = p_job returning 1) select exists (select 1 from d) $$;
+create or replace function cron.unschedule(p_name text) returns boolean language sql as $$ with d as (delete from cron.job where jobname = p_name returning 1) select exists (select 1 from d) $$;
+create schema if not exists net;
+create or replace function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000)
+  returns bigint language sql as $$ select 0::bigint $$;
+create schema if not exists storage;
+create table if not exists storage.buckets (id text primary key, name text, public boolean default false, file_size_limit bigint, allowed_mime_types text[], created_at timestamptz default now());
+create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text, owner uuid, metadata jsonb, created_at timestamptz default now());
+alter table storage.objects enable row level security;
+create or replace function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+grant usage on schema storage, cron, net to anon, authenticated, service_role;

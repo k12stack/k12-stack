@@ -2,7 +2,7 @@
 -- Riverbend Elementary gets a full campus team, ten substitutes, pay stubs, required training, and a week of absences
 -- and sub jobs relative to today. Run after demo.sql and migrations 0023-0025.
 -- Pay stubs for every demo employee with an approved rate, on their calendar's paydays
-create or replace function _demo_pay_stubs(t uuid) returns int language plpgsql security definer set search_path to 'public' as $$
+create or replace function _demo_pay_stubs(t uuid) returns int language plpgsql set search_path to 'public' as $$
 declare r record; pd date; g numeric; tr numeric; fed numeric; med numeric; hl numeric := 245.00; n int := 0;
 begin
   for r in select x.person, x.pay_type, x.check_amount, x.hourly_rate, x.hours_per_day, x.calendar from pay_rates x

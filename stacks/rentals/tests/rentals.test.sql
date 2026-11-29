@@ -136,7 +136,9 @@ select t_ok(not t_allowed(record_rental_payment(:'res1', 547, 'Check', '1042')),
 select set_config('request.jwt.claim.sub', :'RITA', false);
 select t_ok(not t_allowed(record_rental_payment(:'res1', 547, 'Card (processor)', '4111111111111111')), 'Card numbers are refused; only a receipt id is kept');
 select t_ok((record_rental_payment(:'res1', 547, 'Check', '1042')) ->> 'balance' = '0.00', 'A payment clears the balance');
+reset role;  -- the ledger is finance-only (0044); check what Finance posted as the server
 select t_ok((select sum(amount) from ledger where kind = 'revenue') = 547, 'Finance posts the payment as rental revenue');
+set role authenticated;
 
 -- ===== Cancelling an approved booking stops setup and HVAC =====
 select set_config('request.jwt.claim.sub', :'RB', false);
@@ -158,7 +160,9 @@ select record_rental_payment(:'past', (select (quote ->> 'total')::numeric from 
 select t_ok(not t_allowed(complete_reservation(:'past', 30)), 'Damage needs a description');
 select complete_reservation(:'past', 30, 'Scuffed gym floor near the door') as done \gset
 select t_ok((:'done'::jsonb ->> 'deposit_refund')::numeric = 70, 'Damage comes out of the deposit; the rest is refunded');
+reset role;  -- the ledger is finance-only (0044); check what Finance posted as the server
 select t_ok((select amount from ledger where kind = 'refund') = 70, 'Finance records the deposit refund');
+set role authenticated;
 
 -- ===== Suspended organizations and signed-out visitors =====
 select verify_rental_org(:'org_b', 'Nonprofit', current_date + 365, null, 'Suspended');

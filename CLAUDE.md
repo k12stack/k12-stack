@@ -18,9 +18,9 @@ core/        identity, roles and authority, events, records, documents, tasks, c
 stacks/      one folder per stack (see docs/stack-map.md)
 supabase/    database migrations (Postgres with row-level security); writes go through server functions
 app/         the web app (no build step): stack launcher, then app/pages/<stack>.js; app/tests/smoke.mjs drives it against app/tests/snapshot.json
-             (when screens read new tables or columns, rebuild it with scripts/app-snapshot.sh against a local database built from the migrations and demo.sql)
+             (when screens read new tables or columns, rebuild it with scripts/app-snapshot.sh against a local database built from the migrations and scripts/load-demo.sh, with PGTZ=America/Chicago so "last week" lands where the screens expect; server-function answers for newer screens live in app/tests/rpc-fixtures.js)
 templates/   bulk-import templates (CSV per kind + Excel workbook), generated from scripts/import_spec.py
-supabase/seed/demo.sql   the demo district (synthetic; turns on demo logins; never run in a real district)
+supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)
 prototype/   the original single-file clickable demo (reference only; do not add features here)
 docs/        stack-map.md, deploy.md, security.md
 ```
@@ -65,6 +65,7 @@ Stacks publish and subscribe; they never call each other directly. The event nam
 - Anything a district sets up must be bulk-loadable: add a kind to scripts/import_spec.py and `_import_row` when a stack adds something districts configure.
 - District choices go in the settings registry (with an owner, type and limits), not in code.
 - Organizations (docs/organizations.md): one database, many districts. Every district table has org_id and the restrictive `org_wall` policy; every SECURITY DEFINER function is owned by k12_app, which can't bypass row-level security. In a migration, call `select _org_table('new_table');` for each new district table and end with `select _hand_functions_to_app();`. Never add to the cross-district allowlist without the owner's approval. core/tests/orgs.test.sql fails if any of this is missed.
+- Every change to the database is a numbered file in supabase/migrations, committed before or with the change to the dev project. Demo data goes in supabase/seed, never in a migration.
 - Security rules are in docs/security.md: no keys in code (scripts/check-secrets.sh enforces it), every write is a server function, AI runs on the server and only drafts.
 
 ## Tests

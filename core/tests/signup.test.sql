@@ -10,10 +10,10 @@ set role authenticated;
 -- ===== Who may create one =====
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-00000000000c","is_anonymous":true}', false);
 select t_ok(not t_allowed(create_organization('Demo Hack ISD', '{work_orders}', true)), 'A demo visitor can''t create an organization');
-select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-00000000000a","is_anonymous":false,"email":"gina@smalltown-isd.example","user_metadata":{"full_name":"Gina Ortiz"}}', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-00000000000a","is_anonymous":false,"app_metadata":{"provider":"google"},"email":"gina@smalltown-isd.example","user_metadata":{"full_name":"Gina Ortiz"}}', false);
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{work_orders}', false)), 'The terms must be accepted');
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{flight_school}', true)), 'Only real stacks can be picked');
-select t_ok(not t_allowed(create_organization('Smalltown ISD', '{technology}', true)), 'Coming-soon stacks can''t be picked yet');
+select t_ok(not t_allowed(create_organization('Smalltown ISD', '{energy}', true)), 'Coming-soon stacks can''t be picked yet');
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{purchasing}', true)), 'Purchasing is part of the Finance and Business Office Stack now');
 
 -- ===== Gina creates Smalltown ISD with Work Orders and Finance and Business Office =====
@@ -30,9 +30,9 @@ select t_ok((select count(*) from roles) >= 5 and exists (select 1 from authorit
 select t_ok((select count(*) from work_orders) = 0 and (select count(*) from people) = 2, 'It starts empty: none of the other districts'' records');
 select t_ok((select count(*) from org_units where kind = 'department') = 3
             and (select count(*) from role_assignments where role = 'Director') = 3, 'Each stack has its departments, run by her Director hat');
-select t_ok((select array_agg(id order by id) from org_units where kind = 'chief') = '{cco,cfo,chro,coo,cos,cto}'
+select t_ok((select array_agg(id order by id) from org_units where kind = 'chief') = '{cao,cco,cfo,chro,coo,cos,cto}'
             and not exists (select 1 from org_units where kind = 'chief' and reports_to <> 'supt'),
-            'All six chief offices report to the Superintendent');
+            'All seven chief offices report to the Superintendent');
 select t_ok((select reports_to from org_units where id = 'maintenance') = 'coo'
             and (select reports_to from org_units where id = 'purchasing') = 'cfo'
             and (select reports_to from org_units where id = 'accounts_payable') = 'cfo',
@@ -55,7 +55,7 @@ select t_ok(exists (select 1 from org_units where id = 'construction')
             and exists (select 1 from role_assignments where department_id = 'construction' and role = 'Director'), 'Its department comes with it, run by her Director hat');
 
 -- ===== Other districts can't see Smalltown ISD, and it can't see them =====
-select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-00000000000b","is_anonymous":false,"email":"omar@other-isd.example"}', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-00000000000b","is_anonymous":false,"app_metadata":{"provider":"google"},"email":"omar@other-isd.example"}', false);
 select t_ok(current_org() is null and (select count(*) from work_orders) = 0 and (select count(*) from people) = 0,
             'Another signed-in person sees nothing until they create or join an organization');
 select t_ok(not t_allowed(choose_organization(:'gina_org')), 'and can''t switch into hers');
@@ -66,7 +66,7 @@ select t_ok(exists (select 1 from inspection_templates where org_id = :'gina_org
 set role authenticated;
 
 -- ===== Limits =====
-select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-00000000000a","is_anonymous":false,"email":"gina@smalltown-isd.example"}', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-00000000000a","is_anonymous":false,"app_metadata":{"provider":"google"},"email":"gina@smalltown-isd.example"}', false);
 select t_ok(jsonb_array_length(my_organizations()) = 1 and my_organizations() -> 0 ->> 'name' = 'Smalltown ISD', 'Gina''s organization list');
 select t_ok(t_allowed(create_organization('Smalltown ISD', '{}', true)) and t_allowed(create_organization('Third ISD', '{}', true)),
             'She can create more (a repeated name gets its own address)');
