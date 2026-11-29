@@ -2,7 +2,11 @@
 // then allow or block single permissions for one person. Used by Core › Access and by each stack's Team screen.
 import { main, esc, sel, rpc, act, pill, table, head, card, formDialog, toast, peopleNames } from '../ui.js';
 
-const STACK_NAMES = { technology: 'Information Technology Stack' };
+const STACK_NAMES = { technology: 'Information Technology Stack', campus: 'Campus and Student Services Stack', hr: 'Human Resource Stack' };
+// The base roles each stack's defaults are set for: the department ladder, or the campus ladder
+const BASES_FOR = app => app === 'campus'
+  ? ['Teacher', 'Instructional Aide', 'Attendance Clerk', 'Administrative Assistant', 'Counselor', 'Assistant Principal', 'Principal', 'Substitute', 'Director']
+  : ['Clerk', 'Specialist', 'Manager', 'Assistant Director', 'Director'];
 let picked = {};
 
 function matrixHtml(m, editable) {
@@ -39,7 +43,7 @@ export async function accessPanel(el, { app, department = null, self = false, me
   let m;
   try { m = await rpc('capability_matrix', { p_person: who, p_app: app }); }
   catch (e) { el.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
-  const roles = (m.roles || []).map(r => `${r.role} in ${r.department.replace(/_/g, ' ')}`).join(', ') || 'No job title in this stack';
+  const roles = (m.roles || []).map(r => `${r.role} in ${r.department.replace(/^campus_/, 'campus ').replace(/_/g, ' ')}`).join(', ') || 'No job title in this stack';
   el.innerHTML = `<div class="accbar"><label>Person<select id="accwho">${ids.map(id => `<option value="${id}" ${id === who ? 'selected' : ''}>${esc(P[id] || id)}</option>`).join('')}</select></label>
       <div class="small muted">${esc(roles)}. Start from the job title's defaults, then allow or block single permissions. Sensitive ones need a reason. Every change is audited.</div>
       ${department ? '<button class="ghost sm" id="accadd">Add someone to the team</button>' : ''}</div>
@@ -75,7 +79,7 @@ export async function accessPage() {
   const app = apps.includes(picked.$app) ? picked.$app : apps[0];
   picked.$app = app;
   const architect = me.person?.level === 6;
-  const BASES = ['Clerk', 'Specialist', 'Manager', 'Assistant Director', 'Director'];
+  const BASES = BASES_FOR(app);
   const has = (b, k) => defaults.some(d => d.base === b && d.capability === k);
   main().innerHTML = head('Access', 'What each person can do, built from the org chart. A job title gives a set of permissions; you can allow or block single permissions for one person on top of that.') +
     `<div class="toolbar"><label class="inline">Stack <select id="accapp">${apps.map(a => `<option value="${a}" ${a === app ? 'selected' : ''}>${esc(STACK_NAMES[a] || a)}</option>`).join('')}</select></label></div>` +

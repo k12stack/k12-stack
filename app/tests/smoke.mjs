@@ -21,13 +21,16 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const SHOTS = process.env.SHOTS;
 if (SHOTS) await mkdir(SHOTS, { recursive: true });
 
+// Each stack's menu, from app/stacks.js (the demo login sees every permission-gated screen)
 const MENUS = {
-  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Import', 'Audit'],
+  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Import', 'Audit'],
   business_office: ['Overview', 'Budget', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
-  hr: ['Overview', 'People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
+  hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
+  technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
+  campus: ['My day', 'Absences', 'Subs', 'Staff', 'Access'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
@@ -46,12 +49,12 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 // The launcher: stacks, not job titles
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
-ok(await page.locator('.stack.live').count() === 6, 'The first page shows the Core Stack and five live stacks');
-ok(await page.locator('.stack.soon').count() === 5, 'Coming-soon stacks show but do not open');
-ok(await page.locator('.chiefgroup').count() === 6 && /Chief Human Resources Officer/.test(await page.textContent('#app')),
-   'Stacks are grouped under the six chiefs who own them');
-ok(await page.locator('.chiefgroup:has-text("Chief Financial Officer") .stack').count() === 1
-   && await page.locator('.stack[data-s="purchasing"]').count() === 0, 'The CFO has one stack: Purchasing is inside Finance and Business Office');
+ok(await page.locator('.stack.live').count() === 8, 'The first page shows the Core Stack and seven live stacks');
+ok(await page.locator('.stack.soon').count() === 5 && await page.locator('.stack.soon[disabled]').count() === 5, 'Coming-soon stacks show but do not open');
+ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
+   'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
+ok(await page.locator('.stack[data-s="business_office"]').count() === 1
+   && await page.locator('.stack[data-s="purchasing"]').count() === 0, 'Purchasing is inside the Finance and Business Office Stack');
 const text = await page.textContent('#app');
 ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'No job-title logins on the first page');
 ok(await page.locator('input[type=password]').count() === 0, 'There is no password login');
@@ -64,8 +67,9 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { core: 'Core overview', business_office: 'Finance and Business Office overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview' };
-  ok((await page.textContent('main h1')) === H1[stack], `${stack}: opens on its own overview`);
+  const H1 = { core: 'Core overview', business_office: 'Finance and Business Office overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/ };
+  const h1 = await page.textContent('main h1');
+  ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
     await page.evaluate(() => { document.querySelector('main').dataset.stale = '1'; });
     await page.click(`#nav a:text-is("${v}")`);
@@ -201,6 +205,31 @@ await page.waitForFunction(() => window.__calls.some(c => c.fn === 'assign_inves
 ok(!!(await calls('assign_investigation'))[0].params.p_investigator, 'Assigning an investigation sends the investigator');
 await shot('hr-relations');
 
+// Campus: a principal approves an absence, the office posts a sub job, and a sub accepts by link
+await page.goto(base + '/#/campus/my-day'); await settled();
+await page.selectOption('#role', 'campus_principal'); await page.waitForFunction(() => /Maya Ellison/.test(document.querySelector('.actas')?.textContent || ''));
+await page.goto(base + '/#/campus/absences'); await settled();
+ok(/Waiting for your approval \(1\)/.test(await page.textContent('main')) && /5 of 6/.test(await page.textContent('main')), 'The principal sees requests to approve and absences next to a weekend');
+ok((await page.locator('main [data-yes]').count()) > 0, 'Campus absences lists requests waiting for approval');
+await page.click('main [data-yes] >> nth=0');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'approve_absence'));
+ok(!!(await calls('approve_absence'))[0].params.p_id, 'Approving a campus absence calls approve_absence');
+await page.goto(base + '/#/campus/subs'); await settled();
+ok((await page.locator('main .jobrow').count()) > 0 || /SUB-1007/.test(await page.textContent('main')), 'The fill board lists open and filled sub jobs');
+await page.click('#post');
+await page.fill('#dlgform textarea[name=n]', 'Front office coverage.');
+await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'campus_post_job'));
+const posted = (await calls('campus_post_job'))[0].params;
+ok(posted.p_position && posted.p_reason === 'Vacancy' && ![0, 6].includes(new Date(posted.p_starts + 'T12:00').getDay()), 'Posting a sub job sends the position, the reason and a weekday');
+await shot('campus-post-job');
+await page.goto(base + '/#/accept/demo-org.secret'); await page.waitForSelector('.acceptwrap h1');
+ok(/want this job/.test(await page.textContent('h1')) && !(await page.locator('.side').count()), 'A sub job link opens without signing in');
+await page.click('#yes');
+await page.waitForFunction(() => /It's yours/.test(document.querySelector('h1')?.textContent || ''));
+ok((await calls('sub_offer_respond'))[0].params.p_action === 'accept' && /C49C5C/.test(await page.textContent('.okbox')), 'Accepting shows the confirmation code');
+await shot('campus-accept');
+
 // Public bond dashboard: no sign-in, totals only
 await page.goto(base + '/#/public'); await page.waitForSelector('.pubhead');
 ok((await page.locator('tbody tr').count()) >= 4 && !(await page.locator('.side').count()), 'The public bond dashboard opens without a stack or sign-in');
@@ -250,9 +279,9 @@ ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 5 && await page.locator('#wizard input[name=stack][disabled]').count() === 5,
-   'Signed in, the wizard offers the five live stacks and shows five coming soon');
-ok(await page.locator('#wizard .pickgroup').count() === 6, 'The wizard groups stacks by chief');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 7 && await page.locator('#wizard input[name=stack][disabled]').count() === 4,
+   'Signed in, the wizard offers the seven live stacks and shows four coming soon');
+ok(await page.locator('#wizard .pick').count() === 11, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
 await page.check('#wizard input[name=terms]');
@@ -262,7 +291,7 @@ const made = (await calls('create_organization'))[0].params;
 ok(made.p_name === 'Smalltown ISD' && made.p_stacks.join() === 'work_orders,business_office' && made.p_accept_terms === true, 'Creating sends the name, the stacks and the terms');
 await page.waitForSelector('.stack[data-s="work_orders"]');
 ok(/Smalltown ISD/.test(await page.textContent('.hero h1')) && await page.locator('.stackgrid .stack').count() === 2, 'Your organization opens with the stacks you picked');
-ok(await page.locator('.chiefgroup').count() === 2, 'Your stacks show under their chiefs (COO and CFO)');
+ok(await page.locator('.stack.core').count() === 1, 'Core is always on in your organization');
 await page.click('.stack[data-s="work_orders"]'); await page.waitForSelector('#nav a'); await settled();
 ok((await calls('switch_hat')).at(-1)?.params.p_person === 'dir' && /Director/.test(await page.textContent('#role')), 'A stack opens with your Director hat');
 ok(/no student records/i.test(await page.textContent('.topbar')), 'The pilot reminds you not to load student records');
