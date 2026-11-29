@@ -119,7 +119,11 @@ select t_ok(not exists (
                            -- approved by the owner, Nov 2026 (docs/organizations.md): global catalogs with no district data
                            'capabilities', 'integration_connectors',
                            -- and the job board: a candidate's own profile, files and applications, readable only by them
-                           'candidates', 'candidate_files', 'application_index')
+                           'candidates', 'candidate_files', 'application_index',
+                           -- the central legal baseline: state and federal law, schedules, setting definitions (approved by the owner, Nov 29, 2026)
+                           'legal_baselines', 'legal_sources', 'legal_modules', 'legal_rules', 'legal_conflicts',
+                           'legal_setting_defs', 'legal_setting_deps', 'parent_permission_categories',
+                           'platform_safeguards', 'retention_schedules', 'retention_series')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - name: Secret scan
         run: bash scripts/check-secrets.sh
+      - name: Knowledge base and legal baseline checks
+        run: npm run test:kb
       - name: SQL tests
         run: bash core/tests/run.sh
       - name: JavaScript tests
