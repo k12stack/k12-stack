@@ -78,6 +78,13 @@ create policy legal_hold_notices_read on legal_hold_notices for select to authen
 grant select on record_classifications, record_lineage, legal_holds, legal_hold_notices to authenticated;
 
 -- ---------------------------------------------------------------- matching
+-- The column that identifies a row: 'id', or 'person' for tables keyed by person (hr_employees).
+create or replace function _record_key_column(p_table text) returns text
+language sql stable security definer set search_path = public as $$
+  select case when exists (select 1 from pg_attribute where attrelid = to_regclass('public.' || p_table) and attname = 'id' and not attisdropped) then 'id'
+              when exists (select 1 from pg_attribute where attrelid = to_regclass('public.' || p_table) and attname = 'person' and not attisdropped) then 'person' end
+$$;
+
 -- Does one hold cover one record? Records the hold names one by one are always covered. Otherwise a record
 -- is in scope only if it matches EVERY other dimension the hold lists; dimensions the hold doesn't list don't
 -- narrow it. A hold with no dimensions covers nothing.
@@ -102,7 +109,7 @@ begin
   end if;
   if jsonb_array_length(coalesce(p_scope -> 'custodians', '[]')) > 0 then
     dims := dims + 1;
-    if not (p_scope -> 'custodians') ?| array[p_meta ->> 'created_by', p_meta ->> 'custodian', p_meta ->> 'person_id'] then return false; end if;
+    if not (p_scope -> 'custodians') ?| array[p_meta ->> 'created_by', p_meta ->> 'custodian', p_meta ->> 'person_id', p_meta ->> 'person'] then return false; end if;
   end if;
   if p_scope ? 'date_from' then
     dims := dims + 1;
@@ -131,7 +138,8 @@ begin
   if not exists (select 1 from pg_attribute where attrelid = to_regclass('public.' || p_table) and attname = 'org_id' and not attisdropped) then
     return '[]';
   end if;
-  execute format('select to_jsonb(t) from %I t where t.id::text = $1', p_table) into meta using p_id;
+  if _record_key_column(p_table) is null then return '[]'; end if;
+  execute format('select to_jsonb(t) from %I t where t.%I::text = $1', p_table, _record_key_column(p_table)) into meta using p_id;
   return coalesce((select jsonb_agg(jsonb_build_object('hold_id', h.id, 'hold_no', h.hold_no, 'matter_name', h.matter_name, 'matter_type', h.matter_type))
                      from legal_holds h where h.id = any (_holds_on(p_table, p_id, coalesce(meta, '{}')))), '[]');
 end $$;
@@ -143,7 +151,7 @@ declare meta jsonb := to_jsonb(old); held uuid[]; nums text;
 begin
   -- When a whole organization is deleted the parent row is already gone; organizations has its own guard.
   if not exists (select 1 from organizations where id = (meta ->> 'org_id')::uuid) then return old; end if;
-  held := _holds_on(tg_table_name, meta ->> 'id', meta);
+  held := _holds_on(tg_table_name, coalesce(meta ->> 'id', meta ->> 'person'), meta);
   if cardinality(held) > 0 then
     select string_agg('H-' || hold_no, ', ' order by hold_no) into nums from legal_holds where id = any (held);
     -- No audit row here: the error rolls the statement back, audit row included. Server functions that delete
@@ -395,7 +403,7 @@ begin
                             'note', 'Scheduled dispositions are counted once disposition (phase 4) is built.');
 end $$;
 
-revoke all on function _hold_covers(jsonb, text, text, jsonb), _holds_on(text, text, jsonb), record_holds(text, text),
+revoke all on function _record_key_column(text), _hold_covers(jsonb, text, text, jsonb), _holds_on(text, text, jsonb), record_holds(text, text),
   _legal_hold_guard(), _legal_hold_org_guard(), _may_place_hold(uuid), _check_hold_scope(jsonb),
   place_hold(text, text, jsonb, text, uuid, uuid[], text), extend_hold_scope(uuid, jsonb), acknowledge_hold(uuid),
   release_hold(uuid, text), classify_record(text, text, text[], jsonb), _record_copy(text, text, text, text, text),

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0 — 2026-11-29
+**Phase 6 database**: migration `0072_legal_ai_devices.sql`.
+- `ai_vendors` records each vendor's terms (district-hosted, zero retention, trains on data, data residency). A chief records them; the district approves vendors only through the `ai.approved_vendors` setting and its approvals.
+- `ai_check` runs before any AI call and logs every answer to `ai_use_log`. It refuses: actions AI may never take (authorize destruction, place or release holds, override retention, change confidentiality or parent access, approve disclosures or legal changes, interpret court orders); vendors or uses the district hasn't approved; prohibited data categories; student information to anything but a district-hosted model; vendors that train on district data, keep it when the district requires zero retention, or store it outside the US when the district requires US-only. Trustees can't run district AI.
+- `validate_ai_recommendation` requires rule ids, source citations, a confidence level and whether it is verified or an interpretation.
+- `classify_ai_interaction`: a person, with a reason, decides whether an AI interaction is a record; a record needs a retention series and is classified through `classify_record`. Unclassified interactions are kept until someone decides.
+- `report_device_record` answers four questions separately: is it a record, must it be kept, was the practice prohibited, is it a security or privacy issue, plus whether it must be transferred (Gov't Code §552.004(b)). Personal AI accounts are never approved district tools. `record_device_transfer` records the district copy.
+- A departure checklist starts when an HR employee is marked Terminated and lists the holds naming that person; account closure waits for the hold check.
+- Fix to `0070` and `0071`: tables keyed by `person` (HR employees) are now covered by holds and disposition through `_record_key_column`.
+- `core/tests/legal_ai_devices.test.sql`: 44 checks.
+
 ## 1.4.0 — 2026-11-29
 **Phase 4 database**: migration `0071_legal_disposition.sql`.
 - Retention is computed only from VERIFIED, simple periods with a recorded trigger date, plus district extensions. AV uses the district's approved interpretation (fixed period only; others need a person); unconfigured AV, PERMANENT, compound periods and missing trigger dates are never turned into dates. Destroy-by series are flagged for a person to confirm.
