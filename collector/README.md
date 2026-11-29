@@ -39,7 +39,7 @@ docker run -d --name k12-collector --restart unless-stopped -v k12-collector:/da
   ghcr.io/k12stack/netscan
 ```
 
-Until the image is published, build it from this folder: `docker build -t ghcr.io/k12stack/netscan .`
+The image is public and is rebuilt automatically whenever this folder changes, for Intel/AMD and ARM (Raspberry Pi) servers. It holds no credentials: a collector does nothing until it is enrolled with a one-time code from your district's Network page. To build it yourself instead: `docker build -t ghcr.io/k12stack/netscan .`
 
 ## Run it without Docker
 
