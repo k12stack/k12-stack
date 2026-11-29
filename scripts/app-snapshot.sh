@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rebuilds app/tests/snapshot.json (the data the app smoke test serves) from a local database that has every migration
-# and supabase/seed/demo.sql loaded. Usage: scripts/app-snapshot.sh <database>   (run as a user that can read it)
+# and the demo district loaded (scripts/load-demo.sh). Build that database with PGTZ=America/Chicago on a weekday or Saturday so
+# last week's timesheets are waiting for approval. Usage: scripts/app-snapshot.sh <database>   (run as a user that can read it)
 set -euo pipefail
 db="${1:?database name}"
 root="$(cd "$(dirname "$0")/.." && pwd)"

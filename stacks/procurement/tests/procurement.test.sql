@@ -44,7 +44,10 @@ select approve_requisition(:'req_mike') as a \gset
 select t_ok(t_allowed(:'a'::jsonb), 'Director approves; the PO is issued');
 select (:'a'::jsonb ->> 'po') as po_mike \gset
 select t_ok((select status from requisitions where id = :'req_mike') = 'PO issued', 'Requisition shows PO issued');
+reset role;  -- the ledger is finance-only (0044); check what Finance posted as the server
 select t_ok((select sum(amount) from ledger where source = :'po_mike' and kind = 'encumbrance') = 14850, 'Finance encumbered the PO from the event');
+set role authenticated;
+select t_ok((select count(*) from ledger) = 0, 'A director outside finance doesn''t see the general ledger');
 select t_ok((select status from event_inbox i join events e on e.id = i.event_id where e.name = 'procurement.po.released' and i.stack = 'finance') = 'Handled', 'Finance''s inbox shows the event handled');
 select t_ok(budget_available(t_rec('account_code','SUP')) = 150000 - 14850, 'Available budget drops by the encumbrance');
 select t_ok((select string_agg(name, ' > ' order by depth desc) from event_trace((:'a'::jsonb ->> 'event')::bigint)) = 'procurement.requisition.submitted > procurement.po.released', 'The PO traces back to its requisition');

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Loads the demo district (synthetic data, demo logins on) into a database that has every migration.
+# Demo projects and test databases only: never run this in a real district.
+# Usage: scripts/load-demo.sh <database or connection string>
+set -euo pipefail
+db="${1:?database name or connection string}"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+for f in demo.sql demo_it.sql demo_it_network.sql demo_it_cyber.sql demo_hiring.sql demo_campus.sql; do
+  echo "== $f"
+  psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$root/supabase/seed/$f" >/dev/null
+done
+echo "Demo district loaded."

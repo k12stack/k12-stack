@@ -187,7 +187,7 @@ insert into auth.users (id, is_anonymous) values ('00000000-0000-0000-0000-00000
 select set_config('k12.org', '', false);
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e1', false);
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","email":"gina@hr-test.example","is_anonymous":false}', false);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","email":"gina@hr-test.example","is_anonymous":false,"app_metadata":{"provider":"google"}}', false);
 select set_config('my.neworg', (create_organization('HR Test ISD', array['hr'], true)) ->> 'org', false);
 reset role;
 select set_config('k12.org', current_setting('my.neworg'), false);
