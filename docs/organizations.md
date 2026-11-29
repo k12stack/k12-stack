@@ -35,6 +35,10 @@ Only these work across organizations. Each is short and covered by tests:
 - `reset_sandbox`: throws away your own sandbox
 - `my_organizations`: lists the organizations you belong to
 - `_enable_stacks`: turns stacks on in your organization, copying the demo district's approval rules as a starting point
+- The public job board (HR hiring; approved by the owner, Nov 2026):
+  - `public_jobs`, `public_job` and `public_districts`: published postings from every district, for k12stack.org/jobs
+  - `_hire_orgs` and `my_applications`: a signed-in candidate's own applications across districts
+  - `public_reference_form` and `public_submit_reference`: a reference answers through a one-time link
 
 ## Demo sandboxes
 - **A private copy.** The first time a demo visitor opens a stack, `start_demo` creates a sandbox organization and copies the demo district into it with `_clone_org`. Every row gets new ids, and dates move forward so the demo always looks current. That takes about a tenth of a second.
