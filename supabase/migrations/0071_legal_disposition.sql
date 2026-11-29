@@ -94,8 +94,8 @@ begin
       other := array_append(other, 'Special education records: parents must be informed before destruction (34 CFR §300.624; SD3250-02).');
     end if;
   end loop;
-  if to_regclass('public.' || p_table) is not null then
-    execute format('select to_jsonb(t) from %I t where t.id::text = $1', p_table) into meta using p_id;
+  if _record_key_column(p_table) is not null then
+    execute format('select to_jsonb(t) from %I t where t.%I::text = $1', p_table, _record_key_column(p_table)) into meta using p_id;
   end if;
   if meta is null then other := array_append(other, 'The record no longer exists.'); end if;
   held := _holds_on(p_table, p_id, coalesce(meta, '{}'));
@@ -325,7 +325,7 @@ begin
             jsonb_build_array(jsonb_build_object('system', 'k12stack', 'kind', 'primary', 'action', p_method)) || copies,
             approvals, cert, me);
     begin
-      execute format('delete from %I where id::text = $1', it.table_name) using it.record_id;
+      execute format('delete from %I where %I::text = $1', it.table_name, _record_key_column(it.table_name)) using it.record_id;
     exception when raise_exception then
       if sqlerrm like '%legal hold%' then
         raise exception 'A legal hold appeared during destruction; nothing in this request was destroyed.' using errcode = 'P0001';
