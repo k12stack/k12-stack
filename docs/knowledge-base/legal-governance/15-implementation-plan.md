@@ -1,6 +1,6 @@
 # 15. Stage 4: product implementation plan
 
-The database layers of phases 1 and 2 are built (migrations `0067`–`0069`). Everything else is not built yet. It follows CLAUDE.md: numbered migrations, `org_id` and `org_wall` on every district table, writes only through server functions owned by `k12_app`, `authorize()` for official actions, events for cross-stack effects, settings with owners, bulk-loadable configuration, and AI that only drafts.
+The database layers of phases 1–3 are built (migrations `0067`–`0070`). Everything else is not built yet. It follows CLAUDE.md: numbered migrations, `org_id` and `org_wall` on every district table, writes only through server functions owned by `k12_app`, `authorize()` for official actions, events for cross-stack effects, settings with owners, bulk-loadable configuration, and AI that only drafts.
 
 ## Database changes
 ### Central reference tables (cross-district, read-only to districts)
@@ -83,7 +83,7 @@ Every setting shows: name, current and default value, category, authority with l
 |---|---|---|
 | 1. Baseline and registry | Central tables, loader from `data/`, read functions, Source Library and Legal Framework screens | Rules and settings readable with citations; validate.py passes in CI. **Database done Nov 29, 2026** (`0067`, `0068`, `core/tests/legal_baseline.test.sql`); screens to come |
 | 2. District configuration lifecycle | Versioned values, propose → preview → approve → effective, audit, rollback | Scenario tests in `ImpactWarnings` pass as SQL tests. **Database done Nov 29, 2026** (`0069_legal_config.sql`, `core/tests/legal_config.test.sql`); record counts in previews arrive with phase 3 |
-| 3. Classification and holds | `record_classifications`, lineage, hold service, PIA auto-holds; Work Orders, Business Office, HR, messaging integrated | `LegalHolds` scenarios pass in SQL |
+| 3. Classification and holds | `record_classifications`, lineage, hold service, PIA auto-holds; Work Orders, Business Office, HR, messaging integrated | `LegalHolds` scenarios pass in SQL. **Database done Nov 29, 2026** (`0070_legal_holds.sql`, `core/tests/legal_holds.test.sql`): 14 tables guarded |
 | 4. Disposition | Eligibility lists, requests, gates, approval matrix, disposition plans, PERMANENT log, certificates | `DestructionGates`, `AVDisposition`, `ElectronicDestruction` pass in SQL |
 | 5. Parent rights | Guardian links, permission matrix, court orders and review, 18th-birthday workflow, invitations. Built **with** the SIS and parent portal | `ParentPortal` scenarios pass in SQL |
 | 6. Devices and AI | Device and account policy, departure checklist, AI vendor/model registry, `ai_request` wrapper, AI record classification | `PersonalDevices`, `AIRestrictions` pass |

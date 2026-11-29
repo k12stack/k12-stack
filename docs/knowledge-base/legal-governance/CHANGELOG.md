@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 — 2026-11-29
+**Phase 3 database**: migration `0070_legal_holds.sql`.
+- `record_classifications` (several series per record), `record_lineage` (every copy a record reached), `legal_holds`, `legal_hold_notices`, all behind `org_wall`.
+- One hold service: `place_hold`, `extend_hold_scope`, `acknowledge_hold`, `release_hold`, `record_holds`, `hold_pia_records`; `classify_record`.
+- **Holds block deletion at the database.** A `legal_hold_guard` trigger is on 14 tables: records, documents, tasks, requisitions, purchase orders, invoices, payment runs, ledger, work orders, inspections, AI work-order drafts, HR employees, job applications, email outbox. Deleting a district with active holds is refused; sandboxes are not affected.
+- Hold scope: records named one by one are always covered; other dimensions (tables, series, departments, custodians, dates) intersect. A hold with no dimension covers nothing.
+- Public Information Act requests open a hold automatically (LGC §202.002(b)) unless the district's `holds.triggers` setting says otherwise; responsive records join it through `hold_pia_records`.
+- Release needs a role in `holds.release_authority` and a reason; never the System Architect; it destroys nothing and returns records to retention review.
+- Impact previews now count classified records a retention change reaches, and how many are under hold.
+- `core/tests/legal_holds.test.sql`: 40 checks. A blocked deletion rolls back its own statement, so the refusal is logged by the server function that tried, not by the trigger.
+
 ## 1.2.0 — 2026-11-29
 **Phase 2 database**: migration `0069_legal_config.sql` adds four district tables behind `org_wall` (`legal_role_holders`, `legal_config_versions`, `legal_config_values`, `legal_config_approvals`) and the lifecycle functions `assign_legal_role`, `legal_impact_preview`, `propose_legal_change`, `approve_legal_change`, `reject_legal_change`, `rollback_legal_change`, `legal_value`, `legal_change_missing_roles` and `legal_settings_overview`.
 - Proposers: the Superintendent, a chief, or a legal role holder; never the System Architect. Approvers: the roles each setting requires (RMO, legal counsel, board action by the Superintendent with a citation); never the proposer or the Architect; one person signs once.

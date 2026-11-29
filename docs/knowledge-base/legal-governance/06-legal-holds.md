@@ -26,7 +26,7 @@ The triggers are not treated as creating identical obligations. Each has its own
 ## A hold record
 Hold ID, matter name and type, responsible legal contact, initiating and affected departments, affected series, modules, custodians, students, date ranges, keywords or identifiers, systems and storage locations, date initiated, notices sent, acknowledgments, preservation verification, review interval, release authority, release date, supporting documents (`schemas/legal-hold.schema.json`).
 
-**Scope is the intersection of its dimensions.** A hold scoped to "transportation, 2029" doesn't touch a 2026 work order. Holds must not freeze unrelated records or unrelated user activity.
+**Scope is the intersection of its dimensions**, plus any records named one by one, which are always covered. A hold scoped to "transportation, 2029" doesn't touch a 2026 work order. Holds must not freeze unrelated records or unrelated user activity.
 
 ## What a hold reaches
 Email, Teams messages, text messages, parent portal messages, student records, transportation video, security footage, work orders, construction documents, financial records, personnel records, AI-generated documents, uploaded files, and system logs where relevant. Each module registers its deletion paths with the hold service, including automatic ones (mailbox retention, video overwrite, search index purges, backup expiry for in-scope data).
