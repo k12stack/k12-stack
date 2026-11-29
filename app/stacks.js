@@ -41,7 +41,7 @@ export const OPERATIONS = [
     modules: ['My day', 'Absences and leave', 'Sub jobs and fill board', 'Substitute calendar', 'Campus staff', 'Campus access'] },
   { id: 'learning', no: '13', chief: 'cao', name: 'Teaching and Learning Stack', tag: 'Classes, TEKS and grades', live: true,
     blurb: 'The LMS in Texas terms: classes and rosters, assignments aligned to the TEKS, a gradebook with averages and TEKS mastery from the same grades, grading alerts when work waits more than a week, a student to-do list, and grades in the family portal. Work not yet graded never counts against a student.',
-    modules: ['My classes', 'Gradebook', 'TEKS mastery', 'Grading alerts', 'Campus timeliness', 'Student portal', 'Family grades'] },
+    modules: ['My classes', 'Gradebook', 'TEKS mastery', 'Grading alerts', 'Progress notices (TEC 28.022)', 'Eligibility (TEC 33.081)', 'Campus timeliness', 'Student portal', 'Family grades'] },
   { id: 'technology', no: '08', chief: 'cto', name: 'Information Technology Stack', tag: 'Help desk and devices', live: true,
     blurb: 'Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.',
     modules: ['Tickets', 'Equipment', 'Supplies', 'Replacement plans', 'Purchasing', 'Network command center', 'Cybersecurity compliance', 'Team'] },
@@ -69,7 +69,7 @@ export const MENUS = {
   hr_employee: ['My HR', 'Jobs', 'My hiring'],
   campus: ['My day', 'Absences', 'Subs', 'Staff', 'Families', 'Access'],
   campus_sub: ['Sub jobs', 'My schedule', 'My profile'],
-  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Campus', 'TEKS', 'Courses', 'Import'],
+  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS', 'Courses', 'Import'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
 };
 // Screens that need a permission; people without it don't see them in the menu
@@ -77,7 +77,7 @@ export const MENU_NEEDS = {
   technology: { Network: 'technology.network.view', Cybersecurity: 'technology.cyber.view' },
   campus: { Subs: 'campus.sub.fill', Staff: 'campus.staff.view', Families: 'campus.family.manage', Access: 'campus.team.manage' },
   hr: { Substitutes: 'hr.sub.manage' },
-  learning: { Campus: 'learning.campus.view', Courses: 'learning.content.manage' },
+  learning: { Campus: 'learning.campus.view', 'Notice tracker': ['learning.campus.view', 'learning.schedule.manage'], Eligibility: 'learning.campus.view', Courses: 'learning.content.manage' },
 };
 
 // What each stack can bulk load (Core can load everything)

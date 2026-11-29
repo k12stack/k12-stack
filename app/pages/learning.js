@@ -190,11 +190,103 @@ async function courses() {
       { h: 'Grades', v: c => list(c.grade_levels).join(', ') }, { h: 'Credit', num: true, v: c => c.credit ?? '' }], { empty: 'No courses yet.' });
 }
 
+// ---------------------------------------------------------------- Progress notices (TEC §28.022), the teacher's side
+const NOTICE = { draft: ['Draft', ''], sent: ['Waiting for signature', 'warn'], acknowledged: ['Signed', 'ok'], exempt: ['Exempt', ''] };
+const noticePill = n => n.overdue ? pill('Signature overdue', 'bad') : pill(...(NOTICE[n.status] || [n.status, '']));
+async function progressNotices() {
+  const r = await rpc('my_progress_notices');
+  const needed = list(r.needed), notices = list(r.notices);
+  const byClass = [...new Map(needed.map(n => [n.class, n.class_name])).entries()];
+  const drafts = notices.filter(n => n.status === 'draft');
+  main().innerHTML = head('Progress notices', `Students below ${r.threshold} in a foundation subject get a notice for a parent to sign, ${r.schedule === 'fourth_week_of_nine_weeks' ? 'during the fourth week of each nine-week grading period' : 'at least every three weeks'} (TEC §28.022(a)(3)). Only grades you've entered count.`,
+      drafts.length ? `<button class="primary" id="sendall">Send ${drafts.length} draft${drafts.length === 1 ? '' : 's'}</button>` : '') +
+    (needed.length ? card('Need a notice', `${byClass.map(([cid, name]) => `<div class="needrow"><b>${esc(strip(name))}</b>: ${needed.filter(n => n.class === cid).map(n => `${esc(n.student)} (${n.average})`).join(', ')}
+        <button class="ghost sm" data-draft="${esc(cid)}">Draft notices</button></div>`).join('')}<p class="small muted">Drafts go nowhere until you send them. Add a comment first if you like.</p>`)
+      : card('', '<p>No student needs a notice right now.</p>')) +
+    card('Notices', table(notices, [{ h: 'No.', v: n => n.no }, { h: 'Student', v: n => n.student }, { h: 'Class', v: n => strip(n.class_name) },
+      { h: 'Average', num: true, v: n => n.average }, { h: 'Status', html: n => noticePill(n) },
+      { h: 'Sent', v: n => n.sent_at ? day(n.sent_at) : '' },
+      { h: 'Signed', html: n => n.ack_at ? `${esc(day(n.ack_at))} <span class="small muted">${esc(n.ack_method || '')}</span>` : '' },
+      { h: 'Parent', html: n => `${n.conference ? pill('Asked for a conference', 'warn') : ''}${n.parent_comment ? `<div class="small">"${esc(n.parent_comment)}"</div>` : ''}` },
+      { h: '', html: n => n.status === 'draft' ? `<button class="ghost sm" data-edit="${esc(n.id)}">Comment</button> <button class="ghost sm" data-send="${esc(n.id)}">Send</button>`
+          : n.status === 'sent' ? `<button class="ghost sm" data-paper="${esc(n.id)}">Paper returned</button>` : '' }], { empty: 'No notices in the last 120 days.' })) +
+    `<p class="small muted">Parents sign in the family portal (TEC §28.022(e)) or on paper (§28.022(b)). After ${r.return_days} days an unsigned notice shows as overdue.</p>`;
+  bind('[data-draft]', 'click', (e, b) => act('draft_progress_notices', { p_class: b.dataset.draft }, 'Drafted'));
+  bind('#sendall', 'click', () => act('send_progress_notices', { p_ids: drafts.map(n => n.id) }, 'Sent to parents'));
+  bind('[data-send]', 'click', (e, b) => act('send_progress_notices', { p_ids: [b.dataset.send] }, 'Sent to parents'));
+  bind('[data-edit]', 'click', (e, b) => { const n = notices.find(x => x.id === b.dataset.edit);
+    formDialog('Comment for the parent', [{ name: 'c', label: 'Comment', type: 'textarea', full: true, value: n.comment || '' }], 'Save',
+      f => act('update_progress_notice', { p_id: n.id, p_comment: f.c }, 'Saved')); });
+  bind('[data-paper]', 'click', (e, b) => paperDialog(b.dataset.paper));
+}
+function paperDialog(id) {
+  formDialog('Paper notice returned', [{ name: 's', label: 'Parent who signed', required: true, full: true },
+    { name: 'k', label: 'They asked for a conference', type: 'select', options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }] }],
+    'Record it', f => act('record_handwritten_notice', { p_id: id, p_signer: f.s, p_conference: f.k === 'yes' }, 'Recorded'),
+    'The handwritten option is always available (TEC §28.022(e)). Scan the signed page into the student\'s folder if your campus does.');
+}
+
+// ---------------------------------------------------------------- Notice tracker (campus office and leaders)
+async function noticeTracker() {
+  const r = await rpc('notice_tracker');
+  if (r.allowed === false) { main().innerHTML = head('Notice tracker') + `<div class="notice">${esc(r.reason)}</div>`; return; }
+  const t = list(r.teachers), tw = list(r.twelve_week);
+  const sum = k => t.reduce((n, x) => n + +x[k], 0);
+  main().innerHTML = head('Notice tracker', 'Three-week notices by teacher and the 12-week notices for every student (TEC §28.022). Every count opens the notices behind it.',
+      list(r.campuses).map(c => `<button class="ghost" data-tw="${esc(c.key)}">Draft 12-week notices: ${esc(strip(c.name))}</button>`).join(' ')) +
+    kpis([{ label: 'Students needing a notice', value: sum('needed'), tone: sum('needed') ? 'warn' : '' }, { label: 'Waiting for signature', value: sum('sent') },
+          { label: 'Signature overdue', value: sum('overdue'), tone: sum('overdue') ? 'warn' : '' }, { label: 'Signed', value: sum('signed') }]) +
+    table(t, [{ h: 'Teacher', html: x => `<b>${esc(strip(x.teacher))}</b>` },
+      { h: 'Need a notice', html: x => +x.needed ? `<span class="bad">${x.needed}</span>` : '0' }, { h: 'Drafts', num: true, v: x => x.draft },
+      { h: 'Waiting', num: true, v: x => x.sent }, { h: 'Overdue', html: x => +x.overdue ? `<a href="#" class="bad" data-t="${esc(x.person)}">${x.overdue}</a>` : '0' },
+      { h: 'Signed', html: x => +x.signed ? `<a href="#" data-t="${esc(x.person)}">${x.signed}</a>` : '0' }]) +
+    card('12-week notices', table(tw, [{ h: 'No.', v: n => n.no }, { h: 'Student', v: n => n.student }, { h: 'Status', html: n => noticePill(n) },
+      { h: 'Sent', v: n => n.sent_at ? day(n.sent_at) : '' },
+      { h: '', html: n => n.status === 'draft' ? `<button class="ghost sm" data-send="${esc(n.id)}">Send</button>`
+          : n.status === 'sent' ? `<button class="ghost sm" data-paper="${esc(n.id)}">Paper returned</button> <button class="ghost sm" data-ex="${esc(n.id)}">Exempt</button>` : '' }],
+      { empty: 'None in the last 120 days.' }));
+  bind('[data-tw]', 'click', (e, b) => act('draft_twelve_week_notices', { p_campus_key: b.dataset.tw }, 'Drafted'));
+  bind('[data-send]', 'click', (e, b) => act('send_progress_notices', { p_ids: [b.dataset.send] }, 'Sent to parents'));
+  bind('[data-paper]', 'click', (e, b) => paperDialog(b.dataset.paper));
+  bind('[data-ex]', 'click', (e, b) => formDialog('Exempt from the notice', [{ name: 'r', label: 'TEC §28.022(c)', type: 'select', full: true, options: [
+      { value: '18_living_apart', label: '18 or older and lives apart from parents' }, { value: 'married', label: 'Married' },
+      { value: 'minority_removed', label: 'Disabilities of minority removed' }] }], 'Mark exempt',
+    f => act('exempt_progress_notice', { p_id: b.dataset.ex, p_reason: f.r }, 'Marked exempt')));
+  bind('[data-t]', 'click', (e, b) => { const x = t.find(y => y.person === b.dataset.t);
+    openDialog(`${strip(x.teacher)}: notices`, table(list(x.items), [{ h: 'No.', v: n => n.no }, { h: 'Student', v: n => n.student }, { h: 'Class', v: n => strip(n.class_name) },
+      { h: 'Average', num: true, v: n => n.average }, { h: 'Status', html: n => noticePill(n) }, { h: 'Sent', v: n => n.sent_at ? day(n.sent_at) : '' }], { search: false })); });
+}
+
+// ---------------------------------------------------------------- Eligibility (TEC §33.081)
+let period = null;
+async function eligibility() {
+  const r = await rpc('eligibility_watch', { p_session: period });
+  if (r.allowed === false) { main().innerHTML = head('Eligibility') + `<div class="notice">${esc(r.reason)}</div>`; return; }
+  const p = r.period, st = list(r.students);
+  main().innerHTML = head('Eligibility', esc(r.basis),
+      `<select id="per">${list(r.periods).map(x => `<option value="${esc(x.id)}" ${p && x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`) +
+    (p ? `<p>${esc(p.name)}: ${esc(day(p.starts_on))} to ${esc(day(p.ends_on))}. ${p.ended ? '<b>Ended: review each student.</b>' : 'In progress: this is a watch list. Decisions come after the period ends.'}</p>` : '<p>No grading periods yet.</p>') +
+    table(st, [{ h: 'Student', html: x => `<b>${esc(x.name)}</b><div class="small muted">${esc(x.local_id)} · grade ${esc(x.grade || '')}</div>` },
+      { h: 'Below 70', html: x => list(x.classes).map(c => `${esc(strip(c.class))}: <b class="bad">${esc(c.average)}</b>`).join('<br>') },
+      { h: 'Decision', html: x => x.decision ? `${pill(x.decision.status === 'ineligible' ? 'Ineligible' : 'Eligible', x.decision.status === 'ineligible' ? 'bad' : 'ok')}<div class="small">${esc(x.decision.note)} · ${esc(strip(x.decision.by))}</div>` : '' },
+      { h: '', html: x => p?.ended ? `<button class="ghost sm" data-dec="${esc(x.student)}">${x.decision ? 'Change' : 'Decide'}</button>` : '' }],
+      { empty: 'No student is below 70 in an academic class.' }) +
+    '<p class="small muted">Courses the district identifies under TEC §33.081(d-1) aren\'t counted. A suspension lasts at least three school weeks; UIL counts a school week as five class days. Grades not entered yet never count.</p>';
+  bind('#per', 'change', (e, el) => { period = el.value; eligibility(); });
+  bind('[data-dec]', 'click', (e, b) => formDialog('Eligibility decision', [
+    { name: 's', label: 'Decision', type: 'select', options: [{ value: 'ineligible', label: 'Ineligible for at least three school weeks' }, { value: 'eligible', label: 'Eligible' }] },
+    { name: 'n', label: 'Basis', type: 'textarea', full: true, required: true, placeholder: 'For example: Math average 62 at the end of Six weeks 2.' }],
+    'Record', f => act('decide_eligibility', { p_student: b.dataset.dec, p_session: p.id, p_status: f.s, p_note: f.n }, 'Recorded')));
+}
+
 export default {
   'My classes': myClasses,
   Gradebook: gradebook,
   'Grading alerts': gradingAlerts,
   Campus: campusView,
+  'Progress notices': progressNotices,
+  'Notice tracker': noticeTracker,
+  Eligibility: eligibility,
   TEKS: teks,
   Courses: courses,
 };

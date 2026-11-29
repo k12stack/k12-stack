@@ -589,3 +589,5 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: #b42318; }
 .worktable { width: 100%; border-collapse: collapse; font-size: 15px; }
 .worktable td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .portal .bad { color: #b42318; }
+.needrow { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.noticebox { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }

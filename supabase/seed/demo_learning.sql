@@ -93,6 +93,19 @@ begin
       end if;
     end loop;
   end loop;
+  -- Foundation subjects (TEC §28.002(a)(1)) get three-week progress notices
+  update courses set foundation = true where org_id = t and code in ('DEMO-MATH3', 'DEMO-READ3', 'DEMO-MATH7', 'DEMO-ENG6', 'DEMO-BIO', 'DEMO-USH');
+  -- Ben is struggling in Biology: below 70, a progress notice sent a week ago and not signed yet, and on the eligibility watch
+  update grades g set score = case when a.title = 'Practice set 1' then 10 else 22 end, feedback = 'Let''s meet about the lab write-up.'
+    from assignments a join classes k on k.id = a.class join courses co on co.id = k.course
+   where g.assignment = a.id and g.student = s_ben and co.code = 'DEMO-BIO' and g.org_id = t;
+  insert into progress_notices (notice_no, kind, student, class, campus, as_of, average, snapshot, teacher_comment, status, drafted_by, sent_by, sent_at, org_id)
+  select 1, 'unsatisfactory', s_ben, k.id, fhs, d - 7, 46.4,
+         jsonb_build_object('class', k.name, 'threshold', 70, 'teacher', 'Hannah Lee (synthetic)', 'missing', jsonb_build_array('Practice set 2'),
+           'basis', 'TEC §28.022(a)(3): notice of consistently unsatisfactory performance in a foundation subject, as determined by the district.'),
+         'Ben can turn in the lab write-up again by Friday. Tutoring is Tuesdays after school.', 'sent', tbio, tbio, now() - interval '7 days', t
+    from classes k join courses co on co.id = k.course where co.code = 'DEMO-BIO' and k.org_id = t;
+
   -- One accommodation: Jay gets extra time on the upcoming check-in (no reason stored)
   insert into assignment_overrides (assignment, student, extra_minutes, kind, set_by, org_id)
   select x.id, s_jay, 1440, 'accommodation', tm7, t from assignments x join classes k on k.id = x.class join courses co on co.id = k.course

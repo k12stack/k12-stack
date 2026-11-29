@@ -1,2 +1,2 @@
-course_code,title,subject,grade_levels,credit
-MATH7,"Math, Grade 7",Mathematics,7,
+course_code,title,subject,grade_levels,credit,foundation,uil_exempt,academic
+MATH7,"Math, Grade 7",Mathematics,7,,yes,no,yes

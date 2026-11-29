@@ -102,6 +102,9 @@ For each department a chief owns, the workspace shows:
 | `learning.grades.released` | Teaching and Learning (teacher) | Held grades reach students and families |
 | `learning.grading.overdue` | Teaching and Learning (daily sweep) | The teacher is reminded by email; the principal's campus view shows it |
 | `learning.enrollment.added` | Teaching and Learning (campus scheduler) | The student sees the class; its teachers see the student |
+| `learning.notice.sent` | Teaching and Learning (teacher or campus office) | Parents are emailed a link to sign (TEC §28.022); the tracker counts it |
+| `learning.notice.acknowledged` | Teaching and Learning (parent or campus office) | The teacher sees the signature and any conference request |
+| `learning.eligibility.decided` | Teaching and Learning (campus leader) | Coaches and sponsors can be told who may participate (TEC §33.081) |
 | `student.family.welcomed` | Student (campus office) | Welcome emails go out to verified families who haven't registered |
 | `student.family.registered` | Student (family portal) | The parent's portal account is linked; messaging can reach them there |
 | `student.family.restricted_invite` | Student (parent portal) | The campus office is alerted that a restricted address was invited |
