@@ -98,6 +98,7 @@ For each department a chief owns, the workspace shows:
 | `student.court_order.reviewed` | Student (legal counsel or privacy officer) | Portal, messaging, transportation and exports re-read permissions and address redaction |
 | `student.family.restricted_invite` | Student (parent portal) | The campus office is alerted that a restricted address was invited |
 | `student.rights.transferred` | Student (18th-birthday review) | Reviewers' queues update; parent portal access to records pauses until the review is resolved |
+| `core.legal_baseline.changed` | Core (Superintendent, with a board reference) | Every stack re-reads rules, settings and retention series from the district's new baseline |
 | `core.legal_config.approved` | Core (legal configuration) | Stacks that use the setting re-read it from its effective date (`legal_value`) |
 | `finance.board_threshold.changed` | Finance (CFO, with a board action) | Approval limits above the new threshold are lowered; open approvals are re-checked |
 | `procurement.requisition.submitted` | Procurement | Record of the request and its check result (contract, threshold, budget) |
