@@ -12,6 +12,8 @@ const first = s => strip(s).replace(/^(Dr\.|Mr\.|Ms\.|Mrs\.)\s+/, '').split(' ')
 const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const todayIso = () => iso(new Date());
 const addDays = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
+// The next school weekday after a date (skips Saturday and Sunday)
+const nextWeekday = s => { let d = addDays(s, 1); while ([0, 6].includes(new Date(d + 'T12:00').getDay())) d = addDays(d, 1); return d; };
 const span = (a, b) => (!b || a === b) ? day(a) : `${day(a)} to ${day(b)}`;
 const days = n => `${+n || 0} day${+n === 1 ? '' : 's'}`;
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
@@ -30,7 +32,7 @@ async function requestLeave(d, forPerson = null, staff = null) {
   formDialog(forPerson === null && staff ? 'Enter an absence for staff' : 'Request leave', [
     ...(staff ? [{ name: 'p', label: 'Staff member', type: 'select', full: true, options: staff.map(s => ({ value: s.id, label: `${strip(s.name)} · ${s.title}` })) }] : []),
     { name: 't', label: 'Leave', type: 'select', full: true, options: types.map(t => ({ value: t.id, label: t.name })) },
-    { name: 's', label: 'First day', type: 'date', required: true, value: addDays(todayIso(), 1) },
+    { name: 's', label: 'First day', type: 'date', required: true, value: nextWeekday(todayIso()) },
     { name: 'e', label: 'Last day', type: 'date', help: 'Blank for one day.' },
     { name: 'h', label: 'Part of the day', type: 'select', options: ['Full day', 'Morning', 'Afternoon'] },
     { name: 'sub', label: 'Do you need a sub?', type: 'select', options: [{ value: 'yes', label: 'Yes, find a sub' }, { value: 'no', label: 'No sub needed' }] },
@@ -138,7 +140,7 @@ async function fillBoard(el, { scopeLabel = '', from = todayIso(), to = addDays(
     formDialog('Post a sub job', [
       { name: 'p', label: 'Position', type: 'select', full: true, options: pos.map(p => ({ value: p.id, label: `${p.title} · ${p.campus}${p.holder ? ` (${strip(p.holder)})` : ' (vacant)'}` })) },
       { name: 'r', label: 'Why', type: 'select', options: ['Vacancy', 'Duty coverage', 'Absence'] },
-      { name: 's', label: 'First day', type: 'date', required: true, value: addDays(todayIso(), 1) }, { name: 'e', label: 'Last day', type: 'date' },
+      { name: 's', label: 'First day', type: 'date', required: true, value: nextWeekday(todayIso()) }, { name: 'e', label: 'Last day', type: 'date' },
       { name: 'h', label: 'Part of the day', type: 'select', options: ['Full day', 'Morning', 'Afternoon'] },
       { name: 'n', label: 'Notes for the sub', type: 'textarea', full: true }],
       'Post and send to subs', async f => { try { const r = await rpc('campus_post_job', { p_position: f.p, p_starts: f.s, p_ends: f.e || null, p_portion: f.h, p_notes: f.n || null, p_reason: f.r });
@@ -157,7 +159,7 @@ async function callList(jobId, job, after) {
     <p class="small muted">Favorites first, then subs who've worked here. When someone says yes on the phone, assign them here; they get a text and email confirmation. ${r.contact ? '' : 'You can\'t see phone numbers; ask a campus administrator.'}</p>
     ${table(ok, [{ h: 'Sub', html: s => `<b>${esc(strip(s.name))}</b>${s.favorite ? ' ' + pill('Favorite', 'ok') : ''}${s.certified ? ' <span class="small muted">certified</span>' : ''}<div class="small muted">${esc(list(s.kinds).join(', '))}</div>` },
       { h: 'Phone', html: s => tel(s.phone) }, { h: 'Worked here', num: true, v: s => s.worked_here || '' },
-      { h: 'Offer', html: s => s.response ? pill(s.response, s.response === 'Declined' ? 'bad' : '') : s.opened ? pill('Opened', 'warn') : '<span class="small muted">sent</span>' },
+      { h: 'Offer', html: s => s.response ? pill(s.response, s.response === 'Declined' ? 'bad' : '') : s.opened ? pill('Opened', 'warn') : s.offer === 'Queued' ? '<span class="small muted" title="Goes out when the favorites window or quiet hours end">queued</span>' : s.offer ? '<span class="small muted">sent</span>' : '<span class="small muted">not sent</span>' },
       { h: '', html: s => `<button class="primary sm" data-assign="${s.id}" data-name="${esc(strip(s.name))}">They said yes</button>` }], { empty: 'No eligible subs. Check the ones below.' })}
     ${no.length ? `<details><summary>${no.length} sub${no.length === 1 ? '' : 's'} can't take it, and why</summary>${table(no, [{ h: 'Sub', v: s => strip(s.name) }, { h: 'Why not', k: 'why_not' }], { search: false })}</details>` : ''}`, d => {
     d.querySelectorAll('[data-assign]').forEach(b => b.addEventListener('click', async () => {
@@ -207,7 +209,7 @@ const subPages = {
       `<section class="card"><div class="cardhead"><h2>${m.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2>
         <span><button class="ghost sm" id="prev" aria-label="Previous month">‹</button> <button class="ghost sm" id="now">This month</button> <button class="ghost sm" id="next" aria-label="Next month">›</button></span></div>
         <div class="subcal" role="grid">${DOW.map(x => `<div class="dow">${x}</div>`).join('')}
-        ${cells.map(c => !c ? '<div class="subday blank"></div>' : `<button class="subday ${c.off ? 'off' : ''} ${c.day < t ? 'past' : ''} ${c.day === t ? 'today' : ''} ${pick === c.day ? 'sel' : ''} ${subState.picked.has(c.day) ? 'picked' : ''}"
+        ${cells.map(c => !c ? '<div class="subday blank"></div>' : `<button class="subday ${c.off ? 'off' : ''} ${c.dow >= 6 ? 'wknd' : ''} ${c.day < t ? 'past' : ''} ${c.day === t ? 'today' : ''} ${pick === c.day ? 'sel' : ''} ${subState.picked.has(c.day) ? 'picked' : ''}"
             data-day="${c.day}" ${c.day < t ? 'disabled' : ''} aria-label="${day(c.day)}${c.off ? ', off' : ''}${c.open ? `, ${c.open} jobs open` : ''}">
           <span class="dn">${+c.day.slice(8)}</span>${c.open && !list(c.booked).length ? `<span class="openn">${c.open} open</span>` : ''}
           ${list(c.booked).map(b => `<span class="booked" title="${esc(b.title)}">${esc(b.campus)}<br>${esc(b.time)}</span>`).join('')}</button>`).join('')}</div>

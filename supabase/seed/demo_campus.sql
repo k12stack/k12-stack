@@ -1,6 +1,31 @@
 -- Demo district: the Campus and Student Services stack (synthetic; never run in a real district).
 -- Riverbend Elementary gets a full campus team, ten substitutes, pay stubs, required training, and a week of absences
 -- and sub jobs relative to today. Run after demo.sql and migrations 0023-0025.
+-- Pay stubs for every demo employee with an approved rate, on their calendar's paydays
+create or replace function _demo_pay_stubs(t uuid) returns int language plpgsql security definer set search_path to 'public' as $$
+declare r record; pd date; g numeric; tr numeric; fed numeric; med numeric; hl numeric := 245.00; n int := 0;
+begin
+  for r in select x.person, x.pay_type, x.check_amount, x.hourly_rate, x.hours_per_day, x.calendar from pay_rates x
+            where x.org_id = t and x.status = 'Approved' and x.check_amount > 0 loop
+    for pd in select pay_date from pay_dates where calendar = r.calendar and pay_date <= current_date order by pay_date desc limit 6 loop
+      g := r.check_amount; tr := round(g * 0.0825, 2); fed := round(greatest(g - tr - hl, 0) * 0.09, 2); med := round(g * 0.0145, 2);
+      insert into pay_stubs (person, pay_date, gross, net, hours, earnings, deductions, source, external_id, org_id)
+      values (r.person, pd, g, g - tr - hl - fed - med, case when r.pay_type = 'Hourly' then round(g / nullif(r.hourly_rate, 0), 2) end,
+        jsonb_build_array(jsonb_build_object('code', 'REG', 'name', case when r.pay_type = 'Hourly' then 'Regular hours at ' || to_char(r.hourly_rate, 'FM$990.00') else 'Regular salary' end,
+          'hours', case when r.pay_type = 'Hourly' then round(g / nullif(r.hourly_rate, 0), 2) end, 'amount', g)),
+        jsonb_build_array(jsonb_build_object('code', 'TRS', 'name', 'TRS member contribution (8.25%)', 'amount', tr, 'pretax', true),
+          jsonb_build_object('code', 'HLTH', 'name', 'TRS-ActiveCare health', 'amount', hl, 'pretax', true),
+          jsonb_build_object('code', 'FIT', 'name', 'Federal income tax', 'amount', fed, 'pretax', false),
+          jsonb_build_object('code', 'MED', 'name', 'Medicare', 'amount', med, 'pretax', false),
+          jsonb_build_object('code', 'TRS-ER', 'name', 'District TRS contribution (not taken from your pay)', 'amount', round(g * 0.0825, 2), 'employer', true)),
+        'Demo payroll', 'DD-' || to_char(pd, 'YYMMDD'), t)
+      on conflict do nothing;
+      n := n + 1;
+    end loop;
+  end loop;
+  return n;
+end $$;
+
 do $seed$
 declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
@@ -22,7 +47,7 @@ declare
   kinds text[] := array['Teacher|Instructional aide', 'Teacher|Special education teacher|Instructional aide', 'Teacher', 'Teacher|Office', 'Custodian|Cafeteria',
     'Instructional aide|Office', 'Teacher|Special education teacher', 'Cafeteria|Custodian|Office', 'Teacher|Instructional aide', 'Teacher|Office|Nurse'];
   cert boolean[] := array[true, true, false, false, false, false, true, false, true, false];
-  wd date[] := '{}'; d date := current_date; i int; aid uuid; jid uuid; pdate date; gross numeric; tr numeric; fed numeric; med numeric;
+  wd date[] := '{}'; d date := current_date; i int; aid uuid; jid uuid;
 begin
   if not exists (select 1 from organizations where id = t) then return; end if;
   perform set_config('k12.org', t::text, true);
@@ -118,37 +143,9 @@ begin
   insert into sub_favorites (sub, owner_person, org_id) values (subs[1], teacher, t), (subs[2], sam, t);
   insert into sub_favorites (sub, campus, org_id) values (subs[1], rbe, t), (subs[7], rbe, t);
 
-  -- Pay stubs: monthly for salaried staff, semi-monthly for hourly; Texas districts in TRS often don't withhold Social Security
-  for i in 0..5 loop
-    pdate := (date_trunc('month', current_date) - make_interval(months => i))::date + 24;
-    if pdate > current_date then continue; end if;
-    gross := 5291.67; tr := round(gross * 0.0825, 2); fed := round((gross - tr - 245.00 - 200.00) * 0.10, 2); med := round(gross * 0.0145, 2);
-    insert into pay_stubs (person, pay_date, period_start, period_end, gross, net, earnings, deductions, ytd, source, external_id, org_id)
-    values (teacher, pdate, date_trunc('month', pdate)::date, (date_trunc('month', pdate) + interval '1 month - 1 day')::date, gross,
-      gross - tr - fed - med - 245.00 - 32.50 - 200.00,
-      jsonb_build_array(jsonb_build_object('code', 'REG', 'name', 'Regular salary (1/12 of $63,500)', 'amount', gross)),
-      jsonb_build_array(jsonb_build_object('code', 'TRS', 'name', 'TRS member contribution (8.25%)', 'amount', tr, 'pretax', true),
-        jsonb_build_object('code', 'HLTH', 'name', 'TRS-ActiveCare health', 'amount', 245.00, 'pretax', true),
-        jsonb_build_object('code', '403B', 'name', '403(b) retirement', 'amount', 200.00, 'pretax', true),
-        jsonb_build_object('code', 'FIT', 'name', 'Federal income tax', 'amount', fed, 'pretax', false),
-        jsonb_build_object('code', 'MED', 'name', 'Medicare', 'amount', med, 'pretax', false),
-        jsonb_build_object('code', 'DENT', 'name', 'Dental', 'amount', 32.50, 'pretax', false),
-        jsonb_build_object('code', 'TRS-ER', 'name', 'District TRS contribution (not taken from your pay)', 'amount', round(gross * 0.0825, 2), 'employer', true)),
-      null, 'Demo payroll', 'DD-' || to_char(pdate, 'YYMM') || '-0412', t)
-    on conflict do nothing;
-    for gross in select unnest(array[1468.80, 1512.00]) loop
-      tr := round(gross * 0.0825, 2); fed := round((gross - tr - 245.00) * 0.08, 2); med := round(gross * 0.0145, 2);
-      insert into pay_stubs (person, pay_date, period_start, period_end, gross, net, hours, earnings, deductions, source, external_id, org_id)
-      values (aide, case when gross = 1468.80 then pdate - 15 else pdate end, null, null, gross, gross - tr - fed - med - 245.00, round(gross / 18.00, 2),
-        jsonb_build_array(jsonb_build_object('code', 'REG', 'name', 'Regular hours at $18.00', 'hours', round(gross / 18.00, 2), 'amount', gross)),
-        jsonb_build_array(jsonb_build_object('code', 'TRS', 'name', 'TRS member contribution (8.25%)', 'amount', tr, 'pretax', true),
-          jsonb_build_object('code', 'HLTH', 'name', 'TRS-ActiveCare health', 'amount', 245.00, 'pretax', true),
-          jsonb_build_object('code', 'FIT', 'name', 'Federal income tax', 'amount', fed, 'pretax', false),
-          jsonb_build_object('code', 'MED', 'name', 'Medicare', 'amount', med, 'pretax', false)),
-        'Demo payroll', 'DD-' || to_char(case when gross = 1468.80 then pdate - 15 else pdate end, 'YYMMDD') || '-0413', t)
-      on conflict do nothing;
-    end loop;
-  end loop;
+  -- Pay stubs from each person's approved pay rate and the paydays on their calendar (Texas districts in TRS often don't withhold
+  -- Social Security; TRS member contribution is 8.25%)
+  perform _demo_pay_stubs(t);
 
   -- Required training (district list; HR can change it)
   insert into training_requirements (id, title, basis, audience, due_month, due_day, renews, sort, org_id) values
@@ -220,7 +217,8 @@ begin
     update sub_jobs set assigned_via = 'App' where org_id = t and assigned_via = 'Office';
   end if;
 
-  -- Demo logins for the stack
+  -- Demo logins for the stack (people who sign in as a demo login need demo = true)
+  update people set demo = true where org_id = t and id in (maya, rosa);
   insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
     ('campus_teacher', 'Campus and Student Services Stack', 'My day: pay, TRS, payday, leave, absences with a sub, training, certificates, and quick work orders and tech tickets.', teacher, 77, 'campus', 'Teacher', true),
     ('campus_principal', 'Campus and Student Services Stack', 'Approves absences, sees who is out and sub coverage, spots absence patterns, and manages the campus team''s access.', maya, 78, 'campus', 'Principal', false),

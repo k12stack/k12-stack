@@ -528,6 +528,8 @@ a.tel { font-weight: 600; white-space: nowrap; }
 .subday.blank { border: 0; background: transparent; cursor: default; }
 .subday .dn { font-weight: 600; font-size: 15px; }
 .subday.off { background: var(--surface-subtle); color: var(--muted); }
+.subday.wknd:not(.off) { border-style: dashed; }
+.subday.wknd .dn { color: var(--muted); }
 .subday.past { opacity: .45; cursor: default; }
 .subday.today { outline: 2px solid var(--brand); outline-offset: -2px; }
 .subday.sel { background: var(--brand-soft); border-color: var(--brand); }

@@ -549,6 +549,7 @@ begin
         (select count(*) from sub_jobs x where x.assigned_sub = sp.person and x.campus = j.campus and x.status = 'Filled' and x.ends < current_date) as worked_here,
         (select o.response from sub_offers o where o.job = j.id and o.sub = sp.person) as response,
         (select o.opened_at is not null from sub_offers o where o.job = j.id and o.sub = sp.person) as opened,
+        (select case when o.send_at > now() then 'Queued' else 'Sent' end from sub_offers o where o.job = j.id and o.sub = sp.person) as offer,
         _sub_why_not(j, sp.person) as why_not
       from sub_profiles sp join people p on p.id = sp.person where sp.status = 'Active') x));
 end $$;
@@ -582,7 +583,8 @@ begin
   insert into sub_jobs (position, campus, kind, title, starts, ends, start_time, end_time, portion, notes, reason, absent_person)
   values (pos.id, pos.campus, pos.sub_kind, pos.title, p_starts, coalesce(p_ends, p_starts), coalesce((hrs -> por ->> 0)::time, '07:30'), coalesce((hrs -> por ->> 1)::time, '15:30'),
     por, nullif(trim(p_notes), ''), coalesce(nullif(p_reason, ''), 'Vacancy'),
-    (select x.person from position_assignments x where x.position = pos.id and x.ends is null limit 1))
+    case when coalesce(nullif(p_reason, ''), 'Vacancy') <> 'Vacancy'   -- a vacancy covers no one
+         then (select x.person from position_assignments x where x.position = pos.id and x.ends is null limit 1) end)
   returning * into j;
   update sub_jobs set pay_rate = _sub_rate(j, null) where id = j.id;
   perform write_audit('student.sub.post', 'Allowed', j.job_no);

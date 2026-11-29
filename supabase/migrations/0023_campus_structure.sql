@@ -85,9 +85,14 @@ do $$ declare o uuid; begin
 end $$;
 
 -- New organizations that turn the stack on get the same setup
+-- Only for an organization that already has its own people (Core › Stacks or sign-up). A demo sandbox gets its stacks
+-- listed before the copy runs, when it has no people yet, and the copy brings the roles.
 create or replace function _campus_on_stack() returns trigger language plpgsql security definer set search_path to 'public' as $$
 begin
-  if new.stack_id = 'student' then perform _campus_setup(new.org_id); end if;
+  if new.stack_id = 'student' and coalesce(current_setting('k12.cloning', true), '') <> 'on'
+     and exists (select 1 from people where org_id = new.org_id) then
+    perform _campus_setup(new.org_id);
+  end if;
   return new;
 end $$;
 drop trigger if exists campus_on_stack on org_stacks;
