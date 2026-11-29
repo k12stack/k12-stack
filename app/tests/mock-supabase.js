@@ -2,6 +2,7 @@
 // reads, exported from a local database built from the migrations and supabase/seed/demo.sql (see CLAUDE.md).
 // Server functions are recorded in window.__calls and answer "allowed".
 const T = await (await fetch('/app/tests/snapshot.json')).json();
+const { RPC } = await import(location.origin + '/app/tests/rpc-fixtures.js');
 let persona = null;
 window.__calls = [];
 
@@ -17,6 +18,15 @@ function query(table) {
   const q = {
     select: () => q,
     eq: (c, v) => { rows = rows.filter(r => r[c] === v); return q; },
+    neq: (c, v) => { rows = rows.filter(r => r[c] !== v); return q; },
+    is: (c, v) => { rows = rows.filter(r => (r[c] ?? null) === v); return q; },
+    not: (c, op, v) => { if (op === 'is') rows = rows.filter(r => (r[c] ?? null) !== v); return q; },
+    gte: (c, v) => { rows = rows.filter(r => r[c] >= v); return q; },
+    lte: (c, v) => { rows = rows.filter(r => r[c] <= v); return q; },
+    gt: (c, v) => { rows = rows.filter(r => r[c] > v); return q; },
+    lt: (c, v) => { rows = rows.filter(r => r[c] < v); return q; },
+    ilike: (c, v) => { const re = new RegExp('^' + String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$', 'i'); rows = rows.filter(r => re.test(r[c] ?? '')); return q; },
+    or: () => q,
     in: (c, vs) => { rows = rows.filter(r => vs.includes(r[c])); return q; },
     order: (c, o = {}) => { const d = o.ascending === false ? -1 : 1; rows.sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * d); return q; },
     limit: n => { rows = rows.slice(0, n); return q; },
@@ -55,6 +65,9 @@ export function createClient() {
       if (fn === 'import_rows') return { data: { status: params.p_commit ? 'Committed' : 'Checked', rows: params.p_rows.length, errors: 0, results: params.p_rows.map((r, i) => ({ row: i + 1, ok: true, message: 'ok' })) }, error: null };
       if (fn === 'request_reservation') return { data: { allowed: true, dates: [{ starts: params.p_starts, created: true, id: 'RES-9', total: 300 }] }, error: null };
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };
+      const fx = RPC[`${fn}@${persona}`] || RPC[`${fn}:${params?.p_app}`] || RPC[fn];
+      if (fx) return { data: structuredClone(fx), error: null };
+      if (fn === 'my_capabilities') return { data: (T.capabilities || []).filter(c => c.app_id === params.p_app).map(c => c.key), error: null };
       if (fn === 'public_bond_dashboard') return { data: T.__public, error: null };
 if (fn === 'my_hr') return { data: T.__my_hr || { allowed: true }, error: null };
 if (fn === 'pay_explainer') return { data: T.__my_hr?.pay || { allowed: true, lines: [] }, error: null };
