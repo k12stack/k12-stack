@@ -568,3 +568,24 @@ legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
 .famlist { padding-left: 18px; line-height: 1.9; }
 label.check { display: inline-flex; gap: 6px; align-items: center; margin: 4px 14px 4px 0; font-weight: 400; }
 body.portal .launch-wrap { max-width: 980px; }
+
+/* Teaching and Learning (app/pages/learning.js) */
+.alertbar { border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; font-size: 15px; }
+.alertbar.high { background: #fdecec; border: 1px solid #e5a3a3; color: #7a1b1b; }
+.alertbar.high a { color: inherit; font-weight: 600; }
+.classgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.classcard { display: block; text-decoration: none; color: inherit; margin: 0; }
+.classcard:hover { box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+.gbwrap { overflow-x: auto; margin-bottom: 12px; }
+table.gb { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: 15px; }
+table.gb th, table.gb td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+table.gb thead th { vertical-align: bottom; font-weight: 600; min-width: 120px; }
+table.gb th.sticky { position: sticky; left: 0; background: var(--surface); text-align: left; z-index: 1; min-width: 180px; }
+table.gb th.overdue { box-shadow: inset 0 -3px 0 #c0392b; }
+table.gb .teks { color: var(--muted); }
+table.gb td.edit { cursor: pointer; } table.gb td.edit:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+table.gb .bad, .small.bad, td.bad, a.bad { color: #b42318; }
+.gradepanel .gradeclass { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.worktable { width: 100%; border-collapse: collapse; font-size: 15px; }
+.worktable td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.portal .bad { color: #b42318; }

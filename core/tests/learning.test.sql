@@ -14,6 +14,7 @@
 \set AVA  'f0000000-0000-0000-0000-000000000001'
 \set BO   'f0000000-0000-0000-0000-000000000002'
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
+select slug as dslug from organizations where id = 'a0000000-0000-0000-0000-000000000001' \gset
 
 insert into auth.users (id) values (:'PRIN'), (:'TCH'), (:'TCH2'), (:'OTHER'), (:'CNI'), (:'SA'), (:'SB'), (:'GA'), (:'GMA');
 insert into people (id, auth_user_id, full_name, title, level, email) values
@@ -225,3 +226,82 @@ select t_ok((import_rows('enrollments', '[{"student_id":"S-1001","course_code":"
   'and rosters');
 reset role;
 select t_ok((select count(*) from class_enrollments) = 3, 'The roster from the file is in place');
+
+-- =====================================================================
+-- Phase 2 (0077): Texas TEKS, fair grades, grading on time, the student portal
+-- =====================================================================
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'CNI', false);
+select t_ok(t_allowed(save_standard('TEKS', '3.4(A)', 'Test text (synthetic)', 'Mathematics', '3', null, null, '§111.0', '(4)', '(A)', null, 'student_expectation', 'readiness', 'Grade 3')),
+  'A TEKS student expectation loads with its 19 TAC section, knowledge and skills number, letter and STAAR designation');
+select t_ok(not t_allowed(save_standard('TEKS', '3.4(B)', 'x', null, null, null, null, null, null, null, null, null, 'tested')), 'STAAR designation is readiness or supporting');
+select t_ok((select staar_designation from standards where code = '3.4(A)') = 'readiness', 'The designation is kept');
+
+-- Paper work the teacher hasn't graded never counts and never shows as missing
+select set_config('request.jwt.claim.sub', :'TCH', false);
+select (class_gradebook(:'cls') -> 'students' -> 0 ->> 'average') as avg_before \gset
+select save_assignment(:'cls', 'Paper practice', null, 'Daily work', 20, now() - interval '10 days', null, '{}', true, null, null, 'in_class') ->> 'id' as pp \gset
+select (class_gradebook(:'cls') -> 'students' -> 0) as ava_row \gset
+select t_ok((:'ava_row'::jsonb -> 'work' -> :'pp' ->> 'state') = 'not_graded', 'Paper work past its due date is "not graded yet", not missing');
+select t_ok((:'ava_row'::jsonb ->> 'average') = :'avg_before', 'and her average doesn''t move');
+reset role;
+update settings set value = 'true' where key = 'lms_missing_as_zero';
+set role authenticated;
+select t_ok((class_gradebook(:'cls') -> 'students' -> 0 -> 'work' -> :'pp' ->> 'state') = 'not_graded'
+        and (select count(*) from grades where assignment = :'pp') = 0,
+  'Even when the district counts missing work as zero, ungraded paper work is never a zero');
+reset role;
+update settings set value = 'false' where key = 'lms_missing_as_zero';
+set role authenticated;
+select t_ok((class_gradebook(:'cls') -> 'students' -> 0 -> 'work' -> :'pp' ->> 'overdue')::boolean, 'Ten days past due with no grade is overdue for grading');
+select t_ok((class_gradebook(:'cls') -> 'assignments' -> -1 ->> 'overdue')::boolean or exists (
+  select 1 from jsonb_array_elements(class_gradebook(:'cls') -> 'assignments') x where x ->> 'id' = :'pp' and (x ->> 'overdue')::boolean),
+  'and the assignment is flagged in the gradebook');
+
+-- High alerts for the teacher and the principal
+select my_grading_alerts() as al \gset
+select t_ok(exists (select 1 from jsonb_array_elements(:'al'::jsonb -> 'items') i where i ->> 'assignment' = :'pp' and i ->> 'severity' = 'high'
+                     and (i ->> 'students')::int = 2), 'Terry gets a high alert naming the assignment and the two students waiting');
+select set_config('request.jwt.claim.sub', :'PRIN', false);
+select campus_grading_timeliness() as ct \gset
+select t_ok((select (t ->> 'overdue_items')::int from jsonb_array_elements(:'ct'::jsonb -> 'teachers') t where t ->> 'teacher' = 'Terry Teacher') >= 1,
+  'The principal sees Terry''s overdue grading');
+select t_ok((select jsonb_array_length(t -> 'items') from jsonb_array_elements(:'ct'::jsonb -> 'teachers') t where t ->> 'teacher' = 'Terry Teacher')
+          = (select (t ->> 'overdue_items')::int from jsonb_array_elements(:'ct'::jsonb -> 'teachers') t where t ->> 'teacher' = 'Terry Teacher'),
+  'and each count opens the assignments behind it');
+select set_config('request.jwt.claim.sub', :'TCH', false);
+select t_ok(not t_allowed(campus_grading_timeliness()), 'Teachers don''t see the campus timeliness view');
+-- Families see "waiting for a grade", never a zero
+select set_config('request.jwt.claim.sub', :'GA', false);
+select (select w from jsonb_array_elements(family_grades(:'AVA') -> 'classes' -> 0 -> 'work') w where w ->> 'assignment' = :'pp') as fw \gset
+select t_ok((:'fw'::jsonb ->> 'state') = 'not_graded' and (:'fw'::jsonb ->> 'score') is null and (:'fw'::jsonb ->> 'grading_overdue')::boolean
+        and (:'fw'::jsonb ->> 'days_waiting')::int >= 10, 'Parent A sees the paper work as waiting for a grade for 10 days, with no score');
+-- The daily reminder
+reset role;
+select t_ok(learning_sweep() >= 1, 'The daily sweep reminds teachers with overdue grading');
+select t_ok(learning_sweep() = 0, 'only once a day');
+select t_ok(exists (select 1 from email_outbox where kind = 'grading_reminder' and to_email = 'terry@d.example' and body like '%Paper practice%'),
+  'by email, naming the work');
+-- Grading clears the alert; the teacher can also mark work missing
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'TCH', false);
+select grade_work(:'pp', :'AVA', 15);
+select t_ok(not t_allowed(grade_work(:'pp', :'BO', 10, null, '{}', false, true)), 'Missing and a score can''t both be set');
+select t_ok(t_allowed(grade_work(:'pp', :'BO', null, null, '{}', false, true)), 'The teacher marks Bo''s paper work missing');
+select t_ok((class_gradebook(:'cls') -> 'students' -> 1 -> 'work' -> :'pp' ->> 'state') = 'missing', 'It shows as missing');
+select t_ok(not exists (select 1 from jsonb_array_elements(my_grading_alerts() -> 'items') i where i ->> 'assignment' = :'pp'), 'and the alert clears');
+
+-- The student portal
+reset role;
+update students set email = 'ava@students.example', auth_user_id = null where id = :'AVA';
+insert into auth.users (id) values ('50000000-0000-0000-0000-0000000000aa');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-0000000000aa', false);
+select set_config('request.jwt.claims', jsonb_build_object('sub', '50000000-0000-0000-0000-0000000000aa', 'email', 'someone@else.example')::text, false);
+select t_ok((link_student_account(:'dslug') ->> 'linked') = 'false', 'A sign-in with an address that isn''t a student''s links nothing');
+select set_config('request.jwt.claims', jsonb_build_object('sub', '50000000-0000-0000-0000-0000000000aa', 'email', 'Ava@Students.example')::text, false);
+select t_ok((link_student_account(:'dslug') ->> 'linked') = 'true', 'Ava signs in with her school email and is linked');
+select student_home() as sh \gset
+select t_ok((:'sh'::jsonb ->> 'name') = 'Ava' and jsonb_array_length(:'sh'::jsonb -> 'classes') = 2, 'Her student home shows her classes');
+select t_ok((:'sh'::jsonb -> 'classes' -> 0 ->> 'average') is not null, 'with her averages');
+select set_config('request.jwt.claims', '', false);

@@ -100,6 +100,7 @@ For each department a chief owns, the workspace shows:
 | `learning.work.submitted` | Teaching and Learning (student) | The teacher's to-grade count updates |
 | `learning.grade.entered` | Teaching and Learning (teacher) | Released grades reach the family portal |
 | `learning.grades.released` | Teaching and Learning (teacher) | Held grades reach students and families |
+| `learning.grading.overdue` | Teaching and Learning (daily sweep) | The teacher is reminded by email; the principal's campus view shows it |
 | `learning.enrollment.added` | Teaching and Learning (campus scheduler) | The student sees the class; its teachers see the student |
 | `student.family.welcomed` | Student (campus office) | Welcome emails go out to verified families who haven't registered |
 | `student.family.registered` | Student (family portal) | The parent's portal account is linked; messaging can reach them there |

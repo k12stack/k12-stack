@@ -1416,6 +1416,13 @@
     "type": "enrolled | withdrawn | graduated",
     "help": "",
     "example": "enrolled"
+   },
+   {
+    "name": "email",
+    "required": false,
+    "type": "email",
+    "help": "The student's school email. Students sign in to the student portal with it.",
+    "example": ""
    }
   ]
  },
@@ -1580,6 +1587,55 @@
     "type": "URL",
     "help": "Where the official text is published.",
     "example": ""
+   },
+   {
+    "name": "tac_section",
+    "required": false,
+    "type": "text",
+    "help": "The TEKS section in 19 TAC, e.g. \u00a7111.27.",
+    "example": "\u00a7111.27"
+   },
+   {
+    "name": "knowledge_skill",
+    "required": false,
+    "type": "text",
+    "help": "Knowledge and skills statement number.",
+    "example": "(3)"
+   },
+   {
+    "name": "student_expectation",
+    "required": false,
+    "type": "text",
+    "help": "Student expectation letter.",
+    "example": "(A)"
+   },
+   {
+    "name": "breakout",
+    "required": false,
+    "type": "text",
+    "help": "TEA breakout, if loading breakouts.",
+    "example": ""
+   },
+   {
+    "name": "type",
+    "required": false,
+    "type": "knowledge_skill | student_expectation | breakout | process | elps | other",
+    "help": "Defaults to student_expectation.",
+    "example": "student_expectation"
+   },
+   {
+    "name": "staar",
+    "required": false,
+    "type": "readiness | supporting",
+    "help": "From TEA's assessed curriculum, for STAAR-tested courses.",
+    "example": ""
+   },
+   {
+    "name": "course_title",
+    "required": false,
+    "type": "text",
+    "help": "The TEKS course, e.g. Grade 7 or Algebra I.",
+    "example": "Grade 7"
    }
   ]
  },

@@ -15,10 +15,11 @@ import { careersRoute } from './careers.js';
 import { portalRoute } from './portal.js';
 import { accessPage } from './pages/access.js';
 import campusPages, { hrSubstitutesPage, acceptRoute, integrationsPage } from './pages/campus.js';
+import learningPages from './pages/learning.js';
 
 export { esc, table, rangeStart } from './ui.js';
 const PAGES = { core: { ...corePages, Access: accessPage, Integrations: integrationsPage }, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages,
-  projects: projectPages, hr: { ...hrPages, ...hiringPages, Substitutes: hrSubstitutesPage }, technology: itPages, campus: campusPages };
+  projects: projectPages, hr: { ...hrPages, ...hiringPages, Substitutes: hrSubstitutesPage }, technology: itPages, campus: campusPages, learning: learningPages };
 const state = { me: null, personas: [], view: null };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 

@@ -40,7 +40,7 @@ select set_config('request.jwt.claim.sub', :'UX', false);   -- a visitor's anony
 select t_ok(not (district_portals('no-such-district') ->> 'found')::boolean, 'An unknown district isn''t found');
 select district_portals(:'dslug') as dir \gset
 select t_ok((:'dir'::jsonb ->> 'found')::boolean, 'Any visitor can open a district''s portal directory');
-select t_ok((select count(*) from jsonb_array_elements(:'dir'::jsonb -> 'portals')) = 5, 'It lists family, staff, jobs, rentals and the bond dashboard');
+select t_ok((select count(*) from jsonb_array_elements(:'dir'::jsonb -> 'portals')) = 6, 'It lists family, students, staff, jobs, rentals and the bond dashboard');
 select t_ok((select p ->> 'open' from jsonb_array_elements(:'dir'::jsonb -> 'portals') p where p ->> 'key' = 'family') = 'true',
   'The family portal is open where Campus and Student Services is on');
 select t_ok(:'dir'::jsonb ? 'portals' and not (:'dir'::jsonb ? 'students'), 'It shows only public facts');
