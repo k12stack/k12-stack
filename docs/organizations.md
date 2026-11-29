@@ -40,6 +40,11 @@ Only these work across organizations. Each is short and covered by tests:
   - `_hire_orgs` and `my_applications`: a signed-in candidate's own applications across districts
   - `public_reference_form` and `public_submit_reference`: a reference answers through a one-time link
 
+## Tables outside the wall
+Approved by the owner, Nov 2026. These hold no one district's records:
+- `capabilities` and `integration_connectors`: global catalogs (the permission list and the systems a district can connect)
+- `candidates`, `candidate_files` and `application_index`: a job applicant's own profile, files and applications. One applicant can apply to several districts; only that applicant reads their rows, and district staff see applications only through the hiring screens inside the wall.
+
 ## Demo sandboxes
 - **A private copy.** The first time a demo visitor opens a stack, `start_demo` creates a sandbox organization and copies the demo district into it with `_clone_org`. Every row gets new ids, and dates move forward so the demo always looks current. That takes about a tenth of a second.
 - **One per visitor.** Switching roles reuses the same sandbox, and the visitor's changes never reach the demo district or anyone else.
