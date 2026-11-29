@@ -4,6 +4,8 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const FROM_ADDRESS = Deno.env.get("EMAIL_FROM_ADDRESS") ?? "careers@k12stack.org";
+// Sub job offers and confirmations come from their own address, so subs can filter and trust them
+const SUB_FROM_ADDRESS = Deno.env.get("SUB_FROM_ADDRESS") ?? "subs@k12stack.org";
 const RESEND_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const BATCH = 25;
 const MAX_ATTEMPTS = 4;
@@ -64,7 +66,7 @@ async function sendOne(e: Record<string, string>) {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json", "Idempotency-Key": e.id },
     body: JSON.stringify({
-      from: `${nameSafe(district)} <${FROM_ADDRESS}>`,
+      from: `${nameSafe(district)} <${String(e.kind).startsWith("sub_") ? SUB_FROM_ADDRESS : FROM_ADDRESS}>`,
       to: [to],
       reply_to: e.reply_to || undefined,
       subject: e.subject,

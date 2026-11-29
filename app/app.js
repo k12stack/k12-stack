@@ -13,9 +13,11 @@ import itPages from './pages/it.js';
 import hiringPages from './pages/hiring.js';
 import { careersRoute } from './careers.js';
 import { accessPage } from './pages/access.js';
+import campusPages, { hrSubstitutesPage, acceptRoute, integrationsPage } from './pages/campus.js';
 
 export { esc, table, rangeStart } from './ui.js';
-const PAGES = { core: { ...corePages, Access: accessPage }, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages, projects: projectPages, hr: { ...hrPages, ...hiringPages }, technology: itPages };
+const PAGES = { core: { ...corePages, Access: accessPage, Integrations: integrationsPage }, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages,
+  projects: projectPages, hr: { ...hrPages, ...hiringPages, Substitutes: hrSubstitutesPage }, technology: itPages, campus: campusPages };
 const state = { me: null, personas: [], view: null };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -66,6 +68,7 @@ async function boot() {
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
   if (/^#\/public/.test(location.hash)) return publicDashboard();   // no sign-in
   if (/^#\/(careers|reference)\b/.test(location.hash)) return careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
+  if (/^#\/accept\//.test(location.hash)) return acceptRoute(decodeURIComponent(location.hash.slice('#/accept/'.length)), { logo, themeBtn }); // a sub's one-time job link: no sign-in
   try { await ensureSession(); } catch (e) { return launcher(e.message); }
   if (/^#\/start/.test(location.hash)) return startPage();
   if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,description,stack,role_label,is_default,sort', q => q.order('sort')); } catch { /* not set up */ } }
@@ -100,7 +103,9 @@ async function boot() {
   // In the HR stack, someone without an HR role (an employee) sees only their own records
   const hrSelf = want.stack === 'hr' && (state.me.persona ? ['hr_employee', 'hr_hourly', 'hr_hiring_manager'].includes(state.me.persona)
     : !(state.me.roles || []).some(r => r.department === 'human_resources') && !(state.me.chief_of || []).includes('chro') && state.me.person?.level !== 5);
-  let menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : want.stack] || ['Overview'];
+  // In the Campus stack, a substitute sees the sub screens
+  const isSub = want.stack === 'campus' && (state.me.roles || []).some(r => r.base === 'Substitute');
+  let menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : isSub ? 'campus_sub' : want.stack] || ['Overview'];
   // Some screens need a permission (Network); people without it don't see them in the menu
   const needs = MENU_NEEDS[want.stack];
   if (needs) { let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ } menu = menu.filter(v => !needs[v] || mine.includes(needs[v])); }

@@ -5,7 +5,7 @@ export const CORE = {
   blurb: 'One district-owned framework under every stack: people and accounts, the org chart, job titles, approval paths, settings, bulk import, the event bus and a hash-chained audit log.',
   modules: ['People', 'Org chart', 'Approval paths', 'Settings', 'Bulk import', 'Audit'],
 };
-// The six chief offices. Every stack belongs to exactly one (supabase/migrations/0015_chiefs_and_stacks.sql).
+// The chief offices. Every stack belongs to exactly one (supabase/migrations/0015_chiefs_and_stacks.sql).
 export const CHIEFS = [
   { id: 'coo', short: 'COO', title: 'Chief Operations Officer' },
   { id: 'cfo', short: 'CFO', title: 'Chief Financial Officer' },
@@ -13,6 +13,7 @@ export const CHIEFS = [
   { id: 'cto', short: 'CTO', title: 'Chief Technology Officer' },
   { id: 'cos', short: 'Chief of Staff', title: 'Chief of Staff' },
   { id: 'cco', short: 'CCO', title: 'Chief Communications Officer' },
+  { id: 'cao', short: 'CAO', title: 'Chief Academic Officer' },
 ];
 
 export const OPERATIONS = [
@@ -35,6 +36,9 @@ export const OPERATIONS = [
   { id: 'hr', no: '07', chief: 'chro', name: 'Human Resource Stack', tag: 'People and positions', live: true,
     blurb: 'Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, a kiosk time clock with weekly timesheets and overtime, progressive discipline, investigations, grievances and accommodations, hiring from job description to hire with a job board on k12stack.org, and an employee view. HR sets the pay; payroll in the Business Office pays it.',
     modules: ['People', 'Positions', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time and kiosk', 'Employee relations', 'Hiring and job board', 'Onboarding', 'My HR'] },
+  { id: 'campus', no: '12', chief: 'cao', name: 'Campus and Student Services Stack', tag: 'Campus staff and substitutes', live: true,
+    blurb: 'Every campus employee opens on My day, built from their role: pay, TRS service, paydays, paychecks and deductions, leave, absences with a sub, the time clock, required training, certificates, and one-tap work orders and tech tickets. Principals approve absences and see coverage and patterns; the office fills sub jobs with phone numbers in hand; substitutes get a calendar, their availability, and one-tap accept by text or email, first come, first served, for any position.',
+    modules: ['My day', 'Absences and leave', 'Sub jobs and fill board', 'Substitute calendar', 'Campus staff', 'Campus access'] },
   { id: 'technology', no: '08', chief: 'cto', name: 'Information Technology Stack', tag: 'Help desk and devices', live: true,
     blurb: 'Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.',
     modules: ['Tickets', 'Equipment', 'Supplies', 'Replacement plans', 'Purchasing', 'Network command center', 'Cybersecurity compliance', 'Team'] },
@@ -52,18 +56,24 @@ export const chiefOf = id => CHIEFS.find(c => c.id === OPERATIONS.find(s => s.id
 
 // Screens in each stack, in menu order. The renter sees only the renter portal.
 export const MENUS = {
-  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Import', 'Audit'],
+  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Import', 'Audit'],
   business_office: ['Overview', 'Budget', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   facility_rentals_renter: ['Book a venue', 'My bookings'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
-  hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
+  hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
   hr_employee: ['My HR', 'Jobs', 'My hiring'],
+  campus: ['My day', 'Absences', 'Subs', 'Staff', 'Access'],
+  campus_sub: ['Sub jobs', 'My schedule', 'My profile'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
 };
 // Screens that need a permission; people without it don't see them in the menu
-export const MENU_NEEDS = { technology: { Network: 'technology.network.view', Cybersecurity: 'technology.cyber.view' } };
+export const MENU_NEEDS = {
+  technology: { Network: 'technology.network.view', Cybersecurity: 'technology.cyber.view' },
+  campus: { Subs: 'campus.sub.fill', Staff: 'campus.staff.view', Access: 'campus.team.manage' },
+  hr: { Substitutes: 'hr.sub.manage' },
+};
 
 // What each stack can bulk load (Core can load everything)
 export const IMPORT_KINDS = {
@@ -71,5 +81,5 @@ export const IMPORT_KINDS = {
   work_orders: ['assets', 'inspection_points', 'records'],
   facility_rentals: ['venues', 'blackouts', 'reservations'],
   projects: ['capital_projects', 'project_budgets'],
-  hr: ['credential_types', 'positions', 'credentials', 'clearances', 'leave_balances'],
+  hr: ['credential_types', 'positions', 'credentials', 'clearances', 'leave_balances', 'substitutes', 'pay_stubs', 'training_requirements', 'training_records'],
 };

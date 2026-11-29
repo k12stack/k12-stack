@@ -1112,5 +1112,254 @@
     "example": "Carried from prior system, June 30"
    }
   ]
+ },
+ {
+  "kind": "substitutes",
+  "title": "Substitutes",
+  "who": "Human Resources (Specialist+)",
+  "description": "The substitute pool: who can take which jobs. Each sub signs in with this email and gets job offers by text and email.",
+  "columns": [
+   {
+    "name": "email",
+    "required": true,
+    "type": "email",
+    "help": "The sub signs in with it.",
+    "example": "pat.lee@example.org"
+   },
+   {
+    "name": "full_name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Pat Lee"
+   },
+   {
+    "name": "phone",
+    "required": false,
+    "type": "phone",
+    "help": "Mobile, for job texts.",
+    "example": "281-555-0142"
+   },
+   {
+    "name": "job_types",
+    "required": false,
+    "type": "list with |",
+    "help": "Teacher | Special education teacher | Instructional aide | Custodian | Cafeteria | Office | Nurse | Bus driver",
+    "example": "Teacher|Instructional aide"
+   },
+   {
+    "name": "certified",
+    "required": false,
+    "type": "yes | no",
+    "help": "Holds a Texas teaching certificate.",
+    "example": "no"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Active | Inactive | Do not use",
+    "help": "",
+    "example": "Active"
+   },
+   {
+    "name": "cleared_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Fingerprint clearance (TEC 22.0834).",
+    "example": "2026-08-01"
+   },
+   {
+    "name": "employee_id",
+    "required": false,
+    "type": "text",
+    "help": "Payroll id, for sub pay.",
+    "example": "S20031"
+   }
+  ]
+ },
+ {
+  "kind": "pay_stubs",
+  "title": "Pay stubs",
+  "who": "Human Resources (Specialist+)",
+  "description": "Pay history from the payroll system, so staff see their checks and deductions in My day. Loads again safely: the same check number updates in place.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id, as on Core \u203a People.",
+    "example": "E10442"
+   },
+   {
+    "name": "pay_date",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-11-25"
+   },
+   {
+    "name": "check_number",
+    "required": false,
+    "type": "text",
+    "help": "Payroll's check or advice number.",
+    "example": "DD-118204"
+   },
+   {
+    "name": "period_start",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-11-01"
+   },
+   {
+    "name": "period_end",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-11-15"
+   },
+   {
+    "name": "gross",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "4875.00"
+   },
+   {
+    "name": "net",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "3612.40"
+   },
+   {
+    "name": "hours",
+    "required": false,
+    "type": "number",
+    "help": "Hourly staff.",
+    "example": ""
+   },
+   {
+    "name": "deductions",
+    "required": false,
+    "type": "JSON list",
+    "help": "Each with code, name, amount, pretax.",
+    "example": "[{\"code\":\"TRS\",\"name\":\"TRS member\",\"amount\":399.75,\"pretax\":true}]"
+   },
+   {
+    "name": "earnings",
+    "required": false,
+    "type": "JSON list",
+    "help": "Each with code, name, hours, amount.",
+    "example": ""
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "The payroll system.",
+    "example": "Skyward"
+   }
+  ]
+ },
+ {
+  "kind": "training_requirements",
+  "title": "Required training",
+  "who": "Human Resources (Specialist+)",
+  "description": "The trainings staff must complete, who must take them, and when they're due each school year.",
+  "columns": [
+   {
+    "name": "id",
+    "required": true,
+    "type": "text",
+    "help": "Short id that never changes.",
+    "example": "CHILD-ABUSE"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Child abuse and maltreatment prevention"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "The law or policy.",
+    "example": "TEC 38.0041; FFG(LEGAL)"
+   },
+   {
+    "name": "audience",
+    "required": false,
+    "type": "All staff | Campus staff | Teachers | Hourly",
+    "help": "",
+    "example": "All staff"
+   },
+   {
+    "name": "due_month",
+    "required": false,
+    "type": "1-12",
+    "help": "",
+    "example": "10"
+   },
+   {
+    "name": "due_day",
+    "required": false,
+    "type": "1-31",
+    "help": "",
+    "example": "1"
+   },
+   {
+    "name": "renews",
+    "required": false,
+    "type": "Yearly | Once | Every 2 years",
+    "help": "",
+    "example": "Yearly"
+   },
+   {
+    "name": "active",
+    "required": false,
+    "type": "yes | no",
+    "help": "",
+    "example": "yes"
+   }
+  ]
+ },
+ {
+  "kind": "training_records",
+  "title": "Training completions",
+  "who": "Human Resources (Clerk+)",
+  "description": "Completions from the district's training system (for example a learning management system export).",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "training_id",
+    "required": true,
+    "type": "required training id",
+    "help": "",
+    "example": "CHILD-ABUSE"
+   },
+   {
+    "name": "completed_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-14"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Vector Solutions"
+   }
+  ]
  }
 ]

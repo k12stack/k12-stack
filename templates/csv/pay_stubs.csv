@@ -1,0 +1,2 @@
+employee_id,pay_date,check_number,period_start,period_end,gross,net,hours,deductions,earnings,source
+E10442,2026-11-25,DD-118204,2026-11-01,2026-11-15,4875.00,3612.40,,"[{""code"":""TRS"",""name"":""TRS member"",""amount"":399.75,""pretax"":true}]",,Skyward
