@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.0 — 2026-11-29
+**Phase 5 database**: migration `0073_students_guardians.sql`.
+- Minimal shared records every stack will use: `students` (by campus, with birth date for the 18th-birthday review) and `guardians` (portal accounts outside the staff table). No stack keeps its own copy.
+- `student_guardians`: a parent, legal guardian or person acting as a parent, verified by the campus (34 CFR §99.3), with one primary caregiver, pickup and emergency designations. Campus staff act only on students at the campuses they serve (`campus.students.view`, `campus.family.manage`).
+- `parent_permissions` computes the 14 independent categories per parent (reference model defaults). A noncustodial parent keeps records access (34 CFR §99.4); pickup comes only from campus designation; records access never implies pickup or decisions; a restriction never spreads to another category.
+- Court orders (`court_orders`, `court_order_effects`; Schedule SD3200-03) change nothing until reviewed by legal counsel or the privacy officer (`parents.order_review_required`), never the uploader or the System Architect, and never AI. Unreviewed or unclear effects show LEGAL REVIEW REQUIRED and keep current access. Pickup or possession limits flag CF-001. Expired orders are flagged and stop applying. Reminders before expiration use `parents.review_reminder_days`.
+- Address redaction (Fam. Code §153.012): a reviewed order hides the named conservator's residence from other family members everywhere `family_contacts` is used; the campus keeps it.
+- The 18th birthday: education-record, discipline, information and decision categories become LEGAL REVIEW REQUIRED and the portal stops showing them until counsel or the privacy officer resolves the review with a cited basis (`parents.age18_transfer`; UNVERIFIED exceptions are never decided in code).
+- Primary caregiver invitations (owner's design): single-use, expiring links (`family_invitation_days`, default 7), hashed at rest, only for the address invited, refused without explanation for restricted addresses (the campus is alerted), scopes chosen by the caregiver, changeable and removable at any time. An accepted invitation is kept as consent (SD3225-02c, REQUIRES REVIEW). Invitations never grant or remove a legal parent's rights.
+- `portal_view` checks every view and logs it to `disclosure_log` (SD3225-02a/b).
+- Bulk import kinds `students` and `student_families`; demo seed `demo_students.sql`.
+- A guardian's district is found from their guardian account (`current_org`, as for renters).
+- `core/tests/legal_parents.test.sql`: 87 checks.
+
 ## 1.5.0 — 2026-11-29
 **Phase 6 database**: migration `0072_legal_ai_devices.sql`.
 - `ai_vendors` records each vendor's terms (district-hosted, zero retention, trains on data, data residency). A chief records them; the district approves vendors only through the `ai.approved_vendors` setting and its approvals.

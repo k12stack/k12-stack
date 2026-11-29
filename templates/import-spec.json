@@ -1361,5 +1361,126 @@
     "example": "Vector Solutions"
    }
   ]
+ },
+ {
+  "kind": "students",
+  "title": "Students",
+  "who": "Campus office (verifies families)",
+  "description": "Students from the enrollment system, by campus. Loads again safely: the same student number updates in place.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-104422"
+   },
+   {
+    "name": "first_name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Mia"
+   },
+   {
+    "name": "last_name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Rivera"
+   },
+   {
+    "name": "birth_date",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Used for the 18th-birthday rights review (34 CFR 99.3).",
+    "example": "2017-08-14"
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "The campus, as on the Shared records sheet.",
+    "example": "RBE"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "enrolled | withdrawn | graduated",
+    "help": "",
+    "example": "enrolled"
+   }
+  ]
+ },
+ {
+  "kind": "student_families",
+  "title": "Parents and guardians",
+  "who": "Campus office (verifies families)",
+  "description": "Parents and legal guardians the campus has verified. Others (grandparents, sitters) are invited by the primary caregiver in the portal, never loaded here. Court orders are filed one by one for review.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "Load students first.",
+    "example": "S-104422"
+   },
+   {
+    "name": "full_name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Maria Rivera"
+   },
+   {
+    "name": "email",
+    "required": true,
+    "type": "email",
+    "help": "They sign in to the parent portal with it.",
+    "example": "maria.rivera@example.org"
+   },
+   {
+    "name": "phone",
+    "required": false,
+    "type": "phone",
+    "help": "",
+    "example": "281-555-0101"
+   },
+   {
+    "name": "relationship",
+    "required": true,
+    "type": "parent | legal_guardian | acting_as_parent",
+    "help": "34 CFR 99.3.",
+    "example": "parent"
+   },
+   {
+    "name": "primary_caregiver",
+    "required": false,
+    "type": "yes | no",
+    "help": "One per student. Controls family invitations.",
+    "example": "yes"
+   },
+   {
+    "name": "pickup",
+    "required": false,
+    "type": "yes | no",
+    "help": "Designated by the campus.",
+    "example": "yes"
+   },
+   {
+    "name": "emergency_contact",
+    "required": false,
+    "type": "yes | no",
+    "help": "From enrollment.",
+    "example": "yes"
+   }
+  ]
  }
 ]

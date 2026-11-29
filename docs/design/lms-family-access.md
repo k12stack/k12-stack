@@ -1,6 +1,6 @@
 # LMS family access: primary caregiver and invitations
 
-Status: **design decision, approved by the owner (Nov. 29, 2026)**, with legal points marked for counsel review. Not built yet. Legal parents' permissions come from the independent permission matrix in [legal-governance 11](../knowledge-base/legal-governance/11-parental-rights-and-portal-access.md); this design covers invitations for everyone else.
+Status: **design decision, approved by the owner (Nov. 29, 2026)**, with legal points marked for counsel review. Database built in `0073_students_guardians.sql` (invitations, grants, disclosure log, restricted addresses, 18th-birthday review); portal screens not built yet. Legal parents' permissions come from the independent permission matrix in [legal-governance 11](../knowledge-base/legal-governance/11-parental-rights-and-portal-access.md); this design covers invitations for everyone else.
 
 ## The owner's rule
 Each student has **one primary caregiver**. The primary caregiver controls family access for that student and can give access to anyone they choose by sending an **email invitation from the parent portal**.
