@@ -488,3 +488,25 @@ ol.steps li.on { border-color: var(--brand); color: var(--ink); font-weight: 700
 .signin-box .otp input[name="code"] { letter-spacing: .3em; font-variant-numeric: tabular-nums; max-width: 220px; }
 .signin-box .otp p { margin: 0; }
 ul.emails li { margin-bottom: 8px; }
+
+/* candidate profile: readiness, documents, sections filled from the profile */
+.ready { margin-top: 18px; max-width: 760px; }
+.readybar { height: 10px; border-radius: 6px; background: var(--line, #d2d2d7); overflow: hidden; }
+.readybar span { display: block; height: 100%; background: var(--ok, #1e7d4f); transition: width .3s ease; }
+.ready p { margin: 10px 0 6px; font-size: 17px; }
+.readylist { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 18px; font-size: 16px; }
+.readylist li { color: var(--muted, #6e6e73); }
+.readylist li.ok { color: var(--ink, #1d1d1f); }
+.readylist li span { display: inline-block; width: 1.2em; font-weight: 700; }
+.readylist li.ok span { color: var(--ok, #1e7d4f); }
+ul.docs li { padding: 10px 0; border-bottom: 1px solid var(--line, #d2d2d7); font-size: 16px; }
+ul.docs .docact { white-space: nowrap; margin-left: 8px; }
+.appform .upl { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin-top: 12px; }
+.appform .upl label { margin: 0; }
+.appform .chips { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0 6px; }
+.appform .chips .chk { margin: 4px 0; }
+details.fromprofile { margin-top: 6px; }
+details.fromprofile > summary { cursor: pointer; font-size: 17px; padding: 12px 14px; border: 1px solid var(--line, #d2d2d7); border-radius: 10px; background: var(--surface-2, transparent); }
+details.fromprofile[open] > summary { margin-bottom: 8px; }
+.profcard .cardhead { align-items: flex-start; gap: 16px; }
+@media (prefers-reduced-motion: reduce) { .readybar span { transition: none; } }
