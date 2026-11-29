@@ -1,0 +1,27 @@
+{
+  "org_id": "00000000-0000-0000-0000-000000000000",
+  "version": 1,
+  "baseline_version": "TX-2026.11.0",
+  "effective_date": "2027-01-01",
+  "status": "draft",
+  "change_reason": "Initial legal configuration for a synthetic example district. Replace every value with the district's own decisions.",
+  "impact_preview_id": null,
+  "values": {
+    "records.schedule_sd.adopted": {"value": "needs_verification", "decided_by": "records_management_officer", "decision_reference": "Confirm board order adopting Schedule SD and the date of the TSLAC declaration of compliance", "policy_document_sha256": null, "legal_review_status": "pending", "next_review_date": null},
+    "records.schedule_gr.adopted": {"value": "needs_verification", "decided_by": "records_management_officer", "decision_reference": "Confirm board order adopting Schedule GR", "policy_document_sha256": null, "legal_review_status": "pending", "next_review_date": null},
+    "records.schedule_tx.adopted": {"value": "no", "decided_by": "records_management_officer", "decision_reference": "District does not assess or collect its own taxes (confirm)", "policy_document_sha256": null, "legal_review_status": "pending", "next_review_date": null},
+    "records.rmo": {"value": {"position": "Chief of Staff", "minutes_reference": "Board minutes, item __", "tslac_filed": null}, "decided_by": "board", "decision_reference": "LGC §203.025 designation", "policy_document_sha256": null, "legal_review_status": "not_needed", "next_review_date": null},
+    "disposition.automation_allowed": {"value": "never", "decided_by": "records_management_officer", "decision_reference": "Default safeguard", "policy_document_sha256": null, "legal_review_status": "not_needed", "next_review_date": null},
+    "holds.release_authority": {"value": ["legal_counsel"], "decided_by": "superintendent", "decision_reference": "Administrative regulation __", "policy_document_sha256": null, "legal_review_status": "pending", "next_review_date": null},
+    "parents.order_review_required": {"value": true, "decided_by": "chief_of_staff", "decision_reference": "Default safeguard", "policy_document_sha256": null, "legal_review_status": "not_needed", "next_review_date": null},
+    "ai.training_permitted": {"value": false, "decided_by": "chief_technology_officer", "decision_reference": "Vendor contracts", "policy_document_sha256": null, "legal_review_status": "pending", "next_review_date": null}
+  },
+  "av_interpretations": {
+    "GR1000-26c": {"interpretation": "fixed_period", "period_years": 1, "event": null, "department_limits_years": null, "responsible_authority": "records_management_officer", "rationale": "Routine correspondence has no value after one year in this district (example only).", "departments": ["All"], "approval_date": "2027-01-01", "next_review_date": "2028-01-01"},
+    "SD3350-01b": {"interpretation": "legal_review_before_disposition", "period_years": null, "event": null, "department_limits_years": null, "responsible_authority": "legal_counsel", "rationale": "Discipline records may be needed in later proceedings (example only).", "departments": ["Campus Administration"], "approval_date": "2027-01-01", "next_review_date": "2028-01-01"}
+  },
+  "local_extensions": {
+    "GR1075-19": {"extra_years": 3, "departments": ["Maintenance and Facilities"], "authority": "Department procedure, approved by RMO (example only)"}
+  },
+  "approvals": []
+}

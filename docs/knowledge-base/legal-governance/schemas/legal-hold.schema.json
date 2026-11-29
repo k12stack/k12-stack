@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://k12stack.org/schemas/legal-governance/legal-hold.schema.json",
+  "title": "Legal hold",
+  "type": "object",
+  "required": [
+    "hold_id",
+    "matter_name",
+    "matter_type",
+    "responsible_legal_contact",
+    "initiating_department",
+    "scope",
+    "date_initiated",
+    "status"
+  ],
+  "properties": {
+    "hold_id": {
+      "type": "string"
+    },
+    "matter_name": {
+      "type": "string"
+    },
+    "matter_type": {
+      "type": "string"
+    },
+    "responsible_legal_contact": {
+      "type": "string"
+    },
+    "initiating_department": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "object",
+      "description": "A record is in scope only if it matches every listed dimension; unlisted dimensions don't narrow.",
+      "properties": {
+        "departments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "record_series": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "custodians": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "students": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "date_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "date_to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "systems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "date_initiated": {
+      "type": "string"
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "custodian",
+          "sent_at"
+        ],
+        "properties": {
+          "custodian": {
+            "type": "string"
+          },
+          "sent_at": {
+            "type": "string"
+          },
+          "acknowledged_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "preservation_verified_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "review_interval_days": {
+      "type": "integer"
+    },
+    "next_review_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "release_authority": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "released_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "release_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "supporting_documents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "enum": [
+        "active",
+        "released"
+      ]
+    }
+  }
+}

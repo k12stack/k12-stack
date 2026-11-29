@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://k12stack.org/schemas/legal-governance/impact-preview.schema.json",
+  "title": "Configuration impact preview",
+  "type": "object",
+  "required": [
+    "setting",
+    "what_changes",
+    "why_it_matters",
+    "authority",
+    "mandatory_or_discretionary",
+    "affected_modules",
+    "affected_records",
+    "historical_records_affected",
+    "additional_approvals",
+    "migration_needed",
+    "conflicts",
+    "blocked"
+  ],
+  "properties": {
+    "setting": {
+      "type": "string"
+    },
+    "what_changes": {
+      "type": "string"
+    },
+    "why_it_matters": {
+      "type": "string"
+    },
+    "authority": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "mandatory_or_discretionary": {
+      "enum": [
+        "mandatory",
+        "discretionary",
+        "unresolved"
+      ]
+    },
+    "affected_modules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "affected_workflows": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "affected_records": {
+      "type": "object"
+    },
+    "historical_records_affected": {
+      "type": "boolean"
+    },
+    "additional_approvals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "migration_needed": {
+      "type": "boolean"
+    },
+    "conflicts": {
+      "type": "array"
+    },
+    "blocked": {
+      "type": "boolean"
+    },
+    "blocked_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

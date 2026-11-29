@@ -81,6 +81,8 @@ Stacks publish and subscribe; they never call each other directly. The event nam
 9. Account for district extensions: a district may keep records longer than the TSLAC minimum, never shorter (LGC §203.042).
 10. When a legal or schedule change is verified, update the knowledge base by its GOVERNANCE.md procedure (no silent overwrites; log it in CHANGELOG.md) and rebuild the data with `data/build_data.py`.
 
+Legal and governance configuration (authority hierarchy, settings with dependencies and impact previews, holds, destruction gates, parent permissions, AI restrictions) is specified in `docs/knowledge-base/legal-governance/`. Build to its implementation plan (section 15) and port its reference-model scenario tests to SQL tests; never hard-code an interpretation it marks LEGAL REVIEW REQUIRED or UNVERIFIED.
+
 ## Tests
 Each stack has its own tests. Run only the touched stack's tests for small changes. Run all tests before a release.
 
