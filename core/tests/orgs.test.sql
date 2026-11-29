@@ -115,7 +115,11 @@ select t_ok(not exists (
    where n.nspname = 'public' and c.relkind = 'r'
      and c.relname not in ('organizations', 'org_members', 'user_org', 'org_stacks', 'stacks', 'import_kinds',
                            'demo_personas', 'demo_sessions', 'subscriptions', 'stack_catalog', 'chief_catalog',
-                           'catalog_departments')
+                           'catalog_departments',
+                           -- approved by the owner, Nov 2026 (docs/organizations.md): global catalogs with no district data
+                           'capabilities', 'integration_connectors',
+                           -- and the job board: a candidate's own profile, files and applications, readable only by them
+                           'candidates', 'candidate_files', 'application_index')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');
