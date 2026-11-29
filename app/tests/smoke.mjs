@@ -23,14 +23,14 @@ if (SHOTS) await mkdir(SHOTS, { recursive: true });
 
 // Each stack's menu, from app/stacks.js (the demo login sees every permission-gated screen)
 const MENUS = {
-  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Import', 'Audit'],
+  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Portals', 'Import', 'Audit'],
   business_office: ['Overview', 'Budget', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
   hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
-  campus: ['My day', 'Absences', 'Subs', 'Staff', 'Access'],
+  campus: ['My day', 'Absences', 'Subs', 'Staff', 'Families', 'Access'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
@@ -295,6 +295,22 @@ ok(await page.locator('.stack.core').count() === 1, 'Core is always on in your o
 await page.click('.stack[data-s="work_orders"]'); await page.waitForSelector('#nav a'); await settled();
 ok((await calls('switch_hat')).at(-1)?.params.p_person === 'dir' && /Director/.test(await page.textContent('#role')), 'A stack opens with your Director hat');
 ok(/no student records/i.test(await page.textContent('.topbar')), 'The pilot reminds you not to load student records');
+
+// District portals: the links a district puts on its website
+await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
+ok(await page.locator('.portalcard').count() === 5 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+await page.click('.portalcard:has-text("Family portal")'); await page.waitForSelector('.stucard');
+ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
+ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');
+await page.click('[data-invite]'); await page.fill('#sf input[name=email]', 'tutor@example.org'); await page.fill('#sf input[name=rel]', 'Tutor');
+await page.click('#sf button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'invite_family'));
+const invite = (await calls('invite_family'))[0].params;
+ok(invite.p_email === 'tutor@example.org' && invite.p_scopes.join() === 'grades,attendance', 'Inviting a family member sends the address and what they may see');
+await page.goto(base + '/#/d/demo/family/welcome/a0000000-0000-0000-0000-000000000001.' + 'f'.repeat(64)); await page.waitForSelector('.stucard');
+ok((await calls('claim_family_account')).length === 1 && !/welcome/.test(await page.evaluate(() => location.hash)), 'A welcome link registers the account, then drops the token from the address');
+await page.goto(base + '/#/d/demo/jobs'); await page.waitForSelector('.joblist');
+ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for the district');
 
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);

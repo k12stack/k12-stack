@@ -272,7 +272,49 @@ const subPages = {
 };
 
 // ---------------------------------------------------------------- staff screens
+// ---------------------------------------------------------------- Families: portal registration and welcome emails
+const REG_TONE = { Registered: 'ok', 'Welcome sent': 'warn', 'Link expired': 'bad', 'Not invited yet': '' };
+async function familiesPage(only = null) {
+  let r;
+  try { r = await rpc('family_registration_status'); } catch (e) { main().innerHTML = head('Families') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  if (r.allowed === false) { main().innerHTML = head('Families') + `<div class="notice">${esc(r.reason)}</div>`; return; }
+  const all = list(r.families);
+  const fams = only ? all.filter(f => f.status === only) : all;
+  const n = st => all.filter(f => f.status === st).length;
+  const k = st => `<a href="#" data-only="${esc(st)}">${n(st)}</a>`;
+  const MODE = { off: 'Off', manual: 'Sent by the office', on_verification: 'Sent when a parent is verified' };
+  main().innerHTML = head('Families', 'Verified parents and guardians, and whether they have registered for the family portal. Welcome emails carry a one-time link; parents can also sign in with the email on file.',
+      `<button class="primary" id="welcome" ${r.mode === 'off' ? 'disabled' : ''}>Send welcome emails</button>`) +
+    kpis([{ label: 'Registered', value: k('Registered') }, { label: 'Welcome sent', value: k('Welcome sent') },
+          { label: 'Link expired', value: k('Link expired'), tone: n('Link expired') ? 'warn' : '' }, { label: 'Not invited yet', value: k('Not invited yet') }]) +
+    `<div class="cols">${card('Family portal link', `<p class="small">Put this on the campus and district websites.</p><p><code>${esc(r.link)}</code>
+        <button class="ghost sm" id="copylink">Copy</button></p>`)}
+      ${card('Welcome emails', `<p class="small">Now: <b>${esc(MODE[r.mode] || r.mode)}</b>.</p>
+        <label class="small">Change <select id="mode">${Object.entries(MODE).map(([v, l]) => `<option value="${v}" ${v === r.mode ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        <p class="small muted">Set by Campus Services. Links expire after the number of days in Settings › Parent portal.</p>`)}</div>` +
+    card(only ? `Families: ${only}` : 'Families', table(fams, [{ h: 'Parent or guardian', html: x => `<b>${esc(x.name)}</b><div class="small muted">${esc(x.email)}</div>` },
+      { h: 'Students', v: x => x.students }, { h: 'Campus', v: x => x.campus }, { h: 'Status', html: x => pill(x.status, REG_TONE[x.status]) },
+      { h: 'Last email', v: x => x.last_sent ? when(x.last_sent) : '' },
+      { h: '', html: x => x.status !== 'Registered' && r.mode !== 'off' ? `<button class="ghost sm" data-one="${esc(x.guardian)}">${x.last_sent ? 'Send a new link' : 'Send welcome'}</button>` : '' }],
+      { empty: 'No verified families yet. Verify parents on enrollment, or load them from Import › Parents and guardians.' }));
+  bind('[data-only]', 'click', (e, el) => familiesPage(only === el.dataset.only ? null : el.dataset.only));
+  bind('#copylink', 'click', async () => { try { await navigator.clipboard.writeText(r.link); toast('Copied.', 'ok'); } catch { toast(r.link); } });
+  bind('#mode', 'change', (e, el) => act('set_setting', { p_key: 'family_welcome_mode', p_value: el.value }, 'Saved'));
+  bind('[data-one]', 'click', (e, b) => act('send_family_welcome', { p_guardian: b.dataset.one }, 'Welcome email sent'));
+  bind('#welcome', 'click', () => openDialog('Send welcome emails', `<p>Every verified parent at your campuses who hasn't registered gets an email with a one-time link to the family portal.
+      Parents whose link is still good are skipped.</p><p class="small muted">${n('Not invited yet') + n('Link expired')} parents will get one.</p>
+      <p class="formactions"><button class="ghost" id="wx">Cancel</button><button class="primary" id="wgo">Send</button></p>`, dlg => {
+    dlg.querySelector('#wx').addEventListener('click', closeDialog);
+    dlg.querySelector('#wgo').addEventListener('click', async () => {
+      try { const x = await rpc('send_family_welcomes', {}); if (x.allowed === false) return toast(x.reason, 'bad');
+        closeDialog(); toast(`${x.queued} welcome email${x.queued === 1 ? '' : 's'} sent.`, 'ok'); familiesPage(); }
+      catch (err) { toast(err.message, 'bad'); }
+    });
+  }));
+}
+
 export default {
+  Families: () => familiesPage(),
   async 'My day'(ctx) {
     let d;
     try { d = await rpc('my_day'); } catch (e) { main().innerHTML = head('My day') + `<div class="notice">${esc(e.message)}</div>`; return; }

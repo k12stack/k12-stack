@@ -4,7 +4,25 @@ import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table
 const levelName = l => ['Trustee', 'Staff', 'Staff', 'Staff', 'Chief', 'Superintendent', 'System Architect'][l] ?? l;
 const BASES = ['Clerk', 'Specialist', 'Manager', 'Assistant Director', 'Director'];
 
+// The links a district puts on its website: one directory page and one link per portal
+async function portalsPage() {
+  let r;
+  try { r = await rpc('district_portal_links'); } catch (e) { main().innerHTML = head('Portals') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  if (r.allowed === false) { main().innerHTML = head('Portals') + `<div class="notice">${esc(r.reason)}</div>`; return; }
+  const copy = t => `<button class="ghost sm" data-copy="${esc(t)}">Copy</button>`;
+  main().innerHTML = head('Portals', 'Links for the district website. Each one opens a page with the district\'s name and colors. Links stay the same as long as the district\'s short name (slug) does.') +
+    card('All portals on one page', `<p><code>${esc(r.directory)}</code> ${copy(r.directory)}</p>
+      <p class="small">For the website: <code>${esc(r.directory_snippet)}</code> ${copy(r.directory_snippet)}</p>`) +
+    card('One link per portal', table(r.portals || [], [{ h: 'Portal', html: p => `<b>${esc(p.name)}</b><div class="small muted">${esc(p.blurb)}</div>` },
+      { h: 'Open', html: p => pill(p.open ? 'Open' : 'Not open', p.open ? 'ok' : '') },
+      { h: 'Link', html: p => `<code>${esc(p.url)}</code> ${copy(p.url)}` },
+      { h: 'Website snippet', html: p => copy(p.snippet) }], { search: false })) +
+    `<p class="small muted">A portal opens when its stack is on (Family portal: Campus and Student Services; Facility rentals; Jobs when a job is posted). The bond dashboard opens when the district publishes it. A district on its own server sets Settings › Portals › Portal web address.</p>`;
+  bind('[data-copy]', 'click', async (e, b) => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Copied.', 'ok'); } catch { toast(b.dataset.copy); } });
+}
+
 export default {
+  Portals: portalsPage,
   async Overview() {
     const [people, units, rules, settings, stacks, batches, audit] = await Promise.all([
       sel('people', 'id,level,active,demo'), sel('org_units', 'id,kind'), sel('authority_rules', 'id'), sel('settings', 'key,category'),

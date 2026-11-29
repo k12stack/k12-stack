@@ -1,0 +1,237 @@
+// District portals: stable links a district puts on its own website.
+//   #/d/<district>            every portal the district has open
+//   #/d/<district>/family     the family portal (parents, guardians and the family members they invite)
+//   #/d/<district>/staff      staff sign-in
+//   #/d/<district>/jobs       the district's open jobs (applications use the K12 Stack careers pages)
+//   #/d/<district>/rentals    facility rentals for community groups
+//   #/d/<district>/bond       the public bond dashboard
+// Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
+// Every decision is made by a server function; this file only shows and asks.
+import { sb, $, esc, rpc, toast, day, pill } from './ui.js';
+
+let H = { logo: () => 'K12 Stack', themeBtn: '' };
+const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
+                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
+const AREAS = [['grades', 'Grades'], ['attendance', 'Attendance'], ['discipline', 'Discipline'], ['fees', 'Fees'], ['messages', 'Messages'], ['transportation', 'Transportation']];
+const SCOPES = { grades: 'Grades', attendance: 'Attendance', fees_view: 'See fees', fees_pay: 'Pay fees', discipline: 'Discipline', messages: 'Messages', transportation: 'Transportation' };
+const scopeWords = list => (list || []).map(s => SCOPES[s] || s).join(', ');
+
+const session = async () => (await sb.auth.getSession()).data.session;
+const realSession = async () => { const s = await session(); return s && !s.user?.is_anonymous ? s : null; };
+
+function shell(d, inner, s) {
+  document.body.className = 'launch portal';
+  const color = d?.color || '#1F4E79';
+  $('#app').innerHTML = `<div class="launch-wrap" style="--dc:${esc(color)}"><header class="lnav"><a class="logo" href="${d?.slug ? `#/d/${esc(d.slug)}` : '#/'}">${d?.logo ? `<img src="${esc(d.logo)}" alt="" class="dlogo">` : ''}${esc(d?.district || 'K12 Stack')}</a>${H.themeBtn}
+    <span class="lnav-r">${d?.website ? `<a href="${esc(d.website)}" rel="noopener">District website</a>` : ''}${s ? `${s.user?.email ? ` · ${esc(s.user.email)}` : ''} · <button class="linkbtn" id="pout">Sign out</button>` : ''}</span></header>
+    ${d?.sample ? '<div class="notice">Sample district. Everything here is synthetic.</div>' : ''}${inner}
+    <footer class="lfoot">Runs on K12 Stack, open source and district-owned. <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
+  $('#pout')?.addEventListener('click', async () => { await sb.auth.signOut(); portalRoute(H); });
+}
+const notFound = () => shell(null, `<section class="hero"><h1>We couldn't find that district</h1><p>Check the link on the district's website.</p></section>`);
+
+// Google, or a code emailed to any address. Either way the email is verified before anything links.
+function signInBox(why) {
+  return `<div class="signin-box"><p>${why}</p><button class="primary big" id="google">Continue with Google</button>
+    <div class="or"><span>or use any email</span></div>
+    <form id="otp" class="otp" novalidate><label>Email<input type="email" name="email" autocomplete="email" required placeholder="you@example.com"></label>
+      <button class="big" type="submit">Email me a sign-in code</button></form></div>`;
+}
+function wireSignIn(again) {
+  $('#google')?.addEventListener('click', async () => {
+    later.set('k12.after', location.hash);
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/' } });
+    if (error) toast(error.message, 'bad');
+  });
+  const f = $('#otp');
+  if (!f) return;
+  let email = '';
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+    try {
+      if (!email) {
+        const typed = String(f.email.value || '').trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(typed)) return toast('Enter a whole email address, like name@example.com.', 'bad');
+        if ((await session())?.user?.is_anonymous) await sb.auth.signOut();
+        const { error } = await sb.auth.signInWithOtp({ email: typed, options: { shouldCreateUser: true } });
+        if (error) return toast(/rate|seconds/i.test(error.message) ? 'Please wait a minute before asking for another code.' : error.message, 'bad');
+        email = typed;
+        f.innerHTML = `<p>We sent a sign-in code to <b>${esc(email)}</b>. Check your spam folder if it isn't there in a minute.</p>
+          <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+          <button class="primary big" type="submit">Sign in</button>`;
+        f.code.focus();
+        return;
+      }
+      const token = String(f.code.value || '').replace(/\D/g, '');
+      if (token.length < 6) return toast('Enter the code from the email.', 'bad');
+      const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+      if (error) return toast(/expired|invalid/i.test(error.message) ? 'That code didn\'t work or has expired.' : error.message, 'bad');
+      again();
+    } finally { const b = f.querySelector('button[type=submit]'); if (b) b.disabled = false; }
+  });
+}
+
+// ---------------------------------------------------------------- router
+export async function portalRoute(helpers) {
+  H = { ...H, ...helpers };
+  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite)\/([0-9a-f.-]+))?/);
+  if (!m) return notFound();
+  const [, slug, portal, action, token] = m;
+  // Visitors get an anonymous session, as everywhere else in the app; signing in later replaces it
+  if (!(await session())) { try { await sb.auth.signInAnonymously(); } catch { /* the lookup below will say so */ } }
+  let d;
+  try { d = await rpc('district_portals', { p_district: slug }); } catch { d = null; }
+  if (!d?.found) return notFound();
+  const open = k => (d.portals || []).find(p => p.key === k && p.open);
+  if (!portal) return directory(d);
+  if (portal === 'staff') { location.hash = '#/start'; return; }
+  if (portal === 'bond') { location.hash = `#/public/${slug}`; return; }
+  if (!open(portal)) return shell(d, `<section class="hero"><h1>This portal isn't open</h1><p>${esc(d.district)} doesn't offer it yet. <a href="#/d/${esc(slug)}">See every portal</a>.</p></section>`);
+  if (portal === 'family') return family(d, action, token);
+  if (portal === 'jobs') return jobs(d);
+  if (portal === 'rentals') return rentals(d);
+  return directory(d);
+}
+
+// ---------------------------------------------------------------- the directory
+function directory(d) {
+  const ps = (d.portals || []).filter(p => p.open);
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.city ? `${d.city}, ${d.state}` : d.state || '')}</div><h1>${esc(d.district)}</h1>
+      <p>Choose where you're headed.</p></section>
+    <div class="portalgrid">${ps.map(p => `<a class="card portalcard" href="#/d/${esc(d.slug)}/${esc(p.key)}"><h2>${esc(p.name)}</h2>
+      <p>${esc(p.blurb)}</p>${p.key === 'jobs' && p.count ? `<span class="small">${p.count} open now</span>` : ''}</a>`).join('')}</div>`);
+}
+
+// ---------------------------------------------------------------- jobs
+async function jobs(d) {
+  let r;
+  try { r = await rpc('public_jobs', { p_district: d.slug, p_limit: 100 }); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`); }
+  const list = r.jobs || [];
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Jobs</h1><p>${list.length} open position${list.length === 1 ? '' : 's'}. One K12 Stack profile works for every district.</p></section>
+    <div class="joblist">${list.map(j => `<a class="card jobcard" href="#/careers/${esc(d.slug)}/${esc(j.job_no)}"><h2>${esc(j.title)}</h2>
+      <p class="small">${[j.campus, j.employment_type, j.pay].filter(Boolean).map(esc).join(' · ')}</p>
+      <span class="small">${j.closes ? `Apply by ${esc(day(j.closes))}` : 'Open until filled'}</span></a>`).join('') || '<p>No open jobs right now.</p>'}</div>`);
+}
+
+// ---------------------------------------------------------------- facility rentals
+async function rentals(d) {
+  const s = await realSession();
+  if (!s) {
+    shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Facility rentals</h1>
+      <p>Request a gym, field or room for your group. The district confirms your insurance and rate class before approving.</p>
+      ${signInBox('Sign in to request a space or see your bookings.')}</section>`);
+    return wireSignIn(() => rentals(d));
+  }
+  let me = {}; try { me = await rpc('whoami'); } catch { /* new account */ }
+  if (me.renter_org) { location.hash = '#/facility_rentals'; return; }
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Register your group</h1>
+    <p>Once. Then request spaces and track your bookings here.</p>
+    <form id="reg" class="wizard"><label>Organization name<input name="org" required minlength="2" placeholder="Cedar Springs Youth Soccer"></label>
+      <label>Your name<input name="name" required></label><label>Email<input name="email" type="email" required value="${esc(s.user?.email || '')}"></label>
+      <label>Phone<input name="phone" type="tel"></label><button class="primary big">Register</button></form></section>`, s);
+  $('#reg').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      const r = await rpc('register_renter', { p_org_name: f.org.value, p_contact_name: f.name.value, p_email: f.email.value, p_phone: f.phone.value || null, p_district: d.slug });
+      if (r.allowed === false) return toast(r.reason, 'bad');
+      toast('Registered. The district reviews new groups before the first booking.', 'ok');
+      location.hash = '#/facility_rentals';
+    } catch (err) { toast(err.message, 'bad'); }
+  });
+}
+
+// ---------------------------------------------------------------- the family portal
+async function family(d, action, token) {
+  const s = await realSession();
+  if (!s) {
+    const why = action === 'welcome' ? 'Sign in with the email address your welcome came to. Your account links to your students automatically.'
+      : action === 'invite' ? 'Sign in with the email address the invitation came to.'
+      : 'Sign in with the email address the campus has on file for you.';
+    shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Family portal</h1>
+      <p>See your students, and invite grandparents, sitters or tutors to see what you choose.</p>${signInBox(esc(why))}</section>`);
+    return wireSignIn(() => family(d, action, token));
+  }
+  // Link the account first: a welcome link, an invitation, or the email on file
+  try {
+    if (action === 'welcome') {
+      const r = await rpc('claim_family_account', { p_token: token });
+      if (r.allowed === false) toast(r.reason, 'bad'); else toast('Your family account is ready.', 'ok');
+      history.replaceState(null, '', `#/d/${d.slug}/family`);
+    } else if (action === 'invite') {
+      const r = await rpc('accept_family_invitation', { p_token: token });
+      if (r.allowed === false) toast(r.reason, 'bad'); else toast('Invitation accepted.', 'ok');
+      history.replaceState(null, '', `#/d/${d.slug}/family`);
+    } else {
+      await rpc('link_family_account', { p_district: d.slug });
+    }
+  } catch (e) { toast(e.message, 'bad'); }
+  let h;
+  try { h = await rpc('family_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
+  if (!h.registered) {
+    return shell(d, `<section class="hero"><h1>We couldn't find your family account</h1>
+      <p>${esc(h.reason || '')}</p><p>You're signed in as <b>${esc(s.user?.email || '')}</b>. If the campus has a different address for you, sign out and use that one, or call the campus office.</p></section>`, s);
+  }
+  render(d, h, s);
+}
+
+function render(d, h, s) {
+  const kids = h.students || [];
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)} · Family portal</div><h1>Hello, ${esc(String(h.name || '').split(' ')[0])}</h1>
+      <p>${kids.length ? 'Your students and what you can see for each.' : 'No students are linked to your account yet. The campus office links them after it verifies you.'}</p></section>
+    ${kids.map(k => student(k)).join('')}
+    <p class="small muted">Grades, attendance and messages appear here as the district turns on its learning system. What you can see follows federal and Texas law
+      (FERPA, 34 CFR §99.4; Tex. Educ. Code §26.004) and any court order on file.</p>`, s);
+  bindFamily(d, h);
+}
+
+function student(k) {
+  const areas = AREAS.map(([key, label]) => { const a = k.areas?.[key] || {};
+    return `<span class="area ${a.open ? 'on' : 'off'}" title="${esc(a.basis || '')}">${a.open ? '✓' : '—'} ${esc(label)}</span>`; }).join('');
+  const who = k.relationship === 'invited' ? `Invited by ${esc(k.invited_by || 'the primary caregiver')}` : `${esc(k.relationship.replace('_', ' '))}${k.primary ? ' · primary caregiver' : ''}`;
+  const fam = k.primary ? `<h3>Family members you've invited</h3>
+      ${(k.family || []).length ? `<ul class="famlist">${k.family.map(f => `<li><b>${esc(f.name)}</b> <span class="small">${esc(f.email)}</span> · ${esc(scopeWords(f.scopes))}
+        <button class="linkbtn" data-change="${esc(f.grant)}" data-scopes="${esc((f.scopes || []).join(','))}">Change</button>
+        <button class="linkbtn" data-remove="${esc(f.grant)}">Remove</button></li>`).join('')}</ul>` : '<p class="small">No one yet.</p>'}
+      ${(k.pending || []).length ? `<p class="small"><b>Waiting to accept:</b> ${k.pending.map(p => `${esc(p.email)} (${esc(scopeWords(p.scopes))}, until ${esc(day(p.expires))})
+        <button class="linkbtn" data-cancel="${esc(p.id)}">Cancel</button>`).join('; ')}</p>` : ''}
+      ${k.age18 ? '<p class="small">This student is 18, so family access now belongs to them.</p>' : `<button class="ghost" data-invite="${esc(k.id)}" data-name="${esc(k.name)}">Invite a family member</button>`}` : '';
+  return `<section class="card stucard"><div class="cardhead"><h2>${esc(k.name)}</h2>${pill(`Grade ${k.grade || ''}`)}</div>
+    <p class="small">${esc(k.campus || '')} · ${who}</p><div class="areas">${areas}</div>${fam}</section>`;
+}
+
+function scopeForm(title, selected, extra, onSave) {
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<div class="dlghead"><h2>${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">
+    <form id="sf" class="grid2">${extra}<fieldset class="full"><legend>What they can see</legend>
+      ${Object.entries(SCOPES).map(([v, l]) => `<label class="check"><input type="checkbox" name="scope" value="${v}" ${selected.includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</fieldset>
+    <p class="full small muted">You can change or remove this any time. It never changes a parent's or guardian's own rights.</p>
+    <div class="full formactions"><button type="button" class="ghost" id="sfx">Cancel</button><button class="primary">Save</button></div></form></div>`;
+  dlg.querySelector('.x').addEventListener('click', () => dlg.close());
+  dlg.querySelector('#sfx').addEventListener('click', () => dlg.close());
+  dlg.querySelector('#sf').addEventListener('submit', e => { e.preventDefault(); const f = e.target;
+    onSave(f, [...f.querySelectorAll('input[name=scope]:checked')].map(x => x.value)); });
+  if (!dlg.open) dlg.showModal();
+}
+
+function bindFamily(d, h) {
+  const reload = () => family(d);
+  const run = async (fn, params, ok) => {
+    try { const r = await rpc(fn, params); if (r.allowed === false) return toast(r.reason, 'bad'); toast(ok, 'ok'); $('#dlg')?.close(); reload(); }
+    catch (e) { toast(e.message, 'bad'); }
+  };
+  document.querySelectorAll('[data-invite]').forEach(b => b.addEventListener('click', () =>
+    scopeForm(`Invite someone to follow ${b.dataset.name}`, ['grades', 'attendance'],
+      `<label class="full">Their email<input name="email" type="email" required></label>
+       <label class="full">How they're related<input name="rel" required placeholder="Grandparent, sitter, tutor…"></label>`,
+      (f, scopes) => run('invite_family', { p_student: b.dataset.invite, p_email: f.email.value, p_relationship: f.rel.value, p_scopes: scopes },
+        'Invitation sent. It works once and expires in a week.'))));
+  document.querySelectorAll('[data-change]').forEach(b => b.addEventListener('click', () =>
+    scopeForm('Change what they can see', b.dataset.scopes.split(','), '', (f, scopes) =>
+      run('change_family_access', { p_grant: b.dataset.change, p_scopes: scopes }, scopes.length ? 'Saved.' : 'Removed.'))));
+  document.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => {
+    if (confirm('Remove this person\'s access? They stop seeing anything right away.')) run('change_family_access', { p_grant: b.dataset.remove, p_scopes: [] }, 'Removed.');
+  }));
+  document.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => run('cancel_family_invitation', { p_id: b.dataset.cancel }, 'Invitation cancelled.')));
+}

@@ -17,7 +17,7 @@ K12 Stack is an open-source operating system for a Texas school district. It is 
 core/        identity, roles and authority, events, records, documents, tasks, calendar, assistant, audit
 stacks/      one folder per stack (see docs/stack-map.md)
 supabase/    database migrations (Postgres with row-level security); writes go through server functions
-app/         the web app (no build step): stack launcher, then app/pages/<stack>.js; app/tests/smoke.mjs drives it against app/tests/snapshot.json
+app/         the web app (no build step): stack launcher, then app/pages/<stack>.js; app/portal.js is each district's public portals (#/d/<slug>, see docs/design/district-portals.md); app/tests/smoke.mjs drives it against app/tests/snapshot.json
              (when screens read new tables or columns, rebuild it with scripts/app-snapshot.sh against a local database built from the migrations and scripts/load-demo.sh, with PGTZ=America/Chicago so "last week" lands where the screens expect; server-function answers for newer screens live in app/tests/rpc-fixtures.js)
 templates/   bulk-import templates (CSV per kind + Excel workbook), generated from scripts/import_spec.py
 supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus, demo_students (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)

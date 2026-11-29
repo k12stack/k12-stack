@@ -12,6 +12,7 @@ import hrPages from './pages/hr.js';
 import itPages from './pages/it.js';
 import hiringPages from './pages/hiring.js';
 import { careersRoute } from './careers.js';
+import { portalRoute } from './portal.js';
 import { accessPage } from './pages/access.js';
 import campusPages, { hrSubstitutesPage, acceptRoute, integrationsPage } from './pages/campus.js';
 
@@ -68,6 +69,7 @@ async function boot() {
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
   if (/^#\/public/.test(location.hash)) return publicDashboard();   // no sign-in
   if (/^#\/(careers|reference)\b/.test(location.hash)) return careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
+  if (/^#\/d\//.test(location.hash)) return portalRoute({ logo, themeBtn }); // a district's portals: linked from its own website
   if (/^#\/accept\//.test(location.hash)) return acceptRoute(decodeURIComponent(location.hash.slice('#/accept/'.length)), { logo, themeBtn }); // a sub's one-time job link: no sign-in
   try { await ensureSession(); } catch (e) { return launcher(e.message); }
   if (/^#\/start/.test(location.hash)) return startPage();
