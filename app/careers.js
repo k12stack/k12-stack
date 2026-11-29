@@ -23,7 +23,7 @@ let H = { logo: () => 'K12 Stack', themeBtn: '' };
 const shell = (inner, me) => {
   document.body.className = 'launch careers';
   $('#app').innerHTML = `<div class="launch-wrap"><header class="lnav"><a class="logo" href="${BOARD}" title="K12 Stack jobs">${H.logo()}</a>${H.themeBtn}
-    <span class="lnav-r"><a href="${BOARD}">All jobs</a> · <a href="#/careers/me">My applications</a>${me?.email ? ` · ${esc(me.email)} · <button class="linkbtn" id="cout">Sign out</button>` : ''}</span></header>
+    <span class="lnav-r"><a href="${BOARD}">All jobs</a> · <a href="#/careers/profile">My profile</a> · <a href="#/careers/me">My applications</a>${me?.email ? ` · ${esc(me.email)} · <button class="linkbtn" id="cout">Sign out</button>` : ''}</span></header>
     ${inner}<footer class="lfoot">One profile for every district on K12 Stack. <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
   $('#cout')?.addEventListener('click', async () => { await sb.auth.signOut(); location.hash = '#/careers/me'; });
 };
@@ -83,6 +83,7 @@ export async function careersRoute(helpers) {
   let m;
   if ((m = h.match(/^#\/reference\/([0-9a-f-]{36})/))) return referenceForm(m[1]);
   if ((m = h.match(/^#\/careers\/apply\/([a-z0-9-]+)\/([A-Za-z0-9-]+)/))) return applyPage(m[1], m[2]);
+  if (/^#\/careers\/profile/.test(h)) return profilePage();
   if (/^#\/careers\/me/.test(h)) return myApplications();
   if ((m = h.match(/^#\/careers\/([a-z0-9-]+)\/([A-Za-z0-9-]+)/))) return applyPage(m[1], m[2]);
   location.href = BOARD;
@@ -132,12 +133,63 @@ const row = (cls, fields, v = {}) => `<div class="rep ${cls}">${fields.map(([n, 
 const EXP = [['employer', 'Employer'], ['title', 'Job title'], ['from', 'From (YYYY-MM)'], ['to', 'To (blank if current)'], ['duties', 'What you did'], ['reason_left', 'Reason for leaving']];
 const EDU = [['school', 'School'], ['degree', 'Degree'], ['field', 'Field of study'], ['year', 'Year']];
 const REF = [['name', 'Name'], ['title', 'Title'], ['organization', 'Organization'], ['relationship', 'How they know you'], ['email', 'Email', 'email'], ['phone', 'Phone', 'tel'], ['supervisor', 'Was your supervisor', 'check']];
+const CRED = [['name', 'Certificate, license or endorsement'], ['kind', 'Type (certificate, license, endorsement)'], ['number', 'Number'], ['issuer', 'Issued by (e.g., Texas SBEC)'], ['expires', 'Expires', 'month']];
+const FIELDS = { exp: EXP, edu: EDU, ref: REF, cred: CRED };
+const DOC_KINDS = ['Resume', 'Letter of intent', 'Certificate', 'Transcript', 'Service record', 'Other'];
+const DOC_LABEL = k => k === 'Resume' ? 'Résumé' : k;
+const JOB_TYPES = ['Teaching', 'Special education', 'Campus leadership', 'Central office', 'Professional support', 'Paraprofessional', 'Auxiliary', 'Transportation', 'Substitute', 'Athletics and coaching', 'Other'];
+const repsOf = (form, cls) => [...form.querySelectorAll(`.rep.${cls}`)].map(r => Object.fromEntries([...r.querySelectorAll('input')].map(i => [i.name, i.type === 'checkbox' ? i.checked : i.value.trim()])))
+  .filter(x => Object.entries(x).some(([k, v]) => k !== 'supervisor' && v));
+const refsReady = (refs, min = 3) => list(refs).filter(r => r.name && (r.email || r.phone)).length >= min && list(refs).some(r => r.supervisor);
+const aboutReady = p => !!(p.full_name && p.email && p.phone && list(p.experience).some(x => x.employer) && list(p.education).some(x => x.school));
+
+// What a complete profile needs, so most of every application fills in by itself
+function readiness(p, files) {
+  const has = k => files.some(f => f.kind === k);
+  const items = [
+    ['Name, email and phone', !!(p.full_name && p.email && p.phone)],
+    ['City and state', !!(p.city && p.state)],
+    ['Résumé', has('Resume')],
+    ['Certifications or licenses', list(p.credentials).length > 0 || !!p.certifications],
+    ['Work history', list(p.experience).some(x => x.employer)],
+    ['Education', list(p.education).some(x => x.school)],
+    ['Three references, one a supervisor', refsReady(p.refs)],
+    ['Authorized to work in the U.S.', !!p.work_authorized]];
+  return { items, done: items.filter(x => x[1]).length, total: items.length };
+}
+const readyHtml = r => `<div class="ready"><div class="readybar" role="progressbar" aria-valuemin="0" aria-valuemax="${r.total}" aria-valuenow="${r.done}"><span style="width:${Math.round(100 * r.done / r.total)}%"></span></div>
+  <p><b>${r.done} of ${r.total} ready.</b> ${r.done === r.total ? 'Your applications fill in from your profile.' : 'Finish these and most of every application fills in for you.'}</p>
+  <ul class="readylist">${r.items.map(([l, ok]) => `<li class="${ok ? 'ok' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span> ${esc(l)}</li>`).join('')}</ul></div>`;
+const docsHtml = files => files.length ? `<ul class="plain docs">${files.map(f => `<li><b>${esc(DOC_LABEL(f.kind))}</b> · ${esc(f.name)} <span class="small muted">${f.size ? Math.max(1, Math.round(f.size / 1024)) + ' KB · ' : ''}${esc(day(f.uploaded))}</span>
+  <span class="docact"><button type="button" class="linkbtn" data-open="${esc(f.path || '')}">Open</button> <button type="button" class="linkbtn" data-rmfile="${f.id}">Remove</button></span></li>`).join('')}</ul>`
+  : '<p class="muted">Nothing yet. Start with your résumé.</p>';
+
+// Upload one file to the candidate's private folder and add it to the profile
+async function uploadDoc(f, kind) {
+  if (f.size > 5 * 1024 * 1024) throw new Error('Files can be up to 5 MB.');
+  const uid = (await session())?.user?.id;
+  if (!uid) throw new Error('Sign in again to upload.');
+  const path = `${uid}/${crypto.randomUUID()}-${f.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80)}`;
+  const { error } = await sb.storage.from('candidate-files').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+  if (error) throw error;
+  const r = await rpc('register_candidate_file', { p_kind: kind, p_name: f.name, p_mime: f.type, p_size: f.size, p_path: path });
+  return { id: r.id, kind, name: f.name, size: f.size, path, uploaded: new Date().toISOString() };
+}
+async function openDoc(path) {
+  if (!path) return;
+  const { data, error } = await sb.storage.from('candidate-files').createSignedUrl(path, 300);
+  if (error) return toast(error.message, 'bad');
+  window.open(data.signedUrl, '_blank', 'noopener');
+}
 
 function applicationForm(job, p, files) {
   const refs = list(p.refs).length ? list(p.refs) : [{}, {}, {}];
+  const done = aboutReady(p), refsOk = refsReady(p.refs, job.min_references || 3), r = readiness(p, files);
   const need = list(job.attachments).length ? list(job.attachments) : ['Resume'];
   return `<form id="appform" class="appform" novalidate>
-  <section class="card"><h2>1. About you</h2><p class="small muted">Saved to your K12 Stack profile, so the next application is faster.</p><div class="grid2">
+  <section class="card"><h2>1. About you</h2><p class="small muted">Filled in from <a href="#/careers/profile" target="_blank" rel="noopener">your K12 Stack profile</a>. Changes here update it too.</p>
+    ${r.done < r.total && !job.anonymous ? `<div class="notice">Your profile is ${r.done} of ${r.total} ready. <a href="#/careers/profile" target="_blank" rel="noopener">Finish it in a new tab</a>, then reload this page, and this application fills in for you.</div>` : ''}
+    <details class="fromprofile" ${done ? '' : 'open'}><summary>${done ? `${esc(p.full_name)} · ${esc(p.email)} · ${esc(p.phone)}${p.city ? ' · ' + esc(p.city) : ''} <span class="small muted">Review or change</span>` : 'Your details'}</summary><div class="grid2">
     <label>Full legal name<input name="full_name" required value="${esc(p.full_name || '')}"></label><label>Email<input name="email" type="email" required value="${esc(p.email || '')}"></label>
     <label>Phone<input name="phone" type="tel" required value="${esc(p.phone || '')}"></label><label>City<input name="city" value="${esc(p.city || '')}"></label>
     <label>State<input name="state" maxlength="2" value="${esc(p.state || 'TX')}"></label><label>ZIP<input name="zip" value="${esc(p.zip || '')}"></label>
@@ -145,14 +197,15 @@ function applicationForm(job, p, files) {
     <label class="full">Certificates and licenses<input name="certifications" placeholder="Mathematics 7-12; ESL Supplemental" value="${esc(p.certifications || '')}"></label>
     <label class="full chk"><input type="checkbox" name="work_authorized" ${p.work_authorized ? 'checked' : ''}> I am authorized to work in the United States.</label></div>
     <h3>Work history</h3><div id="exp">${(list(p.experience).length ? list(p.experience) : [{}]).map(x => row('exp', EXP, x)).join('')}</div><button type="button" class="ghost sm" data-add="exp">Add a job</button>
-    <h3>Education</h3><div id="edu">${(list(p.education).length ? list(p.education) : [{}]).map(x => row('edu', EDU, x)).join('')}</div><button type="button" class="ghost sm" data-add="edu">Add a school</button></section>
+    <h3>Education</h3><div id="edu">${(list(p.education).length ? list(p.education) : [{}]).map(x => row('edu', EDU, x)).join('')}</div><button type="button" class="ghost sm" data-add="edu">Add a school</button></details></section>
   <section class="card"><h2>2. Résumé and letter</h2><p class="small">This job asks for: <b>${esc(need.join(', '))}</b>. PDF or Word, up to 5 MB.</p>
     <div id="files">${files.map(f => `<label class="chk filerow"><input type="checkbox" name="file" value="${f.id}" ${need.includes(f.kind) ? 'checked' : ''}> ${esc(f.name)} <span class="small muted">${esc(f.kind)} · ${esc(day(f.uploaded))}</span></label>`).join('') || '<p class="muted small">No files yet.</p>'}</div>
-    <div class="row"><select id="fkind">${['Resume', 'Letter of intent', 'Certificate', 'Transcript', 'Other'].map(k => `<option ${k === (need.find(n => !files.some(f => f.kind === n)) || 'Resume') ? 'selected' : ''}>${k}</option>`).join('')}</select>
+    <div class="row"><select id="fkind">${DOC_KINDS.map(k => `<option ${k === (need.find(n => !files.some(f => f.kind === n)) || 'Resume') ? 'selected' : ''}>${k}</option>`).join('')}</select>
       <input type="file" id="fup" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"><span id="fstat" class="small muted"></span></div>
     ${need.includes('Letter of intent') ? '<label class="full">Or write your letter of intent here<textarea name="letter" rows="6" placeholder="Why this job, why this district, and what you would bring to students."></textarea></label>' : '<label class="full">A note to the hiring team (optional)<textarea name="letter" rows="3"></textarea></label>'}</section>
   <section class="card"><h2>3. References</h2><p class="small">At least ${job.min_references || 3}, with an email or phone for each, and at least one current or former supervisor. Texas schools check with former school employers before hiring.</p>
-    <div id="ref">${refs.map(x => row('ref', REF, x)).join('')}</div><button type="button" class="ghost sm" data-add="ref">Add a reference</button></section>
+    <details class="fromprofile" ${refsOk ? '' : 'open'}><summary>${refsOk ? `${list(p.refs).length} references from your profile: ${esc(list(p.refs).map(x => x.name).join(', '))} <span class="small muted">Review or change</span>` : 'Your references'}</summary>
+    <div id="ref">${refs.map(x => row('ref', REF, x)).join('')}</div><button type="button" class="ghost sm" data-add="ref">Add a reference</button></details></section>
   ${list(job.questions).length ? `<section class="card"><h2>4. Questions from ${esc(job.district)}</h2>${list(job.questions).map(q => `<label class="full">${esc(q.q)}${q.required ? ' <span class="req">required</span>' : ''}
     ${q.type === 'choice' ? `<select name="q_${esc(q.id)}"><option value="">Choose…</option>${list(q.options).map(o => `<option>${esc(o)}</option>`).join('')}</select>` : `<textarea name="q_${esc(q.id)}" rows="3"></textarea>`}</label>`).join('')}</section>` : ''}
   <section class="card"><h2>${list(job.questions).length ? 5 : 4}. Pre-employment affidavit</h2>
@@ -192,14 +245,10 @@ function wireForm(job, slug, jobNo, p, files) {
   });
   $('#fup').addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
-    if (f.size > 5 * 1024 * 1024) { toast('Files can be up to 5 MB.', 'bad'); e.target.value = ''; return; }
-    const kind = $('#fkind').value, uid = (await session())?.user?.id;
-    const path = `${uid}/${crypto.randomUUID()}-${f.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80)}`;
+    const kind = $('#fkind').value;
     $('#fstat').textContent = 'Uploading…';
-    const { error } = await sb.storage.from('candidate-files').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
-    if (error) { $('#fstat').textContent = ''; return toast(error.message, 'bad'); }
     try {
-      const r = await rpc('register_candidate_file', { p_kind: kind, p_name: f.name, p_mime: f.type, p_size: f.size, p_path: path });
+      const r = await uploadDoc(f, kind);
       $('#files').querySelector('p')?.remove();
       $('#files').insertAdjacentHTML('beforeend', `<label class="chk filerow"><input type="checkbox" name="file" value="${r.id}" checked> ${esc(f.name)} <span class="small muted">${esc(kind)} · just now</span></label>`);
       $('#fstat').textContent = 'Uploaded.'; e.target.value = '';
@@ -256,11 +305,109 @@ function stepState(status, step) {
   return j < i ? 'done' : j === i ? 'on' : '';
 }
 function profileCard(prof) {
-  const p = prof?.profile || {};
-  return `<section class="card"><div class="cardhead"><h2>My profile</h2></div><p><b>${esc(p.full_name || 'No name yet')}</b> · ${esc([p.email, p.phone, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</p>
-    <p class="small">${esc(p.headline || '')}${p.certifications ? ' · ' + esc(p.certifications) : ''}</p>
-    <h3>Files</h3>${list(prof?.files).length ? `<ul class="plain">${list(prof.files).map(f => `<li>${esc(f.name)} <span class="small muted">${esc(f.kind)} · ${esc(day(f.uploaded))}</span> <button class="linkbtn" data-rmfile="${f.id}">Remove</button></li>`).join('')}</ul>` : '<p class="muted small">No files yet. Add them when you apply.</p>'}
+  const p = prof?.profile || {}, files = list(prof?.files), r = readiness(p, files);
+  return `<section class="card profcard"><div class="cardhead"><div><h2>My profile</h2><p><b>${esc(p.full_name || 'No name yet')}</b>${p.headline ? ' · ' + esc(p.headline) : ''}</p>
+      <p class="small">${esc([p.email, p.phone, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</p></div>
+      <a class="cta" href="#/careers/profile">${r.done === r.total ? 'Edit my profile' : 'Finish my profile'}</a></div>
+    ${readyHtml(r)}
+    <p class="small">${files.length ? `${files.length} document${files.length === 1 ? '' : 's'}: ${esc([...new Set(files.map(f => DOC_LABEL(f.kind)))].join(', '))}` : 'No documents yet.'}${p.certifications ? ' · ' + esc(p.certifications) : ''}</p>
     <p class="small muted">Your profile fills in every application. Districts see only the applications you send, and keep the copy you sent.</p></section>`;
+}
+
+// ---------- My profile: filled in once, used for every district ----------
+function collectProfile(form) {
+  const fd = new FormData(form), g = k => String(fd.get(k) ?? '').trim();
+  return { full_name: g('full_name'), email: g('email'), phone: g('phone'), city: g('city'), state: g('state'), zip: g('zip'), headline: g('headline'),
+    summary: g('summary'), years_experience: g('years_experience'), work_authorized: fd.get('work_authorized') === 'on',
+    credentials: repsOf(form, 'cred'), experience: repsOf(form, 'exp'), education: repsOf(form, 'edu'), refs: repsOf(form, 'ref'),
+    preferences: { job_types: fd.getAll('job_types'), start: g('start'), schedule: g('schedule') } };
+}
+async function profilePage() {
+  const s = await session();
+  const me = identity(s);
+  if (!s || me.anonymous) {
+    shell(`<section class="hero"><div class="eyebrow">K12 Stack jobs</div><h1>My profile</h1>${signInBox('Sign in to build the profile you use for every district on K12 Stack.')}</section>`, me);
+    wireSignIn(); return;
+  }
+  let prof;
+  try { prof = await rpc('candidate_profile'); } catch (e) { return shell(`<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, me); }
+  const p = prof.profile || {};
+  if (!p.email) p.email = me.email;
+  let files = list(prof.files);
+  const creds = list(p.credentials).length ? list(p.credentials) : (p.certifications ? p.certifications.split(/;\s*/).map(name => ({ name })) : [{}]);
+  const pref = p.preferences || {};
+  const v = k => esc(p[k] ?? '');
+  shell(`<section class="hero"><div class="eyebrow">K12 Stack jobs</div><h1>My profile</h1>
+      <p>Fill this in once. Every application to every district on K12 Stack starts from it, so applying takes minutes. Districts see your information only when you apply.</p>
+      <div id="ready">${readyHtml(readiness(p, files))}</div></section>
+    <form id="profform" class="appform" novalidate>
+    <section class="card"><h2>About you</h2><div class="grid2">
+      <label>Full legal name<input name="full_name" autocomplete="name" required value="${v('full_name')}"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required value="${v('email')}"></label>
+      <label>Phone<input name="phone" type="tel" autocomplete="tel" required value="${v('phone')}"></label>
+      <label>City<input name="city" autocomplete="address-level2" value="${v('city')}"></label>
+      <label>State<input name="state" maxlength="2" autocomplete="address-level1" value="${esc(p.state || 'TX')}"></label>
+      <label>ZIP<input name="zip" autocomplete="postal-code" value="${v('zip')}"></label>
+      <label>Headline<input name="headline" placeholder="Algebra teacher, 6 years" value="${v('headline')}"></label>
+      <label>Years of experience in schools<input name="years_experience" type="number" min="0" max="70" value="${esc(p.years_experience ?? '')}"></label>
+      <label class="full">A few sentences about you<textarea name="summary" rows="4" placeholder="What you teach or do, what you’re proud of, and what you’re looking for. Districts read this first.">${v('summary')}</textarea></label>
+      <label class="full chk"><input type="checkbox" name="work_authorized" ${p.work_authorized ? 'checked' : ''}> I am authorized to work in the United States.</label></div></section>
+    <section class="card"><h2>Résumé and documents</h2><p class="small">PDF, Word or a photo, up to 5 MB each. Upload once, then pick which ones go with each application.</p>
+      <div id="docs">${docsHtml(files)}</div>
+      <div class="row upl"><label>What it is<select id="fkind">${DOC_KINDS.map(k => `<option value="${k}" ${k === (files.some(f => f.kind === 'Resume') ? 'Certificate' : 'Resume') ? 'selected' : ''}>${DOC_LABEL(k)}</option>`).join('')}</select></label>
+        <label>File<input type="file" id="fup" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"></label><span id="fstat" class="small muted" aria-live="polite"></span></div></section>
+    <section class="card"><h2>Certifications and licenses</h2><p class="small">Texas certificates, licenses and endorsements, such as “Mathematics 7–12” or “ESL Supplemental”. Upload a copy above as a Certificate.</p>
+      <div id="cred">${creds.map(x => row('cred', CRED, x)).join('')}</div><button type="button" class="ghost sm" data-add="cred">Add one</button></section>
+    <section class="card"><h2>Work history</h2><p class="small">Most recent first. Include school jobs, substitute work and student teaching.</p>
+      <div id="exp">${(list(p.experience).length ? list(p.experience) : [{}]).map(x => row('exp', EXP, x)).join('')}</div><button type="button" class="ghost sm" data-add="exp">Add a job</button></section>
+    <section class="card"><h2>Education</h2>
+      <div id="edu">${(list(p.education).length ? list(p.education) : [{}]).map(x => row('edu', EDU, x)).join('')}</div><button type="button" class="ghost sm" data-add="edu">Add a school</button></section>
+    <section class="card"><h2>References</h2><p class="small">Most districts ask for three, with at least one current or former supervisor. You can change them on any application. A district contacts them only when it requests a reference.</p>
+      <div id="ref">${(list(p.refs).length ? list(p.refs) : [{}, {}, {}]).map(x => row('ref', REF, x)).join('')}</div><button type="button" class="ghost sm" data-add="ref">Add a reference</button></section>
+    <section class="card"><h2>What you’re looking for</h2><p class="small">Optional.</p>
+      <div class="chips">${JOB_TYPES.map(t => `<label class="chk"><input type="checkbox" name="job_types" value="${esc(t)}" ${list(pref.job_types).includes(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div>
+      <div class="grid2"><label>Earliest start date<input type="date" name="start" value="${esc(pref.start || '')}"></label>
+        <label>Schedule<select name="schedule">${['', 'Full time', 'Part time', 'Either'].map(o => `<option value="${o}" ${(pref.schedule || '') === o ? 'selected' : ''}>${o || 'No preference'}</option>`).join('')}</select></label></div></section>
+    <div class="submitbar"><span class="small muted" id="savestate" aria-live="polite"></span><a class="btn ghost" href="#/careers/me">My applications</a><a class="btn ghost" href="${BOARD}">Find jobs</a><button class="primary big" type="submit">Save my profile</button></div></form>`, me);
+
+  const form = $('#profform');
+  let dirty = false;
+  const mark = () => { dirty = true; $('#savestate').textContent = 'Unsaved changes'; };
+  const refresh = () => { $('#ready').innerHTML = readyHtml(readiness({ ...p, ...collectProfile(form) }, files)); $('#docs').innerHTML = docsHtml(files); };
+  form.addEventListener('input', mark);
+  form.addEventListener('click', async e => {
+    const add = e.target.closest('[data-add]');
+    if (add) { const k = add.dataset.add; $('#' + k).insertAdjacentHTML('beforeend', row(k, FIELDS[k])); $('#' + k).lastElementChild.querySelector('input')?.focus(); mark(); }
+    const rm = e.target.closest('.rm'); if (rm) { rm.closest('.rep').remove(); mark(); }
+    const op = e.target.closest('[data-open]'); if (op) openDoc(op.dataset.open);
+    const del = e.target.closest('[data-rmfile]');
+    if (del) {
+      if (!confirm('Remove this document from your profile? Districts you already applied to keep the copy you sent.')) return;
+      try { await rpc('remove_candidate_file', { p_id: del.dataset.rmfile }); files = files.filter(f => f.id !== del.dataset.rmfile); refresh(); toast('Removed.', 'ok'); } catch (err) { toast(err.message, 'bad'); }
+    }
+  });
+  $('#fup').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const kind = $('#fkind').value;
+    $('#fstat').textContent = 'Uploading…';
+    try {
+      files = [await uploadDoc(f, kind), ...files];
+      refresh(); $('#fstat').textContent = `${DOC_LABEL(kind)} added.`; e.target.value = '';
+      if (kind === 'Resume') $('#fkind').value = 'Certificate';
+    } catch (err) { $('#fstat').textContent = ''; toast(err.message, 'bad'); }
+  });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const val = collectProfile(form);
+    const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+    try {
+      await rpc('save_candidate_profile', { p: val });
+      Object.assign(p, val); dirty = false; refresh();
+      $('#savestate').textContent = 'Saved.'; toast('Profile saved. Your next application fills in from it.', 'ok');
+    } catch (err) { toast(err.message, 'bad'); } finally { btn.disabled = false; }
+  });
+  window.onbeforeunload = () => (dirty ? 'You have unsaved changes.' : undefined);
+  window.addEventListener('hashchange', () => { window.onbeforeunload = null; }, { once: true });
 }
 
 // ---------- the reference form: no account, one use ----------
