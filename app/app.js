@@ -111,7 +111,7 @@ async function boot() {
   let menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : isSub ? 'campus_sub' : want.stack] || ['Overview'];
   // Some screens need a permission (Network); people without it don't see them in the menu
   const needs = MENU_NEEDS[want.stack];
-  if (needs) { let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ } menu = menu.filter(v => !needs[v] || mine.includes(needs[v])); }
+  if (needs) { let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ } menu = menu.filter(v => !needs[v] || [].concat(needs[v]).some(c => mine.includes(c))); }
   state.view = menu.find(v => slug(v) === want.view) || menu[0];
   renderShell(want.stack, menu);
   await render();

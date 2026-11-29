@@ -31,7 +31,7 @@ const MENUS = {
   hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
   campus: ['My day', 'Absences', 'Subs', 'Staff', 'Families', 'Access'],
-  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Campus', 'TEKS', 'Courses', 'Import'],
+  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS', 'Courses', 'Import'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
@@ -313,6 +313,13 @@ ok((await calls('claim_family_account')).length === 1 && !/welcome/.test(await p
 await page.click('[data-grades]'); await page.waitForSelector('.gradeclass');
 ok(/Not graded yet/.test(await page.textContent('.gradepanel')) && /waiting \d+ days for the teacher/.test(await page.textContent('.gradepanel')),
    'Family grades show work not graded yet, with how long it has waited, never as a zero');
+await page.click('[data-notices] >> nth=0'); await page.waitForSelector('.noticebox');
+ok(/46\.4/.test(await page.textContent('.noticebox')) && /TEC §28\.022/.test(await page.textContent('.gradepanel[id^=n-]')), 'A parent sees the progress notice with the average and the law behind it');
+await page.click('[data-sign]'); await page.fill('#sg input[name=nm]', 'Carmen Lopez'); await page.check('#sg input[name=conf]'); await page.click('#sg button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'acknowledge_progress_notice'));
+const sig = (await calls('acknowledge_progress_notice'))[0].params;
+ok(sig.p_typed_name === 'Carmen Lopez' && sig.p_conference === true && sig.p_client.user_agent, 'Signing sends the typed name, the conference request and a verifying record (TEC §28.022(e))');
+ok(await page.locator('[data-print]').count() > 0, 'A printable handwritten option is always offered (TEC §28.022(e))');
 await page.goto(base + '/#/d/demo/student'); await page.waitForSelector('.worktable');
 ok(/Hi, Mia/.test(await page.textContent('.hero h1')) && await page.locator('[data-turnin]').count() > 0, 'The student portal shows Mia\'s to-do list');
 await page.click('[data-turnin]'); await page.fill('#ti textarea', 'My answer'); await page.click('#ti button.primary');
@@ -329,6 +336,16 @@ ok(await page.locator('#dlgform select[name=st] option[value=missing]').count() 
 await page.keyboard.press('Escape');
 await page.goto(base + '/#/learning/campus'); await settled();
 ok(/Demo Teacher/.test(await page.textContent('main')) && await page.locator('main [data-t]').count() >= 1, 'The campus view lists teachers with overdue grading, and each count opens the work');
+await page.goto(base + '/#/learning/progress-notices'); await settled();
+ok(/Lopez, Ben/.test(await page.textContent('main')) && /Signature overdue/.test(await page.textContent('main')), 'A teacher sees notices waiting for a parent signature, flagged when overdue');
+await page.click('main [data-paper]'); await page.fill('#dlgform input[name=s]', 'Carmen Lopez'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'record_handwritten_notice'));
+ok((await calls('record_handwritten_notice'))[0].params.p_signer === 'Carmen Lopez', 'A returned paper notice is recorded with the signer');
+await page.goto(base + '/#/learning/notice-tracker'); await settled();
+ok(/Hannah Lee/.test(await page.textContent('main')) && await page.locator('main [data-t]').count() >= 1, 'The notice tracker lists teachers, and each count opens the notices');
+await page.goto(base + '/#/learning/eligibility'); await settled();
+ok(/Lopez, Ben/.test(await page.textContent('main')) && /TEC §33\.081/.test(await page.textContent('main')) && await page.locator('main [data-dec]').count() === 0,
+   'The eligibility watch lists students below 70 and holds decisions until the period ends');
 await page.goto(base + '/#/d/demo/jobs'); await page.waitForSelector('.joblist');
 ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for the district');
 

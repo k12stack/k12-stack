@@ -277,7 +277,10 @@ KINDS = [
         col("title", True, "text", "", "Math, Grade 7"),
         col("subject", False, "text", "", "Mathematics"),
         col("grade_levels", False, "comma-separated", "", "7"),
-        col("credit", False, "number", "High school credit, if any.", "")]},
+        col("credit", False, "number", "High school credit, if any.", ""),
+        col("foundation", False, "yes | no", "English language arts and reading, math, science or social studies (TEC 28.002(a)(1)): three-week progress notices apply.", "yes"),
+        col("uil_exempt", False, "yes | no", "A course the district identifies under TEC 33.081(d-1); not counted for no pass, no play.", "no"),
+        col("academic", False, "yes | no", "Counts for extracurricular eligibility (TEC 33.081). Defaults to yes.", "yes")]},
     {"kind": "standards", "title": "Standards", "who": "Curriculum and Instruction",
      "description": "Standards teachers align work to (TEKS and others). Use the official text and, when the source publishes one, the CASE identifier.",
      "columns": [

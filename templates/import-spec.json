@@ -1530,6 +1530,27 @@
     "type": "number",
     "help": "High school credit, if any.",
     "example": ""
+   },
+   {
+    "name": "foundation",
+    "required": false,
+    "type": "yes | no",
+    "help": "English language arts and reading, math, science or social studies (TEC 28.002(a)(1)): three-week progress notices apply.",
+    "example": "yes"
+   },
+   {
+    "name": "uil_exempt",
+    "required": false,
+    "type": "yes | no",
+    "help": "A course the district identifies under TEC 33.081(d-1); not counted for no pass, no play.",
+    "example": "no"
+   },
+   {
+    "name": "academic",
+    "required": false,
+    "type": "yes | no",
+    "help": "Counts for extracurricular eligibility (TEC 33.081). Defaults to yes.",
+    "example": "yes"
    }
   ]
  },

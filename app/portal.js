@@ -199,8 +199,9 @@ function student(k) {
         <button class="linkbtn" data-cancel="${esc(p.id)}">Cancel</button>`).join('; ')}</p>` : ''}
       ${k.age18 ? '<p class="small">This student is 18, so family access now belongs to them.</p>' : `<button class="ghost" data-invite="${esc(k.id)}" data-name="${esc(k.name)}">Invite a family member</button>`}` : '';
   const grades = k.areas?.grades?.open ? `<p><button class="ghost" data-grades="${esc(k.id)}">Grades and work</button></p><div class="gradepanel" id="g-${esc(k.id)}"></div>` : '';
+  const notices = k.relationship !== 'invited' ? `<p><button class="ghost" data-notices="${esc(k.id)}">Progress notices${k.notices_waiting ? ` (${esc(k.notices_waiting)} to sign)` : ''}</button></p><div class="gradepanel" id="n-${esc(k.id)}"></div>` : '';
   return `<section class="card stucard"><div class="cardhead"><h2>${esc(k.name)}</h2>${pill(`Grade ${k.grade || ''}`)}</div>
-    <p class="small">${esc(k.campus || '')} · ${who}</p><div class="areas">${areas}</div>${grades}${fam}</section>`;
+    <p class="small">${esc(k.campus || '')} · ${who}</p><div class="areas">${areas}</div>${grades}${notices}${fam}</section>`;
 }
 
 function scopeForm(title, selected, extra, onSave) {
@@ -245,6 +246,11 @@ function bindFamily(d, h) {
       box.innerHTML = classTables(r.classes, r.passing) + `<p class="small muted">Only grades the teacher has entered and released count. Work not graded yet is never counted as a zero.</p>`;
     } catch (e) { toast(e.message, 'bad'); }
   }));
+  document.querySelectorAll('[data-notices]').forEach(b => b.addEventListener('click', async () => {
+    const box = document.getElementById('n-' + b.dataset.notices);
+    if (box.innerHTML) { box.innerHTML = ''; return; }
+    await showNotices(box, b.dataset.notices);
+  }));
   const reload = () => family(d);
   const run = async (fn, params, ok) => {
     try { const r = await rpc(fn, params); if (r.allowed === false) return toast(r.reason, 'bad'); toast(ok, 'ok'); $('#dlg')?.close(); reload(); }
@@ -263,6 +269,53 @@ function bindFamily(d, h) {
     if (confirm('Remove this person\'s access? They stop seeing anything right away.')) run('change_family_access', { p_grant: b.dataset.remove, p_scopes: [] }, 'Removed.');
   }));
   document.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => run('cancel_family_invitation', { p_id: b.dataset.cancel }, 'Invitation cancelled.')));
+}
+
+// ---------------------------------------------------------------- progress notices (TEC §28.022): read, then sign electronically or on paper
+async function showNotices(box, sid) {
+  let r; try { r = await rpc('family_notices', { p_student: sid }); } catch (e) { return toast(e.message, 'bad'); }
+  if (r.allowed === false) { box.innerHTML = `<p class="small">${esc(r.reason)}</p>`; return; }
+  const ns = r.notices || [];
+  box.innerHTML = (ns.length ? ns.map(n => `<div class="noticebox">
+      <h3>${n.kind === 'twelve_week' ? '12-week progress notice' : `Progress notice: ${esc(n.snapshot?.class || '')}`} <span class="small muted">No. ${esc(n.no)}</span></h3>
+      <p class="small">Sent ${esc(day(n.sent_at))}${n.average != null ? ` · average <b class="bad">${esc(n.average)}</b> (the district's line is ${esc(n.snapshot?.threshold ?? 70)})` : ''}</p>
+      ${(n.snapshot?.missing || []).length ? `<p class="small">Missing work: ${n.snapshot.missing.map(esc).join(', ')}</p>` : ''}
+      ${n.comment ? `<p>"${esc(n.comment)}"<span class="small muted"> (teacher)</span></p>` : ''}
+      <p class="small muted">${esc(n.snapshot?.basis || '')}</p>
+      ${n.status === 'acknowledged' ? `<p>${pill('Signed', 'ok')} ${esc(n.signed_by || '')} · ${esc(day(n.ack_at))} (${esc(n.ack_method === 'electronic' ? 'electronic signature' : 'paper')})</p>`
+        : `<p>${r.esign ? `<button class="primary" data-sign="${esc(n.id)}">Sign electronically</button> ` : ''}<button class="ghost" data-print="${esc(n.id)}">Print to sign by hand</button></p>`}
+    </div>`).join('') : '<p class="small">No progress notices.</p>') +
+    `<p class="small muted">Texas law asks a parent to sign and return each notice (TEC §28.022(b)). You can sign here or by hand; both count (§28.022(e)).</p>`;
+  box.querySelectorAll('[data-sign]').forEach(b => b.addEventListener('click', () => signDialog(ns.find(n => n.id === b.dataset.sign), () => { box.innerHTML = ''; showNotices(box, sid); })));
+  box.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => printNotice(ns.find(n => n.id === b.dataset.print))));
+}
+function signDialog(n, done) {
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<div class="dlghead"><h2>Sign notice No. ${esc(n.no)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">
+    <form id="sg" class="grid2"><p class="full">By typing your name you sign that you received this notice. The school keeps a record of when and how you signed.</p>
+      <label class="full">Your full name<input name="nm" required autocomplete="name"></label>
+      <label class="check full"><input type="checkbox" name="conf"> I'd like a conference with the teacher</label>
+      <label class="full">Comment for the teacher (optional)<textarea name="cm" rows="3"></textarea></label>
+      <div class="full formactions"><button type="button" class="ghost" id="sgx">Cancel</button><button class="primary">Sign</button></div></form></div>`;
+  dlg.querySelector('.x').addEventListener('click', () => dlg.close());
+  dlg.querySelector('#sgx').addEventListener('click', () => dlg.close());
+  dlg.querySelector('#sg').addEventListener('submit', async e => { e.preventDefault(); const f = e.target;
+    try { const r = await rpc('acknowledge_progress_notice', { p_id: n.id, p_typed_name: f.nm.value, p_comment: f.cm.value || null, p_conference: f.conf.checked,
+        p_client: { user_agent: navigator.userAgent, signed_at_client: new Date().toISOString() } });
+      if (r.allowed === false) return toast(r.reason, 'bad');
+      toast('Signed. Thank you.', 'ok'); dlg.close(); done();
+    } catch (err) { toast(err.message, 'bad'); } });
+  if (!dlg.open) dlg.showModal();
+}
+function printNotice(n) {
+  const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the notice.', 'bad');
+  w.document.write(`<!doctype html><title>Progress notice ${esc(n.no)}</title><body style="font:16px system-ui;max-width:680px;margin:40px auto">
+    <h1>${n.kind === 'twelve_week' ? '12-week progress notice' : 'Progress notice'}</h1><p>No. ${esc(n.no)} · sent ${esc(day(n.sent_at))}</p>
+    ${n.snapshot?.class ? `<p>Class: ${esc(n.snapshot.class)}${n.average != null ? `. Average: ${esc(n.average)}` : ''}</p>` : ''}
+    ${n.comment ? `<p>Teacher's comment: ${esc(n.comment)}</p>` : ''}<p style="font-size:13px">${esc(n.snapshot?.basis || '')}</p>
+    <p>☐ I'd like a conference with the teacher.</p><p style="margin-top:48px">Parent or guardian signature: ______________________ Date: __________</p>
+    <p style="font-size:13px">Return this page to the school (TEC §28.022(b)).</p><script>print()<\/script></body>`);
+  w.document.close();
 }
 
 // ---------------------------------------------------------------- the student portal
