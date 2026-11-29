@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0 — 2026-11-29
+**Phase 7 database**: migration `0074_legal_compliance.sql`.
+- **One baseline per jurisdiction.** `district_jurisdictions` records each district's state (no row means US-TX). `current_legal_baseline()` with no argument follows it, so rules, setting definitions and defaults come from the district's own baseline. Retention schedules carry a jurisdiction, and a district reads only its own jurisdiction's schedules and series, so a Texas series can't be applied elsewhere. The Superintendent sets the jurisdiction with a board reference, only to a jurisdiction with a current baseline, and not after records or legal settings use the current one.
+- **Legal review queue** (spec 14) built from the baseline: rules that are LEGAL REVIEW REQUIRED or UNVERIFIED, conflicts that escalate, settings that need counsel, plus court orders awaiting review and 18th-birthday reviews. `assign_legal_review` opens a `legal_review` task on the one task engine. `answer_legal_review` (legal counsel or the privacy officer, with a cited memo) records the district's answer and closes the task. It never changes the rule's status or any setting. `legal_review_analytics` gives open and answered counts, the oldest open item and the median days to an answer, by kind and by assignee.
+- **Compliance dashboard.** `legal_compliance_summary` returns 16 tiles (legal review, configuration, holds, disposition, parent rights, AI, devices, baseline). Each has a count, words, its basis, and `legal_dashboard_items(key)` for the records behind it. Counts show open work; no tile ever says "compliant", and an empty one says "Nothing open". The Superintendent, chiefs and legal role holders can see it; the System Architect and trustees can't.
+- Event `core.legal_baseline.changed`; task kind `legal_review`.
+- `core/tests/legal_compliance.test.sql`: 43 checks. It uses a **synthetic** "US-ZZ" baseline, labeled as test data and not law, to prove that two districts on different baselines run side by side.
+
 ## 1.6.0 — 2026-11-29
 **Phase 5 database**: migration `0073_students_guardians.sql`.
 - Minimal shared records every stack will use: `students` (by campus, with birth date for the 18th-birthday review) and `guardians` (portal accounts outside the staff table). No stack keeps its own copy.

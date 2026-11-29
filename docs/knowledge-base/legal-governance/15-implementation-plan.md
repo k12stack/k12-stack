@@ -1,6 +1,6 @@
 # 15. Stage 4: product implementation plan
 
-The database layers of phases 1–6 are built (migrations `0067`–`0073`). Everything else is not built yet. It follows CLAUDE.md: numbered migrations, `org_id` and `org_wall` on every district table, writes only through server functions owned by `k12_app`, `authorize()` for official actions, events for cross-stack effects, settings with owners, bulk-loadable configuration, and AI that only drafts.
+The database layers of all seven phases are built (migrations `0067`–`0074`). The Legal & Compliance screens are next. Everything else is not built yet. It follows CLAUDE.md: numbered migrations, `org_id` and `org_wall` on every district table, writes only through server functions owned by `k12_app`, `authorize()` for official actions, events for cross-stack effects, settings with owners, bulk-loadable configuration, and AI that only drafts.
 
 ## Database changes
 ### Central reference tables (cross-district, read-only to districts)
@@ -87,6 +87,6 @@ Every setting shows: name, current and default value, category, authority with l
 | 4. Disposition | Eligibility lists, requests, gates, approval matrix, disposition plans, PERMANENT log, certificates | `DestructionGates`, `AVDisposition`, `ElectronicDestruction` pass in SQL. **Database done Nov 29, 2026** (`0071_legal_disposition.sql`, `core/tests/legal_disposition.test.sql`) |
 | 5. Parent rights | Guardian links, permission matrix, court orders and review, 18th-birthday workflow, invitations. Built **with** the SIS and parent portal | `ParentPortal` scenarios pass in SQL. **Database done Nov 29, 2026** (`0073_students_guardians.sql`, `core/tests/legal_parents.test.sql`), with minimal shared student and guardian records; portal screens come with the parent portal |
 | 6. Devices and AI | Device and account policy, departure checklist, AI vendor/model registry, `ai_request` wrapper, AI record classification | `PersonalDevices`, `AIRestrictions` pass. **Database done Nov 29, 2026** (`0072_legal_ai_devices.sql`, `core/tests/legal_ai_devices.test.sql`); the departure checklist starts from the HR status change directly until `hr.employee.separated` is published |
-| 7. Compliance dashboard and second state | Dashboard, review queue analytics; a second state's baseline to prove separation | A district on each baseline runs side by side |
+| 7. Compliance dashboard and second state | Dashboard, review queue analytics; a second state's baseline to prove separation | A district on each baseline runs side by side. **Database done Nov 29, 2026** (`0074_legal_compliance.sql`, `core/tests/legal_compliance.test.sql`), proven with a synthetic test baseline; a real second state's baseline needs its own verified research |
 
 Each phase ports the matching reference-model tests to SQL tests under `core/tests/` or the owning stack.
