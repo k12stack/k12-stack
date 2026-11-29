@@ -306,7 +306,7 @@ this.goal = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + (si == null ? (y1 - y0) * 0
 if (!this.v) this.v = { ...this.goal, s: 1 };
 this.focusSite = si;
 }
-resize() { const r = this.box.getBoundingClientRect(); this.dpr = Math.min(2, devicePixelRatio || 1); this.W = r.width; this.H = r.height;
+resize() { const r = this.box.getBoundingClientRect(); this.dpr = Math.min(2, devicePixelRatio || 1); this.W = r.width; this.H = r.height; if (this.opt.wall) this.ws = Math.max(1, Math.min(1.7, Math.min(this.W, this.H) / 560)); // TV scale: full size on a 1080p wall, smaller on a small screen
 this.cv.width = Math.round(r.width * this.dpr); this.cv.height = Math.round(r.height * this.dpr); this.target(); }
 target() { const g = this.goal; if (!this.W || !g) return; const s = Math.min(this.W / g.w, this.H / g.h); this.tv = { cx: g.cx, cy: g.cy, s }; if (!this.v.s || this.v.s === 1) this.v = { ...this.tv }; }
 sx(x) { return (x - this.v.cx) * this.v.s + this.W / 2; } sy(y) { return (y - this.v.cy) * this.v.s + this.H / 2; }
@@ -328,6 +328,7 @@ minS() { return Math.min(this.W / this.goalAll().w, this.H / this.goalAll().h); 
 goalAll() { if (!this._ga) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; this.sp.forEach(p => { x0 = Math.min(x0, p.x - p.r); y0 = Math.min(y0, p.y - p.r); x1 = Math.max(x1, p.x + p.r); y1 = Math.max(y1, p.y + p.r); }); this._ga = { w: x1 - x0, h: y1 - y0 }; } return this._ga; }
 zoom(f) { this.tv = null; this.v.s = Math.max(this.minS() * 0.6, Math.min(this.minS() * 90, this.v.s * f)); }
 // at district zoom a campus is a badge; zoomed in, its devices appear
+legendH() { const l = (this.box.closest('section') || this.box.parentElement)?.querySelector('.maplegend'); return l ? l.offsetHeight + 14 : 46; }
 open(si) { return this.sp[si].r * this.v.s >= 70 * this.ws; }
 badgeR(si) { return Math.max(11 * this.ws, Math.min(30 * this.ws, this.sp[si].r * this.v.s * 0.9)); }
 siteAt(px, py) { let best = null, bd = Infinity; this.sp.forEach((p, i) => { const d = Math.hypot(this.sx(p.x) - px, this.sy(p.y) - py), hit = this.open(i) ? p.r * this.v.s * 1.05 : this.badgeR(i) + 6; if (d < hit && d < bd) { bd = d; best = i; } }); return best; }
@@ -465,7 +466,7 @@ if (this.sel != null && this.open(this.siteOf[this.sel])) { const x = this.sx(th
   [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v]) => { c.beginPath(); c.moveTo(x + u * r, y + v * (r - b)); c.lineTo(x + u * r, y + v * r); c.lineTo(x + u * (r - b), y + v * r); c.stroke(); }); }
 // labels: problems claim space first; a label that would overlap one already drawn is skipped
 c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-const placed = [], hit = a => placed.some(b => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]);
+const placed = [], labels = [], hit = a => placed.some(b => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]);
 const rank = si => (this.siteBad[si] || this.siteBatt[si]) ? 0 : this.siteWarn[si] ? 1 : si === 0 ? 2 : 3;
 const fs = Math.round(12.5 * ws);
 // badges are obstacles too, so a name never covers another campus
@@ -477,11 +478,11 @@ sites.map((x, i) => i).sort((a, b) => rank(a) - rank(b)).forEach(si => {
   if (x < -80 || x > W + 80 || y < -40 || y > H + 60) return;
   const label = si === 0 ? 'Data center' : campus(st.name), w = c.measureText(label).width + 12, h = fs + 8;
   const own = op ? null : placed.findIndex(b => Math.abs(b[0] + b[2] / 2 - x) < 0.5 && Math.abs(b[1] + b[3] / 2 - y) < 0.5); const mine = own != null && own >= 0 ? placed.splice(own, 1)[0] : null;
-const tries = [[x - w / 2, y + r + 5], [x - w / 2, y - r - 5 - h], [x + r + 6, y - h / 2], [x - r - 6 - w, y - h / 2]].map(([bx, by]) => [bx, by, w, h]);
-let box = tries.find(t => !hit(t)); if (!box) { if (mine) placed.push(mine); if (!prob) return; box = tries[0]; }
+const tries = [[x - w / 2, y + r + 5], [x - w / 2, y - r - 5 - h], [x + r + 6, y - h / 2], [x - r - 6 - w, y - h / 2]].map(([bx, by]) => [bx, by, w, h]).filter(t => t[0] >= 4 && t[0] + w <= W - 4 && t[1] >= 4 && t[1] + h <= H - this.legendH()); // stay on screen and clear of the legend
+let box = tries.find(t => !hit(t)); if (!box) { if (mine) placed.push(mine); if (!prob) return; box = tries.find(t => !labels.some(l => t[0] < l[0] + l[2] && l[0] < t[0] + t[2] && t[1] < l[1] + l[3] && l[1] < t[1] + t[3])); if (!box) return; } // a problem name may cover a badge, never another name: the attention list names it either way
 if (mine) placed.push(mine);
-  placed.push(box); c.fillStyle = P.labelBg; c.fillRect(...box);
-  c.fillStyle = this.siteBad[si] || this.siteBatt[si] ? P.bad : this.siteWarn[si] ? P.warn : P.label; c.fillText(label, x, box[1] + h - 6);
+  placed.push(box); labels.push(box); c.fillStyle = P.labelBg; c.fillRect(...box);
+  c.fillStyle = this.siteBad[si] || this.siteBatt[si] ? P.bad : this.siteWarn[si] ? P.warn : P.label; c.fillText(label, box[0] + w / 2, box[1] + h - 6);
 });
 if (s * this.R > 220) { c.font = `${Math.round(11 * ws)}px "Public Sans",system-ui,sans-serif`;
   for (let i = 0; i < nodes.length; i++) { const k = nodes[i][2]; if (k === 'A' || !this.open(this.siteOf[i])) continue; const x = this.sx(this.nx[i]), y = this.sy(this.ny[i]); if (x < 0 || x > W || y < 0 || y > H) continue;
