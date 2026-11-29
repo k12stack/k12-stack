@@ -552,3 +552,19 @@ legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
 .accbtns .big { flex: 1 1 200px; font-size: 18px; min-height: 56px; }
 .okbox { background: var(--ok-bg); color: var(--ok); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; font-size: 18px; }
 .acfoot { margin-top: 28px; }
+
+/* District portals (app/portal.js): the directory, the family portal */
+.portal .hero h1 { color: var(--dc, var(--ink)); }
+.portal .dlogo { height: 28px; width: auto; vertical-align: middle; margin-right: 8px; }
+.portalgrid, .joblist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin: 8px 0 32px; }
+.portalcard, .jobcard { display: block; text-decoration: none; color: inherit; border-top: 4px solid var(--dc, var(--brand)); margin: 0; }
+.portalcard:hover, .jobcard:hover { box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+.portalcard p { color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.stucard { max-width: 760px; }
+.areas { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.area { font-size: 15px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
+.area.on { background: color-mix(in srgb, var(--dc, #1F4E79) 12%, transparent); border-color: var(--dc, #1F4E79); }
+.area.off { color: var(--muted); }
+.famlist { padding-left: 18px; line-height: 1.9; }
+label.check { display: inline-flex; gap: 6px; align-items: center; margin: 4px 14px 4px 0; font-weight: 400; }
+body.portal .launch-wrap { max-width: 980px; }

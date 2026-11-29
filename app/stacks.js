@@ -56,7 +56,7 @@ export const chiefOf = id => CHIEFS.find(c => c.id === OPERATIONS.find(s => s.id
 
 // Screens in each stack, in menu order. The renter sees only the renter portal.
 export const MENUS = {
-  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Import', 'Audit'],
+  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Portals', 'Import', 'Audit'],
   business_office: ['Overview', 'Budget', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
@@ -64,14 +64,14 @@ export const MENUS = {
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
   hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
   hr_employee: ['My HR', 'Jobs', 'My hiring'],
-  campus: ['My day', 'Absences', 'Subs', 'Staff', 'Access'],
+  campus: ['My day', 'Absences', 'Subs', 'Staff', 'Families', 'Access'],
   campus_sub: ['Sub jobs', 'My schedule', 'My profile'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
 };
 // Screens that need a permission; people without it don't see them in the menu
 export const MENU_NEEDS = {
   technology: { Network: 'technology.network.view', Cybersecurity: 'technology.cyber.view' },
-  campus: { Subs: 'campus.sub.fill', Staff: 'campus.staff.view', Access: 'campus.team.manage' },
+  campus: { Subs: 'campus.sub.fill', Staff: 'campus.staff.view', Families: 'campus.family.manage', Access: 'campus.team.manage' },
   hr: { Substitutes: 'hr.sub.manage' },
 };
 

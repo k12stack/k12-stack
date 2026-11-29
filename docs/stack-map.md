@@ -96,6 +96,8 @@ For each department a chief owns, the workspace shows:
 | `student.guardian.verified` | Student (campus office) | The parent portal opens for that parent; messaging adds them to the student's family |
 | `student.court_order.uploaded` | Student (campus office) | Reviewers' queues update; affected permissions show LEGAL REVIEW REQUIRED, nothing else changes |
 | `student.court_order.reviewed` | Student (legal counsel or privacy officer) | Portal, messaging, transportation and exports re-read permissions and address redaction |
+| `student.family.welcomed` | Student (campus office) | Welcome emails go out to verified families who haven't registered |
+| `student.family.registered` | Student (family portal) | The parent's portal account is linked; messaging can reach them there |
 | `student.family.restricted_invite` | Student (parent portal) | The campus office is alerted that a restricted address was invited |
 | `student.rights.transferred` | Student (18th-birthday review) | Reviewers' queues update; parent portal access to records pauses until the review is resolved |
 | `core.legal_baseline.changed` | Core (Superintendent, with a board reference) | Every stack re-reads rules, settings and retention series from the district's new baseline |
