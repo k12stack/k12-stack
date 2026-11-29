@@ -88,6 +88,8 @@ For each department a chief owns, the workspace shows:
 | `core.task.completed` | Core (tasks) | The requesting stack closes its item, e.g. a public information response goes out |
 | `core.record.created` / `core.record.updated` | Core (records) | Stacks that hold work on that record refresh it |
 | `core.document.filed` | Core (documents) | Stacks link the document to their records |
+| `core.legal_config.proposed` | Core (legal configuration) | The required approvers' queues update; the change shows as pending in Legal & Compliance |
+| `core.legal_config.approved` | Core (legal configuration) | Stacks that use the setting re-read it from its effective date (`legal_value`) |
 | `finance.board_threshold.changed` | Finance (CFO, with a board action) | Approval limits above the new threshold are lowered; open approvals are re-checked |
 | `procurement.requisition.submitted` | Procurement | Record of the request and its check result (contract, threshold, budget) |
 | `finance.invoice.received` | Finance | Traces the invoice to its PO |
