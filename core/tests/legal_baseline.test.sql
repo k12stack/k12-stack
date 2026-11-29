@@ -1,0 +1,89 @@
+-- Core Legal & Governance Engine, phase 1: the central Texas baseline.
+-- Spec: docs/knowledge-base/legal-governance/15-implementation-plan.md
+
+-- ===== The baseline is loaded and complete =====
+select t_ok(current_legal_baseline() = 'TX-2026.11.0', 'The Texas baseline TX-2026.11.0 is current');
+select t_ok((select count(*) from legal_rules) = 40, '40 baseline rules are loaded');
+select t_ok((select count(*) from legal_setting_defs) = 56, '56 setting definitions are loaded');
+select t_ok((select count(*) from legal_setting_deps) = 56, 'Every setting has a dependency entry');
+select t_ok((select count(*) from retention_series) = 461, '461 retention series rows (SD and GR) are loaded');
+select t_ok((select count(*) from retention_schedules) = 2, 'Schedules SD and GR are recorded');
+select t_ok((select count(*) from parent_permission_categories) = 14, '14 independent parent permission categories');
+select t_ok((select count(*) from platform_safeguards) = 15, '15 platform safeguards');
+select t_ok((select count(*) from legal_conflicts) = 3, '3 known conflicts');
+
+-- ===== Integrity =====
+select t_ok(not exists (select 1 from legal_rules r, unnest(r.source_ids) s where not exists (select 1 from legal_sources x where x.id = s)),
+  'Every rule cites a source in the library');
+select t_ok(not exists (select 1 from legal_rules r, unnest(r.source_ids) s join legal_sources x on x.id = s
+                         where r.verification_status = 'VERIFIED' and x.status not in ('VERIFIED', 'REGULATORY GUIDANCE')),
+  'No VERIFIED rule rests on an unverified source');
+select t_ok(not exists (select 1 from legal_rules r, unnest(r.applicable_modules) m where not exists (select 1 from legal_modules x where x.id = m)),
+  'Every module a rule names exists');
+select t_ok(not exists (select 1 from legal_rules r, unnest(r.setting_keys) k
+                         where not exists (select 1 from legal_setting_defs d where d.baseline_version = r.baseline_version and d.key = k)),
+  'Every setting a rule names is defined');
+select t_ok(not exists (select 1 from legal_conflicts c, unnest(c.rule_ids) id
+                         where not exists (select 1 from legal_rules r where r.baseline_version = c.baseline_version and r.rule_id = id)),
+  'Every conflict names real rules');
+select t_ok((select record_series from legal_rules where rule_id = 'R-TX-REC-017') @> array['SD3575-11', 'SD3350-03'],
+  'Destroy-by series are marked (criminal history, law enforcement notifications)');
+select t_ok((select resolution from legal_conflicts where conflict_id = 'CF-001') = 'escalate',
+  'The FERPA / Texas parent-definition conflict escalates to a person');
+
+-- ===== Retention periods stay verbatim =====
+select t_ok((select retention_period from retention_series where series_number = 'SD3200-01a') = 'PERMANENT.',
+  'SD3200-01a academic records are PERMANENT, verbatim');
+select t_ok((select retention_period from retention_series where series_number = 'GR1000-26c') = 'AV.',
+  'AV is kept as AV, not turned into a number');
+select t_ok((select count(*) from retention_series where verification_status = 'REQUIRES REVIEW') = 24,
+  '24 rows are flagged REQUIRES REVIEW');
+
+-- ===== Read functions =====
+select t_ok(legal_rule('R-US-FERPA-002') ->> 'citation' = '34 CFR §99.4', 'legal_rule returns FERPA §99.4');
+select t_ok(jsonb_array_length(legal_rule('R-US-FERPA-002') -> 'sources') = 1, 'legal_rule includes its sources');
+select t_ok(legal_rule('R-NOPE-XXX-999') is null, 'An unknown rule returns nothing');
+select t_ok((select count(*) from legal_rules_for('parent_portal')) >= 10, 'legal_rules_for finds the parent portal rules');
+select t_ok((select count(*) from legal_rules_for(null, 'SD3250-02')) = 1, 'legal_rules_for finds the IDEA rule by series');
+select t_ok(legal_setting_def('records.av_interpretations') ->> 'category' = 'district_policy_decision', 'legal_setting_def returns the category');
+select t_ok(jsonb_array_length(legal_setting_def('holds.triggers') -> 'rules') >= 3, 'legal_setting_def lists the governing rules');
+select t_ok((select r ->> 'retention_period' from retention_series_lookup('SD3300-04') r) like 'Date of withdrawal + 7 years%',
+  'retention_series_lookup returns the verbatim period');
+
+-- ===== Read-only to everyone but migrations =====
+set role authenticated;
+select t_ok((select count(*) from legal_rules) = 40, 'Signed-in staff can read the baseline');
+do $$ begin
+  begin
+    update legal_rules set citation = 'changed';
+    raise exception 'FAIL - staff could change a baseline rule';
+  exception when insufficient_privilege then raise notice 'ok - Staff can''t change baseline rules';
+  end;
+  begin
+    insert into retention_series (schedule_code, edition, series_number, title, record_type, verification_status, data)
+    values ('SD', 'x', 'x', 'x', 'series', 'VERIFIED', '{}');
+    raise exception 'FAIL - staff could add a retention series';
+  exception when insufficient_privilege then raise notice 'ok - Staff can''t add retention series';
+  end;
+end $$;
+reset role;
+
+set role k12_app;
+do $$ begin
+  begin
+    delete from legal_sources;
+    raise exception 'FAIL - server functions could delete sources';
+  exception when insufficient_privilege then raise notice 'ok - Server functions can''t delete sources';
+  end;
+end $$;
+reset role;
+
+set role anon;
+do $$ begin
+  begin
+    perform legal_rule('R-US-FERPA-002');
+    raise exception 'FAIL - signed-out visitors could call legal_rule';
+  exception when insufficient_privilege then raise notice 'ok - Signed-out visitors can''t call the baseline functions';
+  end;
+end $$;
+reset role;

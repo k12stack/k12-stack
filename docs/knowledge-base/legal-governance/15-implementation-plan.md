@@ -1,6 +1,6 @@
 # 15. Stage 4: product implementation plan
 
-Nothing here is built yet. It follows CLAUDE.md: numbered migrations, `org_id` and `org_wall` on every district table, writes only through server functions owned by `k12_app`, `authorize()` for official actions, events for cross-stack effects, settings with owners, bulk-loadable configuration, and AI that only drafts.
+Phase 1's database layer is built (migrations `0067_legal_baseline.sql` and `0068_legal_baseline_data.sql`). Everything else is not built yet. It follows CLAUDE.md: numbered migrations, `org_id` and `org_wall` on every district table, writes only through server functions owned by `k12_app`, `authorize()` for official actions, events for cross-stack effects, settings with owners, bulk-loadable configuration, and AI that only drafts.
 
 ## Database changes
 ### Central reference tables (cross-district, read-only to districts)
@@ -81,7 +81,7 @@ Every setting shows: name, current and default value, category, authority with l
 ## Phased roadmap
 | Phase | Delivers | Exit test |
 |---|---|---|
-| 1. Baseline and registry | Central tables, loader from `data/`, read functions, Source Library and Legal Framework screens | Rules and settings readable with citations; validate.py passes in CI |
+| 1. Baseline and registry | Central tables, loader from `data/`, read functions, Source Library and Legal Framework screens | Rules and settings readable with citations; validate.py passes in CI. **Database done Nov 29, 2026** (`0067`, `0068`, `core/tests/legal_baseline.test.sql`); screens to come |
 | 2. District configuration lifecycle | Versioned values, propose → preview → approve → effective, audit, rollback | Scenario tests in `ImpactWarnings` pass as SQL tests |
 | 3. Classification and holds | `record_classifications`, lineage, hold service, PIA auto-holds; Work Orders, Business Office, HR, messaging integrated | `LegalHolds` scenarios pass in SQL |
 | 4. Disposition | Eligibility lists, requests, gates, approval matrix, disposition plans, PERMANENT log, certificates | `DestructionGates`, `AVDisposition`, `ElectronicDestruction` pass in SQL |

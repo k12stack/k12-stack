@@ -43,6 +43,7 @@ Only these work across organizations. Each is short and covered by tests:
 ## Tables outside the wall
 Approved by the owner, Nov 2026. These hold no one district's records:
 - `capabilities` and `integration_connectors`: global catalogs (the permission list and the systems a district can connect)
+- The central legal baseline (approved by the owner, Nov 29, 2026): `legal_baselines`, `legal_sources`, `legal_modules`, `legal_rules`, `legal_conflicts`, `legal_setting_defs`, `legal_setting_deps`, `parent_permission_categories`, `platform_safeguards`, `retention_schedules` and `retention_series`. State and federal law, TSLAC schedules and setting definitions, the same for every district. Read-only to staff and server functions; only migrations write them (`0067`, `0068`). A district's own legal choices go in district tables behind the wall.
 - `candidates`, `candidate_files` and `application_index`: a job applicant's own profile, files and applications. One applicant can apply to several districts; only that applicant reads their rows, and district staff see applications only through the hiring screens inside the wall.
 
 ## Demo sandboxes

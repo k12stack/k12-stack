@@ -7,3 +7,4 @@ supabase/.temp/
 .DS_Store
 # build output (app/build-config.mjs)
 public/
+__pycache__/
