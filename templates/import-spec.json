@@ -1482,5 +1482,248 @@
     "example": "yes"
    }
   ]
+ },
+ {
+  "kind": "courses",
+  "title": "Courses",
+  "who": "Curriculum and Instruction",
+  "description": "The district's course catalog. Loads again safely: the same course number updates in place.",
+  "columns": [
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "The district's course number.",
+    "example": "MATH7"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Math, Grade 7"
+   },
+   {
+    "name": "subject",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Mathematics"
+   },
+   {
+    "name": "grade_levels",
+    "required": false,
+    "type": "comma-separated",
+    "help": "",
+    "example": "7"
+   },
+   {
+    "name": "credit",
+    "required": false,
+    "type": "number",
+    "help": "High school credit, if any.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "standards",
+  "title": "Standards",
+  "who": "Curriculum and Instruction",
+  "description": "Standards teachers align work to (TEKS and others). Use the official text and, when the source publishes one, the CASE identifier.",
+  "columns": [
+   {
+    "name": "framework",
+    "required": false,
+    "type": "text",
+    "help": "Defaults to TEKS.",
+    "example": "TEKS"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "The standard's number in its framework.",
+    "example": "7.3(A)"
+   },
+   {
+    "name": "statement",
+    "required": true,
+    "type": "text",
+    "help": "The official text.",
+    "example": ""
+   },
+   {
+    "name": "subject",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Mathematics"
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "7"
+   },
+   {
+    "name": "case_id",
+    "required": false,
+    "type": "text",
+    "help": "CASE identifier (1EdTech), when published.",
+    "example": ""
+   },
+   {
+    "name": "source_url",
+    "required": false,
+    "type": "URL",
+    "help": "Where the official text is published.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "academic_sessions",
+  "title": "School year and grading periods",
+  "who": "Curriculum and Instruction or campus schedulers",
+  "description": "The school year, its semesters and its grading periods.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Six weeks 1"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "school_year | semester | term | grading_period",
+    "help": "",
+    "example": "grading_period"
+   },
+   {
+    "name": "starts_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-12"
+   },
+   {
+    "name": "ends_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-09-25"
+   },
+   {
+    "name": "parent",
+    "required": false,
+    "type": "text",
+    "help": "The name of the school year or semester it belongs to.",
+    "example": "2026-27"
+   }
+  ]
+ },
+ {
+  "kind": "classes",
+  "title": "Classes",
+  "who": "Campus schedulers",
+  "description": "Class sections at a campus, from the master schedule. Load courses and the school year first.",
+  "columns": [
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "MATH7"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "LMS"
+   },
+   {
+    "name": "term",
+    "required": true,
+    "type": "text",
+    "help": "The school year or semester name.",
+    "example": "2026-27"
+   },
+   {
+    "name": "section",
+    "required": false,
+    "type": "text",
+    "help": "Defaults to 01.",
+    "example": "03"
+   },
+   {
+    "name": "period",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "teacher_email",
+    "required": false,
+    "type": "email",
+    "help": "The teacher of record.",
+    "example": "teacher@district.example"
+   },
+   {
+    "name": "name",
+    "required": false,
+    "type": "text",
+    "help": "Defaults to the course title and section.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "enrollments",
+  "title": "Class rosters",
+  "who": "Campus schedulers",
+  "description": "Which students are in which class. Load students and classes first.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "S-104422"
+   },
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "MATH7"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "LMS"
+   },
+   {
+    "name": "term",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "section",
+    "required": false,
+    "type": "text",
+    "help": "Defaults to 01.",
+    "example": "03"
+   }
+  ]
  }
 ]

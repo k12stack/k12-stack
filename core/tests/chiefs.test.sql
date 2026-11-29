@@ -4,7 +4,7 @@
 
 -- ===== The catalog =====
 select t_ok((select count(*) from chief_catalog) = 7, 'Seven chief offices: COO, CFO, CHRO, CTO, Chief of Staff, CCO, CAO');
-select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cao') = 'campus', 'The CAO owns the Campus and Student Services Stack');
+select t_ok((select string_agg(app_id, ',' order by sort) from stack_catalog where chief = 'cao') = 'campus,learning', 'The CAO owns the Campus and Student Services Stack and the Teaching and Learning Stack');
 select t_ok((select string_agg(app_id, ',' order by app_id) from stack_catalog where chief = 'coo')
             = 'energy,facility_rentals,projects,transportation,work_orders', 'The COO owns the five operations stacks');
 select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cfo') = 'business_office', 'The CFO owns the Finance and Business Office Stack');
@@ -37,7 +37,7 @@ select t_ok(exists (select 1 from stack_relationships where from_app = 'business
 select t_ok(exists (select 1 from stack_relationships where from_app = 'hr' and to_app = 'technology'
                     and event = 'people.employee.terminated'), 'HR tells IT to remove a departing employee''s access');
 set role anon;
-select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 11,
+select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 12,
             'Anyone can read the catalog and the relationships (they hold no district data)');
 reset role;
 select t_ok((select status from stack_catalog where app_id = 'hr') = 'live' and (select chief from stack_catalog where app_id = 'hr') = 'chro',
