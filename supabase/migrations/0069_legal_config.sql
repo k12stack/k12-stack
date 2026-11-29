@@ -128,6 +128,12 @@ language sql stable security definer set search_path = public as $$
      where s.series_number = any (p_series)) q order by m)
 $$;
 
+-- Existing records a change reaches. Phase 3 (0070) replaces this with counts from record classifications.
+create or replace function _legal_affected_records(p_key text, p_value jsonb) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('count', null, 'note', 'Record classification arrives in phase 3; record counts will show then.')
+$$;
+
 -- ---------------------------------------------------------------- impact preview
 -- Shown before any significant change is saved (spec §11). Never changes anything.
 create or replace function legal_impact_preview(p_key text, p_value jsonb) returns jsonb
@@ -244,7 +250,7 @@ begin
     'affected_modules', coalesce(to_jsonb(modules), '[]'),
     'affected_workflows', coalesce(to_jsonb(workflows), '[]'),
     'related_settings', coalesce(to_jsonb(related), '[]'),
-    'affected_records', jsonb_build_object('count', null, 'note', 'Record classification arrives in phase 3; record counts will show then.'),
+    'affected_records', _legal_affected_records(p_key, p_value),
     'historical_records_affected', d.significant_change,
     'retroactive_policy', legal_value('records.retroactive_change_policy'),
     'additional_approvals', coalesce(dep -> 'required_approvals', '[]'),
@@ -422,7 +428,7 @@ revoke all on function legal_value(text), legal_impact_preview(text, jsonb), ass
   propose_legal_change(text, jsonb, text, text, date, text), approve_legal_change(uuid, text, text),
   reject_legal_change(uuid, text, text), rollback_legal_change(uuid, text), legal_change_missing_roles(uuid),
   legal_settings_overview(text), _legal_def(text), _holds_legal_role(uuid, text), _may_propose_legal(uuid),
-  _legal_series_modules(text[]) from public, anon;
+  _legal_series_modules(text[]), _legal_affected_records(text, jsonb) from public, anon;
 grant execute on function legal_value(text), legal_impact_preview(text, jsonb), assign_legal_role(text, uuid, text),
   propose_legal_change(text, jsonb, text, text, date, text), approve_legal_change(uuid, text, text),
   reject_legal_change(uuid, text, text), rollback_legal_change(uuid, text), legal_change_missing_roles(uuid),

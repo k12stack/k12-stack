@@ -66,6 +66,7 @@ Stacks publish and subscribe; they never call each other directly. The event nam
 - District choices go in the settings registry (with an owner, type and limits), not in code.
 - Organizations (docs/organizations.md): one database, many districts. Every district table has org_id and the restrictive `org_wall` policy; every SECURITY DEFINER function is owned by k12_app, which can't bypass row-level security. In a migration, call `select _org_table('new_table');` for each new district table and end with `select _hand_functions_to_app();`. Never add to the cross-district allowlist without the owner's approval. core/tests/orgs.test.sql fails if any of this is missed.
 - Every change to the database is a numbered file in supabase/migrations, committed before or with the change to the dev project. Demo data goes in supabase/seed, never in a migration.
+- Legal holds block deletion at the database. A new table that holds district records and can ever be deleted calls `select _legal_hold_guard_on('table');` in its migration, and gets classified through `classify_record` (0070). A server function that deletes catches the `legal_hold` error and refuses with the reason.
 - Security rules are in docs/security.md: no keys in code (scripts/check-secrets.sh enforces it), every write is a server function, AI runs on the server and only drafts.
 
 ## TEXAS RECORDS MANAGEMENT KNOWLEDGE BASE
