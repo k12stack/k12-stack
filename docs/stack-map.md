@@ -93,6 +93,11 @@ For each department a chief owns, the workspace shows:
 | `governance.hold.released` | Core (legal holds) | Released records return to retention review; nothing is destroyed |
 | `governance.disposition.approved` | Core (disposition; Board and Governance screens) | The request can be carried out; gates run again at execution |
 | `governance.disposition.executed` | Core (disposition) | Stacks drop references to destroyed records; backups age out on schedule |
+| `student.guardian.verified` | Student (campus office) | The parent portal opens for that parent; messaging adds them to the student's family |
+| `student.court_order.uploaded` | Student (campus office) | Reviewers' queues update; affected permissions show LEGAL REVIEW REQUIRED, nothing else changes |
+| `student.court_order.reviewed` | Student (legal counsel or privacy officer) | Portal, messaging, transportation and exports re-read permissions and address redaction |
+| `student.family.restricted_invite` | Student (parent portal) | The campus office is alerted that a restricted address was invited |
+| `student.rights.transferred` | Student (18th-birthday review) | Reviewers' queues update; parent portal access to records pauses until the review is resolved |
 | `core.legal_config.approved` | Core (legal configuration) | Stacks that use the setting re-read it from its effective date (`legal_value`) |
 | `finance.board_threshold.changed` | Finance (CFO, with a board action) | Approval limits above the new threshold are lowered; open approvals are re-checked |
 | `procurement.requisition.submitted` | Procurement | Record of the request and its check result (contract, threshold, budget) |

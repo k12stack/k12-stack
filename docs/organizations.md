@@ -18,6 +18,7 @@ K12 Stack can host many districts (and private demo sandboxes) in one database. 
 3. The organization where they have a staff record, or are a member.
 4. A renter's district.
 5. A demo login's district.
+6. A parent or guardian's district, from their guardian account (0073). A family invitation link names its district, and accepting it sets the district for that one transaction, the way public job pages do.
 
 No match means no organization, and no rows.
 
