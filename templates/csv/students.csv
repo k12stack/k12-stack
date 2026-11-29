@@ -1,2 +1,2 @@
-student_id,first_name,last_name,birth_date,grade,campus_key,status
-S-104422,Mia,Rivera,2017-08-14,3,RBE,enrolled
+student_id,first_name,last_name,birth_date,grade,campus_key,status,email
+S-104422,Mia,Rivera,2017-08-14,3,RBE,enrolled,

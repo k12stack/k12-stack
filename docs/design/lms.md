@@ -1,6 +1,6 @@
 # Teaching and Learning (the LMS)
 
-Status: **phase 1 (database) built** in `0076_learning_foundation.sql`. Screens come in phase 2. Research: `K12 LMS market and design research` (Nov. 2026), with five lenses: student, teacher, principal, systems architect, IT security.
+Status: **phases 1 and 2 built**: `0076_learning_foundation.sql` (database) and `0077_learning_classroom.sql` with `app/pages/learning.js` (screens, the student portal and grading alerts). The stack is live. Research: `K12 LMS market and design research` (Nov. 2026), with five lenses: student, teacher, principal, systems architect, IT security.
 
 ## Decisions
 
@@ -24,6 +24,29 @@ Defaults set here (changeable):
 | Mastery calculation | Most recent evidence (ordered by due date, then grading date), highest, mean, or decaying average (`lms_mastery_method`, default most recent) | Districts differ; the research found no single standard |
 | 10. Staff–student messaging | No 1:1 staff–student messages; class-wide or parent-copied only, all retained | IT security lens; Public Information Act retention |
 | 13. Student-facing AI | None in K12 Stack at launch (owner) | Claude for Teachers is educators only (18+) |
+
+## Texas, in Texas terms
+
+The screens say TEKS, student expectation, STAAR readiness and supporting, six weeks, and no pass, no play, not generic LMS words.
+
+| Rule | Source | How the stack follows it |
+|---|---|---|
+| A grade reflects the student's relative mastery; no required minimum grade; a district may allow make-up or redo of failed work | TEC §28.0216 (verified) | Grades are whatever the teacher enters. Nothing imputes a floor or a zero. |
+| Below the equivalent of 70 in an academic class at the end of a grade evaluation period suspends extracurricular participation for at least three school weeks | TEC §33.081(c) (verified) | The passing average defaults to 70 and failing averages are flagged. An eligibility tracker comes with phase 3. |
+| TEKS are adopted in 19 TAC by subject chapter; each course is a section with numbered knowledge and skills statements and lettered student expectations; TEA publishes breakouts | 19 TAC Chs. 110–130; TEA breakout documents (verified) | Standards store the 19 TAC section, the knowledge and skills number, the student expectation letter, the breakout and the STAAR designation. They are loaded from TEA's files, never typed in by the platform. |
+| When grades must be entered | **District practice**: Texas sets no statewide deadline | `lms_grading_window_days` (default 7) |
+
+## Work not graded yet never counts
+
+The owner's rule. It came from a real case: a student's grades showed zeros the teacher hadn't entered yet, which pulled down her average.
+
+- **Only a score the teacher enters counts.** Work that is turned in but not graded, work collected on paper and not graded yet, and excused work never enter an average and never show as a zero.
+- **"Missing" is set automatically only for online work, where the system can know nothing was turned in.** Paper and in-class work shows "Not graded yet" until the teacher grades it or marks it missing. Missing counts as zero only if the district chooses (`lms_missing_as_zero`, default no).
+- **Grading alerts.** Work waiting longer than the district's window (default 7 days past the due date, or after it was turned in if later) is a high alert:
+  - the teacher sees a red banner and Grading alerts;
+  - the principal sees Campus › grading timeliness by teacher, and every count opens the work behind it;
+  - the family portal shows "waiting N days for the teacher" instead of a zero;
+  - a daily email reminder goes to the teacher, at most once a day (`learning_sweep`, 7:05 am Central on school days).
 
 ## The stack
 
@@ -50,7 +73,7 @@ Every table is under the legal-hold guard.
 ## Phases
 
 1. **Foundation (database):** sessions, courses, classes, staff and enrollments; standards; categories; assignments with per-student overrides; the submission state machine with receipts; grades with per-standard evidence; the gradebook, mastery, the student's to-do stream, and the parent view through the permission engine. Includes bulk import and the demo district.
-2. **Screens:** teacher (My classes, the gradebook, assign, grade); student (To-do and classes); principal (campus view); and grades and attendance in the family portal. The stack goes live.
-3. **TEC 28.022 notices:** three-week and progress notices with parent e-acknowledgment, plus the principal's tracker.
+2. **Screens (built):** teacher (My classes, Gradebook, Grading alerts); principal and CAO (Campus timeliness, read-only walkthroughs that are logged); TEKS and Courses; the student portal (`#/d/<slug>/student`: to-do list, turning in work with a receipt, grades); grades in the family portal. The stack is live.
+3. **TEC 28.022 notices and eligibility:** three-week progress notices with parent e-acknowledgment, the principal's tracker, and a TEC §33.081 eligibility watch at the end of each grading period. Attendance comes with the SIS.
 4. **Curriculum library:** District Approved, Campus Shared and Personal tiers, with forks, lineage and the HB 1605 approval workflow.
 5. **Connections:** Microsoft 365 and Google file pickers; LTI 1.3; OneRoster import; the Claude MCP connector (read and draft only); Canva.

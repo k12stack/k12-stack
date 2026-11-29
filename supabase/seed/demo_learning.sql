@@ -22,6 +22,12 @@ begin
   select id into lms from records where org_id = t and kind = 'location' and name like 'Lakeview Middle%';
   select id into fhs from records where org_id = t and kind = 'location' and name like 'Founders High%';
   insert into org_stacks (org_id, stack_id) values (t, 'learning') on conflict do nothing;
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+    ('learning_teacher', 'Teaching and Learning Stack', 'My classes, the gradebook with TEKS, posting and grading work, and grading alerts.', t3, 90, 'learning', 'Teacher', true),
+    ('learning_principal', 'Teaching and Learning Stack', 'Every class at the campus, read-only and logged, and grading timeliness by teacher.', 'd1000000-0000-0000-0000-000000000001', 91, 'learning', 'Principal', false),
+    ('learning_cao', 'Teaching and Learning Stack', 'Grading timeliness across campuses, the course catalog and the TEKS.', 'd2000000-0000-0000-0000-000000000030', 92, 'learning', 'Chief Academic Officer', false)
+  on conflict (key) do nothing;
+  update students set email = lower(first_name || '.' || last_name || '@students.demo.example') where org_id = t and email is null and local_id like 'DEMO-%';
   if exists (select 1 from courses where org_id = t) then perform set_config('k12.org', '', true); return; end if;
 
   insert into academic_sessions (id, name, kind, starts_on, ends_on, org_id)
@@ -65,6 +71,10 @@ begin
     insert into record_classifications (table_name, record_id, series_number, trigger_dates, source, org_id)
     values ('classes', cls::text, 'SD3325-02', '{}', 'default_map', t) on conflict do nothing;
     std := array(select id from standards where org_id = t and code = any (c.stds) order by code);
+    -- A paper quiz from nine days ago, not graded yet: it never counts against the student, and it raises a grading alert
+    insert into assignments (class, title, instructions, category, points, due_at, status, standards, created_by, created_at, submission_type, org_id)
+    values (cls, 'Paper quiz', 'Demo assignment (synthetic), collected in class.', assess, 30, (d - 9) + time '16:00', 'published', std, c.teacher,
+            now() - interval '12 days', 'in_class', t);
     -- Four assignments per class: graded, graded quiz, missing, and one coming up
     for i in 1..4 loop
       insert into assignments (class, title, instructions, category, points, due_at, status, standards, created_by, created_at, org_id)

@@ -7,7 +7,7 @@
 //   #/d/<district>/bond       the public bond dashboard
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
-import { sb, $, esc, rpc, toast, day, pill } from './ui.js';
+import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
 
 let H = { logo: () => 'K12 Stack', themeBtn: '' };
 const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -89,6 +89,7 @@ export async function portalRoute(helpers) {
   if (portal === 'bond') { location.hash = `#/public/${slug}`; return; }
   if (!open(portal)) return shell(d, `<section class="hero"><h1>This portal isn't open</h1><p>${esc(d.district)} doesn't offer it yet. <a href="#/d/${esc(slug)}">See every portal</a>.</p></section>`);
   if (portal === 'family') return family(d, action, token);
+  if (portal === 'student') return studentPortal(d);
   if (portal === 'jobs') return jobs(d);
   if (portal === 'rentals') return rentals(d);
   return directory(d);
@@ -197,8 +198,9 @@ function student(k) {
       ${(k.pending || []).length ? `<p class="small"><b>Waiting to accept:</b> ${k.pending.map(p => `${esc(p.email)} (${esc(scopeWords(p.scopes))}, until ${esc(day(p.expires))})
         <button class="linkbtn" data-cancel="${esc(p.id)}">Cancel</button>`).join('; ')}</p>` : ''}
       ${k.age18 ? '<p class="small">This student is 18, so family access now belongs to them.</p>' : `<button class="ghost" data-invite="${esc(k.id)}" data-name="${esc(k.name)}">Invite a family member</button>`}` : '';
+  const grades = k.areas?.grades?.open ? `<p><button class="ghost" data-grades="${esc(k.id)}">Grades and work</button></p><div class="gradepanel" id="g-${esc(k.id)}"></div>` : '';
   return `<section class="card stucard"><div class="cardhead"><h2>${esc(k.name)}</h2>${pill(`Grade ${k.grade || ''}`)}</div>
-    <p class="small">${esc(k.campus || '')} · ${who}</p><div class="areas">${areas}</div>${fam}</section>`;
+    <p class="small">${esc(k.campus || '')} · ${who}</p><div class="areas">${areas}</div>${grades}${fam}</section>`;
 }
 
 function scopeForm(title, selected, extra, onSave) {
@@ -215,7 +217,34 @@ function scopeForm(title, selected, extra, onSave) {
   if (!dlg.open) dlg.showModal();
 }
 
+// Work as a family or student sees it: a score once released, otherwise what is happening. Never a zero for ungraded work.
+const WORK = { missing: ['Missing', 'bad'], submitted: ['Turned in, not graded yet', 'warn'], submitted_late: ['Turned in late, not graded yet', 'warn'],
+  not_graded: ['Not graded yet', 'warn'], excused: ['Excused', ''], returned: ['Returned', ''], draft: ['Started', ''], not_started: ['Not started', ''] };
+function workLabel(w) {
+  if (w.state === 'graded' && w.score != null) return `<b>${esc(Number(w.score))}</b> / ${esc(Number(w.points))}`;
+  if (w.state === 'graded') return 'Graded';
+  const [t, tone] = WORK[w.state] || [w.state, ''];
+  return `${pill(t, tone)}${w.grading_overdue ? ` <span class="small bad">waiting ${w.days_waiting} days for the teacher</span>` : ''}`;
+}
+function classTables(classes, passing) {
+  return (classes || []).map(c => `<div class="gradeclass"><h3>${esc(c.name)} <span class="small muted">${esc(c.teacher || '')}</span></h3>
+    <p class="small">Average: <b class="${c.average != null && c.average < passing ? 'bad' : ''}">${c.average ?? 'no grades yet'}</b>
+      ${c.updated ? ` · last updated by the teacher ${esc(day(c.updated))}` : ''}${c.waiting ? ` · ${c.waiting} not graded yet (not counted)` : ''}
+      ${c.waiting_overdue ? ` · <span class="bad">${c.waiting_overdue} waiting more than a week</span>` : ''}</p>
+    <table class="worktable"><tbody>${(c.work || []).map(w => `<tr><td>${esc(w.title)}${w.category ? `<div class="small muted">${esc(w.category)}</div>` : ''}</td>
+      <td class="small">${w.due_at ? 'Due ' + esc(day(w.due_at)) : ''}</td><td>${workLabel(w)}</td></tr>`).join('') || '<tr><td>No work posted yet.</td></tr>'}</tbody></table>
+    ${(c.mastery || []).length ? `<p class="small">TEKS mastery: ${c.mastery.map(m => `<span title="${esc(m.statement)}">${esc(m.code)} ${esc(m.level)}</span>`).join(' · ')}</p>` : ''}</div>`).join('');
+}
+
 function bindFamily(d, h) {
+  document.querySelectorAll('[data-grades]').forEach(b => b.addEventListener('click', async () => {
+    const box = document.getElementById('g-' + b.dataset.grades);
+    if (box.innerHTML) { box.innerHTML = ''; return; }
+    try { const r = await rpc('family_grades', { p_student: b.dataset.grades });
+      if (r.allowed === false) { box.innerHTML = `<p class="small">${esc(r.reason)}</p>`; return; }
+      box.innerHTML = classTables(r.classes, r.passing) + `<p class="small muted">Only grades the teacher has entered and released count. Work not graded yet is never counted as a zero.</p>`;
+    } catch (e) { toast(e.message, 'bad'); }
+  }));
   const reload = () => family(d);
   const run = async (fn, params, ok) => {
     try { const r = await rpc(fn, params); if (r.allowed === false) return toast(r.reason, 'bad'); toast(ok, 'ok'); $('#dlg')?.close(); reload(); }
@@ -234,4 +263,47 @@ function bindFamily(d, h) {
     if (confirm('Remove this person\'s access? They stop seeing anything right away.')) run('change_family_access', { p_grant: b.dataset.remove, p_scopes: [] }, 'Removed.');
   }));
   document.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => run('cancel_family_invitation', { p_id: b.dataset.cancel }, 'Invitation cancelled.')));
+}
+
+// ---------------------------------------------------------------- the student portal
+async function studentPortal(d) {
+  const s = await realSession();
+  if (!s) {
+    shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Students</h1>
+      <p>Your to-do list across every class, turning in work, and your grades.</p>${signInBox('Sign in with your school account.')}</section>`);
+    return wireSignIn(() => studentPortal(d));
+  }
+  try { await rpc('link_student_account', { p_district: d.slug }); } catch { /* shown below */ }
+  let h;
+  try { h = await rpc('student_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
+  if (!h.registered) return shell(d, `<section class="hero"><h1>We couldn't find your student account</h1><p>${esc(h.reason || '')}</p></section>`, s);
+  const todo = h.todo || [];
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)} · Students</div><h1>Hi, ${esc(h.name)}</h1>
+      <p>${todo.length ? `${todo.length} thing${todo.length === 1 ? '' : 's'} to do.` : 'You\'re all caught up.'}</p></section>
+    <section class="card"><h2>To do</h2><table class="worktable"><tbody>${todo.map(w => `<tr><td><b>${esc(w.title)}</b><div class="small muted">${esc(w.class_name)}</div></td>
+      <td class="small">${w.due_at ? 'Due ' + esc(when(w.due_at)) : ''}</td><td>${workLabel(w)}</td>
+      <td>${w.state !== 'excused' ? `<button class="ghost sm" data-turnin="${esc(w.assignment)}" data-title="${esc(w.title)}">Turn in</button>` : ''}</td></tr>`).join('') || '<tr><td>Nothing due.</td></tr>'}</tbody></table></section>
+    <section class="card"><h2>My classes</h2>${classTables(h.classes, h.passing)}</section>
+    <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`, s);
+  document.querySelectorAll('[data-turnin]').forEach(b => b.addEventListener('click', () => {
+    const dlg = $('#dlg');
+    dlg.innerHTML = `<div class="dlghead"><h2>${esc(b.dataset.title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">
+      <form id="ti"><label>Your work<textarea name="body" rows="8" required></textarea></label>
+      <p class="small muted">Your work saves as a draft until you turn it in. You'll get a receipt.</p>
+      <div class="formactions"><button type="button" class="ghost" id="tisave">Save draft</button><button class="primary">Turn in</button></div></form></div>`;
+    dlg.querySelector('.x').addEventListener('click', () => dlg.close());
+    dlg.querySelector('#tisave').addEventListener('click', async () => {
+      const r = await rpc('save_draft', { p_assignment: b.dataset.turnin, p_body: dlg.querySelector('textarea').value });
+      toast(r.allowed === false ? r.reason : 'Draft saved.', r.allowed === false ? 'bad' : 'ok');
+    });
+    dlg.querySelector('#ti').addEventListener('submit', async e => {
+      e.preventDefault();
+      try { const r = await rpc('submit_work', { p_assignment: b.dataset.turnin, p_body: e.target.body.value });
+        if (r.allowed === false) return toast(r.reason, 'bad');
+        dlg.querySelector('.dlgbody').innerHTML = `<div class="okbox"><b>Turned in${r.late ? ' (late)' : ''}.</b><p>Receipt ${esc(r.receipt)} · ${esc(when(r.submitted_at))}</p></div>`;
+        setTimeout(() => { if (dlg.open) dlg.close(); if (location.hash.startsWith(`#/d/${d.slug}/student`)) studentPortal(d); }, 1500);
+      } catch (err) { toast(err.message, 'bad'); }
+    });
+    if (!dlg.open) dlg.showModal();
+  }));
 }

@@ -39,8 +39,9 @@ export const OPERATIONS = [
   { id: 'campus', no: '12', chief: 'cao', name: 'Campus and Student Services Stack', tag: 'Campus staff and substitutes', live: true,
     blurb: 'Every campus employee opens on My day, built from their role: pay, TRS service, paydays, paychecks and deductions, leave, absences with a sub, the time clock, required training, certificates, and one-tap work orders and tech tickets. Principals approve absences and see coverage and patterns; the office fills sub jobs with phone numbers in hand; substitutes get a calendar, their availability, and one-tap accept by text or email, first come, first served, for any position.',
     modules: ['My day', 'Absences and leave', 'Sub jobs and fill board', 'Substitute calendar', 'Campus staff', 'Campus access'] },
-  { id: 'learning', no: '13', chief: 'cao', name: 'Teaching and Learning Stack', tag: 'Coming soon',
-    blurb: 'The LMS: one to-do list for students, assign and grade in three clicks, a gradebook with traditional and standards-based views from the same evidence, accommodations without exposing plans, and grades in the family portal.' },
+  { id: 'learning', no: '13', chief: 'cao', name: 'Teaching and Learning Stack', tag: 'Classes, TEKS and grades', live: true,
+    blurb: 'The LMS in Texas terms: classes and rosters, assignments aligned to the TEKS, a gradebook with averages and TEKS mastery from the same grades, grading alerts when work waits more than a week, a student to-do list, and grades in the family portal. Work not yet graded never counts against a student.',
+    modules: ['My classes', 'Gradebook', 'TEKS mastery', 'Grading alerts', 'Campus timeliness', 'Student portal', 'Family grades'] },
   { id: 'technology', no: '08', chief: 'cto', name: 'Information Technology Stack', tag: 'Help desk and devices', live: true,
     blurb: 'Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.',
     modules: ['Tickets', 'Equipment', 'Supplies', 'Replacement plans', 'Purchasing', 'Network command center', 'Cybersecurity compliance', 'Team'] },
@@ -68,6 +69,7 @@ export const MENUS = {
   hr_employee: ['My HR', 'Jobs', 'My hiring'],
   campus: ['My day', 'Absences', 'Subs', 'Staff', 'Families', 'Access'],
   campus_sub: ['Sub jobs', 'My schedule', 'My profile'],
+  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Campus', 'TEKS', 'Courses', 'Import'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
 };
 // Screens that need a permission; people without it don't see them in the menu
@@ -75,6 +77,7 @@ export const MENU_NEEDS = {
   technology: { Network: 'technology.network.view', Cybersecurity: 'technology.cyber.view' },
   campus: { Subs: 'campus.sub.fill', Staff: 'campus.staff.view', Families: 'campus.family.manage', Access: 'campus.team.manage' },
   hr: { Substitutes: 'hr.sub.manage' },
+  learning: { Campus: 'learning.campus.view', Courses: 'learning.content.manage' },
 };
 
 // What each stack can bulk load (Core can load everything)
@@ -83,5 +86,6 @@ export const IMPORT_KINDS = {
   work_orders: ['assets', 'inspection_points', 'records'],
   facility_rentals: ['venues', 'blackouts', 'reservations'],
   projects: ['capital_projects', 'project_budgets'],
+  learning: ['courses', 'standards', 'academic_sessions', 'classes', 'enrollments'],
   hr: ['credential_types', 'positions', 'credentials', 'clearances', 'leave_balances', 'substitutes', 'pay_stubs', 'training_requirements', 'training_records'],
 };
