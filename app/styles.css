@@ -478,3 +478,13 @@ ol.steps li.on { border-color: var(--brand); color: var(--ink); font-weight: 700
 .offerbox { border: 2px solid var(--ok); border-radius: 12px; padding: 14px 16px; margin: 12px 0; background: var(--ok-bg); }
 .notice.ok { border-color: var(--ok); background: var(--ok-bg); }
 .reflogo { max-height: 60px; display: block; margin-bottom: 10px; }
+
+/* candidate sign-in: Google or an emailed code */
+.signin-box .or { display: flex; align-items: center; gap: 12px; margin: 18px 0 12px; color: var(--muted, #6e6e73); font-size: 15px; }
+.signin-box .or::before, .signin-box .or::after { content: ""; flex: 1; border-top: 1px solid var(--line, #d2d2d7); }
+.signin-box .otp { display: grid; gap: 10px; max-width: 420px; }
+.signin-box .otp label { display: grid; gap: 6px; font-weight: 600; }
+.signin-box .otp input { font-size: 18px; padding: 12px 14px; }
+.signin-box .otp input[name="code"] { letter-spacing: .3em; font-variant-numeric: tabular-nums; max-width: 220px; }
+.signin-box .otp p { margin: 0; }
+ul.emails li { margin-bottom: 8px; }

@@ -1,6 +1,7 @@
 // The candidate side of hiring: one K12 Stack profile for every district, the application, My applications, and the
 // reference form a reference opens from a link. Jobs are listed on k12stack.org/jobs; this page shows one job and takes
-// the application. Real districts need a Google sign-in; the sample district runs in your private demo sandbox.
+// the application. Real districts need a verified sign-in (Google, or a code emailed to the candidate); the sample district
+// runs in your private demo sandbox.
 import { sb, $, esc, day, when, money, rpc, toast, pill } from './ui.js';
 
 const BOARD = 'https://www.k12stack.org/jobs';
@@ -34,7 +35,46 @@ async function google() {
   if (error) toast(error.message, 'bad');
 }
 const signInBox = why => `<div class="signin-box"><p>${esc(why)}</p><button class="primary big" id="google">Continue with Google</button>
+  <div class="or"><span>or use any email</span></div>
+  <form id="otp" class="otp" novalidate><label>Email<input type="email" name="email" autocomplete="email" required placeholder="you@example.com"></label>
+    <button class="big" type="submit">Email me a sign-in code</button></form>
   <p class="small muted">Your profile, résumé and references are saved once and used for every district on K12 Stack. Districts see an application only when you send it.</p></div>`;
+
+// Email sign-in: Supabase sends a one-time code, so the account is verified the moment the code is entered.
+function wireSignIn() {
+  $('#google')?.addEventListener('click', google);
+  const f = $('#otp');
+  if (!f) return;
+  let email = '';
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      if (!email) {
+        const typed = String(f.email.value || '').trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(typed)) { toast('Enter a whole email address, like name@example.com.', 'bad'); return; }
+        // a demo visitor's anonymous session would be converted; start a separate, verified account instead
+        if ((await session())?.user?.is_anonymous) await sb.auth.signOut();
+        const { error } = await sb.auth.signInWithOtp({ email: typed, options: { shouldCreateUser: true } });
+        if (error) { toast(/rate|seconds/i.test(error.message) ? 'Please wait a minute before asking for another code.' : error.message, 'bad'); return; }
+        email = typed;
+        f.innerHTML = `<p>We sent a sign-in code to <b>${esc(email)}</b>. It works for one hour. Check your spam folder if it isn’t there in a minute.</p>
+          <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+          <button class="primary big" type="submit">Sign in</button> <button type="button" class="linkbtn" id="otpback">Use a different email</button>`;
+        f.code.focus();
+        $('#otpback').addEventListener('click', () => careersRoute(H));
+        return;
+      }
+      const token = String(f.code.value || '').replace(/\D/g, '');
+      if (token.length < 6) { toast('Enter the code from the email.', 'bad'); return; }
+      const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+      if (error) { toast(/expired|invalid/i.test(error.message) ? 'That code didn’t work or has expired. Check it, or use a different email to get a new one.' : error.message, 'bad'); return; }
+      toast('Signed in.', 'ok');
+      careersRoute(H);
+    } finally { const b = f.querySelector('button[type=submit]'); if (b) b.disabled = false; }
+  });
+}
 
 // ---------- router ----------
 export async function careersRoute(helpers) {
@@ -75,7 +115,7 @@ async function applyPage(slug, jobNo) {
   if (!job.open) return shell(top + '<div class="notice">This job is no longer taking applications.</div>' + about, me);
   if (!s || (job.anonymous && !job.sandbox)) {
     shell(top + about + `<section class="card" id="apply">${signInBox('Sign in to apply. It takes about 15 minutes the first time and a few minutes after that.')}</section>`, me);
-    $('#google').addEventListener('click', google); return;
+    wireSignIn(); return;
   }
   if (!job.can_apply) return shell(top + about + `<div class="notice">${job.internal_only && !job.employee ? 'This job is open to current employees only.' : 'You can’t apply for this job.'}</div>`, me);
   let prof;
@@ -188,7 +228,7 @@ async function myApplications() {
   const me = identity(s);
   if (!s || (me.anonymous && !(await hasSandboxApps()))) {
     shell(`<section class="hero"><div class="eyebrow">K12 Stack jobs</div><h1>My applications</h1>${signInBox('Sign in to see every application you have sent to districts on K12 Stack.')}</section>`, me);
-    $('#google').addEventListener('click', google); return;
+    wireSignIn(); return;
   }
   let r, prof;
   try { [r, prof] = await Promise.all([rpc('my_applications'), rpc('candidate_profile')]); } catch (e) { return shell(`<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, me); }
