@@ -22,7 +22,7 @@ app/         the web app (no build step): stack launcher, then app/pages/<stack>
 templates/   bulk-import templates (CSV per kind + Excel workbook), generated from scripts/import_spec.py
 supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)
 prototype/   the original single-file clickable demo (reference only; do not add features here)
-docs/        stack-map.md, deploy.md, security.md
+docs/        stack-map.md, deploy.md, security.md; knowledge-base/ (reference material, e.g. texas-records-management/); design/ (approved designs not yet built)
 ```
 **Departments are not stacks.** A department is an org unit made up of people, roles and a reporting line, and it can move between chiefs. A stack is software, and it does not move. A chief's workspace is built from whatever departments report to them.
 
@@ -67,6 +67,19 @@ Stacks publish and subscribe; they never call each other directly. The event nam
 - Organizations (docs/organizations.md): one database, many districts. Every district table has org_id and the restrictive `org_wall` policy; every SECURITY DEFINER function is owned by k12_app, which can't bypass row-level security. In a migration, call `select _org_table('new_table');` for each new district table and end with `select _hand_functions_to_app();`. Never add to the cross-district allowlist without the owner's approval. core/tests/orgs.test.sql fails if any of this is missed.
 - Every change to the database is a numbered file in supabase/migrations, committed before or with the change to the dev project. Demo data goes in supabase/seed, never in a migration.
 - Security rules are in docs/security.md: no keys in code (scripts/check-secrets.sh enforces it), every write is a server function, AI runs on the server and only drafts.
+
+## TEXAS RECORDS MANAGEMENT KNOWLEDGE BASE
+`docs/knowledge-base/texas-records-management/` is the reference for retention, legal holds, disposition and public information. Structured series are in its `data/` folder. Before you build or change anything that keeps, deletes, holds or discloses records:
+1. Read the knowledge base README and the sections your change touches.
+2. Take legal and retention requirements only from authoritative sources (statutes, TSLAC schedules and rules, agency guidance), as listed in its SOURCES.md.
+3. Keep legal requirements and recommended practices apart, and label which is which.
+4. Never invent a retention period, series number, statute or citation. If you can't find one, write "UNVERIFIED — LEGAL REVIEW REQUIRED".
+5. Keep source citations in any documentation or UI copy you generate.
+6. Name legal uncertainties. Don't compute dates from periods that aren't VERIFIED, are compound, are AV without a district-set length, or are PERMANENT.
+7. Never authorize destruction because an AI recommended it. Destruction needs an authorized person's approval, checked on the server.
+8. Respect active legal holds; a hold blocks destruction at the database.
+9. Account for district extensions: a district may keep records longer than the TSLAC minimum, never shorter (LGC §203.042).
+10. When a legal or schedule change is verified, update the knowledge base by its GOVERNANCE.md procedure (no silent overwrites; log it in CHANGELOG.md) and rebuild the data with `data/build_data.py`.
 
 ## Tests
 Each stack has its own tests. Run only the touched stack's tests for small changes. Run all tests before a release.
