@@ -40,3 +40,6 @@ create table if not exists storage.objects (id uuid primary key default gen_rand
 alter table storage.objects enable row level security;
 create or replace function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 grant usage on schema storage, cron, net to anon, authenticated, service_role;
+-- Like Supabase: every new function in public is executable by these roles through default privileges.
+-- Migrations must close what browsers shouldn't call (0083; docs/audits/2026-11-schema-drift.md, section 3.1).
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;

@@ -135,3 +135,36 @@ select t_ok(not exists (
   select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'v' and not coalesce('security_invoker=true' = any (c.reloptions), false)),
   'Every view runs as the person reading it, so the wall applies');
+-- Function grants (0083; drift report section 3.1). The stub copies Supabase's default function privileges, so these see what production sees.
+select t_ok(exists (select 1 from pg_default_acl a where a.defaclobjtype = 'f' and a.defaclnamespace = 'public'::regnamespace
+                     and array_to_string(a.defaclacl, ',') ~ 'authenticated=X'),
+  'The test stub grants new functions to authenticated, as Supabase does');
+select t_ok(not exists (
+  select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and _internal_function(p.oid)
+     and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))),
+  'No browser can run an internal function: event handlers, sweeps, triggers, authority calculators or unshared helpers');
+select t_ok(not exists (
+  select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+     and has_function_privilege('anon', p.oid, 'execute') and p.proname <> 'current_org' and p.proname not like 'public\_%'
+     and p.proname not in ('t_ok', 't_allowed', 't_rec')),  -- the test helpers, loaded after the migrations
+  'Without a session, only current_org and the public_ portal functions can be run');
+select t_ok((select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'public\_%'
+               and not has_function_privilege('anon', p.oid, 'execute')) = 0,
+  'Every public_ portal function stays open to visitors without a session');
+select t_ok(not exists (
+  select 1 from unnest(array['sub_sweep_all', 'sub_sweep', 'hiring_sweep', 'finance_on_po_released', 'finance_on_goods_received',
+                             'procurement_on_part_issued', 'match_invoice', 'approval_limit', 'board_threshold', 'setting_num',
+                             '_hand_functions_to_app', '_org_table', 'audit_row_hash']) f
+    join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace
+   where has_function_privilege('authenticated', p.oid, 'execute')),
+  'The functions the drift report found open are closed');
+do $$ begin
+  set local role authenticated;
+  begin
+    perform sub_sweep_all();
+    raise exception 'sub_sweep_all ran for a signed-in user';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+end $$;
+select t_ok(true, 'A signed-in user calling sub_sweep_all (every district) is refused');
