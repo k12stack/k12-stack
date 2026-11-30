@@ -377,6 +377,26 @@ ok(/not covered/.test(await page.textContent('#dlg h2')), 'and each count opens 
 await page.keyboard.press('Escape');
 await page.goto(base + '/#/learning/material-reviews'); await settled();
 ok(/Waiting for the board/.test(await page.textContent('main')) && /TEC §26\.0061/.test(await page.textContent('main')), 'Material reviews lists a parent\'s request waiting for the board');
+// TEKS from TEA's machine-readable files (CASE). Synthetic package: real structure, invented text.
+const casePkg = { CFDocument: { title: 'Synthetic Mathematics TEKS', subject: ['Mathematics'], statusStartDate: '2020-08-01' },
+  CFItems: [{ identifier: 'c', humanCodingScheme: '111.99', CFItemType: 'Course', fullStatement: '§111.99. Grade 7, Adopted 2099.', educationLevel: ['07'] },
+    { identifier: 'k', humanCodingScheme: '111.99.b.3', CFItemType: 'Knowledge and Skills', fullStatement: 'Synthetic knowledge and skills.' },
+    { identifier: 'a', humanCodingScheme: '111.99.b.3.A', CFItemType: 'Student Expectation', fullStatement: 'Synthetic expectation A.' }],
+  CFAssociations: [{ associationType: 'isChildOf', originNodeURI: { identifier: 'k' }, destinationNodeURI: { identifier: 'c' } },
+    { associationType: 'isChildOf', originNodeURI: { identifier: 'a' }, destinationNodeURI: { identifier: 'k' } }] };
+await page.goto(base + '/#/learning/teks'); await settled();
+await page.click('#teaload'); await page.waitForSelector('#teaf');
+await page.setInputFiles('#teaf', { name: 'teks.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(casePkg)) });
+await page.waitForSelector('#teachk');
+ok(/1 knowledge and skills statements · 1 student expectations/.test(await page.textContent('#teasum')) && /§111\.99\(3\)\(A\)/.test(await page.textContent('#teasum')),
+   'TEA\'s CASE file is read with each standard\'s 19 TAC place');
+await page.click('#teachk'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'import_rows' && c.params.p_kind === 'standards'));
+await page.waitForSelector('#teago:not([disabled])'); await page.click('#teago');
+await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'import_rows' && c.params.p_kind === 'standards').length === 2);
+const teaRows = (await calls('import_rows')).filter(c => c.params.p_kind === 'standards');
+ok(teaRows[0].params.p_commit === false && teaRows[1].params.p_commit === true && teaRows[1].params.p_rows.find(r => r.case_id === 'a').statement === 'Synthetic expectation A.',
+   'The TEKS are checked, then loaded through the standards import with TEA\'s text unchanged');
+await page.keyboard.press('Escape');
 // Connections (0080)
 await page.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(String(u)); return {}; }; });
 await page.goto(base + '/#/learning/class-tools'); await settled();

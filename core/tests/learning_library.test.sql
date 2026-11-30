@@ -228,3 +228,14 @@ do $$ begin
 end $$;
 select t_ok(true, 'Writes go only through the server functions');
 reset role;
+
+-- ===== Matching TEA's TEKS to courses (0081) =====
+insert into standards (framework, code, statement, subject, grade, course_title) values
+  ('TEKS', '112.42.c.1.A', 'Biology expectation (test text)', 'Science', '9', 'Biology'),
+  ('TEKS', '112.43.c.1.A', 'Chemistry expectation (test text)', 'Science', '10', 'Chemistry'),
+  ('TEKS', '111.28.b.3.A', 'Grade 7 math expectation (test text)', 'Mathematics', '7', 'Grade 7');
+insert into courses (code, title, subject, grade_levels) values ('BIO', 'Biology', 'Science', '{9,10}');
+select t_ok((select string_agg(code, ',' order by code) from _course_standards((select id from courses where code = 'BIO'))) = '112.42.c.1.A',
+  'A high school course gets its own TEKS by course title, not every course that shares its grades');
+select t_ok(exists (select 1 from _course_standards((select id from courses where code = 'MATH7')) where code = '111.28.b.3.A'),
+  'A grade-level course still gets its grade''s TEKS');
