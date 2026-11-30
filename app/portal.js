@@ -26,7 +26,7 @@ function shell(d, inner, s) {
   $('#app').innerHTML = `<div class="launch-wrap" style="--dc:${esc(color)}"><header class="lnav"><a class="logo" href="${d?.slug ? `#/d/${esc(d.slug)}` : '#/'}">${d?.logo ? `<img src="${esc(d.logo)}" alt="" class="dlogo">` : ''}${esc(d?.district || 'K12 Stack')}</a>${H.themeBtn}
     <span class="lnav-r">${d?.website ? `<a href="${esc(d.website)}" rel="noopener">District website</a>` : ''}${s ? `${s.user?.email ? ` · ${esc(s.user.email)}` : ''} · <button class="linkbtn" id="pout">Sign out</button>` : ''}</span></header>
     ${d?.sample ? '<div class="notice">Sample district. Everything here is synthetic.</div>' : ''}${inner}
-    <footer class="lfoot">Runs on K12 Stack, open source and district-owned. <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
+    <footer class="lfoot">Runs on K12 Stack, district-owned software that will be released as open source. <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
   $('#pout')?.addEventListener('click', async () => { await sb.auth.signOut(); portalRoute(H); });
 }
 const notFound = () => shell(null, `<section class="hero"><h1>We couldn't find that district</h1><p>Check the link on the district's website.</p></section>`);
