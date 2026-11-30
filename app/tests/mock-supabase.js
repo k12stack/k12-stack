@@ -65,7 +65,7 @@ export function createClient() {
       if (fn === 'import_rows') return { data: { status: params.p_commit ? 'Committed' : 'Checked', rows: params.p_rows.length, errors: 0, results: params.p_rows.map((r, i) => ({ row: i + 1, ok: true, message: 'ok' })) }, error: null };
       if (fn === 'request_reservation') return { data: { allowed: true, dates: [{ starts: params.p_starts, created: true, id: 'RES-9', total: 300 }] }, error: null };
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };
-      const fx = RPC[`${fn}@${persona}`] || RPC[`${fn}:${params?.p_app}`] || RPC[fn];
+      const fx = RPC[`${fn}#${params?.p_id}`] || RPC[`${fn}@${persona}`] || RPC[`${fn}:${params?.p_app}`] || RPC[fn];
       if (fx) return { data: structuredClone(fx), error: null };
       if (fn === 'my_capabilities') return { data: (T.capabilities || []).filter(c => c.app_id === params.p_app).map(c => c.key), error: null };
       if (fn === 'public_bond_dashboard') return { data: T.__public, error: null };

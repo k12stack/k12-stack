@@ -600,3 +600,4 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: #b42318; }
 .teks { font-family: ui-monospace, monospace; font-size: .85em; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
 .itembody { white-space: pre-wrap; padding: 8px 0; }
 .matlist { margin: 6px 0 10px 20px; } .matlist li { margin: 4px 0; }
+.consent { max-width: 620px; margin: 64px auto; padding: 28px; font-size: 1.05rem; }

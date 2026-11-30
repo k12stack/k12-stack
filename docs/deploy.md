@@ -58,6 +58,15 @@ On a district server use `LLM_PROVIDER=ollama` and `OLLAMA_URL` instead, so noth
 
 Read docs/security.md before connecting anything.
 
+### Connections (optional, 0080)
+Deploy the three functions without Supabase's JWT check (each checks the caller itself):
+`supabase functions deploy lti --no-verify-jwt`, `supabase functions deploy mcp --no-verify-jwt`, `supabase functions deploy canva --no-verify-jwt`.
+- **LTI 1.3:** generate an RSA key as a JWK with a `kid` and run `supabase secrets set LTI_PRIVATE_JWK='<jwk>' LTI_ISSUER=https://<project>.supabase.co/functions/v1/lti`. In Core › Connections, turn on LTI with that issuer and register each tool; give its maker the platform values shown there.
+- **Claude connector:** in Supabase, Authentication › OAuth Server: enable it, set the authorization path to `/app/oauth-consent.html` and allow dynamic client registration. Set `MCP_RESOURCE_URL=https://<project>.supabase.co/functions/v1/mcp`. Teachers add that address as a custom connector in Claude.
+- **Canva:** create an integration in Canva's Developer Portal with redirect `https://<project>.supabase.co/functions/v1/canva/callback`. Set `CANVA_CLIENT_ID`, `CANVA_CLIENT_SECRET`, `CANVA_REDIRECT_URI`, `TOKEN_ENCRYPTION_KEY` (32 random bytes, base64: `openssl rand -base64 32`), `APP_URL` and `ALLOWED_ORIGIN`.
+- **Google Drive and Microsoft 365 pickers:** only public client settings, entered in Core › Connections (see the setup note on each).
+Then the Chief of Staff lists the connections and the data each may receive in Legal settings (`ai.connectors`). Nothing opens until both are done.
+
 ## 3. Vercel (about 5 minutes)
 1. Sign in at vercel.com with GitHub. Click **Add New → Project** and import `k12-stack`.
 2. Settings: Framework Preset **Other**, Root Directory `./`, no build command. `vercel.json` already sends the home page to the prototype.

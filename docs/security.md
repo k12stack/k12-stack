@@ -20,6 +20,14 @@ These apply to every stack. A pull request that breaks one should not merge.
 - **What people say is data.** Transcripts are fenced in the prompt and capped at 2,000 characters. Intake is rate-limited per person (`settings.intake_drafts_per_hour`).
 - **Accuracy is measured.** `wo_drafts.changed_fields` records what people corrected.
 
+## Connections (0080)
+- **Two keys.** A connection works only when the System Architect turns it on (Core › Connections) and district policy lists it in `ai.connectors` with the data it may receive. The server checks both on every call; turning either off stops it at once.
+- **Public settings only.** Connection settings accept only each kind's public fields (client ids, tenant, addresses); anything that looks like a credential is refused. Secrets live in Supabase secrets: `LTI_PRIVATE_JWK`, `CANVA_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY`.
+- **LTI 1.3.** Launches are single use and expire in five minutes; the redirect must be one the tool registered. Tools prove who they are with a signed client assertion checked against their published keys; access tokens last an hour and only their hash is stored. Tools see a pseudonymous id per tool, not names or email, unless the Architect turns that on. Student launches need the district's contract on file. Scores never enter the gradebook until a teacher accepts them.
+- **Canva tokens** are encrypted in the Edge Function (AES-GCM) before they reach the database, in a table no browser can read.
+- **The Claude connector** signs in through Supabase Auth's OAuth 2.1 server and runs every call as the teacher. It is for teachers and curriculum staff only, returns no student names, saves drafts only, and passes `ai_check`. The Architect can limit it to approved OAuth client ids.
+- **Browser policy (vercel.json).** The pickers need Google's scripts and frames, Microsoft sign-in, and posting to SharePoint for the Microsoft picker. Nothing else was opened.
+
 ## Data in the cloud
 - Development and demo projects use synthetic data only. Real staff and student records run on the district's own server.
 - Before real data goes anywhere: district IT security review and a data processing agreement.
