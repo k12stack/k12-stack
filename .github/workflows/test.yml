@@ -1,4 +1,5 @@
 # Secret scan and all tests on every pull request and push.
+# Production deploys only from the release branch, which moves only when every test passes on main (audit T-05).
 name: tests
 on: [pull_request, push]
 permissions:
@@ -8,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17   # production runs Postgres 17
         env:
           POSTGRES_PASSWORD: postgres
         ports: ['5432:5432']
@@ -30,3 +31,27 @@ jobs:
         run: bash core/tests/run.sh
       - name: JavaScript tests
         run: npm run test:js
+
+  # Fast-forwards release to the commit that just passed on main. Vercel's production branch is release, so a red main
+  # never reaches production. A non-fast-forward (someone pushed to release by hand) fails loudly instead of overwriting.
+  release:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Move release to this commit
+        run: |
+          git fetch origin release || true
+          if git rev-parse --verify -q origin/release >/dev/null; then
+            git merge-base --is-ancestor origin/release "$GITHUB_SHA" || { echo "release has commits main doesn't; fix by hand"; exit 1; }
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/release"
+          echo "release is now $GITHUB_SHA"
