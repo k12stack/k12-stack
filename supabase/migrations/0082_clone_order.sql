@@ -40,7 +40,9 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 do $$ declare d text; old text; new text; begin
-  d := pg_get_functiondef('_clone_org(uuid, uuid, interval)'::regprocedure);
+  -- Production's copy was saved with Windows line endings (CR LF), so the text below did not match there (2026-11-30).
+  -- Same function, same behavior: drop the CRs before matching.
+  d := replace(pg_get_functiondef('_clone_org(uuid, uuid, interval)'::regprocedure), E'\r', '');
   old := $o$for t in select c.oid::regclass as tbl, c.relname from pg_class c join pg_namespace s on s.oid = c.relnamespace
             where s.nspname = 'public' and c.relkind = 'r' and c.relname <> all (skip)
               and exists (select 1 from pg_attribute x where x.attrelid = c.oid and x.attname = 'org_id' and not x.attisdropped) loop
