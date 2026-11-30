@@ -14,9 +14,9 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-0000000
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{work_orders}', false)), 'The terms must be accepted');
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{flight_school}', true)), 'Only real stacks can be picked');
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{energy}', true)), 'Coming-soon stacks can''t be picked yet');
-select t_ok(not t_allowed(create_organization('Smalltown ISD', '{purchasing}', true)), 'Purchasing is part of the Finance and Business Office Stack now');
+select t_ok(not t_allowed(create_organization('Smalltown ISD', '{purchasing}', true)), 'Purchasing is part of the Business and Finance Stack now');
 
--- ===== Gina creates Smalltown ISD with Work Orders and Finance and Business Office =====
+-- ===== Gina creates Smalltown ISD with Work Orders and Business and Finance =====
 select create_organization('Smalltown ISD', '{work_orders,business_office}', true) as made \gset
 select t_ok((:'made'::jsonb ->> 'allowed')::boolean and :'made'::jsonb ->> 'slug' = 'smalltown-isd', 'Gina creates Smalltown ISD');
 select :'made'::jsonb ->> 'org' as gina_org \gset

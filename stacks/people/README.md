@@ -5,7 +5,7 @@ Core's `people` table stays the one copy of each person; HR adds detail tables k
 
 ## Who decides what
 HR sets the work calendar, the pay rate and who holds which position. **HR never pays anyone.** Payroll in the CFO's
-Finance and Business Office Stack listens to HR's events and runs checks, taxes and deductions. Finance never changes a rate.
+Business and Finance Stack listens to HR's events and runs checks, taxes and deductions. Finance never changes a rate.
 
 | Action | Minimum role (in Human Resources) | Rule |
 |---|---|---|

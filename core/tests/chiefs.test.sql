@@ -7,14 +7,15 @@ select t_ok((select count(*) from chief_catalog) = 7, 'Seven chief offices: COO,
 select t_ok((select string_agg(app_id, ',' order by sort) from stack_catalog where chief = 'cao') = 'campus,learning', 'The CAO owns the Campus and Student Services Stack and the Teaching and Learning Stack');
 select t_ok((select string_agg(app_id, ',' order by app_id) from stack_catalog where chief = 'coo')
             = 'energy,facility_rentals,projects,transportation,work_orders', 'The COO owns the five operations stacks');
-select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cfo') = 'business_office', 'The CFO owns the Finance and Business Office Stack');
+select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cfo') = 'business_office', 'The CFO owns the Business and Finance Stack');
+select t_ok((select name from stack_catalog where app_id = 'business_office') = 'Business and Finance Stack', 'The stack is named the Business and Finance Stack (0089)');
 select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'chro') = 'hr', 'The CHRO owns the Human Resource Stack');
 select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cto') = 'technology', 'The CTO owns the Information Technology Stack');
 select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cos') = 'governance', 'The Chief of Staff owns the Board and Governance Stack');
 select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cco') = 'communications', 'The CCO owns the Communications Stack');
 select t_ok(not exists (select 1 from stack_catalog where app_id = 'purchasing')
             and (select string_agg(department_id, ',' order by sort) from catalog_departments where app_id = 'business_office') = 'purchasing,accounts_payable',
-            'Purchasing is a department of the Finance and Business Office Stack, not its own stack');
+            'Purchasing is a department of the Business and Finance Stack, not its own stack');
 select t_ok(not exists (select 1 from stack_catalog c where not exists (select 1 from catalog_departments d where d.app_id = c.app_id)),
             'Every stack has at least one department');
 select t_ok((select count(*) from catalog_departments) = (select count(distinct stack_id) from catalog_departments),
@@ -33,7 +34,7 @@ select t_ok(not exists (
 select t_ok(exists (select 1 from stack_relationships where from_app = 'facility_rentals' and to_app = 'work_orders'
                     and event = 'rentals.reservation.approved'), 'Rentals tell Work Orders to set up the room');
 select t_ok(exists (select 1 from stack_relationships where from_app = 'business_office' and to_app = 'projects'),
-            'Finance and Business Office tells Project Management about POs and payments');
+            'Business and Finance tells Project Management about POs and payments');
 select t_ok(exists (select 1 from stack_relationships where from_app = 'hr' and to_app = 'technology'
                     and event = 'people.employee.terminated'), 'HR tells IT to remove a departing employee''s access');
 set role anon;

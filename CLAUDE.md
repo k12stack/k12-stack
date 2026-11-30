@@ -32,7 +32,7 @@ Seven chief offices report to the Superintendent (the CAO was added in 0061). Ev
 | Chief | Stacks (app id) | Departments |
 |---|---|---|
 | COO, Chief Operations Officer | Work Order (`work_orders`), Facility Rental (`facility_rentals`), Project Management (`projects`), Energy Management (`energy`)*, Transportation (`transportation`)* | Maintenance, Facility Rentals, Construction and Capital Projects, Energy Management, Transportation |
-| CFO, Chief Financial Officer | Finance and Business Office (`business_office`) | Purchasing, Accounts Payable |
+| CFO, Chief Financial Officer | Business and Finance (`business_office`) | Purchasing, Accounts Payable |
 | CHRO, Chief Human Resources Officer | Human Resource (`hr`) | Human Resources |
 | CTO, Chief Technology Officer | Information Technology (`technology`)* | Information Technology |
 | Chief of Staff (`cos`) | Board and Governance (`governance`)* | Board Services and Governance |

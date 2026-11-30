@@ -125,7 +125,7 @@ select t_ok(t_allowed(approve_pay_rate(current_setting('my.rate')::uuid)), 'The 
 reset role;
 select t_ok(exists (select 1 from events e join event_inbox i on i.event_id = e.id and i.stack = 'finance'
   where e.name = 'people.pay_rate.approved' and (e.payload ->> 'checks')::int = 16 and e.payload ->> 'employee_id' = 'E-26'),
-  'Payroll in the Finance and Business Office Stack gets the approved rate (HR sets it, Finance pays it)');
+  'Payroll in the Business and Finance Stack gets the approved rate (HR sets it, Finance pays it)');
 select t_ok(exists (select 1 from stack_relationships where from_app = 'hr' and to_app = 'business_office' and event = 'people.pay_rate.approved'),
   'Core › Stacks shows HR handing pay to the CFO''s stack');
 set role authenticated;

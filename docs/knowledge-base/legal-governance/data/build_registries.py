@@ -40,7 +40,7 @@ AUTHORITY_LEVELS = {
 # ---------------------------------------------------------------- modules
 MODULES = [
     ("core", "Core", "live", "Identity, authority, settings, events, documents, tasks, audit"),
-    ("business_office", "Finance and Business Office", "live", "Accounting, purchasing, accounts payable"),
+    ("business_office", "Business and Finance", "live", "Accounting, purchasing, accounts payable"),
     ("work_orders", "Work Order", "live", "Maintenance and facilities work"),
     ("facility_rentals", "Facility Rental", "live", "Building use and rentals"),
     ("projects", "Project Management", "live", "Capital and construction projects"),
