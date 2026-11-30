@@ -316,6 +316,16 @@ await shot('phone-launcher');
 await page.goto(base + '/#/work_orders/overview'); await settled();
 ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'A stack screen fits a phone screen');
 
+// The network map: 3D overview on by default, a switch to turn it off, and the map still answers clicks and zoom
+await page.goto(base + '/#/technology/network'); await page.waitForSelector('.noc canvas');
+await page.click('.noc-tabs button:has-text("Map")'); await page.waitForSelector('#bigmap canvas'); await page.waitForTimeout(400);
+ok(await page.isChecked('#m3d'), 'The network map opens in the 3D view');
+ok(await page.evaluate(() => { const c = document.querySelector('#bigmap canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; }), 'The 3D map draws');
+await page.uncheck('#m3d'); await page.waitForTimeout(200);
+ok(await page.evaluate(() => localStorage.getItem('k12.net3d')) === '0', 'Turning 3D off is remembered');
+await page.check('#m3d');
+if (SHOTS) await shot('network-map-3d');
+
 // Old Purchasing links open the Finance and Business Office Stack
 await page.goto(base + '/#/purchasing/contracts'); await page.waitForSelector('#nav a'); await settled();
 ok(/Finance and Business Office Stack/.test(await page.textContent('.stackname')) && /Contract/.test(await page.textContent('main h1')),

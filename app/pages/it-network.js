@@ -11,7 +11,7 @@ const stTone = s => s === 'Up' ? 'ok' : s === 'Degraded' || s === 'Maintenance' 
 const gbps = m => m >= 1000 ? `${(m / 1000).toFixed(1)} Gbps` : `${Math.round(m)} Mbps`;
 const TABS = ['Command', 'Map', 'Devices', 'Power', 'Alerts', 'Discover'];
 
-const S = { tab: 'Command', timer: null, topo: null, ov: null, map: null, mini: null, dev: { q: '', site: '', kind: '', status: '', page: 0 }, pow: { q: '', site: '', verdict: '' }, siteFilter: '', siteSort: 'problems', mode: (() => { try { return localStorage.getItem('k12.netmap') || 'rings'; } catch { return 'rings'; } })(), wall: false, tour: true };
+const S = { tab: 'Command', timer: null, topo: null, ov: null, map: null, mini: null, dev: { q: '', site: '', kind: '', status: '', page: 0 }, pow: { q: '', site: '', verdict: '' }, siteFilter: '', siteSort: 'problems', mode: (() => { try { return localStorage.getItem('k12.netmap') || 'rings'; } catch { return 'rings'; } })(), wall: false, tour: true, three: (() => { try { return localStorage.getItem('k12.net3d') !== '0'; } catch { return true; } })() };
 
 // ---------------------------------------------------------------- styles (scoped to the command center)
 const CSS = `
@@ -21,13 +21,13 @@ const CSS = `
 --brand:#0a63a0;--brand-soft:rgba(10,99,160,.10);--ok:#1b7a50;--ok-bg:rgba(27,122,80,.10);--warn:#9c5a00;--warn-bg:rgba(214,140,0,.15);--bad:#c0283a;--bad-bg:rgba(192,40,58,.10);
 --field:#ffffff;--field-line:rgba(23,40,58,.26);--hover:rgba(10,99,160,.06);--track:rgba(23,40,58,.10);--ups:#6650c4;--hud:#ffffff;--hud-2:#ffffff;--glow:transparent;--overlay:rgba(255,255,255,.88);
 --m-node:#5b6d7e;--m-soft:rgba(91,109,126,.5);--m-link:rgba(56,78,100,.30);--m-guide:rgba(56,78,100,.10);--m-label:#24323f;--m-label-bg:rgba(255,255,255,.9);--m-site:rgba(56,78,100,.28);
---m-flow:rgba(10,99,160,.6);--m-unr:#8a5662;--m-maint:#8994a0;--m-plate:#ffffff;--m-sweep:0;
+--m-flow:rgba(10,99,160,.75);--m-unr:#8a5662;--m-maint:#8994a0;--m-plate:#ffffff;--m-sweep:0;--m-shadow:rgba(23,40,58,.20);--m-stem:rgba(56,78,100,.34);
 color:var(--ink);background:#e8ecf0;margin:0;border-radius:6px;padding:20px 24px 28px;min-height:calc(100vh - 120px);font-variant-numeric:tabular-nums;position:relative}
 html[data-theme=dark] .noc{--surface:rgba(9,20,31,.92);--surface-subtle:rgba(120,200,255,.04);--line:rgba(96,200,255,.16);--line-strong:rgba(96,200,255,.34);--ink:#e2f5ff;--ink-2:#a9c6d6;--muted:#7b97a8;
 --brand:#47d4ff;--brand-soft:rgba(71,212,255,.13);--ok:#3ee2a8;--ok-bg:rgba(62,226,168,.12);--warn:#ffbf47;--warn-bg:rgba(255,191,71,.13);--bad:#ff5a6e;--bad-bg:rgba(255,90,110,.15);
 --field:rgba(6,14,22,.9);--field-line:rgba(96,200,255,.3);--hover:rgba(71,212,255,.08);--track:rgba(120,200,255,.12);--ups:#b39dff;--hud:rgba(14,30,46,.82);--hud-2:rgba(7,15,24,.86);--glow:rgba(71,212,255,.7);--overlay:rgba(4,10,16,.82);
 --m-node:#8fbfd8;--m-soft:rgba(120,180,215,.45);--m-link:rgba(96,200,255,.30);--m-guide:rgba(96,200,255,.07);--m-label:#bcd6e5;--m-label-bg:rgba(3,9,15,.82);--m-site:rgba(96,200,255,.22);
---m-flow:rgba(71,212,255,.9);--m-unr:#a65a6b;--m-maint:#7d8a96;--m-plate:#08131d;--m-sweep:1;
+--m-flow:rgba(71,212,255,.95);--m-unr:#a65a6b;--m-maint:#7d8a96;--m-plate:#08131d;--m-sweep:1;--m-shadow:rgba(0,0,0,.55);--m-stem:rgba(96,200,255,.38);
 background:radial-gradient(1200px 600px at 60% -10%,rgba(40,120,170,.22),transparent 60%),linear-gradient(rgba(96,200,255,.035) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(96,200,255,.035) 1px,transparent 1px) 0 0/32px 32px,#04080e}
 .noc a{color:var(--brand)}
 .noc .pill{background:var(--surface-subtle);color:var(--ink-2);border:1px solid var(--line)}.noc .pill.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}.noc .pill.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}.noc .pill.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent}
@@ -192,7 +192,7 @@ constructor(box, topo, opt = {}) {
 this.box = box; this.opt = opt; this.topo = topo; this.mode = opt.mode || 'rings'; this.ws = opt.wall ? 1.7 : 1;
 this.cv = document.createElement('canvas'); box.prepend(this.cv); this.cx = this.cv.getContext('2d');
 this.tip = document.createElement('div'); this.tip.className = 'maptip'; this.tip.hidden = true; box.appendChild(this.tip);
-this.status = new Map(); this.hl = new Set(); this.sel = null; this.hideAP = false; this.problemsOnly = false; this.onBattery = new Set(); this.t0 = performance.now();
+this.status = new Map(); this.hl = new Set(); this.sel = null; this.hideAP = false; this.problemsOnly = false; this.onBattery = new Set(); this.t0 = performance.now(); this.t = 0; this.px = 0; this.pxs = 0; this._cam = { f: 0 }; this.spos = [];
 this.palette();
 this.mo = new MutationObserver(() => this.palette()); this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 this.layout(); this.fit(); this.bind();
@@ -205,7 +205,8 @@ const cs = getComputedStyle(this.box), v = (k, d) => (cs.getPropertyValue(k) || 
 this.pal = { node: v('--m-node', '#5b6d7e'), soft: v('--m-soft', 'rgba(91,109,126,.5)'), link: v('--m-link', 'rgba(56,78,100,.3)'), guide: v('--m-guide', 'rgba(56,78,100,.1)'),
   label: v('--m-label', '#24323f'), labelBg: v('--m-label-bg', 'rgba(255,255,255,.9)'), site: v('--m-site', 'rgba(56,78,100,.28)'), flow: v('--m-flow', 'rgba(10,99,160,.6)'),
   unr: v('--m-unr', '#8a5662'), maint: v('--m-maint', '#8994a0'), plate: v('--m-plate', '#fff'), ok: v('--ok', '#1b7a50'), warn: v('--warn', '#9c5a00'), bad: v('--bad', '#c0283a'),
-  brand: v('--brand', '#0a63a0'), ups: v('--ups', '#6650c4'), sweep: v('--m-sweep', '0') === '1' };
+  brand: v('--brand', '#0a63a0'), ups: v('--ups', '#6650c4'), sweep: v('--m-sweep', '0') === '1',
+  shadow: v('--m-shadow', 'rgba(23,40,58,.2)'), stem: v('--m-stem', 'rgba(56,78,100,.34)') };
 }
 setMode(m) { if (m === this.mode) return; this.mode = m; this._ga = null; this.layout(); this.fit(); this.target(); }
 layout() {
@@ -311,17 +312,51 @@ this.cv.width = Math.round(r.width * this.dpr); this.cv.height = Math.round(r.he
 target() { const g = this.goal; if (!this.W || !g) return; const s = Math.min(this.W / g.w, this.H / g.h); this.tv = { cx: g.cx, cy: g.cy, s }; if (!this.v.s || this.v.s === 1) this.v = { ...this.tv }; }
 sx(x) { return (x - this.v.cx) * this.v.s + this.W / 2; } sy(y) { return (y - this.v.cy) * this.v.s + this.H / 2; }
 wx(px) { return (px - this.W / 2) / this.v.s + this.v.cx; } wy(py) { return (py - this.H / 2) / this.v.s + this.v.cy; }
+// The 3D overview. Zoomed out, the district tilts back like a table: campuses stand above it and uplinks arc between
+// them. Zooming toward a campus lays the table flat again (f reaches 0 before any campus opens), so the device view and
+// its hit testing are exactly the flat map. Everything at district level goes through pj() and its inverse unpj().
+tf() { if (!S.three || !this.v) return 0; const q = this.R * 1.25 * this.v.s / (70 * this.ws), x = Math.max(0, Math.min(1, (0.8 - q) / 0.45)); return x * x * (3 - 2 * x); }
+cam() {
+const f0 = this.tf(), still = reduced(), intro = still ? 1 : Math.min(1, this.t / 1.3), f = f0 * (1 - Math.pow(1 - intro, 3));
+this.pxs += (this.px - this.pxs) * 0.06;
+const th = 0.74 * f, ga = this.goalAll(), ms = this.minS() || 1;
+const room = Math.max(1, Math.min(1.6, this.W / (ga.w * ms * 1.3), this.H / (ga.h * ms * 0.98)));   // the tilted table is shorter, so it can be drawn larger where the width allows
+const D = Math.max(this.W, this.H, 1) * 1.9, yaw = f * ((still ? 0 : Math.sin(this.t * 0.13) * (this.opt.wall ? 0.10 : 0.035)) + this.pxs * 0.03);
+return this._cam = { f, th, ct: Math.cos(th), st: Math.sin(th), cs: Math.cos(yaw), sn: Math.sin(yaw), D, m: 1 + (room - 1) * f, oy: -this.H * 0.035 * f };
+}
+pj(x, y, z = 0) {
+const C = this._cam, a = (x - this.v.cx) * this.v.s, b = (y - this.v.cy) * this.v.s;
+if (!C.f) return [a + this.W / 2, b + this.H / 2 - z, 1];
+const u = (a * C.cs - b * C.sn) * C.m, v = (a * C.sn + b * C.cs) * C.m, k = C.D / (C.D - v * C.st - z * C.ct);
+return [this.W / 2 + u * k, this.H / 2 + C.oy + (v * C.ct - z * C.st) * k, k];
+}
+unpj(X, Y) {   // the ground point under a screen point
+const C = this._cam; if (!C.f) return [this.wx(X), this.wy(Y)];
+const yc = Y - this.H / 2 - C.oy, v = yc * C.D / (C.D * C.ct + yc * C.st), k = C.D / (C.D - v * C.st), u = (X - this.W / 2) / k;
+return [(u * C.cs + v * C.sn) / (C.m * this.v.s) + this.v.cx, (-u * C.sn + v * C.cs) / (C.m * this.v.s) + this.v.cy];
+}
+// where a closed campus's badge is drawn this frame: its spot on the ground, and the badge standing above it
+sitePos(si) {
+const p = this.sp[si], C = this._cam, g = this.pj(p.x, p.y, 0), br0 = this.badgeR(si);
+if (!C.f) return { gx: g[0], gy: g[1], x: g[0], y: g[1], br: br0, z: 0 };
+const bob = reduced() ? 0 : Math.sin(this.t * 0.9 + si * 1.7) * 2.2;
+const z = ((si === 0 ? 52 : 26) * this.ws + br0 * 0.55 + bob) * C.f, a = this.pj(p.x, p.y, z);
+return { gx: g[0], gy: g[1], x: a[0], y: a[1], br: br0 * (1 + (Math.max(0.8, Math.min(1.3, a[2])) - 1) * C.f), z };
+}
 bind() {
 const cv = this.cv; let drag = null, moved = false;
 cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-  const f = Math.exp(-e.deltaY * 0.0015), wx = this.wx(mx), wy = this.wy(my); this.tv = null;
-  this.v.s = Math.max(this.minS() * 0.6, Math.min(this.minS() * 90, this.v.s * f)); this.v.cx = wx - (mx - this.W / 2) / this.v.s; this.v.cy = wy - (my - this.H / 2) / this.v.s; }, { passive: false });
-cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx: this.v.cx, cy: this.v.cy }; moved = false; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+  const f = Math.exp(-e.deltaY * 0.0015), w0 = this.unpj(mx, my); this.tv = null;
+  this.v.s = Math.max(this.minS() * 0.6, Math.min(this.minS() * 90, this.v.s * f)); this.cam();
+  const w1 = this.unpj(mx, my); this.v.cx += w0[0] - w1[0]; this.v.cy += w0[1] - w1[1]; }, { passive: false });   // the point under the cursor stays under it
+cv.addEventListener('pointerdown', e => { const r0 = cv.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, w: this.unpj(e.clientX - r0.left, e.clientY - r0.top) }; moved = false; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
 cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect();
-  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true; this.tv = null; this.v.cx = drag.cx - dx / this.v.s; this.v.cy = drag.cy - dy / this.v.s; this.tip.hidden = true; return; }
+  this.px = ((e.clientX - r.left) / (r.width || 1) - 0.5) * 2;
+  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true; this.tv = null;
+    const w = this.unpj(e.clientX - r.left, e.clientY - r.top); this.v.cx += drag.w[0] - w[0]; this.v.cy += drag.w[1] - w[1]; this.tip.hidden = true; return; }   // drag the ground itself
   this.hover(e.clientX - r.left, e.clientY - r.top); });
 cv.addEventListener('pointerup', e => { cv.classList.remove('drag'); const r = cv.getBoundingClientRect(); const wasDrag = moved; drag = null; if (!wasDrag) this.click(e.clientX - r.left, e.clientY - r.top); });
-cv.addEventListener('pointerleave', () => { this.tip.hidden = true; });
+cv.addEventListener('pointerleave', () => { this.tip.hidden = true; this.px = 0; });
 cv.addEventListener('dblclick', e => { const r = cv.getBoundingClientRect(); const s = this.siteAt(e.clientX - r.left, e.clientY - r.top); if (s != null) { this.fit(s); this.target(); } });
 }
 minS() { return Math.min(this.W / this.goalAll().w, this.H / this.goalAll().h); }
@@ -331,7 +366,7 @@ zoom(f) { this.tv = null; this.v.s = Math.max(this.minS() * 0.6, Math.min(this.m
 legendH() { const l = (this.box.closest('section') || this.box.parentElement)?.querySelector('.maplegend'); return l ? l.offsetHeight + 14 : 46; }
 open(si) { return this.sp[si].r * this.v.s >= 70 * this.ws; }
 badgeR(si) { return Math.max(11 * this.ws, Math.min(30 * this.ws, this.sp[si].r * this.v.s * 0.9)); }
-siteAt(px, py) { let best = null, bd = Infinity; this.sp.forEach((p, i) => { const d = Math.hypot(this.sx(p.x) - px, this.sy(p.y) - py), hit = this.open(i) ? p.r * this.v.s * 1.05 : this.badgeR(i) + 6; if (d < hit && d < bd) { bd = d; best = i; } }); return best; }
+siteAt(px, py) { let best = null, bd = Infinity; this.sp.forEach((p, i) => { const q = this.spos[i] || this.sitePos(i), d = Math.hypot(q.x - px, q.y - py), hit = this.open(i) ? p.r * this.v.s * 1.05 : q.br + 6; if (d < hit && d < bd) { bd = d; best = i; } }); return best; }
 nodeAt(px, py) { let best = null, bd = 12 * this.ws;
 for (let i = 0; i < this.ids.length; i++) { if (!this.open(this.siteOf[i])) continue; if (this.hideAP && this.topo.nodes[i][2] === 'A') continue; const d = Math.hypot(this.sx(this.nx[i]) - px, this.sy(this.ny[i]) - py); if (d < bd) { bd = d; best = i; } }
 return best; }
@@ -361,7 +396,7 @@ loop(now) {
 if (this.dead) return;
 if (!document.body.contains(this.box)) { this.destroy(); return; }
 if (this.tv) { const k = 0.14; this.v.cx += (this.tv.cx - this.v.cx) * k; this.v.cy += (this.tv.cy - this.v.cy) * k; this.v.s += (this.tv.s - this.v.s) * k; if (Math.abs(this.tv.s - this.v.s) / this.tv.s < 0.002) this.v = { ...this.tv }; }
-this.draw((now - this.t0) / 1000);
+this.t = (now - this.t0) / 1000; this.draw(this.t);
 this.raf = requestAnimationFrame(this.loop);
 }
 // one device: a plate, the kind's icon, and a status mark when something is wrong
@@ -393,12 +428,24 @@ draw(t) {
 const c = this.cx, d = this.dpr, W = this.W, H = this.H, still = reduced(), P = this.pal, ws = this.ws;
 c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
 const nodes = this.topo.nodes, sites = this.topo.sites, s = this.v.s;
-const dcp = this.sp[0], dx = this.sx(dcp.x), dy = this.sy(dcp.y);
+const C = this.cam(), f3 = C.f, dcp = this.sp[0], dx = this.sx(dcp.x), dy = this.sy(dcp.y);
+const spos = this.spos = sites.map((x, si) => this.sitePos(si));
+// a circle lying on the ground, drawn through the camera
+const ground = (r, n = 72) => { c.beginPath(); for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, q = this.pj(dcp.x + Math.cos(a) * r, dcp.y + Math.sin(a) * r); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } };
 // guides: the two rings, or range rings on the geographic view
+const guides = this.rings ? this.rings : [1, 2, 3, 4, 5].map(k => k * this.R * 4.2), outer = guides[guides.length - 1];
 c.strokeStyle = P.guide; c.lineWidth = 1;
-if (this.rings) this.rings.forEach(r => { c.beginPath(); c.arc(dx, dy, r * s, 0, Math.PI * 2); c.stroke(); });
-else for (let k = 1; k <= 5; k++) { c.beginPath(); c.arc(dx, dy, k * this.R * s * 4.2, 0, Math.PI * 2); c.stroke(); }
-if (P.sweep && !still) { const a = (t * 0.3) % (Math.PI * 2); const g = c.createConicGradient ? c.createConicGradient(a, dx, dy) : null;
+guides.forEach(r => { ground(r); c.stroke(); });
+if (f3 > 0.01) {
+  // the table: spokes and half-rings, and a slow pulse travelling out from the data center
+  c.globalAlpha = f3 * 0.5; c.strokeStyle = P.link;
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, q0 = this.pj(dcp.x + Math.cos(a) * this.R * 2.2, dcp.y + Math.sin(a) * this.R * 2.2), q1 = this.pj(dcp.x + Math.cos(a) * outer * 1.16, dcp.y + Math.sin(a) * outer * 1.16);
+    c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q1[0], q1[1]); c.stroke(); }
+  ground(outer * 1.16); c.stroke(); ground(guides[0] * 0.5); c.stroke();
+  if (!still) for (let j = 0; j < 2; j++) { const ph = (t * 0.09 + j * 0.5) % 1; ground(outer * 1.16 * ph); c.strokeStyle = P.flow; c.globalAlpha = f3 * 0.42 * (1 - ph) * Math.min(1, ph * 6); c.lineWidth = 1.5 * ws; c.stroke(); }
+  c.globalAlpha = 1; c.strokeStyle = P.guide; c.lineWidth = 1;
+}
+if (P.sweep && !still && f3 < 0.01) { const a = (t * 0.3) % (Math.PI * 2); const g = c.createConicGradient ? c.createConicGradient(a, dx, dy) : null;
   if (g) { g.addColorStop(0, 'rgba(71,212,255,.08)'); g.addColorStop(0.07, 'rgba(71,212,255,0)'); g.addColorStop(1, 'rgba(71,212,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(dx, dy, (this.rings ? this.rings[1] * 1.08 : this.R * 21) * s, 0, Math.PI * 2); c.fill(); } }
 // links: neutral unless busy or down
 const ucol = u => u >= 85 ? P.bad : u >= 60 ? P.warn : null;
@@ -408,6 +455,21 @@ for (const l of this.links) {
   if (!l.wan && !(this.open(sb) || this.open(sa))) continue;
   const busy = ucol(l.u);
   if (this.problemsOnly && !down && !busy && !l.wan) continue;
+  if (f3 > 0.01 && l.wan && !this.open(sa) && !this.open(sb)) {
+    // an uplink arcs from the data center to the campus; light travels along it, faster when it is busier
+    const A = this.sp[sa], B = this.sp[sb], za = spos[sa].z, zb = spos[sb].z, lift = Math.hypot(B.x - A.x, B.y - A.y) * s * C.m * 0.2 * f3;
+    const at = q => { const u = 1 - q, w0 = u * u, w1 = 2 * u * q, w2 = q * q; return this.pj(w0 * A.x + w1 * (A.x + B.x) / 2 + w2 * B.x, w0 * A.y + w1 * (A.y + B.y) / 2 + w2 * B.y, w0 * za + w1 * ((za + zb) / 2 + lift) + w2 * zb); };
+    c.strokeStyle = down ? P.bad : busy || P.link; c.lineWidth = (l.sp >= 10000 ? 2 : 1.3) * (busy || down ? 1.4 : 1) * ws;
+    if (down) c.setLineDash([5 * ws, 4 * ws]);
+    c.beginPath(); for (let i = 0; i <= 18; i++) { const q = at(i / 18); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); c.setLineDash([]);
+    if (down || still) continue;
+    const n = 1 + Math.round(l.u / 40), speed = 0.05 + (l.u / 100) * 0.28, col = busy || P.flow;
+    for (let k = 0; k < n; k++) { const p = (t * speed + l.ph + k / n) % 1;
+      for (let j = 5; j >= 0; j--) { const q = at(Math.max(0, p - j * 0.011)); c.globalAlpha = (1 - j / 6) * 0.9; c.fillStyle = col;
+        if (!j && P.sweep) { c.shadowColor = col; c.shadowBlur = 10 * ws; }
+        c.beginPath(); c.arc(q[0], q[1], Math.max(0.6, (2.1 - j * 0.28) * ws * q[2]), 0, Math.PI * 2); c.fill(); c.shadowBlur = 0; } }
+    c.globalAlpha = 1; continue;
+  }
   let ax = this.sx(this.nx[l.a]), ay = this.sy(this.ny[l.a]), bx = this.sx(this.nx[l.b]), by = this.sy(this.ny[l.b]);
   if (l.wan && !this.open(sb)) { // end at the badge's edge, not its center
     const cx = this.sx(this.sp[sb].x), cy = this.sy(this.sp[sb].y), br = this.badgeR(sb), L = Math.hypot(cx - ax, cy - ay) || 1; bx = cx - (cx - ax) / L * br; by = cy - (cy - ay) / L * br; }
@@ -421,10 +483,10 @@ for (const l of this.links) {
   c.fillStyle = busy || P.flow;
   for (let k = 0; k < n; k++) { const p = (t * speed + l.ph + k / n) % 1; c.beginPath(); c.arc(ax + (bx - ax) * p, ay + (by - ay) * p, 1.6 * ws, 0, Math.PI * 2); c.fill(); }
 }
-// campuses
+// campuses, far ones first so near badges overlap them
 c.textAlign = 'center'; c.textBaseline = 'middle';
-sites.forEach((st, si) => {
-  const p = this.sp[si], x = this.sx(p.x), y = this.sy(p.y), r = p.r * s;
+sites.map((x, i) => i).sort((a, b) => spos[a].gy - spos[b].gy).forEach(si => {
+  const st = sites[si], p = this.sp[si], q = spos[si], x = q.x, y = q.y, r = p.r * s;
   if (x < -r - 60 || y < -r - 60 || x > W + r + 60 || y > H + r + 60) return;
   const bad = this.siteBad[si], warn = this.siteWarn[si], batt = this.siteBatt[si];
   const tone = bad || batt ? P.bad : warn ? P.warn : null;
@@ -436,12 +498,25 @@ sites.forEach((st, si) => {
     return;
   }
   // badge: a ring that is the campus's health, its code in the middle, a mark when something is wrong
-  const br = this.badgeR(si), n = this.bySite[si].length || 1, okFrac = 1 - (bad + warn) / n;
-  c.fillStyle = P.plate; c.beginPath(); c.arc(x, y, br, 0, Math.PI * 2); c.fill();
+  const br = q.br, n = this.bySite[si].length || 1, okFrac = 1 - (bad + warn) / n;
+  if (f3 > 0.01) {
+    // where it stands on the table: a contact shadow, a stem, and a ripple on the ground when something is down
+    const rx = br * 0.8, ry = rx * Math.max(0.25, C.ct);
+    c.globalAlpha = f3 * (P.sweep ? 1 : 0.6); c.fillStyle = P.shadow; c.beginPath(); c.ellipse(q.gx, q.gy, rx, ry, 0, 0, Math.PI * 2); c.fill();
+    if (bad && !still) { const ph = (t * 0.7 + si * 0.13) % 1; c.strokeStyle = P.bad; c.globalAlpha = f3 * 0.6 * (1 - ph); c.lineWidth = 2 * ws; c.beginPath(); c.ellipse(q.gx, q.gy, rx * (1.2 + ph * 2.2), ry * (1.2 + ph * 2.2), 0, 0, Math.PI * 2); c.stroke(); }
+    c.globalAlpha = f3; c.strokeStyle = tone || P.stem; c.lineWidth = 1.2 * ws; c.beginPath(); c.moveTo(q.gx, q.gy); c.lineTo(x, y); c.stroke(); c.globalAlpha = 1;
+    if (P.sweep) { const g = c.createRadialGradient(x, y, br * 0.6, x, y, br * 2.1); g.addColorStop(0, tone || P.flow); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = (tone ? 0.38 : 0.16) * f3; c.fillStyle = g; c.beginPath(); c.arc(x, y, br * 2.1, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; }
+    else { c.shadowColor = P.shadow; c.shadowBlur = 9 * f3; c.shadowOffsetY = 3 * f3; }
+  }
+  c.fillStyle = P.plate; c.beginPath(); c.arc(x, y, br, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0; c.shadowOffsetY = 0; c.shadowColor = 'transparent';
   c.lineWidth = Math.max(2, br * 0.16); c.strokeStyle = P.site; c.beginPath(); c.arc(x, y, br, 0, Math.PI * 2); c.stroke();
   if (tone) { c.strokeStyle = tone; c.beginPath(); c.arc(x, y, br, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.12, 1 - okFrac), false); c.stroke();
-    if (bad && !still) { const ph = (t * 0.7 + si * 0.13) % 1; c.strokeStyle = P.bad; c.globalAlpha = 0.45 * (1 - ph); c.lineWidth = 2; c.beginPath(); c.arc(x, y, br * (1.15 + ph * 0.5), 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; } }
-  if (si === 0) { const z = br * 1.1; const pth = pathOf('C'); if (pth) { c.save(); c.translate(x - z / 2, y - z / 2); c.scale(z / 24, z / 24); c.strokeStyle = tone || P.node; c.lineWidth = 1.8; c.stroke(pth); c.restore(); } }
+    if (bad && !still && f3 <= 0.01) { const ph = (t * 0.7 + si * 0.13) % 1; c.strokeStyle = P.bad; c.globalAlpha = 0.45 * (1 - ph); c.lineWidth = 2; c.beginPath(); c.arc(x, y, br * (1.15 + ph * 0.5), 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; } }
+  if (si === 0) { const z = br * 1.1; const pth = pathOf('C'); if (pth) { c.save(); c.translate(x - z / 2, y - z / 2); c.scale(z / 24, z / 24); c.strokeStyle = tone || P.node; c.lineWidth = 1.8; c.stroke(pth); c.restore(); }
+    if (f3 > 0.01) { // the data center is the instrument at the middle: two rings turning around it
+      c.strokeStyle = tone || P.brand; c.lineCap = 'round';
+      [[1.42, 1, 1.1, 2.2], [1.72, -1, 2.3, 1.2]].forEach(([rad, dir, gap, lw]) => { const a0 = (still ? 0.6 : t * 0.5 * dir) + rad; c.globalAlpha = 0.8 * f3; c.lineWidth = lw * ws; c.beginPath(); c.arc(x, y, br * rad, a0, a0 + Math.PI * 2 - gap); c.stroke(); });
+      c.globalAlpha = 1; c.lineCap = 'butt'; } }
   else if (br >= 12) { c.fillStyle = tone || P.label; c.font = `600 ${Math.round(Math.max(9 * ws, Math.min(15 * ws, br * 0.58)))}px "Public Sans",system-ui,sans-serif`; c.fillText(String(st.key || '').slice(0, 4), x, y + 0.5); }
   if (tone) { const m = Math.max(7 * ws, br * 0.38), mx = x + br * 0.78, my = y - br * 0.78, cnt = bad + warn;
     c.fillStyle = tone; c.beginPath(); c.arc(mx, my, m, 0, Math.PI * 2); c.fill();
@@ -461,7 +536,7 @@ for (let i = 0; i < nodes.length; i++) {
 }
 // highlights and selection
 c.lineWidth = 2;
-this.hl.forEach(i => { const x = this.sx(this.nx[i]), y = this.sy(this.ny[i]); c.strokeStyle = P.brand; c.beginPath(); c.arc(x, y, 10 * ws, 0, Math.PI * 2); c.stroke(); });
+this.hl.forEach(i => { const [x, y] = this.pj(this.nx[i], this.ny[i]); c.strokeStyle = P.brand; c.beginPath(); c.arc(x, y, 10 * ws, 0, Math.PI * 2); c.stroke(); });
 if (this.sel != null && this.open(this.siteOf[this.sel])) { const x = this.sx(this.nx[this.sel]), y = this.sy(this.ny[this.sel]), r = 15 * ws, b = 6 * ws; c.strokeStyle = P.brand; c.lineWidth = 2;
   [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v]) => { c.beginPath(); c.moveTo(x + u * r, y + v * (r - b)); c.lineTo(x + u * r, y + v * r); c.lineTo(x + u * (r - b), y + v * r); c.stroke(); }); }
 // labels: problems claim space first; a label that would overlap one already drawn is skipped
@@ -470,10 +545,10 @@ const placed = [], labels = [], hit = a => placed.some(b => a[0] < b[0] + b[2] &
 const rank = si => (this.siteBad[si] || this.siteBatt[si]) ? 0 : this.siteWarn[si] ? 1 : si === 0 ? 2 : 3;
 const fs = Math.round(12.5 * ws);
 // badges are obstacles too, so a name never covers another campus
-sites.forEach((x, si) => { if (this.open(si)) return; const br = this.badgeR(si), bx = this.sx(this.sp[si].x), by = this.sy(this.sp[si].y); placed.push([bx - br, by - br, br * 2, br * 2]); });
+sites.forEach((x, si) => { if (this.open(si)) return; const br = spos[si].br, bx = spos[si].x, by = spos[si].y; placed.push([bx - br, by - br, br * 2, br * 2]); });
 c.font = `600 ${fs}px "Public Sans",system-ui,sans-serif`;
 sites.map((x, i) => i).sort((a, b) => rank(a) - rank(b)).forEach(si => {
-  const st = sites[si], p = this.sp[si], x = this.sx(p.x), y = this.sy(p.y), op = this.open(si), r = op ? p.r * s : this.badgeR(si), prob = rank(si) < 2;
+  const st = sites[si], p = this.sp[si], x = spos[si].x, y = spos[si].y, op = this.open(si), r = op ? p.r * s : spos[si].br, prob = rank(si) < 2;
   if (!(prob || si === 0 || (!this.opt.wall && (op || r >= 15)))) return; // on the TV, only campuses that need attention are named
   if (x < -80 || x > W + 80 || y < -40 || y > H + 60) return;
   const label = si === 0 ? 'Data center' : campus(st.name), w = c.measureText(label).width + 12, h = fs + 8;
@@ -663,8 +738,8 @@ body.innerHTML = `<div class="maplayout"><aside class="hud rail">
 <div class="seg" role="group" aria-label="Map layout"><button type="button" data-mode="rings" class="${S.mode === 'rings' ? 'on' : ''}">Rings</button><button type="button" data-mode="geo" class="${S.mode === 'geo' ? 'on' : ''}">Geographic</button></div>
 <label>Find devices<input id="mq" type="search" placeholder="Hostname, closet, model" value="${esc(S.q)}"></label><div class="hits" id="mhits"></div>
 <label>Go to a campus<select id="msite"><option value="">Whole district</option>${sites.map(s => `<option value="${s.i}">${esc(s.i === 0 ? 'Data center' : campus(s.name))}</option>`).join('')}</select></label>
-<label class="chk"><input type="checkbox" id="mprob"> Problems only</label><label class="chk"><input type="checkbox" id="map"> Hide healthy access points</label>
-<p class="small muted">Each campus is a badge with its code; the ring around it turns red or amber when something there is wrong, and the number is how many devices. Lines are campus uplinks; dots on them are traffic, faster when busier. A line turns amber over 60% use and red over 85%. Click a campus to see its closets, switches and access points.</p>
+<label class="chk"><input type="checkbox" id="m3d" ${S.three ? 'checked' : ''}> 3D view</label><label class="chk"><input type="checkbox" id="mprob"> Problems only</label><label class="chk"><input type="checkbox" id="map"> Hide healthy access points</label>
+<p class="small muted">Each campus is a badge with its code; the ring around it turns red or amber when something there is wrong, and the number is how many devices. Lines are campus uplinks; the light on them is traffic, faster when busier. A line turns amber over 60% use and red over 85%. Click a campus to see its closets, switches and access points. The 3D view lies flat as you zoom in; turn it off here if you prefer the flat map.</p>
 <button class="noc-tool" id="maptv" type="button">${TV_SVG}TV mode</button>
 </aside><section class="hud g-map"><div class="mapbox" id="bigmap"><div class="mapctl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit" aria-label="Show the whole district">⤢</button></div>
 ${legendHtml()}</div></section></div>`;
@@ -675,6 +750,7 @@ body.querySelector('#maptv').addEventListener('click', () => enterWall());
 body.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => b.dataset.z === 'fit' ? (S.map.fit(), S.map.target(), body.querySelector('#msite').value = '') : S.map.zoom(b.dataset.z === 'in' ? 1.5 : 1 / 1.5)));
 body.querySelector('#msite').addEventListener('change', e => { const v = e.target.value; S.map.fit(v === '' ? null : +v); S.map.target(); });
 body.querySelector('#mprob').addEventListener('change', e => { S.map.problemsOnly = e.target.checked; });
+body.querySelector('#m3d').addEventListener('change', e => { S.three = e.target.checked; try { localStorage.setItem('k12.net3d', S.three ? '1' : '0'); } catch { /* ignore */ } });
 body.querySelector('#map').addEventListener('change', e => { S.map.hideAP = e.target.checked; });
 const search = q => { S.q = q; const s = q.trim().toLowerCase(); const hits = s.length < 2 ? [] : S.topo.nodes.filter(n => n[6].toLowerCase().includes(s) || String(n[5] || '').toLowerCase() === s).slice(0, 300);
 S.map.highlight(hits.map(n => n[0])); if (hits.length && hits.length <= 60) S.map.fitHighlights();
