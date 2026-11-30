@@ -83,6 +83,7 @@ For each department a chief owns, the workspace shows:
 | `procurement.po.released` | Procurement | Finance encumbers budget; the vendor is notified |
 | `procurement.goods.received` | Procurement | Inventory restocks; Finance enables the three-way match |
 | `finance.invoice.matched` | Finance | Finance queues payment for the next run |
+| `finance.invoice.approved` | Finance (0091, BF-02) | The general ledger posts the expenditure and the fund's accounts payable, from the posting rules |
 | `people.employee.terminated` | People | Time clock disables the badge; TRS ED90; benefits COBRA; Technology removes access |
 | `core.task.assigned` | Core (tasks) | The assignee's queue and alerts update (any stack creates tasks through Core) |
 | `core.task.completed` | Core (tasks) | The requesting stack closes its item, e.g. a public information response goes out |
@@ -124,7 +125,7 @@ For each department a chief owns, the workspace shows:
 | `finance.board_threshold.changed` | Finance (CFO, with a board action) | Approval limits above the new threshold are lowered; open approvals are re-checked |
 | `procurement.requisition.submitted` | Procurement | Record of the request and its check result (contract, threshold, budget) |
 | `finance.invoice.received` | Finance | Traces the invoice to its PO |
-| `finance.payment.released` | Finance | The general ledger posts the run (step 4) |
+| `finance.payment.released` | Finance | The general ledger clears the fund's accounts payable and takes the money out of that fund's cash (0091, BF-02) |
 | `facilities.work_order.opened` / `facilities.work_order.completed` | Facilities | Dashboards; the requester is told |
 | `facilities.work_order.escalated` | Facilities (sweep) | The assignee and their manager are alerted |
 | `facilities.inspection.failed` / `facilities.inspection.passed` | Facilities | A failure opens follow-up work; Safety sees life-safety results |
