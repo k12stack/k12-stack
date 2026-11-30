@@ -28,6 +28,33 @@ and the importer are all held to the same rule.
 Not checked, and the screen says so: the state-defined organization code list, and the Appendix B matrices that
 say which segments may be used together. `fasrg_check` always answers `combination_checked: false`.
 
+## General ledger
+`journal_entries` and `journal_lines`: real debits and credits. A line carries its own fund, and an entry posts
+only when **every fund in it balances on its own**.
+
+- `create_journal_entry(date, description, lines)` writes a draft (`finance.journal.enter`, Specialist and above).
+- `post_journal_entry(entry)` posts it (`finance.journal.post`, Manager and above, never the preparer).
+- `reverse_journal_entry(entry, reason)` corrects one. A posted entry is never edited or deleted; the reversal
+  points at the original and both stay in the ledger.
+- `journal_balance(entry)` and `journal_unbalanced(entry)` say whether it balances and, if not, which fund is off.
+- `trial_balance`, `trial_balance_check(period)` and `account_activity` are what it adds up to. `account_activity`
+  shows the budget subledger beside the general ledger for one account.
+
+Most entries are not keyed by anyone. `posting_rules` holds one row per line a rule posts, so a posting can be
+switched off as a data change:
+
+| When this happens | Debit | Credit |
+|---|---|---|
+| `finance.invoice.approved` | the account the invoice is coded to | that fund's accounts payable |
+| `finance.payment.released` | that fund's accounts payable | that fund's cash |
+| `finance.goods.accrued` (off until BF-20) | the account the receipt is coded to | that fund's accrued expenditures |
+
+`control_account(kind, fund)` returns a fund's cash, payables or accrual account and opens it if it is missing —
+audited, and validated like any other account. The control objects are settings: cash 1110, payables 2110,
+accrued expenditures 2210 (TEA FASRG Version 20, Module 1 FAR Appendices, A.4.1 and A.4.2).
+
+Readable by `finance_staff()` only. Posting into a closed month is **not** blocked yet; that is BF-03.
+
 ## Budget
 `budget_lines` per account and fiscal year (July 1 start, `settings.fiscal_year_start_month`). `ledger` holds encumbrances, liquidations and expenses. `budget_available(account)` = budget − expenses − open encumbrances.
 
@@ -37,6 +64,7 @@ say which segments may be used together. `fasrg_check` always answers `combinati
 | `finance.invoice.received` | An invoice is entered (traces to its PO) |
 | `finance.invoice.matched` | It passed the match or an exception was resolved |
 | `finance.payment.released` | A payment run was released |
+| `finance.invoice.approved` | An invoice reached Ready to pay (the general ledger posts from it) |
 
 | Listens for | Handler |
 |---|---|
@@ -44,7 +72,7 @@ say which segments may be used together. `fasrg_check` always answers `combinati
 | `procurement.goods.received` | `finance_on_goods_received`: re-runs the match for invoices waiting on that PO |
 
 ## Not yet ported
-Payroll, TRS, benefits, cash and investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests.
+Payroll, TRS, benefits, investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests. Cash accounts exist (BF-02); bank reconciliation is BF-06.
 
 ## Client
-`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`.
+`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`.

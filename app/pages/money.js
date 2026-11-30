@@ -276,7 +276,7 @@ const pages = {
       soft(sel('fiscal_periods', '*', q => q.order('month_start', { ascending: false })), null), soft(rpc('period_checklist', { p_month: lastIso }), null), peopleNames()]);
     const monthName = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const c = chk && chk.month ? chk : null;
-    main().innerHTML = head('Budget ledger', 'Every encumbrance, liquidation and expense by budget account, posted by events from Purchasing and Accounts payable. Nothing here is typed in by hand. This is the budget side of the books: cash, revenue and balance-sheet accounts, and with them bank reconciliation, are not built yet.') +
+    main().innerHTML = head('Budget ledger', `Every encumbrance, liquidation and expense by budget account, posted by events from Purchasing and Accounts payable. Nothing here is typed in by hand. This is the budget side of the books; the double-entry side, with cash and payables, is in ${link('journal', 'Journal')}. Bank reconciliation is not built yet.`) +
       (periods ? card('Month-end close', (c ? `<dl class="facts" style="padding:12px 16px 0">${[['Month', monthName(c.month)], ['Status', c.closed ? 'Closed' : 'Open'], ['Draft payment runs', c.draft_runs], ['Budget transfers waiting', c.transfers_waiting],
           ['Invoices still open', c.invoices_open], ['Ready but unpaid', c.ready_unpaid], ['Orders not received', c.pos_not_received], ['Expenses posted', money(c.expense_total, true)]].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>
           <p style="padding:0 16px 12px">${c.closed ? '' : `<button class="primary" id="close">Review and close ${esc(monthName(c.month))}</button>`}</p>` : '') +
@@ -403,6 +403,104 @@ const pages = {
                                       p_org: d.org, p_pic: d.pic, p_sub: d.sub || null },
                r => `${d.k} saved as ${r.code}`),
       `Each segment is checked against the state's code lists, and a segment the state does not define is refused with the rule behind it. Whether the segments are allowed together comes from the Appendix B matrices, which have not been checked: pause and confirm that part.`));
+  },
+
+  // BF-02. The general ledger: entries, their lines, and what the ledger adds up to. Posting is Manager and
+  // above and never your own entry; a posted entry is never edited, only reversed.
+  async Journal() {
+    const [entries, lines, accts, chk, rules, P] = await Promise.all([
+      soft(sel('journal_entries', '*', q => q.order('id', { ascending: false }).limit(200)), []),
+      soft(sel('journal_lines', 'entry,account,fund,debit,credit,memo'), []),
+      soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'account_code')), []),
+      soft(rpc('trial_balance_check', {}), []),
+      soft(sel('posting_rules', 'event,line_no,side,account_rule,active,note', q => q.order('event').order('line_no')), []),
+      peopleNames()]);
+    const A = Object.fromEntries(accts.map(a => [a.id, a]));
+    const byEntry = lines.reduce((m, l) => ((m[l.entry] ??= []).push(l), m), {});
+    const sum = (ls, k) => (ls || []).reduce((a, l) => a + +l[k], 0);
+    const off = (chk || []).filter(f => +f.difference !== 0);
+    const drafts = entries.filter(e => e.status === 'Draft');
+
+    main().innerHTML = head('Journal',
+        `Every debit and credit the district has posted. Most of it is posted automatically by the rules below, from an approved invoice or a released payment; nothing is keyed twice. A posted entry is never edited — it is corrected by a reversing entry, and both stay here.`,
+        '<button class="primary" id="newje">New entry</button>') +
+      kpis([{ label: 'Posted entries', value: entries.filter(e => e.status === 'Posted').length },
+            { label: 'Drafts waiting to post', value: drafts.length, tone: drafts.length ? 'warn' : '' },
+            { label: 'Funds in balance', value: `${(chk || []).length - off.length} of ${(chk || []).length}`, tone: off.length ? 'bad' : 'ok' },
+            { label: 'Reversed', value: entries.filter(e => e.status === 'Reversed').length }]) +
+      card('Trial balance by fund', table(chk || [], [
+        { h: 'Fund', k: 'fund' }, { h: 'Debits', num: true, v: f => money(f.debits, true) },
+        { h: 'Credits', num: true, v: f => money(f.credits, true) },
+        { h: 'Difference', num: true, html: f => +f.difference === 0 ? pill('In balance', 'ok') : `<b>${money(f.difference, true)}</b>` }],
+        { empty: 'Nothing has been posted yet.' }) +
+        `<p class="muted small" style="padding:0 16px 12px">Every fund has to balance on its own, not just the ledger as a whole: a fund statement is per fund. Revenue and expenditure are not yet closed to fund balance — that is year-end close.</p>`) +
+      table(entries, [
+        { h: 'Entry', html: e => `<b>${esc(e.id)}</b>${e.reverses ? ` <span class="muted small">reverses ${esc(e.reverses)}</span>` : ''}${e.reversed_by ? ` <span class="muted small">reversed by ${esc(e.reversed_by)}</span>` : ''}` },
+        { h: 'Date', v: e => day(e.entry_date) },
+        { h: 'What', html: e => `${esc(e.description)}${e.source ? ` <span class="muted small">${esc(e.source)}</span>` : ''}` },
+        { h: 'Debits', num: true, v: e => money(sum(byEntry[e.id], 'debit'), true) },
+        { h: 'Status', html: e => status(e.status) },
+        { h: 'Posted by', v: e => P[e.posted_by] || (e.trace ? 'Automatically' : '') },
+        { h: '', html: e => e.status === 'Draft' ? `<button class="ghost sm" data-post="${e.id}">Post</button>`
+            : e.status === 'Posted' ? `<button class="ghost sm" data-rev="${e.id}">Reverse</button>` : '' }],
+        { empty: 'No entries yet. Approving an invoice posts the first one.' }) +
+      card('Entry detail', (entries[0] ? `<p class="muted small" style="padding:8px 16px 0">${esc(entries[0].id)}, the most recent entry.</p>` +
+        table(byEntry[entries[0].id] || [], [
+          { h: 'Account', html: l => `<b>${esc(A[l.account]?.key || '')}</b> <span class="muted">${esc(A[l.account]?.name || '')}</span>` },
+          { h: 'Fund', k: 'fund' },
+          { h: 'Debit', num: true, v: l => +l.debit ? money(l.debit, true) : '' },
+          { h: 'Credit', num: true, v: l => +l.credit ? money(l.credit, true) : '' },
+          { h: 'Memo', k: 'memo' }]) : '<p class="muted" style="padding:12px 16px">Nothing posted yet.</p>')) +
+      card('What posts automatically', table(rules, [
+        { h: 'When this happens', k: 'event' },
+        { h: 'Side', html: r => pill(r.side, r.side === 'debit' ? '' : 'warn') },
+        { h: 'Account', v: r => ({ source: 'the account the document is coded to', 'control:ap': 'that fund\'s accounts payable',
+                                   'control:cash': 'that fund\'s cash', 'control:accrual': 'that fund\'s accrued expenditures' })[r.account_rule] || r.account_rule },
+        { h: '', html: r => r.active ? pill('On', 'ok') : pill('Off') },
+        { h: 'Why', v: r => r.note || '' }], { empty: 'No posting rules are set up.' }) +
+        `<p class="muted small" style="padding:0 16px 12px">These are rows in a table, not code. Turning one off stops that posting with no change to the system.
+          ${esc(SOURCES.fasrgObjects.cite)} for the control object codes; checked ${SOURCES.fasrgObjects.verified}.
+          Whether a combination of segments is allowed comes from ${esc(SOURCES.fasrgCombination.cite)}, which has not been checked — ${pill('Pause and confirm', 'warn')}</p>`);
+
+    bind('#newje', 'click', () => formDialog('New journal entry', [
+      { name: 'd', label: 'Date', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
+      { name: 'w', label: 'What it is for', required: true, full: true, placeholder: 'Reclassify legal fees coded to supplies' },
+      { name: 'a1', label: 'Debit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
+      { name: 'm1', label: 'Amount to debit', type: 'number', step: '0.01', min: 0.01, required: true },
+      { name: 'a2', label: 'Credit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
+      { name: 'm2', label: 'Amount to credit', type: 'number', step: '0.01', min: 0.01, required: true }],
+      'Save draft',
+      d => act('create_journal_entry', { p_date: d.d, p_description: d.w,
+                 p_lines: [{ account: d.a1, debit: +d.m1 }, { account: d.a2, credit: +d.m2 }] },
+               r => r.balanced ? `${r.id} saved. Someone else posts it.` : `${r.id} saved, but it does not balance yet: ${r.reason_unbalanced}`),
+      'It saves as a draft. Someone other than you posts it, and every fund in it has to balance on its own.'));
+
+    bind('[data-post]', 'click', (e, b) => {
+      const je = entries.find(x => x.id === b.dataset.post), ls = byEntry[je.id] || [];
+      const funds = [...new Set(ls.map(l => l.fund))];
+      const bad = funds.filter(f => sum(ls.filter(l => l.fund === f), 'debit') !== sum(ls.filter(l => l.fund === f), 'credit'));
+      decide(`Post ${je.id}`, {
+        facts: [['What', je.description], ['Date', day(je.entry_date)], ['Lines', String(ls.length)],
+                ['Funds', funds.join(', ') || '—'],
+                ['Debits', money(sum(ls, 'debit'), true)], ['Credits', money(sum(ls, 'credit'), true)],
+                ['Written by', P[je.created_by] || 'the system']],
+        rec: bad.length ? { verdict: 'Not yet', tone: 'bad',
+              summary: `Fund ${bad.join(' and ')} does not balance. Fix the draft first — every fund has to balance on its own.`,
+              reasons: bad.map(f => ({ ok: false, text: `Fund ${f}: ${money(sum(ls.filter(l => l.fund === f), 'debit'), true)} debited, ${money(sum(ls.filter(l => l.fund === f), 'credit'), true)} credited.` })) }
+          : { verdict: 'Post it', tone: 'ok', summary: 'Every fund balances. Once posted it cannot be edited, only reversed.',
+              reasons: funds.map(f => ({ ok: true, text: `Fund ${f} balances.` })) },
+        basis: [SOURCES.fasrgCode, SOURCES.ownwork,
+                { kind: 'Built-in control', cite: 'Checked on the server', verified: 'built-in',
+                  text: 'A posted entry is never edited or deleted. A correction is a reversing entry, and both stay in the ledger.' }],
+        options: bad.length ? [] : [{ label: 'Post it', primary: true,
+          what: 'Writes it into the general ledger for good. It can be corrected later by a reversing entry.',
+          when: 'the lines and the funds above are what you expect.',
+          run: () => act('post_journal_entry', { p_entry: je.id }, `${je.id} posted`) }] });
+    });
+
+    bind('[data-rev]', 'click', (e, b) => reason(`Reverse ${b.dataset.rev}`, 'Why it is being reversed',
+      why => act('reverse_journal_entry', { p_entry: b.dataset.rev, p_reason: why },
+                 r => `${b.dataset.rev} reversed by ${r.id}`)));
   },
 
   async Inventory() {

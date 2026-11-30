@@ -24,7 +24,7 @@ if (SHOTS) await mkdir(SHOTS, { recursive: true });
 // Each stack's menu, from app/stacks.js (the demo login sees every permission-gated screen)
 const MENUS = {
   core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Connections', 'Portals', 'Import', 'Audit'],
-  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
+  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
@@ -151,8 +151,17 @@ await page.fill('#dlg [name="obj"]', '6399'); await page.fill('#dlg [name="org"]
 await page.click('#dlg #dlgform button.primary'); await settled();
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'save_account_code' && c.params.p_key === 'SMOKE' && c.params.p_object === '6399')),
    'A new account goes to the server with its segments');
+// BF-02: the general ledger, what posts itself, and what a posted entry can and cannot be
+await page.goto(base + '/#/business_office/journal'); await settled();
+ok(/Trial balance by fund/.test(await page.locator('main').innerText()), 'The journal leads with the trial balance by fund');
+ok(/In balance/.test(await page.locator('main').innerText()), 'and every fund in the demo is in balance');
+ok(/Accounts payable/.test(await page.locator('main').innerText()), 'The payable control account the system opened is in the ledger');
+ok(/that fund's cash/.test(await page.locator('main').innerText()), 'The posting rules are shown in plain words, not as code');
+ok(/rows in a table, not code/.test(await page.locator('main').innerText()), 'and the screen says they are data');
+ok(/Pause and confirm/.test(await page.locator('main').innerText()), 'The unchecked Appendix B matrices are flagged on the journal too');
 await page.goto(base + '/#/business_office/general-ledger'); await settled();
-ok(/bank reconciliation, are not built yet/.test(await page.locator('main').innerText()), 'The ledger says plainly that it is the budget side and bank reconciliation is not built');
+ok(/budget side of the books/.test(await page.locator('main').innerText()), 'The budget ledger still says which side of the books it is');
+ok(/Bank reconciliation is not built yet/.test(await page.locator('main').innerText()), 'and that bank reconciliation is still not built');
 await page.click('#close');
 ok(/Close the month/.test(await page.locator('#dlg .rec').innerText()), 'Month-end close shows a checklist and a recommendation');
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-close.png' });
