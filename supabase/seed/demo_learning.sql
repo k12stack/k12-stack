@@ -112,3 +112,76 @@ begin
    where co.code = 'DEMO-MATH7' and x.title = 'Project check-in' and x.org_id = t;
   perform set_config('k12.org', '', true);
 end $seed$;
+
+-- Phase 4 (0079): the curriculum library. Loads once; safe to run again.
+do $lib$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  cao uuid := 'd2000000-0000-0000-0000-000000000030'; maya uuid := 'd1000000-0000-0000-0000-000000000001';
+  t3 uuid := 'd0000000-0000-0000-0000-000000000012'; lena uuid := 'd1000000-0000-0000-0000-000000000005';
+  sam uuid := 'd1000000-0000-0000-0000-000000000006'; grace uuid := 'd1000000-0000-0000-0000-000000000007';
+  hannah uuid := 'd1000000-0000-0000-0000-000000000012';
+  s_ben uuid := 'd5000000-0000-0000-0000-000000000006'; g_lopez uuid := 'd6000000-0000-0000-0000-000000000008';
+  rbe uuid; fhs uuid; it curriculum_items; x record; base uuid;
+begin
+  perform set_config('k12.org', t::text, true);
+  -- High school standards belong to their course by title (the demo set uses grade "HS")
+  update standards set course_title = 'Biology' where org_id = t and code = 'DB.1' and course_title is null;
+  update standards set course_title = 'U.S. History' where org_id = t and code = 'DH.1' and course_title is null;
+  if not exists (select 1 from courses where org_id = t) or exists (select 1 from curriculum_items where org_id = t) then
+    perform set_config('k12.org', '', true); return;
+  end if;
+  select id into rbe from records where org_id = t and kind = 'location' and name like 'Riverbend Elementary%';
+  select id into fhs from records where org_id = t and kind = 'location' and name like 'Founders High%';
+  for x in select * from (values
+      -- title, kind, course, owner, tier, status, requested, campus, standards, source, sboe, order, visible, approver, summary
+      ('Unit 2: Proportional relationships', 'unit', 'DEMO-MATH7', grace, 'district', 'active', null, null, array['DM7.1'], 'adopted', true, 2, true, cao,
+       'Ratios, rates and proportional relationships, from the district''s adopted math materials (synthetic).'),
+      ('Unit 2 check', 'assessment', 'DEMO-MATH7', grace, 'district', 'active', null, null, array['DM7.1'], 'adopted', true, 3, true, cao,
+       'End-of-unit check. Never shown to parents before it is given (TEC §26.006(b)).'),
+      ('Unit 3: Cells and life processes', 'unit', 'DEMO-BIO', hannah, 'district', 'active', null, null, array['DB.1'], 'district_developed', false, 3, true, cao,
+       'Cell structure and function, with two labs (synthetic).'),
+      ('Regrouping with base-ten blocks', 'lesson', 'DEMO-MATH3', t3, 'campus', 'active', null, rbe, array['DM3.1'], 'teacher_developed', false, 1, true, maya,
+       'A hands-on lesson on regrouping in addition and subtraction within 1,000 (synthetic).'),
+      ('Fraction strips warm-up', 'activity', 'DEMO-MATH3', t3, 'personal', 'active', null, null, array['DM3.2'], 'teacher_developed', false, null, false, null,
+       'Five-minute warm-up placing fractions on a number line (synthetic).'),
+      ('Story sequencing cards', 'activity', 'DEMO-READ3', lena, 'personal', 'pending', 'campus', rbe, array['DR3.1'], 'teacher_developed', false, 2, false, null,
+       'Picture cards for retelling a story''s key events in order (synthetic).')
+    ) v(title, kind, course, owner, tier, status, req, campus, stds, source, sboe, ord, vis, approver, summary) loop
+    insert into curriculum_items (title, kind, tier, status, requested_tier, owner, campus, course, subject, grade_levels, summary, body, links, standards,
+      source, sboe_approved, unit_order, parent_visible, approved_by, approved_at, created_at, updated_at, org_id)
+    select x.title, x.kind, x.tier, x.status, x.req, x.owner, x.campus, c.id, c.subject, c.grade_levels, x.summary,
+      'Objective, materials, steps and checks for understanding. (Synthetic demo text.)',
+      jsonb_build_array(jsonb_build_object('label', 'Open in the district drive', 'url', 'https://drive.demo.example/' || lower(replace(x.title, ' ', '-')))),
+      array(select id from standards where org_id = t and code = any (x.stds)), x.source, x.sboe, x.ord, x.vis, x.approver,
+      case when x.approver is not null then now() - interval '20 days' end, now() - interval '30 days', now() - interval '20 days', t
+      from courses c where c.org_id = t and c.code = x.course
+    returning * into it;
+    update curriculum_items set root = id, approved_sha256 = case when approved_by is not null then _item_sha(curriculum_items) end where id = it.id;
+    insert into curriculum_reviews (item, action, from_tier, to_tier, by_person, at, org_id) values (it.id, 'created', null, 'personal', x.owner, now() - interval '30 days', t);
+    if x.tier <> 'personal' or x.status = 'pending' then
+      insert into curriculum_reviews (item, action, from_tier, to_tier, by_person, at, org_id)
+      values (it.id, 'submitted', 'personal', coalesce(x.req, x.tier), x.owner, now() - interval '25 days', t);
+    end if;
+    if x.approver is not null then
+      insert into curriculum_reviews (item, action, from_tier, to_tier, content_sha256, by_person, at, org_id)
+      select it.id, 'approved', 'personal', x.tier, approved_sha256, x.approver, now() - interval '20 days', t from curriculum_items where id = it.id;
+    end if;
+  end loop;
+  -- Sam forked the Campus Shared lesson for his small group
+  select id into base from curriculum_items where org_id = t and title = 'Regrouping with base-ten blocks';
+  insert into curriculum_items (title, kind, owner, course, subject, grade_levels, summary, body, links, standards, source, unit_order, parent_visible, forked_from, root, org_id)
+  select 'Regrouping with base-ten blocks (small group)', kind, sam, course, subject, grade_levels, summary || ' Adapted for a small group.', body, links, standards, source,
+         unit_order, false, id, id, t from curriculum_items where id = base returning id into it.id;
+  insert into curriculum_reviews (item, action, from_tier, to_tier, note, by_person, at, org_id)
+  values (it.id, 'forked', 'campus', 'personal', 'Forked from Regrouping with base-ten blocks', sam, now() - interval '10 days', t);
+  -- TEC §21.4045: an agreement waiting for the Demo Teacher's signature
+  insert into supplemental_agreements (teacher, scope, courses, description, compensation, starts_on, ends_on, offered_by, offered_at, org_id)
+  values (t3, '{initial_lesson_design}', '{DEMO-MATH3}', 'Write the Unit 4 lessons for Math, Grade 3 over winter break.', '$35 an hour, up to 12 hours (synthetic)',
+          current_date + 20, current_date + 40, cao, now() - interval '2 days', t);
+  -- TEC §26.0061: a parent's request for a review, waiting for the board
+  insert into material_review_requests (request_no, source, student, guardian, campus, subject, grade, school_year, reason, created_at, org_id)
+  values (1, 'parent', s_ben, g_lopez, fhs, 'Science', '10', 'd9000000-0000-0000-0000-000000000001',
+          'I''d like the Biology unit on cells reviewed for rigor.', now() - interval '3 days', t);
+  perform set_config('k12.org', '', true);
+end $lib$;

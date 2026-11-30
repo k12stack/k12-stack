@@ -199,9 +199,10 @@ function student(k) {
         <button class="linkbtn" data-cancel="${esc(p.id)}">Cancel</button>`).join('; ')}</p>` : ''}
       ${k.age18 ? '<p class="small">This student is 18, so family access now belongs to them.</p>' : `<button class="ghost" data-invite="${esc(k.id)}" data-name="${esc(k.name)}">Invite a family member</button>`}` : '';
   const grades = k.areas?.grades?.open ? `<p><button class="ghost" data-grades="${esc(k.id)}">Grades and work</button></p><div class="gradepanel" id="g-${esc(k.id)}"></div>` : '';
+  const materials = k.relationship !== 'invited' ? `<p><button class="ghost" data-materials="${esc(k.id)}">Teaching materials</button></p><div class="gradepanel" id="m-${esc(k.id)}"></div>` : '';
   const notices = k.relationship !== 'invited' ? `<p><button class="ghost" data-notices="${esc(k.id)}">Progress notices${k.notices_waiting ? ` (${esc(k.notices_waiting)} to sign)` : ''}</button></p><div class="gradepanel" id="n-${esc(k.id)}"></div>` : '';
   return `<section class="card stucard"><div class="cardhead"><h2>${esc(k.name)}</h2>${pill(`Grade ${k.grade || ''}`)}</div>
-    <p class="small">${esc(k.campus || '')} · ${who}</p><div class="areas">${areas}</div>${grades}${notices}${fam}</section>`;
+    <p class="small">${esc(k.campus || '')} · ${who}</p><div class="areas">${areas}</div>${grades}${notices}${materials}${fam}</section>`;
 }
 
 function scopeForm(title, selected, extra, onSave) {
@@ -246,6 +247,11 @@ function bindFamily(d, h) {
       box.innerHTML = classTables(r.classes, r.passing) + `<p class="small muted">Only grades the teacher has entered and released count. Work not graded yet is never counted as a zero.</p>`;
     } catch (e) { toast(e.message, 'bad'); }
   }));
+  document.querySelectorAll('[data-materials]').forEach(b => b.addEventListener('click', async () => {
+    const box = document.getElementById('m-' + b.dataset.materials);
+    if (box.innerHTML) { box.innerHTML = ''; return; }
+    await showMaterials(box, b.dataset.materials, '');
+  }));
   document.querySelectorAll('[data-notices]').forEach(b => b.addEventListener('click', async () => {
     const box = document.getElementById('n-' + b.dataset.notices);
     if (box.innerHTML) { box.innerHTML = ''; return; }
@@ -269,6 +275,38 @@ function bindFamily(d, h) {
     if (confirm('Remove this person\'s access? They stop seeing anything right away.')) run('change_family_access', { p_grant: b.dataset.remove, p_scopes: [] }, 'Removed.');
   }));
   document.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => run('cancel_family_invitation', { p_id: b.dataset.cancel }, 'Invitation cancelled.')));
+}
+
+// ---------------------------------------------------------------- teaching materials (TEC §26.006) and review requests (§26.0061)
+async function showMaterials(box, sid, q) {
+  let r; try { r = await rpc('family_materials', { p_student: sid, p_q: q || null }); } catch (e) { box.innerHTML = `<p class="small">${esc(e.message)}</p>`; return; }
+  const cls = r.classes || [];
+  box.innerHTML = `<p class="small">${esc(r.basis)}</p>
+    ${r.open ? `<p><input type="search" class="matq" placeholder="Search materials" value="${esc(q || '')}"></p>` : `<p>Materials open ${esc(day(r.opens))} and stay open until ${esc(day(r.closes))}.</p>`}
+    ${cls.map(c => `<div class="gradeclass"><h3>${esc(c.class)}</h3>${(c.materials || []).length ? `<ol class="matlist">${c.materials.map(m => `<li><b>${esc(m.title)}</b>
+        <span class="small muted">${esc(m.kind.replace(/_/g, ' '))}${m.sboe_approved ? ' · SBOE approved' : ''}${(m.teks || []).length ? ' · TEKS ' + m.teks.map(esc).join(', ') : ''}</span>
+        ${m.summary ? `<div class="small">${esc(m.summary)}</div>` : ''}${(m.links || []).map(l => ` <a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || 'Open')}</a>`).join('')}</li>`).join('')}</ol>`
+      : '<p class="small">Nothing posted for this class yet.</p>'}</div>`).join('')}
+    <p class="small">To review materials in person: ${esc(r.hours || 'contact the campus office')}.</p>
+    ${(r.my_requests || []).length ? `<p class="small"><b>Your review requests:</b> ${r.my_requests.map(x => `No. ${esc(x.no)} ${esc(x.subject)}: ${esc(x.status)}${x.outcome ? ' (' + esc(x.outcome) + ')' : ''}`).join('; ')}</p>` : ''}
+    <p><button class="ghost" data-askreview>Ask the board to review materials</button></p>`;
+  box.querySelector('.matq')?.addEventListener('change', e => showMaterials(box, sid, e.target.value.trim()));
+  box.querySelector('[data-askreview]').addEventListener('click', () => {
+    const dlg = $('#dlg');
+    dlg.innerHTML = `<div class="dlghead"><h2>Request a review of instructional materials</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">
+      <form id="rv" class="grid2"><p class="full small">Texas law lets one parent ask the board for a review of the materials for a subject and grade your student is in (TEC §26.0061). The board decides and tells you.</p>
+        <label class="full">Subject<select name="s" required>${(r.subjects || []).map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
+        <label class="full">What concerns you (optional)<textarea name="w" rows="3"></textarea></label>
+        <div class="full formactions"><button type="button" class="ghost" id="rvx">Cancel</button><button class="primary">Send the request</button></div></form></div>`;
+    dlg.querySelector('.x').addEventListener('click', () => dlg.close());
+    dlg.querySelector('#rvx').addEventListener('click', () => dlg.close());
+    dlg.querySelector('#rv').addEventListener('submit', async e => { e.preventDefault();
+      try { const x = await rpc('request_material_review', { p_student: sid, p_subject: e.target.s.value, p_reason: e.target.w.value || null });
+        toast(x.reviewed_this_year ? `Request No. ${x.request_no} received. These materials were already reviewed this school year; the board will tell you how it handles your request.` : `Request No. ${x.request_no} received. The board will decide and let you know.`, 'ok');
+        dlg.close(); showMaterials(box, sid, q);
+      } catch (err) { toast(err.message, 'bad'); } });
+    if (!dlg.open) dlg.showModal();
+  });
 }
 
 // ---------------------------------------------------------------- progress notices (TEC §28.022): read, then sign electronically or on paper

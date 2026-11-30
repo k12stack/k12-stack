@@ -324,4 +324,17 @@ KINDS = [
         col("campus_key", True, "location key", "", "LMS"),
         col("term", True, "text", "", "2026-27"),
         col("section", False, "text", "Defaults to 01.", "03")]},
+    {"kind": "library_items", "title": "Curriculum library", "who": "Curriculum and Instruction",
+     "description": "Adopted, SBOE-approved and district-made materials for the library. Each row becomes the importer's own item; submit it for District Approved, and someone else approves it.",
+     "columns": [
+        col("title", True, "text", "", "Unit 3: Proportional relationships"),
+        col("course_code", False, "text", "The district's course number.", "MATH7"),
+        col("kind", False, "unit | lesson | activity | assessment | resource | scope_and_sequence", "Defaults to unit. Assessments are never shown to parents (TEC 26.006(b)).", "unit"),
+        col("summary", False, "text", "", "Ratios, rates and proportional relationships."),
+        col("teks", False, "comma-separated", "Standard codes already loaded.", "7.4(A),7.4(D)"),
+        col("source", False, "adopted | district_developed | open_education_resource | state_developed | teacher_developed", "Defaults to adopted.", "adopted"),
+        col("sboe_approved", False, "yes | no", "On the SBOE's IMRA list (TEC 31.022), as TEA publishes it.", "yes"),
+        col("unit_order", False, "number", "Order of use in the course.", "3"),
+        col("link", False, "https URL", "Where the material lives.", "https://materials.example/unit3"),
+        col("link_label", False, "text", "", "Teacher guide")]},
 ]
