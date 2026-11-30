@@ -14,7 +14,7 @@ function pilotWhoami() {
     person: pilot.org ? { id: pilot.hat, name: 'Gina Ortiz', title: pilot.hat === 'arch' ? 'System Architect' : 'Director', level: pilot.hat === 'arch' ? 6 : 3 } : null, chief_of: [], roles: [] };
 }
 function query(table) {
-  let rows = [...(T[table] || [])];
+  let rows = [...(T[table] || []), ...(window.__extra?.[table] || [])];   // a test can add rows the demo district doesn't have
   const q = {
     select: () => q,
     eq: (c, v) => { rows = rows.filter(r => r[c] === v); return q; },

@@ -96,15 +96,22 @@ on conflict (org_id, kind, key) do nothing;
 -- Account codes (Texas FASRG-style: fund-function-object, synthetic)
 insert into records (kind, key, name, owner_stack) values
   ('account_code','SUP','199-51-6319 Maintenance supplies (demo)','finance'),
-  ('account_code','HVACP','199-51-6249 HVAC repair parts (demo)','finance'),
+  ('account_code','HVACP','199-51-6319 HVAC repair parts (demo)','finance'),
   ('account_code','CONTR','199-51-6299 Contracted maintenance (demo)','finance'),
-  ('account_code','CUST','199-51-6399 Custodial supplies (demo)','finance'),
+  ('account_code','CUST','199-51-6319 Custodial supplies (demo)','finance'),
   ('account_code','UTIL','199-51-6259 Utilities, electricity (demo)','finance'),
   ('account_code','INSTR','199-11-6399 Instructional supplies (demo)','finance'),
   ('account_code','RENT','199-00-5744 Facility rental revenue (demo)','finance'),
   ('account_code','BOND-A','6xx Bond Proposition A (demo)','finance'),
   ('account_code','BOND-B','6xx Bond Proposition B (demo)','finance')
 on conflict (org_id, kind, key) do nothing;
+
+-- The rest of each demo account's state account code (FASRG): sub-object, organization 999 and program intent 99 (undistributed)
+update records r set data = coalesce(r.data, '{}'::jsonb) || jsonb_build_object('fasrg', jsonb_build_object(
+         'fund', v.fund, 'function', v.fn, 'object', v.obj, 'sub', v.sub, 'org', '999', 'pic', '99'))
+  from (values ('SUP','199','51','6319','00'), ('HVACP','199','51','6319','01'), ('CUST','199','51','6319','02'),
+       ('CONTR','199','51','6299','00'), ('UTIL','199','51','6259','00'), ('INSTR','199','11','6399','00'), ('TECH','199','53','6399','00')) v(k, fund, fn, obj, sub)
+ where r.kind = 'account_code' and r.key = v.k;
 
 insert into budget_lines (account, fiscal_year, amount, is_grant)
 select id, fiscal_year(), amt, false from records r

@@ -90,3 +90,21 @@ select t_ok(not t_allowed(save_contract('K-9', 'V-COASTAL', 'HVAC parts', 'Invit
 select t_ok(t_allowed(save_contract('K-9', 'V-COASTAL', 'HVAC parts', 'Invitation for bids', 100000, current_date, current_date + 365, 'MIN-2026-11-10 item 3')), 'The buyer records a board-approved contract');
 select set_config('request.jwt.claim.sub', :'TOM', false);
 select t_ok((submit_requisition('Second compressor', 'maintenance', 'SUP', 'V-COASTAL', 40000)) ->> 'status' = 'Pending approval', 'Once a contract is in place the purchase can go ahead');
+
+-- ----- Returning and denying a request (0086) -----
+select (submit_requisition('Belts for the spring PM', 'maintenance', 'SUP', 'V-COASTAL', 900)) ->> 'id' as req_ret \gset
+select t_ok(not t_allowed(decide_requisition(:'req_ret', 'Returned', 'Looks fine to me')), 'The requester can''t return or deny their own request');
+select set_config('request.jwt.claim.sub', :'DANA', false);
+select t_ok(not t_allowed(decide_requisition(:'req_ret', 'Returned', '  ')), 'Returning a request needs a reason');
+select t_ok(t_allowed(decide_requisition(:'req_ret', 'Returned', 'Quote is for the wrong belt size')), 'The approver returns it with a reason');
+select t_ok((select status = 'Returned' and note = 'Quote is for the wrong belt size' from requisitions where id = :'req_ret'), 'The requester sees why');
+select t_ok(not t_allowed(approve_requisition(:'req_ret')), 'A returned request can''t be approved until it comes back');
+select t_ok(not t_allowed(resubmit_requisition(:'req_ret', 850)), 'Only the requester sends it again');
+select set_config('request.jwt.claim.sub', :'TOM', false);
+select t_ok((resubmit_requisition(:'req_ret', 850)) ->> 'status' = 'Pending approval', 'The requester fixes it and the checks run again');
+select t_ok((select amount from requisitions where id = :'req_ret') = 850, 'The corrected amount is saved');
+select set_config('request.jwt.claim.sub', :'DANA', false);
+select t_ok(t_allowed(decide_requisition(:'req_ret', 'Denied', 'Not needed this year')), 'The approver can deny it');
+select t_ok((select status from requisitions where id = :'req_ret') = 'Denied', 'It shows as denied');
+select t_ok(not t_allowed(resubmit_requisition(:'req_ret')), 'A denied request can''t be sent again');
+select t_ok(exists (select 1 from events where name = 'procurement.requisition.returned') and exists (select 1 from events where name = 'procurement.requisition.denied'), 'Returning and denying are announced as events');
