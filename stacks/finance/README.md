@@ -10,6 +10,24 @@ Departments: Accounting, Accounts Payable, Budget. Ported from the prototype's A
 
 Release closes the POs, liquidates their encumbrances and posts the expense.
 
+## Chart of accounts
+Accounts are shared `records` of kind `account_code`, and every one carries its state account code in `data.fasrg`
+(fund, function, object, the optional sub-object, organization, program intent). A trigger on `records` refuses an
+account code that arrives without its segments or with a segment the state does not define, so a seed, a migration
+and the importer are all held to the same rule.
+
+- `fasrg_check(data->'fasrg')` validates segment by segment and names the rule behind each refusal.
+- `fasrg_class(...)` gives the class from the object code's first digit: asset, liability, fund balance, clearing,
+  revenue, expenditure, other resource, other use. This is what the journal will post against.
+- `fasrg_code(..., fiscal_year)` formats the full code the way people read it.
+- `save_account_code(...)` is the official action: `finance.account.save`, Specialist and above.
+- Reference tables `fasrg_funds`, `fasrg_functions`, `fasrg_object_classes`, `fasrg_program_intents` hold the
+  state's lists, keyed to the edition in `fasrg_editions` (`settings.fasrg_edition`, currently Version 20).
+- Import kind `account_codes` takes the whole code in one column or a column per segment.
+
+Not checked, and the screen says so: the state-defined organization code list, and the Appendix B matrices that
+say which segments may be used together. `fasrg_check` always answers `combination_checked: false`.
+
 ## Budget
 `budget_lines` per account and fiscal year (July 1 start, `settings.fiscal_year_start_month`). `ledger` holds encumbrances, liquidations and expenses. `budget_available(account)` = budget − expenses − open encumbrances.
 
@@ -29,4 +47,4 @@ Release closes the POs, liquidates their encumbrances and posts the expense.
 Payroll, TRS, benefits, cash and investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests.
 
 ## Client
-`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`.
+`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`.

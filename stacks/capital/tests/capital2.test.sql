@@ -16,7 +16,8 @@ set role authenticated;
 
 -- ===== Setup: accounts, vendors, contracts, a program, a project with a budget =====
 select set_config('request.jwt.claim.sub', :'RAY', false);
-select save_record('account_code', 'BOND-A', '6xx-xx-66xx bond, Proposition A');
+select save_record('account_code', 'BOND-A', '616-81-6629.00-999 bond, Proposition A',
+  '{"fasrg":{"fund":"616","function":"81","object":"6629","sub":"00","org":"999","pic":"99"}}');
 select set_config('request.jwt.claim.sub', :'CFO', false);
 select set_budget('BOND-A', 50000000);
 select set_config('request.jwt.claim.sub', :'PIA', false);

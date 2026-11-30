@@ -24,7 +24,7 @@ if (SHOTS) await mkdir(SHOTS, { recursive: true });
 // Each stack's menu, from app/stacks.js (the demo login sees every permission-gated screen)
 const MENUS = {
   core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Connections', 'Portals', 'Import', 'Audit'],
-  business_office: ['Overview', 'Budget', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
+  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
@@ -130,6 +130,27 @@ ok(/Approve/.test(await page.locator('#dlg .rec').innerText()) && !(await page.l
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-transfer.png' });
 await page.click('#dlg .choices [data-opt]'); await settled();
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'decide_budget_transfer' && c.params.p_id === 'BT-1' && c.params.p_approve === true)), 'Approving a transfer goes to the server');
+// BF-01: the chart of accounts, its search, and what it says it has not checked
+await page.goto(base + '/#/business_office/chart-of-accounts'); await settled();
+ok((await page.locator('main').innerText()).includes('199-51-6319.00-999-799'), 'The chart of accounts shows each account\'s full state account code');
+ok((await page.locator('main').innerText()).includes('Facilities Maintenance and Operations'), 'Each function code is shown with the state\'s own name for it');
+ok(/616-81-6629/.test(await page.locator('main').innerText()), 'The bond accounts carry real capital projects funds, not a placeholder');
+ok(/00 · not a cost/.test(await page.locator('main').innerText()), 'An account that is not a cost says so instead of showing a function');
+ok(/Appendix B account code matrices[\s\S]*Pause and confirm/.test(await page.locator('main').innerHTML().then(h => h.replace(/<[^>]+>/g, ' '))),
+   'The screen says the combination of segments has not been checked');
+await page.fill('#coasearch', '6629'); await settled();
+ok((await page.locator('#coacount').innerText()).startsWith('2 of '), 'Search by object code narrows the chart of accounts');
+await page.fill('#coasearch', 'Instructional'); await settled();
+ok((await page.locator('#coacount').innerText()).startsWith('1 of '), 'Search by name narrows it too');
+await page.fill('#coasearch', ''); await settled();
+await page.click('#newacct');
+ok((await page.locator('#dlg').innerText()).includes('pause and confirm'), 'The new-account form says which part has not been checked');
+await page.fill('#dlg [name="k"]', 'SMOKE'); await page.fill('#dlg [name="n"]', 'Smoke test account');
+await page.fill('#dlg [name="fund"]', '199'); await page.fill('#dlg [name="fn"]', '11');
+await page.fill('#dlg [name="obj"]', '6399'); await page.fill('#dlg [name="org"]', '101'); await page.fill('#dlg [name="pic"]', '11');
+await page.click('#dlg #dlgform button.primary'); await settled();
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'save_account_code' && c.params.p_key === 'SMOKE' && c.params.p_object === '6399')),
+   'A new account goes to the server with its segments');
 await page.goto(base + '/#/business_office/general-ledger'); await settled();
 ok(/bank reconciliation, are not built yet/.test(await page.locator('main').innerText()), 'The ledger says plainly that it is the budget side and bank reconciliation is not built');
 await page.click('#close');

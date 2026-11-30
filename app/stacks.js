@@ -60,7 +60,7 @@ export const chiefOf = id => CHIEFS.find(c => c.id === OPERATIONS.find(s => s.id
 // Screens in each stack, in menu order. The renter sees only the renter portal.
 export const MENUS = {
   core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Connections', 'Portals', 'Import', 'Audit'],
-  business_office: ['Overview', 'Budget', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
+  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   facility_rentals_renter: ['Book a venue', 'My bookings'],
@@ -82,7 +82,7 @@ export const MENU_NEEDS = {
 
 // What each stack can bulk load (Core can load everything)
 export const IMPORT_KINDS = {
-  business_office: ['budgets', 'vendors', 'contracts', 'inventory', 'records'],
+  business_office: ['account_codes', 'budgets', 'vendors', 'contracts', 'inventory', 'records'],
   work_orders: ['assets', 'inspection_points', 'records'],
   facility_rentals: ['venues', 'blackouts', 'reservations'],
   projects: ['capital_projects', 'project_budgets'],

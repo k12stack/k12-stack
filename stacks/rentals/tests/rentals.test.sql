@@ -12,7 +12,9 @@ set role authenticated;
 
 -- ===== Setup by staff =====
 select set_config('request.jwt.claim.sub', :'RAY', false);
-select save_record('account_code', 'RENT', '199-00-5744-00-999-7-99-000 Facility rental revenue');
+-- Revenue is not a cost, so it carries function 00 (see 0090's header). Segments are required by BF-01.
+select save_record('account_code', 'RENT', '199-00-5744.00-999 Facility rental revenue',
+  '{"fasrg":{"fund":"199","function":"00","object":"5744","sub":"00","org":"999","pic":"99"}}');
 reset role;
 update settings set value = '"RENT"' where key = 'rental_revenue_account';
 set role authenticated;
