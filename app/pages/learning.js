@@ -2,7 +2,7 @@
 // alerts, the principal's campus view, and the district's TEKS and course catalog.
 // The rule this stack keeps: work a teacher hasn't graded yet never counts against a student and never shows as a zero.
 // Every write is a server function that checks the person; this file only shows and asks.
-import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast } from '../ui.js';
+import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs } from '../ui.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
@@ -190,6 +190,173 @@ async function courses() {
       { h: 'Grades', v: c => list(c.grade_levels).join(', ') }, { h: 'Credit', num: true, v: c => c.credit ?? '' }], { empty: 'No courses yet.' });
 }
 
+// ---------------------------------------------------------------- Curriculum library (HB 1605)
+const TIER = { district: ['District Approved', 'ok'], campus: ['Campus Shared', 'info'], personal: ['Personal', ''] };
+const SOURCE = { teacher_developed: 'Teacher-developed', district_developed: 'District-developed', adopted: 'Adopted',
+  open_education_resource: 'Open education resource', state_developed: 'State-developed (Bluebonnet)' };
+const KINDS = ['unit', 'lesson', 'activity', 'assessment', 'resource', 'scope_and_sequence'];
+const kindWord = k => k.replace(/_/g, ' ');
+const tierPill = i => i.status === 'pending' ? pill(`Waiting for ${i.requested_tier === 'district' ? 'district' : 'campus'} approval`, 'warn')
+  : i.status === 'returned' ? pill('Returned', 'bad') : pill(...TIER[i.tier]);
+let libTier = 'All', libQ = '';
+async function library() {
+  const tierKey = { 'All': null, 'District Approved': 'district', 'Campus Shared': 'campus', 'Mine': 'personal' }[libTier];
+  const r = await rpc('curriculum_library', { p_q: libQ || null, p_tier: tierKey });
+  const items = list(r.items), approve = list(r.to_approve), mine = list(r.mine_pending), reqs = list(r.requests), agr = list(r.agreements);
+  const offered = agr.filter(a => a.mine && a.status === 'offered');
+  main().innerHTML = head('Library', 'District Approved materials, what your campus shares, and your own. Fork anything to make it yours; lineage is kept.',
+      `${r.can_write ? '<button class="primary" id="newitem">New material</button>' : ''}
+       ${r.can_approve || r.can_manage ? '<button class="ghost" id="askdev">Ask for materials</button> <button class="ghost" id="offer">Offer an agreement</button>' : ''}`) +
+    (offered.length ? card('Supplemental agreement to sign', offered.map(a => `<div class="needrow"><b>${esc(a.description)}</b>
+        <div class="small">${esc(a.scope.map(kindWord).join(' and '))}${a.courses.length ? ' · ' + esc(a.courses.join(', ')) : ''} · ${esc(day(a.starts_on))} to ${esc(day(a.ends_on))}
+        ${a.compensation ? ' · ' + esc(a.compensation) : ''} · offered by ${esc(strip(a.offered_by))}</div>
+        ${a.extra_duties ? `<div class="small">Extra duties: ${esc(a.extra_duties)}</div>` : ''}
+        <button class="primary sm" data-sign="${esc(a.id)}">Sign</button> <button class="ghost sm" data-decline="${esc(a.id)}">Decline</button></div>`).join('') +
+        '<p class="small muted">TEC §21.4045: you can\'t be required to use planning time to create or select materials that first cover the TEKS unless you sign an agreement like this. You may always choose to share your own work.</p>') : '') +
+    (approve.length ? card(`Waiting for your approval (${approve.length})`, table(approve, [{ h: 'Material', html: i => `<a href="#" data-open="${esc(i.id)}"><b>${esc(i.title)}</b></a><div class="small muted">${esc(kindWord(i.kind))} · ${esc(i.course || '')}</div>` },
+      { h: 'From', v: i => strip(i.owner) }, { h: 'For', v: i => i.requested_tier === 'district' ? 'District Approved' : 'Campus Shared' },
+      { h: 'TEKS', v: i => list(i.teks).join(', ') },
+      { h: '', html: i => `<button class="primary sm" data-approve="${esc(i.id)}">Approve</button> <button class="ghost sm" data-return="${esc(i.id)}">Return</button>` }], { search: false })) : '') +
+    (mine.length ? card('Your submissions', table(mine, [{ h: 'Material', html: i => `<a href="#" data-open="${esc(i.id)}">${esc(i.title)}</a>` }, { h: 'Status', html: tierPill }], { search: false })) : '') +
+    (reqs.length ? card('Requests for materials', table(reqs, [{ h: 'What', html: x => `<b>${esc(x.title)}</b>${x.note ? `<div class="small">${esc(x.note)}</div>` : ''}` },
+      { h: 'Course', v: x => x.course || '' }, { h: 'Teacher', v: x => strip(x.teacher) }, { h: 'Due', v: x => x.due_on ? day(x.due_on) : '' },
+      { h: 'Basis', html: x => x.under_agreement ? pill('Under a signed agreement', 'ok') : '' }, { h: 'Status', v: x => x.status },
+      { h: '', html: x => x.status === 'open' && x.mine ? `<button class="ghost sm" data-done="${esc(x.id)}">Done</button>` : '' }], { search: false })) : '') +
+    `<div class="libbar">${tabs(['All', 'District Approved', 'Campus Shared', 'Mine'], libTier)}
+       <input type="search" id="libq" placeholder="Search titles, courses or TEKS codes" value="${esc(libQ)}"></div>` +
+    (items.length ? `<div class="libgrid">${items.map(i => `<button class="libcard" data-open="${esc(i.id)}">
+        <div class="cardhead">${tierPill(i)}${i.sboe_approved ? pill('SBOE approved', 'ok') : ''}</div>
+        <h3>${esc(i.title)}</h3><p class="small muted">${esc(kindWord(i.kind))}${i.course ? ' · ' + esc(i.course_title || i.course) : ''} · ${esc(strip(i.owner))}</p>
+        ${i.summary ? `<p class="small">${esc(i.summary)}</p>` : ''}
+        <p class="small">${list(i.teks).map(c => `<span class="teks">${esc(c)}</span>`).join(' ')}${+i.forks ? ` · ${i.forks} fork${+i.forks === 1 ? '' : 's'}` : ''}</p></button>`).join('')}</div>`
+      : '<div class="empty">Nothing in the library matches.</div>');
+  bind('[data-tab]', 'click', (e, b) => { libTier = b.dataset.tab; library(); });
+  bind('#libq', 'change', (e, el) => { libQ = el.value.trim(); library(); });
+  bind('[data-open]', 'click', (e, b) => openItem(b.dataset.open, r));
+  bind('#newitem', 'click', () => itemForm(null));
+  bind('[data-approve]', 'click', (e, b) => act('decide_curriculum_item', { p_id: b.dataset.approve, p_decision: 'approve' }, 'Approved and sealed'));
+  bind('[data-return]', 'click', (e, b) => formDialog('Return to the author', [{ name: 'n', label: 'What should change', type: 'textarea', full: true, required: true }],
+    'Return', f => act('decide_curriculum_item', { p_id: b.dataset.return, p_decision: 'return', p_note: f.n }, 'Returned')));
+  bind('[data-done]', 'click', (e, b) => act('finish_development_request', { p_id: b.dataset.done }, 'Marked done'));
+  bind('[data-sign]', 'click', (e, b) => formDialog('Sign the agreement', [{ name: 'n', label: 'Type your full name to sign', required: true, full: true }], 'Sign',
+    f => act('respond_supplemental_agreement', { p_id: b.dataset.sign, p_accept: true, p_typed_name: f.n }, 'Signed')));
+  bind('[data-decline]', 'click', (e, b) => act('respond_supplemental_agreement', { p_id: b.dataset.decline, p_accept: false }, 'Declined'));
+  bind('#askdev', 'click', () => formDialog('Ask a teacher for materials', [
+    { name: 'e', label: 'Teacher\'s email', type: 'email', required: true }, { name: 'c', label: 'Course number' },
+    { name: 't', label: 'What is needed', required: true, full: true }, { name: 'd', label: 'Due', type: 'date' }, { name: 'n', label: 'Note', type: 'textarea', full: true }],
+    'Send the request', f => act('request_material_development', { p_teacher_email: f.e, p_course_code: f.c || null, p_title: f.t, p_due: f.d || null, p_note: f.n || null }, 'Requested'),
+    'For a foundation course, the teacher needs a signed supplemental agreement first (TEC §21.4045(b)).'));
+  bind('#offer', 'click', () => formDialog('Offer a supplemental agreement', [
+    { name: 'e', label: 'Teacher\'s email', type: 'email', required: true },
+    { name: 's', label: 'Work', type: 'select', options: [{ value: 'initial_lesson_design', label: 'Initial lesson design' }, { value: 'material_selection', label: 'Instructional material selection' }, { value: 'both', label: 'Both' }] },
+    { name: 'd', label: 'Description', type: 'textarea', full: true, required: true }, { name: 'c', label: 'Courses (comma-separated numbers)' },
+    { name: 'p', label: 'Compensation' }, { name: 'a', label: 'Starts', type: 'date', required: true }, { name: 'b', label: 'Ends', type: 'date', required: true },
+    { name: 'x', label: 'Extra noninstructional duties, if any', type: 'textarea', full: true, help: 'TEC §21.4045(c): list them when the teacher carries more than others at the grade.' }],
+    'Offer', f => act('offer_supplemental_agreement', { p_teacher_email: f.e, p_scope: f.s === 'both' ? ['initial_lesson_design', 'material_selection'] : [f.s],
+      p_description: f.d, p_starts: f.a, p_ends: f.b, p_courses: f.c ? f.c.split(',').map(x => x.trim()).filter(Boolean) : [], p_extra_duties: f.x || null, p_compensation: f.p || null }, 'Offered. The teacher signs it in their library.'),
+    'TEC §21.4045(a): for work not normally done during the instructional day and not assigned to every teacher of the subject and grade.'));
+}
+async function openItem(id, lib) {
+  const r = await rpc('curriculum_item', { p_id: id }); const i = r.item;
+  const sealed = i.sealed ? `<p class="small">${r.sealed_matches ? '🔒 Sealed' : '⚠ Changed since sealing'} when approved by ${esc(strip(i.approved_by))} on ${esc(day(i.approved_at))} · <code>${esc(i.sealed.slice(0, 12))}</code></p>` : '';
+  openDialog(i.title, `<p>${tierPill(i)} ${pill(SOURCE[i.source] || i.source)} ${i.sboe_approved ? pill('SBOE approved (IMRA)', 'ok') : ''}</p>
+    <p class="small muted">${esc(kindWord(i.kind))}${i.course ? ' · ' + esc(i.course_title || i.course) : ''} · by ${esc(strip(i.owner))}${i.campus ? ' · ' + esc(strip(i.campus)) : ''}
+      · ${i.parent_visible && i.kind !== 'assessment' ? 'parents can review it (TEC §26.006)' : 'not shown to parents'}</p>
+    ${i.summary ? `<p>${esc(i.summary)}</p>` : ''}${i.body ? `<div class="itembody">${esc(i.body)}</div>` : ''}
+    ${list(i.links).length ? `<p>${list(i.links).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || l.url)}</a>`).join(' · ')}</p>` : ''}
+    <p class="small">TEKS: ${list(i.teks).map(c => `<span class="teks">${esc(c)}</span>`).join(' ') || 'none tagged'}</p>${sealed}
+    ${list(r.lineage).length ? `<p class="small">Forked from ${list(r.lineage).map(a => `${esc(a.title)} (${esc(TIER[a.tier][0])}, ${esc(strip(a.owner))})`).join(' ← ')}</p>` : ''}
+    ${+r.forks_total ? `<p class="small">${r.forks_total} fork${+r.forks_total === 1 ? '' : 's'}${list(r.forks).length ? ': ' + list(r.forks).map(f => esc(strip(f.owner))).join(', ') : ''}</p>` : ''}
+    <details><summary class="small">History</summary>${table(list(r.history), [{ h: 'When', v: h => day(h.at) }, { h: 'What', v: h => h.action }, { h: 'Who', v: h => strip(h.by) },
+      { h: 'Note', v: h => h.note || '' }], { search: false })}</details>
+    <div class="formactions">${lib?.can_write ? '<button class="ghost" id="fork">Fork</button>' : ''}
+      ${list(lib?.my_classes).length && i.status === 'active' ? `<select id="usecls">${list(lib.my_classes).map(c => `<option value="${esc(c.id)}">${esc(strip(c.name))}</option>`).join('')}</select><button class="ghost" id="use">Use in class</button>` : ''}
+      ${i.mine && i.tier === 'personal' && i.status !== 'pending' ? '<button class="ghost" id="edit">Edit</button>' : ''}
+      ${i.mine && i.status !== 'pending' && i.tier === 'personal' ? '<button class="ghost" id="subc">Share with my campus</button>' : ''}
+      ${i.mine && i.status !== 'pending' && i.tier !== 'district' ? '<button class="ghost" id="subd">Submit for District Approved</button>' : ''}
+      ${i.can_approve ? '<button class="primary" id="appr">Approve</button>' : ''}</div>`, d => {
+    const on = (sel, fn) => d.querySelector(sel)?.addEventListener('click', fn);
+    on('#fork', () => act('fork_curriculum_item', { p_id: id }, 'Forked into your library'));
+    on('#use', () => act('use_curriculum_item', { p_item: id, p_class: d.querySelector('#usecls').value }, 'Draft assignment created in the gradebook'));
+    on('#edit', () => itemForm(i));
+    on('#subc', () => act('submit_curriculum_item', { p_id: id, p_tier: 'campus' }, 'Sent to your campus leader'));
+    on('#subd', () => act('submit_curriculum_item', { p_id: id, p_tier: 'district' }, 'Sent to Curriculum and Instruction'));
+    on('#appr', () => act('decide_curriculum_item', { p_id: id, p_decision: 'approve' }, 'Approved and sealed'));
+  });
+}
+function itemForm(i) {
+  formDialog(i ? 'Edit material' : 'New material', [
+    { name: 't', label: 'Title', required: true, full: true, value: i?.title },
+    { name: 'k', label: 'Kind', type: 'select', options: KINDS.map(k => ({ value: k, label: kindWord(k) })), value: i?.kind || 'lesson' },
+    { name: 'c', label: 'Course number', value: i?.course || '' },
+    { name: 's', label: 'Summary', type: 'textarea', full: true, value: i?.summary || '' },
+    { name: 'b', label: 'Lesson details', type: 'textarea', full: true, value: i?.body || '' },
+    { name: 'x', label: 'TEKS codes (comma-separated)', full: true, value: list(i?.teks).join(', ') },
+    { name: 'u', label: 'Link (https)', value: list(i?.links)[0]?.url || '' }, { name: 'ul', label: 'Link label', value: list(i?.links)[0]?.label || '' },
+    { name: 'o', label: 'Order in the course', type: 'number', value: i?.unit_order ?? '' },
+    { name: 'v', label: 'Parents can review it', type: 'select', options: [{ value: 'no', label: 'No (my own work stays private)' }, { value: 'yes', label: 'Yes' }], value: i?.parent_visible ? 'yes' : 'no' }],
+    'Save', f => act('save_curriculum_item', { p_id: i?.id || null, p_title: f.t, p_kind: f.k, p_course_code: f.c || null, p_summary: f.s || null, p_body: f.b || null,
+      p_links: f.u ? [{ url: f.u, label: f.ul || 'Open' }] : null, p_teks: f.x ? f.x.split(',').map(x => x.trim()).filter(Boolean) : null,
+      p_unit_order: f.o ? +f.o : null, p_parent_visible: f.v === 'yes' }, 'Saved to your library'),
+    'Your materials are yours. No one can require you to publish what you made to the parent portal (TEC §31.154(c)).');
+}
+
+// ---------------------------------------------------------------- TEKS coverage and the annual certification (TEC §31.1011)
+async function coverage() {
+  const r = await rpc('materials_coverage'); const cs = list(r.courses);
+  const full = cs.filter(c => +c.standards && +c.covered === +c.standards).length;
+  main().innerHTML = head('TEKS coverage', esc(r.basis), '<button class="primary" id="cert">Record the certification</button>') +
+    kpis([{ label: 'Courses with standards', value: cs.length }, { label: 'Fully covered', value: full, tone: full === cs.length ? 'ok' : '' },
+          { label: 'TEKS not covered', value: cs.reduce((n, c) => n + list(c.missing).length, 0), tone: cs.some(c => list(c.missing).length) ? 'warn' : '' }]) +
+    table(cs, [{ h: 'Course', html: c => `<b>${esc(c.title)}</b><div class="small muted">${esc(c.course)} · ${esc(c.subject || '')}${c.foundation ? ' · foundation' : ''}</div>` },
+      { h: 'Covered', html: c => `<a href="#" data-cov="${esc(c.course)}" class="${+c.covered < +c.standards ? 'bad' : ''}">${c.covered} of ${c.standards}</a>` },
+      { h: 'District Approved materials', html: c => list(c.materials).map(m => `${esc(m.title)}${m.sboe_approved ? ' ' + pill('SBOE', 'ok') : ''}`).join('<br>') || '<span class="muted">none</span>' }]) +
+    card('Certifications on record', table(list(r.certifications), [{ h: 'Year', v: x => x.year }, { h: 'Subject', v: x => x.subject }, { h: 'Grades', v: x => x.grade_band },
+      { h: 'All TEKS covered', html: x => x.covers_all ? pill('Yes', 'ok') : pill('No', 'warn') }, { h: 'Board meeting', v: x => x.board_meeting ? day(x.board_meeting) : '' },
+      { h: 'By', v: x => strip(x.by) }], { empty: 'None recorded this year.' })) +
+    '<p class="small muted">TEA asks districts to discuss the certification with the board in an open, public-noticed meeting, recommended by May 1 (TEA guidance). This records what the district certified; it does not file with TEA.</p>';
+  bind('[data-cov]', 'click', (e, b) => { const c = cs.find(x => x.course === b.dataset.cov);
+    openDialog(`${c.title}: TEKS not covered`, list(c.missing).length ? table(list(c.missing), [{ h: 'Code', v: m => m.code }, { h: 'Statement', v: m => m.statement }], { search: false })
+      : '<p>Every standard for this course is tagged in a District Approved material.</p>'); });
+  bind('#cert', 'click', () => formDialog('Record the certification', [
+    { name: 's', label: 'Subject', required: true, value: cs[0]?.subject || '' }, { name: 'g', label: 'Grade band', required: true, placeholder: 'K-5, 6-8 or 9-12' },
+    { name: 'c', label: 'Materials cover every TEKS', type: 'select', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
+    { name: 'm', label: 'Board meeting', type: 'date' }, { name: 'n', label: 'Note', type: 'textarea', full: true }],
+    'Record', f => act('record_materials_certification', { p_subject: f.s, p_grade_band: f.g, p_covers_all: f.c === 'yes', p_board_meeting: f.m || null, p_note: f.n || null }, 'Recorded'),
+    'The coverage shown now is saved with the record.'));
+}
+
+// ---------------------------------------------------------------- Material reviews (TEC §26.0061, §31.0252)
+const REVIEW = { received: ['Waiting for the board', 'warn'], granted: ['Review granted', 'info'], denied: ['Denied', ''], completed: ['Completed', 'ok'] };
+async function materialReviews() {
+  const r = await rpc('material_reviews'); const rq = list(r.requests);
+  main().innerHTML = head('Material reviews', esc(r.basis), r.can_decide ? '<button class="ghost" id="pet">Record a petition</button>' : '') +
+    table(rq, [{ h: 'No.', v: x => x.no }, { h: 'From', html: x => x.source === 'petition' ? `Petition · ${esc(x.percent)}%` : esc(x.parent || 'Parent') },
+      { h: 'Campus', v: x => strip(x.campus) }, { h: 'Subject', v: x => `${x.subject}, grade ${x.grade}` },
+      { h: 'Reason', html: x => `${esc(x.reason || '')}${x.reviewed_this_year && x.status === 'received' ? '<div class="small warn">Already reviewed this school year (TEC §26.0061(d))</div>' : ''}${x.required && x.status === 'granted' ? '<div class="small">Required by petition</div>' : ''}` },
+      { h: 'Status', html: x => pill(...(REVIEW[x.status] || [x.status, ''])) },
+      { h: 'Decision or result', html: x => `${esc(x.decision || '')}${x.outcome ? `<div class="small"><b>${esc(x.reviewer)}:</b> ${esc(x.outcome)}</div>` : ''}` },
+      { h: '', html: x => !r.can_decide ? '' : x.status === 'received' ? `<button class="ghost sm" data-dec="${esc(x.id)}">Board decision</button>`
+          : x.status === 'granted' ? `<button class="ghost sm" data-done="${esc(x.id)}">Record result</button>` : '' }], { empty: 'No review requests.' });
+  bind('[data-dec]', 'click', (e, b) => formDialog('The board\'s decision', [
+    { name: 's', label: 'Decision', type: 'select', options: [{ value: 'granted', label: 'Granted' }, { value: 'denied', label: 'Denied' }] },
+    { name: 'm', label: 'Board meeting', type: 'date' }, { name: 'n', label: 'Reason', type: 'textarea', full: true, required: true }],
+    'Record', f => act('decide_material_review', { p_id: b.dataset.dec, p_status: f.s, p_board_meeting: f.m || null, p_note: f.n }, 'Recorded')));
+  bind('[data-done]', 'click', (e, b) => formDialog('Review result', [
+    { name: 'w', label: 'Reviewer', required: true, placeholder: 'Education service center or approved provider' },
+    { name: 'o', label: 'Result', type: 'textarea', full: true, required: true }],
+    'Record', f => act('complete_material_review', { p_id: b.dataset.done, p_reviewer: f.w, p_outcome: f.o }, 'Recorded'), 'TEC §31.0252(d).'));
+  bind('#pet', 'click', () => formDialog('Record a petition', [
+    { name: 'c', label: 'Campus', type: 'select', options: list(r.campuses).map(c => ({ value: c.key, label: strip(c.name) })) },
+    { name: 's', label: 'Subject', required: true }, { name: 'g', label: 'Grade', required: true },
+    { name: 'p', label: 'Share of the campus\'s students whose parents signed (%)', type: 'number', required: true, min: 0 },
+    { name: 'd', label: 'A majority of the board denied it', type: 'select', options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }] },
+    { name: 'm', label: 'Board meeting', type: 'date' }],
+    'Record', f => act('record_review_petition', { p_campus_key: f.c, p_subject: f.s, p_grade: f.g, p_percent: +f.p, p_board_denied: f.d === 'yes', p_board_meeting: f.m || null },
+      x => x.required ? 'Recorded. The review is required (TEC §26.0061(c)).' : 'Recorded'),
+    'At 25 percent or more the board must review, unless the petition is from fewer than half and a majority of the board denies it.'));
+}
+
 // ---------------------------------------------------------------- Progress notices (TEC §28.022), the teacher's side
 const NOTICE = { draft: ['Draft', ''], sent: ['Waiting for signature', 'warn'], acknowledged: ['Signed', 'ok'], exempt: ['Exempt', ''] };
 const noticePill = n => n.overdue ? pill('Signature overdue', 'bad') : pill(...(NOTICE[n.status] || [n.status, '']));
@@ -287,6 +454,9 @@ export default {
   'Progress notices': progressNotices,
   'Notice tracker': noticeTracker,
   Eligibility: eligibility,
+  Library: library,
+  'TEKS coverage': coverage,
+  'Material reviews': materialReviews,
   TEKS: teks,
   Courses: courses,
 };

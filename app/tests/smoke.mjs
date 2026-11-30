@@ -31,7 +31,7 @@ const MENUS = {
   hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
   campus: ['My day', 'Absences', 'Subs', 'Staff', 'Families', 'Access'],
-  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS', 'Courses', 'Import'],
+  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage', 'Material reviews', 'TEKS', 'Courses', 'Import'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
@@ -320,6 +320,12 @@ await page.waitForFunction(() => window.__calls.some(c => c.fn === 'acknowledge_
 const sig = (await calls('acknowledge_progress_notice'))[0].params;
 ok(sig.p_typed_name === 'Carmen Lopez' && sig.p_conference === true && sig.p_client.user_agent, 'Signing sends the typed name, the conference request and a verifying record (TEC §28.022(e))');
 ok(await page.locator('[data-print]').count() > 0, 'A printable handwritten option is always offered (TEC §28.022(e))');
+await page.click('[data-materials] >> nth=0'); await page.waitForSelector('.matlist');
+ok(/Cells and life processes/.test(await page.textContent('.gradepanel[id^=m-]')) && /TEC §26\.006/.test(await page.textContent('.gradepanel[id^=m-]')),
+   'A parent reviews the teaching materials for their student\'s classes (TEC §26.006)');
+await page.click('[data-askreview]'); await page.fill('#rv textarea', 'Please review the cells unit.'); await page.click('#rv button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'request_material_review'));
+ok((await calls('request_material_review'))[0].params.p_subject === 'Science', 'A parent can ask the board for a review of a subject the student takes (TEC §26.0061)');
 await page.goto(base + '/#/d/demo/student'); await page.waitForSelector('.worktable');
 ok(/Hi, Mia/.test(await page.textContent('.hero h1')) && await page.locator('[data-turnin]').count() > 0, 'The student portal shows Mia\'s to-do list');
 await page.click('[data-turnin]'); await page.fill('#ti textarea', 'My answer'); await page.click('#ti button.primary');
@@ -346,6 +352,31 @@ ok(/Hannah Lee/.test(await page.textContent('main')) && await page.locator('main
 await page.goto(base + '/#/learning/eligibility'); await settled();
 ok(/Lopez, Ben/.test(await page.textContent('main')) && /TEC §33\.081/.test(await page.textContent('main')) && await page.locator('main [data-dec]').count() === 0,
    'The eligibility watch lists students below 70 and holds decisions until the period ends');
+await page.goto(base + '/#/learning/library'); await settled();
+ok(await page.locator('main .libcard').count() === 5 && /District Approved/.test(await page.textContent('main .libgrid')) && /Campus Shared/.test(await page.textContent('main .libgrid')),
+   'The library shows District Approved, Campus Shared and personal materials');
+ok(/TEC §21\.4045/.test(await page.textContent('main')) && await page.locator('main [data-sign]').count() === 1, 'A teacher sees a supplemental agreement to sign, with the law behind it');
+ok(await page.locator('main [data-approve]').count() === 1, 'Approvers see what is waiting for them');
+await page.click('main [data-sign]'); await page.fill('#dlgform input[name=n]', 'Demo Teacher'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'respond_supplemental_agreement'));
+ok((await calls('respond_supplemental_agreement'))[0].params.p_typed_name === 'Demo Teacher', 'Signing an agreement sends the typed name');
+await page.click('main .libcard >> nth=0'); await page.waitForSelector('#dlg #fork');
+ok(/Sealed/.test(await page.textContent('#dlg')) && await page.locator('#dlg #use').count() === 1, 'An item opens with its seal, lineage, history, fork and use in class');
+await page.click('#dlg #fork'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'fork_curriculum_item'));
+ok((await calls('fork_curriculum_item')).length === 1, 'Fork copies it into the teacher\'s library');
+await page.click('#newitem'); await page.waitForSelector('#dlgform');
+await page.fill('#dlgform input[name=t]', 'Place value war'); await page.fill('#dlgform input[name=x]', 'DM3.1, DM3.2'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_curriculum_item'));
+const saved = (await calls('save_curriculum_item'))[0].params;
+ok(saved.p_title === 'Place value war' && saved.p_teks.join() === 'DM3.1,DM3.2' && saved.p_parent_visible === false,
+   'New material saves with its TEKS and stays private by default (TEC §31.154(c))');
+await page.goto(base + '/#/learning/teks-coverage'); await settled();
+ok(/1 of 2/.test(await page.textContent('main table')) && /TEC §31\.1011/.test(await page.textContent('main')), 'TEKS coverage counts District Approved materials per course');
+await page.click('main [data-cov] >> nth=0'); await page.waitForSelector('#dlg table, #dlg p');
+ok(/not covered/.test(await page.textContent('#dlg h2')), 'and each count opens the standards behind it');
+await page.keyboard.press('Escape');
+await page.goto(base + '/#/learning/material-reviews'); await settled();
+ok(/Waiting for the board/.test(await page.textContent('main')) && /TEC §26\.0061/.test(await page.textContent('main')), 'Material reviews lists a parent\'s request waiting for the board');
 await page.goto(base + '/#/d/demo/jobs'); await page.waitForSelector('.joblist');
 ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for the district');
 

@@ -105,6 +105,13 @@ For each department a chief owns, the workspace shows:
 | `learning.notice.sent` | Teaching and Learning (teacher or campus office) | Parents are emailed a link to sign (TEC §28.022); the tracker counts it |
 | `learning.notice.acknowledged` | Teaching and Learning (parent or campus office) | The teacher sees the signature and any conference request |
 | `learning.eligibility.decided` | Teaching and Learning (campus leader) | Coaches and sponsors can be told who may participate (TEC §33.081) |
+| `learning.material.submitted` | Teaching and Learning (author) | The campus leader or Curriculum and Instruction sees it waiting |
+| `learning.material.approved` | Teaching and Learning (approver) | Shared with the campus or district, sealed with a hash; families can review it (TEC §26.006) |
+| `learning.material.returned` | Teaching and Learning (approver) | The author sees what to change |
+| `learning.agreement.offered` / `.accepted` / `.declined` | Teaching and Learning (C&I or campus leader; teacher) | A teacher can be asked for foundation-course materials only under a signed agreement (TEC §21.4045) |
+| `learning.development.requested` | Teaching and Learning (C&I or campus leader) | The teacher sees the request in their library |
+| `learning.material.review_requested` / `.review_decided` / `.review_completed` | Teaching and Learning (parent; C&I recording the board) | Board Services can place it on an agenda (TEC §26.0061) |
+| `learning.materials.certified` | Teaching and Learning (C&I) | The annual TEKS certification is on record (TEC §31.1011) |
 | `student.family.welcomed` | Student (campus office) | Welcome emails go out to verified families who haven't registered |
 | `student.family.registered` | Student (family portal) | The parent's portal account is linked; messaging can reach them there |
 | `student.family.restricted_invite` | Student (parent portal) | The campus office is alerted that a restricted address was invited |

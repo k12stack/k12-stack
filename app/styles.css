@@ -591,3 +591,12 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: #b42318; }
 .portal .bad { color: #b42318; }
 .needrow { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .noticebox { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+.libbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 16px 0 8px; }
+.libbar input[type=search] { flex: 1; min-width: 220px; }
+.libgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.libcard { text-align: left; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--card, transparent); cursor: pointer; font: inherit; color: inherit; }
+.libcard:hover { border-color: var(--accent, currentColor); }
+.libcard h3 { margin: 6px 0 4px; font-size: 1.05rem; }
+.teks { font-family: ui-monospace, monospace; font-size: .85em; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
+.itembody { white-space: pre-wrap; padding: 8px 0; }
+.matlist { margin: 6px 0 10px 20px; } .matlist li { margin: 4px 0; }

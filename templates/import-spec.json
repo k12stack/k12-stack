@@ -1802,5 +1802,83 @@
     "example": "03"
    }
   ]
+ },
+ {
+  "kind": "library_items",
+  "title": "Curriculum library",
+  "who": "Curriculum and Instruction",
+  "description": "Adopted, SBOE-approved and district-made materials for the library. Each row becomes the importer's own item; submit it for District Approved, and someone else approves it.",
+  "columns": [
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Unit 3: Proportional relationships"
+   },
+   {
+    "name": "course_code",
+    "required": false,
+    "type": "text",
+    "help": "The district's course number.",
+    "example": "MATH7"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "unit | lesson | activity | assessment | resource | scope_and_sequence",
+    "help": "Defaults to unit. Assessments are never shown to parents (TEC 26.006(b)).",
+    "example": "unit"
+   },
+   {
+    "name": "summary",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Ratios, rates and proportional relationships."
+   },
+   {
+    "name": "teks",
+    "required": false,
+    "type": "comma-separated",
+    "help": "Standard codes already loaded.",
+    "example": "7.4(A),7.4(D)"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "adopted | district_developed | open_education_resource | state_developed | teacher_developed",
+    "help": "Defaults to adopted.",
+    "example": "adopted"
+   },
+   {
+    "name": "sboe_approved",
+    "required": false,
+    "type": "yes | no",
+    "help": "On the SBOE's IMRA list (TEC 31.022), as TEA publishes it.",
+    "example": "yes"
+   },
+   {
+    "name": "unit_order",
+    "required": false,
+    "type": "number",
+    "help": "Order of use in the course.",
+    "example": "3"
+   },
+   {
+    "name": "link",
+    "required": false,
+    "type": "https URL",
+    "help": "Where the material lives.",
+    "example": "https://materials.example/unit3"
+   },
+   {
+    "name": "link_label",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Teacher guide"
+   }
+  ]
  }
 ]
