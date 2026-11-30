@@ -30,7 +30,7 @@ export const OPERATIONS = [
     blurb: 'Utility usage, demand monitoring and savings opportunity flagging.' },
   { id: 'transportation', no: '05', chief: 'coo', name: 'Transportation Stack', tag: 'Coming soon',
     blurb: 'Routing, fleet and rider-cost intelligence for student transportation.' },
-  { id: 'business_office', no: '06', chief: 'cfo', name: 'Finance and Business Office Stack', tag: 'Purchasing and finance', live: true,
+  { id: 'business_office', no: '06', chief: 'cfo', name: 'Business and Finance Stack', tag: 'Purchasing and finance', live: true,
     blurb: 'Purchasing and finance in one stack: requisitions and purchase orders checked against contracts and Texas procurement law (TEC 44.031), vendors and inventory, then budget, accounts payable with three-way match, payment runs and the general ledger (TASBO, FASRG).',
     modules: ['Budget', 'Requisitions and POs', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger'] },
   { id: 'hr', no: '07', chief: 'chro', name: 'Human Resource Stack', tag: 'People and positions', live: true,
@@ -53,7 +53,7 @@ export const OPERATIONS = [
     blurb: 'A chat assistant inside every stack, on a model the district can host itself and trained for school operations. Until then, subscribers can connect an assistant they already use.' },
 ];
 export const STACK_NAMES = Object.fromEntries([CORE, ...OPERATIONS].map(s => [s.id, s.name]));
-// Old links: the Purchasing Stack is part of the Finance and Business Office Stack now
+// Old links: the Purchasing Stack is part of the Business and Finance Stack now
 export const ALIASES = { purchasing: 'business_office' };
 export const chiefOf = id => CHIEFS.find(c => c.id === OPERATIONS.find(s => s.id === id)?.chief);
 

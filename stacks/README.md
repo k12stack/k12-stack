@@ -9,8 +9,8 @@ Shared things (vendors, contracts, items, accounts, assets, locations) are Core 
 
 | Stack | Status |
 |---|---|
-| Procurement | Ported: vendors, contracts, requisitions, POs, receiving, inventory. Part of the CFO's Finance and Business Office Stack (Purchasing department) |
-| Finance | Ported: budget, ledger, AP queue, match, approvals, payment runs. Part of the CFO's Finance and Business Office Stack (Accounts Payable department). Payroll goes to the Human Resource Stack |
+| Procurement | Ported: vendors, contracts, requisitions, POs, receiving, inventory. Part of the CFO's Business and Finance Stack (Purchasing department) |
+| Finance | Ported: budget, ledger, AP queue, match, approvals, payment runs. Part of the CFO's Business and Finance Stack (Accounts Payable department). Payroll goes to the Human Resource Stack |
 | Facilities | Ported: work orders with deadlines and escalation, parts, assets and preventive maintenance, inspections, campus health and FCI, AI intake drafts (from MWOS). Building automation to come |
 | Facility Rentals | Ported from FacilityLink: renter accounts, venues, quotes, recurring requests, approvals with insurance checks, payments and deposits, setup work and HVAC through Facilities |
 | Capital Projects | Phase 1 of the Kahua replacement: programs, funding and bond sales, projects, budgets, transfers, commitments from Procurement and actuals from Finance |

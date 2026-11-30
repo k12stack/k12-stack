@@ -55,7 +55,7 @@ ok(await page.locator('.stack.soon').count() === 5 && await page.locator('.stack
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
 ok(await page.locator('.stack[data-s="business_office"]').count() === 1
-   && await page.locator('.stack[data-s="purchasing"]').count() === 0, 'Purchasing is inside the Finance and Business Office Stack');
+   && await page.locator('.stack[data-s="purchasing"]').count() === 0, 'Purchasing is inside the Business and Finance Stack');
 const text = await page.textContent('#app');
 ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'No job-title logins on the first page');
 ok(await page.locator('input[type=password]').count() === 0, 'There is no password login');
@@ -68,7 +68,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { core: 'Core overview', business_office: 'Finance and Business Office overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes' };
+  const H1 = { core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -326,10 +326,10 @@ ok(await page.evaluate(() => localStorage.getItem('k12.net3d')) === '0', 'Turnin
 await page.check('#m3d');
 if (SHOTS) await shot('network-map-3d');
 
-// Old Purchasing links open the Finance and Business Office Stack
+// Old Purchasing links open the Business and Finance Stack
 await page.goto(base + '/#/purchasing/contracts'); await page.waitForSelector('#nav a'); await settled();
-ok(/Finance and Business Office Stack/.test(await page.textContent('.stackname')) && /Contract/.test(await page.textContent('main h1')),
-   'An old Purchasing link opens Contracts in the Finance and Business Office Stack');
+ok(/Business and Finance Stack/.test(await page.textContent('.stackname')) && /Contract/.test(await page.textContent('main h1')),
+   'An old Purchasing link opens Contracts in the Business and Finance Stack');
 // Core › Stacks: who owns what, and how stacks work together
 await page.goto(base + '/#/core/stacks'); await page.waitForSelector('main h1'); await settled();
 const own = await page.textContent('main');

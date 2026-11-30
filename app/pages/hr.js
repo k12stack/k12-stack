@@ -1,6 +1,6 @@
 // Human Resource Stack (the CHRO's): people and positions, work calendars and pay dates, pay rates with a plain-language
 // explainer, credentials, clearances, onboarding, leave and absences, and timekeeping with a kiosk. HR sets the rate, the calendar and the leave;
-// payroll in the Finance and Business Office Stack pays it and docks unpaid days. Every write is a server function that
+// payroll in the Business and Finance Stack pays it and docks unpaid days. Every write is a server function that
 // checks who you are (supabase/migrations/0016_hr.sql, 0019_hr_leave.sql).
 import { main, esc, money, day, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog } from '../ui.js';
 
@@ -105,7 +105,7 @@ const pages = {
       sel('pay_rates', 'id,status'), sel('calendar_summary', '*'), sel('onboarding_items', 'id,person,done_at')]);
     const n = s => creds.filter(c => c.status === s).length;
     const active = roster.filter(r => r.status !== 'Terminated');
-    main().innerHTML = head('Human resources overview', 'People, positions, pay and credential compliance. HR sets calendars and pay rates; payroll in the Finance and Business Office Stack pays them.') +
+    main().innerHTML = head('Human resources overview', 'People, positions, pay and credential compliance. HR sets calendars and pay rates; payroll in the Business and Finance Stack pays them.') +
       kpis([{ label: 'Employees', value: active.length }, { label: 'Vacant positions', value: pos.filter(p => p.status === 'Vacant').length, sub: `of ${pos.length} positions` },
         { label: 'Credentials expiring', value: n('Expiring') + n('Critical'), sub: `${n('Critical')} within 30 days`, tone: n('Critical') ? 'warn' : '' },
         { label: 'Expired', value: n('Expired'), tone: n('Expired') ? 'bad' : 'ok' },
@@ -239,7 +239,7 @@ const pages = {
     const C = Object.fromEntries(cals.map(c => [c.id, c]));
     const T = ['Waiting for approval', 'Approved', 'All'];
     const shown = payTab === 'Waiting for approval' ? rates.filter(r => r.status === 'Pending') : payTab === 'Approved' ? rates.filter(r => r.status === 'Approved') : rates;
-    main().innerHTML = head('Pay rates', 'HR sets the rate; payroll in the Finance and Business Office Stack pays it. Someone who starts after the first day is paid the daily rate for the days left, spread over the checks left.',
+    main().innerHTML = head('Pay rates', 'HR sets the rate; payroll in the Business and Finance Stack pays it. Someone who starts after the first day is paid the daily rate for the days left, spread over the checks left.',
       '<button class="primary" id="add">Enter a pay rate</button>') +
       tabs(T, payTab) + table(shown, [{ h: 'Employee', html: r => `<b>${esc(P.$name(r.person))}</b><div class="small muted">${esc(r.basis)}</div>` },
         { h: 'Calendar', v: r => C[r.calendar]?.code || '' }, { h: 'Starts', v: r => day(r.effective) },

@@ -23,7 +23,7 @@ Every stack has one chief. Every department and every database module belongs to
 | COO | Project Management Stack | Construction and Capital Projects | capital | Live |
 | COO | Energy Management Stack | Energy Management | energy | Coming soon |
 | COO | Transportation Stack | Transportation | transportation | Coming soon |
-| CFO | Finance and Business Office Stack | Purchasing, Accounts Payable | procurement, finance | Live |
+| CFO | Business and Finance Stack | Purchasing, Accounts Payable | procurement, finance | Live |
 | CHRO | Human Resource Stack | Human Resources | people | Live |
 | CTO | Information Technology Stack | Information Technology | technology | Coming soon |
 | Chief of Staff | Board and Governance Stack | Board Services and Governance | governance | Coming soon |
@@ -34,19 +34,19 @@ Stacks never call each other. One publishes an event; another subscribes and act
 
 | When this stack | publishes | this stack | does this |
 |---|---|---|---|
-| Work Order | `facilities.part.issued` | Finance and Business Office | Decrements inventory; posts cost to the work order and asset |
+| Work Order | `facilities.part.issued` | Business and Finance | Decrements inventory; posts cost to the work order and asset |
 | Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work and HVAC |
-| Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Finance and Business Office | Posts rental revenue; refunds the deposit |
-| Finance and Business Office | `procurement.po.released`, `finance.payment.released` | Project Management | Commits project POs; records project actuals |
-| Finance and Business Office | `procurement.stock.low` | Work Order | Shows low stock on the technician's parts list |
-| Finance and Business Office | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
-| Board and Governance | `governance.item.approved` | Finance and Business Office | Raises the contract limit and releases the held PO |
+| Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue; refunds the deposit |
+| Business and Finance | `procurement.po.released`, `finance.payment.released` | Project Management | Commits project POs; records project actuals |
+| Business and Finance | `procurement.stock.low` | Work Order | Shows low stock on the technician's parts list |
+| Business and Finance | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
+| Board and Governance | `governance.item.approved` | Business and Finance | Raises the contract limit and releases the held PO |
 | Human Resource | `people.employee.terminated` | Information Technology | Removes access |
-| Human Resource | `people.pay_rate.approved`, `people.calendar.saved` | Finance and Business Office | Payroll pays the approved check amount on the calendar's pay dates (HR sets pay; Finance pays it) |
-| Human Resource | `people.employee.hired`, `people.employee.terminated`, `people.position.vacated` | Finance and Business Office | Adds to payroll; final check; releases the salary encumbrance |
+| Human Resource | `people.pay_rate.approved`, `people.calendar.saved` | Business and Finance | Payroll pays the approved check amount on the calendar's pay dates (HR sets pay; Finance pays it) |
+| Human Resource | `people.employee.hired`, `people.employee.terminated`, `people.position.vacated` | Business and Finance | Adds to payroll; final check; releases the salary encumbrance |
 | Human Resource | `people.employee.hired` | Information Technology | Creates accounts |
 
-Inside the Finance and Business Office Stack, Purchasing and Accounts Payable also talk through events (PO released → encumber budget; goods received → three-way match; invoice matched → payment run; payment released → general ledger).
+Inside the Business and Finance Stack, Purchasing and Accounts Payable also talk through events (PO released → encumber budget; goods received → three-way match; invoice matched → payment run; payment released → general ledger).
 
 ## Stack catalog (long-range)
 | Stack | Departments it usually serves | Main contents |
