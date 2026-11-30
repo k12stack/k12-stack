@@ -25,10 +25,17 @@ select set_inventory('P-MOTOR', 'WH-MAIN', 2, 1, 4, 1280);
 
 -- Accounts Payable specialist adds account codes; the CFO sets budgets
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000014', false);
-select save_record('account_code', 'SUP', '199-51-6319-00-999-7-99-000 Maintenance supplies');
-select save_record('account_code', 'INST', '199-11-6399-00-101-7-11-000 Riverbend instructional supplies');
-select save_record('account_code', 'T1', '211-11-6399-00-101-7-30-000 Title I, Riverbend');
-select save_record('account_code', 'LEGAL', '199-41-6211-00-701-7-99-000 Legal services');
+-- Account codes carry their segments in data.fasrg: BF-01 (0090) requires them on every account_code record.
+-- T1 was program intent 30, which FASRG Version 20 marks unavailable (Module 1 FAR Appendices, A.8.5). This
+-- synthetic Title I account uses 24, Compensatory Education Services and Accelerated Instruction.
+select save_record('account_code', 'SUP', '199-51-6319.00-999 Maintenance supplies',
+  '{"fasrg":{"fund":"199","function":"51","object":"6319","sub":"00","org":"999","pic":"99"}}');
+select save_record('account_code', 'INST', '199-11-6399.00-101 Riverbend instructional supplies',
+  '{"fasrg":{"fund":"199","function":"11","object":"6399","sub":"00","org":"101","pic":"11"}}');
+select save_record('account_code', 'T1', '211-11-6399.00-101 Title I, Riverbend',
+  '{"fasrg":{"fund":"211","function":"11","object":"6399","sub":"00","org":"101","pic":"24"}}');
+select save_record('account_code', 'LEGAL', '199-41-6211.00-701 Legal services',
+  '{"fasrg":{"fund":"199","function":"41","object":"6211","sub":"00","org":"701","pic":"99"}}');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', false);
 select set_budget('SUP', 150000);
 select set_budget('INST', 1000);

@@ -93,25 +93,36 @@ insert into records (kind, key, name, data, owner_stack) values
   ('location','WH-MAIN','Central warehouse (demo)','{}','procurement')
 on conflict (org_id, kind, key) do nothing;
 
--- Account codes (Texas FASRG-style: fund-function-object, synthetic)
-insert into records (kind, key, name, owner_stack) values
-  ('account_code','SUP','199-51-6319 Maintenance supplies (demo)','finance'),
-  ('account_code','HVACP','199-51-6319 HVAC repair parts (demo)','finance'),
-  ('account_code','CONTR','199-51-6299 Contracted maintenance (demo)','finance'),
-  ('account_code','CUST','199-51-6319 Custodial supplies (demo)','finance'),
-  ('account_code','UTIL','199-51-6259 Utilities, electricity (demo)','finance'),
-  ('account_code','INSTR','199-11-6399 Instructional supplies (demo)','finance'),
-  ('account_code','RENT','199-00-5744 Facility rental revenue (demo)','finance'),
-  ('account_code','BOND-A','6xx Bond Proposition A (demo)','finance'),
-  ('account_code','BOND-B','6xx Bond Proposition B (demo)','finance')
+-- Account codes. Synthetic, but every one carries its full state account code: BF-01 (0090) requires the
+-- segments on every account_code record, checked by a trigger, so they go in at insert and not in a later patch.
+-- Organization 999 and program intent 99 are the undistributed codes; the sub-object is local option code 1.
+-- CONTR is object 6249, contracted maintenance and repair (TEA FASRG Version 20, Module 1 FAR Appendices,
+-- A.4.6; it was 6299 here, which is a different object). BOND-A and BOND-B were "6xx" placeholders and now
+-- carry capital projects funds in the 600 group with function 81, facilities acquisition and construction.
+-- RENT is revenue, which is not a cost, so it carries function 00 (see 0090's header).
+insert into records (kind, key, name, data, owner_stack) values
+  ('account_code','SUP','199-51-6319.00-999 Maintenance supplies (demo)',
+   '{"fasrg":{"fund":"199","function":"51","object":"6319","sub":"00","org":"999","pic":"99"}}','finance'),
+  ('account_code','HVACP','199-51-6319.01-999 HVAC repair parts (demo)',
+   '{"fasrg":{"fund":"199","function":"51","object":"6319","sub":"01","org":"999","pic":"99"}}','finance'),
+  ('account_code','CONTR','199-51-6249.00-999 Contracted maintenance (demo)',
+   '{"fasrg":{"fund":"199","function":"51","object":"6249","sub":"00","org":"999","pic":"99"}}','finance'),
+  ('account_code','CUST','199-51-6319.02-999 Custodial supplies (demo)',
+   '{"fasrg":{"fund":"199","function":"51","object":"6319","sub":"02","org":"999","pic":"99"}}','finance'),
+  ('account_code','UTIL','199-51-6259.00-999 Utilities, electricity (demo)',
+   '{"fasrg":{"fund":"199","function":"51","object":"6259","sub":"00","org":"999","pic":"99"}}','finance'),
+  ('account_code','INSTR','199-11-6399.00-999 Instructional supplies (demo)',
+   '{"fasrg":{"fund":"199","function":"11","object":"6399","sub":"00","org":"999","pic":"99"}}','finance'),
+  ('account_code','RENT','199-00-5744.00-999 Facility rental revenue (demo)',
+   '{"fasrg":{"fund":"199","function":"00","object":"5744","sub":"00","org":"999","pic":"99"}}','finance'),
+  ('account_code','BOND-A','616-81-6629.00-999 Bond Proposition A (demo)',
+   '{"fasrg":{"fund":"616","function":"81","object":"6629","sub":"00","org":"999","pic":"99"}}','finance'),
+  ('account_code','BOND-B','617-81-6629.00-999 Bond Proposition B (demo)',
+   '{"fasrg":{"fund":"617","function":"81","object":"6629","sub":"00","org":"999","pic":"99"}}','finance')
 on conflict (org_id, kind, key) do nothing;
 
--- The rest of each demo account's state account code (FASRG): sub-object, organization 999 and program intent 99 (undistributed)
-update records r set data = coalesce(r.data, '{}'::jsonb) || jsonb_build_object('fasrg', jsonb_build_object(
-         'fund', v.fund, 'function', v.fn, 'object', v.obj, 'sub', v.sub, 'org', '999', 'pic', '99'))
-  from (values ('SUP','199','51','6319','00'), ('HVACP','199','51','6319','01'), ('CUST','199','51','6319','02'),
-       ('CONTR','199','51','6299','00'), ('UTIL','199','51','6259','00'), ('INSTR','199','11','6399','00'), ('TECH','199','53','6399','00')) v(k, fund, fn, obj, sub)
- where r.kind = 'account_code' and r.key = v.k;
+-- (The segments used to be patched on here, after the insert. They are in the insert above now, because BF-01's
+-- guard refuses an account_code row that arrives without them. TECH is created in demo_it.sql with its own.)
 
 insert into budget_lines (account, fiscal_year, amount, is_grant)
 select id, fiscal_year(), amt, false from records r
@@ -668,12 +679,17 @@ from (values ('d0000000-0000-0000-0000-00000000000f', 'Director', 'd0000000-0000
   ('d0000000-0000-0000-0000-000000000011', 'Clerk', 'd0000000-0000-0000-0000-00000000000f')) v(p, r, s)
 on conflict (person_id, department_id) do update set starts = least(role_assignments.starts, excluded.starts);
 
--- Salary accounts (synthetic FASRG-style codes)
-insert into records (kind, key, name, owner_stack) values
-  ('account_code', 'SAL-TCH', '199-11-6119 Teacher salaries (demo)', 'finance'),
-  ('account_code', 'SAL-ADM', '199-23-6119 Campus administration salaries (demo)', 'finance'),
-  ('account_code', 'SAL-CO', '199-41-6129 Central office salaries (demo)', 'finance'),
-  ('account_code', 'SAL-AUX', '199-51-6129 Custodial wages (demo)', 'finance')
+-- Salary accounts. Synthetic, with their segments: BF-01 (0090) requires them on every account_code record.
+-- Teacher salaries carry program intent 11, basic education services; the others are undistributed (99).
+insert into records (kind, key, name, data, owner_stack) values
+  ('account_code', 'SAL-TCH', '199-11-6119.00-999 Teacher salaries (demo)',
+   '{"fasrg":{"fund":"199","function":"11","object":"6119","sub":"00","org":"999","pic":"11"}}', 'finance'),
+  ('account_code', 'SAL-ADM', '199-23-6119.00-999 Campus administration salaries (demo)',
+   '{"fasrg":{"fund":"199","function":"23","object":"6119","sub":"00","org":"999","pic":"99"}}', 'finance'),
+  ('account_code', 'SAL-CO', '199-41-6129.00-999 Central office salaries (demo)',
+   '{"fasrg":{"fund":"199","function":"41","object":"6129","sub":"00","org":"999","pic":"99"}}', 'finance'),
+  ('account_code', 'SAL-AUX', '199-51-6129.00-999 Custodial wages (demo)',
+   '{"fasrg":{"fund":"199","function":"51","object":"6129","sub":"00","org":"999","pic":"99"}}', 'finance')
 on conflict (org_id, kind, key) do nothing;
 
 -- The credential catalog (a starting template a district edits)

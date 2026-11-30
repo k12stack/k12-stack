@@ -244,6 +244,77 @@
   ]
  },
  {
+  "kind": "account_codes",
+  "title": "Chart of accounts",
+  "who": "Accounts Payable (Specialist+)",
+  "description": "Every account the district codes money to, with its state account code. Give the whole code in one column, or a column per segment. Checked against the state's fund, function, object and program intent code lists before anything loads.",
+  "columns": [
+   {
+    "name": "key",
+    "required": true,
+    "type": "text",
+    "help": "The district's own short key for the account.",
+    "example": "SUP"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Maintenance supplies"
+   },
+   {
+    "name": "code",
+    "required": false,
+    "type": "text",
+    "help": "The whole state code: fund-function-object[.sub]-organization-Yprogram intent. Use this or the segment columns.",
+    "example": "199-51-6319.00-999-799"
+   },
+   {
+    "name": "fund",
+    "required": false,
+    "type": "3 digits",
+    "help": "",
+    "example": "199"
+   },
+   {
+    "name": "function",
+    "required": false,
+    "type": "2 digits",
+    "help": "00 for an account that is not a cost.",
+    "example": "51"
+   },
+   {
+    "name": "object",
+    "required": false,
+    "type": "4 digits",
+    "help": "The first digit sets the class: 1 asset, 2 liability, 3 fund balance, 4 clearing, 5 revenue, 6 expenditure, 7 other resource, 8 other use.",
+    "example": "6319"
+   },
+   {
+    "name": "sub",
+    "required": false,
+    "type": "1-2 digits",
+    "help": "Local option code 1. The district may leave it out.",
+    "example": "00"
+   },
+   {
+    "name": "organization",
+    "required": false,
+    "type": "3 digits",
+    "help": "Campus or department. 999 is undistributed.",
+    "example": "999"
+   },
+   {
+    "name": "pic",
+    "required": false,
+    "type": "2 digits",
+    "help": "Program intent. 99 is undistributed.",
+    "example": "99"
+   }
+  ]
+ },
+ {
   "kind": "vendors",
   "title": "Vendors",
   "who": "Any staff with a department role",

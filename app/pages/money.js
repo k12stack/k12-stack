@@ -1,5 +1,5 @@
 // Business Office (finance ERP) and Purchasing. Both read the same tables; the server decides who may do what.
-import { main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
+import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
          records, peopleNames, formDialog, closeDialog, sb, decide } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 
@@ -94,9 +94,10 @@ const pages = {
         { h: 'State account code', html: b => `<span style="font-variant-numeric:tabular-nums;white-space:nowrap">${esc(stateCode(byKey[b.key], b.fiscal_year))}</span>` },
         { h: 'Budget', num: true, v: b => money(b.budget) }, { h: 'Encumbered', num: true, v: b => money(b.encumbered) }, { h: 'Spent', num: true, v: b => money(b.spent) },
         { h: 'Available', num: true, html: b => `<b>${money(b.available)}</b>` }, { h: '', html: b => bar(+b.encumbered + +b.spent, b.budget) }]))).join('') +
-      card('How to read a state account code', `<p style="padding:0 16px">Fund (3 digits) · function (2) · object (4) . sub-object (2) · organization (3) · fiscal year (1) and program intent (2).
-        For example <b>199-51-6319.01-999-799</b> is the general fund, plant maintenance and operations, supplies for maintenance and operations, the district's own sub-object 01, organization 999, fiscal year 2027, program intent 99.</p>
-        <p class="muted small" style="padding:0 16px 12px">${esc(SOURCES.fasrgCode.cite)} and ${esc(SOURCES.fasrgObjects.cite.split(', ').pop())}. Checked ${SOURCES.fasrgCode.verified}. Organization 999 and program intent 99 are the undistributed codes. ${esc(SOURCES.fasrgObjects.text)}</p>`) +
+      card('How to read a state account code', `<p style="padding:0 16px">Fund (3 digits) · function (2) · object (4) . sub-object · organization (3) · fiscal year (1) and program intent (2).
+        For example <b>199-51-6319.01-999-799</b> is the general fund, facilities maintenance and operations, supplies for maintenance and operations, the district's own sub-object 01, organization 999, fiscal year 2027, program intent 99.
+        The sub-object is local option code 1, which the state leaves optional. ${link('chart-of-accounts', 'See the whole chart of accounts')}.</p>
+        <p class="muted small" style="padding:0 16px 12px">${esc(SOURCES.fasrgCode.cite)}. Checked ${SOURCES.fasrgCode.verified}. Organization 999 and program intent 99 are the undistributed codes. ${esc(SOURCES.fasrgObjects.text)}</p>`) +
       `<p class="muted small">${ledger.length} ledger entries behind these numbers. See General ledger.</p>`;
     bind('#xfer', 'click', () => formDialog('Ask for a budget transfer', [
       { name: 'f', label: 'Move money from', type: 'select', options: rows.filter(r => r.fiscal_year === fy()).map(r => ({ value: r.key, label: `${r.name} · ${money(r.available)} available` })) },
@@ -323,6 +324,85 @@ const pages = {
       { name: 'n', label: 'Board-approved limit', type: 'number', required: true }, { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true },
       { name: 'b', label: 'Board action', required: true, placeholder: 'Minutes 2026-08-14 item 9' }, { name: 'sp', label: 'Spent before (from old system)', type: 'number', value: '0' }],
       'Save contract', d => act('save_contract', { p_key: d.k, p_vendor_key: d.v, p_what: d.w, p_method: d.m, p_nte: +d.n, p_starts: d.s, p_ends: d.e, p_board_action: d.b, p_spent_before: +d.sp || 0 }, 'Contract saved')));
+  },
+
+  // BF-01. Every account the district codes money to, with its state account code and the class the object
+  // code puts it in. Search matches any segment, the key or the name.
+  async ['Chart of accounts']() {
+    const [accts, budgets, funds, fns, classes, pics, ed] = await Promise.all([
+      sel('records', 'id,key,name,data,created_at', q => q.eq('kind', 'account_code').order('key')),
+      soft(sel('budget_lines', 'account,fiscal_year,amount'), []),
+      soft(sel('fasrg_funds', 'low,high,group_code,name,basis', q => q.order('low')), []),
+      soft(sel('fasrg_functions', 'code,name,area_code,area_name,available', q => q.order('code')), []),
+      soft(sel('fasrg_object_classes', 'first_digit,class,name', q => q.order('first_digit')), []),
+      soft(sel('fasrg_program_intents', 'low,high,name,status', q => q.order('low')), []),
+      soft(sel('fasrg_editions', 'edition,title,year,adopted_by,read_on'), [])]);
+    const seg = a => a?.data?.fasrg || {};
+    const fundOf = a => funds.filter(f => +seg(a).fund >= f.low && +seg(a).fund <= f.high).sort((x, y) => (x.high - x.low) - (y.high - y.low))[0];
+    const fnOf = a => fns.find(f => f.code === seg(a).function);
+    const classOf = a => classes.find(c => c.first_digit === String(seg(a).object || '').slice(0, 1));
+    const picOf = a => pics.filter(pi => +seg(a).pic >= pi.low && +seg(a).pic <= pi.high).sort((x, y) => (x.high - x.low) - (y.high - y.low))[0];
+    const budgeted = new Set(budgets.map(b => b.account));
+    const edition = ed[0];
+    const CLASS_TONE = { revenue: 'ok', expenditure: '', asset: '', liability: '', fund_balance: '', clearing: 'warn', other_source: 'ok', other_use: '' };
+
+    const rows = () => {
+      const q = ($('#coasearch')?.value || '').trim().toLowerCase();
+      return !q ? accts : accts.filter(a => {
+        const s = seg(a);
+        return [a.key, a.name, s.fund, s.function, s.object, s.sub, s.org, s.pic, stateCode(a, fy()),
+                fundOf(a)?.name, fnOf(a)?.name, classOf(a)?.name, picOf(a)?.name].filter(Boolean).join(' ').toLowerCase().includes(q);
+      });
+    };
+    const draw = () => {
+      const list = rows();
+      $('#coatable').innerHTML = table(list, [
+        { h: 'Account', html: a => `<b>${esc(a.key)}</b> <span class="muted">${esc(a.name)}</span>` },
+        { h: 'State account code', html: a => `<span style="font-variant-numeric:tabular-nums;white-space:nowrap">${esc(stateCode(a, fy()))}</span>` },
+        { h: 'Fund', html: a => `${esc(seg(a).fund || '')} <span class="muted small">${esc(fundOf(a)?.name || 'not in a defined group')}</span>` },
+        { h: 'Function', html: a => seg(a).function === '00' ? '<span class="muted">00 · not a cost</span>'
+            : `${esc(seg(a).function || '')} <span class="muted small">${esc(fnOf(a)?.name || 'not in the state list')}</span>` },
+        { h: 'Class', html: a => pill(classOf(a)?.name || 'unknown', CLASS_TONE[classOf(a)?.class] ?? 'bad') },
+        { h: 'Program intent', html: a => `${esc(seg(a).pic || '')} <span class="muted small">${esc(picOf(a)?.name || 'not in the state list')}</span>` },
+        { h: '', html: a => budgeted.has(a.id) ? link('Budget', pill('Budgeted', 'ok')) : '<span class="muted small">No budget line</span>' }],
+        { empty: 'No accounts match. Clear the search, or load a chart of accounts from Import.' });
+      $('#coacount').textContent = `${list.length} of ${accts.length}`;
+    };
+
+    main().innerHTML = head('Chart of accounts',
+        `Every account the district codes money to. Each one carries its full state account code, and the object code's first digit decides which class it falls in. Search matches any segment.`,
+        '<button class="primary" id="newacct">New account</button>') +
+      kpis([{ label: 'Accounts', value: accts.length },
+            { label: 'With a budget line', value: accts.filter(a => budgeted.has(a.id)).length, sub: `fiscal year ${fy()}` },
+            { label: 'Funds in use', value: new Set(accts.map(a => seg(a).fund).filter(Boolean)).size },
+            { label: 'FASRG edition', value: edition ? `Update ${edition.year ? edition.edition.replace('v', '') : ''}` : '—',
+              sub: edition ? `read ${day(edition.read_on)}` : 'not loaded' }]) +
+      card('Search', `<div style="padding:0 16px 12px;display:flex;gap:12px;align-items:center">
+          <input id="coasearch" type="search" placeholder="199, 6319, instructional, Title I…" style="flex:1;max-width:420px">
+          <span class="muted small" id="coacount"></span></div>`) +
+      `<div id="coatable"></div>` +
+      card('What these codes rest on', `<ul class="basis" style="padding:0 16px 12px">
+          ${[SOURCES.fasrgEdition, SOURCES.fasrgCode, SOURCES.fasrgFunds, SOURCES.fasrgFunctions, SOURCES.fasrgObjects, SOURCES.fasrgPic,
+             SOURCES.fasrgOrganization, SOURCES.fasrgCombination].map(b => `<li><div><b>${esc(b.kind)}</b> · ${esc(b.cite)}
+            ${b.verified === null ? pill('Pause and confirm', 'warn') : `<span class="muted small">Checked ${esc(b.verified)}</span>`}</div>
+            <div class="small">${esc(b.text)}${b.note ? ` <span class="muted">${esc(b.note)}</span>` : ''}</div></li>`).join('')}</ul>
+        ${edition ? `<p class="muted small" style="padding:0 16px 12px">${esc(edition.title)}. Adopted by ${esc(edition.adopted_by)}.</p>` : ''}`);
+    draw();
+    bind('#coasearch', 'input', draw);
+    bind('#newacct', 'click', () => formDialog('New account', [
+      { name: 'k', label: 'Account key', required: true, placeholder: 'SUP', help: 'The district\'s own short key.' },
+      { name: 'n', label: 'What it is for', required: true, full: true, placeholder: 'Maintenance supplies' },
+      { name: 'fund', label: 'Fund', required: true, placeholder: '199' },
+      { name: 'fn', label: 'Function', required: true, placeholder: '51', help: '00 for an account that is not a cost.' },
+      { name: 'obj', label: 'Object', required: true, placeholder: '6319' },
+      { name: 'sub', label: 'Sub-object', placeholder: '00', help: 'Local option code 1. Leave it out if the district does not use it.' },
+      { name: 'org', label: 'Organization', required: true, value: '999', placeholder: '999' },
+      { name: 'pic', label: 'Program intent', required: true, value: '99', placeholder: '99' }],
+      'Save account',
+      d => act('save_account_code', { p_key: d.k, p_name: d.n, p_fund: d.fund, p_function: d.fn, p_object: d.obj,
+                                      p_org: d.org, p_pic: d.pic, p_sub: d.sub || null },
+               r => `${d.k} saved as ${r.code}`),
+      `Each segment is checked against the state's code lists, and a segment the state does not define is refused with the rule behind it. Whether the segments are allowed together comes from the Appendix B matrices, which have not been checked: pause and confirm that part.`));
   },
 
   async Inventory() {

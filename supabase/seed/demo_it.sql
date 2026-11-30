@@ -97,7 +97,8 @@ begin
   insert into records (org_id, kind, key, name, data, owner_stack) values (t, 'contract', 'C-DIR-TECH', 'Technology accessories and peripherals (DIR) (demo)', '{}', 'procurement') returning id into c_tech;
   insert into contract_terms (org_id, contract, vendor, what, method, nte, spent_before, starts, ends, board_action) values
     (t, c_tech, v_tech, 'Technology accessories and peripherals', 'Cooperative contract (DIR)', 120000, 41500, (b - interval '300 days')::date, (b + interval '200 days')::date, 'MIN-DEMO item 14');
-  insert into records (org_id, kind, key, name, data, owner_stack) values (t, 'account_code', 'TECH', '199-53-6399 Technology supplies (demo)', '{}', 'finance') returning id into a_tech;
+  insert into records (org_id, kind, key, name, data, owner_stack) values (t, 'account_code', 'TECH', '199-53-6399.00-999 Technology supplies (demo)',
+      '{"fasrg":{"fund":"199","function":"53","object":"6399","sub":"00","org":"999","pic":"99"}}', 'finance') returning id into a_tech;
   insert into budget_lines (org_id, account, fiscal_year, amount, is_grant) values (t, a_tech, fy, 48000, false);
   insert into ledger (org_id, account, fiscal_year, kind, amount, source, created_at) values
     (t, a_tech, fy, 'expense', 6240, 'INV-TECH-1 (demo)', b - interval '120 days'),

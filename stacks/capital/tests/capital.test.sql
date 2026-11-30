@@ -12,8 +12,13 @@ set role authenticated;
 
 -- Setup: a bond fund account with budget, and a board-approved CMAR contract
 select set_config('request.jwt.claim.sub', :'RAY', false);
-select save_record('account_code', 'BOND-A', '6xx-xx-66xx 2023 bond, Proposition A');
-select save_record('account_code', 'BOND-B', '6xx-xx-66xx 2023 bond, Proposition B');
+-- Real capital projects funds in the 600 group with function 81, facilities acquisition and construction.
+-- They were "6xx-xx-66xx" placeholders, which BF-01's validator refuses. Fund numbers inside the group are the
+-- district's own; these are synthetic.
+select save_record('account_code', 'BOND-A', '616-81-6629.00-999 2023 bond, Proposition A',
+  '{"fasrg":{"fund":"616","function":"81","object":"6629","sub":"00","org":"999","pic":"99"}}');
+select save_record('account_code', 'BOND-B', '617-81-6629.00-999 2023 bond, Proposition B',
+  '{"fasrg":{"fund":"617","function":"81","object":"6629","sub":"00","org":"999","pic":"99"}}');
 select set_config('request.jwt.claim.sub', :'CFO', false);
 select set_budget('BOND-A', 5000000);
 select set_config('request.jwt.claim.sub', :'PIA', false);

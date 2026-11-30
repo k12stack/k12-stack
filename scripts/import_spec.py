@@ -51,6 +51,18 @@ KINDS = [
     col("key", True, "text", "The district's number for it.", "RBE"),
     col("name", True, "text", "", "Riverbend Elementary"),
     col("data", False, "JSON object", "Extra fields, e.g. zone, aliases, condition.", "{\"zone\":\"2\",\"aliases\":[\"Riverbend\"]}")]},
+ {"kind": "account_codes", "title": "Chart of accounts", "who": "Accounts Payable (Specialist+)",
+  "description": "Every account the district codes money to, with its state account code. Give the whole code in one column, or a column per segment. Checked against the state's fund, function, object and program intent code lists before anything loads.",
+  "columns": [
+    col("key", True, "text", "The district's own short key for the account.", "SUP"),
+    col("name", True, "text", "", "Maintenance supplies"),
+    col("code", False, "text", "The whole state code: fund-function-object[.sub]-organization-Yprogram intent. Use this or the segment columns.", "199-51-6319.00-999-799"),
+    col("fund", False, "3 digits", "", "199"),
+    col("function", False, "2 digits", "00 for an account that is not a cost.", "51"),
+    col("object", False, "4 digits", "The first digit sets the class: 1 asset, 2 liability, 3 fund balance, 4 clearing, 5 revenue, 6 expenditure, 7 other resource, 8 other use.", "6319"),
+    col("sub", False, "1-2 digits", "Local option code 1. The district may leave it out.", "00"),
+    col("organization", False, "3 digits", "Campus or department. 999 is undistributed.", "999"),
+    col("pic", False, "2 digits", "Program intent. 99 is undistributed.", "99")]},
  {"kind": "vendors", "title": "Vendors", "who": "Any staff with a department role",
   "description": "Vendors with their paperwork status.",
   "columns": [
