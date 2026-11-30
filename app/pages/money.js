@@ -278,7 +278,8 @@ const pages = {
     const c = chk && chk.month ? chk : null;
     main().innerHTML = head('Budget ledger', `Every encumbrance, liquidation and expense by budget account, posted by events from Purchasing and Accounts payable. Nothing here is typed in by hand. This is the budget side of the books; the double-entry side, with cash and payables, is in ${link('journal', 'Journal')}. Bank reconciliation is not built yet.`) +
       (periods ? card('Month-end close', (c ? `<dl class="facts" style="padding:12px 16px 0">${[['Month', monthName(c.month)], ['Status', c.closed ? 'Closed' : 'Open'], ['Draft payment runs', c.draft_runs], ['Budget transfers waiting', c.transfers_waiting],
-          ['Invoices still open', c.invoices_open], ['Ready but unpaid', c.ready_unpaid], ['Orders not received', c.pos_not_received], ['Expenses posted', money(c.expense_total, true)]].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>
+          ['Invoices still open', c.invoices_open], ['Ready but unpaid', c.ready_unpaid], ['Orders not received', c.pos_not_received], ['Expenses posted', money(c.expense_total, true)],
+          ['Journal entries left as drafts', c.journal_drafts ?? '—'], ['Funds out of balance', c.funds_out_of_balance ?? '—']].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>
           <p style="padding:0 16px 12px">${c.closed ? '' : `<button class="primary" id="close">Review and close ${esc(monthName(c.month))}</button>`}</p>` : '') +
         table(periods, [{ h: 'Month', v: p => monthName(p.month_start) }, { h: 'Status', html: p => status(p.status) }, { h: 'Closed by', v: p => P[p.closed_by] || '' }, { h: 'When', v: p => when(p.closed_at) }, { h: 'Note', v: p => p.reopen_reason || p.note || '' },
           { h: '', html: p => p.status === 'Closed' ? `<button class="ghost sm" data-reopen="${p.month_start}">Reopen</button>` : '' }], { empty: 'No month has been closed yet.' })) : '') +
@@ -286,10 +287,14 @@ const pages = {
         { h: 'Kind', html: r => pill(r.kind, r.kind === 'expense' ? 'ok' : r.kind === 'encumbrance' ? 'warn' : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Source', k: 'source' }]);
     bind('#close', 'click', () => { const blocked = +c.draft_runs > 0 || +c.transfers_waiting > 0;
       decide(`Close ${monthName(c.month)}`, {
-        facts: [['Draft payment runs', String(c.draft_runs)], ['Budget transfers waiting', String(c.transfers_waiting)], ['Invoices still open', String(c.invoices_open)], ['Ready but unpaid', String(c.ready_unpaid)], ['Orders not received', String(c.pos_not_received)], ['Ledger entries', String(c.ledger_entries)]],
+        facts: [['Draft payment runs', String(c.draft_runs)], ['Budget transfers waiting', String(c.transfers_waiting)], ['Invoices still open', String(c.invoices_open)], ['Ready but unpaid', String(c.ready_unpaid)], ['Orders not received', String(c.pos_not_received)], ['Ledger entries', String(c.ledger_entries)], ['Journal entries left as drafts', String(c.journal_drafts ?? 0)], ['Funds out of balance', String(c.funds_out_of_balance ?? 0)]],
         rec: blocked ? { verdict: 'Not yet', tone: 'bad', summary: 'Release or cancel the draft payment runs and decide the waiting transfers first.', reasons: [{ ok: +c.draft_runs === 0, text: `${c.draft_runs} draft payment runs.` }, { ok: +c.transfers_waiting === 0, text: `${c.transfers_waiting} budget transfers waiting.` }] }
           : { verdict: 'Close the month', tone: 'ok', summary: 'Nothing is blocking. What is still open is carried forward and recorded with the close.',
-              reasons: [{ ok: true, text: 'No draft payment runs and no transfers waiting.' }, { ok: null, text: `${c.invoices_open} open invoices and ${c.pos_not_received} orders not yet received carry into next month.` }] },
+              reasons: [{ ok: true, text: 'No draft payment runs and no transfers waiting.' },
+                        { ok: null, text: `${c.invoices_open} open invoices and ${c.pos_not_received} orders not yet received carry into next month.` },
+                        { ok: +(c.journal_drafts ?? 0) === 0, text: +(c.journal_drafts ?? 0) === 0 ? 'No journal entries are sitting as drafts in this month.' : `${c.journal_drafts} journal entries are still drafts, so they are not in the trial balance.` },
+                        { ok: +(c.funds_out_of_balance ?? 0) === 0, text: +(c.funds_out_of_balance ?? 0) === 0 ? 'Every fund balances.' : `${c.funds_out_of_balance} funds do not balance.` },
+                        { ok: null, text: 'Once it is closed, nothing posts into it and the budget ledger will not take a new row. Anything that happens afterwards is dated into the next open month and says so.' }] },
         basis: [{ kind: 'District procedure', cite: 'Month-end close checklist', verified: 'built-in', text: 'This checklist is K12 Stack\'s starting point. A district replaces it with its own close procedure.' }, SOURCES.ownwork],
         options: blocked ? [] : [{ label: 'Close the month', primary: true, what: 'Records the close, who did it, and what was carried forward. It can be reopened with a reason.', when: 'the numbers above are what you expect.', run: () => act('close_period', { p_month: c.month }, `${monthName(c.month)} closed`) }] }); });
     bind('[data-reopen]', 'click', (e, b) => reason(`Reopen ${monthName(b.dataset.reopen)}`, 'Why it is being reopened', why => act('reopen_period', { p_month: b.dataset.reopen, p_reason: why }, 'Reopened')));
@@ -408,13 +413,15 @@ const pages = {
   // BF-02. The general ledger: entries, their lines, and what the ledger adds up to. Posting is Manager and
   // above and never your own entry; a posted entry is never edited, only reversed.
   async Journal() {
-    const [entries, lines, accts, chk, rules, P] = await Promise.all([
+    const [entries, lines, accts, chk, ps, rules, P] = await Promise.all([
       soft(sel('journal_entries', '*', q => q.order('id', { ascending: false }).limit(200)), []),
       soft(sel('journal_lines', 'entry,account,fund,debit,credit,memo'), []),
       soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'account_code')), []),
       soft(rpc('trial_balance_check', {}), []),
+      soft(rpc('period_status', {}), null),
       soft(sel('posting_rules', 'event,line_no,side,account_rule,active,note', q => q.order('event').order('line_no')), []),
       peopleNames()]);
+    const shut = ps && ps.closed ? ps : null;
     const A = Object.fromEntries(accts.map(a => [a.id, a]));
     const byEntry = lines.reduce((m, l) => ((m[l.entry] ??= []).push(l), m), {});
     const sum = (ls, k) => (ls || []).reduce((a, l) => a + +l[k], 0);
@@ -428,6 +435,9 @@ const pages = {
             { label: 'Drafts waiting to post', value: drafts.length, tone: drafts.length ? 'warn' : '' },
             { label: 'Funds in balance', value: `${(chk || []).length - off.length} of ${(chk || []).length}`, tone: off.length ? 'bad' : 'ok' },
             { label: 'Reversed', value: entries.filter(e => e.status === 'Reversed').length }]) +
+      (shut ? card('This month is closed', `<p style="padding:0 16px">${esc(day(shut.month))} is closed${shut.closed_by_name ? `, by ${esc(shut.closed_by_name)}` : ''}${shut.closed_at ? ` on ${esc(day(shut.closed_at))}` : ''}.
+          Nothing new posts into it, and the budget ledger will not take a new row either. Reopen the month on ${link('general-ledger', 'the budget ledger screen')} if something has to go in.</p>
+          <p class="muted small" style="padding:0 16px 12px">An invoice or payment that happens while a month is closed is still recorded: it is dated into the earliest open month and says so on its face, because the money moved whatever the calendar says.</p>`) : '') +
       card('Trial balance by fund', table(chk || [], [
         { h: 'Fund', k: 'fund' }, { h: 'Debits', num: true, v: f => money(f.debits, true) },
         { h: 'Credits', num: true, v: f => money(f.credits, true) },
@@ -437,7 +447,9 @@ const pages = {
       table(entries, [
         { h: 'Entry', html: e => `<b>${esc(e.id)}</b>${e.reverses ? ` <span class="muted small">reverses ${esc(e.reverses)}</span>` : ''}${e.reversed_by ? ` <span class="muted small">reversed by ${esc(e.reversed_by)}</span>` : ''}` },
         { h: 'Date', v: e => day(e.entry_date) },
-        { h: 'What', html: e => `${esc(e.description)}${e.source ? ` <span class="muted small">${esc(e.source)}</span>` : ''}` },
+        { h: 'What', html: e => `${esc(e.description)}${e.source ? ` <span class="muted small">${esc(e.source)}</span>` : ''}`
+            + (/was already closed/.test(e.description) ? ` ${pill('Redated', 'warn')}` : '')
+            + (/Waiting:/.test(e.description) ? ` ${pill('Nowhere open to post', 'bad')}` : '') },
         { h: 'Debits', num: true, v: e => money(sum(byEntry[e.id], 'debit'), true) },
         { h: 'Status', html: e => status(e.status) },
         { h: 'Posted by', v: e => P[e.posted_by] || (e.trace ? 'Automatically' : '') },
