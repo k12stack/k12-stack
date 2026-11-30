@@ -1,0 +1,58 @@
+# Applies pending repo migrations to the production database. Started by hand only (Actions > Apply migrations > Run workflow).
+# Audit T-07; docs/audits/2026-11-schema-drift.md, step 6. The connection string is the repository secret
+# PRODUCTION_DB_URL, which only the owner sets. It is never printed.
+# Leave "apply" off to see the list first. Runs only from main, after the same SQL tests the release gate uses.
+name: Apply migrations
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply for real (off = list what would run, change nothing)
+        type: boolean
+        default: false
+      through:
+        description: Stop after this migration number (four digits; blank = all)
+        type: string
+        default: ''
+      rerun:
+        description: Then run these again, comma separated (for example 0083,0084)
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: production-database
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: SQL tests on this commit
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: bash core/tests/run.sh
+      - name: Apply
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}
+          APPLY: ${{ inputs.apply }}
+          THROUGH: ${{ inputs.through }}
+          RERUN: ${{ inputs.rerun }}
+        run: |
+          [ -n "$DATABASE_URL" ] || { echo "The PRODUCTION_DB_URL secret is not set."; exit 1; }
+          args=()
+          [ "$APPLY" = "true" ] && args+=(--apply)
+          [ -n "$THROUGH" ] && args+=(--through "$THROUGH")
+          [ -n "$RERUN" ] && args+=(--rerun "$RERUN")
+          bash scripts/apply-migrations.sh "${args[@]}"
