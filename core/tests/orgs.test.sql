@@ -168,3 +168,9 @@ do $$ begin
   reset role;
 end $$;
 select t_ok(true, 'A signed-in user calling sub_sweep_all (every district) is refused');
+-- Every function pins its search_path (0084; Supabase advisor function_search_path_mutable)
+select t_ok(not exists (
+  select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+     and p.proname not in ('t_ok', 't_allowed', 't_rec')  -- the test helpers, loaded after the migrations
+     and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')),
+  'Every function in public pins its search_path');
