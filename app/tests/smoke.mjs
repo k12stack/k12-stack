@@ -87,6 +87,22 @@ for (const [stack, menu] of Object.entries(MENUS)) {
 // Business Office: enter an invoice through the dialog
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok((await page.locator('main tbody tr').count()) > 0, 'Accounts payable lists the demo invoices waiting for action');
+// Finance decisions open with the facts, a recommendation, the sources behind it and each choice explained
+await page.click('main [data-ap], main [data-res]');
+ok(await page.locator('#dlg .basis li').count() >= 2 && (await page.locator('#dlg').innerText()).includes('Tex. Gov\'t Code § 2251.021'), 'An invoice decision shows what it rests on, with the prompt-payment law');
+ok(await page.locator('#dlg .choices [data-opt]').count() >= 1 && (await page.locator('#dlg .rec').count()) === 1, 'It shows a recommendation and says what each choice does');
+ok(!(await page.locator('#dlg').innerText()).includes('Not yet checked'), 'Every source it cites has been checked against the primary text');
+if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-ap.png' });
+await page.click('#dlgcancel');
+await page.goto(base + '/#/business_office/requisitions'); await settled();
+await page.click('main [data-ok]');
+ok((await page.locator('#dlg').innerText()).includes('Tex. Educ. Code § 44.031(a)') && (await page.locator('#dlg').innerText()).includes('$100,000'), 'A requisition decision cites the state competitive threshold at $100,000');
+if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-req.png' });
+await page.click('#dlgcancel');
+await page.goto(base + '/#/business_office/overview'); await settled();
+ok((await page.locator('main').innerText()).includes('Construction pay applications needing action'), 'The overview keeps bond-funded pay applications apart from the operating budget');
+if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-overview.png' });
+await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 await page.click('#enter');
 await page.fill('#dlgform input[name=n]', 'INV-42'); await page.fill('#dlgform input[name=m]', '1234.50');
 await page.click('#dlgform button.primary');
