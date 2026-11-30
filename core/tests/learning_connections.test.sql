@@ -140,6 +140,15 @@ set role service_role;
 select lti_launch_claims(:'sl'::jsonb -> 'params' ->> 'login_hint', :'sl'::jsonb -> 'params' ->> 'lti_message_hint', :'client', 'https://tool.example/launch', 'n-3', 'https://k12.example/l') as slc \gset
 select (:'slc'::jsonb -> 'claims' ->> 'sub') as avasub \gset
 select t_ok(:'slc'::jsonb -> 'claims' -> 'https://purl.imsglobal.org/spec/lti/claim/roles' ->> 0 like '%#Learner', 'A student launches as a learner under the contract');
+-- A student on a later visit: no district set by hand, found from their sign-in
+reset role;
+select set_config('k12.org', '', false);
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'AVA', false);
+select t_ok(current_org() = :'ORG'::uuid and t_allowed(student_home()) and jsonb_array_length(class_tools(:'cls') -> 'links') = 1,
+  'A signed-in student finds their district, portal and class tools without help');
+reset role;
+set role service_role;
 -- Scores: token, post, held for the teacher
 select t_ok(not t_allowed(lti_store_token('nope', repeat('a', 64), '{ags_score}')), 'Tokens are only for registered tools');
 select t_ok(t_allowed(lti_store_token(:'client', encode(sha256(convert_to(:'ORG' || '.tok1', 'UTF8')), 'hex'), '{ags_score,nrps,anything}')), 'A verified tool gets a token');

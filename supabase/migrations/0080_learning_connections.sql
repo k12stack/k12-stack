@@ -17,6 +17,22 @@
 -- Scores a tool sends back are held for the teacher to accept. They never enter the gradebook on their own.
 -- Retention of launch and score logs: UNVERIFIED — LEGAL REVIEW REQUIRED.
 
+
+-- ===========================================================================
+-- 0. Fix (0077): a signed-in student finds their district. current_org() had branches for staff, members, renters and
+-- guardians but not students, so on a later visit a student's portal and tools saw nothing. Same pattern as the
+-- guardian branch (0073); not a new cross-district function.
+-- ===========================================================================
+do $$ declare d text; begin
+  d := pg_get_functiondef('current_org()'::regprocedure);
+  if position('from students st where st.auth_user_id' in d) = 0 then
+    d := replace(d, '(select g.org_id from guardians g where g.auth_user_id = auth.uid() order by g.created_at limit 1)',
+      '(select g.org_id from guardians g where g.auth_user_id = auth.uid() order by g.created_at limit 1),
+    (select st.org_id from students st where st.auth_user_id = auth.uid() limit 1)');
+    execute d;
+  end if;
+end $$;
+
 -- ===========================================================================
 -- 1. Connections and the two keys
 -- ===========================================================================
