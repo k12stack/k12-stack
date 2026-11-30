@@ -159,7 +159,11 @@ ok(/Accounts payable/.test(await page.locator('main').innerText()), 'The payable
 ok(/that fund's cash/.test(await page.locator('main').innerText()), 'The posting rules are shown in plain words, not as code');
 ok(/rows in a table, not code/.test(await page.locator('main').innerText()), 'and the screen says they are data');
 ok(/Pause and confirm/.test(await page.locator('main').innerText()), 'The unchecked Appendix B matrices are flagged on the journal too');
+// BF-03: what a closed month stops, and what the checklist now has to be straight about
+ok(!/This month is closed/.test(await page.locator('main').innerText()), 'The journal says nothing about a closed month when none is closed');
 await page.goto(base + '/#/business_office/general-ledger'); await settled();
+ok(/Journal entries left as drafts/.test(await page.locator('main').innerText()), 'Month-end close counts journal entries left as drafts');
+ok(/Funds out of balance/.test(await page.locator('main').innerText()), 'and funds that do not balance');
 ok(/budget side of the books/.test(await page.locator('main').innerText()), 'The budget ledger still says which side of the books it is');
 ok(/Bank reconciliation is not built yet/.test(await page.locator('main').innerText()), 'and that bank reconciliation is still not built');
 await page.click('#close');

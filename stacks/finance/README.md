@@ -53,7 +53,20 @@ switched off as a data change:
 audited, and validated like any other account. The control objects are settings: cash 1110, payables 2110,
 accrued expenditures 2210 (TEA FASRG Version 20, Module 1 FAR Appendices, A.4.1 and A.4.2).
 
-Readable by `finance_staff()` only. Posting into a closed month is **not** blocked yet; that is BF-03.
+Readable by `finance_staff()` only.
+
+### A closed month (BF-03, 0092)
+`period_is_closed(date)`, `period_status(date)` and `period_closed_reason(date)` are the one check and the one
+sentence. A **person** posting or reversing into a closed month is refused with "Reopen the month first" and who
+closed it. The budget subledger is guarded by a trigger on `ledger`, so one check covers purchasing, accounts
+payable and facility rentals.
+
+An **event** is never refused — the invoice was approved, the payment went out, and refusing the posting would
+leave the books short a transaction with nobody told. `_post_from_rules` lands it in `first_open_month()` and
+writes the reason into the entry's description. If every month from the source date onward is closed, the entry
+is written, held as a **Draft**, and the audit log says why.
+
+Year-end adjusting periods (period 13) are BF-20.
 
 ## Budget
 `budget_lines` per account and fiscal year (July 1 start, `settings.fiscal_year_start_month`). `ledger` holds encumbrances, liquidations and expenses. `budget_available(account)` = budget − expenses − open encumbrances.
@@ -75,4 +88,4 @@ Readable by `finance_staff()` only. Posting into a closed month is **not** block
 Payroll, TRS, benefits, investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests. Cash accounts exist (BF-02); bank reconciliation is BF-06.
 
 ## Client
-`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`.
+`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`.
