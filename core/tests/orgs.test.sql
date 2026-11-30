@@ -188,3 +188,6 @@ select t_ok(not exists (
      and p.proname not in ('t_ok', 't_allowed', 't_rec')  -- the test helpers, loaded after the migrations
      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')),
   'Every function in public pins its search_path');
+-- Cybersecurity coordinator: level 3 and up only (owner decision, 2026-11-29; 0087)
+select t_ok((select prosrc from pg_proc where proname = 'cyber_people_options' and pronamespace = 'public'::regnamespace) ~ 'level >= 3',
+  'Only people at level 3 and up can be picked as the cybersecurity coordinator');
