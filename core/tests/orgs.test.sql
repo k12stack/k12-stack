@@ -32,6 +32,20 @@ select t_ok(not exists (select 1 from audit_log where detail = 'District B row')
 select t_ok((select count(*) from organizations) = 1 and (select id from organizations) = :'A', 'A district sees only its own organization');
 select t_ok(not t_allowed(choose_organization(:'B')), 'You can''t switch into a district you don''t belong to');
 
+-- The five tables with org_id that use their own policies instead of the wall (docs/organizations.md)
+reset role;
+insert into org_members (org_id, auth_user_id, role) values (:'B', :'BEA', 'owner') on conflict do nothing;
+insert into user_org (auth_user_id, org_id) values (:'BEA', :'B') on conflict do nothing;
+insert into org_stacks (org_id, stack_id) values (:'B', 'facilities') on conflict do nothing;
+insert into demo_sessions (auth_user_id, persona, org_id) select :'BEA', key, :'B' from demo_personas limit 1;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'ARCH', false);
+select t_ok(not exists (select 1 from org_members where org_id = :'B'), 'org_members: District A sees no one else''s membership');
+select t_ok(not exists (select 1 from user_org where org_id = :'B'), 'user_org: you see only your own chosen district');
+select t_ok(not exists (select 1 from org_stacks where org_id = :'B'), 'org_stacks: you see only your district''s stacks');
+select t_ok(not exists (select 1 from demo_sessions where auth_user_id = :'BEA'), 'demo_sessions: you see only your own demo session');
+select t_ok(not exists (select 1 from application_index where candidate <> auth.uid()), 'application_index: an applicant sees only their own applications');
+
 -- Server functions run behind the same wall
 select set_config('my.wob', :'wob', false);
 select set_config('request.jwt.claim.sub', :'MIKE', false);

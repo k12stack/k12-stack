@@ -47,6 +47,14 @@ Approved by the owner, Nov 2026. These hold no one district's records:
 - The central legal baseline (approved by the owner, Nov 29, 2026): `legal_baselines`, `legal_sources`, `legal_modules`, `legal_rules`, `legal_conflicts`, `legal_setting_defs`, `legal_setting_deps`, `parent_permission_categories`, `platform_safeguards`, `retention_schedules` and `retention_series`. State and federal law, TSLAC schedules and setting definitions, the same for every district. Read-only to staff and server functions; only migrations write them (`0067`, `0068`). A district's own legal choices go in district tables behind the wall.
 - `candidates`, `candidate_files` and `application_index`: a job applicant's own profile, files and applications. One applicant can apply to several districts; only that applicant reads their rows, and district staff see applications only through the hiring screens inside the wall.
 
+### Tables with `org_id` that use their own policies instead of the wall
+These five carry `org_id` but have no `org_wall` policy. Each is about a person's own sign-in rather than a district's records, so the wall would hide what a person needs to find their district. Each has a narrower read policy instead, and no browser can write to it. Each is tested in `core/tests/orgs.test.sql` (audit 2026-11-29, F-08):
+- `org_members`: which districts a sign-in belongs to. A person reads only their own memberships (`auth_user_id = auth.uid()`); server code reads its own district's members.
+- `user_org`: the district a sign-in last chose. A person reads only their own row.
+- `org_stacks`: which stacks a district turned on. Readable only for the current district (`org_id = current_org()`), the same rule the wall uses; needed before the wall's district is settled at sign-in.
+- `demo_sessions`: which demo persona an anonymous visitor is using. A visitor reads only their own row.
+- `application_index`: a job applicant's list of applications across districts. An applicant reads only their own rows (`candidate = auth.uid()`); district staff see applications only inside the wall.
+
 ## Demo sandboxes
 - **A private copy.** The first time a demo visitor opens a stack, `start_demo` creates a sandbox organization and copies the demo district into it with `_clone_org`. Every row gets new ids, and dates move forward so the demo always looks current. That takes about a tenth of a second.
 - **One per visitor.** Switching roles reuses the same sandbox, and the visitor's changes never reach the demo district or anyone else.
