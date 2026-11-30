@@ -2,7 +2,7 @@
 
 Audit task T-06 (finding F-07). 2026-11-29. Read-only: nothing was applied to production.
 
-**Status: STOP. The owner approves the resolution plan (section 5) before anything is applied.**
+**Status: plan approved by the owner, 2026-11-29 (section 5). Nothing has been applied to production yet. Each step comes as its own pull request and is applied only with the owner's go-ahead.**
 
 ## 1. Method
 
@@ -53,7 +53,7 @@ Full list: the 14 definer functions above and `_cy_add_bizdays`, `_cy_hours`, `_
 
 ### 3.3 Different behavior (1 function)
 
-`cyber_people_options()` lists active people at **level 2 and up** in production, and **level 3 and up** in the repo (`0042_it_cyber_people_options.sql`). It decides who can be picked as the cybersecurity coordinator. **Owner: which is intended?**
+`cyber_people_options()` lists active people at **level 2 and up** in production, and **level 3 and up** in the repo (`0042_it_cyber_people_options.sql`). It decides who can be picked as the cybersecurity coordinator. **Owner decision (2026-11-29): level 3 and up.** The repo is correct. Production comes into line when the migrations are applied.
 
 ### 3.4 Cosmetic only (5 functions)
 
@@ -75,14 +75,14 @@ Full list: the 14 definer functions above and `_cy_add_bizdays`, `_cy_hours`, `_
 - Production can be brought to the repo's state safely. The structure is a known point (`0066`), and the differences are small and listed.
 - The 31 grants are the real finding. They are also a gap in the tests, so the fix must include the test stub.
 
-## 5. Proposed resolution plan (for owner approval; nothing done yet)
+## 5. Resolution plan (approved by the owner, 2026-11-29)
 
 1. **Fix the grant gap in the repo first** (new migration plus test stub):
    - The stub copies Supabase's default function privileges (`alter default privileges ... grant execute on functions to anon, authenticated, service_role`), so the tests see what production sees.
    - A migration revokes `execute` from `authenticated` and `anon` on every internal function: event handlers, helpers and calculators that browsers don't call.
    - `orgs.test.sql` fails if `authenticated` can run any definer function that isn't on an allowed list.
    - `_hand_functions_to_app()` revokes from `authenticated` too, so later migrations stay closed.
-2. **Port production-ahead items:** `search_path` on the three `_er_*` functions. Settle `cyber_people_options` per the owner's answer.
+2. **Port production-ahead items:** `search_path` on the three `_er_*` functions. Keep `cyber_people_options` at level 3 and up (owner decision, 2026-11-29). Production's level-2 version is overwritten when the migrations are applied.
 3. **Cosmetic bodies:** no action. The next migration that redefines them makes them equal.
 4. **`_demo_pay_stubs`:** keep it in `supabase/seed/`. Drop the production-only copy when production's demo is reseeded from the repo seed.
 5. **History:** baseline production as repo `0066`. Record versions `0001`–`0066` as applied (`supabase migration repair --status applied <version>`). Keep the 58 old records for the audit trail, or mark them reverted; the owner decides. Only after the drift is resolved.
@@ -94,3 +94,9 @@ Full list: the 14 definer functions above and `_cy_add_bizdays`, `_cy_hours`, `_
 ## 6. How to reproduce
 
 The queries are in this report's PR description. Run them read-only against production and against a local database built from `0001`–`0066`, then compare.
+
+## 7. Owner decisions (2026-11-29)
+- The resolution plan in section 5 is approved.
+- `cyber_people_options`: level 3 and up only.
+- Infrastructure stays as it is for now: no new pilot projects, no change to the Vercel production branch (decision 0002).
+- Still open: step 5, keep or mark reverted the 58 old migration-history records. Asked when that step is reached.
