@@ -23,7 +23,7 @@ if (SHOTS) await mkdir(SHOTS, { recursive: true });
 
 // Each stack's menu, from app/stacks.js (the demo login sees every permission-gated screen)
 const MENUS = {
-  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Portals', 'Import', 'Audit'],
+  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Connections', 'Portals', 'Import', 'Audit'],
   business_office: ['Overview', 'Budget', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'General ledger', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
@@ -31,7 +31,7 @@ const MENUS = {
   hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
   campus: ['My day', 'Absences', 'Subs', 'Staff', 'Families', 'Access'],
-  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage', 'Material reviews', 'TEKS', 'Courses', 'Import'],
+  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage', 'Material reviews', 'Class tools', 'Rosters', 'Connections', 'TEKS', 'Courses', 'Import'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
@@ -377,6 +377,39 @@ ok(/not covered/.test(await page.textContent('#dlg h2')), 'and each count opens 
 await page.keyboard.press('Escape');
 await page.goto(base + '/#/learning/material-reviews'); await settled();
 ok(/Waiting for the board/.test(await page.textContent('main')) && /TEC §26\.0061/.test(await page.textContent('main')), 'Material reviews lists a parent\'s request waiting for the board');
+// Connections (0080)
+await page.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(String(u)); return {}; }; });
+await page.goto(base + '/#/learning/class-tools'); await settled();
+ok(/Scores waiting for you \(1\)/.test(await page.textContent('main')) && /18 of 20/.test(await page.textContent('main')),
+   'A tool\'s score waits for the teacher, shown as it would enter the gradebook');
+await page.evaluate(() => { window.open = u => { (window.__opened ||= []).push(String(u)); return {}; }; });
+await page.click('main [data-open]'); await page.waitForFunction(() => (window.__opened || []).length > 0);
+const launch = new URL((await page.evaluate(() => window.__opened[0])));
+ok(launch.origin === 'https://fluency.demo.example' && launch.searchParams.get('login_hint') && launch.searchParams.get('lti_message_hint') && !launch.searchParams.get('name'),
+   'Opening a tool starts the LTI 1.3 login at the tool with the platform\'s hints, and no names');
+await page.click('#acceptall'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_lti_scores'));
+ok((await calls('decide_lti_scores'))[0].params.p_accept === true, 'Accepting sends the teacher\'s decision');
+await page.goto(base + '/#/learning/rosters'); await settled();
+await page.setInputFiles('#orf', [{ name: 'classes.csv', mimeType: 'text/csv', buffer: Buffer.from('sourcedId,title,courseSourcedId,classCode,schoolSourcedId,termSourcedIds\nk1,Science 7,c1,02,o1,t1\n') },
+  { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('ignore me') }]);
+await page.waitForSelector('#prev'); await page.click('#prev'); await page.waitForSelector('main h2:has-text("Preview")');
+const orc = (await calls('oneroster_import'))[0].params;
+ok(orc.p_dry_run === true && orc.p_files['classes.csv'][0].sourcedId === 'k1' && !orc.p_files['notes.txt'], 'OneRoster files are read in the browser and previewed first');
+ok(/S-9999/.test(await page.textContent('main')), 'The preview names what didn\'t match');
+await page.goto(base + '/#/learning/connections'); await settled();
+ok(/functions\/v1\/mcp/.test(await page.textContent('main')) && /never sees student names/.test(await page.textContent('main')), 'Teachers see how to add the Claude connector and what it can do');
+await page.goto(base + '/#/learning/library'); await settled();
+await page.click('main .libcard:has-text("Fraction strips")'); await page.waitForSelector('#dlg [data-paste="google_files"]');
+ok(/Fraction strips \(Drive\)/.test(await page.textContent('#dlg')) && await page.locator('#dlg #canva').count() === 1, 'A teacher\'s own material shows its Drive file and offers Drive and Canva');
+page.once('dialog', d => d.accept('https://docs.google.com/document/d/demo-notes'));
+await page.click('#dlg [data-paste="google_files"]');
+page.once('dialog', d => d.accept('Teacher notes'));
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'attach_cloud_file'));
+const att = (await calls('attach_cloud_file'))[0].params;
+ok(att.p_provider === 'google_files' && att.p_file.url === 'https://docs.google.com/document/d/demo-notes', 'A pasted Drive link goes to the server to be checked and attached');
+await page.goto(base + '/#/core/connections'); await settled();
+ok(await page.locator('main table').first().locator('tbody tr').count() === 5 && /Fluency Lab/.test(await page.textContent('main')) && /fluency\.demo\.example|\/jwks/.test(await page.textContent('main')),
+   'Core › Connections shows both keys for each connection and the LTI platform values');
 await page.goto(base + '/#/d/demo/jobs'); await page.waitForSelector('.joblist');
 ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for the district');
 

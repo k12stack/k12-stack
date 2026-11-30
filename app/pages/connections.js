@@ -1,0 +1,142 @@
+// Connections (0080): Core › Connections for the System Architect, and in Teaching and Learning: Class tools (LTI),
+// Rosters (OneRoster import) and Connections (what is open, and the Claude connector).
+import { main, esc, rpc, act, pill, table, head, card, day, when, bind, formDialog, openDialog, toast } from '../ui.js';
+import { parseCSV } from '/stacks/rentals/index.js';
+import { openTool, functionUrl } from '../cloud.js';
+
+const list = v => Array.isArray(v) ? v : [];
+const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
+const NAMES = { microsoft_files: 'Microsoft 365 files', google_files: 'Google Drive files', canva: 'Canva', lti: 'LTI 1.3 tools', claude_mcp: 'Claude connector (MCP)' };
+const WHAT = {
+  microsoft_files: 'Teachers attach OneDrive and SharePoint files to materials and assignments with Microsoft\'s file picker.',
+  google_files: 'Teachers attach Drive files with Google\'s picker.',
+  canva: 'Teachers create a Canva design from a library material. Each teacher signs in to Canva once.',
+  lti: 'Outside learning tools open from a class, with scores held for the teacher to accept (LTI 1.3, AGS, NRPS).',
+  claude_mcp: 'Teachers use Claude with the TEKS and the library. It reads curriculum and saves drafts. No student information.',
+};
+const SETUP = {
+  microsoft_files: 'Register a single-page app in Microsoft Entra with redirect /app/index.html. Settings: client_id, tenant_id, sharepoint_url (https://<tenant>.sharepoint.com).',
+  google_files: 'Create an OAuth client (web) and enable the Picker API in Google Cloud. Settings: client_id, app_id (project number), browser_key (restrict it to this site).',
+  canva: 'Create an integration in Canva\'s Developer Portal with the canva function\'s /callback as its redirect. Setting: client_id. Secrets: CANVA_CLIENT_SECRET, TOKEN_ENCRYPTION_KEY.',
+  lti: 'Generate an RSA key once and set LTI_PRIVATE_JWK. Setting: issuer (the lti function\'s address). Then register each tool below.',
+  claude_mcp: 'Turn on Supabase Auth\'s OAuth 2.1 server with the consent page /app/oauth-consent.html. Settings: vendor (as recorded in AI vendors), model, client_ids (optional: only these apps).',
+};
+
+// ---------------------------------------------------------------- Core › Connections
+export async function connectionsCore() {
+  const s = await rpc('lms_connections_state');
+  const cs = list(s.connections), tools = list(s.tools);
+  const lti = cs.find(c => c.kind === 'lti');
+  const iss = lti?.config?.issuer || functionUrl('lti');
+  main().innerHTML = head('Connections', 'Two keys open each one: the System Architect turns it on here, and district policy lists it with the data it may receive (ai.connectors, set by the Chief of Staff in Legal settings). Credentials are server secrets; only their names appear here.') +
+    table(cs, [{ h: 'Connection', html: c => `<b>${esc(NAMES[c.kind])}</b><div class="small muted">${esc(WHAT[c.kind])}</div>` },
+      { h: 'Architect', html: c => c.status === 'on' ? pill('On', 'ok') : pill('Off') },
+      { h: 'District policy', html: c => (s.policy || {})[c.kind] ? pill('Listed: ' + list((s.policy[c.kind] || {}).data).join(', '), 'ok') : pill('Not listed', 'warn') },
+      { h: 'Open', html: c => list(c.reasons).length ? `<span class="small">${esc(list(c.reasons).join(' '))}</span>` : pill('Open', 'ok') },
+      { h: 'Secrets to set', html: c => list(c.secret_names).length ? list(c.secret_names).map(n => `<code>${esc(n)}</code>`).join(' ') : '<span class="muted">none</span>' },
+      { h: '', html: c => s.architect ? `<button class="ghost sm" data-edit="${esc(c.kind)}">Settings</button>` : '' }], { search: false }) +
+    card('LTI tools', `<p class="small">Give each tool's maker these platform values: issuer <code>${esc(iss)}</code>, keys <code>${esc(iss)}/jwks</code>,
+        authentication <code>${esc(iss)}/auth</code>, token <code>${esc(iss)}/token</code>.</p>` +
+      table(tools, [{ h: 'Tool', html: t => `<b>${esc(t.name)}</b><div class="small muted">${esc(t.vendor || '')}</div>` },
+        { h: 'Client id', html: t => `<code class="small">${esc(t.client_id)}</code>` }, { h: 'Deployment', v: t => t.deployment_id },
+        { h: 'Sends', v: t => [t.send_name && 'names', t.send_email && 'email'].filter(Boolean).join(', ') || 'pseudonymous ids only' },
+        { h: 'Students', html: t => t.student_launch ? `${pill('Allowed', 'ok')}<div class="small">${esc(t.dpa_reference)}</div>` : pill('Teachers only') },
+        { h: 'Services', v: t => list(t.scopes).join(', ') }, { h: 'Status', html: t => t.status === 'active' ? pill('Active', 'ok') : pill('Disabled') },
+        { h: 'Deletion requests', html: t => list(t.deletion_requests).map(d => `${esc(day(d.requested_at))} → due ${esc(day(d.due_on))}${d.confirmed_at ? ' ✓' : ''}`).join('<br>') },
+        { h: '', html: t => s.architect ? `<button class="ghost sm" data-del="${esc(t.id)}">Ask to delete student data</button> <button class="ghost sm" data-tool="${esc(t.id)}" data-st="${t.status === 'active' ? 'disabled' : 'active'}">${t.status === 'active' ? 'Disable' : 'Enable'}</button>` : '' }],
+        { empty: 'No tools registered.' }) + (s.architect ? '<p><button class="primary" id="newtool">Register a tool</button></p>' : '')) +
+    '<p class="small muted">TEC §32.153(d): a tool that receives student information needs a district contract that bars other uses. TEC §32.156: the operator deletes it within 60 days of the district\'s request unless the contract says otherwise. Scores never enter the gradebook until a teacher accepts them.</p>';
+  bind('[data-edit]', 'click', (e, b) => { const c = cs.find(x => x.kind === b.dataset.edit);
+    formDialog(NAMES[c.kind], [{ name: 'on', label: 'Status', type: 'select', options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }], value: c.status },
+      ...list(c.fields).map(f => ({ name: f, label: f.replace(/_/g, ' '), full: true, value: Array.isArray(c.config[f]) ? c.config[f].join(', ') : (c.config[f] || ''),
+        placeholder: f === 'client_ids' ? 'comma-separated' : '' }))], 'Save',
+      f => { const conf = {}; for (const k of list(c.fields)) if (f[k]) conf[k] = k === 'client_ids' ? f[k].split(',').map(x => x.trim()).filter(Boolean) : f[k];
+        return act('set_lms_connection', { p_kind: c.kind, p_on: f.on === 'on', p_config: conf }, 'Saved'); }, esc(SETUP[c.kind])); });
+  bind('#newtool', 'click', () => formDialog('Register an LTI 1.3 tool', [
+    { name: 'n', label: 'Name', required: true }, { name: 'v', label: 'Maker' }, { name: 'd', label: 'Deployment id', required: true },
+    { name: 'l', label: 'OIDC login address', type: 'url', required: true, full: true }, { name: 't', label: 'Launch address (target link)', type: 'url', required: true, full: true },
+    { name: 'j', label: 'Tool keys (JWKS) address', type: 'url', required: true, full: true }, { name: 'r', label: 'Redirect addresses (comma-separated)', required: true, full: true },
+    { name: 's', label: 'Services', type: 'select', options: [{ value: '', label: 'Launch only' }, { value: 'ags_lineitem,ags_score', label: 'Launch and scores' }, { value: 'ags_lineitem,ags_score,nrps', label: 'Launch, scores and roster' }] },
+    { name: 'pn', label: 'Send names', type: 'select', options: [{ value: 'no', label: 'No (pseudonymous ids)' }, { value: 'yes', label: 'Yes' }] },
+    { name: 'pe', label: 'Send email', type: 'select', options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }] },
+    { name: 'sl', label: 'Students can open it', type: 'select', options: [{ value: 'no', label: 'No, teachers only' }, { value: 'yes', label: 'Yes' }] },
+    { name: 'dpa', label: 'District contract on file', full: true, help: 'Required for students (TEC §32.153(d)).' }],
+    'Register', f => act('save_lti_tool', { p_name: f.n, p_vendor: f.v || null, p_deployment_id: f.d, p_oidc_login_url: f.l, p_target_link_uri: f.t, p_jwks_url: f.j,
+      p_redirect_uris: f.r.split(',').map(x => x.trim()).filter(Boolean), p_scopes: f.s ? f.s.split(',') : [], p_send_name: f.pn === 'yes', p_send_email: f.pe === 'yes',
+      p_student_launch: f.sl === 'yes', p_dpa_reference: f.dpa || null }, r => `Registered. Client id: ${r.client_id}`)));
+  bind('[data-tool]', 'click', (e, b) => act('set_lti_tool_status', { p_id: b.dataset.tool, p_status: b.dataset.st }, 'Saved'));
+  bind('[data-del]', 'click', (e, b) => formDialog('Ask the tool to delete student information', [
+    { name: 'd', label: 'Days the contract allows', type: 'number', value: 60, min: 1 }, { name: 'n', label: 'Note', type: 'textarea', full: true }],
+    'Record the request', f => act('request_lti_deletion', { p_tool: b.dataset.del, p_days: +f.d || 60, p_note: f.n || null }, r => `Recorded. Due ${day(r.due_on)}.`),
+    'TEC §32.156: 60 days unless the contract says otherwise. Send the request to the maker, then record their confirmation.'));
+}
+
+// ---------------------------------------------------------------- Teaching and Learning › Class tools
+let toolClass = null;
+export async function classTools() {
+  const mine = list((await rpc('my_classes')).teaching);
+  if (!mine.length) { main().innerHTML = head('Class tools') + '<div class="empty">You don\'t teach a class yet.</div>'; return; }
+  toolClass = mine.find(c => c.id === toolClass)?.id || mine[0].id;
+  const r = await rpc('class_tools', { p_class: toolClass });
+  const links = list(r.links), avail = list(r.available);
+  const pending = links.flatMap(l => list(l.pending).map(p => ({ ...p, link: l.title, points: l.points })));
+  main().innerHTML = head('Class tools', 'Learning tools that open from your class with LTI 1.3. Tools get a private id for each person, not names, unless the district set them up otherwise. Scores a tool sends wait for you.',
+      `<select id="tc">${mine.map(c => `<option value="${esc(c.id)}" ${c.id === toolClass ? 'selected' : ''}>${esc(strip(c.name))}</option>`).join('')}</select>
+       ${avail.length ? '<button class="primary" id="addtool">Add a tool</button>' : ''}`) +
+    (pending.length ? card(`Scores waiting for you (${pending.length})`, table(pending, [{ h: 'Student', v: p => p.student }, { h: 'Tool', v: p => p.link },
+        { h: 'Score', v: p => p.given == null ? '' : `${Number(p.given)} of ${Number(p.maximum)}` },
+        { h: 'In the gradebook', v: p => p.given == null || !p.points ? '' : `${(p.given / p.maximum * p.points).toFixed(2).replace(/\.00$/, '')} of ${Number(p.points)}` },
+        { h: 'Received', v: p => when(p.received_at) }, { h: 'Comment', v: p => p.comment || '' }], { search: false }) +
+        `<p><button class="primary" id="acceptall">Accept all</button> <button class="ghost" id="dismissall">Dismiss all</button></p>`) : '') +
+    table(links, [{ h: 'Tool', html: l => `<b>${esc(l.title)}</b><div class="small muted">${esc(l.tool)}</div>` },
+      { h: 'Gradebook column', v: l => l.assignment ? `${Number(l.points)} points` : 'No scores' },
+      { h: 'Students', html: l => l.students ? pill('Can open it', 'ok') : pill('Teachers only') },
+      { h: '', html: l => `<button class="ghost sm" data-open="${esc(l.id)}">Open</button> <button class="ghost sm" data-rm="${esc(l.id)}">Remove</button>` }],
+      { empty: 'No tools in this class yet.' });
+  bind('#tc', 'change', (e, el) => { toolClass = el.value; classTools(); });
+  bind('[data-open]', 'click', async (e, b) => { try { openTool(await rpc('lti_begin_launch', { p_link: b.dataset.open })); } catch (err) { toast(err.message, 'bad'); } });
+  bind('[data-rm]', 'click', (e, b) => act('remove_lti_link', { p_id: b.dataset.rm }, 'Removed'));
+  bind('#acceptall', 'click', () => act('decide_lti_scores', { p_ids: pending.map(p => p.id), p_accept: true }, r => `${r.count} scores in the gradebook`));
+  bind('#dismissall', 'click', () => act('decide_lti_scores', { p_ids: pending.map(p => p.id), p_accept: false }, 'Dismissed'));
+  bind('#addtool', 'click', () => formDialog('Add a tool to the class', [
+    { name: 't', label: 'Tool', type: 'select', options: avail.map(a => ({ value: a.id, label: a.name + (a.scores ? '' : ' (no scores)') })) },
+    { name: 'n', label: 'Title in the class', required: true, full: true },
+    { name: 'p', label: 'Points (leave blank for no gradebook column)', type: 'number', min: 0 }, { name: 'd', label: 'Due', type: 'date' }],
+    'Add', f => act('add_lti_link', { p_class: toolClass, p_tool: f.t, p_title: f.n, p_points: f.p ? +f.p : null, p_due: f.d ? `${f.d}T16:00:00` : null }, 'Added')));
+}
+
+// ---------------------------------------------------------------- Teaching and Learning › Rosters (OneRoster 1.2 CSV)
+let roster = null;
+const OR_FILES = ['orgs.csv', 'academicSessions.csv', 'courses.csv', 'classes.csv', 'users.csv', 'enrollments.csv'];
+export async function rosters() {
+  main().innerHTML = head('Rosters', 'Load classes and rosters from your student information system in OneRoster 1.2 CSV form. Unzip the bundle and choose its CSV files. Campuses and staff are matched, never created; load students first.') +
+    card('Files', `<input type="file" id="orf" accept=".csv" multiple><p class="small">Reads ${OR_FILES.map(f => `<code>${f}</code>`).join(', ')}. Other files are ignored.</p>
+      ${roster ? `<p>${Object.entries(roster.files).map(([k, v]) => `${esc(k)}: ${v.length} rows`).join(' · ')}</p>
+        <button class="ghost" id="prev">Preview</button> <button class="primary" id="load" ${roster.previewed ? '' : 'disabled'}>Load</button>` : ''}`) +
+    (roster?.report ? card(roster.report.dry_run ? 'Preview: nothing has changed yet' : 'Loaded', `<p>${Object.entries(roster.report.loaded || {}).map(([k, v]) => `${esc(k.replace(/_/g, ' '))}: <b>${esc(v)}</b>`).join(' · ')}</p>
+      ${table(list(roster.report.problems), [{ h: 'File', v: p => p.file }, { h: 'Row', v: p => p.id }, { h: 'Problem', v: p => p.problem }], { empty: 'No problems.' })}`) : '') +
+    '<p class="small muted">For a nightly feed from the SIS (OneRoster REST), the System Architect sets it up in Core › Integrations.</p>';
+  bind('#orf', 'change', async (e, el) => {
+    const files = {};
+    for (const f of el.files) if (OR_FILES.includes(f.name)) files[f.name] = parseCSV(await f.text());
+    if (!Object.keys(files).length) return toast('None of those are OneRoster files.', 'bad');
+    roster = { files }; rosters();
+  });
+  bind('#prev', 'click', async () => { try { roster.report = await rpc('oneroster_import', { p_files: roster.files, p_dry_run: true }); roster.previewed = true; rosters(); }
+    catch (err) { toast(err.message, 'bad'); } });
+  bind('#load', 'click', async () => { try { roster.report = await rpc('oneroster_import', { p_files: roster.files, p_dry_run: false }); roster.previewed = false; toast('Loaded', 'ok'); rosters(); }
+    catch (err) { toast(err.message, 'bad'); } });
+}
+
+// ---------------------------------------------------------------- Teaching and Learning › Connections
+export async function connectionsLearning() {
+  const r = await rpc('my_connections'); const cs = r.connections || {};
+  main().innerHTML = head('Connections', 'What your district has connected. The System Architect turns each on, and district policy says what data it may receive.') +
+    table(Object.keys(NAMES).map(k => ({ k, ...(cs[k] || {}) })), [{ h: 'Connection', html: c => `<b>${esc(NAMES[c.k])}</b><div class="small muted">${esc(WHAT[c.k])}</div>` },
+      { h: 'Status', html: c => c.open ? pill('Open', 'ok') : `${pill('Not available')}<div class="small muted">${esc(list(c.reasons).join(' '))}</div>` }], { search: false }) +
+    (cs.claude_mcp?.open ? card('Use Claude with K12 Stack', `<ol class="steps"><li>In Claude, open Settings › Connectors and add a custom connector.</li>
+        <li>Use this address: <code>${esc(functionUrl('mcp'))}</code></li><li>Sign in with your district account when asked, and allow access.</li></ol>
+        <p class="small">Claude can read the TEKS for your courses, search the library, see your classes as counts, and save drafts to your library or gradebook. Drafts stay private until you review them. It never sees student names, and nothing it does is published, graded or sent. Every call is logged.</p>`) : '');
+}
+
+export default { 'Class tools': classTools, Rosters: rosters, Connections: connectionsLearning };

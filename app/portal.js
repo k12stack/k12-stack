@@ -8,6 +8,7 @@
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
 import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
+import { openTool, linkList } from './cloud.js';
 
 let H = { logo: () => 'K12 Stack', themeBtn: '' };
 const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -233,7 +234,7 @@ function classTables(classes, passing) {
     <p class="small">Average: <b class="${c.average != null && c.average < passing ? 'bad' : ''}">${c.average ?? 'no grades yet'}</b>
       ${c.updated ? ` · last updated by the teacher ${esc(day(c.updated))}` : ''}${c.waiting ? ` · ${c.waiting} not graded yet (not counted)` : ''}
       ${c.waiting_overdue ? ` · <span class="bad">${c.waiting_overdue} waiting more than a week</span>` : ''}</p>
-    <table class="worktable"><tbody>${(c.work || []).map(w => `<tr><td>${esc(w.title)}${w.category ? `<div class="small muted">${esc(w.category)}</div>` : ''}</td>
+    <table class="worktable"><tbody>${(c.work || []).map(w => `<tr><td>${esc(w.title)}${w.category ? `<div class="small muted">${esc(w.category)}</div>` : ''}${(w.links || []).length ? `<div class="small">${linkList(w.links)}</div>` : ''}</td>
       <td class="small">${w.due_at ? 'Due ' + esc(day(w.due_at)) : ''}</td><td>${workLabel(w)}</td></tr>`).join('') || '<tr><td>No work posted yet.</td></tr>'}</tbody></table>
     ${(c.mastery || []).length ? `<p class="small">TEKS mastery: ${c.mastery.map(m => `<span title="${esc(m.statement)}">${esc(m.code)} ${esc(m.level)}</span>`).join(' · ')}</p>` : ''}</div>`).join('');
 }
@@ -356,6 +357,22 @@ function printNotice(n) {
   w.document.close();
 }
 
+// Learning tools the student can open from their classes (LTI 1.3, under the district's contract with the maker)
+async function studentTools(classes) {
+  const rows = [];
+  for (const c of classes) {
+    try { const r = await rpc('class_tools', { p_class: c.id }); for (const l of r.links || []) rows.push({ ...l, cls: c.name }); } catch { /* none */ }
+  }
+  const box = document.getElementById('stools');
+  if (!box || !rows.length) return;
+  box.hidden = false;
+  document.getElementById('stoollist').innerHTML = `<table class="worktable"><tbody>${rows.map(l => `<tr><td><b>${esc(l.title)}</b><div class="small muted">${esc(l.cls)} · ${esc(l.tool)}</div></td>
+    <td><button class="ghost sm" data-tool="${esc(l.id)}">Open</button></td></tr>`).join('')}</tbody></table>`;
+  box.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', async () => {
+    try { openTool(await rpc('lti_begin_launch', { p_link: b.dataset.tool })); } catch (e) { toast(e.message, 'bad'); }
+  }));
+}
+
 // ---------------------------------------------------------------- the student portal
 async function studentPortal(d) {
   const s = await realSession();
@@ -375,7 +392,9 @@ async function studentPortal(d) {
       <td class="small">${w.due_at ? 'Due ' + esc(when(w.due_at)) : ''}</td><td>${workLabel(w)}</td>
       <td>${w.state !== 'excused' ? `<button class="ghost sm" data-turnin="${esc(w.assignment)}" data-title="${esc(w.title)}">Turn in</button>` : ''}</td></tr>`).join('') || '<tr><td>Nothing due.</td></tr>'}</tbody></table></section>
     <section class="card"><h2>My classes</h2>${classTables(h.classes, h.passing)}</section>
+    <section class="card" id="stools" hidden><h2>Learning tools</h2><div id="stoollist"></div></section>
     <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`, s);
+  studentTools(h.classes || []);
   document.querySelectorAll('[data-turnin]').forEach(b => b.addEventListener('click', () => {
     const dlg = $('#dlg');
     dlg.innerHTML = `<div class="dlghead"><h2>${esc(b.dataset.title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">

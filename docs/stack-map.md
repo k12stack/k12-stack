@@ -112,6 +112,9 @@ For each department a chief owns, the workspace shows:
 | `learning.development.requested` | Teaching and Learning (C&I or campus leader) | The teacher sees the request in their library |
 | `learning.material.review_requested` / `.review_decided` / `.review_completed` | Teaching and Learning (parent; C&I recording the board) | Board Services can place it on an agenda (TEC §26.0061) |
 | `learning.materials.certified` | Teaching and Learning (C&I) | The annual TEKS certification is on record (TEC §31.1011) |
+| `core.connection.changed` | Core (System Architect) | A connection was turned on or off; screens show what is open |
+| `learning.roster.imported` | Teaching and Learning (OneRoster import) | Classes and rosters loaded from the SIS, with problems listed |
+| `core.lti.deletion_requested` | Core (Architect or C&I) | The tool's maker has 60 days unless the contract says otherwise (TEC §32.156) |
 | `student.family.welcomed` | Student (campus office) | Welcome emails go out to verified families who haven't registered |
 | `student.family.registered` | Student (family portal) | The parent's portal account is linked; messaging can reach them there |
 | `student.family.restricted_invite` | Student (parent portal) | The campus office is alerted that a restricted address was invited |

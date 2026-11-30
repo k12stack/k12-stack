@@ -2,6 +2,7 @@
 // alerts, the principal's campus view, and the district's TEKS and course catalog.
 // The rule this stack keeps: work a teacher hasn't graded yet never counts against a student and never shows as a zero.
 // Every write is a server function that checks the person; this file only shows and asks.
+import { pickFile, callFunction, PROVIDERS, linkList } from '../cloud.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs } from '../ui.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -202,6 +203,8 @@ let libTier = 'All', libQ = '';
 async function library() {
   const tierKey = { 'All': null, 'District Approved': 'district', 'Campus Shared': 'campus', 'Mine': 'personal' }[libTier];
   const r = await rpc('curriculum_library', { p_q: libQ || null, p_tier: tierKey });
+  let conns = {}; try { conns = (await rpc('my_connections')).connections || {}; } catch { /* none */ }
+  r.conns = conns;
   const items = list(r.items), approve = list(r.to_approve), mine = list(r.mine_pending), reqs = list(r.requests), agr = list(r.agreements);
   const offered = agr.filter(a => a.mine && a.status === 'offered');
   main().innerHTML = head('Library', 'District Approved materials, what your campus shares, and your own. Fork anything to make it yours; lineage is kept.',
@@ -263,7 +266,7 @@ async function openItem(id, lib) {
     <p class="small muted">${esc(kindWord(i.kind))}${i.course ? ' · ' + esc(i.course_title || i.course) : ''} · by ${esc(strip(i.owner))}${i.campus ? ' · ' + esc(strip(i.campus)) : ''}
       · ${i.parent_visible && i.kind !== 'assessment' ? 'parents can review it (TEC §26.006)' : 'not shown to parents'}</p>
     ${i.summary ? `<p>${esc(i.summary)}</p>` : ''}${i.body ? `<div class="itembody">${esc(i.body)}</div>` : ''}
-    ${list(i.links).length ? `<p>${list(i.links).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || l.url)}</a>`).join(' · ')}</p>` : ''}
+    ${list(i.links).length ? `<p>${linkList(i.links)}</p>` : ''}
     <p class="small">TEKS: ${list(i.teks).map(c => `<span class="teks">${esc(c)}</span>`).join(' ') || 'none tagged'}</p>${sealed}
     ${list(r.lineage).length ? `<p class="small">Forked from ${list(r.lineage).map(a => `${esc(a.title)} (${esc(TIER[a.tier][0])}, ${esc(strip(a.owner))})`).join(' ← ')}</p>` : ''}
     ${+r.forks_total ? `<p class="small">${r.forks_total} fork${+r.forks_total === 1 ? '' : 's'}${list(r.forks).length ? ': ' + list(r.forks).map(f => esc(strip(f.owner))).join(', ') : ''}</p>` : ''}
@@ -274,7 +277,10 @@ async function openItem(id, lib) {
       ${i.mine && i.tier === 'personal' && i.status !== 'pending' ? '<button class="ghost" id="edit">Edit</button>' : ''}
       ${i.mine && i.status !== 'pending' && i.tier === 'personal' ? '<button class="ghost" id="subc">Share with my campus</button>' : ''}
       ${i.mine && i.status !== 'pending' && i.tier !== 'district' ? '<button class="ghost" id="subd">Submit for District Approved</button>' : ''}
-      ${i.can_approve ? '<button class="primary" id="appr">Approve</button>' : ''}</div>`, d => {
+      ${i.can_approve ? '<button class="primary" id="appr">Approve</button>' : ''}</div>
+    ${i.mine && i.tier === 'personal' && i.status !== 'pending' ? `<div class="formactions attachbar">${Object.keys(PROVIDERS).filter(p => lib?.conns?.[p]?.open).map(p =>
+        p === 'canva' ? '<button class="ghost sm" id="canva">New Canva design</button> <button class="ghost sm" data-paste="canva">Link a Canva design</button>'
+        : `<button class="ghost sm" data-pick="${p}">Attach from ${PROVIDERS[p]}</button> <button class="ghost sm" data-paste="${p}">Paste a ${PROVIDERS[p]} link</button>`).join(' ')}</div>` : ''}`, d => {
     const on = (sel, fn) => d.querySelector(sel)?.addEventListener('click', fn);
     on('#fork', () => act('fork_curriculum_item', { p_id: id }, 'Forked into your library'));
     on('#use', () => act('use_curriculum_item', { p_item: id, p_class: d.querySelector('#usecls').value }, 'Draft assignment created in the gradebook'));
@@ -282,6 +288,13 @@ async function openItem(id, lib) {
     on('#subc', () => act('submit_curriculum_item', { p_id: id, p_tier: 'campus' }, 'Sent to your campus leader'));
     on('#subd', () => act('submit_curriculum_item', { p_id: id, p_tier: 'district' }, 'Sent to Curriculum and Instruction'));
     on('#appr', () => act('decide_curriculum_item', { p_id: id, p_decision: 'approve' }, 'Approved and sealed'));
+    const attach = async (p, paste) => { const f = await pickFile(p, lib.conns[p], paste); if (f) act('attach_cloud_file', { p_target: 'library_item', p_id: id, p_provider: p, p_file: f }, 'Attached'); };
+    d.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => attach(b.dataset.pick, false)));
+    d.querySelectorAll('[data-paste]').forEach(b => b.addEventListener('click', () => attach(b.dataset.paste, true)));
+    on('#canva', async () => {
+      try { const r = await callFunction('canva', '/design', { item: id, title: i.title, type: i.kind === 'unit' ? 'presentation' : 'doc' }); window.open(r.url, '_blank', 'noopener'); toast('Canva design attached', 'ok'); }
+      catch (e) { if (e.detail?.connect) { const s = await callFunction('canva', '/start', { return_to: location.href }); location.href = s.url; } else toast(e.message, 'bad'); }
+    });
   });
 }
 function itemForm(i) {

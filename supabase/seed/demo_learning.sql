@@ -185,3 +185,54 @@ begin
           'I''d like the Biology unit on cells reviewed for rigor.', now() - interval '3 days', t);
   perform set_config('k12.org', '', true);
 end $lib$;
+
+-- Phase 5 (0080): connections. Synthetic settings only: no real client ids, keys or tool addresses.
+do $conn$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  arch uuid; cos uuid := 'd2000000-0000-0000-0000-000000000030'; t3 uuid := 'd0000000-0000-0000-0000-000000000012';
+  s_mia uuid := 'd5000000-0000-0000-0000-000000000001'; v uuid; cls uuid; tool uuid; aid uuid; lid uuid;
+begin
+  perform set_config('k12.org', t::text, true);
+  if not exists (select 1 from courses where org_id = t) or exists (select 1 from lms_connections where org_id = t) then
+    perform set_config('k12.org', '', true); return;
+  end if;
+  select id into arch from people where org_id = t and level = 6 order by created_at limit 1;
+  insert into lms_connections (kind, status, config, secret_names, set_by, org_id) values
+    ('google_files', 'on', '{"client_id":"demo-client.apps.googleusercontent.example","app_id":"000000000000"}', '{}', arch, t),
+    ('microsoft_files', 'off', '{}', '{}', arch, t),
+    ('canva', 'on', '{"client_id":"OC-demo"}', '{CANVA_CLIENT_SECRET,TOKEN_ENCRYPTION_KEY}', arch, t),
+    ('lti', 'on', '{"issuer":"https://demo.supabase.example/functions/v1/lti"}', '{LTI_PRIVATE_JWK}', arch, t),
+    ('claude_mcp', 'on', '{"vendor":"Anthropic","model":"claude"}', '{}', arch, t);
+  -- District policy (ai.connectors) and the AI vendor, as if approved through Legal settings
+  if not exists (select 1 from ai_vendors where org_id = t and name = 'Anthropic') then
+    insert into ai_vendors (name, dpa_reference, district_hosted, zero_retention, trains_on_data, data_residency, notes, recorded_by, org_id)
+    values ('Anthropic', 'Demo agreement (synthetic)', false, true, false, 'us', 'Teacher planning only; no student information.', cos, t);
+  end if;
+  insert into legal_config_versions (version, baseline_version, setting_key, status, effective_date, change_reason, impact, proposed_by, decided_at, org_id)
+  select (select coalesce(max(version), 0) from legal_config_versions where org_id = t) + x.n, current_legal_baseline(), k, 'approved', current_date - 30, r, '{}', cos, now() - interval '30 days', t
+    from (values (1, 'ai.connectors', 'Approve the LMS connections for curriculum (demo)'), (2, 'ai.approved_vendors', 'Approve Anthropic for teacher planning (demo)')) x(n, k, r)
+   where not exists (select 1 from legal_config_versions where org_id = t and setting_key = x.k);
+  insert into legal_config_values (version_id, setting_key, value, decision_reference, org_id)
+  select c.id, c.setting_key, case c.setting_key
+      when 'ai.connectors' then '{"google_files":{"data":["curriculum"]},"microsoft_files":{"data":["curriculum"]},"canva":{"data":["curriculum"]},"lti":{"data":["curriculum","student_pii"]},"claude_mcp":{"data":["curriculum","class_names"]}}'::jsonb
+      else '["Anthropic"]'::jsonb end, 'Demo board item (synthetic)', t
+    from legal_config_versions c where c.org_id = t and c.setting_key in ('ai.connectors', 'ai.approved_vendors')
+     and not exists (select 1 from legal_config_values x where x.version_id = c.id);
+  -- One LTI tool, placed in the Demo Teacher's reading class, with a score waiting
+  insert into lti_tools (name, vendor, client_id, deployment_id, oidc_login_url, target_link_uri, jwks_url, redirect_uris, scopes, student_launch, dpa_reference, created_by, org_id)
+  values ('Fluency Lab (synthetic)', 'Demo vendor', t::text || '.0e000000-0000-0000-0000-000000000001', 'demo-1', 'https://fluency.demo.example/lti/login',
+    'https://fluency.demo.example/lti/launch', 'https://fluency.demo.example/.well-known/jwks.json', array['https://fluency.demo.example/lti/launch'],
+    '{ags_lineitem,ags_score,nrps}', true, 'Demo agreement (synthetic), TEC §32.153(d)', arch, t) returning id into tool;
+  select k.id into cls from classes k join courses co on co.id = k.course where k.org_id = t and co.code = 'DEMO-READ3';
+  insert into assignments (class, title, points, due_at, status, submission_type, created_by, instructions, org_id)
+  values (cls, 'Fluency check', 20, now() - interval '2 days', 'published', 'none', t3, 'Opens Fluency Lab (synthetic). Scores the tool sends wait for the teacher to accept them.', t)
+  returning id into aid;
+  insert into lti_links (class, tool, title, assignment, created_by, org_id) values (cls, tool, 'Fluency check', aid, t3, t) returning id into lid;
+  insert into lti_scores (link, student, score_given, score_maximum, activity_progress, grading_progress, comment, tool_timestamp, received_at, org_id)
+  values (lid, s_mia, 9, 10, 'Completed', 'FullyGraded', 'Read 92 words a minute (synthetic).', now() - interval '1 day', now() - interval '1 day', t);
+  -- A Drive file on the Demo Teacher's personal warm-up
+  update curriculum_items set links = links || '[{"label":"Fraction strips (Drive)","url":"https://docs.google.com/presentation/d/demo-fraction-strips","provider":"google_files"}]'::jsonb
+   where org_id = t and title = 'Fraction strips warm-up';
+  perform set_config('k12.org', '', true);
+end $conn$;
