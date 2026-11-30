@@ -67,6 +67,10 @@ select t_ok(t_allowed(approve_requisition(:'req_big')), 'The Director approves i
 select set_config('request.jwt.claim.sub', :'TOM', false);
 select submit_requisition('Second compressor', 'maintenance', 'SUP', 'V-COASTAL', 40000) as r \gset
 select t_ok((:'r'::jsonb ->> 'status') = 'Held: procurement needed', 'Spending with a vendor that would reach the threshold in 12 months needs a procurement');
+select t_ok((:'r'::jsonb ->> 'note') like '%district''s $50,000 threshold (CH(LOCAL))%' and (:'r'::jsonb ->> 'note') like '%$100,000 (Tex. Educ. Code § 44.031(a))%',
+  'The hold names the district policy that applied and the state threshold beside it');
+select t_ok((select (value #>> '{}')::numeric from settings where key = 'competitive_threshold') = 100000, 'The state competitive threshold is $100,000 (TEC 44.031(a), since Sept. 1, 2025)');
+select t_ok((select basis from settings where key = 'board_threshold') like 'CH(LOCAL), the district%', 'The district threshold cites district policy, not the statute');
 
 -- ----- Receiving -----
 select set_config('request.jwt.claim.sub', :'DANA', false);
