@@ -3,6 +3,8 @@
 // The rule this stack keeps: work a teacher hasn't graded yet never counts against a student and never shows as a zero.
 // Every write is a server function that checks the person; this file only shows and asks.
 import { pickFile, callFunction, PROVIDERS, linkList } from '../cloud.js';
+import { parseCasePackage, parseCaseCsv } from '../teks.js';
+import { parseCSV } from '/stacks/rentals/index.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs } from '../ui.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -175,7 +177,7 @@ async function campusView() {
 async function teks() {
   const rows = await sel('standards', 'id,framework,code,statement,subject,grade,tac_section,knowledge_skill,student_expectation,breakout,standard_type,staar_designation,course_title,source_url,active', q => q.order('code'));
   main().innerHTML = head('TEKS', 'The standards teachers align work to. The Texas Essential Knowledge and Skills are adopted in 19 TAC (for example Chapter 111, Mathematics): each course is a section with knowledge and skills statements and lettered student expectations.',
-      '<a class="btn ghost" href="#/learning/import">Load TEKS from a file</a>') +
+      '<button class="primary" id="teaload">Load from TEA</button> <a class="btn ghost" href="#/learning/import">Load from a spreadsheet</a>') +
     table(rows, [{ h: 'Code', html: s => `<b>${esc(s.code)}</b>${s.framework !== 'TEKS' ? `<div class="small muted">${esc(s.framework)}</div>` : ''}` },
       { h: '19 TAC', v: s => [s.tac_section, s.knowledge_skill, s.student_expectation, s.breakout].filter(Boolean).join('') },
       { h: 'Course', v: s => s.course_title || [s.subject, s.grade && `Grade ${s.grade}`].filter(Boolean).join(', ') },
@@ -183,6 +185,48 @@ async function teks() {
       { h: 'Student expectation', html: s => `${esc(s.statement)}${s.source_url ? ` <a href="${esc(s.source_url)}" target="_blank" rel="noopener" class="small">source</a>` : ''}` }],
       { empty: 'No standards loaded yet. Curriculum and Instruction loads the TEKS from TEA\'s published files (Import › Standards).' }) +
     '<p class="small muted">Load the official text with its 19 TAC section and, when TEA publishes one, its CASE identifier. STAAR readiness and supporting designations come from TEA\'s assessed curriculum documents.</p>';
+  bind('#teaload', 'click', () => teaDialog());
+}
+// TEA's machine-readable TEKS (CASE): the JSON package from TEA's API or the CSV download, read in the browser, then
+// loaded through the standards import, which checks every row on the server (save_standard, 0077)
+function teaDialog() {
+  let parsed = null;
+  openDialog('Load the TEKS from TEA', `<p>Download the TEKS for a course or subject from TEA's machine-readable TEKS site,
+      <a href="https://teks.texasgateway.org" target="_blank" rel="noopener">teks.texasgateway.org</a>, with the district's account: the CASE JSON package or the CSV.
+      Then choose the file here. The official text is loaded exactly as TEA publishes it.</p>
+    <p><input type="file" id="teaf" accept=".json,.csv,application/json,text/csv"></p><div id="teasum"></div>`, d => {
+    const sum = d.querySelector('#teasum');
+    const load = async commit => {
+      const rows = parsed.rows; let done = 0, errors = 0, bad = [];
+      for (let i = 0; i < rows.length; i += 5000) {
+        const r = await rpc('import_rows', { p_kind: 'standards', p_rows: rows.slice(i, i + 5000), p_commit: commit, p_filename: parsed.file });
+        done += r.rows || 0; errors += r.errors || 0;
+        bad = bad.concat(list(r.results).filter(x => !x.ok).slice(0, 10));
+      }
+      sum.querySelector('#teares').innerHTML = errors ? `<div class="notice">${errors} rows have problems${bad.length ? ': ' + bad.map(x => `row ${x.row}: ${esc(x.message)}`).join('; ') : ''}</div>`
+        : `<p>${commit ? `Loaded ${done} standards.` : `All ${done} rows check out.`}</p>`;
+      if (!commit && !errors) sum.querySelector('#teago').disabled = false;
+      if (commit) toast(`Loaded ${done} TEKS`, 'ok');
+    };
+    d.querySelector('#teaf').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const text = await f.text();
+        parsed = /\.json$/i.test(f.name) || /^\s*\{/.test(text) ? parseCasePackage(JSON.parse(text)) : parseCaseCsv(parseCSV(text));
+        parsed.file = f.name;
+      } catch (err) { sum.innerHTML = `<div class="notice">${esc(err.message)}</div>`; return; }
+      const c = parsed.counts, doc = parsed.document;
+      sum.innerHTML = `<p><b>${esc(doc.title || f.name)}</b>${doc.adoption_status ? ' · ' + esc(doc.adoption_status) : ''}${doc.starts ? ' · in effect from ' + esc(day(doc.starts)) : ''}</p>
+        <p>${c.knowledge_skill} knowledge and skills statements · ${c.student_expectation} student expectations · ${c.breakout} breakouts
+          <span class="small muted">(left out: ${parsed.skipped.container} headings, ${parsed.skipped.other} introductions and notes, ${parsed.skipped.ended} no longer in effect)</span></p>
+        ${parsed.warnings.map(w => `<div class="notice">${esc(w)}</div>`).join('')}
+        ${table(parsed.rows.slice(0, 6), [{ h: 'Code', v: r => r.code }, { h: '19 TAC', v: r => [r.tac_section, r.knowledge_skill, r.student_expectation, r.breakout].join('') },
+          { h: 'Course', v: r => r.course_title || r.grade }, { h: 'Text', v: r => r.statement }], { search: false })}
+        <div class="formactions"><button class="ghost" id="teachk">Check</button><button class="primary" id="teago" disabled>Load ${parsed.rows.length}</button></div><div id="teares"></div>`;
+      sum.querySelector('#teachk').addEventListener('click', () => load(false).catch(err => toast(err.message, 'bad')));
+      sum.querySelector('#teago').addEventListener('click', () => load(true).catch(err => toast(err.message, 'bad')));
+    });
+  });
 }
 async function courses() {
   const rows = await sel('courses', 'id,code,title,subject,grade_levels,credit,active', q => q.order('code'));
