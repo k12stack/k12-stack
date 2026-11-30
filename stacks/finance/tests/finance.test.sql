@@ -105,3 +105,37 @@ select t_ok((select count(*) from purchase_orders where status = 'Closed') = 3, 
 select t_ok(budget_available(t_rec('account_code','SUP')) = 150000 - (12480 + 4446 + 30000) - 1000, 'Supplies budget: paid amounts spent, the held order still reserved');
 select t_ok(budget_available(t_rec('account_code','LEGAL')) = 250000 - 6750, 'The legal invoice is charged to its account');
 select t_ok(exists (select 1 from events where name = 'finance.payment.released'), 'The release is announced');
+
+-- ----- Releasing a hold (0086) -----
+select set_config('request.jwt.claim.sub', :'ANA', false);
+select t_ok(not t_allowed(release_invoice_hold(:'inv_c')), 'A clerk can''t release a hold');
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select t_ok(t_allowed(release_invoice_hold(:'inv_c', 'Vendor sent the corrected invoice')), 'The AP manager releases a held invoice');
+select t_ok((select status from invoices where id = :'inv_c') <> 'On hold', 'It goes back through the match');
+select t_ok(not t_allowed(release_invoice_hold(:'inv_c')), 'An invoice that isn''t on hold can''t be released');
+
+-- ----- Budget transfers (0086) -----
+select set_config('request.jwt.claim.sub', :'TOM', false);
+select t_ok(not t_allowed(request_budget_transfer('SUP', 'SUP', 100, 'x')), 'A transfer needs two different accounts');
+select t_ok(not t_allowed(request_budget_transfer('SUP', 'LEGAL', 99999999, 'Too much')), 'A transfer can''t take more than is available');
+select (request_budget_transfer('SUP', 'LEGAL', 5000, 'Outside counsel on the roofing claim')) ->> 'id' as bt \gset
+select t_ok(:'bt' like 'BT-%', 'Staff ask for a budget transfer with a reason');
+select budget_available(t_rec('account_code','SUP')) as sup_before, budget_available(t_rec('account_code','LEGAL')) as legal_before \gset
+select t_ok(not t_allowed(decide_budget_transfer(:'bt', true)), 'The person who asked can''t approve it');
+select set_config('request.jwt.claim.sub', :'CFO', false);
+select t_ok(not t_allowed(decide_budget_transfer(:'bt', false, '')), 'Denying a transfer needs a reason');
+select t_ok(t_allowed(decide_budget_transfer(:'bt', true, 'Approved')), 'The budget office approves it');
+select t_ok(budget_available(t_rec('account_code','SUP')) = :sup_before - 5000 and budget_available(t_rec('account_code','LEGAL')) = :legal_before + 5000, 'The money moves from one account to the other');
+select t_ok(not t_allowed(decide_budget_transfer(:'bt', true)), 'A transfer is decided once');
+
+-- ----- Month-end close (0086) -----
+select date_trunc('month', current_date - interval '1 month')::date as last_month \gset
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select t_ok(not t_allowed(close_period(:'last_month')), 'A manager can''t close the month');
+select set_config('request.jwt.claim.sub', :'CFO', false);
+select t_ok(not t_allowed(close_period(current_date)), 'A month that hasn''t ended can''t be closed');
+select t_ok(t_allowed(close_period(:'last_month', 'November close')), 'The budget office closes last month');
+select t_ok((select status = 'Closed' and carried ? 'invoices_open' from fiscal_periods where month_start = :'last_month'), 'The close records what was still open');
+select t_ok(not t_allowed(close_period(:'last_month')), 'A closed month can''t be closed again');
+select t_ok(not t_allowed(reopen_period(:'last_month', ' ')), 'Reopening needs a reason');
+select t_ok(t_allowed(reopen_period(:'last_month', 'Late invoice from the electric utility')), 'The budget office reopens it with a reason');

@@ -13,6 +13,10 @@ const RULES = ['board_threshold', 'competitive_threshold', 'ap_second_approval',
 const rules = async () => Object.fromEntries((await sel('settings', 'key,value,basis,label', q => q.in('key', RULES))).map(x => [x.key, x]));
 const amt = s => s == null ? null : Number(typeof s.value === 'object' ? NaN : s.value);
 const link = (page, html) => `<a href="#/business_office/${page}">${html}</a>`;
+const soft = async (p, d) => { try { return await p; } catch { return d; } };   // a table or function the database doesn't have yet
+const reason = (title, label, run) => formDialog(title, [{ name: 'r', label, type: 'textarea', required: true, full: true }], 'Save', d => run(d.r));
+/** The full state account code, from the segments saved with the account and the budget year's last digit */
+const stateCode = (rec, fyr) => { const f = rec?.data?.fasrg; return f ? `${f.fund}-${f.function}-${f.object}.${f.sub}-${f.org}-${String(fyr).slice(-1)}${f.pic}` : ''; };
 const exact = n => `<span title="${money(n, true)}">${big(n)}</span>`;
 
 async function newRequisition(R) {
@@ -74,15 +78,45 @@ const pages = {
   },
 
   async Budget() {
-    const [rows, ledger] = await Promise.all([sel('budget_status', '*', q => q.order('key')), sel('ledger', 'account,kind,amount')]);
+    const [rows, ledger, accts, transfers, P] = await Promise.all([sel('budget_status', '*', q => q.order('key')), sel('ledger', 'account,kind,amount'),
+      soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'account_code')), []), soft(sel('budget_transfers', '*', q => q.order('created_at', { ascending: false })), null), peopleNames()]);
+    const byKey = Object.fromEntries(accts.map(a => [a.key, a])), byId = Object.fromEntries(accts.map(a => [a.id, a]));
+    const fn = a => a?.data?.fasrg?.function || (a?.name || '').split('-')[1] || '';
     const years = [...new Set(rows.map(r => r.fiscal_year))].sort();
     main().innerHTML = head('Budget', 'Budget, encumbrances from open purchase orders, and spending, by account code. A requisition that would overspend an account stops at submission.',
-        '<button class="primary" id="set">Set a budget</button>') +
+        `${transfers ? '<button class="ghost" id="xfer">Ask for a transfer</button> ' : ''}<button class="primary" id="set">Set a budget</button>`) +
+      (transfers ? card('Budget transfers', table(transfers, [{ h: 'Id', k: 'id' }, { h: 'From', v: t => byId[t.from_account]?.name || '' }, { h: 'To', v: t => byId[t.to_account]?.name || '' },
+        { h: 'Amount', num: true, v: t => money(t.amount, true) }, { h: 'Why', k: 'reason' }, { h: 'Asked by', v: t => P[t.requested_by] || '' }, { h: 'Status', html: t => status(t.status) },
+        { h: '', html: t => t.status === 'Requested' ? `<button class="ghost sm" data-bt="${t.id}">Review</button>` : `<span class="small muted">${esc(t.decision_note || '')}</span>` }],
+        { empty: 'No transfers have been asked for. When an account runs short, ask for a transfer here.' })) : '') +
       years.map(y => card(`Fiscal year ${y}`, table(rows.filter(r => r.fiscal_year === y), [
         { h: 'Account', html: b => `<b>${esc(b.name)}</b> <span class="muted">${esc(b.key)}</span>${b.is_grant ? ' ' + pill('Grant') : ''}` },
+        { h: 'State account code', html: b => `<span style="font-variant-numeric:tabular-nums;white-space:nowrap">${esc(stateCode(byKey[b.key], b.fiscal_year))}</span>` },
         { h: 'Budget', num: true, v: b => money(b.budget) }, { h: 'Encumbered', num: true, v: b => money(b.encumbered) }, { h: 'Spent', num: true, v: b => money(b.spent) },
         { h: 'Available', num: true, html: b => `<b>${money(b.available)}</b>` }, { h: '', html: b => bar(+b.encumbered + +b.spent, b.budget) }]))).join('') +
+      card('How to read a state account code', `<p style="padding:0 16px">Fund (3 digits) · function (2) · object (4) . sub-object (2) · organization (3) · fiscal year (1) and program intent (2).
+        For example <b>199-51-6319.01-999-799</b> is the general fund, plant maintenance and operations, supplies for maintenance and operations, the district's own sub-object 01, organization 999, fiscal year 2027, program intent 99.</p>
+        <p class="muted small" style="padding:0 16px 12px">${esc(SOURCES.fasrgCode.cite)} and ${esc(SOURCES.fasrgObjects.cite.split(', ').pop())}. Checked ${SOURCES.fasrgCode.verified}. Organization 999 and program intent 99 are the undistributed codes. ${esc(SOURCES.fasrgObjects.text)}</p>`) +
       `<p class="muted small">${ledger.length} ledger entries behind these numbers. See General ledger.</p>`;
+    bind('#xfer', 'click', () => formDialog('Ask for a budget transfer', [
+      { name: 'f', label: 'Move money from', type: 'select', options: rows.filter(r => r.fiscal_year === fy()).map(r => ({ value: r.key, label: `${r.name} · ${money(r.available)} available` })) },
+      { name: 't', label: 'To', type: 'select', options: rows.filter(r => r.fiscal_year === fy()).map(r => ({ value: r.key, label: r.name })) },
+      { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }, { name: 'r', label: 'Why it is needed', type: 'textarea', required: true, full: true }],
+      'Ask for the transfer', d => act('request_budget_transfer', { p_from_key: d.f, p_to_key: d.t, p_amount: +d.m, p_reason: d.r }, x => `${x.id} sent to the budget office`), 'The budget office decides. You cannot approve your own request.'));
+    bind('[data-bt]', 'click', (e, b) => {
+      const t = transfers.find(x => x.id === b.dataset.bt), from = byId[t.from_account], to = byId[t.to_account];
+      const line = rows.find(r => r.key === from?.key && r.fiscal_year === t.fiscal_year), left = line ? +line.available - +t.amount : null, cross = fn(from) !== fn(to);
+      decide(`${t.id}: budget transfer`, {
+        facts: [['Amount', money(t.amount, true)], ['From', esc(from?.name || '')], ['To', esc(to?.name || '')], ['Left in the first account after', left == null ? 'Unknown' : money(left)],
+          ['Asked by', esc(P[t.requested_by] || '')], ['Why', esc(t.reason)]],
+        rec: left != null && left < 0 ? { verdict: 'Do not approve', tone: 'bad', summary: 'The account it comes from does not have that much available.', reasons: [{ ok: false, text: `${money(-left)} short.` }] }
+          : { verdict: 'Approve', tone: 'ok', summary: 'Both accounts are in the same function, and the money is available.', reasons: [{ ok: true, text: `${money(left ?? 0)} stays available in the account it comes from.` }] },
+        basis: [cross ? SOURCES.budgetAmend : null, SOURCES.ownwork],
+        options: [{ label: 'Approve', primary: true, what: 'Moves the budget from one account to the other now.', when: 'the need is real and the first account can spare it.', run: () => act('decide_budget_transfer', { p_id: t.id, p_approve: true }, 'Transfer approved') },
+          { label: 'Deny', what: 'Leaves both budgets as they are and records why.', when: 'the first account needs the money or the request is not justified.',
+            run: () => reason(`${t.id}: deny the transfer`, 'Why it is denied', why => act('decide_budget_transfer', { p_id: t.id, p_approve: false, p_note: why }, 'Transfer denied')) }],
+      });
+    });
     bind('#set', 'click', () => formDialog('Set an account budget', [
       { name: 'a', label: 'Account code key', required: true, placeholder: 'SUP' }, { name: 'm', label: 'Amount', type: 'number', required: true, step: '1' },
       { name: 'g', label: 'Grant account?', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes: warn instead of stopping' }] }],
@@ -91,14 +125,17 @@ const pages = {
 
   async Requisitions() {
     const [rows, R, P, S, budget] = await Promise.all([sel('requisitions', '*', q => q.order('created_at', { ascending: false })), records(LOOK), peopleNames(), rules(), sel('budget_status', '*', q => q.eq('fiscal_year', fy()))]);
-    const T = ['All', 'Pending approval', 'PO issued', 'Stopped or held'];
+    const T = ['All', 'Pending approval', 'PO issued', 'Returned', 'Stopped or held'];
     const shown = rows.filter(r => reqTab === 'All' || (reqTab === 'Stopped or held' ? /Stopped|Held/.test(r.status) : r.status === reqTab));
     main().innerHTML = head('Requisitions', 'Requests to buy. Each runs three checks in order: is there a contract with room left; would 12 months of spending with the vendor reach the district threshold in CH(LOCAL) or the state competitive threshold (Tex. Educ. Code § 44.031(a)); and is there budget.',
         '<button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
       table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(R.$name(r.vendor))} · ${esc(R.$name(r.account))}</div>` },
         { h: 'Requested by', v: r => P[r.requested_by] || '' }, { h: 'Amount', num: true, v: r => money(r.amount) }, { h: 'Status', html: r => status(r.status) },
         { h: 'Check result', html: r => `<span class="small">${esc(r.note || '')}</span>` },
-        { h: '', html: r => r.status === 'Pending approval' ? `<button class="ghost sm" data-ok="${r.id}">Review</button>` : '' }]);
+        { h: '', html: r => r.status === 'Pending approval' ? `<button class="ghost sm" data-ok="${r.id}">Review</button>` : r.status === 'Returned' ? `<button class="ghost sm" data-again="${r.id}">Fix and send again</button>` : '' }]);
+    bind('[data-again]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.again);
+      formDialog(`${r.id}: fix and send again`, [{ name: 't', label: 'What is it for', value: r.title, required: true, full: true }, { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, value: r.amount, required: true }],
+        'Send again', d => act('resubmit_requisition', { p_req: r.id, p_amount: +d.m, p_title: d.t }, x => `${r.id}: ${x.status}`), `Returned because: ${esc(r.note || '')}. The three checks run again when you send it.`); });
     bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requisitions(); });
     bind('[data-ok]', 'click', (e, b) => {
       const r = rows.find(x => x.id === b.dataset.ok), line = budget.find(x => x.key === R.$key(r.account));
@@ -113,7 +150,11 @@ const pages = {
                 { ok: null, text: 'Your own approval limit and the rule against approving your own request are checked when you approve.' }] },
         basis: [SOURCES.tec44031, fromSetting(S.board_threshold, district ? `District threshold ${money(district)}` : ''), SOURCES.ownwork],
         options: [{ label: 'Approve', primary: true, what: 'Issues the purchase order and reserves the budget.', when: 'the purchase is needed and the facts above are right.',
-          run: () => act('approve_requisition', { p_req: r.id }, x => `${x.po || 'PO'} issued`) }],
+          run: () => act('approve_requisition', { p_req: r.id }, x => `${x.po || 'PO'} issued`) },
+          { label: 'Return to requester', what: 'Sends it back with your reason. The requester can fix it and send it again.', when: 'the amount, vendor or description needs to change.',
+            run: () => reason(`${r.id}: return to requester`, 'What needs to change', why => act('decide_requisition', { p_req: r.id, p_decision: 'Returned', p_reason: why }, 'Returned to the requester')) },
+          { label: 'Deny', what: 'Closes the request. It cannot be sent again.', when: 'the purchase should not happen.',
+            run: () => reason(`${r.id}: deny`, 'Why it is denied', why => act('decide_requisition', { p_req: r.id, p_decision: 'Denied', p_reason: why }, 'Denied')) }],
       });
     });
     bind('#new', 'click', () => newRequisition(R));
@@ -141,6 +182,7 @@ const pages = {
       'Match exception': `<button class="ghost sm" data-res="${r.id}">Review</button>`,
       'Possible duplicate': `<button class="ghost sm" data-res="${r.id}">Review</button>`,
       'Needs coding': `<button class="ghost sm" data-code="${r.id}">Code</button>`,
+      'On hold': `<button class="ghost sm" data-rel="${r.id}">Release from hold</button>`,
     }[r.status] || '');
     main().innerHTML = head('Accounts payable', 'Three-way match (PO, receipt, invoice), duplicate detection, and approvals by limit. Invoices at or above the second-approval amount also need a chief.',
         '<button class="primary" id="enter">Enter invoice</button>') + tabs(T, apTab) +
@@ -155,6 +197,13 @@ const pages = {
         ['Purchase order', po ? `${esc(po.id)} · ${money(po.amount, true)}` : r.category ? `Non-PO: ${esc(r.category)}` : 'None'],
         ['Sales tax billed', +r.tax ? money(r.tax, true) : 'None'], ['Pay by', due ? `${day(due)} (${left >= 0 ? left + ' days left' : -left + ' days past'})` : 'Not set']] }; };
     const resolve = (r, how, ok) => act('resolve_invoice', { p_invoice: r.id, p_how: how, p_note: 'Resolved in the demo' }, x => x?.status ? `Now: ${x.status}` : ok);
+    const hold = r => ({ label: 'Hold', what: 'Takes it out of the queue. Anyone who can resolve invoices can release it later.', when: 'a question has to be answered before anyone can decide.',
+      run: () => reason(`${r.id}: put on hold`, 'What are you waiting for', why => act('resolve_invoice', { p_invoice: r.id, p_how: 'hold', p_note: why }, 'On hold')) });
+    bind('[data-rel]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.rel);
+      decide(`${r.id}: release from hold`, { facts: facts(r).list,
+        rec: { verdict: 'Release when the question is answered', tone: 'ok', summary: 'It goes back through the match and the approvals as if it had just been entered.', reasons: [{ ok: null, text: `Held because: ${r.note || 'no reason recorded'}` }] },
+        basis: [SOURCES.gc2251021, SOURCES.ownwork],
+        options: [{ label: 'Release from hold', primary: true, what: 'Runs the match again and puts it back in the queue.', when: 'you have what you were waiting for.', run: () => act('release_invoice_hold', { p_invoice: r.id }, x => x?.status ? `Now: ${x.status}` : 'Released') }] }); });
     bind('[data-ap]', 'click', (e, b) => {
       const r = rows.find(x => x.id === b.dataset.ap), f = facts(r), second = r.status === 'Needs second approval', tax = +r.tax > 0;
       decide(`${r.id}: ${second ? 'second approval' : 'approve for payment'}`, {
@@ -166,7 +215,7 @@ const pages = {
         basis: [SOURCES.gc2251021, fromSetting(S.prompt_pay_days, amt(S.prompt_pay_days) ? `This district pays within ${amt(S.prompt_pay_days)} days` : ''),
           second ? fromSetting(S.ap_second_approval, `Second approval at ${money(amt(S.ap_second_approval))} or more`) : null, tax ? SOURCES.tax151309 : null, SOURCES.ownwork],
         options: [{ label: second ? 'Give second approval' : 'Approve', primary: true, what: second ? 'Marks it ready to pay.' : 'Marks it ready to pay, or sends it for second approval if it is large enough.',
-          when: 'the goods or services were received and the amount is right.', run: () => act('approve_invoice', { p_invoice: r.id }, x => x?.status ? `Now: ${x.status}` : 'Approved') }],
+          when: 'the goods or services were received and the amount is right.', run: () => act('approve_invoice', { p_invoice: r.id }, x => x?.status ? `Now: ${x.status}` : 'Approved') }, hold(r)],
       });
     });
     bind('[data-res]', 'click', (e, b) => {
@@ -179,7 +228,7 @@ const pages = {
         options: dup ? [{ label: 'Hold', primary: true, what: 'Keeps it out of payment until someone compares the two invoices.', when: 'you have not yet seen both invoices side by side.', run: () => resolve(r, 'hold', 'On hold') },
             { label: 'Not a duplicate', what: 'Sends it on to the match and approval.', when: 'you compared them and they are for different goods or periods.', run: () => resolve(r, 'not_duplicate', 'Released') }]
           : [{ label: 'Pay the purchase order price', primary: true, what: 'Pays what the district ordered. The vendor is short-paid the difference.', when: 'the vendor billed more than the agreed price.', run: () => resolve(r, 'pay_po_price', 'Resolved') },
-            { label: 'Accept the difference', what: 'Pays the invoice amount. The reason is recorded and it still needs approval.', when: 'the difference is real and justified, such as freight the purchase order left out.', run: () => resolve(r, 'accept_variance', 'Resolved') }],
+            { label: 'Accept the difference', what: 'Pays the invoice amount. The reason is recorded and it still needs approval.', when: 'the difference is real and justified, such as freight the purchase order left out.', run: () => resolve(r, 'accept_variance', 'Resolved') }, hold(r)],
       });
     });
     bind('[data-code]', 'click', (e, b) => formDialog('Code a non-PO invoice', [
@@ -221,10 +270,28 @@ const pages = {
   },
 
   async 'General ledger'() {
-    const [rows, R] = await Promise.all([sel('ledger', '*', q => q.order('id', { ascending: false }).limit(300)), records(['account_code'])]);
-    main().innerHTML = head('General ledger', 'Every encumbrance, liquidation and expense, posted by events from Purchasing and Accounts payable. Nothing here is typed in by hand.') +
+    const last = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), lastIso = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-01`;
+    const [rows, R, periods, chk, P] = await Promise.all([sel('ledger', '*', q => q.order('id', { ascending: false }).limit(300)), records(['account_code']),
+      soft(sel('fiscal_periods', '*', q => q.order('month_start', { ascending: false })), null), soft(rpc('period_checklist', { p_month: lastIso }), null), peopleNames()]);
+    const monthName = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const c = chk && chk.month ? chk : null;
+    main().innerHTML = head('Budget ledger', 'Every encumbrance, liquidation and expense by budget account, posted by events from Purchasing and Accounts payable. Nothing here is typed in by hand. This is the budget side of the books: cash, revenue and balance-sheet accounts, and with them bank reconciliation, are not built yet.') +
+      (periods ? card('Month-end close', (c ? `<dl class="facts" style="padding:12px 16px 0">${[['Month', monthName(c.month)], ['Status', c.closed ? 'Closed' : 'Open'], ['Draft payment runs', c.draft_runs], ['Budget transfers waiting', c.transfers_waiting],
+          ['Invoices still open', c.invoices_open], ['Ready but unpaid', c.ready_unpaid], ['Orders not received', c.pos_not_received], ['Expenses posted', money(c.expense_total, true)]].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>
+          <p style="padding:0 16px 12px">${c.closed ? '' : `<button class="primary" id="close">Review and close ${esc(monthName(c.month))}</button>`}</p>` : '') +
+        table(periods, [{ h: 'Month', v: p => monthName(p.month_start) }, { h: 'Status', html: p => status(p.status) }, { h: 'Closed by', v: p => P[p.closed_by] || '' }, { h: 'When', v: p => when(p.closed_at) }, { h: 'Note', v: p => p.reopen_reason || p.note || '' },
+          { h: '', html: p => p.status === 'Closed' ? `<button class="ghost sm" data-reopen="${p.month_start}">Reopen</button>` : '' }], { empty: 'No month has been closed yet.' })) : '') +
       table(rows, [{ h: '#', k: 'id', num: true }, { h: 'When', v: r => when(r.created_at) }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'FY', k: 'fiscal_year' },
         { h: 'Kind', html: r => pill(r.kind, r.kind === 'expense' ? 'ok' : r.kind === 'encumbrance' ? 'warn' : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Source', k: 'source' }]);
+    bind('#close', 'click', () => { const blocked = +c.draft_runs > 0 || +c.transfers_waiting > 0;
+      decide(`Close ${monthName(c.month)}`, {
+        facts: [['Draft payment runs', String(c.draft_runs)], ['Budget transfers waiting', String(c.transfers_waiting)], ['Invoices still open', String(c.invoices_open)], ['Ready but unpaid', String(c.ready_unpaid)], ['Orders not received', String(c.pos_not_received)], ['Ledger entries', String(c.ledger_entries)]],
+        rec: blocked ? { verdict: 'Not yet', tone: 'bad', summary: 'Release or cancel the draft payment runs and decide the waiting transfers first.', reasons: [{ ok: +c.draft_runs === 0, text: `${c.draft_runs} draft payment runs.` }, { ok: +c.transfers_waiting === 0, text: `${c.transfers_waiting} budget transfers waiting.` }] }
+          : { verdict: 'Close the month', tone: 'ok', summary: 'Nothing is blocking. What is still open is carried forward and recorded with the close.',
+              reasons: [{ ok: true, text: 'No draft payment runs and no transfers waiting.' }, { ok: null, text: `${c.invoices_open} open invoices and ${c.pos_not_received} orders not yet received carry into next month.` }] },
+        basis: [{ kind: 'District procedure', cite: 'Month-end close checklist', verified: 'built-in', text: 'This checklist is K12 Stack\'s starting point. A district replaces it with its own close procedure.' }, SOURCES.ownwork],
+        options: blocked ? [] : [{ label: 'Close the month', primary: true, what: 'Records the close, who did it, and what was carried forward. It can be reopened with a reason.', when: 'the numbers above are what you expect.', run: () => act('close_period', { p_month: c.month }, `${monthName(c.month)} closed`) }] }); });
+    bind('[data-reopen]', 'click', (e, b) => reason(`Reopen ${monthName(b.dataset.reopen)}`, 'Why it is being reopened', why => act('reopen_period', { p_month: b.dataset.reopen, p_reason: why }, 'Reopened')));
   },
 
   async Vendors() {
