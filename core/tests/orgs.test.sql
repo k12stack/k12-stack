@@ -138,8 +138,10 @@ select t_ok(not exists (
                            'legal_baselines', 'legal_sources', 'legal_modules', 'legal_rules', 'legal_conflicts',
                            'legal_setting_defs', 'legal_setting_deps', 'parent_permission_categories',
                            'platform_safeguards', 'retention_schedules', 'retention_series',
-                           -- the state's account code lists: global and read-only, written only by migrations (BF-01, 0090).
-                           -- NEEDS THE OWNER'S CONFIRMATION: BF-01 specifies these as global, and this list is the owner's.
+                           -- Universal data is global (owner decision, 2026-11-30; CLAUDE.md, docs/organizations.md):
+                           -- TEA's own account code lists, the same for every district and not a district's to
+                           -- change. Read-only to staff; only migrations write them (BF-01, 0090). A district's
+                           -- own accounts are records behind the wall; its edition is a settings row.
                            'fasrg_editions', 'fasrg_funds', 'fasrg_functions', 'fasrg_object_classes',
                            'fasrg_program_intents')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname

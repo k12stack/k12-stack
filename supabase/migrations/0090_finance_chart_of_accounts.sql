@@ -45,10 +45,13 @@
 -- the pattern approved for the legal baseline in 0067. So `_org_table`, `_legal_hold_guard_on` and
 -- `classify_record` do not apply to them -- they hold no district records and cannot be deleted by anyone.
 --
--- ============================ NEEDS THE OWNER'S CONFIRMATION ============================
--- core/tests/orgs.test.sql keeps a list of tables that are global by design ("approved by the owner"). The five
--- fasrg_* tables are added to it by this pull request, because BF-01 specifies the reference tables as "global
--- and read-only". That edit is mechanical, but the list is the owner's, so say so in review.
+-- ============================ GLOBAL, UNDER THE RULE ============================
+-- Universal data is global; district-specific data is per-district (owner decision, 2026-11-30; CLAUDE.md and
+-- docs/organizations.md). These five hold TEA's own code lists -- the same for every district, and not a
+-- district's to change -- so they are global, read-only to staff and server functions, written only by
+-- migrations, and listed in core/tests/orgs.test.sql's global-tables list. A district's own choices about them
+-- are district data and stay behind the wall: the accounts it opens are `records` of kind 'account_code', and
+-- the edition it validates against is a `settings` row.
 
 -- ---------------------------------------------------------------- 1. reference tables
 

@@ -42,8 +42,29 @@ Only these work across organizations. Each is short and covered by tests:
   - `public_reference_form` and `public_submit_reference`: a reference answers through a one-time link
 
 ## Tables outside the wall
-Approved by the owner, Nov 2026. These hold no one district's records:
+
+**The rule (owner decision, 2026-11-30).** What decides whether a table is global or per-district is whose data
+it holds, and nothing else:
+
+- **Universal data is global.** One table, outside the wall, read-only to staff and server functions, written
+  only by migrations. State and federal law, an agency's published code lists, a standards catalogue, the
+  permission list — anything that is the same for every district and that no district may change.
+- **District-specific data is per-district.** A table behind the wall, with `org_id` and the restrictive
+  `org_wall` policy (`select _org_table('t');`). Every district gets its own rows, and no district can see or
+  change another's.
+
+The test is not "is it reference data" or "is it read-only", it is "would two districts ever hold different
+values here?" If they would, it is per-district, however static it looks. A district's own *choices about*
+universal data are district data: the state's account code lists are global, the accounts a district opens from
+them are `records` behind the wall, and which edition it validates against is a `settings` row.
+
+Adding a global table means adding it to the list in `core/tests/orgs.test.sql`, which is what keeps a district
+table from quietly escaping the wall. Do that in the same pull request, say which of the two cases above it falls
+under, and nothing more is needed.
+
+These hold no one district's records (the first entries approved by the owner, Nov 2026):
 - `capabilities` and `integration_connectors`: global catalogs (the permission list and the systems a district can connect)
+- The state's account code lists (BF-01, `0090`): `fasrg_editions`, `fasrg_funds`, `fasrg_functions`, `fasrg_object_classes` and `fasrg_program_intents`. TEA's own fund, function, object class and program intent codes, keyed to the FASRG edition that adopts them, the same for every district and not a district's to change. Read-only to staff and server functions; only migrations write them. A district's own accounts are `records` of kind `account_code` behind the wall, and the edition it validates against is `settings.fasrg_edition`.
 - The central legal baseline (approved by the owner, Nov 29, 2026): `legal_baselines`, `legal_sources`, `legal_modules`, `legal_rules`, `legal_conflicts`, `legal_setting_defs`, `legal_setting_deps`, `parent_permission_categories`, `platform_safeguards`, `retention_schedules` and `retention_series`. State and federal law, TSLAC schedules and setting definitions, the same for every district. Read-only to staff and server functions; only migrations write them (`0067`, `0068`). A district's own legal choices go in district tables behind the wall.
 - `candidates`, `candidate_files` and `application_index`: a job applicant's own profile, files and applications. One applicant can apply to several districts; only that applicant reads their rows, and district staff see applications only through the hiring screens inside the wall.
 
