@@ -182,6 +182,12 @@ do $$ begin
   reset role;
 end $$;
 select t_ok(true, 'A signed-in user calling sub_sweep_all (every district) is refused');
+-- A function a row-level policy calls must be executable by signed-in users, or every read of that table fails (0088)
+select t_ok(not exists (select 1 from pg_proc p
+     join pg_depend d on d.refclassid = 'pg_proc'::regclass and d.refobjid = p.oid and d.classid = 'pg_policy'::regclass
+    where p.pronamespace = 'public'::regnamespace and not has_function_privilege('authenticated', p.oid, 'execute')),
+  'Signed-in users can run every function a row-level policy calls');
+
 -- Every function pins its search_path (0084; Supabase advisor function_search_path_mutable)
 select t_ok(not exists (
   select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'

@@ -83,3 +83,6 @@ Review the Vercel preview link, merge when it looks right, and Vercel deploys.
 
 ## 5. Moving to a district server (later)
 The same code runs on the district's server using self-hosted Supabase (Docker Compose) and the web app served locally. The schema migrations stay the same. Only the environment variables change to point at the local database.
+
+## Applying new migrations to production
+Run **Actions > Apply migrations** on GitHub. With "apply" off it only lists what is pending. With it on, it runs the SQL tests, then applies each pending file in `supabase/migrations` in order, one transaction each, and records it in the migration history. It stops at the first error. It reads the database connection string from the repository secret `PRODUCTION_DB_URL` (Supabase > Project Settings > Database > Connection string, session pooler). Only the owner sets that secret; it is never printed. The same script runs by hand: `DATABASE_URL=... scripts/apply-migrations.sh [--apply]`.

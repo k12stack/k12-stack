@@ -100,6 +100,11 @@ The queries are in this report's PR description. Run them read-only against prod
 - Step 2 (production-ahead `search_path`): done in the repo, migration `0084_function_search_path.sql`. It pins the three `_er_*` functions and the 16 functions from `0067`-`0082` that lacked a search path. `cyber_people_options` stays at level 3 and up.
 - Nothing is applied to dev or production yet. That is step 6 (T-07): staging first, then production one migration at a time.
 
+- 2026-11-30, owner's go-ahead ("launch 53 and the catchup runs"): `0083`-`0087` applied to production ahead of `0067`-`0082`, so the Finance fixes and the grant fix were live for a demo. Rehearsed first on a local copy built as production (`0001`-`0066`, demo district, Supabase default privileges). Function bodies, owners and grants in production were then compared with the repo build and matched.
+- Still to apply: `0067`-`0082`, then `0083` and `0084` again (they sweep every function), then `0088`. Run **Actions > Apply migrations** with `through` blank and `rerun` = `0083,0084`; leave `apply` off first to see the list. It needs the repository secret `PRODUCTION_DB_URL`, which the owner sets. The script is `scripts/apply-migrations.sh`; it records each file in the migration history in the same transaction as its SQL.
+- Found in rehearsal and fixed in `0088_policy_helpers_open.sql`: built in order, signed-in reads of `legal_review_items` failed with "permission denied for function _legal_overseer". `orgs.test.sql` now fails if a policy calls a function signed-in users can't run.
+- No staging project exists (owner decision: no new projects for now). The local rehearsal above stood in for it.
+
 ## 7. Owner decisions (2026-11-29)
 - The resolution plan in section 5 is approved.
 - `cyber_people_options`: level 3 and up only.
