@@ -24,7 +24,7 @@ if (SHOTS) await mkdir(SHOTS, { recursive: true });
 // Each stack's menu, from app/stacks.js (the demo login sees every permission-gated screen)
 const MENUS = {
   core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Connections', 'Portals', 'Import', 'Audit'],
-  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Import'],
+  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Bank accounts', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
@@ -159,6 +159,24 @@ ok(/Accounts payable/.test(await page.locator('main').innerText()), 'The payable
 ok(/that fund's cash/.test(await page.locator('main').innerText()), 'The posting rules are shown in plain words, not as code');
 ok(/rows in a table, not code/.test(await page.locator('main').innerText()), 'and the screen says they are data');
 ok(/Pause and confirm/.test(await page.locator('main').innerText()), 'The unchecked Appendix B matrices are flagged on the journal too');
+// BF-05: cash, both ways, and the number that is deliberately not stored
+await page.goto(base + '/#/business_office/overview'); await settled();
+ok(/Gulf Coast State Bank/.test(await page.locator('main').innerText()), 'The overview shows cash by bank account');
+ok(/ending 4417/.test(await page.locator('main').innerText()), 'identifying the account by its last four digits only');
+ok(/General Fund/.test(await page.locator('main').innerText()), 'and cash by fund beside it');
+ok(/nothing has been received into it yet/.test(await page.locator('main').innerText()),
+   'and says why cash reads negative, instead of leaving a confusing number on screen');
+ok(!/Not in a bank account/.test(await page.locator('main').innerText()), 'Every fund in the demo is in a bank account');
+await page.goto(base + '/#/business_office/bank-accounts'); await settled();
+ok(/2023 bond construction account/.test(await page.locator('main').innerText()), 'The bank accounts screen lists them');
+ok(/July 1, 2025 to June 30, 2027/.test(await page.locator('main').innerText()) || /2025 to .*2027/.test(await page.locator('main').innerText()),
+   'with the two-year depository term');
+ok(/last four digits are the only part/.test(await page.locator('main').innerText()),
+   'and says plainly that the full account number is stored nowhere');
+ok(/Pause and confirm/.test(await page.locator('main').innerText()),
+   'The two depository points that are not settled are flagged rather than stated');
+ok(/45.205/.test(await page.locator('main').innerText()), 'Each depository field cites the law behind it');
+
 // BF-03: what a closed month stops, and what the checklist now has to be straight about
 ok(!/This month is closed/.test(await page.locator('main').innerText()), 'The journal says nothing about a closed month when none is closed');
 await page.goto(base + '/#/business_office/general-ledger'); await settled();

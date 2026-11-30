@@ -41,10 +41,13 @@ async function newRequisition(R) {
 
 const pages = {
   async Overview() {
-    const [budget, reqs, pos, inv, runs, contracts] = await Promise.all([
+    const [budget, reqs, pos, inv, runs, contracts, cashBank, cashFund, unbanked] = await Promise.all([
       sel('budget_status', '*', q => q.eq('fiscal_year', fy())), sel('requisitions', 'id,status,amount'), sel('purchase_orders', 'id,status,amount'),
       sel('invoices', 'id,status,amount,pay_amount,category'), sel('payment_runs', 'id,status,total,run_date', q => q.order('run_date', { ascending: false })),
-      sel('contract_status', '*')]);
+      sel('contract_status', '*'),
+      soft(sel('cash_by_bank_account', '*', q => q.order('key')), []),
+      soft(sel('cash_by_fund', '*', q => q.order('fund')), []),
+      soft(rpc('cash_not_in_a_bank_account', {}), [])]);
     const sum = (rows, f = r => r.amount) => rows.reduce((a, r) => a + +f(r), 0);
     const ops = budget.filter(b => !/^BOND/.test(b.key));
     const B = sum(ops, r => r.budget), E = sum(ops, r => r.encumbered), S = sum(ops, r => r.spent);
@@ -57,6 +60,24 @@ const pages = {
             { label: 'Stopped or held by a check', value: link('requisitions', stopped.length), sub: 'contract, threshold or budget', tone: stopped.length ? 'bad' : '' },
             { label: 'Open purchase orders', value: link('purchase-orders', pos.filter(p => p.status === 'Issued').length), sub: money(sum(pos.filter(p => p.status === 'Issued'))) },
             { label: 'Contracts ending in 90 days', value: link('contracts', contracts.filter(c => c.state !== 'Active').length), tone: contracts.some(c => c.state !== 'Active') ? 'warn' : '' }]) +
+      (cashBank.length ? card('Cash', `<p class="muted small" style="padding:8px 16px 0">
+          Every figure comes from posted journal lines, not from a balance kept anywhere, so there is nothing here that can go stale. A bank account holds the cash of as many funds as the district pools in it.</p>` +
+        table(cashBank, [
+          { h: 'Bank account', html: b => `<b>${esc(b.name)}</b>${b.last4 ? ` <span class="muted small">ending ${esc(b.last4)}</span>` : ''}` },
+          { h: 'Bank', k: 'bank' }, { h: 'Purpose', k: 'purpose' },
+          { h: 'Funds in it', num: true, html: b => link('journal', String(b.cash_accounts)) },
+          { h: 'Cash', num: true, html: b => link('journal', money(b.balance, true)) }],
+          { empty: 'No bank accounts recorded yet.' }) +
+        table(cashFund, [
+          { h: 'Fund', html: f => `<b>${esc(f.fund)}</b> <span class="muted">${esc(f.fund_name || '')}</span>` },
+          { h: 'Cash account', k: 'account_key' },
+          { h: 'Received', num: true, html: f => link('journal', money(f.received, true)) },
+          { h: 'Paid out', num: true, html: f => link('journal', money(f.paid_out, true)) },
+          { h: 'Cash', num: true, html: f => link('journal', money(f.balance, true)) },
+          { h: '', html: f => f.bank_account ? '' : pill('Not in a bank account', 'bad') }]) +
+        (unbanked && unbanked.length ? `<p class="small" style="padding:0 16px">${pill('Needs attention', 'bad')}
+            ${unbanked.length} cash ${unbanked.length === 1 ? 'account holds' : 'accounts hold'} money that no bank account claims, so it cannot be reconciled. Say which bank it is in on ${link('bank-accounts', 'Bank accounts')}.</p>` : '') +
+        (cashFund.some(f => +f.balance < 0) ? `<p class="muted small" style="padding:0 16px 12px">Cash reads negative because nothing has been received into it yet: the ledger has payments going out and no receipts coming in. Receipts and deposits are not built (BF-21), and opening balances come in at switch-over.</p>` : '<p class="muted small" style="padding:0 16px 12px">&nbsp;</p>')) : '') +
       kpis([{ label: 'Operating budget', value: link('budget', exact(B)), sub: `${ops.length} accounts · ${money(B)}` },
             { label: 'Encumbered (open POs)', value: exact(E), sub: `${pct(E, B)}% of budget · ${money(E)}` },
             { label: 'Spent', value: exact(S), sub: `${pct(S, B)}% of budget · ${money(S)}` },
@@ -513,6 +534,67 @@ const pages = {
     bind('[data-rev]', 'click', (e, b) => reason(`Reverse ${b.dataset.rev}`, 'Why it is being reversed',
       why => act('reverse_journal_entry', { p_entry: b.dataset.rev, p_reason: why },
                  r => `${b.dataset.rev} reversed by ${r.id}`)));
+  },
+
+  // BF-05. The bank accounts, the depository contract behind each one, and which fund cash they hold.
+  async ['Bank accounts']() {
+    const [banks, cashAccts, mapped, unbanked] = await Promise.all([
+      soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'bank_account').order('key')), []),
+      soft(sel('cash_by_fund', '*', q => q.order('fund')), []),
+      soft(sel('bank_cash_accounts', 'bank_account,account'), []),
+      soft(rpc('cash_not_in_a_bank_account', {}), [])]);
+    const held = b => cashAccts.filter(c => mapped.some(m => m.bank_account === b.id && m.account === c.account));
+
+    main().innerHTML = head('Bank accounts',
+        `Where the district's cash actually sits. A bank account holds the cash of as many funds as the district pools in it, so the ledger can show cash by fund for reporting and by bank account for reconciling. Balances always come from posted journal lines.`,
+        '<button class="primary" id="newbank">Record a bank account</button>') +
+      (unbanked && unbanked.length ? card('Cash no bank account claims', table(unbanked, [
+          { h: 'Fund', k: 'fund' }, { h: 'Cash account', k: 'account_key' },
+          { h: 'Cash', num: true, html: u => link('journal', money(u.balance, true)) }]) +
+          `<p class="small" style="padding:0 16px 12px">This money is in the ledger but nobody has said which bank it is in, so it cannot be reconciled. Add it to a bank account below.</p>`) : '') +
+      table(banks, [
+        { h: 'Account', html: b => `<b>${esc(b.key)}</b> <span class="muted">${esc(b.name)}</span>` },
+        { h: 'Bank', v: b => b.data?.bank || '' },
+        { h: 'Purpose', v: b => b.data?.purpose || '' },
+        { h: 'Number', html: b => b.data?.last4 ? `<span class="muted">ending ${esc(b.data.last4)}</span>` : '<span class="muted small">not recorded</span>' },
+        { h: 'Funds in it', num: true, html: b => link('journal', String(held(b).length)) },
+        { h: 'Cash', num: true, html: b => link('journal', money(held(b).reduce((a, c) => a + +c.balance, 0), true)) },
+        { h: 'Depository term', html: b => b.data?.depository_term_start
+            ? `${day(b.data.depository_term_start)} to ${day(b.data.depository_term_end)}` : '<span class="muted small">not recorded</span>' }],
+        { empty: 'No bank accounts recorded yet. Record one, or load them from Import.' }) +
+      card('What the depository fields rest on', `<ul class="basis" style="padding:0 16px 12px">
+          ${[SOURCES.depository, SOURCES.depositoryTerm, SOURCES.depositorySelection, SOURCES.depositoryBond,
+             SOURCES.depositoryCollateral, SOURCES.depositoryFiling]
+            .map(b => `<li><div><b>${esc(b.kind)}</b> · ${esc(b.cite)}
+            ${b.verified === null ? pill('Pause and confirm', 'warn') : `<span class="muted small">Checked ${esc(b.verified)}</span>`}</div>
+            <div class="small">${esc(b.text)}</div></li>`).join('')}</ul>
+        <p class="muted small" style="padding:0 16px 12px">Nothing here is enforced: these fields record what the district did and cite the law behind each one. No date is worked out from them.</p>`) +
+      card('Why the full account number is not here', `<p style="padding:0 16px 12px">
+          The last four digits are the only part of a bank account number this system stores, anywhere, in any form. There is no encrypted copy and no hidden column.
+          A record that is given anything longer is refused. Bank files (BF-10) are where a real need for the whole number would be decided, and that will be its own reviewed change.</p>`);
+
+    bind('#newbank', 'click', () => formDialog('Record a bank account', [
+      { name: 'k', label: 'Short key', required: true, placeholder: 'OPER' },
+      { name: 'n', label: 'What it is', required: true, full: true, placeholder: 'Operating account' },
+      { name: 'b', label: 'Bank', required: true, placeholder: 'First National Bank' },
+      { name: 'p', label: 'Purpose', type: 'select', options: ['Operating', 'Payroll', 'Bond and construction', 'Activity funds', 'Investment', 'Other'] },
+      { name: 'l4', label: 'Last four digits', placeholder: '4417', help: 'The last four only. Anything longer is refused.' },
+      { name: 'ca', label: 'Fund cash accounts it holds', full: true, placeholder: '199-1110,101-1110',
+        help: 'Keys separated by commas. A cash account belongs to one bank account.' },
+      { name: 'ts', label: 'Depository term starts', type: 'date', help: 'The term coincides with the fiscal year and runs two years (TEC 45.205).' },
+      { name: 'te', label: 'Depository term ends', type: 'date' },
+      { name: 'sb', label: 'Selected by', type: 'select', options: ['', 'Bid', 'Request for proposals'],
+        help: 'On the uniform form the State Board prescribes (TEC 45.206; 19 TAC 109.51).' },
+      { name: 'ba', label: 'Board selected it on', type: 'date' },
+      { name: 'cm', label: 'Collateral method elected', full: true, help: 'Free text: the list of methods is not verified in this system (Gov\'t Code ch. 2257).' }],
+      'Record it',
+      d => act('save_bank_account', { p_key: d.k, p_name: d.n, p_bank: d.b, p_purpose: d.p, p_last4: d.l4 || null,
+                 p_cash_accounts: d.ca ? d.ca.split(',').map(s => s.trim()).filter(Boolean) : null,
+                 p_depository_term_start: d.ts || null, p_depository_term_end: d.te || null,
+                 p_selected_by: d.sb || null, p_board_action: d.ba || null, p_collateral_method: d.cm || null },
+               r => r.accounts_not_cash ? `${d.k} recorded, but these are not cash accounts and were skipped: ${r.accounts_not_cash.join(', ')}`
+                      : `${d.k} recorded, holding ${r.cash_accounts} fund cash ${r.cash_accounts === 1 ? 'account' : 'accounts'}`),
+      'The board selects the depository (TEC ch. 45, subch. G). This records what it decided; it does not approve anything.'));
   },
 
   async Inventory() {

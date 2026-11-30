@@ -30,6 +30,22 @@ export const SOURCES = {
     text: 'The object code\'s first digit sets the class: 1 assets, 2 liabilities, 3 fund balances or net position, 4 clearing accounts, 5 revenues, 6 expenditures or expenses, 7 other resources, 8 other uses. Object 6249 is contracted maintenance and repair, parts and labor together. Supplies the district buys for its own maintenance and custodial work are 6315 to 6319.' },
   fasrgPic: { kind: 'Standard', cite: 'TEA FASRG Version 20, Module 1 FAR Appendices, A.8 and A.8.5', verified: '2026-11-30',
     text: 'The program intent codes, and which of them are unavailable or reserved for future state definition. Codes 71 to 89 are reserved for Education Service Centers.' },
+  depository: { kind: 'Law', cite: 'Tex. Educ. Code ch. 45, subch. G, §§ 45.201-45.209', verified: '2026-11-30',
+    text: 'School district depositories. Section 45.202 provides that a district\'s depository may be selected only as that subchapter provides.' },
+  depositoryTerm: { kind: 'Law', cite: 'Tex. Educ. Code § 45.205; 19 Tex. Admin. Code § 109.52(b)', verified: '2026-11-30',
+    text: 'The depository contract term, and any extension, coincides with the district\'s fiscal year. The contract runs a two-year term and is renewed every two years.' },
+  depositorySelection: { kind: 'Law', cite: 'Tex. Educ. Code § 45.206; 19 Tex. Admin. Code § 109.51', verified: '2026-11-30',
+    text: 'A depository is selected by bid or by request for proposals, on a uniform bid or proposal blank in the form the State Board of Education prescribes. A district may add terms that do not unfairly restrict competition between banks.' },
+  depositoryBond: { kind: 'Law', cite: 'Tex. Educ. Code § 45.208', verified: '2026-11-30',
+    text: 'The depository contract and the bond. The bond covers the district\'s deposits during the term of the contract, less any applicable Federal Deposit Insurance Corporation insurance.' },
+  // The election exists and the chapter governs it, but the methods themselves were not read, so the field is
+  // free text and the screen says to confirm it.
+  depositoryCollateral: { kind: 'Law', cite: 'Tex. Gov\'t Code ch. 2257; TEA depository contract, "Election of Collateral Method"', verified: null,
+    text: 'Collateral for public funds. The district elects a collateral method in the depository contract. Which methods it may elect is not verified here, so the field is free text rather than a list.' },
+  // Two sources that disagree by date. The later statute says no submission; the current form was not read.
+  depositoryFiling: { kind: 'Law', cite: 'Tex. Educ. Code § 45.208(e), as amended by S.B. 1376, eff. June 4, 2019', verified: null,
+    text: 'Since June 4, 2019 a district is not required to submit its depository contract or surety bond form to TEA, and all remaining depository contract rules stay in effect. The 19 TAC § 109.52(b) contract form still carries a filing instruction, so what is filed today is not settled here and nothing in this system asks for a filing date.' },
+
   // Not checked. A screen that cites this one tells the person to pause and confirm (verified: null).
   fasrgCombination: { kind: 'Standard', cite: 'TEA FASRG Version 20, Module 1 FAR Appendices, Appendix B account code matrices', verified: null,
     text: 'Which fund, function, object and program intent codes may be used together. Each segment is checked on its own; the combination is not.' },

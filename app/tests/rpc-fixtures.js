@@ -184,3 +184,6 @@ RPC.period_checklist = {"ended": true, "month": "2026-10-01", "closed": false, "
 
 // BF-03 (0092): whether the month in progress is closed, recorded from the demo district
 RPC.period_status = {"month": "2026-11-01", "closed": false, "status": "Open"};
+
+// BF-05 (0093): cash the ledger holds that no bank account claims. Empty in the demo: every fund is banked.
+RPC.cash_not_in_a_bank_account = [];
