@@ -1,6 +1,11 @@
 # Decision 0001: ownership and license
 
-Status: **OWNER DECISION NEEDED**. Drafted 2026-11-29 for audit task T-01 (finding F-01). No license has been chosen. Nothing here is legal advice; district counsel and the owner decide.
+Status: **DECIDED by the owner, 2026-11-29.** Audit task T-01 (finding F-01). Nothing here is legal advice.
+
+## Decision
+- **Ownership:** Thomas D. Lawing owns K12 Stack. It was built on his own time, with his own subscription, not on district time, equipment or accounts (owner's statement, 2026-11-29). Section 1 stays below as the record of the question; sending it to district counsel remains a prudent step before going public, since it confirms the point in writing.
+- **License:** GNU Affero General Public License v3.0 (AGPL-3.0). The full text is in `LICENSE`. Copyright (C) 2026 Thomas D. Lawing.
+- **Going public:** follow the checklist in section 3.
 
 ## 1. The question for district counsel
 
@@ -28,8 +33,8 @@ Facts the owner should gather for counsel before sending: whether any work used 
 ## 3. Checklist to go public
 
 - [ ] Counsel's answer on ownership received and filed (question 1).
-- [ ] License chosen by the owner; `LICENSE` added to each repository being published.
-- [ ] Copyright line decided (the owner personally, or a named entity: see T-02).
+- [x] License chosen by the owner: AGPL-3.0. `LICENSE` added to `k12-stack` and `web`; add it to each other repository before it is published.
+- [x] Copyright line: Copyright (C) 2026 Thomas D. Lawing.
 - [ ] Every repository scanned for secrets **in its full history**, not only the latest version (for example `gitleaks detect` or `trufflehog git`). Rotate anything found before publishing; removing it from history is not enough.
 - [ ] Each of the 13 repositories reviewed: publish, keep private, or archive. Archived repositories are reviewed the same way before they go public.
 - [ ] No real district data in any repository or its history (seed data must stay synthetic).
