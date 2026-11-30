@@ -95,6 +95,11 @@ Full list: the 14 definer functions above and `_cy_add_bizdays`, `_cy_hours`, `_
 
 The queries are in this report's PR description. Run them read-only against production and against a local database built from `0001`–`0066`, then compare.
 
+## 6a. Progress
+- Step 1 (grant gap): done in the repo, migration `0083_function_grants.sql` (PR #50). It also closes `sub_sweep_all`, `sub_sweep` and `hiring_sweep`, which were open in production and not in the original list.
+- Step 2 (production-ahead `search_path`): done in the repo, migration `0084_function_search_path.sql`. It pins the three `_er_*` functions and the 16 functions from `0067`-`0082` that lacked a search path. `cyber_people_options` stays at level 3 and up.
+- Nothing is applied to dev or production yet. That is step 6 (T-07): staging first, then production one migration at a time.
+
 ## 7. Owner decisions (2026-11-29)
 - The resolution plan in section 5 is approved.
 - `cyber_people_options`: level 3 and up only.
