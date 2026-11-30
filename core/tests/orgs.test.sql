@@ -127,6 +127,10 @@ select t_ok(not exists (
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');
+-- Sandboxes copy tables parents first (0082); a cycle between tables would need deferrable keys
+select t_ok(not exists (select 1 from _clone_cycles(array['organizations', 'org_members', 'user_org', 'org_stacks', 'import_batches', 'renter_accounts',
+    'wo_drafts', 'demo_sessions']) where not is_deferrable),
+  'Every table a sandbox copies comes after the tables it points to, or the key between them is deferrable');
 select t_ok(not exists (
   select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'v' and not coalesce('security_invoker=true' = any (c.reloptions), false)),
