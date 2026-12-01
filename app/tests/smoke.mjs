@@ -64,6 +64,8 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
     ok(s.name === cat.get(s.id).name, `${s.id}: the Stackverse name matches the catalog (${cat.get(s.id).name})`);
     ok(!!s.live === (cat.get(s.id).status === 'live'),
        `${s.id}: shown ${s.live ? 'live' : 'coming soon'} to match its catalog status`);
+    ok(s.chief === cat.get(s.id).chief,
+       `${s.id}: filed under the chief the catalog gives it (${cat.get(s.id).chief})`);
   }
 }
 

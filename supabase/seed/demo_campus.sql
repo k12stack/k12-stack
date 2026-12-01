@@ -83,7 +83,7 @@ begin
   insert into org_units (org_id, id, name, kind, reports_to, head_person, location) values
     (t, 'cao', 'Chief Academic Officer', 'chief', 'supt', cao, null) on conflict (org_id, id) do update set head_person = excluded.head_person;
   insert into org_units (org_id, id, name, kind, reports_to, head_person, location) values
-    (t, 'campus_services', 'Campus Services', 'department', 'cao', cao, null),
+    (t, 'campus_services', 'Campus Services', 'department', 'chro', cao, null),   -- the Employee Stack is the CHRO's (0096); the campuses below stay with the CAO
     (t, 'campus_rbe', 'Riverbend Elementary', 'campus', 'cao', maya, rbe),
     (t, 'campus_lms', 'Lakeview Middle', 'campus', 'cao', marcus, lms),
     (t, 'campus_fhs', 'Founders High', 'campus', 'cao', renee, fhs)
@@ -228,7 +228,7 @@ begin
     ('campus_counselor', 'Employee Stack', 'My day and the campus staff list. The discipline and counseling tracker comes next.', couns, 82, 'campus', 'Counselor', false),
     ('campus_custodian', 'Employee Stack', 'An hourly employee: clock in and out, paydays, leave, and a sub when out.', rosa, 83, 'campus', 'Custodian', false),
     ('campus_sub', 'Employee Stack', 'A substitute: the job calendar, availability, one-tap accept, schedule and earnings.', subs[1], 84, 'campus', 'Substitute', false),
-    ('campus_cao', 'Employee Stack', 'Every campus: absences, coverage and fill rates.', cao, 85, 'campus', 'Chief Academic Officer', false)
+    ('campus_chro', 'Employee Stack', 'Every campus: absences, coverage and fill rates.', 'd0000000-0000-0000-0000-00000000000e', 85, 'campus', 'Chief Human Resources Officer', false)
   on conflict (key) do nothing;
 
   perform set_config('k12.org', '', true);
