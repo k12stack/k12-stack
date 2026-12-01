@@ -302,9 +302,18 @@ function renderShell(stack, menu) {
 async function render() {
   document.body.classList.remove('navopen');
   const ctx = { me: state.me, stack: route().stack };
-  const page = state.view === 'Import' ? importPage : (await pagesFor(ctx.stack))[state.view];
+  const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
+    : (await pagesFor(ctx.stack))[state.view];
   try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx); }
   catch (e) { main().innerHTML = head(state.view) + `<div class="notice">${esc(e.message)}</div>`; }
+}
+
+// ---------- settings, shared by every stack: its own categories of the settings registry (work order task 8) ----------
+async function settingsPage({ stack }) {
+  const s = OPERATIONS.find(x => x.id === stack);
+  const { settingsScreen } = await import('./pages/core.js');
+  return settingsScreen({ categories: s?.settingsCategories || [], title: `${(s?.name || 'Stack').replace(/ Stack$/, '')} settings`,
+    intro: 'The district choices this stack runs on, each with its owner and the rule behind it. You can change the ones you own; the server checks the owner and the limits. Every setting is also in Core › Settings.' });
 }
 
 // ---------- bulk import, shared by every stack ----------

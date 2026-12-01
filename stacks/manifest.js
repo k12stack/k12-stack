@@ -5,6 +5,7 @@
 //
 // pages: the stack's screen files; their default exports are merged into its screens. mounts: a screen this stack
 // shows from another file (Core's access panel, an Employee Stack screen inside HR), loaded only when opened.
+// settingsCategories: the settings registry categories (settings.category) this stack shows on its Settings screen.
 // status: live | coming_soon. sort and defaultChief equal stack_catalog. defaultChief is only what the setup
 // wizard suggests: a district decides who runs each stack (CLAUDE.md, Chiefs and stacks).
 export default {
@@ -126,6 +127,12 @@ export default {
         "from": "app/pages/connections.js",
         "export": "connectionsCore"
       }
+    ],
+    "settingsCategories": [
+      "District",
+      "Portals",
+      "Security",
+      "Structure"
     ]
   },
   "aliases": {
@@ -157,6 +164,7 @@ export default {
           "Inspections",
           "Campus health",
           "Parts",
+          "Settings",
           "Import"
         ]
       },
@@ -165,6 +173,9 @@ export default {
         "assets",
         "inspection_points",
         "records"
+      ],
+      "settingsCategories": [
+        "Facilities"
       ],
       "folders": [
         "stacks/facilities"
@@ -213,6 +224,7 @@ export default {
           "Organizations",
           "Venues",
           "Blackouts",
+          "Settings",
           "Import"
         ],
         "renter": [
@@ -225,6 +237,9 @@ export default {
         "venues",
         "blackouts",
         "reservations"
+      ],
+      "settingsCategories": [
+        "Facility Rentals"
       ],
       "folders": [
         "stacks/rentals"
@@ -274,6 +289,7 @@ export default {
           "RFIs and submittals",
           "Board report",
           "Funding",
+          "Settings",
           "Import"
         ]
       },
@@ -281,6 +297,10 @@ export default {
       "importKinds": [
         "capital_projects",
         "project_budgets"
+      ],
+      "settingsCategories": [
+        "Capital",
+        "Capital Projects"
       ],
       "folders": [
         "stacks/capital"
@@ -319,6 +339,7 @@ export default {
       },
       "menuNeeds": {},
       "importKinds": [],
+      "settingsCategories": [],
       "folders": [],
       "dbModules": [
         "energy"
@@ -345,6 +366,7 @@ export default {
       },
       "menuNeeds": {},
       "importKinds": [],
+      "settingsCategories": [],
       "folders": [],
       "dbModules": [
         "transportation"
@@ -392,6 +414,7 @@ export default {
           "Receipts",
           "Bank accounts",
           "Bank reconciliation",
+          "Settings",
           "Import"
         ]
       },
@@ -404,6 +427,9 @@ export default {
         "contracts",
         "inventory",
         "records"
+      ],
+      "settingsCategories": [
+        "Finance"
       ],
       "folders": [
         "stacks/procurement",
@@ -471,6 +497,7 @@ export default {
           "Relations",
           "Onboarding",
           "My HR",
+          "Settings",
           "Import"
         ],
         "employee": [
@@ -492,6 +519,9 @@ export default {
         "pay_stubs",
         "training_requirements",
         "training_records"
+      ],
+      "settingsCategories": [
+        "Human Resources"
       ],
       "folders": [
         "stacks/people"
@@ -561,6 +591,7 @@ export default {
         "Access": "campus.team.manage"
       },
       "importKinds": [],
+      "settingsCategories": [],
       "folders": [
         "stacks/employee"
       ],
@@ -630,6 +661,7 @@ export default {
           "Connections",
           "TEKS",
           "Courses",
+          "Settings",
           "Import"
         ]
       },
@@ -659,6 +691,9 @@ export default {
         "classes",
         "enrollments",
         "library_items"
+      ],
+      "settingsCategories": [
+        "Teaching and Learning"
       ],
       "folders": [
         "stacks/learning"
@@ -702,6 +737,7 @@ export default {
         "default": [
           "Students",
           "Families",
+          "Settings",
           "Import"
         ]
       },
@@ -712,6 +748,9 @@ export default {
       "importKinds": [
         "students",
         "student_families"
+      ],
+      "settingsCategories": [
+        "Parent portal"
       ],
       "folders": [
         "stacks/student"
@@ -764,7 +803,8 @@ export default {
           "Network",
           "Cybersecurity",
           "Team",
-          "Automations"
+          "Automations",
+          "Settings"
         ]
       },
       "menuNeeds": {
@@ -772,6 +812,9 @@ export default {
         "Cybersecurity": "technology.cyber.view"
       },
       "importKinds": [],
+      "settingsCategories": [
+        "Technology"
+      ],
       "folders": [
         "stacks/technology"
       ],
@@ -816,6 +859,7 @@ export default {
       },
       "menuNeeds": {},
       "importKinds": [],
+      "settingsCategories": [],
       "folders": [],
       "dbModules": [
         "governance"
@@ -842,6 +886,7 @@ export default {
       },
       "menuNeeds": {},
       "importKinds": [],
+      "settingsCategories": [],
       "folders": [],
       "dbModules": [
         "communications"
@@ -868,6 +913,7 @@ export default {
       },
       "menuNeeds": {},
       "importKinds": [],
+      "settingsCategories": [],
       "folders": [],
       "dbModules": [],
       "pages": [],
