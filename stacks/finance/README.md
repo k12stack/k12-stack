@@ -68,6 +68,26 @@ is written, held as a **Draft**, and the audit log says why.
 
 Year-end adjusting periods (period 13) are BF-20.
 
+## Bank accounts and cash (BF-05, 0093)
+A bank account is a shared `record` of kind `bank_account`; `bank_cash_accounts` says which fund cash accounts it
+holds. A district pools cash, so the mapping is **many funds to one bank account**, and a cash account belongs to
+exactly one bank account (a unique index enforces it).
+
+- `save_bank_account(...)` records one — `finance.bank_account.save`, Director and above, because the board
+  selects the depository (Tex. Educ. Code ch. 45, subch. G). An account key that is not a cash account is
+  reported back rather than silently linked.
+- `cash_by_fund` and `cash_by_bank_account` read the same journal lines two ways. Neither keeps a balance.
+- `cash_not_in_a_bank_account()` names cash no bank account claims, which cannot be reconciled.
+- Import kind `bank_accounts`.
+
+**The full account and routing numbers are stored nowhere** — no column, no encrypted copy. Only the last four
+digits. A trigger refuses anything longer, and refuses an `account_number` or `routing_number` key outright. BF-10
+is where bank files would decide a real need.
+
+Depository fields (term, selection method, board date, collateral method, surety bond) **record what the district
+did and cite the law behind each**; nothing is enforced and no date is computed from them. Two points are
+unverified and say "Pause and confirm": the list of collateral methods, and what is filed with TEA today.
+
 ## Budget
 `budget_lines` per account and fiscal year (July 1 start, `settings.fiscal_year_start_month`). `ledger` holds encumbrances, liquidations and expenses. `budget_available(account)` = budget − expenses − open encumbrances.
 
@@ -88,4 +108,4 @@ Year-end adjusting periods (period 13) are BF-20.
 Payroll, TRS, benefits, investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests. Cash accounts exist (BF-02); bank reconciliation is BF-06.
 
 ## Client
-`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`.
+`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`.

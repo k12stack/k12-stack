@@ -1201,5 +1201,28 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 
+-- Bank accounts (BF-05). Last: the fund cash accounts they hold are opened by BF-02 as the demo's invoices and
+-- payment runs post, so the link has to be made after that has happened. Synthetic, and the last four digits are
+-- the only part of an account number this system stores anywhere.
+-- The depository fields record what a district would have done: a two-year term coinciding with the fiscal year
+-- (Tex. Educ. Code 45.205), selected on the uniform form (45.206; 19 TAC 109.51), with a board date.
+insert into records (kind, key, name, data, owner_stack) values
+  ('bank_account', 'OPER', 'Operating account at Gulf Coast State Bank (demo)',
+   '{"bank":"Gulf Coast State Bank","purpose":"Operating","last4":"4417","selected_by":"Request for proposals","depository_term_start":"2025-07-01","depository_term_end":"2027-06-30","board_action":"2025-05-19","collateral_method":"Pledged securities held by a third-party custodian","surety_bond":false}',
+   'finance'),
+  ('bank_account', 'BOND2023', '2023 bond construction account at Gulf Coast State Bank (demo)',
+   '{"bank":"Gulf Coast State Bank","purpose":"Bond and construction","last4":"8820","selected_by":"Request for proposals","depository_term_start":"2025-07-01","depository_term_end":"2027-06-30","board_action":"2025-05-19","collateral_method":"Pledged securities held by a third-party custodian","surety_bond":false}',
+   'finance')
+on conflict (org_id, kind, key) do nothing;
+
+-- Pooled cash: the operating account holds the general fund; the bond account holds the capital projects funds.
+insert into bank_cash_accounts (bank_account, account)
+select b.id, c.id from records b, records c
+ where b.kind = 'bank_account' and c.kind = 'account_code'
+   and c.data -> 'fasrg' ->> 'object' = '1110'
+   and ((b.key = 'OPER' and c.data -> 'fasrg' ->> 'fund' = '199')
+     or (b.key = 'BOND2023' and c.data -> 'fasrg' ->> 'fund' in ('616', '617')))
+on conflict do nothing;
+
 commit;
 select set_config('k12.org', '', false);

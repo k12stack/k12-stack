@@ -315,6 +315,98 @@
   ]
  },
  {
+  "kind": "bank_accounts",
+  "title": "Bank accounts",
+  "who": "Accounts Payable (Director)",
+  "description": "The district's bank accounts, and which fund cash accounts each one holds. Keep the last four digits only: the full account and routing numbers are deliberately not stored in this system. The depository contract fields are optional and record what the district did (Tex. Educ. Code ch. 45, subch. G).",
+  "columns": [
+   {
+    "name": "key",
+    "required": true,
+    "type": "text",
+    "help": "The district's own short key for the account.",
+    "example": "OPER"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Operating account"
+   },
+   {
+    "name": "bank",
+    "required": true,
+    "type": "text",
+    "help": "The depository bank.",
+    "example": "First National Bank"
+   },
+   {
+    "name": "purpose",
+    "required": false,
+    "type": "text",
+    "help": "Operating, Payroll, Bond and construction, Activity funds, Investment or Other.",
+    "example": "Operating"
+   },
+   {
+    "name": "last4",
+    "required": false,
+    "type": "4 digits",
+    "help": "The last four digits only. Anything longer is refused.",
+    "example": "4417"
+   },
+   {
+    "name": "cash_accounts",
+    "required": false,
+    "type": "text",
+    "help": "The keys of the fund cash accounts this bank account holds, separated by commas. A cash account belongs to one bank account.",
+    "example": "199-1110,101-1110"
+   },
+   {
+    "name": "depository_term_start",
+    "required": false,
+    "type": "date",
+    "help": "The depository contract term coincides with the fiscal year (Tex. Educ. Code 45.205) and runs two years.",
+    "example": "2025-07-01"
+   },
+   {
+    "name": "depository_term_end",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-06-30"
+   },
+   {
+    "name": "selected_by",
+    "required": false,
+    "type": "text",
+    "help": "Bid or Request for proposals (Tex. Educ. Code 45.206; 19 TAC 109.51).",
+    "example": "Request for proposals"
+   },
+   {
+    "name": "board_action",
+    "required": false,
+    "type": "date",
+    "help": "When the board selected this depository.",
+    "example": "2025-05-19"
+   },
+   {
+    "name": "collateral_method",
+    "required": false,
+    "type": "text",
+    "help": "The collateral method the district elected (Tex. Gov't Code ch. 2257). Free text: the list of methods is not verified in this system.",
+    "example": "Pledged securities"
+   },
+   {
+    "name": "surety_bond",
+    "required": false,
+    "type": "yes or no",
+    "help": "Whether a Texas School Depository Surety Bond is in place (Tex. Educ. Code 45.208).",
+    "example": "no"
+   }
+  ]
+ },
+ {
   "kind": "vendors",
   "title": "Vendors",
   "who": "Any staff with a department role",
