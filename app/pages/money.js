@@ -1,12 +1,12 @@
 // Business Office (finance ERP) and Purchasing. Both read the same tables; the server decides who may do what.
 import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
-         records, peopleNames, formDialog, closeDialog, sb, decide } from '../ui.js';
+         records, peopleNames, formDialog, closeDialog, sb, decide, opts } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 
 const LOOK = ['vendor', 'account_code', 'contract', 'location', 'item'];
 const fy = () => { const d = new Date(); return d.getMonth() >= 6 ? d.getFullYear() + 1 : d.getFullYear(); };   // FY ends June 30
 const AP_OPEN = ['Needs coding', 'Waiting on receiving', 'Match exception', 'Possible duplicate', 'Ready for approval', 'Needs second approval', 'On hold'];
-let apTab = 'Needs action', reqTab = 'All';
+let apTab = 'Needs action', reqTab = 'All', recStmt = null;   // which bank statement the reconciliation screen is showing
 const CAPITAL = 'Construction pay application';   // paid through AP from bond funds, not the operating budget
 const RULES = ['board_threshold', 'competitive_threshold', 'ap_second_approval', 'ap_match_tolerance', 'prompt_pay_days'];
 /** The district's own settings behind Finance decisions, by key: { value, basis, label } */
@@ -297,7 +297,7 @@ const pages = {
       soft(sel('fiscal_periods', '*', q => q.order('month_start', { ascending: false })), null), soft(rpc('period_checklist', { p_month: lastIso }), null), peopleNames()]);
     const monthName = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const c = chk && chk.month ? chk : null;
-    main().innerHTML = head('Budget ledger', `Every encumbrance, liquidation and expense by budget account, posted by events from Purchasing and Accounts payable. Nothing here is typed in by hand. This is the budget side of the books; the double-entry side, with cash and payables, is in ${link('journal', 'Journal')}. Bank reconciliation is not built yet.`) +
+    main().innerHTML = head('Budget ledger', `Every encumbrance, liquidation and expense by budget account, posted by events from Purchasing and Accounts payable. Nothing here is typed in by hand. This is the budget side of the books; the double-entry side, with cash and payables, is in ${link('journal', 'Journal')}. Cash is checked against the bank on ${link('bank-reconciliation', 'Bank reconciliation')}.`) +
       (periods ? card('Month-end close', (c ? `<dl class="facts" style="padding:12px 16px 0">${[['Month', monthName(c.month)], ['Status', c.closed ? 'Closed' : 'Open'], ['Draft payment runs', c.draft_runs], ['Budget transfers waiting', c.transfers_waiting],
           ['Invoices still open', c.invoices_open], ['Ready but unpaid', c.ready_unpaid], ['Orders not received', c.pos_not_received], ['Expenses posted', money(c.expense_total, true)],
           ['Journal entries left as drafts', c.journal_drafts ?? '—'], ['Funds out of balance', c.funds_out_of_balance ?? '—']].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>
@@ -595,6 +595,123 @@ const pages = {
                r => r.accounts_not_cash ? `${d.k} recorded, but these are not cash accounts and were skipped: ${r.accounts_not_cash.join(', ')}`
                       : `${d.k} recorded, holding ${r.cash_accounts} fund cash ${r.cash_accounts === 1 ? 'account' : 'accounts'}`),
       'The board selects the depository (TEC ch. 45, subch. G). This records what it decided; it does not approve anything.'));
+  },
+
+  // BF-06. Reconciliation by exception: the matched lines collapse to a count, and only what did not match asks
+  // for a person, with its likeliest matches and the reason each one is a candidate.
+  async ['Bank reconciliation']() {
+    const [stmts, banks, who] = await Promise.all([
+      soft(sel('bank_statements', '*', q => q.order('statement_date', { ascending: false })), []),
+      soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'bank_account')), []),
+      peopleNames()]);
+    const B = Object.fromEntries(banks.map(b => [b.id, b]));
+    const s = stmts.find(x => x.id === recStmt) || stmts[0];
+    if (!s) {
+      main().innerHTML = head('Bank reconciliation',
+        'Load the statement your bank already gives you and the system matches what it can. Only what it could not match asks for a person.') +
+        card('No statement yet', `<p class="pad">Load one from ${link('import', 'Import')} \u2014 the bank statement lines kind \u2014 or record a bank account first on ${link('bank-accounts', 'Bank accounts')}.</p>`);
+      return;
+    }
+
+    const [lines, st, recs, oc, dt] = await Promise.all([
+      soft(sel('bank_lines', '*', q => q.eq('statement', s.id).order('id')), []),
+      soft(rpc('reconciliation_state', { p_statement: s.id }), null),
+      soft(sel('reconciliations', '*', q => q.eq('statement', s.id)), []),
+      soft(rpc('outstanding_checks', { p_bank_account: s.bank_account, p_as_of: s.statement_date }), []),
+      soft(rpc('deposits_in_transit', { p_bank_account: s.bank_account, p_as_of: s.statement_date }), [])]);
+    const unmatched = lines.filter(l => !l.matched_entry), matched = lines.filter(l => l.matched_entry);
+    const auto = matched.filter(l => l.match_kind === 'Automatic').length;
+    const signed = recs[0];
+    const diff = Number(st?.difference ?? 0);
+    // Each unmatched line gets its own shortlist, with the strongest marked so the screen can lead with it.
+    const cands = Object.fromEntries(await Promise.all(unmatched.map(async l =>
+      [l.id, (await soft(rpc('bank_line_candidates', { p_line: l.id }), [])).map((c, i) => ({ ...c, top: i === 0 }))])));
+    const owed = r => [{ h: 'Entry', html: c => link('journal', esc(c.entry)) }, { h: 'Date', v: c => day(c.entry_date) },
+      { h: 'What', k: 'description' }, { h: 'Amount', num: true, v: c => money(c.amount, true) }];
+
+    main().innerHTML = head(`Bank reconciliation \u2014 ${esc(B[s.bank_account]?.name || '')}`,
+        `Statement to ${day(s.statement_date)}. The system matched what it could be sure of; the rest is below. Outstanding checks and deposits in transit are worked out from the ledger, not typed in.`,
+        stmts.length > 1 ? `<select id="pickstmt" aria-label="Statement">${opts(stmts, s.id,
+          x => `${B[x.bank_account]?.key || ''} \u00b7 ${day(x.statement_date)}`, x => x.id)}</select>` : '') +
+      kpis([{ label: 'Lines on the statement', value: lines.length, sub: esc(s.filename || '') },
+            { label: 'Matched without a person', value: auto, tone: 'ok' },
+            { label: 'Needing a person', value: unmatched.length, tone: unmatched.length ? 'warn' : 'ok' },
+            { label: 'Bank against books', value: money(diff, true), tone: diff === 0 ? 'ok' : 'bad',
+              sub: diff === 0 ? 'in balance' : 'has to be nothing to sign' }]) +
+      (signed ? card('Signed', `<p class="pad">${esc(day(signed.signed_at))}, by ${esc(who[signed.signed_by] || 'someone')}. The difference was ${money(signed.difference, true)}.
+          ${signed.small_office ? `${pill('Separation of duties waived', 'warn')} This district has the small-office setting on, so the person who released the payments signed the reconciliation. It is recorded on the reconciliation for good.` : ''}</p>`) : '') +
+      card('How the bank and the books tie together', table([
+          { what: 'What the bank says it holds', amount: st?.statement_balance, note: `closing balance on ${day(s.statement_date)}` },
+          { what: 'Less payments the bank has not made yet', amount: st?.outstanding_checks, note: `${st?.outstanding_check_count ?? 0} outstanding ${Number(st?.outstanding_check_count) === 1 ? 'check' : 'checks'}, from the ledger` },
+          { what: 'Plus money it has not received yet', amount: st?.deposits_in_transit, note: `${st?.deposits_in_transit_count ?? 0} in transit, from the ledger` },
+          { what: 'So the bank should agree with', amount: st?.adjusted_balance, note: 'the adjusted bank balance' },
+          { what: 'And the books say', amount: st?.book_balance, note: 'posted cash in the ledger for this bank account' },
+          { what: 'Difference', amount: diff, note: diff === 0 ? 'nothing left to explain' : 'this is what has to be explained' }],
+        [{ h: '', html: r => r.what === 'Difference' ? `<b>${esc(r.what)}</b>` : esc(r.what) },
+         { h: 'Amount', num: true, html: r => r.what === 'Difference' ? `<b>${money(r.amount, true)}</b>` : money(r.amount, true) },
+         { h: '', v: r => r.note }], { search: false }) +
+        (diff !== 0 && unmatched.length === 1 ? `<p class="pad small">${pill('Worth noticing', 'warn')}
+            The difference is ${money(diff, true)} and there is exactly one line nobody has accounted for. That is usually the same thing.</p>` : '')) +
+      (unmatched.length ? card(`${unmatched.length} ${unmatched.length === 1 ? 'line needs' : 'lines need'} a person`,
+        unmatched.map(l => `<div class="exception">
+            <div><b>${money(l.amount, true)}</b> \u00b7 ${day(l.posted_date)} \u00b7 ${esc(l.description || '')}${l.reference ? ` <span class="muted small">ref ${esc(l.reference)}</span>` : ''}</div>
+            ${l.note ? `<div class="muted small">Unmatched because: ${esc(l.note)}</div>` : ''}
+            ${cands[l.id].length
+              ? `<div class="small">Most likely ${cands[l.id].length === 1 ? 'match' : 'matches'}:</div>` +
+                table(cands[l.id], [
+                  { h: 'Entry', html: c => `<b>${esc(c.entry)}</b> <span class="muted">${esc(c.description || '')}</span>` },
+                  { h: 'Amount', num: true, v: c => money(c.amount, true) },
+                  { h: 'Why it is a candidate', k: 'reason' },
+                  { h: '', html: c => `<button class="${c.top ? 'primary' : 'ghost'} sm" data-match="${l.id}" data-entry="${esc(c.entry)}">${c.top ? 'Match this one' : 'Match'}</button>` }],
+                  { search: false }) +
+                (cands[l.id].length > 1 ? `<p class="muted small">Two candidates at the same amount usually means the district paid twice, or paid the same amount twice on one day. The system will not choose between them.</p>` : '')
+              : `<p class="muted small">Nothing in the ledger looks like this. If it is a bank charge or interest, record it in ${link('journal', 'the journal')} first \u2014 the ledger is where it belongs \u2014 and it will match.</p>`}
+          </div>`).join('')) : card('Nothing left to match', '<p class="pad">Every line on the statement is accounted for.</p>')) +
+      (matched.length ? card(`${matched.length} matched ${matched.length === 1 ? 'line' : 'lines'}`,
+        `<p class="muted small pad">Collapsed on purpose. ${auto} matched ${auto === 1 ? 'itself' : 'themselves'}; ${matched.length - auto} matched by hand.</p>
+         <details class="pad"><summary class="small">Show them</summary>` +
+        table(matched, [{ h: 'Amount', num: true, v: l => money(l.amount, true) }, { h: 'Posted', v: l => day(l.posted_date) },
+          { h: 'What the bank printed', k: 'description' },
+          { h: 'Ledger entry', html: l => link('journal', esc(l.matched_entry)) },
+          { h: 'How', html: l => pill(l.match_kind, l.match_kind === 'Automatic' ? 'ok' : '') },
+          { h: '', html: l => signed ? '' : `<button class="ghost sm" data-unmatch="${l.id}">Not this one</button>` }],
+          { search: false }) + '</details>') : '') +
+      card('Outstanding checks and deposits in transit',
+        `<p class="muted small pad">Worked out from the ledger. Nothing here is typed in, and nothing needs a decision.</p>
+         <h3 class="dh pad">Payments the bank has not made yet</h3>` +
+        table(oc || [], owed(), { search: false, empty: 'No outstanding checks.' }) +
+        `<h3 class="dh pad">Money the bank has not received yet</h3>` +
+        table(dt || [], owed(), { search: false, empty: 'Nothing in transit.' })) +
+      (signed ? '' : `<div class="pad"><button class="primary" id="signrec"${diff !== 0 || unmatched.length ? ' disabled' : ''}>Reconcile and sign</button>
+        ${diff !== 0 || unmatched.length ? `<span class="muted small"> \u2014 ${unmatched.length ? 'every line has to be accounted for' : 'the bank and the books have to agree'} first</span>` : ''}</div>`);
+
+    bind('#pickstmt', 'change', (e, el) => { recStmt = el.value; pages['Bank reconciliation'](); });
+    bind('[data-match]', 'click', (e, b) => act('match_bank_line',
+      { p_line: Number(b.dataset.match), p_entry: b.dataset.entry }, `Matched to ${b.dataset.entry}`));
+    bind('[data-unmatch]', 'click', (e, b) => reason('Not this one', 'Why the match is wrong',
+      why => act('unmatch_bank_line', { p_line: Number(b.dataset.unmatch), p_reason: why }, 'Unmatched')));
+    bind('#signrec', 'click', () => decide(`Reconcile ${B[s.bank_account]?.name || ''} to ${day(s.statement_date)}`, {
+      facts: [['What the bank says', money(st?.statement_balance, true)],
+              ['Outstanding checks', `${money(st?.outstanding_checks, true)} (${st?.outstanding_check_count ?? 0})`],
+              ['Deposits in transit', `${money(st?.deposits_in_transit, true)} (${st?.deposits_in_transit_count ?? 0})`],
+              ['Adjusted bank balance', money(st?.adjusted_balance, true)],
+              ['What the books say', money(st?.book_balance, true)],
+              ['Difference', money(diff, true)],
+              ['Lines accounted for', `${matched.length} of ${lines.length}`]],
+      rec: { verdict: 'Sign it', tone: 'ok',
+             summary: 'The bank and the books agree once the outstanding items are allowed for, and every line on the statement is accounted for.',
+             reasons: [{ ok: true, text: 'The difference is nothing.' },
+                       { ok: true, text: `Every one of the ${lines.length} lines is matched to a ledger entry.` },
+                       { ok: null, text: 'Once signed, this statement and its matches are settled and cannot be changed.' }] },
+      basis: [{ kind: 'Built-in control', cite: 'Checked on the server', verified: 'built-in',
+                text: 'A reconciliation cannot be signed while the bank and the books disagree, or while any statement line is unaccounted for.' },
+              { kind: 'District policy', cite: 'Separation of duties', verified: 'built-in',
+                text: 'Whoever released the payments on this statement cannot sign its reconciliation, unless the district has turned on the small-office setting \u2014 which the reconciliation then records.' }],
+      options: [{ label: 'Reconcile and sign', primary: true,
+        what: 'Records that the books were checked against the bank on this date, with the outstanding items as they stood.',
+        when: 'the numbers above are what you expect.',
+        run: () => act('sign_reconciliation', { p_statement: s.id },
+                       r => r.separation_waived ? 'Signed, with separation of duties waived and recorded' : 'Reconciled and signed') }] }));
   },
 
   async Inventory() {

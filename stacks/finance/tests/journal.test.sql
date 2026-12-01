@@ -112,15 +112,19 @@ select t_ok(not t_allowed(create_journal_entry(current_date, '',
   jsonb_build_array(jsonb_build_object('account', 'SUP', 'debit', 10),
                     jsonb_build_object('account', 'LEGAL', 'credit', 10)))),
   'An entry with no description is refused');
-do $$ begin
-  perform create_journal_entry(current_date, 'An account that does not exist',
+-- 0094 corrected this: it used to raise a bare exception, because record_id() raises on a missing key and this
+-- function checked for null. Now it refuses with the sentence written for it, and nothing is written.
+select t_ok(not t_allowed(create_journal_entry(current_date, 'An account that does not exist',
     jsonb_build_array(jsonb_build_object('account', 'NOPE', 'debit', 10),
-                      jsonb_build_object('account', 'LEGAL', 'credit', 10)));
-  raise exception 'FAIL - an entry was written against an account that does not exist';
-exception when others then
-  if sqlerrm like 'FAIL%' then raise; end if;
-  raise notice 'ok - An entry against an account that is not in the chart of accounts is refused';
-end $$;
+                      jsonb_build_object('account', 'LEGAL', 'credit', 10)))),
+  'An entry against an account that is not in the chart of accounts is refused');
+select t_ok((create_journal_entry(current_date, 'An account that does not exist',
+    jsonb_build_array(jsonb_build_object('account', 'NOPE', 'debit', 10),
+                      jsonb_build_object('account', 'LEGAL', 'credit', 10)))) ->> 'reason'
+    like '%no account NOPE%',
+  'naming the account, and telling the person to open it in the chart of accounts first');
+select t_ok(not exists (select 1 from journal_entries where description = 'An account that does not exist'),
+  'and no half-written entry is left behind');
 
 -- A line that does nothing, or one with both sides filled in, is refused at the table
 reset role;

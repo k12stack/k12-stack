@@ -1224,5 +1224,33 @@ select b.id, c.id from records b, records c
      or (b.key = 'BOND2023' and c.data -> 'fasrg' ->> 'fund' in ('616', '617')))
 on conflict do nothing;
 
+-- A bank statement to reconcile (BF-06). The bank has posted both payments that left the operating account, and
+-- has also taken a service charge the ledger has never heard of. So two lines match themselves, one does not,
+-- and the difference between the bank and the books is exactly that one line -- which is what a reconciliation
+-- is for. The demo deliberately stops short of signing: there is work left to do on it, and that is the point of
+-- the screen.
+do $$
+declare acct uuid; st text; closing numeric;
+begin
+  select id into acct from records where kind = 'bank_account' and key = 'OPER';
+  if acct is null then return; end if;
+  select coalesce(sum(c.balance), 0) - 35 into closing
+    from cash_by_fund c join bank_cash_accounts m on m.account = c.account where m.bank_account = acct;
+
+  insert into bank_statements (bank_account, statement_date, opening_balance, closing_balance, filename)
+    values (acct, current_date, 0, closing, 'gulf-coast-november.csv')
+    returning id into st;
+
+  insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)
+  select st, acct, c.entry_date, 'ACH DEBIT ' || upper(coalesce((select r.name from records r
+           join invoices i on i.vendor = r.id where i.id = c.source), 'VENDOR')), c.source, c.amount
+    from bank_cash_movements c where c.bank_account = acct;
+
+  insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)
+    values (st, acct, current_date, 'ACCOUNT ANALYSIS SERVICE CHARGE', null, -35);
+
+  perform match_bank_lines(st);
+end $$;
+
 commit;
 select set_config('k12.org', '', false);

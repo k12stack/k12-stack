@@ -136,6 +136,13 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 td a { text-decoration: none; } td a:hover { text-decoration: underline; }
 .empty { color: var(--muted); padding: 20px; text-align: center; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; margin-bottom: 16px; }
 .card .empty { border: 0; padding: 10px; }
+/* Text that follows a table inside a card: the table bleeds to the card edges, so the prose is padded back in. */
+.pad { padding: 0 16px 12px; }
+.card h3.pad { padding: 10px 16px 0; }
+/* One unmatched bank line and its shortlist of candidates. */
+.exception { padding: 10px 16px; border-top: 1px solid var(--line); }
+.exception:first-of-type { border-top: 0; }
+.exception .tablewrap { margin: 6px 0 0; border: 1px solid var(--line); border-radius: 8px; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .tabs button { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 5px 13px; cursor: pointer; font: inherit; font-size: 14px; }
 .tabs button:hover { border-color: var(--line-strong); }

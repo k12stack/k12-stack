@@ -24,7 +24,7 @@ if (SHOTS) await mkdir(SHOTS, { recursive: true });
 // Each stack's menu, from app/stacks.js (the demo login sees every permission-gated screen)
 const MENUS = {
   core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Connections', 'Portals', 'Import', 'Audit'],
-  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Bank accounts', 'Import'],
+  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Bank accounts', 'Bank reconciliation', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
@@ -110,6 +110,22 @@ await page.evaluate(async () => { const T = await (await fetch('/app/tests/snaps
   window.__extra.requisitions.push({ ...T.requisitions[0], id: 'REQ-9001', status: 'Returned', note: 'Wrong vendor', title: 'Filters (returned)' });
   window.__extra.invoices.push({ ...T.invoices[0], id: 'AP-9001', status: 'On hold', note: 'Waiting on a credit memo' });
   window.__extra.budget_transfers.push({ id: 'BT-1', fiscal_year: 2027, from_account: acct('SUP'), to_account: acct('HVACP'), amount: 5000, reason: 'Chiller parts', status: 'Requested', requested_by: T.people[0].id, created_at: '2026-11-20T10:00:00Z' }); });
+// BF-06: reconciliation by exception. The demo statement has three lines, two matched themselves, and the one that did
+// not is a bank fee worth exactly the difference between bank and books.
+await page.goto(base + '/#/business_office/bank-reconciliation'); await settled();
+const recTxt = () => page.locator('main').innerText();
+ok(/ACCOUNT ANALYSIS SERVICE CHARGE/.test(await recTxt()), 'The reconciliation screen shows the line nobody accounted for');
+ok(/1 line needs a person/.test(await recTxt()), 'and says how many need a person');
+ok(/Collapsed on purpose/.test(await recTxt()), 'The two that matched themselves are collapsed, not listed');
+ok(/matched themselves/.test(await recTxt()), 'and are described as having matched without a person');
+ok(/So the bank should agree with/.test(await recTxt()), 'It shows the reconciliation arithmetic, not just a difference');
+ok(/usually the same thing/.test(await recTxt()),
+   'and points out that the single unexplained line is worth exactly the difference');
+ok(await page.locator('#signrec').isDisabled(), 'Signing is refused while a line is unaccounted for');
+ok(/every line has to be accounted for/.test(await recTxt()), 'and says why it is refused');
+await page.click('[data-match]');
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'match_bank_line')), 'Matching a line by hand goes to the server');
+
 await page.goto(base + '/#/business_office/overview'); await settled();
 await page.goto(base + '/#/business_office/requisitions'); await settled();
 await page.click('main [data-again="REQ-9001"]');
@@ -183,7 +199,7 @@ await page.goto(base + '/#/business_office/general-ledger'); await settled();
 ok(/Journal entries left as drafts/.test(await page.locator('main').innerText()), 'Month-end close counts journal entries left as drafts');
 ok(/Funds out of balance/.test(await page.locator('main').innerText()), 'and funds that do not balance');
 ok(/budget side of the books/.test(await page.locator('main').innerText()), 'The budget ledger still says which side of the books it is');
-ok(/Bank reconciliation is not built yet/.test(await page.locator('main').innerText()), 'and that bank reconciliation is still not built');
+ok(/Cash is checked against the bank/.test(await page.locator('main').innerText()), 'and points at the reconciliation screen now that it exists');
 await page.click('#close');
 ok(/Close the month/.test(await page.locator('#dlg .rec').innerText()), 'Month-end close shows a checklist and a recommendation');
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-close.png' });

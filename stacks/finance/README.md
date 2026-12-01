@@ -88,6 +88,18 @@ Depository fields (term, selection method, board date, collateral method, surety
 did and cite the law behind each**; nothing is enforced and no date is computed from them. Two points are
 unverified and say "Pause and confirm": the list of collateral methods, and what is filed with TEA today.
 
+
+## Bank reconciliation (BF-06, 0094)
+
+Reconciliation by exception: the lines that match themselves collapse to a count, and only what did not match asks for a person.
+
+- `import_bank_statement()` loads the statement the bank already provides (import kind `bank_statement_lines`), then `match_bank_lines()` settles every line it can be sure of.
+- `bank_lines.amount` is signed **from the bank's side**: positive is money arriving, negative is money leaving. The ledger's cash line is the mirror, so a bank line of -12,480.00 matches an entry crediting cash 12,480.00.
+- `bank_line_candidates()` ranks the likeliest ledger entries for an unmatched line and says in words why each is a candidate. It never chooses between two candidates at the same amount.
+- `outstanding_checks()` and `deposits_in_transit()` are derived from posted journal lines, so the adjusted bank balance is arithmetic, not data entry.
+- `sign_reconciliation()` refuses while the difference is not nothing or any line is unaccounted for, and refuses whoever released the payments the statement covers unless `bank_rec_small_office` is on — which it then records on the reconciliation.
+- Settings: `bank_match_date_window`, `bank_match_amount_tolerance`, `bank_rec_small_office`.
+- Retention is UNVERIFIED — LEGAL REVIEW REQUIRED (V-20).
 ## Budget
 `budget_lines` per account and fiscal year (July 1 start, `settings.fiscal_year_start_month`). `ledger` holds encumbrances, liquidations and expenses. `budget_available(account)` = budget − expenses − open encumbrances.
 
@@ -105,7 +117,7 @@ unverified and say "Pause and confirm": the list of collateral methods, and what
 | `procurement.goods.received` | `finance_on_goods_received`: re-runs the match for invoices waiting on that PO |
 
 ## Not yet ported
-Payroll, TRS, benefits, investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests. Cash accounts exist (BF-02); bank reconciliation is BF-06.
+Payroll, TRS, benefits, investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests. Cash accounts exist (BF-02) and bank reconciliation is built (BF-06, 0094).
 
 ## Client
 `stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`.
