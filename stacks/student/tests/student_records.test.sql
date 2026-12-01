@@ -1,3 +1,4 @@
+-- fixture: none  (written against core/tests/seed.sql alone; moved from core/tests in work order task 5)
 -- Student records belong to the Student Records Stack, and the Employee Stack can't reach them (0099, 0103).
 --
 -- 0099 split the catalog; 0103 split the access. The failure this guards against is the one 0103 found in the demo

@@ -1,3 +1,4 @@
+-- fixture: none  (written against core/tests/seed.sql alone; moved from core/tests in work order task 5)
 -- Teaching and Learning, phase 4 (0079): the curriculum library (Personal, Campus Shared, District Approved) with forks,
 -- lineage and sealed approvals; HB 1605: TEC §21.4045 supplemental agreements, §26.006 parent access,
 -- §26.0061 review requests, §31.154(c) teacher-developed materials, §31.1011 TEKS coverage.

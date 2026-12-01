@@ -3,6 +3,7 @@
 Work that is worth doing and is not in the current work order. One line each. Nothing here is approved to build: an item moves into a work order first.
 
 ## Core
+- Core overview: the "Set up a district in this order" steps render as squeezed ovals at 1440px wide (seen 2026-12-01).
 
 ## Business and Finance
 - BF-20: closing to fund balance.
@@ -17,6 +18,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Human Resource
 
 ## Employee
+- The substitute events are named `student.sub.*`, from before the split. Rename to the Employee Stack's module, with a migration that moves subscriptions.
 
 ## Teaching and Learning
 
@@ -35,3 +37,4 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## District AI Assistant
 
 ## Website
+- Task 4b, still to do: recapture every live stack's screenshot from the demo and add Employee, Teaching and Learning, Student Records and Information Technology.

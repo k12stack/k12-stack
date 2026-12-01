@@ -20,7 +20,7 @@ import learningPages from './pages/learning.js';
 import connectionPages, { connectionsCore } from './pages/connections.js';
 
 export { esc, table, rangeStart } from './ui.js';
-const PAGES = { core: { ...corePages, Access: accessPage, Integrations: integrationsPage, Connections: connectionsCore }, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages,
+export const PAGES = { core: { ...corePages, Access: accessPage, Integrations: integrationsPage, Connections: connectionsCore }, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages,
   projects: projectPages, hr: { ...hrPages, ...hiringPages, Substitutes: hrSubstitutesPage }, technology: itPages, campus: campusPages, student_records: studentRecordsPages, learning: { ...learningPages, ...connectionPages } };
 const state = { me: null, personas: [], view: null };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');

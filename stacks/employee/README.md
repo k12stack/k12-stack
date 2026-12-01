@@ -1,0 +1,21 @@
+# Employee Stack
+
+Every campus employee's day: pay, TRS service, paydays and pay stubs, leave, absences with a substitute, the time clock, required training and certificates, plus the substitute side (calendar, availability, one-tap accept). App id `campus` and database module `employee` keep their older names. Built in `0061`–`0066`; renamed and moved under the CHRO's suggested office in `0096`. Screens in `app/pages/campus.js`.
+
+## Rules
+- A principal or assistant principal approves absences for their campus; nobody approves their own (`approve_absence`, `authorize('people.absence.approve', ...)`).
+- Substitute jobs go first come, first served by text or email (`sub_offers`, `sub_accept`); the sweep (`sub_sweep`, every 5 minutes) moves unfilled jobs along.
+- The Employee Stack can't read a student record. Student capabilities belong to the Student Records Stack (`0103`).
+- Rules cited in the migrations: TEC 22.003(b) (leave), TEC 22.0834 (substitute background checks), TEC 38.0041 (required training), Gov't Code 2054.5191 (cybersecurity training).
+
+## Data
+`sub_profiles`, `sub_unavailable`, `sub_favorites`, `sub_jobs`, `sub_offers`, `sms_outbox`; `pay_stubs`; `training_requirements`, `training_records`; integrations (`integration_connectors`, `org_integrations`, `sync_runs`). People, positions, leave and absences are the Human Resource Stack's tables; this stack works on them through server functions.
+
+## Events
+Publishes the substitute events (`student.sub.assigned`, `student.sub_job.filled` and others — the `student.` prefix is older than the split and is kept for now; see `docs/backlog.md`). Uses the Human Resource Stack's absence and leave functions.
+
+## Settings
+None registered for this stack yet. Work order task 10 checks every setting a function reads.
+
+## Tests
+`tests/employee_demo.test.sql`, on the demo district: a teacher can't approve an absence and the refusal is logged; the wall holds; the principal's campus overview answers.

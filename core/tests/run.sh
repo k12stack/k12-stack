@@ -31,7 +31,9 @@ for f in "${files[@]}"; do
        for m in supabase/migrations/*.sql; do run "$m"; done
        # The demo district is loaded alone, as on a demo project; every other test gets the test district
        case "$f" in *demo.test.sql) run core/tests/helpers.sql ;; *) run core/tests/seed.sql ;; esac
-       case "$f" in stacks/*) run stacks/tests/fixture.sql ;; esac
+       # Stack tests get the shared fixture, unless the file runs on the demo district or opts out with a
+       # "-- fixture: none" line (tests written against core/tests/seed.sql alone).
+       case "$f" in *demo.test.sql) ;; stacks/*) grep -q '^-- fixture: none' "$f" || run stacks/tests/fixture.sql ;; esac
        run "$f" ); then :; else failed=1; fi
   dropdb --if-exists "$db" >/dev/null 2>&1 || true
   [ "$failed" = 0 ] || { echo "FAILED: $f"; exit 1; }

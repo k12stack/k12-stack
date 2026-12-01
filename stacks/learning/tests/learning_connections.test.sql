@@ -1,3 +1,4 @@
+-- fixture: none  (written against core/tests/seed.sql alone; moved from core/tests in work order task 5)
 -- Teaching and Learning, phase 5 (0080): connections. Two keys (System Architect + district policy ai.connectors),
 -- cloud files, LTI 1.3 (launch, scores held for the teacher, roster by pseudonym), OneRoster CSV import, the Claude
 -- connector (reads curriculum, drafts only, no student information), and Canva's token plumbing.

@@ -1,3 +1,4 @@
+-- fixture: none  (written against core/tests/seed.sql alone; moved from core/tests in work order task 5)
 -- Teaching and Learning, phase 3 (0078): progress notices with parent signatures (TEC §28.022) and the
 -- extracurricular eligibility watch (TEC §33.081).
 \set ARCH '00000000-0000-0000-0000-000000000001'
