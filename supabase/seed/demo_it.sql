@@ -23,8 +23,7 @@ begin
   select seeded_at - interval '3 days' into b from organizations where id = t;
   select max(fiscal_year) into fy from budget_lines where org_id = t;
 
-  -- catalog: the IT stack is live
-  update stack_catalog set status = 'live', name = 'Information Technology Stack' where app_id = 'technology';
+  -- The IT stack is set live by migration 0106, not here: demo data never changes the catalog.
 
   -- people and the department
   insert into people (id, full_name, title, level, active, email, demo, org_id, employee_id) values

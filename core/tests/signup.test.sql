@@ -48,7 +48,7 @@ select t_ok((select count(*) from work_orders) = 1, 'It is in Smalltown ISD');
 select t_ok(not t_allowed(switch_hat('00000000-0000-0000-0000-000000000001')), 'She can''t wear someone else''s hat');
 
 -- Adding a stack later
-select t_ok(not t_allowed(add_stacks('{technology}')), 'A coming-soon stack can''t be added yet');
+select t_ok(not t_allowed(add_stacks('{energy}')), 'A coming-soon stack can''t be added yet');
 select t_ok(t_allowed(add_stacks('{projects}')), 'The owner adds the Project Management Stack later');
 select t_ok(whoami() -> 'apps' ? 'projects', 'It shows up in her stacks');
 select t_ok(exists (select 1 from org_units where id = 'construction')
