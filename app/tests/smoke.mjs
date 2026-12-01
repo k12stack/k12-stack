@@ -47,6 +47,28 @@ const shot = async name => { if (SHOTS) await page.screenshot({ path: join(SHOTS
 const settled = () => page.waitForFunction(() => document.querySelector('main h1') && !/Loading/.test(document.querySelector('main').textContent));
 const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), fn);
 
+// The Stackverse against the catalog. The launcher in app/stacks.js is hand-written and the catalog
+// (stack_catalog) is what the database and the setup wizard go by, so the two can drift -- a stack renamed in one
+// and not the other, or shown live on k12stack.org while the wizard still refuses to turn it on. This compares
+// them so that cannot happen quietly.
+{
+  const { OPERATIONS } = await import('file://' + join(root, 'app/stacks.js'));
+  const snap = JSON.parse(await readFile(join(root, 'app/tests/snapshot.json'), 'utf8'));
+  const cat = new Map(snap.stack_catalog.map(s => [s.app_id, s]));
+  // `assistant` is Core's AI assistant, not a stack, so it is not in the catalog.
+  const stacks = OPERATIONS.filter(s => cat.has(s.id));
+  ok(OPERATIONS.filter(s => !cat.has(s.id)).every(s => s.id === 'assistant'),
+     'Every entry in the Stackverse is a stack in the catalog, bar Core\'s assistant');
+  ok(stacks.length === snap.stack_catalog.length, 'The Stackverse shows every stack the catalog has');
+  for (const s of stacks) {
+    ok(s.name === cat.get(s.id).name, `${s.id}: the Stackverse name matches the catalog (${cat.get(s.id).name})`);
+    ok(!!s.live === (cat.get(s.id).status === 'live'),
+       `${s.id}: shown ${s.live ? 'live' : 'coming soon'} to match its catalog status`);
+    ok(s.chief === cat.get(s.id).chief,
+       `${s.id}: filed under the chief the catalog gives it (${cat.get(s.id).chief})`);
+  }
+}
+
 // The launcher: stacks, not job titles
 await page.goto(base + '/');
 await page.waitForSelector('.stack');

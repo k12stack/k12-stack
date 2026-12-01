@@ -1,4 +1,4 @@
-// Campus and Student Services stack (Chief Academic Officer). Everyone who works at a campus opens on "My day", built from
+// Employee Stack (app id `campus`, Chief Academic Officer; renamed in 0096). Everyone who works at a campus opens on "My day", built from
 // their own lens: pay, TRS service, paydays, paychecks and deductions, leave, absences with a sub, the time clock when the
 // district requires it, required training, certificates, and quick work orders and tech tickets. Campus leaders also see who
 // is out, sub coverage, approvals and absence patterns; the office fills sub jobs; substitutes get their own calendar.

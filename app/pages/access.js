@@ -2,7 +2,7 @@
 // then allow or block single permissions for one person. Used by Core › Access and by each stack's Team screen.
 import { main, esc, sel, rpc, act, pill, table, head, card, formDialog, toast, peopleNames } from '../ui.js';
 
-const STACK_NAMES = { technology: 'Information Technology Stack', campus: 'Campus and Student Services Stack', hr: 'Human Resource Stack' };
+const STACK_NAMES = { technology: 'Information Technology Stack', campus: 'Employee Stack', hr: 'Human Resource Stack' };
 // The base roles each stack's defaults are set for: the department ladder, or the campus ladder
 const BASES_FOR = app => app === 'campus'
   ? ['Teacher', 'Instructional Aide', 'Attendance Clerk', 'Administrative Assistant', 'Counselor', 'Assistant Principal', 'Principal', 'Substitute', 'Director']

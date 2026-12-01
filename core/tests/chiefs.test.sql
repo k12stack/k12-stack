@@ -4,12 +4,14 @@
 
 -- ===== The catalog =====
 select t_ok((select count(*) from chief_catalog) = 7, 'Seven chief offices: COO, CFO, CHRO, CTO, Chief of Staff, CCO, CAO');
-select t_ok((select string_agg(app_id, ',' order by sort) from stack_catalog where chief = 'cao') = 'campus,learning', 'The CAO owns the Campus and Student Services Stack and the Teaching and Learning Stack');
+select t_ok((select string_agg(app_id, ',' order by sort) from stack_catalog where chief = 'cao') = 'learning', 'The CAO owns the Teaching and Learning Stack');
+select t_ok((select string_agg(app_id, ',' order by sort) from stack_catalog where chief = 'chro') = 'hr,campus',
+            'The CHRO owns the Human Resource Stack and the Employee Stack (0096): pay, leave, absences and training are the CHRO''s work');
+select t_ok((select name from stack_catalog where app_id = 'campus') = 'Employee Stack', 'The stack is named the Employee Stack (0096)');
 select t_ok((select string_agg(app_id, ',' order by app_id) from stack_catalog where chief = 'coo')
             = 'energy,facility_rentals,projects,transportation,work_orders', 'The COO owns the five operations stacks');
 select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cfo') = 'business_office', 'The CFO owns the Business and Finance Stack');
 select t_ok((select name from stack_catalog where app_id = 'business_office') = 'Business and Finance Stack', 'The stack is named the Business and Finance Stack (0089)');
-select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'chro') = 'hr', 'The CHRO owns the Human Resource Stack');
 select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cto') = 'technology', 'The CTO owns the Information Technology Stack');
 select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cos') = 'governance', 'The Chief of Staff owns the Board and Governance Stack');
 select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cco') = 'communications', 'The CCO owns the Communications Stack');
