@@ -84,5 +84,16 @@ Review the Vercel preview link, merge when it looks right, and Vercel deploys.
 ## 5. Moving to a district server (later)
 The same code runs on the district's server using self-hosted Supabase (Docker Compose) and the web app served locally. The schema migrations stay the same. Only the environment variables change to point at the local database.
 
+## Loading the demo district into a demo project
+Run **Actions > Load demo district** on GitHub and type `load the demo` to confirm. It runs `scripts/load-demo.sh` against the same `PRODUCTION_DB_URL` secret the migrations workflow uses.
+
+This exists because the schema and the demo data move separately. Migrations have their own workflow; the seed files were only ever loaded by hand, so a stack could be fully built, migrated and switched on and still look dead because its seed had never been loaded. That is what happened to the LMS (0076–0081 applied, `learning` enabled, and zero classes, students or demo logins) and to the finance ledger (0091–0094 applied, and no journal entries, bank accounts or bank statement).
+
+The seed files guard on what they already loaded, so a second run adds what is missing and leaves the rest alone. It drops and truncates nothing. One thing a second run cannot do: rows a seed creates only as a side effect of a server function — the journal entries that exist because `approve_invoice` and `release_payment_run` fired the posting rules — are not back-filled. For those the demo district has to be rebuilt from empty.
+
+Two gates are checked against the database itself, and no input skips either:
+- It refuses if any organization has `kind = 'district'`, which is a real district's own installation. The seeds carry synthetic people, students and guardians, and they turn demo logins on.
+- It refuses if any repo migration is still pending, because loading seeds onto an older schema is what produced the two gaps above. Run Apply migrations first.
+
 ## Applying new migrations to production
 Run **Actions > Apply migrations** on GitHub. With "apply" off it only lists what is pending. With it on, it runs the SQL tests, then applies each pending file in `supabase/migrations` in order, one transaction each, and records it in the migration history. It stops at the first error. It reads the database connection string from the repository secret `PRODUCTION_DB_URL` (Supabase > Project Settings > Database > Connection string, session pooler). Only the owner sets that secret; it is never printed. The same script runs by hand: `DATABASE_URL=... scripts/apply-migrations.sh [--apply]`.

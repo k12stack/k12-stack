@@ -1,0 +1,86 @@
+# Loads the demo district (supabase/seed, via scripts/load-demo.sh) into the database the Apply migrations workflow
+# uses. Started by hand only (Actions > Load demo district > Run workflow), from main.
+#
+# Why this exists: the schema and the demo data move separately. Migrations are applied by their own workflow, but
+# the seed files are only ever loaded by hand, so a stack can be fully built and switched on and still look dead
+# because its seed was never loaded. That is exactly what happened to the LMS (0076-0081 applied, `learning`
+# enabled, and zero classes, students or demo logins) and to the finance ledger (0091-0094 applied, and no journal
+# entries, bank accounts or bank statement).
+#
+# The seed files are written to be run again safely: each guards on what it already loaded, so this adds what is
+# missing and leaves what is there alone. It does not drop or truncate anything. One exception worth knowing: rows
+# that a seed creates as a side effect of a server function -- the journal entries that only exist because
+# approve_invoice and release_payment_run fired the posting rules -- are not back-filled on a second run. For those
+# the demo district has to be rebuilt from empty.
+#
+# SAFETY. The seeds carry synthetic people, students and guardians and they turn demo logins on, so this must never
+# touch a real district. Two gates, both checked against the database itself and neither skippable by an input:
+#   1. It refuses if any organization has kind = 'district' -- that is a real district's own installation.
+#   2. It refuses if any repo migration is still pending, because loading seeds onto an older schema is what
+#      produced the two gaps above.
+# Plus the confirm input below, so the run cannot happen by a misclick.
+name: Load demo district
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "load the demo" to confirm (synthetic data; turns demo logins on)
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: production-database        # the same group as Apply migrations, so the two never overlap
+  cancel-in-progress: false
+jobs:
+  load:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$CONFIRM" = "load the demo" ] || { echo 'Type exactly: load the demo'; exit 1; }
+      - name: Install psql
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+      - name: Refuse a real district, and an out-of-date schema
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}
+        run: |
+          [ -n "$DATABASE_URL" ] || { echo "The PRODUCTION_DB_URL secret is not set."; exit 1; }
+          real=$(psql -X -At -d "$DATABASE_URL" -c "select count(*) from organizations where kind = 'district'")
+          if [ "$real" != "0" ]; then
+            echo "Refusing: this database holds $real organization(s) of kind 'district'."
+            echo "The demo seed carries synthetic people and turns demo logins on. It must never run in a real district."
+            exit 1
+          fi
+          echo "No real district on this database."
+          pending=$(bash scripts/apply-migrations.sh | sed -n 's/^Pending (\([0-9]*\)):.*/\1/p')
+          if [ -z "$pending" ] || [ "$pending" != "0" ]; then
+            echo "Refusing: $pending migration(s) are still pending. Run Apply migrations first."
+            bash scripts/apply-migrations.sh
+            exit 1
+          fi
+          echo "Schema is up to date with the repo."
+      - name: Load the demo district
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}
+          PGTZ: America/Chicago        # the seeds date work relative to today; the screens expect district time
+        run: bash scripts/load-demo.sh "$DATABASE_URL"
+      - name: What is there now
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}
+        run: |
+          psql -X -At -F' = ' -d "$DATABASE_URL" -c "
+            select 'classes', count(*) from classes
+            union all select 'students', count(*) from students
+            union all select 'assignments', count(*) from assignments
+            union all select 'journal entries', count(*) from journal_entries
+            union all select 'bank accounts', count(*) from records where kind = 'bank_account'
+            union all select 'bank statement lines', count(*) from bank_lines
+            union all select 'demo logins', count(*) from demo_personas"
