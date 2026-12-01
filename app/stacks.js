@@ -81,7 +81,9 @@ export const MENUS = {
 // Screens that need a permission; people without it don't see them in the menu
 export const MENU_NEEDS = {
   technology: { Network: 'technology.network.view', Cybersecurity: 'technology.cyber.view' },
-  campus: { Subs: 'campus.sub.fill', Staff: 'campus.staff.view', Families: 'campus.family.manage', Access: 'campus.team.manage' },
+  campus: { Subs: 'campus.sub.fill', Staff: 'campus.staff.view', Access: 'campus.team.manage' },
+  // The keys still read `campus.` (0103 moved the capabilities, not their spelling); both belong to Student Records.
+  student_records: { Students: 'campus.students.view', Families: 'campus.family.manage' },
   hr: { Substitutes: 'hr.sub.manage' },
   learning: { Campus: 'learning.campus.view', 'Notice tracker': ['learning.campus.view', 'learning.schedule.manage'], Eligibility: 'learning.campus.view', 'TEKS coverage': ['learning.content.manage', 'learning.library.approve'], 'Material reviews': ['learning.content.manage', 'learning.library.approve'], 'Class tools': 'learning.class.teach', Rosters: 'learning.content.manage', Courses: 'learning.content.manage' },
 };
