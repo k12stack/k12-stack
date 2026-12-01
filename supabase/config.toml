@@ -1,0 +1,25 @@
+# Edge Function settings, kept in the repository so they don't live only in the dashboard (work order task 13).
+# verify_jwt = true: Supabase rejects a call without a signed-in session before the function runs.
+# verify_jwt = false: the function proves the caller itself, or is safe to call by anyone. Why, for each one, is in
+# docs/security.md › Edge Functions. `supabase functions deploy <name>` reads this file.
+
+[functions.wo-intake]
+verify_jwt = true     # acts as the signed-in person; the database checks them again
+
+[functions.email-send]
+verify_jwt = false    # called by pg_cron and pg_net, which have no session; sends only what is already queued
+
+[functions.sms-send]
+verify_jwt = false    # same as email-send
+
+[functions.net-collector]
+verify_jwt = false    # network collectors prove themselves with their own one-time setup code, then id.secret
+
+[functions.lti]
+verify_jwt = false    # LTI tools have no Supabase session; launches and tokens are signed and checked in the function
+
+[functions.mcp]
+verify_jwt = false    # so the 401 can carry the sign-in hint; the database checks the person's token on every call
+
+[functions.canva]
+verify_jwt = false    # Canva's callback has no session; /start and /design check the person themselves

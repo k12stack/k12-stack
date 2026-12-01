@@ -33,3 +33,25 @@ These apply to every stack. A pull request that breaks one should not merge.
 ## Data in the cloud
 - Development and demo projects use synthetic data only. Real staff and student records run on the district's own server.
 - Before real data goes anywhere: district IT security review and a data processing agreement.
+
+## Edge Functions
+Who may call each one and how it proves it (task 13, reviewed 2026-12-01). `supabase/config.toml` holds the
+`verify_jwt` setting for each, so it is in the repository and not only in the dashboard.
+
+| Function | Deployed (dev project, 2026-12-01) | Who calls it | How the caller is checked | verify_jwt |
+|---|---|---|---|---|
+| `email-send` | yes | pg_cron every minute, and the database when an email is queued | Nobody is checked, by design: it sends only rows already in `email_outbox`, queued by server functions that did their own authority checks. A run claims each row with a conditional update (`status = 'Queued'` → `'Sending'`), so two runs at once can't send the same email; Resend also gets the row id as its idempotency key. Calling it only sends sooner. | false |
+| `sms-send` | yes | pg_cron every minute | As `email-send`, on `sms_outbox`, with the same claim. Twilio has no idempotency key, so the claim is the only guard against a double text. | false |
+| `net-collector` | yes | A district's network collector | `/enroll` takes a one-time setup code that expires; after that every call carries `Collector <id>.<secret>`, checked against the stored hash, and a revoked collector is refused. | false |
+| `wo-intake` | no | A signed-in person in the app | Supabase checks the session; the function passes the person's token through, so the database checks them again and only saves a draft. | true |
+| `lti` | no | LTI 1.3 tools | Signed client assertions checked against the tool's published keys; launches single use, five minutes. See Connections above. | false |
+| `mcp` | no | Claude, as a signed-in teacher | The person's token on every call, checked by the database. | false |
+| `canva` | no | Canva's OAuth callback, and the person | `/start` and `/design` check the person; the callback checks the OAuth state. | false |
+
+Known gap, not fixed: anyone who knows the address can make `email-send` and `sms-send` run more often than once a
+minute. It costs a function call and sends nothing extra. Requiring a shared secret from pg_net would close it
+(backlog).
+
+The four functions not deployed (`wo-intake`, `lti`, `mcp`, `canva`) are the owner's call: deploy each with its
+secrets, or leave it off. Until then the screens that use them can't work on the demo.
+
