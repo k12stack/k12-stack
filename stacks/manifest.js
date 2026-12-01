@@ -1,0 +1,837 @@
+// The one description of every stack. Data only: no imports, no functions.
+// The demo app (app/stacks.js), the database catalog test (core/tests/catalog_manifest.test.sql), the docs tables
+// (scripts/manifest-docs.mjs) and k12stack.org (published as /stacks/manifest.json) all read it or are checked
+// against it. Change a stack here first. Work order 2026-12-01, task 1.
+//
+// status: live | coming_soon. sort and defaultChief equal stack_catalog. defaultChief is only what the setup
+// wizard suggests: a district decides who runs each stack (CLAUDE.md, Chiefs and stacks).
+export default {
+  "version": 1,
+  "chiefs": [
+    {
+      "id": "coo",
+      "short": "COO",
+      "title": "Chief Operations Officer"
+    },
+    {
+      "id": "cfo",
+      "short": "CFO",
+      "title": "Chief Financial Officer"
+    },
+    {
+      "id": "chro",
+      "short": "CHRO",
+      "title": "Chief Human Resources Officer"
+    },
+    {
+      "id": "cto",
+      "short": "CTO",
+      "title": "Chief Technology Officer"
+    },
+    {
+      "id": "cos",
+      "short": "Chief of Staff",
+      "title": "Chief of Staff"
+    },
+    {
+      "id": "cco",
+      "short": "CCO",
+      "title": "Chief Communications Officer"
+    },
+    {
+      "id": "cao",
+      "short": "CAO",
+      "title": "Chief Academic Officer"
+    }
+  ],
+  "groups": [
+    {
+      "id": "operations",
+      "name": "Operations"
+    },
+    {
+      "id": "business",
+      "name": "Business and finance"
+    },
+    {
+      "id": "people",
+      "name": "People"
+    },
+    {
+      "id": "academics",
+      "name": "Teaching and students"
+    },
+    {
+      "id": "technology",
+      "name": "Technology"
+    },
+    {
+      "id": "governance",
+      "name": "Governance and communications"
+    }
+  ],
+  "core": {
+    "id": "core",
+    "name": "Core Stack",
+    "tag": "The foundation",
+    "blurb": "One district-owned framework under every stack: people and accounts, the org chart, job titles, approval paths, settings, bulk import, the event bus and a hash-chained audit log.",
+    "modules": [
+      "People",
+      "Org chart",
+      "Approval paths",
+      "Settings",
+      "Bulk import",
+      "Audit"
+    ],
+    "menus": {
+      "default": [
+        "Overview",
+        "People",
+        "Org chart",
+        "Job titles",
+        "Approval paths",
+        "Settings",
+        "Stacks",
+        "Access",
+        "Integrations",
+        "Connections",
+        "Portals",
+        "Import",
+        "Audit"
+      ]
+    },
+    "demoRoles": [
+      "System Architect"
+    ],
+    "tryThis": "Open Approval paths to see who signs off on what, by dollar amount."
+  },
+  "aliases": {
+    "purchasing": "business_office"
+  },
+  "stacks": [
+    {
+      "id": "work_orders",
+      "name": "Work Order Stack",
+      "tag": "Maintenance",
+      "blurb": "Work orders with response deadlines and escalation, assets and preventive maintenance, inspections, parts and campus health with FCI.",
+      "group": "operations",
+      "status": "live",
+      "sort": 1,
+      "defaultChief": "coo",
+      "inCatalog": true,
+      "modules": [
+        "Work orders",
+        "Assets and PM",
+        "Inspections",
+        "Campus health",
+        "Parts"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Work orders",
+          "Assets and PM",
+          "Inspections",
+          "Campus health",
+          "Parts",
+          "Import"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [
+        "assets",
+        "inspection_points",
+        "records"
+      ],
+      "folders": [
+        "stacks/facilities"
+      ],
+      "dbModules": [
+        "facilities"
+      ],
+      "pages": [
+        "app/pages/workorders.js"
+      ],
+      "seeds": [
+        "demo.sql"
+      ],
+      "demoRoles": [
+        "Director of Maintenance",
+        "HVAC Technician",
+        "Operations chief"
+      ],
+      "tryThis": "Open Campus health and see which buildings are past their deadlines."
+    },
+    {
+      "id": "facility_rentals",
+      "name": "Facility Rental Stack",
+      "tag": "Community use",
+      "blurb": "Community-use requests, insurance checks, approvals, fees and waivers, payments, and setup work orders sent to Maintenance automatically.",
+      "group": "operations",
+      "status": "live",
+      "sort": 2,
+      "defaultChief": "coo",
+      "inCatalog": true,
+      "modules": [
+        "Requests",
+        "Calendar",
+        "Payments",
+        "Organizations",
+        "Venues",
+        "Renter portal"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Requests",
+          "Calendar",
+          "Payments",
+          "Organizations",
+          "Venues",
+          "Blackouts",
+          "Import"
+        ],
+        "renter": [
+          "Book a venue",
+          "My bookings"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [
+        "venues",
+        "blackouts",
+        "reservations"
+      ],
+      "folders": [
+        "stacks/rentals"
+      ],
+      "dbModules": [
+        "rentals"
+      ],
+      "pages": [
+        "app/pages/rentals.js"
+      ],
+      "seeds": [
+        "demo.sql"
+      ],
+      "demoRoles": [
+        "Director of Facility Rentals",
+        "Rentals Coordinator",
+        "Outside renter"
+      ],
+      "tryThis": "Switch to the Outside renter and book a gym the way a community group would."
+    },
+    {
+      "id": "projects",
+      "name": "Project Management Stack",
+      "tag": "Capital and bond",
+      "blurb": "Bond program tracking from authorization to closeout: budgets by cost code, change orders under the 25 percent rule, pay applications with retainage paid through AP, RFIs, submittals and the monthly board report.",
+      "group": "operations",
+      "status": "live",
+      "sort": 3,
+      "defaultChief": "coo",
+      "inCatalog": true,
+      "modules": [
+        "Bond program",
+        "Projects",
+        "Change orders",
+        "Pay applications",
+        "RFIs and submittals",
+        "Board report",
+        "Public dashboard"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Projects",
+          "Change orders",
+          "Pay applications",
+          "RFIs and submittals",
+          "Board report",
+          "Funding",
+          "Import"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [
+        "capital_projects",
+        "project_budgets"
+      ],
+      "folders": [
+        "stacks/capital"
+      ],
+      "dbModules": [
+        "capital"
+      ],
+      "pages": [
+        "app/pages/projects.js",
+        "app/pages/construction.js"
+      ],
+      "seeds": [
+        "demo.sql"
+      ],
+      "demoRoles": [
+        "Director of Construction",
+        "Project Manager",
+        "Operations chief"
+      ],
+      "tryThis": "Open the public bond dashboard: what taxpayers would see, with no sign-in."
+    },
+    {
+      "id": "energy",
+      "name": "Energy Management Stack",
+      "tag": "Utilities",
+      "blurb": "Utility usage, demand monitoring and savings opportunity flagging.",
+      "group": "operations",
+      "status": "coming_soon",
+      "sort": 4,
+      "defaultChief": "coo",
+      "inCatalog": true,
+      "modules": [],
+      "menus": {
+        "default": []
+      },
+      "menuNeeds": {},
+      "importKinds": [],
+      "folders": [],
+      "dbModules": [
+        "energy"
+      ],
+      "pages": [],
+      "seeds": [],
+      "demoRoles": [],
+      "tryThis": ""
+    },
+    {
+      "id": "transportation",
+      "name": "Transportation Stack",
+      "tag": "Routes and fleet",
+      "blurb": "Routing, fleet and rider-cost intelligence for student transportation.",
+      "group": "operations",
+      "status": "coming_soon",
+      "sort": 5,
+      "defaultChief": "coo",
+      "inCatalog": true,
+      "modules": [],
+      "menus": {
+        "default": []
+      },
+      "menuNeeds": {},
+      "importKinds": [],
+      "folders": [],
+      "dbModules": [
+        "transportation"
+      ],
+      "pages": [],
+      "seeds": [],
+      "demoRoles": [],
+      "tryThis": ""
+    },
+    {
+      "id": "business_office",
+      "name": "Business and Finance Stack",
+      "tag": "Purchasing and finance",
+      "blurb": "Purchasing and finance in one stack: requisitions and purchase orders checked against contracts and Texas procurement law (TEC 44.031), vendors and inventory, then budget, accounts payable with three-way match, payment runs and the general ledger (TASBO, FASRG).",
+      "group": "business",
+      "status": "live",
+      "sort": 10,
+      "defaultChief": "cfo",
+      "inCatalog": true,
+      "modules": [
+        "Budget",
+        "Requisitions and POs",
+        "Contracts",
+        "Vendors",
+        "Inventory",
+        "Accounts payable",
+        "Payment runs",
+        "General ledger"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Budget",
+          "Chart of accounts",
+          "Requisitions",
+          "Purchase orders",
+          "Contracts",
+          "Vendors",
+          "Inventory",
+          "Accounts payable",
+          "Payment runs",
+          "Journal",
+          "General ledger",
+          "Receipts",
+          "Bank accounts",
+          "Bank reconciliation",
+          "Import"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [
+        "account_codes",
+        "bank_accounts",
+        "budgets",
+        "vendors",
+        "contracts",
+        "inventory",
+        "records"
+      ],
+      "folders": [
+        "stacks/procurement",
+        "stacks/finance"
+      ],
+      "dbModules": [
+        "procurement",
+        "finance"
+      ],
+      "pages": [
+        "app/pages/money.js"
+      ],
+      "seeds": [
+        "demo.sql"
+      ],
+      "demoRoles": [
+        "AP Manager",
+        "AP Clerk",
+        "Finance chief",
+        "Purchasing Manager",
+        "Buyer",
+        "Campus requester"
+      ],
+      "tryThis": "As the AP Clerk, try to approve an invoice. Separation of duties stops you."
+    },
+    {
+      "id": "hr",
+      "name": "Human Resource Stack",
+      "tag": "People and positions",
+      "blurb": "Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, a kiosk time clock with weekly timesheets and overtime, progressive discipline, investigations, grievances and accommodations, hiring from job description to hire with a job board on k12stack.org, and an employee view. HR sets the pay; payroll in the Business Office pays it.",
+      "group": "people",
+      "status": "live",
+      "sort": 20,
+      "defaultChief": "chro",
+      "inCatalog": true,
+      "modules": [
+        "People",
+        "Positions",
+        "Credentials",
+        "Clearances",
+        "Calendars",
+        "Pay rates",
+        "Leave",
+        "Time and kiosk",
+        "Employee relations",
+        "Hiring and job board",
+        "Onboarding",
+        "My HR"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "People",
+          "Positions",
+          "Hiring",
+          "Credentials",
+          "Clearances",
+          "Calendars",
+          "Pay rates",
+          "Leave",
+          "Substitutes",
+          "Time",
+          "Kiosk",
+          "Relations",
+          "Onboarding",
+          "My HR",
+          "Import"
+        ],
+        "employee": [
+          "My HR",
+          "Jobs",
+          "My hiring"
+        ]
+      },
+      "menuNeeds": {
+        "Substitutes": "hr.sub.manage"
+      },
+      "importKinds": [
+        "credential_types",
+        "positions",
+        "credentials",
+        "clearances",
+        "leave_balances",
+        "substitutes",
+        "pay_stubs",
+        "training_requirements",
+        "training_records"
+      ],
+      "folders": [
+        "stacks/people"
+      ],
+      "dbModules": [
+        "people"
+      ],
+      "pages": [
+        "app/pages/hr.js",
+        "app/pages/hiring.js"
+      ],
+      "seeds": [
+        "demo.sql",
+        "demo_hiring.sql"
+      ],
+      "demoRoles": [
+        "Director of Human Resources",
+        "HR Specialist",
+        "HR Clerk",
+        "HR chief",
+        "Employee (teacher)"
+      ],
+      "tryThis": "Switch to Employee (teacher) and open My HR: a teacher hired mid-year reads exactly how their pay was figured."
+    },
+    {
+      "id": "campus",
+      "name": "Employee Stack",
+      "tag": "Employee self-service and substitutes",
+      "blurb": "Every campus employee opens on My day, built from their role: pay, TRS service, paydays, paychecks and deductions, leave, absences with a sub, the time clock, required training, certificates, and one-tap work orders and tech tickets. Principals approve absences and see coverage and patterns; the office fills sub jobs with phone numbers in hand; substitutes get a calendar, their availability, and one-tap accept by text or email, first come, first served, for any position.",
+      "group": "people",
+      "status": "live",
+      "sort": 25,
+      "defaultChief": "chro",
+      "inCatalog": true,
+      "modules": [
+        "My day",
+        "Absences and leave",
+        "Sub jobs and fill board",
+        "Substitute calendar",
+        "Campus staff",
+        "Campus access"
+      ],
+      "menus": {
+        "default": [
+          "My day",
+          "Absences",
+          "Subs",
+          "Staff",
+          "Access"
+        ],
+        "sub": [
+          "Sub jobs",
+          "My schedule",
+          "My profile"
+        ]
+      },
+      "menuNeeds": {
+        "Subs": "campus.sub.fill",
+        "Staff": "campus.staff.view",
+        "Access": "campus.team.manage"
+      },
+      "importKinds": [],
+      "folders": [
+        "stacks/employee"
+      ],
+      "dbModules": [
+        "employee"
+      ],
+      "pages": [
+        "app/pages/campus.js"
+      ],
+      "seeds": [
+        "demo_campus.sql"
+      ],
+      "demoRoles": [
+        "Teacher",
+        "Principal",
+        "Assistant Principal",
+        "Administrative Assistant",
+        "Attendance Clerk",
+        "Counselor",
+        "Custodian",
+        "Substitute",
+        "HR chief"
+      ],
+      "tryThis": "Switch to the Substitute and accept a job the way a sub would from a text message."
+    },
+    {
+      "id": "learning",
+      "name": "Teaching and Learning Stack",
+      "tag": "Classes, TEKS and grades",
+      "blurb": "The LMS in Texas terms: classes and rosters, assignments aligned to the TEKS, a gradebook with averages and TEKS mastery from the same grades, grading alerts when work waits more than a week, a student to-do list, and grades in the family portal. Work not yet graded never counts against a student.",
+      "group": "academics",
+      "status": "live",
+      "sort": 26,
+      "defaultChief": "cao",
+      "inCatalog": true,
+      "modules": [
+        "My classes",
+        "Gradebook",
+        "TEKS mastery",
+        "Grading alerts",
+        "Progress notices (TEC 28.022)",
+        "Eligibility (TEC 33.081)",
+        "Curriculum library (HB 1605)",
+        "LTI 1.3 tools",
+        "OneRoster",
+        "Google, Microsoft 365, Canva and Claude",
+        "Campus timeliness",
+        "Student portal",
+        "Teacher portal",
+        "Family grades"
+      ],
+      "menus": {
+        "default": [
+          "My classes",
+          "Gradebook",
+          "Grading alerts",
+          "Progress notices",
+          "Library",
+          "Campus",
+          "Notice tracker",
+          "Eligibility",
+          "TEKS coverage",
+          "Material reviews",
+          "Class tools",
+          "Rosters",
+          "Connections",
+          "TEKS",
+          "Courses",
+          "Import"
+        ]
+      },
+      "menuNeeds": {
+        "Campus": "learning.campus.view",
+        "Notice tracker": [
+          "learning.campus.view",
+          "learning.schedule.manage"
+        ],
+        "Eligibility": "learning.campus.view",
+        "TEKS coverage": [
+          "learning.content.manage",
+          "learning.library.approve"
+        ],
+        "Material reviews": [
+          "learning.content.manage",
+          "learning.library.approve"
+        ],
+        "Class tools": "learning.class.teach",
+        "Rosters": "learning.content.manage",
+        "Courses": "learning.content.manage"
+      },
+      "importKinds": [
+        "courses",
+        "standards",
+        "academic_sessions",
+        "classes",
+        "enrollments",
+        "library_items"
+      ],
+      "folders": [
+        "stacks/learning"
+      ],
+      "dbModules": [
+        "learning"
+      ],
+      "pages": [
+        "app/pages/learning.js",
+        "app/pages/connections.js"
+      ],
+      "seeds": [
+        "demo_learning.sql"
+      ],
+      "demoRoles": [
+        "Teacher",
+        "Principal",
+        "Academic chief"
+      ],
+      "tryThis": "As the Teacher, open Grading alerts: work waiting more than a week shows up before a parent asks."
+    },
+    {
+      "id": "student_records",
+      "name": "Student Records Stack",
+      "tag": "Students, families and custody",
+      "blurb": "The records a student keeps across every class and every year: the student, the adults recorded against them, identity verification, who may collect them, court orders read by counsel before anything changes, confidential addresses, family members a caregiver invites and what each may see, and a disclosure log of every read. Separate from the classroom on purpose, because transportation, nutrition, safety and child find all need a student without reaching into the LMS. This is where the SIS grows.",
+      "group": "academics",
+      "status": "live",
+      "sort": 27,
+      "defaultChief": "cao",
+      "inCatalog": true,
+      "modules": [
+        "Students",
+        "Families",
+        "Custody and court orders",
+        "Family invitations",
+        "Disclosure log"
+      ],
+      "menus": {
+        "default": [
+          "Students",
+          "Families",
+          "Import"
+        ]
+      },
+      "menuNeeds": {
+        "Students": "campus.students.view",
+        "Families": "campus.family.manage"
+      },
+      "importKinds": [
+        "students",
+        "student_families"
+      ],
+      "folders": [
+        "stacks/student"
+      ],
+      "dbModules": [
+        "student"
+      ],
+      "pages": [
+        "app/pages/student-records.js"
+      ],
+      "seeds": [
+        "demo_students.sql"
+      ],
+      "demoRoles": [
+        "Campus office",
+        "General Counsel"
+      ],
+      "tryThis": "As General Counsel, open a court order: nothing about the family changes until counsel has read it."
+    },
+    {
+      "id": "technology",
+      "name": "Information Technology Stack",
+      "tag": "Help desk and devices",
+      "blurb": "Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.",
+      "group": "technology",
+      "status": "live",
+      "sort": 30,
+      "defaultChief": "cto",
+      "inCatalog": true,
+      "modules": [
+        "Tickets",
+        "Equipment",
+        "Supplies",
+        "Replacement plans",
+        "Purchasing",
+        "Network command center",
+        "Cybersecurity compliance",
+        "Team"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Tickets",
+          "My work",
+          "Equipment",
+          "Supplies",
+          "Replacement plan",
+          "Purchasing",
+          "Network",
+          "Cybersecurity",
+          "Team",
+          "Automations"
+        ]
+      },
+      "menuNeeds": {
+        "Network": "technology.network.view",
+        "Cybersecurity": "technology.cyber.view"
+      },
+      "importKinds": [],
+      "folders": [
+        "stacks/technology"
+      ],
+      "dbModules": [
+        "technology"
+      ],
+      "pages": [
+        "app/pages/it.js",
+        "app/pages/it-inventory.js",
+        "app/pages/it-network.js",
+        "app/pages/it-cyber.js"
+      ],
+      "seeds": [
+        "demo_it.sql",
+        "demo_it_network.sql",
+        "demo_it_cyber.sql"
+      ],
+      "demoRoles": [
+        "Director of Technology",
+        "Network Administrator",
+        "Field Technician",
+        "Help Desk Clerk",
+        "IT Purchaser",
+        "Technology chief"
+      ],
+      "tryThis": "Switch to the Network Administrator and open Network: watch the district map, then click the switch that is down."
+    },
+    {
+      "id": "governance",
+      "name": "Board and Governance Stack",
+      "tag": "Board and policy",
+      "blurb": "Board agendas, meetings and votes, policy library, public information requests and records retention.",
+      "group": "governance",
+      "status": "coming_soon",
+      "sort": 40,
+      "defaultChief": "cos",
+      "inCatalog": true,
+      "modules": [],
+      "menus": {
+        "default": []
+      },
+      "menuNeeds": {},
+      "importKinds": [],
+      "folders": [],
+      "dbModules": [
+        "governance"
+      ],
+      "pages": [],
+      "seeds": [],
+      "demoRoles": [],
+      "tryThis": ""
+    },
+    {
+      "id": "communications",
+      "name": "Communications Stack",
+      "tag": "Notifications",
+      "blurb": "Templated, multi-channel district communications and notifications.",
+      "group": "governance",
+      "status": "coming_soon",
+      "sort": 50,
+      "defaultChief": "cco",
+      "inCatalog": true,
+      "modules": [],
+      "menus": {
+        "default": []
+      },
+      "menuNeeds": {},
+      "importKinds": [],
+      "folders": [],
+      "dbModules": [
+        "communications"
+      ],
+      "pages": [],
+      "seeds": [],
+      "demoRoles": [],
+      "tryThis": ""
+    },
+    {
+      "id": "assistant",
+      "name": "District AI Assistant",
+      "tag": "AI chat",
+      "blurb": "A chat assistant inside every stack, on a model the district can host itself and trained for school operations. Until then, subscribers can connect an assistant they already use.",
+      "group": "technology",
+      "status": "coming_soon",
+      "sort": 60,
+      "defaultChief": "cto",
+      "inCatalog": false,
+      "modules": [],
+      "menus": {
+        "default": []
+      },
+      "menuNeeds": {},
+      "importKinds": [],
+      "folders": [],
+      "dbModules": [],
+      "pages": [],
+      "seeds": [],
+      "demoRoles": [],
+      "tryThis": ""
+    }
+  ]
+};

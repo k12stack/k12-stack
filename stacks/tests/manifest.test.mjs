@@ -1,0 +1,55 @@
+// The stack manifest is the one description of every stack (work order 2026-12-01, task 1).
+// This checks its shape, so every reader of it (app, docs, website, catalog test) can trust it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import M from '../manifest.js';
+
+const ARR = ['modules', 'importKinds', 'folders', 'dbModules', 'pages', 'seeds', 'demoRoles'];
+const STR = ['id', 'name', 'tag', 'blurb', 'group', 'status', 'defaultChief', 'tryThis'];
+
+test('the manifest has its top-level parts', () => {
+  assert.equal(M.version, 1);
+  for (const k of ['chiefs', 'groups', 'stacks']) assert.ok(Array.isArray(M[k]), k);
+  assert.equal(M.core.id, 'core');
+  assert.ok(M.core.menus.default.length);
+});
+
+for (const s of M.stacks) test(`${s.id}: every key, with the right type`, () => {
+  for (const k of STR) assert.equal(typeof s[k], 'string', k);
+  for (const k of ARR) assert.ok(Array.isArray(s[k]), k);
+  assert.equal(typeof s.sort, 'number');
+  assert.equal(typeof s.inCatalog, 'boolean');
+  assert.ok(s.menus && Array.isArray(s.menus.default), 'menus.default');
+  assert.equal(typeof s.menuNeeds, 'object');
+  assert.ok(['live', 'coming_soon'].includes(s.status), 'status');
+  assert.ok(M.groups.some(g => g.id === s.group), 'group');
+  assert.ok(M.chiefs.some(c => c.id === s.defaultChief), 'defaultChief');
+  assert.ok(!('no' in s), 'stacks are not numbered');
+});
+
+test('ids are unique, and so are sort numbers', () => {
+  const ids = M.stacks.map(s => s.id), sorts = M.stacks.map(s => s.sort);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(new Set(sorts).size, sorts.length);
+});
+
+test('a live stack has screens, demo roles and something to try', () => {
+  for (const s of M.stacks.filter(s => s.status === 'live')) {
+    assert.ok(s.menus.default.length, s.id + ' menus');
+    assert.ok(s.demoRoles.length, s.id + ' demoRoles');
+    assert.ok(s.tryThis, s.id + ' tryThis');
+  }
+});
+
+test('every permission-gated view is a view in that stack', () => {
+  for (const s of M.stacks) {
+    const views = new Set(Object.values(s.menus).flat());
+    for (const v of Object.keys(s.menuNeeds)) assert.ok(views.has(v), `${s.id}: ${v}`);
+  }
+});
+
+test('stacks are named for the work, never for an office', () => {
+  const words = M.chiefs.flatMap(c => [c.title, c.short]);
+  for (const s of [M.core, ...M.stacks]) for (const w of words)
+    assert.ok(!new RegExp(`\\b${w}\\b`).test(`${s.name} ${s.tag} ${s.blurb}`), `${s.id} mentions ${w}`);
+});

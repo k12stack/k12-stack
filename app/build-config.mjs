@@ -17,9 +17,12 @@ rmSync(out, { recursive: true, force: true });
 const privatePath = /[\\/](tests?|node_modules)([\\/]|$)|build-config\.mjs$|\.(sql|md|sh)$/i;
 cpSync(new URL('app/', root), new URL('app/', out), { recursive: true, filter: p => !privatePath.test(p) });
 // The browser modules the app imports from outside app/
-for (const f of ['stacks/shared.js', 'stacks/rentals/index.js']) {
+for (const f of ['stacks/manifest.js', 'stacks/shared.js', 'stacks/rentals/index.js']) {
   if (!existsSync(new URL(f, root))) { console.error('Missing ' + f); process.exit(1); }
   mkdirSync(new URL(f.replace(/[^/]+$/, ''), out), { recursive: true });
   cpSync(new URL(f, root), new URL(f, out));
 }
+// The stack list as JSON, for k12stack.org (WEB scripts/sync-manifest.mjs), so the website shows what the demo runs.
+const { default: manifest } = await import(new URL('stacks/manifest.js', root));
+writeFileSync(new URL('stacks/manifest.json', out), JSON.stringify(manifest, null, 2) + '\n');
 console.log('public/ holds app/ and the stack modules it loads; nothing else is served');
