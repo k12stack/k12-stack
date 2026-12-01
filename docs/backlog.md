@@ -39,4 +39,3 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## District AI Assistant
 
 ## Website
-- Task 4b, still to do: recapture every live stack's screenshot from the demo and add Employee, Teaching and Learning, Student Records and Information Technology.
