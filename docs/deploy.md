@@ -95,5 +95,12 @@ Two gates are checked against the database itself, and no input skips either:
 - It refuses if any organization has `kind = 'district'`, which is a real district's own installation. The seeds carry synthetic people, students and guardians, and they turn demo logins on.
 - It refuses if any repo migration is still pending, because loading seeds onto an older schema is what produced the two gaps above. Run Apply migrations first.
 
+## Rebuilding a demo project from empty
+Run **Actions > Rebuild project from empty** and type `rebuild from empty`. It drops the application schema, applies every migration from 0001, loads the demo district, and then clones a sandbox to prove the first click on a stack will work. The result is identical to a database built for the first time. It leaves the auth schema and its users, the extensions and cron schemas, and the `k12_app` role alone.
+
+Reach for **Load demo district** first. This is for when that cannot help, because the district is behind the schema in a way a seed re-run will not fix. The case that prompted it: the district was seeded before BF-02 existed, so its invoices were approved and its payment run released before there were any posting rules to hear them — the ledger was empty, the bank statement had one line instead of three, and bank reconciliation could not tie. The seed files guard on what they already loaded, so no re-run posts those entries: they exist only as a side effect of `approve_invoice` and `release_payment_run`.
+
+Emptying just the district does **not** work, and the script says why: the district's contents come from migrations and seed files together. Migrations insert the role catalog, authority rules, settings defaults, legal baselines and the reference catalogs into it, and the seed files assume all of that is there. `demo.sql` fails on `role_assignments_role_fkey` because `roles` is seeded by a migration.
+
 ## Applying new migrations to production
 Run **Actions > Apply migrations** on GitHub. With "apply" off it only lists what is pending. With it on, it runs the SQL tests, then applies each pending file in `supabase/migrations` in order, one transaction each, and records it in the migration history. It stops at the first error. It reads the database connection string from the repository secret `PRODUCTION_DB_URL` (Supabase > Project Settings > Database > Connection string, session pooler). Only the owner sets that secret; it is never printed. The same script runs by hand: `DATABASE_URL=... scripts/apply-migrations.sh [--apply]`.
