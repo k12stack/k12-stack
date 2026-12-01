@@ -208,6 +208,16 @@ select set_config('request.jwt.claim.sub', :'TOM', false);
 select t_ok((select count(*) from classes) = 0, 'Other staff see no classes');
 select set_config('request.jwt.claim.sub', :'TCH', false);
 select t_ok((my_classes() -> 'teaching' -> 0 ->> 'students')::int = 2, 'My classes shows Terry''s class and roster size');
+-- 0097: the teacher portal's front door. It reports plainly whether the sign-in is a teacher here, so nobody is
+-- shown an empty page when their email is simply not the one the district has.
+select t_ok((teacher_home() ->> 'registered')::boolean, 'A teacher opens the teacher portal');
+select t_ok((teacher_home() -> 'classes' -> 0 ->> 'students')::int = 2, 'and sees their class with its roster size');
+select t_ok(teacher_home() ? 'to_grade', 'and how much work is waiting to be graded');
+select t_ok((teacher_home() ->> 'app') like '%/#/learning/gradebook', 'and is sent to the gradebook to do the marking, not a second copy of it');
+select set_config('request.jwt.claim.sub', :'TOM', false);
+select t_ok(not (teacher_home() ->> 'registered')::boolean, 'Staff who teach nothing are told why, not shown an empty portal');
+select t_ok((teacher_home() ->> 'reason') like '%not set up to teach%', 'with the reason in plain words');
+select set_config('request.jwt.claim.sub', :'TCH', false);
 do $$ begin
   begin
     insert into grades (assignment, student, score) values ((select id from assignments limit 1), 'f0000000-0000-0000-0000-000000000001', 100);

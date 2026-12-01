@@ -1,7 +1,7 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the stacks (as on k12stack.org). Each stack signs in as one of its demo roles; the server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big } from './ui.js';
-import { CORE, CHIEFS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES, chiefOf } from './stacks.js';
+import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 import { parseCSV } from '/stacks/rentals/index.js';
 import corePages from './pages/core.js';
 import moneyPages from './pages/money.js';
@@ -15,12 +15,13 @@ import { careersRoute } from './careers.js';
 import { portalRoute } from './portal.js';
 import { accessPage } from './pages/access.js';
 import campusPages, { hrSubstitutesPage, acceptRoute, integrationsPage } from './pages/campus.js';
+import studentRecordsPages from './pages/student-records.js';
 import learningPages from './pages/learning.js';
 import connectionPages, { connectionsCore } from './pages/connections.js';
 
 export { esc, table, rangeStart } from './ui.js';
 const PAGES = { core: { ...corePages, Access: accessPage, Integrations: integrationsPage, Connections: connectionsCore }, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages,
-  projects: projectPages, hr: { ...hrPages, ...hiringPages, Substitutes: hrSubstitutesPage }, technology: itPages, campus: campusPages, learning: { ...learningPages, ...connectionPages } };
+  projects: projectPages, hr: { ...hrPages, ...hiringPages, Substitutes: hrSubstitutesPage }, technology: itPages, campus: campusPages, student_records: studentRecordsPages, learning: { ...learningPages, ...connectionPages } };
 const state = { me: null, personas: [], view: null };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -142,10 +143,8 @@ async function publicDashboard() {
       <p class="muted small">Published under the district’s commitment to a transparent construction program. Detailed records are available through a public information request (Gov’t Code ch. 552).</p></div>`;
 }
 
-// ---------- stacks grouped under the chief who owns them ----------
-const byChief = (stacks, tile) => CHIEFS.filter(c => stacks.some(s => s.chief === c.id)).map(c => `<div class="chiefgroup">
-    <div class="chiefhead"><span class="chiefbadge">${esc(c.short)}</span><b>${esc(c.title)}</b></div>
-    <div class="stackgrid">${stacks.filter(s => s.chief === c.id).map(tile).join('')}</div></div>`).join('');
+// Grouping the launcher by chief was dead code reading a hardcoded chief per stack. If it comes back it reads
+// stack_chiefs() instead, so it shows the district's own offices rather than the catalog's suggestion (0098).
 
 // ---------- the launcher: the Stackverse ----------
 function launcher(problem = null) {
@@ -235,7 +234,7 @@ async function startPage() {
   }
   let orgs = [], catalog = [];
   try { orgs = await rpc('my_organizations'); } catch { /* none */ }
-  try { catalog = await sel('stack_catalog', 'app_id,name,chief,status,sort', q => q.order('sort')); } catch { /* none */ }
+  try { catalog = await sel('stack_catalog', 'app_id,name,default_chief,status,sort', q => q.order('sort')); } catch { /* none */ }
   const blurb = id => OPERATIONS.find(s => s.id === id)?.blurb || '';
   $('#app').innerHTML = shell(`<section class="hero start"><div class="eyebrow">Signed in as ${esc(me.email || '')}</div>
       <h1>${orgs.length ? 'Your organizations' : 'Create your organization'}</h1>

@@ -40,9 +40,41 @@ select set_config('request.jwt.claim.sub', :'UX', false);   -- a visitor's anony
 select t_ok(not (district_portals('no-such-district') ->> 'found')::boolean, 'An unknown district isn''t found');
 select district_portals(:'dslug') as dir \gset
 select t_ok((:'dir'::jsonb ->> 'found')::boolean, 'Any visitor can open a district''s portal directory');
-select t_ok((select count(*) from jsonb_array_elements(:'dir'::jsonb -> 'portals')) = 6, 'It lists family, students, staff, jobs, rentals and the bond dashboard');
+select t_ok((select count(*) from jsonb_array_elements(:'dir'::jsonb -> 'portals')) = 7, 'It lists family, students, teachers, staff, jobs, rentals and the bond dashboard');
+select t_ok((select p ->> 'open' from jsonb_array_elements(:'dir'::jsonb -> 'portals') p where p ->> 'key' = 'teacher') = 'true',
+  'The teacher portal is open where Teaching and Learning is on (0097)');
+-- 0097: the family portal opens with EITHER the classroom or student records. Gating it on `learning` alone would
+-- have closed it for a district that keeps records and has not turned the LMS on.
 select t_ok((select p ->> 'open' from jsonb_array_elements(:'dir'::jsonb -> 'portals') p where p ->> 'key' = 'family') = 'true',
-  'The family portal is open where the Employee Stack is on');
+  'The family portal is open where both are on');
+select t_ok((select string_agg(p ->> 'key', ',') from jsonb_array_elements(:'dir'::jsonb -> 'portals') p limit 3) = 'student,teacher,family'
+            or (select string_agg(x, ',') from (select p ->> 'key' as x from jsonb_array_elements(:'dir'::jsonb -> 'portals') p limit 3) y) = 'student,teacher,family',
+  'and the three portals a family or a teacher uses come first, as one set');
+reset role;
+do $$ declare o uuid := 'a0000000-0000-0000-0000-000000000001'; open_now text;
+begin
+  -- a district with student records and no LMS keeps its family portal
+  delete from org_stacks where org_id = o and stack_id = 'learning';
+  select p ->> 'open' into open_now from jsonb_array_elements(_district_portals() -> 'portals') p where p ->> 'key' = 'family';
+  if open_now <> 'true' then raise exception 'FAIL - the family portal closed for a district with records and no LMS'; end if;
+  raise notice 'ok - A district with student records and no LMS keeps its family portal';
+  -- and a district with the LMS and no student records module still gets it
+  insert into org_stacks (org_id, stack_id) values (o, 'learning') on conflict do nothing;
+  delete from org_stacks where org_id = o and stack_id = 'student';
+  select p ->> 'open' into open_now from jsonb_array_elements(_district_portals() -> 'portals') p where p ->> 'key' = 'family';
+  if open_now <> 'true' then raise exception 'FAIL - the family portal did not open with the LMS'; end if;
+  raise notice 'ok - and a district running the LMS gets it too';
+  -- with neither, it is closed
+  delete from org_stacks where org_id = o and stack_id in ('student', 'learning');
+  select p ->> 'open' into open_now from jsonb_array_elements(_district_portals() -> 'portals') p where p ->> 'key' = 'family';
+  if open_now <> 'false' then raise exception 'FAIL - the family portal stayed open with neither module on'; end if;
+  raise notice 'ok - With neither on, it is closed';
+  insert into org_stacks (org_id, stack_id) values (o, 'student'), (o, 'learning') on conflict do nothing;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'TIA', false);
+select t_ok((select p ->> 'open' from jsonb_array_elements(:'dir'::jsonb -> 'portals') p where p ->> 'key' = 'family') = 'true',
+  'The family portal is open where student records are on');
 select t_ok(:'dir'::jsonb ? 'portals' and not (:'dir'::jsonb ? 'students'), 'It shows only public facts');
 reset role;
 

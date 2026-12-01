@@ -119,6 +119,18 @@ begin
       (s_mia, g_grandma,  'attendance', 'invitation ' || inv, now() - interval '1 day', t);
   end if;
 
+  -- Demo logins for the Student Records Stack (0099). Two, because the separation is the point: the campus office
+  -- verifies who an adult is and records what they may do, and counsel reads a court order before any permission
+  -- changes. Neither does the other's job.
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+    ('student_records_office', 'Student Records Stack',
+     'Students and the adults recorded against them: identity verification, who may collect a child, and family portal registration.',
+     sec, 86, 'student_records', 'Campus office', true),
+    ('student_records_counsel', 'Student Records Stack',
+     'Court orders waiting to be read, what each one changes, and the disclosure log. Nothing changes until counsel has reviewed it.',
+     counsel, 87, 'student_records', 'General Counsel', false)
+  on conflict (key) do nothing;
+
   -- Ana turned 18 this week: the rights review is open
   perform open_age18_reviews();
   perform set_config('k12.org', '', true);

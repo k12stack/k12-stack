@@ -30,7 +30,8 @@ const MENUS = {
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
   hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
-  campus: ['My day', 'Absences', 'Subs', 'Staff', 'Families', 'Access'],
+  campus: ['My day', 'Absences', 'Subs', 'Staff', 'Access'],
+  student_records: ['Students', 'Families', 'Import'],
   learning: ['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage', 'Material reviews', 'Class tools', 'Rosters', 'Connections', 'TEKS', 'Courses', 'Import'],
 };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -55,6 +56,7 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
   const { OPERATIONS } = await import('file://' + join(root, 'app/stacks.js'));
   const snap = JSON.parse(await readFile(join(root, 'app/tests/snapshot.json'), 'utf8'));
   const cat = new Map(snap.stack_catalog.map(s => [s.app_id, s]));
+  const offices = new Set((snap.chief_defaults || []).map(c => c.id));
   // `assistant` is Core's AI assistant, not a stack, so it is not in the catalog.
   const stacks = OPERATIONS.filter(s => cat.has(s.id));
   ok(OPERATIONS.filter(s => !cat.has(s.id)).every(s => s.id === 'assistant'),
@@ -64,16 +66,19 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
     ok(s.name === cat.get(s.id).name, `${s.id}: the Stackverse name matches the catalog (${cat.get(s.id).name})`);
     ok(!!s.live === (cat.get(s.id).status === 'live'),
        `${s.id}: shown ${s.live ? 'live' : 'coming soon'} to match its catalog status`);
-    ok(s.chief === cat.get(s.id).chief,
-       `${s.id}: filed under the chief the catalog gives it (${cat.get(s.id).chief})`);
+    // Deliberately NOT asserting which chief: a district assigns its own (0098). What must hold is that the
+    // launcher's suggestion names an office the default tier actually offers, so a fresh signup can place it.
+    ok(!s.defaultChief || offices.has(s.defaultChief),
+       `${s.id}: its suggested office is one the default tier offers (${s.defaultChief || 'none'})`);
   }
 }
 
 // The launcher: stacks, not job titles
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
-ok(await page.locator('.stack.live').count() === 9, 'The first page shows the Core Stack and eight live stacks');
-ok(await page.locator('.stack.soon').count() === 5 && await page.locator('.stack.soon[disabled]').count() === 5, 'Coming-soon stacks show but do not open');
+const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
+ok(liveN === 10, `The first page shows the Core Stack and nine live stacks (saw ${liveN})`);
+ok(soonN === 5 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
 ok(await page.locator('.stack[data-s="business_office"]').count() === 1
@@ -90,7 +95,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes' };
+  const H1 = { core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -434,9 +439,9 @@ ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 8 && await page.locator('#wizard input[name=stack][disabled]').count() === 4,
-   'Signed in, the wizard offers the eight live stacks and shows four coming soon');
-ok(await page.locator('#wizard .pick').count() === 12, 'The wizard lists every stack in the catalog');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 9 && await page.locator('#wizard input[name=stack][disabled]').count() === 4,
+   'Signed in, the wizard offers the nine live stacks and shows four coming soon');
+ok(await page.locator('#wizard .pick').count() === 13, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
 await page.check('#wizard input[name=terms]');
@@ -453,7 +458,10 @@ ok(/no student records/i.test(await page.textContent('.topbar')), 'The pilot rem
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 6 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 7 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
+ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
+   'and the three portals a family or a teacher uses lead the directory as one set (0097)');
 await page.click('.portalcard:has-text("Family portal")'); await page.waitForSelector('.stucard');
 ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
 ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');
@@ -485,6 +493,17 @@ ok(/Hi, Mia/.test(await page.textContent('.hero h1')) && await page.locator('[da
 await page.click('[data-turnin]'); await page.fill('#ti textarea', 'My answer'); await page.click('#ti button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'submit_work'));
 ok((await calls('submit_work'))[0].params.p_body === 'My answer', 'Turning in work sends it to submit_work');
+
+// The teacher portal (0097): a front door, not a second gradebook.
+await page.goto(base + '/#/d/demo/teacher'); await page.waitForSelector('.worktable');
+ok(/Hi, Demo Teacher/.test(await page.textContent('.hero h1')), 'The teacher portal opens for a teacher');
+ok(/2 classes/.test(await page.textContent('.hero')), 'and says how many classes they have');
+ok(/2 pieces of work waiting to be graded/.test(await page.textContent('.hero')),
+   'and how much work is waiting, which is the number a teacher opens it for');
+ok(/Math, Grade 3/.test(await page.textContent('.worktable')) && await page.locator('.worktable .pill.warn').count() === 2,
+   'Each class shows what it has waiting');
+ok(/\/#\/learning\/gradebook/.test(await page.getAttribute('.hero a.primary', 'href')),
+   'and it hands off to the gradebook in the app rather than grading here');
 
 // Teaching and Learning: the gradebook never shows a zero for ungraded work, and grading opens from a cell
 await page.evaluate(() => { window.__signedIn = false; });

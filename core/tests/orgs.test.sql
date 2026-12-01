@@ -128,7 +128,7 @@ select t_ok(not exists (
   select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
      and c.relname not in ('organizations', 'org_members', 'user_org', 'org_stacks', 'stacks', 'import_kinds',
-                           'demo_personas', 'demo_sessions', 'subscriptions', 'stack_catalog', 'chief_catalog',
+                           'demo_personas', 'demo_sessions', 'subscriptions', 'stack_catalog', 'chief_defaults',
                            'catalog_departments',
                            -- approved by the owner, Nov 2026 (docs/organizations.md): global catalogs with no district data
                            'capabilities', 'integration_connectors',

@@ -1,6 +1,6 @@
 # District portals and family welcome emails
 
-Status: **built** in `0075_district_portals.sql`, `app/portal.js`, Campus › Families and Core › Portals (Nov. 29, 2026).
+Status: **built** in `0075_district_portals.sql`, `app/portal.js`, Campus › Families and Core › Portals (Nov. 29, 2026). The student portal came with `0077`; the teacher portal with `0097`.
 
 ## Links for the district website
 
@@ -9,12 +9,15 @@ Every district gets stable links under its slug. They stay the same as long as t
 | Link | Opens | Open when |
 |---|---|---|
 | `/#/d/<slug>` | One page listing every open portal, in the district's name and colors (brand kit) | Always |
-| `/#/d/<slug>/family` | The family portal | the Employee Stack is on |
+| `/#/d/<slug>/family` | The family portal. Not parents-only: a primary caregiver invites a grandparent, sitter or tutor and chooses what each may see | Teaching and Learning **or** student records is on (0097). Either, because the portal shows grades from the classroom and attendance, fees, discipline and transportation from the parent-rights engine — gating it on the LMS alone would close it for a district that keeps records without the LMS |
 | `/#/d/<slug>/student` | The student portal: to-do list, turning in work, grades. Students sign in with the school email the district loaded (0077) | Teaching and Learning is on |
+| `/#/d/<slug>/teacher` | The teacher portal: a teacher's classes and how much work is waiting to be graded, then straight into the gradebook in the app (0097). Teachers link by district email through the `link_staff_account` trigger, so there is no claim step | Teaching and Learning is on |
 | `/#/d/<slug>/staff` | Staff sign-in | Always |
 | `/#/d/<slug>/jobs` | The district's open jobs; applications use the K12 Stack careers pages | At least one job is posted externally |
 | `/#/d/<slug>/rentals` | Facility rentals: a community group signs in, registers once, then books | Facility Rentals is on |
 | `/#/d/<slug>/bond` | The public bond dashboard | The district has published it |
+
+The student, teacher and family portals are the LMS's three, and the directory lists them first as one set.
 
 The address starts with the `portal_base_url` setting (default `https://app.k12stack.org`; a district on its own server sets its own). Core › Portals lists every link with a copy button and an HTML snippet to paste into the website.
 
