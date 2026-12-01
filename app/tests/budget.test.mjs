@@ -1,0 +1,19 @@
+// Keep the demo light (work order 2026-12-01, task 16b). Libraries in app/vendor/ are counted separately.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { statSync, readdirSync } from 'node:fs';
+
+const root = new URL('../../', import.meta.url);
+const size = p => statSync(new URL(p, root)).size;
+const KB = 1024;
+
+test('what loads before a stack is opened stays under 150 KB', () => {
+  const first = ['app/index.html', 'app/theme.js', 'app/styles.css', 'app/app.js', 'app/ui.js', 'app/stacks.js', 'stacks/manifest.js'];
+  const total = first.reduce((n, p) => n + size(p), 0);
+  assert.ok(total <= 150 * KB, `${Math.round(total / KB)} KB`);
+});
+
+test('no screen file is over 100 KB', () => {
+  for (const f of readdirSync(new URL('app/pages/', root)).filter(f => f.endsWith('.js')))
+    assert.ok(size('app/pages/' + f) <= 100 * KB, `app/pages/${f} is ${Math.round(size('app/pages/' + f) / KB)} KB; split it`);
+});

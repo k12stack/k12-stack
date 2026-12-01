@@ -825,6 +825,7 @@ export default {
         "app/pages/it.js",
         "app/pages/it-inventory.js",
         "app/pages/it-network.js",
+        "app/pages/it-network-map.js",
         "app/pages/it-cyber.js"
       ],
       "mounts": [],
