@@ -1248,9 +1248,9 @@ do $$
 declare uid constant uuid := 'd0000000-0000-0000-0000-0000000000ff';
   acct uuid; dep text; r jsonb; x record;
 begin
-  select id into acct from records where kind = 'bank_account' and key = 'OPER';
+  select id into acct from records where kind = 'bank_account' and key = 'OPER' and org_id = current_org();
   if acct is null then return; end if;
-  if exists (select 1 from receipts) then
+  if exists (select 1 from receipts where org_id = current_org()) then -- this district only (sandboxes have their own copies)
     raise notice 'BF-21 demo receipts already loaded; skipping.';
     return;
   end if;
@@ -1270,7 +1270,7 @@ begin
       (3, 'Coastal Hardware',        'Check', '88431',  120.00, 'HVACP', 'Refund of an overcharge on PO-2300')
     ) v(ago, payer, method, ref, amount, code, what) loop
     r := save_receipt(current_date - x.ago, x.payer, x.method, x.amount,
-           (select key from records where kind = 'account_code' and key = x.code),
+           (select key from records where kind = 'account_code' and key = x.code and org_id = current_org()),
            x.what, x.ref);
     if coalesce(r ->> 'allowed', 'false') <> 'true' then
       raise notice 'BF-21 demo: receipt for % refused: %', x.payer, r ->> 'reason';
@@ -1285,7 +1285,7 @@ begin
   if dep is null then
     raise notice 'BF-21 demo: the deposit could not be opened: %', r ->> 'reason';
   else
-    for x in select id from receipts where payer in ('Gulf Coast Youth Soccer', 'Coastal Hardware') loop
+    for x in select id from receipts where payer in ('Gulf Coast Youth Soccer', 'Coastal Hardware') and org_id = current_org() loop
       perform add_to_deposit(x.id, dep);
     end loop;
     update demo_sessions set persona = 'bo_ap_manager' where auth_user_id = uid;
@@ -1309,8 +1309,12 @@ end $$;
 do $$
 declare acct uuid; st text; closing numeric;
 begin
-  select id into acct from records where kind = 'bank_account' and key = 'OPER';
+  select id into acct from records where kind = 'bank_account' and key = 'OPER' and org_id = current_org();
   if acct is null then return; end if;
+  if exists (select 1 from bank_statements where org_id = current_org()) then
+    raise notice 'Bank statement demo already loaded; skipping.';
+    return;
+  end if;
   select coalesce(sum(c.balance), 0) - 35 into closing
     from cash_by_fund c join bank_cash_accounts m on m.account = c.account where m.bank_account = acct;
 
