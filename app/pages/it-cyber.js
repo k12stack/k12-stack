@@ -40,46 +40,46 @@ function injectCss() {
   s.textContent = `
 .cy-st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
 .cy-st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.cy-ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
-.cy-warn{color:var(--warn);background:var(--warn-bg)}
-.cy-bad{color:var(--bad);background:var(--bad-bg)}
-.cy-due{color:var(--brand);background:var(--brand-soft)}
-.cy-na{color:var(--muted);background:var(--surface-subtle)}
+.cy-ok{color:var(--success);background:color-mix(in srgb,var(--success) 12%,transparent)}
+.cy-warn{color:var(--warning);background:var(--warning-subtle)}
+.cy-bad{color:var(--danger);background:var(--danger-subtle)}
+.cy-due{color:var(--brand);background:var(--brand-subtle)}
+.cy-na{color:var(--ink-muted);background:var(--surface-subtle)}
 .cy-box{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px 20px;margin-bottom:16px;min-width:0}
 .cy-box>header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
 .cy-box>header h2{margin:0;font-size:18px}
 .cy-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:4px 0 18px}
-.cy-tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-size:15px;color:var(--ink-2);cursor:pointer;border-radius:0}
+.cy-tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-size:15px;color:var(--ink-secondary);cursor:pointer;border-radius:0}
 .cy-tabs button.on{color:var(--ink);border-color:var(--brand);font-weight:600}
-.cy-tabs button span{font-size:12px;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--bad-bg);color:var(--bad);font-weight:700}
+.cy-tabs button span{font-size:12px;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--danger-subtle);color:var(--danger);font-weight:700}
 .cy-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
 .cy-ledger{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:22px 24px}
 .cy-ledger .big{font-size:44px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.cy-ledger .big small{font-size:22px;color:var(--muted);font-weight:600}
-.cy-ledger .lead{font-size:17px;margin:6px 0 16px;color:var(--ink-2)}
+.cy-ledger .big small{font-size:22px;color:var(--ink-muted);font-weight:600}
+.cy-ledger .lead{font-size:17px;margin:6px 0 16px;color:var(--ink-secondary)}
 .cy-squares{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
 .cy-squares button{width:30px;height:30px;border-radius:6px;border:0;padding:0;cursor:pointer;position:relative}
 .cy-squares.sm button{width:22px;height:22px;border-radius:5px}
 .cy-squares button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.sq-ok{background:var(--ok)}.sq-warn{background:var(--warn)}.sq-bad{background:var(--bad)}.sq-due{background:var(--brand)}.sq-na{background:var(--track)}
-.cy-legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin-top:12px}
+.sq-ok{background:var(--success)}.sq-warn{background:var(--warning)}.sq-bad{background:var(--danger)}.sq-due{background:var(--brand)}.sq-na{background:var(--track)}
+.cy-legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px;color:var(--ink-secondary);margin-top:12px}
 .cy-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.cy-sub{font-size:14px;color:var(--ink-2);margin:14px 0 8px;font-weight:600}
+.cy-sub{font-size:14px;color:var(--ink-secondary);margin:14px 0 8px;font-weight:600}
 .cy-score{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:22px 24px;display:flex;flex-direction:column;gap:10px}
 .cy-score .n{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
-.cy-score .meta{font-size:14px;color:var(--ink-2)}
+.cy-score .meta{font-size:14px;color:var(--ink-secondary)}
 .cy-trend{display:flex;align-items:flex-end;gap:8px;height:84px;margin-top:4px}
-.cy-trend div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cy-trend div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .cy-trend b{display:block;width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--brand)}
 .cy-trend div.now b{background:var(--ink)}
 .cy-fix{display:flex;flex-direction:column;gap:10px}
 .cy-item{border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:14px 16px;background:var(--surface)}
-.cy-item.bad{border-left-color:var(--bad)}.cy-item.warn{border-left-color:var(--warn)}.cy-item.due{border-left-color:var(--brand)}.cy-item.ok{border-left-color:var(--ok)}
+.cy-item.bad{border-left-color:var(--danger)}.cy-item.warn{border-left-color:var(--warning)}.cy-item.due{border-left-color:var(--brand)}.cy-item.ok{border-left-color:var(--success)}
 .cy-item .top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 .cy-item h3{margin:0 0 4px;font-size:16px}
 .cy-item p{margin:4px 0;font-size:14px}
-.cy-item .cite{font-size:12px;color:var(--muted)}
-.cy-item .do{font-size:14px;color:var(--ink-2)}
+.cy-item .cite{font-size:12px;color:var(--ink-muted)}
+.cy-item .do{font-size:14px;color:var(--ink-secondary)}
 .cy-item .row{margin-top:8px}
 .cy-due-list{display:flex;flex-direction:column}
 .cy-due-list div{display:grid;grid-template-columns:86px 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center;font-size:14px}
@@ -89,28 +89,28 @@ function injectCss() {
 .cy-cat{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:inherit}
 .cy-cat:hover{background:var(--hover)}
 .cy-cat h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
-.cy-cat h3 span{font-size:13px;color:var(--muted);font-weight:500}
+.cy-cat h3 span{font-size:13px;color:var(--ink-muted);font-weight:500}
 .cy-cat ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:13px}
 .cy-cat li{display:flex;gap:8px;align-items:baseline}
 .cy-cat li i{width:8px;height:8px;border-radius:50%;flex:none;transform:translateY(-1px)}
 .cy-filter{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-bottom:12px}
-.cy-filter label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.cy-filter label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-muted)}
 .cy-filter .grow{flex:1;min-width:220px}
 .cy-steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .cy-step{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;min-width:150px;background:var(--surface)}
 .cy-step b{display:block;font-size:13px;margin-bottom:2px}
-.cy-step.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
-.cy-step.late{border-color:var(--bad);background:var(--bad-bg)}
-.cy-step.open{border-color:var(--warn);background:var(--warn-bg)}
+.cy-step.done{border-color:color-mix(in srgb,var(--success) 45%,var(--line))}
+.cy-step.late{border-color:var(--danger);background:var(--danger-subtle)}
+.cy-step.open{border-color:var(--warning);background:var(--warning-subtle)}
 .cy-step button{margin-top:6px}
 .cy-metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .cy-metric{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
 .cy-metric .v{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .cy-metric .l{font-size:14px;font-weight:600}
-.cy-metric .s{font-size:13px;color:var(--muted)}
+.cy-metric .s{font-size:13px;color:var(--ink-muted)}
 .cy-meter{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
 .cy-meter span{display:block;height:100%;border-radius:4px}
-.cy-help{font-size:13px;color:var(--muted)}
+.cy-help{font-size:13px;color:var(--ink-muted)}
 .cy-ev{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .cy-ev li{padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 #cyprint{display:none}
@@ -334,7 +334,7 @@ function training(el, C) {
         { h: 'Last year', html: k => { const r = last(coord.filter(c => c.course_kind === k), inLast); return r ? day(r.completed_on) : '<span class="muted">—</span>'; } }]) +
       (C.can_manage ? '<div class="row"><button class="ghost sm" id="setcoord">Change coordinator</button></div>' : ''),
       C.can_manage ? '<button class="primary sm" id="addtr">Record training</button>' : '') +
-    box('Staff', st ? `<div class="cy-metric" style="border:0;padding:0"><div class="v">${pctv}%</div><div class="cy-meter"><span style="width:${Math.min(100, pctv)}%;background:${pctv >= target ? 'var(--ok)' : pctv >= target - 10 ? 'var(--warn)' : 'var(--bad)'}"></span></div>
+    box('Staff', st ? `<div class="cy-metric" style="border:0;padding:0"><div class="v">${pctv}%</div><div class="cy-meter"><span style="width:${Math.min(100, pctv)}%;background:${pctv >= target ? 'var(--success)' : pctv >= target - 10 ? 'var(--warning)' : 'var(--danger)'}"></span></div>
       <div class="s">${num(st.completed)} of ${num(st.required)} staff trained in the last ${C.settings.staff_frequency_months} months. District target ${target}%. As of ${day(st.as_of)}${st.source ? `, from ${esc(st.source)}` : ''}.</div></div>` : '<div class="empty">No staff numbers yet.</div>',
       C.can_manage ? '<button class="ghost sm" id="staffupd">Update numbers</button>' : '') + `</div>` +
     box('Board of trustees', table(trustees, [{ h: 'Trustee', v: n => n },
