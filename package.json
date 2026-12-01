@@ -9,6 +9,6 @@
     "test:js": "node --test core/tests/*.test.mjs stacks/tests/*.test.mjs app/tests/*.test.mjs supabase/functions/*/*.test.mjs templates/*.test.mjs",
     "test:app": "node app/tests/smoke.mjs",
     "templates": "python3 scripts/build_templates.py",
-    "test:kb": "node scripts/manifest-catalog.mjs --check && node scripts/manifest-docs.mjs --check && python3 scripts/build_legal_baseline.py --check && python3 docs/knowledge-base/legal-governance/data/build_registries.py --check && python3 docs/knowledge-base/texas-records-management/data/build_data.py --check && python3 docs/knowledge-base/texas-records-management/data/build_department_index.py --check && cd docs/knowledge-base/legal-governance/reference-model && python3 -m unittest -q test_scenarios"
+    "test:kb": "node scripts/manifest-catalog.mjs --check && node scripts/manifest-docs.mjs --check && node scripts/rule-inventory.mjs --check && python3 scripts/build_legal_baseline.py --check && python3 docs/knowledge-base/legal-governance/data/build_registries.py --check && python3 docs/knowledge-base/texas-records-management/data/build_data.py --check && python3 docs/knowledge-base/texas-records-management/data/build_department_index.py --check && cd docs/knowledge-base/legal-governance/reference-model && python3 -m unittest -q test_scenarios"
   }
 }
