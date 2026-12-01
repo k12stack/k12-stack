@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md` (project brief), `docs/security.md`, `docs/organizations.md`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@8e623d3`, `WEB@d36efd9`, `design-system@2eaca38`, Supabase project `agdgpcvfdscmdfodtlsn`.
 
-Progress: Tasks 0–5 done 2026-12-01, except 4b (screenshots, in the backlog). Task 0 done 2026-12-01 (#73, #74, #75, #76; WEB #24, #25; design-system #1). Task 16c decided: option A.
+Progress (2026-12-01): Tasks 0–16b done, and 18 in review (owner gate on CLAUDE.md). Waiting on the owner: Task 17 (reconnect GoDaddy), Task 4b (screenshots, in the backlog), applying migrations 0107–0109, and the decisions listed in docs/build-plan.md.
 
 ---
 

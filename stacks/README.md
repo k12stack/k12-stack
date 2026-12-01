@@ -28,3 +28,21 @@ Shared things (vendors, contracts, items, accounts, assets, locations) are Core 
 <!-- /manifest:stacks -->
 
 Test fixtures shared by stack tests: `stacks/tests/fixture.sql`. Client tests: `stacks/tests/*.test.mjs`.
+
+## Adding a stack
+In this order, each step in the same pull request as the code it describes:
+1. Add it to `stacks/manifest.js` with `status: 'coming_soon'`, and its row and departments to `stack_catalog` in a
+   migration. Regenerate `core/tests/catalog_manifest.test.sql` (`node scripts/manifest-catalog.mjs`) and the docs
+   tables (`node scripts/manifest-docs.mjs`).
+2. Create its folder with a README (Rules, Data, Events, Settings, Tests).
+3. Migrations: tables call `_org_table`, deletable district records call `_legal_hold_guard_on`, every migration
+   ends with `_hand_functions_to_app`. Every write is a server function that calls `authorize()`.
+4. Events it publishes and listens for, in `docs/stack-map.md`. It never reads another stack's tables.
+5. Settings in the registry with an owner, type and limits, and their category in `settingsCategories`.
+6. Import kinds in `scripts/import_spec.py` and `importKinds`.
+7. A seed file with its demo data and demo personas, loaded by `scripts/load-demo.sh`.
+8. Its page files in `app/pages/`, listed in `pages`.
+9. SQL tests in its folder, and the isolation test's list of reads it makes on open.
+10. Rebuild the callable-API list (`node scripts/api-surface.mjs <database>`) and review the diff.
+11. Set `status: 'live'` in the manifest and in a migration together. The website follows on its own.
+

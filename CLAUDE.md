@@ -15,9 +15,9 @@ K12 Stack is an open-source operating system for a Texas school district. It is 
 ## Structure
 ```
 core/        identity, roles and authority, events, records, documents, tasks, calendar, assistant, audit
-stacks/      one folder per stack (see docs/stack-map.md)
+stacks/      stacks/manifest.js describes every stack (the app, docs, catalog test and website read it); one folder per stack with its README and tests/
 supabase/    database migrations (Postgres with row-level security); writes go through server functions
-app/         the web app (no build step): stack launcher, then app/pages/<stack>.js; app/portal.js is each district's public portals (#/d/<slug>, see docs/design/district-portals.md); app/tests/smoke.mjs drives it against app/tests/snapshot.json
+app/         the web app (no build step): stack launcher, then each stack's page files, loaded when the stack is opened (pagesFor, from the manifest); app/vendor/ holds the libraries it serves itself; app/portal.js is each district's public portals (#/d/<slug>, see docs/design/district-portals.md); app/tests/smoke.mjs drives it against app/tests/snapshot.json
              (when screens read new tables or columns, rebuild it with scripts/app-snapshot.sh against a local database built from the migrations and scripts/load-demo.sh, with PGTZ=America/Chicago so "last week" lands where the screens expect; server-function answers for newer screens live in app/tests/rpc-fixtures.js)
 templates/   bulk-import templates (CSV per kind + Excel workbook), generated from scripts/import_spec.py
 supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus, demo_students, demo_learning (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)
@@ -97,9 +97,5 @@ Legal and governance configuration (authority hierarchy, settings with dependenc
 Each stack has its own tests. Run only the touched stack's tests for small changes. Run all tests before a release.
 
 ## Build order
-1. Brief and stack map (done)
-2. Core: events, tasks, records, authority, audit chain (done: `0002_core_services.sql`, `core/client.js`, `core/tests/`)
-3. Port the prototype modules into stacks (in progress: Procurement, Finance AP and Facilities in `0003`; Facilities operations from MWOS in `0004`; Facility Rentals from FacilityLink in `0006`; Capital Projects phase 1 in `0007`; see stacks/README.md)
-4. Plumber-to-board chain: issuing a part → low stock → PO → contract at its limit → amendment → board → release
-5. Chief workspace: dashboards, tasks, calendar, board prep
-6. Fill the thin stacks: Transportation, Child Nutrition, Technology, Facilities, Capital Projects
+The build plan is `docs/build-plan.md`. The stack list is `stacks/manifest.js`. A stack is done when
+`stacks/tests/contract.test.mjs` passes for it. To add one, follow "Adding a stack" in `stacks/README.md`.
