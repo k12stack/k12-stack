@@ -46,6 +46,11 @@ select t_ok(t_allowed(create_work_order('Gym lights out', 'Half the gym is dark'
             'As Director she submits a work order');
 select t_ok((select count(*) from work_orders) = 1, 'It is in Smalltown ISD');
 select t_ok(not t_allowed(switch_hat('00000000-0000-0000-0000-000000000001')), 'She can''t wear someone else''s hat');
+select t_ok(t_allowed(switch_hat((select (h ->> 'person')::uuid from jsonb_array_elements(whoami() -> 'hats') h where h ->> 'label' = 'System Architect'))),
+            'She switches back to the System Architect (0107)');
+select t_ok(whoami() -> 'person' ->> 'title' = 'System Architect', 'and is the System Architect again');
+select t_ok(t_allowed(switch_hat((select (h ->> 'person')::uuid from jsonb_array_elements(whoami() -> 'hats') h where h ->> 'label' = 'Director'))),
+            'and to the Director again');
 
 -- Adding a stack later
 select t_ok(not t_allowed(add_stacks('{energy}')), 'A coming-soon stack can''t be added yet');
