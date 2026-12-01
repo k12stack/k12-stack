@@ -23,16 +23,39 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 q() { psql -X -q -At -v ON_ERROR_STOP=1 -d "$db" "$@"; }
 
 # The gate, checked against the database itself and before anything is dropped.
-real=$(q -c "select count(*) from organizations where kind = 'district'" 2>/dev/null || echo 0)
+#
+# Not "is there an org of kind district", which is what I tried first and which is wrong here. A build from empty
+# always passes through that state: 0011 creates the district with its kind taken from settings.demo_mode, which is
+# false until demo.sql sets it, so the org is 'district' until the seed reaches its 16th line. Gating on kind alone
+# means a rebuild that fails anywhere in between can never be retried -- which is exactly what happened to me.
+#
+# A real district always has staff; an org that 0011 has just created has none. So the test is whether any
+# district-kind organization has a person in it. That refuses a live district and lets a half-finished rebuild be
+# run again.
+real=$(q -c "select count(*) from organizations o where o.kind = 'district'
+               and exists (select 1 from people p where p.org_id = o.id)" 2>/dev/null || echo 0)
 if [ "$real" != "0" ]; then
-  echo "Refusing: this database holds $real organization(s) of kind 'district'." >&2
+  echo "Refusing: this database holds $real staffed organization(s) of kind 'district'." >&2
   echo "This drops every table and rebuilds. It is for demo projects only." >&2
   exit 1
 fi
-echo "No real district on this database."
+echo "No staffed district on this database."
 
-echo "== dropping the application schema"
+# Dropped table by table, not with one `drop schema public cascade`. That takes a lock on every object in the
+# schema inside a single transaction -- 238 tables plus their indexes, policies and triggers -- and Postgres gives
+# up with "out of shared memory / you might need to increase max_locks_per_transaction", which is not a setting
+# this script can change. One statement per table lets each commit and release its locks. By the time the schema
+# itself is dropped there is almost nothing left in it.
+echo "== dropping the application schema, table by table"
+tables=$(q -c "select count(*) from pg_tables where schemaname = 'public'")
+echo "   $tables tables to drop"
+q -c "select 'drop table if exists public.' || quote_ident(tablename) || ' cascade;' from pg_tables where schemaname = 'public'" \
+  | psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f -
+left=$(q -c "select count(*) from pg_tables where schemaname = 'public'")
+[ "$left" = "0" ] || { echo "Refusing to continue: $left table(s) still in public." >&2; exit 1; }
+
 q <<'SQL'
+-- Near-empty now: views, functions, types and sequences go with the schema in one go, well under the lock ceiling.
 drop schema if exists public cascade;
 create schema public;
 -- Supabase's own defaults for a fresh public schema
