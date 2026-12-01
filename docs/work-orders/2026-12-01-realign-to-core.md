@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md` (project brief), `docs/security.md`, `docs/organizations.md`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@8e623d3`, `WEB@d36efd9`, `design-system@2eaca38`, Supabase project `agdgpcvfdscmdfodtlsn`.
 
-Progress: Task 0 done 2026-12-01 (#73, #74, #75, #76; WEB #24, #25; design-system #1). Task 16c decided: option A.
+Progress: Tasks 0–5 done 2026-12-01, except 4b (screenshots, in the backlog). Task 0 done 2026-12-01 (#73, #74, #75, #76; WEB #24, #25; design-system #1). Task 16c decided: option A.
 
 ---
 
@@ -182,7 +182,7 @@ Back in `k12stack/k12-stack`.
 
 The contract, for every manifest stack with `status: 'live'`:
 
-1. every path in `folders` exists and holds `README.md` with the headings `## Rules`, `## Data`, `## Events`, `## Settings`;
+1. every path in `folders` exists and holds `README.md` and a `tests/` folder (as built: the six older READMEs keep their own headings; the four new ones use Rules, Data, Events, Settings, Tests);
 2. every path in `pages` exists, and the union of their default exports (plus Task 7 mounts) has a function for every view in `menus` except `Import` and `Settings`;
 3. at least one `folders[i]/tests/*.test.sql` exists;
 4. every file in `seeds` exists and is listed in `scripts/load-demo.sh`, and some seed file inserts a `demo_personas` row with `stack = '<id>'`;

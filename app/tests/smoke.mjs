@@ -21,19 +21,11 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const SHOTS = process.env.SHOTS;
 if (SHOTS) await mkdir(SHOTS, { recursive: true });
 
-// Each stack's menu, from app/stacks.js (the demo login sees every permission-gated screen)
-const MENUS = {
-  core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Connections', 'Portals', 'Import', 'Audit'],
-  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Receipts', 'Bank accounts', 'Bank reconciliation', 'Import'],
-  work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
-  facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
-  projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
-  hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Import'],
-  technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations'],
-  campus: ['My day', 'Absences', 'Subs', 'Staff', 'Access'],
-  student_records: ['Students', 'Families', 'Import'],
-  learning: ['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage', 'Material reviews', 'Class tools', 'Rosters', 'Connections', 'TEKS', 'Courses', 'Import'],
-};
+// Each live stack's menu, from stacks/manifest.js, so every live stack is walked (the demo login sees every
+// permission-gated screen). Work order task 5: the stack contract test checks this file reads the manifest.
+const { default: MANIFEST } = await import(new URL('../../stacks/manifest.js', import.meta.url));
+const MENUS = Object.fromEntries([['core', MANIFEST.core.menus.default],
+  ...MANIFEST.stacks.filter(s => s.status === 'live').map(s => [s.id, s.menus.default])]);
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1360, height: 900 } });

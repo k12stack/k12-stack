@@ -1,3 +1,4 @@
+-- fixture: none  (written against core/tests/seed.sql alone; moved from core/tests in work order task 5)
 -- Teaching and Learning, phase 1 (0076): catalog, schedule, assignments, submissions, grades, gradebook, families.
 \set ARCH '00000000-0000-0000-0000-000000000001'
 \set SUPT '00000000-0000-0000-0000-000000000002'
