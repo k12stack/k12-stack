@@ -338,6 +338,12 @@ language sql stable security definer set search_path = public as $$
                     and hiring_access(a.id) is not null)
 $$;
 
+-- Dropped first so this migration can be applied to an empty public schema again. These three live in
+-- storage.objects, which is outside public and survives a rebuild that drops the application schema, so a plain
+-- `create policy` fails the second time with "policy already exists". (The bucket above is already idempotent.)
+drop policy if exists candidate_files_insert on storage.objects;
+drop policy if exists candidate_files_read on storage.objects;
+drop policy if exists candidate_files_delete on storage.objects;
 create policy candidate_files_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'candidate-files' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy candidate_files_read on storage.objects for select to authenticated
