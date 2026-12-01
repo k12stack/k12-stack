@@ -91,6 +91,15 @@ begin
                now() - make_interval(days => case i when 1 then 18 else 10 end), now() - make_interval(days => case i when 1 then 18 else 10 end), t
           from unnest(c.kids) k;
       end if;
+      -- Two students turn the upcoming project check-in in early and nobody has marked it yet. This is what a teacher
+      -- actually opens the portal to see, and without it every "waiting to be graded" count in the demo reads zero.
+      -- It is deliberately the future-dated assignment: nothing here is overdue, so it raises no grading alert and
+      -- leaves the missing-work and progress-notice stories alone.
+      if i = 4 then
+        insert into submissions (assignment, student, state, body, attempt, submitted_at, receipt, org_id)
+        select a, k, 'submitted', 'Demo work turned in early (synthetic).', 1, now() - interval '2 days', repeat('b', 64), t
+          from unnest(c.kids[1:2]) k;
+      end if;
     end loop;
   end loop;
   -- Foundation subjects (TEC §28.002(a)(1)) get three-week progress notices

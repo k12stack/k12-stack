@@ -1,6 +1,6 @@
 # District portals and family welcome emails
 
-Status: **built** in `0075_district_portals.sql`, `app/portal.js`, Campus › Families and Core › Portals (Nov. 29, 2026).
+Status: **built** in `0075_district_portals.sql`, `app/portal.js`, Campus › Families and Core › Portals (Nov. 29, 2026). The student portal came with `0077`; the teacher portal with `0097`.
 
 ## Links for the district website
 
@@ -11,6 +11,7 @@ Every district gets stable links under its slug. They stay the same as long as t
 | `/#/d/<slug>` | One page listing every open portal, in the district's name and colors (brand kit) | Always |
 | `/#/d/<slug>/family` | The family portal | the Employee Stack is on |
 | `/#/d/<slug>/student` | The student portal: to-do list, turning in work, grades. Students sign in with the school email the district loaded (0077) | Teaching and Learning is on |
+| `/#/d/<slug>/teacher` | The teacher portal: a teacher's classes and how much work is waiting to be graded, then straight into the gradebook in the app (0097). Teachers link by district email through the `link_staff_account` trigger, so there is no claim step | Teaching and Learning is on |
 | `/#/d/<slug>/staff` | Staff sign-in | Always |
 | `/#/d/<slug>/jobs` | The district's open jobs; applications use the K12 Stack careers pages | At least one job is posted externally |
 | `/#/d/<slug>/rentals` | Facility rentals: a community group signs in, registers once, then books | Facility Rentals is on |

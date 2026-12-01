@@ -453,7 +453,8 @@ ok(/no student records/i.test(await page.textContent('.topbar')), 'The pilot rem
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 6 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 7 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 await page.click('.portalcard:has-text("Family portal")'); await page.waitForSelector('.stucard');
 ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
 ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');
@@ -485,6 +486,17 @@ ok(/Hi, Mia/.test(await page.textContent('.hero h1')) && await page.locator('[da
 await page.click('[data-turnin]'); await page.fill('#ti textarea', 'My answer'); await page.click('#ti button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'submit_work'));
 ok((await calls('submit_work'))[0].params.p_body === 'My answer', 'Turning in work sends it to submit_work');
+
+// The teacher portal (0097): a front door, not a second gradebook.
+await page.goto(base + '/#/d/demo/teacher'); await page.waitForSelector('.worktable');
+ok(/Hi, Demo Teacher/.test(await page.textContent('.hero h1')), 'The teacher portal opens for a teacher');
+ok(/2 classes/.test(await page.textContent('.hero')), 'and says how many classes they have');
+ok(/2 pieces of work waiting to be graded/.test(await page.textContent('.hero')),
+   'and how much work is waiting, which is the number a teacher opens it for');
+ok(/Math, Grade 3/.test(await page.textContent('.worktable')) && await page.locator('.worktable .pill.warn').count() === 2,
+   'Each class shows what it has waiting');
+ok(/\/#\/learning\/gradebook/.test(await page.getAttribute('.hero a.primary', 'href')),
+   'and it hands off to the gradebook in the app rather than grading here');
 
 // Teaching and Learning: the gradebook never shows a zero for ungraded work, and grading opens from a cell
 await page.evaluate(() => { window.__signedIn = false; });

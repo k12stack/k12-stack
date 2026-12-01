@@ -1,6 +1,7 @@
 // District portals: stable links a district puts on its own website.
 //   #/d/<district>            every portal the district has open
 //   #/d/<district>/family     the family portal (parents, guardians and the family members they invite)
+//   #/d/<district>/teacher   the teacher portal (classes and what is waiting to be graded)
 //   #/d/<district>/staff      staff sign-in
 //   #/d/<district>/jobs       the district's open jobs (applications use the K12 Stack careers pages)
 //   #/d/<district>/rentals    facility rentals for community groups
@@ -91,6 +92,7 @@ export async function portalRoute(helpers) {
   if (!open(portal)) return shell(d, `<section class="hero"><h1>This portal isn't open</h1><p>${esc(d.district)} doesn't offer it yet. <a href="#/d/${esc(slug)}">See every portal</a>.</p></section>`);
   if (portal === 'family') return family(d, action, token);
   if (portal === 'student') return studentPortal(d);
+  if (portal === 'teacher') return teacherPortal(d);
   if (portal === 'jobs') return jobs(d);
   if (portal === 'rentals') return rentals(d);
   return directory(d);
@@ -374,6 +376,33 @@ async function studentTools(classes) {
 }
 
 // ---------------------------------------------------------------- the student portal
+// ---------------------------------------------------------------- the teacher portal
+// A front door, not a second gradebook: the classes a teacher has and how much work is waiting, then straight into
+// the app to do the marking. Teachers link by email through the link_staff_account trigger, so there is no claim step.
+async function teacherPortal(d) {
+  const s = await realSession();
+  if (!s) {
+    shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Teachers</h1>
+      <p>Your classes, and what is waiting to be graded.</p>${signInBox('Sign in with your district email.')}</section>`);
+    return wireSignIn(() => teacherPortal(d));
+  }
+  let h;
+  try { h = await rpc('teacher_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
+  if (!h.registered) return shell(d, `<section class="hero"><h1>${esc(h.name ? `Hi, ${h.name}` : 'We couldn\'t open your classes')}</h1>
+    <p>${esc(h.reason || '')}</p></section>`, s);
+  const cls = h.classes || [], waiting = Number(h.to_grade || 0);
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)} \u00b7 Teachers</div><h1>Hi, ${esc(h.name)}</h1>
+      <p>${cls.length ? `${cls.length} class${cls.length === 1 ? '' : 'es'}${waiting ? `, and ${waiting} piece${waiting === 1 ? '' : 's'} of work waiting to be graded` : ', and nothing waiting to be graded'}.` : 'No active classes right now.'}</p>
+      ${h.app ? `<p><a class="primary big" href="${esc(h.app)}">Open the gradebook</a></p>` : ''}</section>
+    <section class="card"><h2>My classes</h2>${cls.length ? `<table class="worktable"><tbody>${cls.map(c => `<tr>
+        <td><b>${esc(c.name)}</b><div class="small muted">${esc([c.period ? `Period ${c.period}` : '', c.campus].filter(Boolean).join(' \u00b7 '))}</div></td>
+        <td class="small">${esc(String(c.students ?? 0))} student${Number(c.students) === 1 ? '' : 's'}</td>
+        <td>${Number(c.to_grade) ? `<span class="pill warn">${esc(String(c.to_grade))} to grade</span>` : '<span class="pill ok">Up to date</span>'}</td>
+      </tr>`).join('')}</tbody></table>`
+      : '<p class="small muted">Nothing yet. Once the campus office puts you on a class it shows here.</p>'}</section>
+    <p class="small muted">Grading, assignments and TEKS mastery all happen in the gradebook, so there is only ever one copy of a grade.</p>`, s);
+}
+
 async function studentPortal(d) {
   const s = await realSession();
   if (!s) {
