@@ -1,0 +1,63 @@
+# Rebuilds a demo project from empty: drops the application schema, applies every migration from 0001, loads the
+# demo district, then proves a sandbox clone works. Started by hand only, from main.
+#
+# This is the destructive one. Everything in the application schema goes: the demo district, every visitor
+# sandbox, every row. What it does not touch: the auth schema and its users, extensions, cron, and the k12_app
+# role. The result is a database identical to one built for the first time.
+#
+# Use it when the demo district is behind the schema in a way a seed re-run cannot fix. The case that prompted it:
+# the district was seeded before BF-02 existed, so its invoices were approved and its payment run released before
+# there were any posting rules to hear them. The ledger was empty, the bank statement had one line instead of
+# three, and bank reconciliation could not tie. Seed files guard on what they already loaded, so no re-run posts
+# those entries -- they exist only as a side effect of approve_invoice and release_payment_run, and the only way to
+# get them is to run the flows again from empty.
+#
+# Load demo district remains the one to reach for first. This is for when that is not enough.
+name: Rebuild project from empty
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "rebuild from empty" to confirm (drops every table and reloads)
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: production-database        # shared with Apply migrations and Load demo district, so none overlap
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: '[ "$CONFIRM" = "rebuild from empty" ] || { echo ''Type exactly: rebuild from empty''; exit 1; }'
+      - name: Install psql
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+      - name: SQL tests on this commit
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: bash core/tests/run.sh
+      - name: Rebuild
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}
+          PGTZ: America/Chicago        # the seeds date work relative to today; the screens expect district time
+        run: |
+          [ -n "$DATABASE_URL" ] || { echo "The PRODUCTION_DB_URL secret is not set."; exit 1; }
+          bash scripts/rebuild-project.sh "$DATABASE_URL"
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
