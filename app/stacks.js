@@ -60,7 +60,7 @@ export const chiefOf = id => CHIEFS.find(c => c.id === OPERATIONS.find(s => s.id
 // Screens in each stack, in menu order. The renter sees only the renter portal.
 export const MENUS = {
   core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Connections', 'Portals', 'Import', 'Audit'],
-  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Bank accounts', 'Import'],
+  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Bank accounts', 'Bank reconciliation', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   facility_rentals_renter: ['Book a venue', 'My bookings'],

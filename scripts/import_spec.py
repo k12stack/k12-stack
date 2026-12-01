@@ -78,6 +78,16 @@ KINDS = [
     col("board_action", False, "date", "When the board selected this depository.", "2025-05-19"),
     col("collateral_method", False, "text", "The collateral method the district elected (Tex. Gov't Code ch. 2257). Free text: the list of methods is not verified in this system.", "Pledged securities"),
     col("surety_bond", False, "yes or no", "Whether a Texas School Depository Surety Bond is in place (Tex. Educ. Code 45.208).", "no")]},
+ {"kind": "bank_statement_lines", "title": "Bank statement lines", "who": "Accounts Payable (Specialist+)",
+  "description": "A bank statement as rows, so the district can reconcile from a CSV its bank already gives it. Amounts are signed the way the bank shows them: positive for money arriving in the account, negative for money leaving it. Lines for the same bank account and statement date go onto one statement, and matching runs when you open the reconciliation.",
+  "columns": [
+    col("bank_account", True, "text", "The key of the bank account, as on Bank accounts.", "OPER"),
+    col("statement_date", True, "date", "The closing date the bank printed on the statement.", "2026-11-30"),
+    col("closing_balance", False, "number", "The closing balance the bank shows. Give it on any one row of the statement.", "184220.55"),
+    col("posted_date", False, "date", "When the bank posted this line. Defaults to the statement date.", "2026-11-18"),
+    col("description", False, "text", "What the bank printed.", "ACH DEBIT COASTAL MECHANICAL"),
+    col("reference", False, "text", "Check number or trace, if the bank gives one. A match on it counts for a lot.", "AP-7104"),
+    col("amount", True, "number", "Signed from the bank side: negative for money leaving the account.", "-12480.00")]},
  {"kind": "vendors", "title": "Vendors", "who": "Any staff with a department role",
   "description": "Vendors with their paperwork status.",
   "columns": [

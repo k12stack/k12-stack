@@ -187,3 +187,12 @@ RPC.period_status = {"month": "2026-11-01", "closed": false, "status": "Open"};
 
 // BF-05 (0093): cash the ledger holds that no bank account claims. Empty in the demo: every fund is banked.
 RPC.cash_not_in_a_bank_account = [];
+
+// BF-06 (0094): bank reconciliation by exception, recorded from the demo district.
+// The demo statement's own exception is a $35 bank fee with nothing like it in the ledger, so its candidate list is
+// empty. The list below was recorded from a real ACH line (with its match cleared in a rolled-back transaction) so the
+// screen's candidate table and Match button render here; the demo itself still shows the empty case.
+RPC.reconciliation_state = {"lines": 3, "signed": false, "matched": 2, "statement": "BS-1", "unmatched": 1, "difference": -35.00, "released_by": ["d0000000-0000-0000-0000-000000000002"], "bank_account": "8673a5a2-9fd2-4562-b60a-b1774418aa45", "book_balance": -10900.00, "small_office": false, "statement_date": "2026-11-30", "adjusted_balance": -10935.00, "statement_balance": -10935.00, "outstanding_checks": 0, "deposits_in_transit": 0, "outstanding_check_count": 0, "deposits_in_transit_count": 0};
+RPC.bank_line_candidates = [{"entry": "JE-3", "score": 100, "amount": -2500.00, "reason": "same amount; same day; reference matches AP-7100", "source": "AP-7100", "days_apart": 0, "entry_date": "2026-11-30", "description": "Coastal HVAC Supply (demo) CH-88213 paid in RUN-1120", "reference_matches": true}];
+RPC.outstanding_checks = [];
+RPC.deposits_in_transit = [];
