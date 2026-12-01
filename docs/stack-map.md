@@ -126,6 +126,7 @@ For each department a chief owns, the workspace shows:
 | `procurement.requisition.submitted` | Procurement | Record of the request and its check result (contract, threshold, budget) |
 | `finance.invoice.received` | Finance | Traces the invoice to its PO |
 | `finance.payment.released` | Finance | The general ledger clears the fund's accounts payable and takes the money out of that fund's cash (0091, BF-02) |
+| `finance.deposit.recorded` | Finance (0104, BF-21) | The general ledger debits that fund's cash and credits the account each receipt in the deposit was coded to, from the posting rules. One entry per deposit, because the bank shows one credit |
 | `facilities.work_order.opened` / `facilities.work_order.completed` | Facilities | Dashboards; the requester is told |
 | `facilities.work_order.escalated` | Facilities (sweep) | The assignee and their manager are alerted |
 | `facilities.inspection.failed` / `facilities.inspection.passed` | Facilities | A failure opens follow-up work; Safety sees life-safety results |

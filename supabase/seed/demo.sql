@@ -115,6 +115,11 @@ insert into records (kind, key, name, data, owner_stack) values
    '{"fasrg":{"fund":"199","function":"11","object":"6399","sub":"00","org":"999","pic":"99"}}','finance'),
   ('account_code','RENT','199-00-5744.00-999 Facility rental revenue (demo)',
    '{"fasrg":{"fund":"199","function":"00","object":"5744","sub":"00","org":"999","pic":"99"}}','finance'),
+  -- BF-21. Money arriving needs somewhere to land. A vendor refund goes back to the account it was paid from,
+  -- which has to be an account with real spending on it (0105 refuses a refund larger than the spending), so the
+  -- demo refund below reduces HVAC repair parts -- where the demo's own invoices put 2,500.00.
+  ('account_code','LOCAL','199-00-5749.00-999 Local revenue, other (demo)',
+   '{"fasrg":{"fund":"199","function":"00","object":"5749","sub":"00","org":"999","pic":"99"}}','finance'),
   ('account_code','BOND-A','616-81-6629.00-999 Bond Proposition A (demo)',
    '{"fasrg":{"fund":"616","function":"81","object":"6629","sub":"00","org":"999","pic":"99"}}','finance'),
   ('account_code','BOND-B','617-81-6629.00-999 Bond Proposition B (demo)',
@@ -1226,6 +1231,76 @@ select b.id, c.id from records b, records c
      or (b.key = 'BOND2023' and c.data -> 'fasrg' ->> 'fund' in ('616', '617')))
 on conflict do nothing;
 
+-- Money coming in (BF-21). Three receipts the office has written and not banked yet -- which is what the
+-- Receipts screen exists to show, because cash in a drawer is the risk -- and two that went to the bank as one
+-- deposit, posted as one entry. One of the undeposited receipts is older than the district's own three-day rule,
+-- so the screen has something to flag.
+--
+-- Run through the real functions as the demo staff, like Part 2: the clerk writes the receipts and the manager
+-- banks them, so the authority split and the posting rules are what produced these numbers. That split is also
+-- the control 0104 added -- whoever banked the money cannot sign the reconciliation that covers it.
+--
+-- All of it is in the general fund, because that is the only fund whose cash account the demo operating account
+-- holds. A deposit carrying two funds is the more interesting case and is covered by the test
+-- (stacks/finance/tests/receipts-deposits.test.sql) rather than here, where the demo would refuse it as
+-- unreconcilable -- which is the guard working, not a bug.
+do $$
+declare uid constant uuid := 'd0000000-0000-0000-0000-0000000000ff';
+  acct uuid; dep text; r jsonb; x record;
+begin
+  select id into acct from records where kind = 'bank_account' and key = 'OPER';
+  if acct is null then return; end if;
+  if exists (select 1 from receipts) then
+    raise notice 'BF-21 demo receipts already loaded; skipping.';
+    return;
+  end if;
+
+  insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  insert into demo_sessions (auth_user_id, persona) values (uid, 'bo_ap_clerk')
+    on conflict (auth_user_id) do update set persona = 'bo_ap_clerk';
+
+  -- The clerk writes five receipts. Nothing reaches the ledger: a receipt is not a deposit.
+  update demo_sessions set persona = 'bo_ap_clerk' where auth_user_id = uid;
+  for x in select * from (values
+      (5, 'Riverbend Booster Club',  'Check', '1043',  1250.00, 'LOCAL', 'Gate receipts, Riverbend game'),
+      (1, 'Walk-in payment',         'Cash',  null,      45.00, 'LOCAL', 'Replacement for a lost library book'),
+      (0, 'Lakeview PTO',            'Check', '2287',   310.00, 'LOCAL', 'PTO donation toward playground shade'),
+      (3, 'Gulf Coast Youth Soccer', 'Check', '7781',   600.00, 'RENT',  'Saturday gym rental, three dates'),
+      (3, 'Coastal Hardware',        'Check', '88431',  120.00, 'HVACP', 'Refund of an overcharge on PO-2300')
+    ) v(ago, payer, method, ref, amount, code, what) loop
+    r := save_receipt(current_date - x.ago, x.payer, x.method, x.amount,
+           (select key from records where kind = 'account_code' and key = x.code),
+           x.what, x.ref);
+    if coalesce(r ->> 'allowed', 'false') <> 'true' then
+      raise notice 'BF-21 demo: receipt for % refused: %', x.payer, r ->> 'reason';
+    end if;
+  end loop;
+
+  -- The hall rental and the vendor refund go to the bank together. The refund is coded back to the expenditure
+  -- account it was paid from, so it reduces the spending rather than being called revenue -- and 0105 makes that
+  -- mean something: the 120.00 goes back on the budget for HVAC repair parts, where the campus can spend it again.
+  r := open_deposit('OPER', current_date - 2, 'SLIP-40118');
+  dep := r ->> 'id';
+  if dep is null then
+    raise notice 'BF-21 demo: the deposit could not be opened: %', r ->> 'reason';
+  else
+    for x in select id from receipts where payer in ('Gulf Coast Youth Soccer', 'Coastal Hardware') loop
+      perform add_to_deposit(x.id, dep);
+    end loop;
+    update demo_sessions set persona = 'bo_ap_manager' where auth_user_id = uid;
+    r := record_deposit(dep);
+    if coalesce(r ->> 'allowed', 'false') <> 'true' then
+      raise notice 'BF-21 demo: the deposit was not recorded (%), so it stays a draft on the Receipts screen', r ->> 'reason';
+    end if;
+  end if;
+
+  -- Leave nothing behind: every other block in Part 2 ends this way, and core/tests/demo.test.sql checks it.
+  delete from demo_sessions where auth_user_id = uid;
+  delete from auth.users where id = uid;
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
 -- A bank statement to reconcile (BF-06). The bank has posted both payments that left the operating account, and
 -- has also taken a service charge the ledger has never heard of. So two lines match themselves, one does not,
 -- and the difference between the bank and the books is exactly that one line -- which is what a reconciliation
@@ -1244,8 +1319,11 @@ begin
     returning id into st;
 
   insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)
-  select st, acct, c.entry_date, 'ACH DEBIT ' || upper(coalesce((select r.name from records r
-           join invoices i on i.vendor = r.id where i.id = c.source), 'VENDOR')), c.source, c.amount
+  select st, acct, c.entry_date,
+         case when c.amount > 0 then 'DEPOSIT ' || c.source
+              else 'ACH DEBIT ' || upper(coalesce((select r.name from records r
+                     join invoices i on i.vendor = r.id where i.id = c.source), 'VENDOR')) end,
+         c.source, c.amount
     from bank_cash_movements c where c.bank_account = acct;
 
   insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)

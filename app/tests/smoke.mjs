@@ -24,7 +24,7 @@ if (SHOTS) await mkdir(SHOTS, { recursive: true });
 // Each stack's menu, from app/stacks.js (the demo login sees every permission-gated screen)
 const MENUS = {
   core: ['Overview', 'People', 'Org chart', 'Job titles', 'Approval paths', 'Settings', 'Stacks', 'Access', 'Integrations', 'Connections', 'Portals', 'Import', 'Audit'],
-  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Bank accounts', 'Bank reconciliation', 'Import'],
+  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Receipts', 'Bank accounts', 'Bank reconciliation', 'Import'],
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import'],
   facility_rentals: ['Overview', 'Requests', 'Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import'],
   projects: ['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding', 'Import'],
@@ -137,6 +137,33 @@ await page.evaluate(async () => { const T = await (await fetch('/app/tests/snaps
   window.__extra.requisitions.push({ ...T.requisitions[0], id: 'REQ-9001', status: 'Returned', note: 'Wrong vendor', title: 'Filters (returned)' });
   window.__extra.invoices.push({ ...T.invoices[0], id: 'AP-9001', status: 'On hold', note: 'Waiting on a credit memo' });
   window.__extra.budget_transfers.push({ id: 'BT-1', fiscal_year: 2027, from_account: acct('SUP'), to_account: acct('HVACP'), amount: 5000, reason: 'Chiller parts', status: 'Requested', requested_by: T.people[0].id, created_at: '2026-11-20T10:00:00Z' }); });
+// BF-21: money coming in. The demo has three receipts written and not banked -- one of them older than the district's
+// own three-day rule -- and one deposit the manager took to the bank, posted as a single entry.
+await page.goto(base + '/#/business_office/receipts'); await settled();
+const rcTxt = () => page.locator('main').innerText();
+ok(/Riverbend Booster Club/.test(await rcTxt()), 'The Receipts screen lists money waiting to be banked');
+ok(/Waiting to be banked/.test(await rcTxt()), 'and totals it, because cash in a drawer is the risk');
+ok(/Held more than 3 days/.test(await rcTxt()), 'It counts what is held past the district’s own rule');
+ok(/own rule, not a state one/.test(await rcTxt()), 'and says the rule is the district’s, since no state rule is verified');
+ok(/DEP-0001/.test(await rcTxt()), 'The deposit that went to the bank is listed');
+ok(/JE-11/.test(await rcTxt()), 'with the journal entry it posted, so the number clicks through to the ledger');
+await page.click('[data-dep]'); await settled();
+ok(/Saturday gym rental/.test(await rcTxt()), 'Opening a deposit shows the receipts it was made of');
+ok(/A refund of an expenditure/.test(await rcTxt()),
+   'and names a vendor refund as reducing an expenditure rather than calling it revenue');
+ok(/correct it with a reversing entry/.test(await rcTxt()), 'A banked deposit says it is settled');
+// 0105's two reports. The demo has nothing in either, and both cards are meant to stay off the screen when
+// there is nothing to show rather than sit there empty.
+ok(/Held up by a closed month/.test(await rcTxt()), 'The screen counts cash a closed month is holding out of the ledger');
+ok(/Nothing waiting on a closed month/.test(await rcTxt()), 'and says so plainly when there is none');
+ok(!/holding out of the ledger<\/h/.test(await page.locator('main').innerHTML()),
+   'with no stranded-cash card when nothing is stranded');
+ok(!/Parked in a clearing account/.test(await rcTxt()), 'and no clearing-account card when nothing is parked');
+await page.click('#newrc'); await settled();
+ok(/not always revenue/.test(await page.locator('dialog').innerText()),
+   'Writing a receipt says the code decides what the ledger calls it');
+await page.locator('dialog button, dialog [value="cancel"]').last().click().catch(() => {});
+
 // BF-06: reconciliation by exception. The demo statement has three lines, two matched themselves, and the one that did
 // not is a bank fee worth exactly the difference between bank and books.
 await page.goto(base + '/#/business_office/bank-reconciliation'); await settled();
@@ -207,8 +234,10 @@ await page.goto(base + '/#/business_office/overview'); await settled();
 ok(/Gulf Coast State Bank/.test(await page.locator('main').innerText()), 'The overview shows cash by bank account');
 ok(/ending 4417/.test(await page.locator('main').innerText()), 'identifying the account by its last four digits only');
 ok(/General Fund/.test(await page.locator('main').innerText()), 'and cash by fund beside it');
-ok(/nothing has been received into it yet/.test(await page.locator('main').innerText()),
+ok(/more payments going out than receipts coming in/.test(await page.locator('main').innerText()),
    'and says why cash reads negative, instead of leaving a confusing number on screen');
+ok(/arrives at switch-over/.test(await page.locator('main').innerText()),
+   'naming what is actually missing now that receipts are built (BF-21), not the feature');
 ok(!/Not in a bank account/.test(await page.locator('main').innerText()), 'Every fund in the demo is in a bank account');
 await page.goto(base + '/#/business_office/bank-accounts'); await settled();
 ok(/2023 bond construction account/.test(await page.locator('main').innerText()), 'The bank accounts screen lists them');
