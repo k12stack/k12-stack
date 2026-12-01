@@ -2,26 +2,21 @@
 // Opens on the stacks (as on k12stack.org). Each stack signs in as one of its demo roles; the server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big } from './ui.js';
 import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
-import { parseCSV } from '/stacks/rentals/index.js';
-import corePages from './pages/core.js';
-import moneyPages from './pages/money.js';
-import workPages from './pages/workorders.js';
-import rentalPages from './pages/rentals.js';
-import projectPages from './pages/projects.js';
-import hrPages from './pages/hr.js';
-import itPages from './pages/it.js';
-import hiringPages from './pages/hiring.js';
-import { careersRoute } from './careers.js';
-import { portalRoute } from './portal.js';
-import { accessPage } from './pages/access.js';
-import campusPages, { hrSubstitutesPage, acceptRoute, integrationsPage } from './pages/campus.js';
-import studentRecordsPages from './pages/student-records.js';
-import learningPages from './pages/learning.js';
-import connectionPages, { connectionsCore } from './pages/connections.js';
 
 export { esc, table, rangeStart } from './ui.js';
-export const PAGES = { core: { ...corePages, Access: accessPage, Integrations: integrationsPage, Connections: connectionsCore }, business_office: moneyPages, work_orders: workPages, facility_rentals: rentalPages,
-  projects: projectPages, hr: { ...hrPages, ...hiringPages, Substitutes: hrSubstitutesPage }, technology: itPages, campus: campusPages, student_records: studentRecordsPages, learning: { ...learningPages, ...connectionPages } };
+// A stack's screens load when it is opened, not before (work order task 7). stacks/manifest.js lists each stack's
+// page files (their default exports are its screens) and any screen it mounts from another file.
+const pageCache = {};
+export async function pagesFor(id) {
+  if (pageCache[id]) return pageCache[id];
+  const s = id === 'core' ? CORE : OPERATIONS.find(x => x.id === id);
+  if (!s) return {};
+  const mods = await Promise.all([...(s.pages || []), ...(s.mounts || []).map(m => m.from)].map(p => import('/' + p)));
+  const out = {};
+  (s.pages || []).forEach((p, i) => Object.assign(out, mods[i].default || {}));
+  (s.mounts || []).forEach((m, i) => { out[m.view] = mods[(s.pages || []).length + i][m.export]; });
+  return (pageCache[id] = out);
+}
 const state = { me: null, personas: [], view: null };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -71,9 +66,9 @@ async function boot() {
   closeDialog();
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
   if (/^#\/public/.test(location.hash)) return publicDashboard();   // no sign-in
-  if (/^#\/(careers|reference)\b/.test(location.hash)) return careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
-  if (/^#\/d\//.test(location.hash)) return portalRoute({ logo, themeBtn }); // a district's portals: linked from its own website
-  if (/^#\/accept\//.test(location.hash)) return acceptRoute(decodeURIComponent(location.hash.slice('#/accept/'.length)), { logo, themeBtn }); // a sub's one-time job link: no sign-in
+  if (/^#\/(careers|reference)\b/.test(location.hash)) return (await import('./careers.js')).careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
+  if (/^#\/d\//.test(location.hash)) return (await import('./portal.js')).portalRoute({ logo, themeBtn }); // a district's portals: linked from its own website
+  if (/^#\/accept\//.test(location.hash)) return (await import('./pages/campus.js')).acceptRoute(decodeURIComponent(location.hash.slice('#/accept/'.length)), { logo, themeBtn }); // a sub's one-time job link: no sign-in
   try { await ensureSession(); } catch (e) { return launcher(e.message); }
   if (/^#\/start/.test(location.hash)) return startPage();
   if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,description,stack,role_label,is_default,sort', q => q.order('sort')); } catch { /* not set up */ } }
@@ -307,7 +302,7 @@ function renderShell(stack, menu) {
 async function render() {
   document.body.classList.remove('navopen');
   const ctx = { me: state.me, stack: route().stack };
-  const page = state.view === 'Import' ? importPage : PAGES[ctx.stack]?.[state.view];
+  const page = state.view === 'Import' ? importPage : (await pagesFor(ctx.stack))[state.view];
   try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx); }
   catch (e) { main().innerHTML = head(state.view) + `<div class="notice">${esc(e.message)}</div>`; }
 }
@@ -360,6 +355,7 @@ export async function readSheet(file, title = null) {
     const name = wb.SheetNames.find(n => title && n === title.slice(0, 31)) || wb.SheetNames.find(n => n !== 'How to use') || wb.SheetNames[0];
     return cleanRows(XLSX.utils.sheet_to_json(wb.Sheets[name], { raw: false, defval: '' }));
   }
+  const { parseCSV } = await import('/stacks/rentals/index.js');
   return cleanRows(parseCSV(await file.text()));
 }
 export function cleanRows(rows) {

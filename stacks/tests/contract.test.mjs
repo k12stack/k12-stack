@@ -32,10 +32,9 @@ for (const s of live) {
   });
 
   test(`${s.id}: a screen for every menu view`, async () => {
-    // The screens the app really mounts: app.js builds PAGES from the page files (work order task 7 moves the
-    // cross-stack mounts into the manifest).
-    const { PAGES } = await import(new URL('app/app.js', root));
-    const views = new Set(Object.keys(PAGES[s.id] || {}));
+    // The screens the app really loads for this stack: pagesFor() reads the manifest's pages and mounts.
+    const { pagesFor } = await import(new URL('app/app.js', root));
+    const views = new Set(Object.entries(await pagesFor(s.id)).filter(([, f]) => typeof f === 'function').map(([v]) => v));
     for (const v of Object.values(s.menus).flat()) if (!SHARED.has(v)) assert.ok(views.has(v), `no screen for "${v}"`);
     for (const p of s.pages) assert.ok(has(p), p);
   });
