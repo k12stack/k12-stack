@@ -605,11 +605,12 @@ const pages = {
   // of them, and the bank shows it as one credit. So the deposit is what posts to the ledger, which is what
   // makes a reconciliation possible at all. Nothing here is typed in twice.
   async Receipts() {
-    const [open, deps, R, P, S] = await Promise.all([
+    const [open, deps, R, P, S, stranded, clearing] = await Promise.all([
       soft(rpc('undeposited_receipts'), []),
       soft(sel('deposits', '*', q => q.order('deposit_date', { ascending: false })), []),
       records(LOOK), peopleNames(),
-      soft(sel('settings', 'key,value,basis,label', q => q.eq('key', 'deposit_within_days')), [])]);
+      soft(sel('settings', 'key,value,basis,label', q => q.eq('key', 'deposit_within_days')), []),
+      soft(rpc('stranded_deposits'), []), soft(rpc('clearing_receipts'), [])]);
     const rule = Number(S[0]?.value ?? 3);
     const waiting = open.reduce((a, r) => a + +r.amount, 0);
     const late = open.filter(r => r.past_district_rule);
@@ -625,6 +626,9 @@ const pages = {
         { label: `Held more than ${rule} day${rule === 1 ? '' : 's'}`, value: late.length, tone: late.length ? 'warn' : '',
           sub: late.length ? 'The district’s own rule, not a state one' : 'None past the district’s rule' },
         { label: 'Deposits being built', value: drafts.length },
+        { label: 'Held up by a closed month', value: stranded.length ? exact(stranded.reduce((a, x) => a + +x.amount, 0)) : 0,
+          tone: stranded.length ? 'bad' : '',
+          sub: stranded.length ? `${stranded.length} deposit${stranded.length === 1 ? '' : 's'} cannot post until the month is reopened` : 'Nothing waiting on a closed month' },
         { label: 'Banked and posted', value: banked.length, sub: banked.filter(x => !x.entry).length ? 'One posted nothing \u2014 see below' : banked.length ? 'All on the ledger' : '' }]) +
       card('Money waiting to be banked',
         table(open, [
@@ -642,6 +646,27 @@ const pages = {
           { h: '', html: r => `<button class="ghost sm" data-void="${esc(r.id)}">Void</button>` }],
           { empty: 'Nothing is waiting. Every receipt written has reached the bank.' }),
         late.length ? `<span class="small">${pill(late.length + ' past the district’s rule', 'warn')}</span>` : '') +
+      (stranded.length ? card('Money a closed month is holding out of the ledger',
+        `<p class="pad small">This cash is at the bank, or on its way, and the ledger cannot see it because the month it belongs to is closed. That means the closed month’s trial balance is wrong. Reopen the month on ${link('general-ledger', 'General ledger')} and record these, rather than dating them into an open one — the month they belong in would then be wrong instead.</p>` +
+        table(stranded, [
+          { h: 'Deposit', html: x => `<button class="ghost sm" data-dep="${esc(x.id)}">${esc(x.id)}</button>` },
+          { h: 'To the bank', v: x => day(x.deposit_date) },
+          { h: 'Month', v: x => day(x.period) },
+          { h: 'Receipts', num: true, k: 'receipts' },
+          { h: 'Amount', num: true, v: x => money(x.amount, true) },
+          { h: 'Why it is closed', k: 'period_reason' }], { search: false }),
+        pill(exact(stranded.reduce((a, x) => a + +x.amount, 0)) + ' stranded', 'bad')) : '') +
+      (clearing.length ? card('Parked in a clearing account',
+        `<p class="pad small">Money coded to a clearing account is money nobody has sorted yet. It should not stay there — an unexplained balance in a clearing account at year end is an audit finding — so it is listed here with how long it has sat.</p>` +
+        table(clearing, [
+          { h: 'Receipt', k: 'id' },
+          { h: 'Received', v: r => day(r.received_on) },
+          { h: 'Parked', num: true, v: r => `${r.days_held} days` },
+          { h: 'From', k: 'payer' },
+          { h: 'Amount', num: true, v: r => money(r.amount, true) },
+          { h: 'Coded to', k: 'account' },
+          { h: 'Fund', k: 'fund' },
+          { h: 'What for', k: 'description' }], { search: false })) : '') +
       card('Deposits',
         table(deps, [
           { h: 'Deposit', html: x => `<button class="ghost sm" data-dep="${esc(x.id)}">${esc(x.id)}</button>` },
@@ -729,7 +754,8 @@ const pages = {
         { name: 'l', label: 'Collected at', type: 'select', blank: 'Not at a campus', options: R.$list('location').map(x => ({ value: x.key, label: x.name })) }],
         'Write it', async f => { const r = await act('save_receipt', { p_received_on: f.d, p_payer: f.p, p_method: f.m, p_amount: +f.a,
             p_account_code: f.c, p_description: f.w, p_reference: f.r, p_campus_key: f.l || null }, 'Receipt written');
-          if (r?.note) toast(r.note); pages.Receipts(); },
+          if (r?.confirm) toast(r.confirm, 'warn'); else if (r?.note) toast(r.note);
+          pages.Receipts(); },
         'Money arriving is not always revenue. The code you pick decides what the ledger calls it, and the answer says which.');
     });
   },

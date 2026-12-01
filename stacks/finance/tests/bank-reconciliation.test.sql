@@ -125,7 +125,10 @@ select t_ok(not t_allowed(sign_reconciliation(:'bs')), 'nor a Specialist: signin
 select set_config('request.jwt.claim.sub', :'CFO', false);
 select t_ok(not t_allowed(sign_reconciliation(:'bs')),
             'and not the person who released the payments on it, however senior');
-select t_ok((sign_reconciliation(:'bs')) ->> 'reason' like '%You released payments on this statement%',
+-- 0105 rewrote the sentence to list every hand the person had in the statement -- releasing payments, banking
+-- money, writing the receipts -- so it reads "You released payments on it" rather than naming only one job.
+select t_ok((sign_reconciliation(:'bs')) ->> 'reason' like '%You released payments on it%'
+              and (sign_reconciliation(:'bs')) ->> 'reason' like '%Someone else signs it%',
             'The refusal says plainly why, and that someone else signs it');
 select t_ok((sign_reconciliation(:'bs')) ->> 'reason' like '%too small to separate the two jobs%',
             'and tells a small office what its option is, rather than leaving it stuck');

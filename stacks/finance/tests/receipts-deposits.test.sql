@@ -22,6 +22,14 @@ select t_ok(t_allowed(save_account_code('240-00-5751.00-001', 'Food service sale
             'and a food service sales account in fund 240');
 select t_ok(t_allowed(save_account_code('199-36-6399.00-001', 'Supplies - co-curricular', '199', '36', '6399', '001', '99', '00')),
             'and the expenditure account a refund will come back to');
+-- Something has to have been spent before it can be refunded. 0105 refuses a refund larger than the spending,
+-- so the fixture pays PO-2300 first, which is what the refund below is a refund OF.
+reset role;
+insert into ledger (account, fiscal_year, kind, amount, source)
+  select id, fiscal_year(), 'expense', 980.00, 'PO-2300'
+    from records where kind = 'account_code' and key = '199-36-6399.00-001';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'RAY', false);
 select control_account('cash', '199') as cash199 \gset
 select control_account('cash', '240') as cash240 \gset
 select set_config('request.jwt.claim.sub', :'CFO', false);
@@ -120,7 +128,7 @@ select (select id from bank_statements order by imported_at desc limit 1) as st 
 select t_ok((reconciliation_state(:'st')) -> 'deposited_by' @> to_jsonb(array[:'TESS'])::jsonb,
             'The reconciliation knows who banked the money');
 select set_config('request.jwt.claim.sub', :'TESS', false);
-select t_ok((sign_reconciliation(:'st')) ->> 'reason' like '%banked money on this statement%',
+select t_ok((sign_reconciliation(:'st')) ->> 'reason' like '%banked money on it%',
             'and refuses her signature on it, naming banking rather than payments');
 select set_config('request.jwt.claim.sub', :'CFO', false);
 select t_ok(t_allowed(sign_reconciliation(:'st')), 'Someone who did not bank it signs it');
@@ -180,3 +188,127 @@ select set_config('request.jwt.claim.sub', :'TESS', false);
 select t_ok(t_allowed(record_deposit(:'dep4')), 'With the rules off the deposit is still recorded');
 select t_ok((select entry is null from deposits where id = :'dep4'), 'and nothing posts, because the rule is data and it is off');
 reset role;
+
+-- =====================================================================================================
+-- The three controls the CFO asked for on 0104's judgment calls (0105).
+-- =====================================================================================================
+
+-- ===== 1. A refund of an expenditure restores the budget, or it is refused =====
+-- Without this the campus that got a refund still had the money counted as spent: the journal credited the
+-- account and nothing touched `ledger`, which is what budget_available() reads.
+reset role;
+-- The previous block switched the posting rules off to prove that turning posting off is a data change. Turn
+-- them back on: everything below is about what posting does.
+update posting_rules set active = true where event = 'finance.deposit.recorded';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'RAY', false);
+select t_ok(t_allowed(save_account_code('199-11-6399.00-002', 'Supplies - instruction', '199', '11', '6399', '002', '99', '00')),
+            'An instructional supplies account exists');
+select (select id from records where kind = 'account_code' and key = '199-11-6399.00-002') as supp \gset
+reset role;
+insert into budget_lines (account, fiscal_year, amount) values (:'supp'::uuid, fiscal_year(), 5000.00)
+  on conflict do nothing;
+insert into ledger (account, fiscal_year, kind, amount, source) values (:'supp'::uuid, fiscal_year(), 'expense', 400.00, 'TEST-SPEND');
+set role authenticated;
+select t_ok(budget_available(:'supp'::uuid) = 4600.00, '400.00 of a 5,000.00 budget has been spent');
+
+select set_config('request.jwt.claim.sub', :'ANA', false);
+select t_ok(not t_allowed(save_receipt(current_date, 'Coastal Hardware', 'Check', 900.00, '199-11-6399.00-002', 'Refund bigger than the spending')),
+            'A refund larger than what was spent is refused: it would leave a negative expenditure');
+select t_ok((save_receipt(current_date, 'Coastal Hardware', 'Check', 900.00, '199-11-6399.00-002', 'Too big')) ->> 'reason'
+              like '%negative expenditure%',
+            'and the refusal says what is wrong and offers coding the rest to revenue');
+select (save_receipt(current_date, 'Coastal Hardware', 'Check', 150.00, '199-11-6399.00-002', 'Refund of an overcharge')) as rf \gset
+select t_ok(t_allowed(:'rf'::jsonb), 'A refund within what was spent is written');
+select t_ok(((:'rf'::jsonb) -> 'effect' ->> 'left_after')::numeric = 250.00,
+            'and the answer says what the account will show as spent afterwards');
+select t_ok((:'rf'::jsonb) ->> 'note' like '%restores 150.00 to the budget%',
+            'and promises the budget will be restored, in money rather than in jargon');
+select (:'rf'::jsonb) ->> 'id' as rfid \gset
+select t_ok(budget_available(:'supp'::uuid) = 4600.00, 'Writing the receipt alone changes no budget: a receipt is not a deposit');
+
+select (open_deposit('OPER', current_date, 'SLIP-REFUND')) ->> 'id' as dep5 \gset
+select t_ok(t_allowed(add_to_deposit(:'rfid', :'dep5')), 'The refund goes into a deposit');
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select t_ok(t_allowed(record_deposit(:'dep5')), 'and the manager banks it');
+select t_ok(budget_available(:'supp'::uuid) = 4750.00,
+            'Now the budget is restored: the campus can spend the refunded 150.00 again');
+select t_ok((select ledger_entry is not null from receipts where id = :'rfid'),
+            'and the receipt points at the ledger row that restored it, so the number clicks through');
+select t_ok((select amount from ledger where id = (select ledger_entry from receipts where id = :'rfid')) = -150.00,
+            'which is a negative expense for the current year, not a new kind of row');
+select t_ok((select count(*) from journal_lines l join journal_entries e on e.id = l.entry
+              where e.source = :'dep5') = 2, 'The journal entry is unchanged: two lines, cash in and the account credited');
+
+-- Re-checked at the moment it posts, not only when the receipt was written.
+select set_config('request.jwt.claim.sub', :'ANA', false);
+select (save_receipt(current_date, 'Coastal Hardware', 'Check', 200.00, '199-11-6399.00-002', 'Second refund')) ->> 'id' as rf2 \gset
+select (open_deposit('OPER', current_date, 'SLIP-SECOND')) ->> 'id' as dep6 \gset
+select t_ok(t_allowed(add_to_deposit(:'rf2', :'dep6')), 'A second refund of 200.00 is written while 250.00 is still spent');
+reset role;
+insert into ledger (account, fiscal_year, kind, amount, source) values (:'supp'::uuid, fiscal_year(), 'expense', -200.00, 'TEST-OTHER');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select t_ok((record_deposit(:'dep6')) ->> 'reason' like '%negative expenditure%',
+            'but once something else has refunded that account, posting it is refused at the moment it posts');
+
+-- A refund dated in another fiscal year is flagged, never refused: the right treatment is unverified.
+select set_config('request.jwt.claim.sub', :'ANA', false);
+select (save_receipt(current_date - 400, 'Coastal Hardware', 'Check', 50.00, '199-11-6399.00-002', 'Last year''s refund')) as rfy \gset
+select t_ok(t_allowed(:'rfy'::jsonb), 'A refund from another fiscal year is allowed');
+select t_ok((:'rfy'::jsonb) ->> 'confirm' like '%pause and confirm it with your auditor%',
+            'and says to pause and confirm, because restoring a closed year''s budget is not right');
+select t_ok((:'rfy'::jsonb) ->> 'confirm' like '%usually recorded as revenue%',
+            'naming the usual treatment without claiming a citation for it');
+
+-- ===== Clearing accounts are aged rather than left to be found at year end =====
+select set_config('request.jwt.claim.sub', :'RAY', false);
+select t_ok(t_allowed(save_account_code('199-00-4310.00-001', 'Cash clearing', '199', '00', '4310', '001', '99', '00')),
+            'A clearing account exists');
+select set_config('request.jwt.claim.sub', :'ANA', false);
+select (save_receipt(current_date - 20, 'Unidentified wire', 'Wire', 2000.00, '199-00-4310.00-001', 'Wire with no sender detail yet')) as clr \gset
+select t_ok((:'clr'::jsonb) ->> 'note' like '%should not stay%', 'Coding to it says the money should not stay there');
+select t_ok((select count(*) from clearing_receipts()) = 1, 'and it is listed as parked in a clearing account');
+select t_ok((select days_held from clearing_receipts()) = 20, 'with how long it has been parked');
+
+-- ===== 2. The closed month still refuses, and now says how much it is holding up =====
+select t_ok((select count(*) from stranded_deposits()) = 1,
+            'The deposit the closed month refused is counted as stranded');
+select t_ok((select amount from stranded_deposits()) = 300.00, 'with the money it is holding out of the ledger');
+select t_ok((select period_reason from stranded_deposits()) is not null, 'and why that month is closed');
+select t_ok((select id from stranded_deposits()) = :'dep2', 'which is the deposit record_deposit refused earlier');
+
+-- ===== 3. Whoever wrote the receipt cannot reconcile either =====
+-- This is the control that matters most: the person who wrote the receipt is the only one who knows what was
+-- actually collected. Ana wrote every receipt on the statement below, and she is a clerk, so the rank already
+-- stops her -- but Tess is a manager who both wrote receipts and may reconcile, which is the real hole.
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select (save_receipt(current_date, 'Lakeview PTO', 'Check', 400.00, '199-00-5749.00-001', 'A receipt the manager wrote herself')) ->> 'id' as mrc \gset
+select (open_deposit('OPER', current_date, 'SLIP-MGR')) ->> 'id' as dep7 \gset
+select t_ok(t_allowed(add_to_deposit(:'mrc', :'dep7')), 'The manager writes a receipt and puts it in a deposit');
+select set_config('request.jwt.claim.sub', :'CFO', false);
+select t_ok(t_allowed(record_deposit(:'dep7')), 'and somebody else banks it, so she never recorded the deposit');
+select set_config('request.jwt.claim.sub', :'RAY', false);
+-- A statement the bank would actually send: every cash movement it has not shown yet, and a closing balance
+-- that therefore ties to the books. Built from the data rather than hand-typed, so the separation check below is
+-- reached instead of the difference check stopping first.
+select coalesce((select sum(c.balance) from cash_by_fund c join bank_cash_accounts m on m.account = c.account
+                  where m.bank_account = (select id from records where kind = 'bank_account' and key = 'OPER')), 0) as book \gset
+select coalesce((select jsonb_agg(jsonb_build_object('posted_date', c.entry_date, 'description', 'ITEM',
+                                                     'reference', c.source, 'amount', c.amount))
+                 from bank_cash_movements c
+                 where c.bank_account = (select id from records where kind = 'bank_account' and key = 'OPER')
+                   and c.matched_line is null), '[]'::jsonb) as lines2 \gset
+select (import_bank_statement('OPER', current_date + 1, :'book'::numeric, :'lines2'::jsonb)) as imp2 \gset
+select t_ok(t_allowed(:'imp2'::jsonb), 'A statement carrying every movement the bank had not shown yet is imported');
+select (select id from bank_statements order by imported_at desc limit 1) as st2 \gset
+select t_ok((reconciliation_state(:'st2')) ->> 'unmatched' = '0', 'Every line on it matched itself');
+select t_ok((reconciliation_state(:'st2')) ->> 'difference' = '0.00',
+            'and the bank and the books agree, so nothing but the separation rule can refuse a signature');
+select t_ok((reconciliation_state(:'st2')) -> 'received_by' @> to_jsonb(array[:'TESS'])::jsonb,
+            'The reconciliation knows who wrote the receipts, not only who banked them');
+select t_ok((select recorded_by from deposits where id = :'dep7') = :'CFO'::uuid,
+            'The deposit her receipt is in was banked by someone else, so only the receipt-writer check catches her on it');
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select t_ok((sign_reconciliation(:'st2')) ->> 'reason' like '%wrote receipts that this statement covers%',
+            'She is refused, and the refusal names writing the receipt rather than banking the money');

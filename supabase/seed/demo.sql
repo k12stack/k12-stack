@@ -115,11 +115,11 @@ insert into records (kind, key, name, data, owner_stack) values
    '{"fasrg":{"fund":"199","function":"11","object":"6399","sub":"00","org":"999","pic":"99"}}','finance'),
   ('account_code','RENT','199-00-5744.00-999 Facility rental revenue (demo)',
    '{"fasrg":{"fund":"199","function":"00","object":"5744","sub":"00","org":"999","pic":"99"}}','finance'),
-  -- BF-21. Money arriving needs somewhere to land: local revenue, and the expenditure a vendor refund goes back to.
+  -- BF-21. Money arriving needs somewhere to land. A vendor refund goes back to the account it was paid from,
+  -- which has to be an account with real spending on it (0105 refuses a refund larger than the spending), so the
+  -- demo refund below reduces HVAC repair parts -- where the demo's own invoices put 2,500.00.
   ('account_code','LOCAL','199-00-5749.00-999 Local revenue, other (demo)',
    '{"fasrg":{"fund":"199","function":"00","object":"5749","sub":"00","org":"999","pic":"99"}}','finance'),
-  ('account_code','COCUR','199-36-6399.00-999 Co-curricular supplies (demo)',
-   '{"fasrg":{"fund":"199","function":"36","object":"6399","sub":"00","org":"999","pic":"99"}}','finance'),
   ('account_code','BOND-A','616-81-6629.00-999 Bond Proposition A (demo)',
    '{"fasrg":{"fund":"616","function":"81","object":"6629","sub":"00","org":"999","pic":"99"}}','finance'),
   ('account_code','BOND-B','617-81-6629.00-999 Bond Proposition B (demo)',
@@ -1267,7 +1267,7 @@ begin
       (1, 'Walk-in payment',         'Cash',  null,      45.00, 'LOCAL', 'Replacement for a lost library book'),
       (0, 'Lakeview PTO',            'Check', '2287',   310.00, 'LOCAL', 'PTO donation toward playground shade'),
       (3, 'Gulf Coast Youth Soccer', 'Check', '7781',   600.00, 'RENT',  'Saturday gym rental, three dates'),
-      (3, 'Coastal Hardware',        'Check', '88431',  120.00, 'COCUR', 'Refund of an overcharge on PO-2300')
+      (3, 'Coastal Hardware',        'Check', '88431',  120.00, 'HVACP', 'Refund of an overcharge on PO-2300')
     ) v(ago, payer, method, ref, amount, code, what) loop
     r := save_receipt(current_date - x.ago, x.payer, x.method, x.amount,
            (select key from records where kind = 'account_code' and key = x.code),
@@ -1278,7 +1278,8 @@ begin
   end loop;
 
   -- The hall rental and the vendor refund go to the bank together. The refund is coded back to the expenditure
-  -- account it was paid from, so it reduces the spending rather than being called revenue.
+  -- account it was paid from, so it reduces the spending rather than being called revenue -- and 0105 makes that
+  -- mean something: the 120.00 goes back on the budget for HVAC repair parts, where the campus can spend it again.
   r := open_deposit('OPER', current_date - 2, 'SLIP-40118');
   dep := r ->> 'id';
   if dep is null then

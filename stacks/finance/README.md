@@ -97,7 +97,7 @@ Reconciliation by exception: the lines that match themselves collapse to a count
 - `bank_lines.amount` is signed **from the bank's side**: positive is money arriving, negative is money leaving. The ledger's cash line is the mirror, so a bank line of -12,480.00 matches an entry crediting cash 12,480.00.
 - `bank_line_candidates()` ranks the likeliest ledger entries for an unmatched line and says in words why each is a candidate. It never chooses between two candidates at the same amount.
 - `outstanding_checks()` and `deposits_in_transit()` are derived from posted journal lines, so the adjusted bank balance is arithmetic, not data entry.
-- `sign_reconciliation()` refuses while the difference is not nothing or any line is unaccounted for, and refuses whoever released the payments **or banked the money** the statement covers (0104) unless `bank_rec_small_office` is on — which it then records on the reconciliation, in `released_by` and `deposited_by`.
+- `sign_reconciliation()` refuses while the difference is not nothing or any line is unaccounted for, and refuses whoever released the payments (0094), **banked the money** (0104) **or wrote any receipt in a deposit** the statement covers (0105) unless `bank_rec_small_office` is on — which it then records on the reconciliation, in `released_by`, `deposited_by` and `received_by`. The receipt writer matters most: they are the only person who knows what was actually collected, and `finance.receipt.save` is Clerk-and-above while `finance.bank.reconcile` is Manager, so one manager could otherwise do both legs. The refusal names every hand the person had in it.
 - Settings: `bank_match_date_window`, `bank_match_amount_tolerance`, `bank_rec_small_office`.
 - Retention is UNVERIFIED — LEGAL REVIEW REQUIRED (V-20).
 
@@ -125,6 +125,18 @@ line.
 - `undeposited_receipts()` lists money collected and not banked, with how long it has been held against
   `deposit_within_days`. Listed, never refused — the money is already in a drawer.
 - A receipt in a recorded deposit cannot be changed, enforced at the table. A correction is a reversing entry.
+- **A refund of an expenditure restores the budget** (0105). `refund_effect()` is the arithmetic: a receipt coded
+  to a 6xxx account writes a negative `expense` row to `ledger` for the current fiscal year when the deposit
+  posts, so `budget_available()` gives the money back and the campus can spend it again. Without that, coding a
+  refund there credited the journal and moved no budget, which accomplished nothing. It is **refused** if it would
+  drive that account's current-year expense below zero — re-checked at the moment the deposit posts, not only when
+  the receipt was written — and **flagged, not refused**, when the receipt falls in a different fiscal year from
+  the spending: restoring a closed year's budget is wrong, and the usual treatment of a prior-year refund as
+  revenue is **UNVERIFIED — LEGAL REVIEW REQUIRED**, so the district and its auditor decide. Only `expense` rows
+  count as spending; a liquidation is the release of an encumbrance, not a reduction of it.
+- `stranded_deposits()` totals the cash a closed month is holding out of the ledger, because "reopen the month
+  first" one deposit at a time never adds up to a number. `clearing_receipts()` ages money parked in a 4xxx
+  account, which is where audit findings come from.
 - Settings: `deposit_within_days` (district procedure; **no state rule verified** — Tex. Educ. Code ch. 45 subch. G
   governs the depository contract and bond, not deposit timing).
 - Retention: the receipt journal is **GR1025-30c**, FE + 5 years, VERIFIED (13 TAC §7.126). The individual

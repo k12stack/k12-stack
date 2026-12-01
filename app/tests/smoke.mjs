@@ -152,6 +152,13 @@ ok(/Saturday gym rental/.test(await rcTxt()), 'Opening a deposit shows the recei
 ok(/A refund of an expenditure/.test(await rcTxt()),
    'and names a vendor refund as reducing an expenditure rather than calling it revenue');
 ok(/correct it with a reversing entry/.test(await rcTxt()), 'A banked deposit says it is settled');
+// 0105's two reports. The demo has nothing in either, and both cards are meant to stay off the screen when
+// there is nothing to show rather than sit there empty.
+ok(/Held up by a closed month/.test(await rcTxt()), 'The screen counts cash a closed month is holding out of the ledger');
+ok(/Nothing waiting on a closed month/.test(await rcTxt()), 'and says so plainly when there is none');
+ok(!/holding out of the ledger<\/h/.test(await page.locator('main').innerHTML()),
+   'with no stranded-cash card when nothing is stranded');
+ok(!/Parked in a clearing account/.test(await rcTxt()), 'and no clearing-account card when nothing is parked');
 await page.click('#newrc'); await settled();
 ok(/not always revenue/.test(await page.locator('dialog').innerText()),
    'Writing a receipt says the code decides what the ledger calls it');
