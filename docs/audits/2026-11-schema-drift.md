@@ -2,7 +2,9 @@
 
 Audit task T-06 (finding F-07). 2026-11-29. Read-only: nothing was applied to production.
 
-**Status: plan approved by the owner, 2026-11-29 (section 5). Nothing has been applied to production yet. Each step comes as its own pull request and is applied only with the owner's go-ahead.**
+**Status: RESOLVED 2026-12-01.** Production was rebuilt from empty with every repo migration (`0001`–`0102`, Rebuild project from empty, #71/#72), and later migrations are applied in order by Apply migrations, which records each in the history. The history below is kept as the record.
+
+**Earlier status: plan approved by the owner, 2026-11-29 (section 5). Nothing has been applied to production yet. Each step comes as its own pull request and is applied only with the owner's go-ahead.**
 
 ## 1. Method
 
