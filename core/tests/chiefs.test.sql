@@ -3,18 +3,29 @@
 \set A 'a0000000-0000-0000-0000-000000000001'
 
 -- ===== The catalog =====
-select t_ok((select count(*) from chief_catalog) = 7, 'Seven chief offices: COO, CFO, CHRO, CTO, Chief of Staff, CCO, CAO');
-select t_ok((select string_agg(app_id, ',' order by sort) from stack_catalog where chief = 'cao') = 'learning', 'The CAO owns the Teaching and Learning Stack');
-select t_ok((select string_agg(app_id, ',' order by sort) from stack_catalog where chief = 'chro') = 'hr,campus',
-            'The CHRO owns the Human Resource Stack and the Employee Stack (0096): pay, leave, absences and training are the CHRO''s work');
-select t_ok((select name from stack_catalog where app_id = 'campus') = 'Employee Stack', 'The stack is named the Employee Stack (0096)');
-select t_ok((select string_agg(app_id, ',' order by app_id) from stack_catalog where chief = 'coo')
-            = 'energy,facility_rentals,projects,transportation,work_orders', 'The COO owns the five operations stacks');
-select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cfo') = 'business_office', 'The CFO owns the Business and Finance Stack');
-select t_ok((select name from stack_catalog where app_id = 'business_office') = 'Business and Finance Stack', 'The stack is named the Business and Finance Stack (0089)');
-select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cto') = 'technology', 'The CTO owns the Information Technology Stack');
-select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cos') = 'governance', 'The Chief of Staff owns the Board and Governance Stack');
-select t_ok((select string_agg(app_id, ',') from stack_catalog where chief = 'cco') = 'communications', 'The CCO owns the Communications Stack');
+-- 0098: a district's chief tier is its own. These assert the INVARIANTS that must hold however a district
+-- arranges itself, not a fixed assignment -- a district may rename an office, invent one, or fold a stack under
+-- another chief, and none of that may break the model.
+select t_ok((select count(*) from chief_defaults) >= 1, 'There is a default tier of chief offices to start from');
+select t_ok(exists (select 1 from chief_defaults where id = 'cfo'),
+            'The CFO is in it, and is required: finance and legal settings bind to one accountable office');
+select t_ok(not exists (select 1 from stack_catalog where default_chief is not null
+                          and default_chief not in (select id from chief_defaults)),
+            'Every stack''s suggested office is one the default tier actually offers');
+select t_ok(not exists (select 1 from settings where owner not in ('architect', 'board', 'cfo') and owner not like 'department:%'),
+            'No setting is owned by a chief office: ownership is architect, board, the CFO, or a department (0008)');
+select t_ok(not exists (select 1 from catalog_departments d where d.stack_id not in (select id from stacks)),
+            'Every department points at a module that exists');
+select t_ok(not exists (select 1 from catalog_departments d
+                        group by d.department_id having count(distinct d.app_id) > 1),
+            'No department belongs to two stacks');
+select t_ok(not exists (select 1 from stacks s
+                        where (select count(distinct app_id) from catalog_departments where stack_id = s.id) > 1),
+            'No module belongs to two stacks');
+select t_ok((select app_id from catalog_departments where stack_id = 'student') = 'student_records'
+            and (select app_id from catalog_departments where stack_id = 'employee') = 'campus',
+            'Student records and employee self-service are separate stacks with separate modules (0099)');
+select t_ok((select name from stacks where id = 'student') = 'Student Records', 'The student module is named for what it holds');
 select t_ok(not exists (select 1 from stack_catalog where app_id = 'purchasing')
             and (select string_agg(department_id, ',' order by sort) from catalog_departments where app_id = 'business_office') = 'purchasing,accounts_payable',
             'Purchasing is a department of the Business and Finance Stack, not its own stack');
@@ -23,14 +34,24 @@ select t_ok(not exists (select 1 from stack_catalog c where not exists (select 1
 select t_ok((select count(*) from catalog_departments) = (select count(distinct stack_id) from catalog_departments),
             'No database module belongs to two stacks');
 
--- ===== Every organization's org chart follows the catalog =====
-select t_ok(not exists (select 1 from org_units u where u.org_id = :'A' and u.id = 'supt')
-            or (select count(*) from org_units where org_id = :'A' and kind = 'chief' and reports_to = 'supt') >= 6,
-            'The test district has all six chiefs under the Superintendent');
+-- ===== Every organization's chart is its own, and still sound =====
+-- What may NOT be asserted any more: which office a department reports to. A district renames offices, invents its
+-- own, and moves departments between them (save_org_unit, assign_department_to_chief). What must hold is that
+-- whatever it arranges is a complete, resolvable chart.
 select t_ok(not exists (
-  select 1 from org_units u join catalog_departments d on d.department_id = u.id join stack_catalog c on c.app_id = d.app_id
-   where u.org_id in (select id from organizations where kind in ('demo', 'sandbox')) and u.reports_to <> c.chief),
-  'In the demo, each department reports to its stack''s chief');
+  select 1 from org_units u
+   where u.org_id in (select id from organizations where kind in ('demo', 'sandbox'))
+     and u.kind = 'department'
+     and not exists (select 1 from org_units c where c.org_id = u.org_id and c.id = u.reports_to
+                       and c.kind in ('chief', 'superintendent'))),
+  'Every department reports to an office that exists, whichever one the district chose');
+select t_ok(not exists (select 1 from org_units u where u.org_id = :'A' and u.id = 'supt')
+            or exists (select 1 from org_units where org_id = :'A' and id = 'cfo' and kind = 'chief'),
+            'A set-up district has the CFO office, because finance settings bind to it');
+-- and the stack a department belongs to resolves to whoever the district put over it
+select t_ok(not exists (select 1 from org_units u where u.org_id = :'A' and u.id = 'student_services')
+            or (select count(*) from stack_chiefs() where app_id = 'student_records') = 1,
+            'Student Records resolves to exactly one office in the demo, from the chart rather than the catalog');
 
 -- ===== Stack to stack =====
 select t_ok(exists (select 1 from stack_relationships where from_app = 'facility_rentals' and to_app = 'work_orders'
@@ -40,8 +61,8 @@ select t_ok(exists (select 1 from stack_relationships where from_app = 'business
 select t_ok(exists (select 1 from stack_relationships where from_app = 'hr' and to_app = 'technology'
                     and event = 'people.employee.terminated'), 'HR tells IT to remove a departing employee''s access');
 set role anon;
-select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 12,
+select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 13,
             'Anyone can read the catalog and the relationships (they hold no district data)');
 reset role;
-select t_ok((select status from stack_catalog where app_id = 'hr') = 'live' and (select chief from stack_catalog where app_id = 'hr') = 'chro',
+select t_ok((select status from stack_catalog where app_id = 'hr') = 'live' and (select default_chief from stack_catalog where app_id = 'hr') = 'chro',
   'The Human Resource Stack is live under the CHRO');

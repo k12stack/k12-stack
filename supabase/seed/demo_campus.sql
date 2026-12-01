@@ -88,7 +88,17 @@ begin
     (t, 'campus_lms', 'Lakeview Middle', 'campus', 'cao', marcus, lms),
     (t, 'campus_fhs', 'Founders High', 'campus', 'cao', renee, fhs)
   on conflict (org_id, id) do update set location = excluded.location, head_person = excluded.head_person, kind = excluded.kind;
-  insert into department_stacks (org_id, department_id, stack_id) values (t, 'campus_services', 'student') on conflict do nothing;
+  insert into department_stacks (org_id, department_id, stack_id) values (t, 'campus_services', 'employee') on conflict do nothing;
+
+  -- The CAO's two departments (0099). Student Services owns student records -- enrolment, family and custody --
+  -- and Curriculum and Instruction owns the classroom. Without these the two stacks resolve to no chief at all,
+  -- which is what stack_chiefs() reports and what Core > Stacks shows.
+  insert into org_units (org_id, id, name, kind, reports_to, head_person) values
+    (t, 'student_services', 'Student Services', 'department', 'cao', cao),
+    (t, 'curriculum_instruction', 'Curriculum and Instruction', 'department', 'cao', cao)
+  on conflict (org_id, id) do update set reports_to = excluded.reports_to, head_person = excluded.head_person;
+  insert into department_stacks (org_id, department_id, stack_id) values
+    (t, 'student_services', 'student'), (t, 'curriculum_instruction', 'learning') on conflict do nothing;
 
   -- Positions for the new campus team, reporting to the principal
   insert into positions (code, title, campus, calendar_code, fte, status, reports_to, sub_kind, org_id)

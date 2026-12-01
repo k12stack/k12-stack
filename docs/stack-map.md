@@ -94,9 +94,9 @@ For each department a chief owns, the workspace shows:
 | `governance.hold.released` | Core (legal holds) | Released records return to retention review; nothing is destroyed |
 | `governance.disposition.approved` | Core (disposition; Board and Governance screens) | The request can be carried out; gates run again at execution |
 | `governance.disposition.executed` | Core (disposition) | Stacks drop references to destroyed records; backups age out on schedule |
-| `student.guardian.verified` | Student (campus office) | The parent portal opens for that parent; messaging adds them to the student's family |
-| `student.court_order.uploaded` | Student (campus office) | Reviewers' queues update; affected permissions show LEGAL REVIEW REQUIRED, nothing else changes |
-| `student.court_order.reviewed` | Student (legal counsel or privacy officer) | Portal, messaging, transportation and exports re-read permissions and address redaction |
+| `student.guardian.verified` | Student Records (campus office) | The parent portal opens for that parent; messaging adds them to the student's family |
+| `student.court_order.uploaded` | Student Records (campus office) | Reviewers' queues update; affected permissions show LEGAL REVIEW REQUIRED, nothing else changes |
+| `student.court_order.reviewed` | Student Records (legal counsel or privacy officer) | Portal, messaging, transportation and exports re-read permissions and address redaction |
 | `learning.assignment.published` | Teaching and Learning (teacher) | Students' to-do lists update; families can be notified |
 | `learning.work.submitted` | Teaching and Learning (student) | The teacher's to-grade count updates |
 | `learning.grade.entered` | Teaching and Learning (teacher) | Released grades reach the family portal |
@@ -116,10 +116,10 @@ For each department a chief owns, the workspace shows:
 | `core.connection.changed` | Core (System Architect) | A connection was turned on or off; screens show what is open |
 | `learning.roster.imported` | Teaching and Learning (OneRoster import) | Classes and rosters loaded from the SIS, with problems listed |
 | `core.lti.deletion_requested` | Core (Architect or C&I) | The tool's maker has 60 days unless the contract says otherwise (TEC §32.156) |
-| `student.family.welcomed` | Student (campus office) | Welcome emails go out to verified families who haven't registered |
-| `student.family.registered` | Student (family portal) | The parent's portal account is linked; messaging can reach them there |
-| `student.family.restricted_invite` | Student (parent portal) | The campus office is alerted that a restricted address was invited |
-| `student.rights.transferred` | Student (18th-birthday review) | Reviewers' queues update; parent portal access to records pauses until the review is resolved |
+| `student.family.welcomed` | Student Records (campus office) | Welcome emails go out to verified families who haven't registered |
+| `student.family.registered` | Student Records (family portal) | The parent's portal account is linked; messaging can reach them there |
+| `student.family.restricted_invite` | Student Records (parent portal) | The campus office is alerted that a restricted address was invited |
+| `student.rights.transferred` | Student Records (18th-birthday review) | Reviewers' queues update; parent portal access to records pauses until the review is resolved |
 | `core.legal_baseline.changed` | Core (Superintendent, with a board reference) | Every stack re-reads rules, settings and retention series from the district's new baseline |
 | `core.legal_config.approved` | Core (legal configuration) | Stacks that use the setting re-read it from its effective date (`legal_value`) |
 | `finance.board_threshold.changed` | Finance (CFO, with a board action) | Approval limits above the new threshold are lowered; open approvals are re-checked |

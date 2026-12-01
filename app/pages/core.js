@@ -3,6 +3,7 @@ import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table
 
 const levelName = l => ['Trustee', 'Staff', 'Staff', 'Staff', 'Chief', 'Superintendent', 'System Architect'][l] ?? l;
 const BASES = ['Clerk', 'Specialist', 'Manager', 'Assistant Director', 'Director'];
+const soft = async (p, d) => { try { return await p; } catch { return d; } };   // a table or function the database doesn't have yet
 
 // The links a district puts on its website: one directory page and one link per portal
 async function portalsPage() {
@@ -152,17 +153,25 @@ export default {
   },
 
   async Stacks() {
-    const [catalog, depts, chiefs, links, apps] = await Promise.all([
-      sel('stack_catalog', 'app_id,name,chief,status,sort', q => q.order('sort')), sel('catalog_departments', 'app_id,department_id,department_name,sort', q => q.order('sort')),
-      sel('chief_catalog', 'id,title,short,sort', q => q.order('sort')), sel('stack_relationships', '*'),
+    // The chief for each stack comes from this district's own org chart (stack_chiefs, 0098), not from the catalog.
+    // chief_defaults is only the suggested office list, used to label a stack this district has not placed yet.
+    const [catalog, depts, defaults, mine, links, apps] = await Promise.all([
+      sel('stack_catalog', 'app_id,name,default_chief,status,sort', q => q.order('sort')), sel('catalog_departments', 'app_id,department_id,department_name,sort', q => q.order('sort')),
+      soft(sel('chief_defaults', 'id,title,short,sort', q => q.order('sort')), []),
+      soft(rpc('stack_chiefs'), []), sel('stack_relationships', '*'),
       rpc('whoami').then(w => w.apps || []).catch(() => [])]);
-    const chiefOf = id => chiefs.find(c => c.id === id);
+    const defaultOf = id => defaults.find(c => c.id === id);
+    // every office this district has the stack under; usually one
+    const heldBy = app => (mine || []).filter(m => m.app_id === app);
     const nameOf = id => catalog.find(c => c.app_id === id)?.name || (id === 'core' ? 'Core Stack' : id);
     const off = catalog.filter(c => c.status === 'live' && !apps.includes(c.app_id));
-    main().innerHTML = head('Stacks', 'Your district decides who runs each stack and which departments do its work. Inside each department people hold one of five roles: Clerk, Specialist, Manager, Assistant Director, Director. No two stacks share a screen or a department.',
+    main().innerHTML = head('Stacks', 'Your district decides who runs each stack and which departments do its work. The chief shown is the one your own org chart puts it under \u2014 rename an office or move a department and this follows. Inside each department people hold one of five roles: Clerk, Specialist, Manager, Assistant Director, Director. No two stacks share a screen or a department.',
         off.length ? '<button class="primary" id="add">Add a stack</button>' : '') +
       card('Who owns what', table(catalog, [
-        { h: 'Chief', html: c => `<b>${esc(chiefOf(c.chief)?.short || c.chief)}</b> <span class="muted">${esc(chiefOf(c.chief)?.title || '')}</span>` },
+        { h: 'Chief', html: c => { const held = heldBy(c.app_id);
+            if (held.length) return held.map(h => `<b>${esc(defaultOf(h.chief)?.short || h.chief)}</b> <span class="muted">${esc(h.chief_name)}</span>`).join('<br>');
+            const d = defaultOf(c.default_chief);
+            return c.default_chief ? `<span class="muted">${esc(d?.short || c.default_chief)} suggested</span>` : '<span class="muted">Not assigned</span>'; } },
         { h: 'Stack', html: c => `<b>${esc(c.name)}</b>` },
         { h: 'Departments', v: c => depts.filter(d => d.app_id === c.app_id).map(d => d.department_name).join(', ') },
         { h: 'Here', html: c => c.status !== 'live' ? pill('Coming soon') : apps.includes(c.app_id) ? pill('On', 'ok') : pill('Off') }])) +
@@ -170,7 +179,7 @@ export default {
         { h: 'When this stack…', html: l => `<b>${esc(nameOf(l.from_app))}</b>` }, { h: 'publishes', html: l => `<code>${esc(l.event)}</code>` },
         { h: 'this stack…', html: l => `<b>${esc(nameOf(l.to_app))}</b>` }, { h: 'does this', k: 'purpose' }], { empty: 'No links yet.' })) +
       `<p class="muted small">Stacks never call each other. One publishes an event; the other subscribes and acts, inside the same server rules and audit log.</p>`;
-    bind('#add', 'click', () => formDialog('Add a stack', [{ name: 'app', label: 'Stack', type: 'select', options: off.map(c => ({ value: c.app_id, label: `${c.name} (${chiefOf(c.chief)?.short || ''})` })) }],
+    bind('#add', 'click', () => formDialog('Add a stack', [{ name: 'app', label: 'Stack', type: 'select', options: off.map(c => ({ value: c.app_id, label: `${c.name}${c.default_chief ? ` (${defaultOf(c.default_chief)?.short || c.default_chief} suggested)` : ''}` })) }],
       'Add stack', d => act('add_stacks', { p_app_ids: [d.app] }, 'Stack added. You run it as the Director.')));
   },
 

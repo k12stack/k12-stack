@@ -24,10 +24,16 @@ supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_netwo
 prototype/   the original single-file clickable demo (reference only; do not add features here)
 docs/        stack-map.md, deploy.md, security.md; knowledge-base/ (reference material, e.g. texas-records-management/); design/ (approved designs not yet built)
 ```
+**Student records are not employee records.** The `student` module holds students, guardians, custody and court orders, consent and the disclosure log, and belongs to the Student Records Stack (0099) — separate from the classroom, because transportation, nutrition, safety and child find all need a student without reaching into the LMS. The `employee` module holds employee self-service and belongs to the Employee Stack. The SIS grows inside Student Records: attendance, discipline, fees, scheduling, immunisations, special programs, PEIMS and transcripts are **not built**, though 0073's parent-rights engine already defines portal areas for several of them.
+
 **Departments are not stacks.** A department is an org unit made up of people, roles and a reporting line, and it can move between chiefs. A stack is software, and it does not move. A chief's workspace is built from whatever departments report to them.
 
-## Chiefs and stacks (approved by the owner, Nov 2026; migration 0015)
-Seven chief offices report to the Superintendent (the CAO was added in 0061). Every stack belongs to exactly one chief, every department to exactly one stack, and every database module (`stacks.id`) to exactly one stack, so no two stacks share a screen, a department or a table. The source of truth is `chief_catalog`, `stack_catalog` and `catalog_departments`; Core › Stacks shows it.
+## Chiefs and stacks (approved by the owner, Nov 2026; migrations 0015, 0098)
+**A district's chief tier is the district's own.** Only two offices are fixed. The **System Architect** is not a chief at all (L6, never approves, holds no department role). The **CFO** is required, because finance and legal settings bind to one accountable office: the board sets the purchasing threshold, and approval limits and policy validation hang off it. Required means the office exists, not that it is a separate person — `account_hats` lets one person hold it in a small district. Every other office is the district's to create, rename, remove and assign, with `save_org_unit` and `assign_department_to_chief`.
+
+**The source of truth is the district's own org chart**: `org_units` (a unit of kind `chief`, each department's `reports_to`). `chief_defaults` is only the suggested office list to start from, and `stack_catalog.default_chief` only what the setup wizard proposes. `stack_chiefs()` answers "who has this stack?" from the chart; Core › Stacks shows that, and falls back to the suggestion for a stack the district has not placed yet. Never assert in code or a test which office owns a stack, and never resolve a chief by a hardcoded id — use `chief_head_over(department)`.
+
+In a given district every stack sits under exactly one chief, every department belongs to exactly one stack, and every database module (`stacks.id`) belongs to exactly one stack, so no two stacks share a screen, a department or a table. The table below is the **default** assignment, not the structure.
 
 | Chief | Stacks (app id) | Departments |
 |---|---|---|
@@ -37,7 +43,7 @@ Seven chief offices report to the Superintendent (the CAO was added in 0061). Ev
 | CTO, Chief Technology Officer | Information Technology (`technology`) | Information Technology |
 | Chief of Staff (`cos`) | Board and Governance (`governance`)* | Board Services and Governance |
 | CCO, Chief Communications Officer | Communications (`communications`)* | Communications |
-| CAO, Chief Academic Officer (0061) | Teaching and Learning (`learning`) (0076–0081, docs/design/lms.md) | Curriculum and Instruction, plus every campus (org units of kind `campus`, not catalog departments) |
+| CAO, Chief Academic Officer (0061) | Teaching and Learning (`learning`) (0076–0081, docs/design/lms.md), Student Records (`student_records`) (0099) | Curriculum and Instruction, Student Services, plus every campus (org units of kind `campus`, not catalog departments) |
 
 \* coming soon: `status = 'coming_soon'` lists it in the wizard but it can't be turned on. Building one means setting it to `live` in its migration. Inside every department the roles are Clerk < Specialist < Manager < Assistant Director < Director. A new stack adds its row and departments to the catalog; it never reuses another stack's department or module. Stacks relate only through events (`stack_relationships` lists them).
 
