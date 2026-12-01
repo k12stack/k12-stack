@@ -1,4 +1,4 @@
--- Demo district: the Campus and Student Services stack (synthetic; never run in a real district).
+-- Demo district: the Employee Stack (app id `campus`) (synthetic; never run in a real district).
 -- Riverbend Elementary gets a full campus team, ten substitutes, pay stubs, required training, and a week of absences
 -- and sub jobs relative to today. Run after demo.sql and migrations 0023-0025.
 -- Pay stubs for every demo employee with an approved rate, on their calendar's paydays
@@ -220,15 +220,15 @@ begin
   -- Demo logins for the stack (people who sign in as a demo login need demo = true)
   update people set demo = true where org_id = t and id in (maya, rosa);
   insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
-    ('campus_teacher', 'Campus and Student Services Stack', 'My day: pay, TRS, payday, leave, absences with a sub, training, certificates, and quick work orders and tech tickets.', teacher, 77, 'campus', 'Teacher', true),
-    ('campus_principal', 'Campus and Student Services Stack', 'Approves absences, sees who is out and sub coverage, spots absence patterns, and manages the campus team''s access.', maya, 78, 'campus', 'Principal', false),
-    ('campus_ap', 'Campus and Student Services Stack', 'Approves absences and fills sub jobs with the office.', ap, 79, 'campus', 'Assistant Principal', false),
-    ('campus_secretary', 'Campus and Student Services Stack', 'The fill board: open jobs, eligible subs with phone numbers, post a job for a vacancy, assign after a call.', sec, 80, 'campus', 'Administrative Assistant', false),
-    ('campus_attendance', 'Campus and Student Services Stack', 'Sees who is out today. Student attendance arrives with the SIS sync.', att, 81, 'campus', 'Attendance Clerk', false),
-    ('campus_counselor', 'Campus and Student Services Stack', 'My day and the campus staff list. The discipline and counseling tracker comes next.', couns, 82, 'campus', 'Counselor', false),
-    ('campus_custodian', 'Campus and Student Services Stack', 'An hourly employee: clock in and out, paydays, leave, and a sub when out.', rosa, 83, 'campus', 'Custodian', false),
-    ('campus_sub', 'Campus and Student Services Stack', 'A substitute: the job calendar, availability, one-tap accept, schedule and earnings.', subs[1], 84, 'campus', 'Substitute', false),
-    ('campus_cao', 'Campus and Student Services Stack', 'Every campus: absences, coverage and fill rates.', cao, 85, 'campus', 'Chief Academic Officer', false)
+    ('campus_teacher', 'Employee Stack', 'My day: pay, TRS, payday, leave, absences with a sub, training, certificates, and quick work orders and tech tickets.', teacher, 77, 'campus', 'Teacher', true),
+    ('campus_principal', 'Employee Stack', 'Approves absences, sees who is out and sub coverage, spots absence patterns, and manages the campus team''s access.', maya, 78, 'campus', 'Principal', false),
+    ('campus_ap', 'Employee Stack', 'Approves absences and fills sub jobs with the office.', ap, 79, 'campus', 'Assistant Principal', false),
+    ('campus_secretary', 'Employee Stack', 'The fill board: open jobs, eligible subs with phone numbers, post a job for a vacancy, assign after a call.', sec, 80, 'campus', 'Administrative Assistant', false),
+    ('campus_attendance', 'Employee Stack', 'Sees who is out today. Student attendance arrives with the SIS sync.', att, 81, 'campus', 'Attendance Clerk', false),
+    ('campus_counselor', 'Employee Stack', 'My day and the campus staff list. The discipline and counseling tracker comes next.', couns, 82, 'campus', 'Counselor', false),
+    ('campus_custodian', 'Employee Stack', 'An hourly employee: clock in and out, paydays, leave, and a sub when out.', rosa, 83, 'campus', 'Custodian', false),
+    ('campus_sub', 'Employee Stack', 'A substitute: the job calendar, availability, one-tap accept, schedule and earnings.', subs[1], 84, 'campus', 'Substitute', false),
+    ('campus_cao', 'Employee Stack', 'Every campus: absences, coverage and fill rates.', cao, 85, 'campus', 'Chief Academic Officer', false)
   on conflict (key) do nothing;
 
   perform set_config('k12.org', '', true);

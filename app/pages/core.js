@@ -17,7 +17,7 @@ async function portalsPage() {
       { h: 'Open', html: p => pill(p.open ? 'Open' : 'Not open', p.open ? 'ok' : '') },
       { h: 'Link', html: p => `<code>${esc(p.url)}</code> ${copy(p.url)}` },
       { h: 'Website snippet', html: p => copy(p.snippet) }], { search: false })) +
-    `<p class="small muted">A portal opens when its stack is on (Family portal: Campus and Student Services; Facility rentals; Jobs when a job is posted). The bond dashboard opens when the district publishes it. A district on its own server sets Settings › Portals › Portal web address.</p>`;
+    `<p class="small muted">A portal opens when its stack is on (Family portal: the Employee Stack; Facility rentals; Jobs when a job is posted). The bond dashboard opens when the district publishes it. A district on its own server sets Settings › Portals › Portal web address.</p>`;
   bind('[data-copy]', 'click', async (e, b) => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Copied.', 'ok'); } catch { toast(b.dataset.copy); } });
 }
 

@@ -34,10 +34,10 @@ Seven chief offices report to the Superintendent (the CAO was added in 0061). Ev
 | COO, Chief Operations Officer | Work Order (`work_orders`), Facility Rental (`facility_rentals`), Project Management (`projects`), Energy Management (`energy`)*, Transportation (`transportation`)* | Maintenance, Facility Rentals, Construction and Capital Projects, Energy Management, Transportation |
 | CFO, Chief Financial Officer | Business and Finance (`business_office`) | Purchasing, Accounts Payable |
 | CHRO, Chief Human Resources Officer | Human Resource (`hr`) | Human Resources |
-| CTO, Chief Technology Officer | Information Technology (`technology`)* | Information Technology |
+| CTO, Chief Technology Officer | Information Technology (`technology`) | Information Technology |
 | Chief of Staff (`cos`) | Board and Governance (`governance`)* | Board Services and Governance |
 | CCO, Chief Communications Officer | Communications (`communications`)* | Communications |
-| CAO, Chief Academic Officer (0061) | Campus and Student Services (`campus`), Teaching and Learning (`learning`) (0076–0077, docs/design/lms.md) | Campus Services (plus every campus), Curriculum and Instruction |
+| CAO, Chief Academic Officer (0061) | Employee (`campus`) (renamed in 0096; app id and module keep their old names), Teaching and Learning (`learning`) (0076–0081, docs/design/lms.md) | Campus Services (plus every campus), Curriculum and Instruction |
 
 \* coming soon: `status = 'coming_soon'` lists it in the wizard but it can't be turned on. Building one means setting it to `live` in its migration. Inside every department the roles are Clerk < Specialist < Manager < Assistant Director < Director. A new stack adds its row and departments to the catalog; it never reuses another stack's department or module. Stacks relate only through events (`stack_relationships` lists them).
 

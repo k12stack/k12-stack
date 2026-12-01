@@ -63,7 +63,7 @@ The owner's rule. It came from a real case: a student's grades showed zeros the 
 
 **Teaching and Learning Stack** (`learning`), owned by the Chief Academic Officer. Its department is Curriculum and Instruction. It uses the `learning` database module.
 
-Teachers work at campuses, so campus roles count for this stack's permissions as they do for Campus and Student Services:
+Teachers work at campuses, so campus roles count for this stack's permissions as they do for the Employee Stack:
 - Teacher: teach their own classes.
 - Principal and Assistant Principal: view their campus and manage its schedule.
 - Administrative Assistant: manage the schedule.

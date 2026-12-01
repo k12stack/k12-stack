@@ -93,7 +93,7 @@ Object.assign(RPC, {
   cyber_people_options: [],
 });
 
-// Campus and Student Services
+// Employee Stack (app id campus)
 const stub = (id, payDate) => ({ id, net: 1565.64, ytd: null, gross: 2180.08, hours: null, source: 'Demo payroll', pay_date: payDate, period_start: null, period_end: null,
   earnings: [{ code: 'REG', name: 'Regular salary', hours: null, amount: 2180.08 }],
   deductions: [{ code: 'TRS', name: 'TRS member contribution (8.25%)', amount: 179.86, pretax: true }, { code: 'HLTH', name: 'TRS-ActiveCare health', amount: 245, pretax: true },

@@ -9,7 +9,7 @@ Every district gets stable links under its slug. They stay the same as long as t
 | Link | Opens | Open when |
 |---|---|---|
 | `/#/d/<slug>` | One page listing every open portal, in the district's name and colors (brand kit) | Always |
-| `/#/d/<slug>/family` | The family portal | Campus and Student Services is on |
+| `/#/d/<slug>/family` | The family portal | the Employee Stack is on |
 | `/#/d/<slug>/student` | The student portal: to-do list, turning in work, grades. Students sign in with the school email the district loaded (0077) | Teaching and Learning is on |
 | `/#/d/<slug>/staff` | Staff sign-in | Always |
 | `/#/d/<slug>/jobs` | The district's open jobs; applications use the K12 Stack careers pages | At least one job is posted externally |
