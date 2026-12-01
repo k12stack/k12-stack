@@ -152,7 +152,7 @@ function launcher(problem = null) {
   if (isDistrict(state.me)) return districtLauncher(problem);
   const has = id => state.personas.some(p => p.stack === id);
   const tile = s => `<button class="stack ${s.live && has(s.id) ? 'live' : 'soon'}" data-s="${s.id}" ${s.live && has(s.id) ? '' : 'disabled'}>
-      <div class="stacktop"><span class="no">${esc(s.no)}</span>${s.live && has(s.id) ? '<span class="badge live">Live demo</span>' : '<span class="badge">Coming soon</span>'}</div>
+      <div class="stacktop">${s.live && has(s.id) ? '<span class="badge live">Live demo</span>' : '<span class="badge">Coming soon</span>'}</div>
       <h3>${esc(s.name)}</h3><div class="tag">${esc(s.tag)}</div><p>${esc(s.blurb)}</p>
       ${s.modules ? `<ul class="mods">${s.modules.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
       ${s.live && has(s.id) ? '<span class="open">Open the stack</span>' : ''}</button>`;
@@ -187,7 +187,7 @@ const themeBtn = `<button class="themebtn" type="button" data-theme-toggle aria-
 function districtLauncher(problem) {
   const me = state.me, on = new Set(me.apps || []);
   const tile = s => `<button class="stack live" data-s="${s.id}">
-      <div class="stacktop"><span class="no">${esc(s.no)}</span><span class="badge live">On</span></div>
+      <div class="stacktop"><span class="badge live">On</span></div>
       <h3>${esc(s.name)}</h3><div class="tag">${esc(s.tag)}</div><p>${esc(s.blurb)}</p><span class="open">Open the stack</span></button>`;
   const offList = OPERATIONS.filter(s => s.live && !on.has(s.id));
   $('#app').innerHTML = `<div class="launch-wrap">
