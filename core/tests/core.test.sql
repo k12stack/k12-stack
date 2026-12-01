@@ -139,11 +139,23 @@ select set_config('request.jwt.claim.sub', :'TOM', false);
 select t_ok(not t_allowed(save_record('vendor', 'V-100', 'Wrong Name')), 'A clerk can''t change someone else''s entry');
 select set_config('request.jwt.claim.sub', :'SARA', false);
 select t_ok(t_allowed(save_record('vendor', 'V-100', 'Gulf Coast Supply Company')), 'A specialist corrects anyone''s entry');
+-- A chief holds no department role by design, so the old gate refused them and the finance functions went around
+-- it, leaving records with no creator at all (0095).
+select set_config('request.jwt.claim.sub', :'CFO', false);
+select t_ok(t_allowed(save_record('vendor', 'V-200', 'Gulf Coast State Bank', '{}', 'finance')),
+            'A chief enters a record, holding no department role');
+select t_ok((select created_by from records where key = 'V-200') = :'CFO'::uuid,
+            'and the record carries the chief as its creator, so the rule that a creator cannot pay it can see them');
+select t_ok(t_allowed(save_record('vendor', 'V-100', 'Gulf Coast Supply Co')),
+            'A chief corrects an entry someone else made: they outrank every department role');
+select set_config('request.jwt.claim.sub', :'SUPT', false);
+select t_ok(not t_allowed(save_record('item', 'P-1002', 'Belt')),
+            'The Superintendent still cannot enter records: they read them, they do not keep them');
 select set_config('request.jwt.claim.sub', :'ARCH', false);
 select t_ok(not t_allowed(save_record('item', 'P-1001', 'Filter')), 'The System Architect can''t enter records');
 select set_config('request.jwt.claim.sub', :'MIKE', false);
 select t_ok((select count(*) from records where kind = 'vendor' and key = 'V-100') = 1, 'One copy of each vendor');
-select t_ok((select count(*) from events where name in ('core.record.created','core.record.updated')) = 3, 'Record changes are announced');
+select t_ok((select count(*) from events where name in ('core.record.created','core.record.updated')) = 5, 'Record changes are announced');
 
 -- ===== Documents =====
 select t_ok(not ((file_document('Board minutes 2026-11-10', 'board_minutes', repeat('a', 64), null, '["contract:C-9"]')) ->> 'reused')::boolean, 'A document is filed once');

@@ -72,6 +72,12 @@ select save_bank_account('OPER', 'Operating account', 'Gulf Coast State Bank', '
          '2025-07-01', '2027-06-30', 'Request for proposals', '2025-05-19',
          'Pledged securities held by a third-party custodian', false) as b1 \gset
 select t_ok(t_allowed(:'b1'::jsonb), 'The CFO records a bank account');
+-- 0095: this used to write to records directly, around core's gate, leaving created_by null -- so the rule that
+-- whoever creates a record cannot pay it had nothing to read.
+select t_ok((select created_by from records where kind = 'bank_account' and key = 'OPER') = :'CFO'::uuid,
+            'and it carries the CFO as its creator, through core''s gate rather than around it');
+select t_ok((select trace is not null from records where kind = 'bank_account' and key = 'OPER'),
+            'and announces itself like every other record');
 select t_ok(((:'b1'::jsonb) -> 'accounts_not_cash') ->> 0 = 'SUP',
             'An account that is not cash is reported back rather than silently linked');
 select t_ok(((:'b1'::jsonb) ->> 'cash_accounts')::int = 0, 'and nothing was linked');
