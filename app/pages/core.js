@@ -123,34 +123,7 @@ export default {
     bind('[data-del]', 'click', (e, b) => act('remove_approval_rule', { p_id: +b.dataset.del }, 'Rule removed'));
   },
 
-  async Settings() {
-    const rows = await sel('settings', 'key,label,category,value,value_type,owner,options,min_value,max_value,basis,description', q => q.order('category').order('key'));
-    const input = s => {
-      const v = s.value;
-      if (s.value_type === 'boolean') return `<select name="v"><option ${v === true ? 'selected' : ''}>true</option><option ${v === false ? 'selected' : ''}>false</option></select>`;
-      if (s.value_type === 'number') return `<input name="v" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
-      if (s.options) return `<select name="v">${opts(s.options, v)}</select>`;
-      if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" value="${esc(v ?? '')}">`;
-      if (s.value_type === 'list') return `<textarea name="v" rows="2">${esc((v || []).join('\n'))}</textarea>`;
-      return `<textarea name="v" rows="2">${esc(JSON.stringify(v))}</textarea>`;
-    };
-    const parse = (s, raw) => s.value_type === 'number' ? Number(raw) : s.value_type === 'boolean' ? raw === 'true'
-      : (s.value_type === 'text' || s.value_type === 'timezone') ? raw
-      : s.value_type === 'list' ? raw.split('\n').map(x => x.trim()).filter(Boolean) : JSON.parse(raw);
-    const owner = o => o === 'architect' ? 'System Architect' : o === 'cfo' ? 'Finance chief' : o === 'board' ? 'Board action' : (o || '').replace('department:', 'Director or chief of ');
-    const cats = [...new Set(rows.map(r => r.category))];
-    main().innerHTML = head('District settings', 'Every district choice in one place, each with an owner. You can change the ones you own; the server checks the owner and the limits.') +
-      cats.map(c => card(c, table(rows.filter(r => r.category === c), [
-        { h: 'Setting', html: s => `<b>${esc(s.label || s.key)}</b><div class="muted small">${esc(s.description || s.basis || '')}</div>` },
-        { h: 'Owner', v: s => owner(s.owner) },
-        { h: 'Value', html: s => `<form class="row tight" data-key="${esc(s.key)}">${input(s)}<button class="ghost sm">Save</button></form>` }]))).join('');
-    $$('form[data-key]').forEach(f => f.addEventListener('submit', e => {
-      e.preventDefault();
-      const s = rows.find(r => r.key === f.dataset.key);
-      let value; try { value = parse(s, new FormData(f).get('v')); } catch { return toast('That isn’t valid JSON.', 'bad'); }
-      act('set_setting', { p_key: s.key, p_value: value }, 'Setting saved');
-    }));
-  },
+  Settings: () => settingsScreen(),
 
   async Stacks() {
     // The chief for each stack comes from this district's own org chart (stack_chiefs, 0098), not from the catalog.
@@ -191,3 +164,38 @@ export default {
     bind('#verify', 'click', async () => { try { const r = await rpc('verify_audit_chain'); const x = Array.isArray(r) ? r[0] : r; toast(x.ok ? `Chain verified: ${x.rows_checked} rows intact` : `Altered at row ${x.first_broken}`, x.ok ? 'ok' : 'bad'); } catch (e) { toast(e.message, 'bad'); } });
   },
 };
+
+// The settings registry, as a screen. Core shows every category; each stack's Settings screen shows its own
+// (stacks/manifest.js › settingsCategories, work order task 8). Saving goes through set_setting, which checks the
+// owner and the limits on the server.
+export async function settingsScreen({ categories = null, title = 'District settings',
+  intro = 'Every district choice in one place, each with an owner. You can change the ones you own; the server checks the owner and the limits.' } = {}) {
+  const all = await sel('settings', 'key,label,category,value,value_type,owner,options,min_value,max_value,basis,description', q => q.order('category').order('key'));
+  const rows = categories ? all.filter(r => categories.includes(r.category)) : all;
+    const input = s => {
+      const v = s.value;
+      if (s.value_type === 'boolean') return `<select name="v"><option ${v === true ? 'selected' : ''}>true</option><option ${v === false ? 'selected' : ''}>false</option></select>`;
+      if (s.value_type === 'number') return `<input name="v" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
+      if (s.options) return `<select name="v">${opts(s.options, v)}</select>`;
+      if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" value="${esc(v ?? '')}">`;
+      if (s.value_type === 'list') return `<textarea name="v" rows="2">${esc((v || []).join('\n'))}</textarea>`;
+      return `<textarea name="v" rows="2">${esc(JSON.stringify(v))}</textarea>`;
+    };
+    const parse = (s, raw) => s.value_type === 'number' ? Number(raw) : s.value_type === 'boolean' ? raw === 'true'
+      : (s.value_type === 'text' || s.value_type === 'timezone') ? raw
+      : s.value_type === 'list' ? raw.split('\n').map(x => x.trim()).filter(Boolean) : JSON.parse(raw);
+    const owner = o => o === 'architect' ? 'System Architect' : o === 'cfo' ? 'Finance chief' : o === 'board' ? 'Board action' : (o || '').replace('department:', 'Director or chief of ');
+    const cats = [...new Set(rows.map(r => r.category))];
+    main().innerHTML = head(title, intro) +
+      (rows.length ? '' : '<div class="notice">This stack has no settings of its own yet.</div>') +
+      cats.map(c => card(c, table(rows.filter(r => r.category === c), [
+        { h: 'Setting', html: s => `<b>${esc(s.label || s.key)}</b><div class="muted small">${esc(s.description || '')}</div>${s.basis && s.basis !== s.description ? `<div class="muted small">Basis: ${esc(s.basis)}</div>` : ''}` },
+        { h: 'Owner', v: s => owner(s.owner) },
+        { h: 'Value', html: s => `<form class="row tight" data-key="${esc(s.key)}">${input(s)}<button class="ghost sm">Save</button></form>` }]))).join('');
+    $$('form[data-key]').forEach(f => f.addEventListener('submit', e => {
+      e.preventDefault();
+      const s = rows.find(r => r.key === f.dataset.key);
+      let value; try { value = parse(s, new FormData(f).get('v')); } catch { return toast('That isn’t valid JSON.', 'bad'); }
+      act('set_setting', { p_key: s.key, p_value: value }, 'Setting saved');
+    }));
+  }

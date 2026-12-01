@@ -103,6 +103,13 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   await page.waitForSelector('.stack');
 }
 
+// Each stack's own settings (work order task 8): Business and Finance shows only its own, with the law behind them
+await page.goto(base + '/#/business_office/settings'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Business and Finance settings/.test(t) && /State competitive procurement threshold/.test(t) && /Tex\. Educ\. Code § 44\.031\(a\)/.test(t),
+     'Business and Finance › Settings shows the competitive threshold and the law behind it');
+  ok(!/Rental minimum notice|lms_|Teaching and Learning/.test(t), 'and no other stack\'s settings'); }
+
 // Business Office: enter an invoice through the dialog
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok((await page.locator('main tbody tr').count()) > 0, 'Accounts payable lists the demo invoices waiting for action');

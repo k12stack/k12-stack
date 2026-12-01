@@ -53,3 +53,12 @@ test('stacks are named for the work, never for an office', () => {
   for (const s of [M.core, ...M.stacks]) for (const w of words)
     assert.ok(!new RegExp(`\\b${w}\\b`).test(`${s.name} ${s.tag} ${s.blurb}`), `${s.id} mentions ${w}`);
 });
+
+test('each settings category belongs to Core or to one stack, and a stack with settings has a Settings screen', () => {
+  const seen = new Map();
+  for (const s of [M.core, ...M.stacks]) for (const c of s.settingsCategories || []) {
+    assert.ok(!seen.has(c), `${c} is claimed by ${seen.get(c)} and ${s.id}`);
+    seen.set(c, s.id);
+  }
+  for (const s of M.stacks) if (s.settingsCategories.length) assert.ok(s.menus.default.includes('Settings'), `${s.id} shows Settings`);
+});
