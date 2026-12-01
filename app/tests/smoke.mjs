@@ -10,11 +10,14 @@ const { chromium } = require('playwright');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+// The production browser policy from vercel.json, so a blocked script or inline handler fails here (task 14)
+const CSP = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8')).headers[0].headers.find(h => h.key === 'Content-Security-Policy').value;
+const csp = { 'content-security-policy': CSP };
 const server = createServer(async (req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/app/index.html';
-  if (p === '/app/config.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end('window.K12_CONFIG={supabaseUrl:"http://mock",supabaseKey:"mock"};'); }
-  try { const body = await readFile(join(root, p)); res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' }); res.end(body); }
+  if (p === '/app/config.js') { res.writeHead(200, { 'content-type': 'text/javascript', ...csp }); return res.end('window.K12_CONFIG={supabaseUrl:"http://mock",supabaseKey:"mock"};'); }
+  try { const body = await readFile(join(root, p)); res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream', ...csp }); res.end(body); }
   catch { res.writeHead(404); res.end('not found'); }
 }).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -32,7 +35,7 @@ const page = await browser.newPage({ viewport: { width: 1360, height: 900 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
-await page.route('https://cdn.jsdelivr.net/npm/@supabase/**', async route => route.fulfill({ contentType: 'text/javascript', body: await readFile(join(root, 'app/tests/mock-supabase.js'), 'utf8') }));
+await page.route('**/app/vendor/supabase-js-*.mjs', async route => route.fulfill({ contentType: 'text/javascript', body: await readFile(join(root, 'app/tests/mock-supabase.js'), 'utf8') }));
 await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
 let checks = 0;
 const ok = (cond, msg) => { if (!cond) { console.error('FAIL - ' + msg); process.exitCode = 1; } else { checks++; console.log('ok - ' + msg); } };

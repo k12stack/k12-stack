@@ -1,5 +1,5 @@
 // Shared screen helpers. Every write is a server function that checks the signed-in person; this file only shows and asks.
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { createClient } from './vendor/supabase-js-2.45.4.mjs';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;

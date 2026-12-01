@@ -359,7 +359,7 @@ async function importPage({ stack }) {
 // CSV or Excel to an array of row objects keyed by header, every value as text
 export async function readSheet(file, title = null) {
   if (/\.xlsx?$/i.test(file.name)) {
-    const XLSX = await import('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/xlsx.mjs');
+    const XLSX = await import('./vendor/xlsx-0.18.5.mjs');
     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
     const name = wb.SheetNames.find(n => title && n === title.slice(0, 31)) || wb.SheetNames.find(n => n !== 'How to use') || wb.SheetNames[0];
     return cleanRows(XLSX.utils.sheet_to_json(wb.Sheets[name], { raw: false, defval: '' }));

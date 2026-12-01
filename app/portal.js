@@ -355,8 +355,9 @@ function printNotice(n) {
     ${n.snapshot?.class ? `<p>Class: ${esc(n.snapshot.class)}${n.average != null ? `. Average: ${esc(n.average)}` : ''}</p>` : ''}
     ${n.comment ? `<p>Teacher's comment: ${esc(n.comment)}</p>` : ''}<p style="font-size:13px">${esc(n.snapshot?.basis || '')}</p>
     <p>☐ I'd like a conference with the teacher.</p><p style="margin-top:48px">Parent or guardian signature: ______________________ Date: __________</p>
-    <p style="font-size:13px">Return this page to the school (TEC §28.022(b)).</p><script>print()<\/script></body>`);
+    <p style="font-size:13px">Return this page to the school (TEC §28.022(b)).</p></body>`);
   w.document.close();
+  w.print(); // called from here: the browser policy allows no inline script
 }
 
 // Learning tools the student can open from their classes (LTI 1.3, under the district's contract with the maker)

@@ -35,7 +35,7 @@ export async function pickGoogle(c) {
 
 // ---------------------------------------------------------------- Microsoft 365 (File Picker v8)
 export async function pickMicrosoft(c) {
-  await script('https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js');
+  await script('/app/vendor/msal-browser-3.27.0.min.js');
   const msal = new window.msal.PublicClientApplication({ auth: { clientId: c.client_id, authority: `https://login.microsoftonline.com/${c.tenant_id || 'organizations'}`,
     redirectUri: location.origin + '/app/index.html' } });
   await msal.initialize();
