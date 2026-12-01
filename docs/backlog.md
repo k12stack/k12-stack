@@ -3,6 +3,8 @@
 Work that is worth doing and is not in the current work order. One line each. Nothing here is approved to build: an item moves into a work order first.
 
 ## Core
+- Require a shared secret from pg_net when calling `email-send` and `sms-send`, so only the database can start a send run (docs/security.md › Edge Functions).
+- Owner decision: deploy `wo-intake`, `lti`, `mcp` and `canva` with their secrets, or leave them off; if off, their screens should say "Not connected in this demo" instead of failing.
 - Core overview: the "Set up a district in this order" steps render as squeezed ovals at 1440px wide (seen 2026-12-01).
 
 ## Business and Finance
