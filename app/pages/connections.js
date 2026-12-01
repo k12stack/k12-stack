@@ -134,7 +134,7 @@ export async function connectionsLearning() {
   main().innerHTML = head('Connections', 'What your district has connected. The System Architect turns each on, and district policy says what data it may receive.') +
     table(Object.keys(NAMES).map(k => ({ k, ...(cs[k] || {}) })), [{ h: 'Connection', html: c => `<b>${esc(NAMES[c.k])}</b><div class="small muted">${esc(WHAT[c.k])}</div>` },
       { h: 'Status', html: c => c.open ? pill('Open', 'ok') : `${pill('Not available')}<div class="small muted">${esc(list(c.reasons).join(' '))}</div>` }], { search: false }) +
-    (cs.claude_mcp?.open ? card('Use Claude with K12 Stack', `<ol class="steps"><li>In Claude, open Settings › Connectors and add a custom connector.</li>
+    (cs.claude_mcp?.open ? card('Use Claude with K12 Stack', `<ol class="numlist"><li>In Claude, open Settings › Connectors and add a custom connector.</li>
         <li>Use this address: <code>${esc(functionUrl('mcp'))}</code></li><li>Sign in with your district account when asked, and allow access.</li></ol>
         <p class="small">Claude can read the TEKS for your courses, search the library, see your classes as counts, and save drafts to your library or gradebook. Drafts stay private until you review them. It never sees student names, and nothing it does is published, graded or sent. Every call is logged.</p>`) : '');
 }

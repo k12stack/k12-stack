@@ -36,7 +36,7 @@ export default {
             { label: 'Approval rules', value: rules.length, sub: 'plus limits and no self-approval' },
             { label: 'Settings', value: settings.length, sub: `${cats.length} areas` },
             { label: 'Stacks on', value: stacks.length, sub: 'see Core › Stacks' }]) +
-      `<div class="cols">` + card('Set up a district in this order', `<ol class="steps">
+      `<div class="cols">` + card('Set up a district in this order', `<ol class="numlist">
           <li><b>Settings</b>: district name, branding, sign-in, fiscal year, thresholds.</li>
           <li><b>Org chart</b>: chief offices and departments; give each department to a chief.</li>
           <li><b>Job titles</b>: the district’s titles, each at one of five base roles.</li>
