@@ -97,9 +97,39 @@ Reconciliation by exception: the lines that match themselves collapse to a count
 - `bank_lines.amount` is signed **from the bank's side**: positive is money arriving, negative is money leaving. The ledger's cash line is the mirror, so a bank line of -12,480.00 matches an entry crediting cash 12,480.00.
 - `bank_line_candidates()` ranks the likeliest ledger entries for an unmatched line and says in words why each is a candidate. It never chooses between two candidates at the same amount.
 - `outstanding_checks()` and `deposits_in_transit()` are derived from posted journal lines, so the adjusted bank balance is arithmetic, not data entry.
-- `sign_reconciliation()` refuses while the difference is not nothing or any line is unaccounted for, and refuses whoever released the payments the statement covers unless `bank_rec_small_office` is on — which it then records on the reconciliation.
+- `sign_reconciliation()` refuses while the difference is not nothing or any line is unaccounted for, and refuses whoever released the payments **or banked the money** the statement covers (0104) unless `bank_rec_small_office` is on — which it then records on the reconciliation, in `released_by` and `deposited_by`.
 - Settings: `bank_match_date_window`, `bank_match_amount_tolerance`, `bank_rec_small_office`.
 - Retention is UNVERIFIED — LEGAL REVIEW REQUIRED (V-20).
+
+## Receipts and deposits (BF-21, 0104)
+
+Money coming in. A receipt is one payment arriving; a deposit is the trip to the bank carrying many of them, and
+the bank shows it as one credit — so the **deposit** is what posts, as one entry with two lines per receipt, each
+fund balancing on its own. Posting each receipt separately would mean nothing in the books ever equalled the bank
+line.
+
+- `save_receipt()` writes one (`finance.receipt.save`, Clerk and above in Accounts Payable). `void_receipt()`
+  cancels one that has not been banked, with a reason, and the row stays — a voided receipt number is evidence a
+  number was issued and cancelled. `finance.receipt.void`, Specialist and above.
+- `receipt_account_check()` is the one place that decides what a receipt may be coded to and names what the ledger
+  will call it: revenue, an other resource, a refund of an expenditure, money held for someone else, an amount
+  already owed, or an unsorted clearing account. It refuses a cash control account (a receipt already debits cash)
+  and 3xxx fund balance (that is closing the year, BF-20).
+- `open_deposit()` / `add_to_deposit()` / `remove_from_deposit()` build it; `deposit_state()` is what the screen
+  reads. `record_deposit()` is the official action (`finance.deposit.record`, Manager and above) and publishes
+  `finance.deposit.recorded`, which `finance_on_deposit_recorded` posts from `posting_rules` — so turning receipt
+  posting off is a data change.
+- It refuses a deposit into a fund this bank account does not hold (BF-05's `bank_cash_accounts`), because that
+  cash could never be reconciled against it, and a deposit dated into a closed month, with BF-03's sentence. That
+  refusal is deliberately the inverse of BF-03's automatic case: a person is standing here and can be told.
+- `undeposited_receipts()` lists money collected and not banked, with how long it has been held against
+  `deposit_within_days`. Listed, never refused — the money is already in a drawer.
+- A receipt in a recorded deposit cannot be changed, enforced at the table. A correction is a reversing entry.
+- Settings: `deposit_within_days` (district procedure; **no state rule verified** — Tex. Educ. Code ch. 45 subch. G
+  governs the depository contract and bond, not deposit timing).
+- Retention: the receipt journal is **GR1025-30c**, FE + 5 years, VERIFIED (13 TAC §7.126). The individual
+  cash-receipt document and the deposit slip are **UNVERIFIED — LEGAL REVIEW REQUIRED**.
+
 ## Budget
 `budget_lines` per account and fiscal year (July 1 start, `settings.fiscal_year_start_month`). `ledger` holds encumbrances, liquidations and expenses. `budget_available(account)` = budget − expenses − open encumbrances.
 
@@ -110,6 +140,7 @@ Reconciliation by exception: the lines that match themselves collapse to a count
 | `finance.invoice.matched` | It passed the match or an exception was resolved |
 | `finance.payment.released` | A payment run was released |
 | `finance.invoice.approved` | An invoice reached Ready to pay (the general ledger posts from it) |
+| `finance.deposit.recorded` | Money reached the bank (the general ledger posts the deposit from it) |
 
 | Listens for | Handler |
 |---|---|
@@ -117,7 +148,7 @@ Reconciliation by exception: the lines that match themselves collapse to a count
 | `procurement.goods.received` | `finance_on_goods_received`: re-runs the match for invoices waiting on that PO |
 
 ## Not yet ported
-Payroll, TRS, benefits, investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests. Cash accounts exist (BF-02) and bank reconciliation is built (BF-06, 0094).
+Payroll, TRS, benefits, investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests. Cash accounts exist (BF-02), bank reconciliation is built (BF-06, 0094) and so are receipts and deposits (BF-21, 0104). Still missing on the cash side: the balance a district starts with, which arrives at switch-over (MG-01), and closing revenue and expenditure to fund balance (BF-20, blocked — the FASRG A.4.3 fund balance object codes have not been read).
 
 ## Client
-`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`.
+`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`, `stacks/finance/tests/bank-reconciliation.test.sql`, `stacks/finance/tests/receipts-deposits.test.sql`.
