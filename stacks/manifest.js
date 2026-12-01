@@ -3,6 +3,8 @@
 // (scripts/manifest-docs.mjs) and k12stack.org (published as /stacks/manifest.json) all read it or are checked
 // against it. Change a stack here first. Work order 2026-12-01, task 1.
 //
+// pages: the stack's screen files; their default exports are merged into its screens. mounts: a screen this stack
+// shows from another file (Core's access panel, an Employee Stack screen inside HR), loaded only when opened.
 // status: live | coming_soon. sort and defaultChief equal stack_catalog. defaultChief is only what the setup
 // wizard suggests: a district decides who runs each stack (CLAUDE.md, Chiefs and stacks).
 export default {
@@ -103,7 +105,28 @@ export default {
     "demoRoles": [
       "System Architect"
     ],
-    "tryThis": "Open Approval paths to see who signs off on what, by dollar amount."
+    "tryThis": "Open Approval paths to see who signs off on what, by dollar amount.",
+    "pages": [
+      "app/pages/core.js",
+      "app/pages/access.js"
+    ],
+    "mounts": [
+      {
+        "view": "Access",
+        "from": "app/pages/access.js",
+        "export": "accessPage"
+      },
+      {
+        "view": "Integrations",
+        "from": "app/pages/campus.js",
+        "export": "integrationsPage"
+      },
+      {
+        "view": "Connections",
+        "from": "app/pages/connections.js",
+        "export": "connectionsCore"
+      }
+    ]
   },
   "aliases": {
     "purchasing": "business_office"
@@ -152,6 +175,7 @@ export default {
       "pages": [
         "app/pages/workorders.js"
       ],
+      "mounts": [],
       "seeds": [
         "demo.sql"
       ],
@@ -211,6 +235,7 @@ export default {
       "pages": [
         "app/pages/rentals.js"
       ],
+      "mounts": [],
       "seeds": [
         "demo.sql"
       ],
@@ -267,6 +292,7 @@ export default {
         "app/pages/projects.js",
         "app/pages/construction.js"
       ],
+      "mounts": [],
       "seeds": [
         "demo.sql"
       ],
@@ -298,6 +324,7 @@ export default {
         "energy"
       ],
       "pages": [],
+      "mounts": [],
       "seeds": [],
       "demoRoles": [],
       "tryThis": ""
@@ -323,6 +350,7 @@ export default {
         "transportation"
       ],
       "pages": [],
+      "mounts": [],
       "seeds": [],
       "demoRoles": [],
       "tryThis": ""
@@ -388,6 +416,7 @@ export default {
       "pages": [
         "app/pages/money.js"
       ],
+      "mounts": [],
       "seeds": [
         "demo.sql"
       ],
@@ -474,6 +503,13 @@ export default {
         "app/pages/hr.js",
         "app/pages/hiring.js"
       ],
+      "mounts": [
+        {
+          "view": "Substitutes",
+          "from": "app/pages/campus.js",
+          "export": "hrSubstitutesPage"
+        }
+      ],
       "seeds": [
         "demo.sql",
         "demo_hiring.sql"
@@ -534,6 +570,7 @@ export default {
       "pages": [
         "app/pages/campus.js"
       ],
+      "mounts": [],
       "seeds": [
         "demo_campus.sql"
       ],
@@ -633,6 +670,7 @@ export default {
         "app/pages/learning.js",
         "app/pages/connections.js"
       ],
+      "mounts": [],
       "seeds": [
         "demo_learning.sql"
       ],
@@ -684,6 +722,7 @@ export default {
       "pages": [
         "app/pages/student-records.js"
       ],
+      "mounts": [],
       "seeds": [
         "demo_students.sql"
       ],
@@ -745,6 +784,7 @@ export default {
         "app/pages/it-network.js",
         "app/pages/it-cyber.js"
       ],
+      "mounts": [],
       "seeds": [
         "demo_it.sql",
         "demo_it_network.sql",
@@ -781,6 +821,7 @@ export default {
         "governance"
       ],
       "pages": [],
+      "mounts": [],
       "seeds": [],
       "demoRoles": [],
       "tryThis": ""
@@ -806,6 +847,7 @@ export default {
         "communications"
       ],
       "pages": [],
+      "mounts": [],
       "seeds": [],
       "demoRoles": [],
       "tryThis": ""
@@ -829,6 +871,7 @@ export default {
       "folders": [],
       "dbModules": [],
       "pages": [],
+      "mounts": [],
       "seeds": [],
       "demoRoles": [],
       "tryThis": ""
