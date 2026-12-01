@@ -8,6 +8,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Core overview: the "Set up a district in this order" steps render as squeezed ovals at 1440px wide (seen 2026-12-01).
 
 ## Business and Finance
+- Split app/pages/money.js (94 KB) by department, Purchasing and Accounts Payable, and bring the budget test's per-file limit (app/tests/budget.test.mjs, 100 KB) down to 90 KB.
 - BF-20: closing to fund balance.
 - The remaining BF items in `docs/design/finance-ledger.md`.
 
