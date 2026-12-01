@@ -181,3 +181,29 @@ select t_ok(((:'junk'::jsonb) -> 'results' -> 0 ->> 'message') like '%fund-funct
             'The message says what shape the code should be');
 
 reset role;
+
+-- ===== 0100: the guard refuses an entry, but never a copy =====
+-- A district whose chart predates BF-01 has accounts with no state segments. The guard fired while _clone_org was
+-- copying them, so no sandbox could be made -- and because opening any stack in the demo makes a sandbox first,
+-- every stack in the product broke with a finance error. A clone is not an entry.
+reset role;
+do $$ begin
+  begin
+    insert into records (kind, key, name, data, owner_stack, org_id)
+    values ('account_code', 'NO-SEGMENTS', 'Pre-BF-01 account', '{}', 'finance', 'a0000000-0000-0000-0000-000000000001');
+    raise exception 'FAIL - an account with no state segments was entered';
+  exception when check_violation then raise notice 'ok - An account with no state segments is still refused on entry';
+  end;
+end $$;
+do $$ begin
+  perform set_config('k12.cloning', 'on', true);
+  insert into records (kind, key, name, data, owner_stack, org_id)
+  values ('account_code', 'NO-SEGMENTS', 'Pre-BF-01 account', '{}', 'finance', 'a0000000-0000-0000-0000-000000000001');
+  perform set_config('k12.cloning', '', true);
+  raise notice 'ok - but the same row copies into a sandbox, so one old account cannot break every stack';
+  delete from records where kind = 'account_code' and key = 'NO-SEGMENTS';
+exception when others then
+  perform set_config('k12.cloning', '', true);
+  raise exception 'FAIL - a clone could not copy a pre-BF-01 account: %', sqlerrm;
+end $$;
+set role authenticated;
