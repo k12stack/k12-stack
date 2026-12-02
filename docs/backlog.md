@@ -8,8 +8,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 
 ## Business and Finance
 - Split app/pages/money.js (94 KB) by department, Purchasing and Accounts Payable, and bring the budget test's per-file limit (app/tests/budget.test.mjs, 100 KB) down to 90 KB.
-- BF-20: closing to fund balance.
-- The remaining BF items in `docs/design/finance-ledger.md`.
+- Payroll (PY-01 to PY-10): its own work order, after `docs/work-orders/2026-12-01-business-and-finance.md` is done, the entity owns the project and the second reviewer is named.
 
 ## Work Order
 
