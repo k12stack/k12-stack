@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20a done (0113, close a year to fund balance). Next: BF-20b (adjusting period, accrual, open purchase orders). Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Next: Phase 2, BF-09. Update this line in every pull request.
 
 ---
 
@@ -215,10 +215,10 @@ No source needed. No state rule about month-end steps has been verified, so ever
 - `close_fiscal_year(p_fiscal_year int, p_dry_run boolean default true) returns jsonb` — closes revenue, expenditure, other resources and other uses to the fund balance account, **per fund**, as one journal entry per fund whose source is `year_end_close:<year>:<fund>`; returns the entries it would post when `p_dry_run`. Action `finance.year.close`, Director and above in Accounts Payable, never whoever prepared any adjusting entry in that year.
 - `reopen_fiscal_year(p_fiscal_year int, p_reason text)` — reverses the closing entries; refused once the next year is itself closed.
 
-- [ ] Write `year-end.test.sql` first: the dry run posts nothing and returns entries that balance per fund; closing with a month still open refuses and names the month; closing with a draft in the adjusting period refuses; closing into an object that is not 3xxx refuses; after close, every revenue and expenditure account in every fund has a zero balance and **the new year's opening balance sheet equals the prior year's ending balance sheet**; **running the close a second time refuses and posts nothing**; the preparer of an adjusting entry cannot close; an accrual entry reverses on the first day of the new year; `reencumber` moves open encumbrance to the new year and `lapse` releases it, and available budget in each year matches; reopen reverses and is refused after the next year closes; BF-07's balance sheet no longer shows the "not yet closed" row for the closed year.
-- [ ] Run, fail, write the migration, pass.
-- [ ] Screen "Year end": the checklist, each step a `decide()` showing the dry-run entries before anything posts. Add to `menus.default` after "Financial statements".
-- [ ] Docs (strike the two "Closing to fund balance" lines in `finance-ledger.md` and write the section), generated files, tests, pull request, merge.
+- [x] Write `year-end.test.sql` first: the dry run posts nothing and returns entries that balance per fund; closing with a month still open refuses and names the month; closing with a draft in the adjusting period refuses; closing into an object that is not 3xxx refuses; after close, every revenue and expenditure account in every fund has a zero balance and **the new year's opening balance sheet equals the prior year's ending balance sheet**; **running the close a second time refuses and posts nothing**; the preparer of an adjusting entry cannot close; an accrual entry reverses on the first day of the new year; `reencumber` moves open encumbrance to the new year and `lapse` releases it, and available budget in each year matches; reopen reverses and is refused after the next year closes; BF-07's balance sheet no longer shows the "not yet closed" row for the closed year.
+- [x] Run, fail, write the migration, pass.
+- [x] Screen "Year end": the checklist, each step a `decide()` showing the dry-run entries before anything posts. Add to `menus.default` after "Financial statements".
+- [x] Docs (strike the two "Closing to fund balance" lines in `finance-ledger.md` and write the section), generated files, tests, pull request, merge.
 
 **Split in two.** **BF-20a is done (0113): closing a year to fund balance.** What was built, where it differs from the plan above:
 - The setting is `fund_balance_control_object` (default `3600`), following the `<kind>_control_object` pattern 0091 set, and `control_account('fund_balance', fund)` opens the account. An object that does not begin with 3 is refused.
@@ -229,7 +229,15 @@ No source needed. No state rule about month-end steps has been verified, so ever
 - The guide's example also closes budgetary accounts (estimated revenues, appropriations). This stack keeps budget in the budget subledger, so there are none to close.
 - Screen: Year end. Test: `stacks/finance/tests/year-end.test.sql`.
 
-**BF-20b is next:** the adjusting period (`fiscal_periods.kind`, `open_adjusting_period`), `accrue_received_not_invoiced` with its reversal on the first day of the new year, and `roll_open_purchase_orders` with the setting `year_end_open_po`. Read for it on 2026-12-02: FAR Appendices C.2.2, page 249, "Outstanding Encumbrances at Year-End": the guide's example closes outstanding encumbrances at year end and records them again at the start of the next year when the purchase orders are valid and are to be re-encumbered. So `reencumber` is the default with that citation, and `lapse` is a district choice. The preparer of an adjusting entry must not be the person who closes the year: add that check to `close_fiscal_year` with the adjusting period.
+**BF-20b is done (0114).** What was built, where it differs from the plan above:
+- **The adjusting period is a state of the fiscal year, not a thirteenth row in `fiscal_periods`.** `open_adjusting_period(fy)` sets `fiscal_years.status` to `Adjusting` once every month is closed; closing the year ends it. `fiscal_periods` keeps one row per month and `first_open_month` is untouched.
+- `journal_entries.adjusting`: `create_adjusting_entry(fy, description, lines)` drafts an entry dated the year's last day, and `post_journal_entry` lets it into that closed month while the period is open. An ordinary entry still cannot go there.
+- Whoever prepared an adjusting entry for a year cannot close it.
+- `accrue_received_not_invoiced(fy, dry_run default true)`: one entry per order received by year end with no invoice in the journal by then (expenditure against object 2210), and its reversal on the first open day of the new year. Each order is accrued once. It writes the entries itself; the `finance.goods.accrued` posting rule stays switched off, so no event posts an accrual by accident.
+- `roll_open_purchase_orders(fy, dry_run default true)` and the setting `year_end_open_po` (`reencumber` by default, citing C.2.2; `lapse` is a district choice). It writes to the budget ledger for both years and changes no order.
+- `year_end_checklist` counts all three. Neither the accrual nor the carry-forward stops a close: a district may have none.
+- Screen: Year end › Before the close. Test: `stacks/finance/tests/year-end-adjustments.test.sql`.
+- **Known limit:** an accrued order's spending is in the old year's journal, but the budget subledger still records the expense in the year its invoice is approved. Budget to actual reads the journal, so it is right; the Budget screen's "spent" for the old year does not include accrued orders. One line in `docs/backlog.md`.
 
 **OWNER GATE (end of Phase 1):** list the migrations waiting and ask the owner to run **Apply migrations** and **Load demo**. Report: what the demo now shows, what is labelled unverified and which file would clear it.
 

@@ -601,12 +601,19 @@ const pages = {
     let [dry, years, P, setting] = await Promise.all([
       soft(rpc('close_fiscal_year', { p_fiscal_year: YE.fy, p_dry_run: true }), null),
       soft(sel('fiscal_years', '*', q => q.order('fiscal_year', { ascending: false })), []), peopleNames(),
-      soft(sel('settings', 'key,value,basis,label', q => q.eq('key', 'fund_balance_control_object')), [])]);
+      soft(sel('settings', 'key,value,basis,label', q => q.in('key', ['fund_balance_control_object', 'year_end_open_po'])), [])]);
+    const accts = await soft(records(['account_code']), []);
     // Opened fresh on a year with nothing to close and nothing closed (a district in its first year): show this year instead.
     if (first && !(dry?.entries || []).length && !dry?.checklist?.closed && !years.length) {
       YE.fy = fy(); dry = await soft(rpc('close_fiscal_year', { p_fiscal_year: YE.fy, p_dry_run: true }), null);
     }
     const c = dry?.checklist || {}, entries = dry?.entries || [], rec0 = years.find(y => y.fiscal_year === YE.fy);
+    // BF-20b: the three things between the last month's close and the year's.
+    const [acc, roll] = c.closed ? [null, null] : await Promise.all([
+      soft(rpc('accrue_received_not_invoiced', { p_fiscal_year: YE.fy, p_dry_run: true }), null),
+      soft(rpc('roll_open_purchase_orders', { p_fiscal_year: YE.fy, p_dry_run: true }), null)]);
+    const accN = acc?.orders?.length || 0, rollN = roll?.orders?.length || 0, lapse = roll?.rule === 'lapse';
+    const poRule = setting.find(x => x.key === 'year_end_open_po'), fbRule = setting.find(x => x.key === 'fund_balance_control_object');
     const open = c.months_open || [];
     const stops = [
       !c.ended && `Fiscal year ${YE.fy} does not end until ${day(c.ends)}.`,
@@ -624,13 +631,24 @@ const pages = {
        ${c.closed && rec0 ? `<p class="small pad">Closed ${when(rec0.closed_at)} by ${esc(P[rec0.closed_by] || 'someone')}${rec0.note ? `: ${esc(rec0.note)}` : ''}. ${money(rec0.to_fund_balance, true)} went to fund balance in ${(rec0.entries || []).map(e => esc(e)).join(', ')}.</p>` : ''}
        ${!c.closed && stops.length ? `<ul class="small pad">${stops.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
        <p class="muted small pad">${esc(SOURCES.fasrgClosing.text)} <span class="muted">(${esc(SOURCES.fasrgClosing.cite)}, read ${day(SOURCES.fasrgClosing.verified)})</span></p></div>` +
-      (c.closed ? '' : card(`What closing fiscal year ${YE.fy} would post`,
+      (c.closed ? '' : card('Before the close', `<table><tbody>
+          <tr><td><b>Audit adjustments</b><br><span class="muted small">Entries dated ${day(c.ends)}, allowed into the closed last month while the adjusting period is open.</span></td>
+              <td>${c.adjusting_open ? pill('Adjusting period open', 'ok') : pill('Not open')}</td>
+              <td class="num">${c.adjusting_open ? `<button class="ghost sm" id="yeadj">New adjusting entry</button>` : `<button class="ghost sm" id="yeopenadj">Open the adjusting period</button>`}</td></tr>
+          <tr><td><b>Received, not invoiced</b><br><span class="muted small">Goods that arrived by year end with no invoice yet are that year's spending. Each reverses on the first open day of the new year.</span></td>
+              <td>${accN ? `${accN} ${accN === 1 ? 'order' : 'orders'}, ${money(acc.total, true)}` : pill('None', 'ok')}</td>
+              <td class="num">${accN ? `<button class="ghost sm" id="yeaccrue">Review and accrue</button>` : ''}</td></tr>
+          <tr><td><b>Purchase orders still open</b><br><span class="muted small">${lapse ? 'This district lets open encumbrances lapse at year end.' : 'This district carries open encumbrances into the new year.'}</span></td>
+              <td>${rollN ? `${rollN} ${rollN === 1 ? 'order' : 'orders'}, ${money(roll.total, true)}` : pill('None', 'ok')}</td>
+              <td class="num">${rollN ? `<button class="ghost sm" id="yeroll">Review and ${lapse ? 'release' : 'carry forward'}</button>` : ''}</td></tr>
+        </tbody></table>`) +
+      card(`What closing fiscal year ${YE.fy} would post`,
         entries.length ? entries.map(e => `<h4 class="pad" style="margin-top:16px">Fund ${esc(e.fund)}: ${money(Math.abs(e.to_fund_balance), true)} ${Number(e.to_fund_balance) >= 0 ? 'to' : 'out of'} fund balance</h4>` +
           table(e.lines, [
             { h: 'Account', html: l => `<b>${esc(l.account_key)}</b> <span class="muted">${esc(l.account_name || '')}</span>` },
             { h: 'Debit', num: true, v: l => Number(l.debit) ? money(l.debit, true) : '' },
             { h: 'Credit', num: true, v: l => Number(l.credit) ? money(l.credit, true) : '' }], { search: false, limit: 500 })).join('') +
-          `<p class="muted small pad">Nothing here is posted. This is what the close would write, dated ${day(c.ends)}, one entry per fund. An adjusting period for audit entries, the accrual of goods received and not invoiced, and carrying open purchase orders forward are not built yet.</p>`
+          `<p class="muted small pad">Nothing here is posted. This is what the close would write, dated ${day(c.ends)}, one entry per fund.</p>`
         : '<p class="pad">No revenue or spending is waiting to be closed for this year.</p>')) +
       card('Closed years', table(years, [
         { h: 'Fiscal year', html: y => `<b>${y.fiscal_year}</b>` }, { h: 'Status', html: y => status(y.status) },
@@ -645,11 +663,39 @@ const pages = {
       rec: stops.length ? { verdict: 'Not yet', tone: 'bad', summary: stops[0].replace(/<[^>]+>/g, ''), reasons: stops.map(x => ({ ok: false, text: x.replace(/<[^>]+>/g, '') })) }
         : { verdict: 'Close the year', tone: 'ok', summary: `Every month is closed and nothing is in the way. ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} will post, dated ${day(c.ends)}.`,
             reasons: [{ ok: true, text: 'Every month of the year is closed.' }, { ok: true, text: 'No draft entries are dated in the year.' }, { ok: true, text: 'Every fund balances.' }] },
-      basis: [SOURCES.fasrgClosing, SOURCES.fasrgFundBalance, fromSetting(setting?.[0], 'Fund balance object a year closes into'), SOURCES.ownwork].filter(Boolean),
+      basis: [SOURCES.fasrgClosing, SOURCES.fasrgFundBalance, fromSetting(fbRule, 'Fund balance object a year closes into'), SOURCES.ownwork].filter(Boolean),
       options: stops.length ? [] : [{ label: `Close fiscal year ${YE.fy}`, primary: true,
         what: 'Posts one closing entry per fund, dated the last day of the year. It can be reopened with a reason until the next year is closed.',
         when: 'the entries below the checklist are what you expect.',
         run: () => act('close_fiscal_year', { p_fiscal_year: YE.fy, p_dry_run: false }, r => `Fiscal year ${YE.fy} closed: ${money(r.to_fund_balance, true)} to fund balance.`) }] }));
+    bind('#yeopenadj', 'click', () => act('open_adjusting_period', { p_fiscal_year: YE.fy }, `Adjusting period open for fiscal year ${YE.fy}.`));
+    bind('#yeadj', 'click', () => formDialog(`Adjusting entry for fiscal year ${YE.fy}`, [
+      { name: 'w', label: 'What it is for', required: true, full: true, placeholder: 'Auditor reclassification of legal fees' },
+      { name: 'a1', label: 'Debit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
+      { name: 'a2', label: 'Credit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
+      { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }], 'Save draft',
+      d => act('create_adjusting_entry', { p_fiscal_year: YE.fy, p_description: d.w, p_lines: [{ account: d.a1, debit: +d.m }, { account: d.a2, credit: +d.m }] },
+               r => `${r.id} saved as a draft, dated ${day(c.ends)}. Someone else posts it on the Journal screen.`),
+      'Whoever writes an adjusting entry cannot post it, and whoever prepared one cannot close the year.'));
+    bind('#yeaccrue', 'click', () => decide(`Accrue goods received and not invoiced, fiscal year ${YE.fy}`, {
+      facts: [['Orders', String(accN)], ['Total', money(acc.total, true)], ...acc.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor || ''} · received ${day(o.received)}`])],
+      rec: c.adjusting_open ? { verdict: 'Accrue them', tone: 'ok', summary: `Each is posted as fiscal year ${YE.fy} spending and as accrued expenditures, and taken back out on the first open day of the new year.`,
+              reasons: [{ ok: true, text: 'Each order was received on or before the last day of the year.' }, { ok: true, text: 'No invoice for it reached the journal by then.' }] }
+        : { verdict: 'Not yet', tone: 'bad', summary: 'Open the adjusting period first. The accrual is dated the last day of the year, in a month that is closed.', reasons: [{ ok: false, text: 'The adjusting period is not open.' }] },
+      basis: [SOURCES.fasrgAccrual, SOURCES.ownwork],
+      options: c.adjusting_open ? [{ label: 'Post the accrual', primary: true, what: 'Posts one entry per order dated the last day of the year, and its reversal in the new year.', when: 'the orders above are the ones received without an invoice.',
+        run: () => act('accrue_received_not_invoiced', { p_fiscal_year: YE.fy, p_dry_run: false }, r => `${r.accrued} accrued, ${money(r.total, true)}. Reverses ${day(r.reverses_on)}.`) }] : [] }));
+    bind('#yeroll', 'click', () => decide(`Purchase orders still open at the end of fiscal year ${YE.fy}`, {
+      facts: [['Orders', String(rollN)], ['Open encumbrance', money(roll.total, true)], ['District rule', lapse ? 'Let them lapse' : 'Carry them into the new year'],
+              ...roll.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor || ''} · ${o.status}`])],
+      rec: c.ended ? { verdict: lapse ? 'Release them' : 'Carry them forward', tone: 'ok',
+              summary: lapse ? `The encumbrances are released from fiscal year ${YE.fy}. Each order stays open and unfunded until purchasing cancels it or it is funded again.`
+                             : `Each encumbrance is closed in fiscal year ${YE.fy} and recorded again in ${YE.fy + 1}, against that year's budget.`,
+              reasons: [{ ok: true, text: `Fiscal year ${YE.fy} has ended.` }, { ok: null, text: 'Cancel any order that is no longer wanted before doing this.' }] }
+        : { verdict: 'Not yet', tone: 'bad', summary: `Fiscal year ${YE.fy} has not ended.`, reasons: [{ ok: false, text: 'Open orders are carried only after the year ends.' }] },
+      basis: [SOURCES.fasrgEncumbrances, fromSetting(poRule, 'Purchase orders still open at year end'), SOURCES.ownwork].filter(Boolean),
+      options: c.ended ? [{ label: lapse ? 'Release the encumbrances' : 'Carry them forward', primary: true, what: 'Writes to the budget ledger for both years. It does not change any order.', when: 'every order above is still wanted.',
+        run: () => act('roll_open_purchase_orders', { p_fiscal_year: YE.fy, p_dry_run: false }, r => lapse ? `${r.lapsed} released.` : `${r.carried} carried into ${YE.fy + 1}.`) }] : [] }));
     bind('#yereopen', 'click', () => formDialog(`Reopen fiscal year ${YE.fy}`, [
       { name: 'why', label: 'Why it is being reopened', required: true, full: true, placeholder: 'Auditor adjustment to accrued payables' }], 'Reopen',
       d => act('reopen_fiscal_year', { p_fiscal_year: YE.fy, p_reason: d.why }, `Fiscal year ${YE.fy} reopened. Its closing entries were reversed.`),

@@ -29,7 +29,16 @@ Status: the record of what is built and why. What is left to build, and in what 
 - **A closing entry is not activity.** `journal_is_closing(source)` keeps it out of the statement of revenues and expenditures, budget to actual and the lines behind them, so a closed year still reads as what was earned and spent. The balance sheet, where it lands, keeps it; the "not yet closed" line then disappears on its own.
 - **Reopening reverses, it does not delete.** Each closing entry gets a mirror dated the same day; the record in `fiscal_years` says who reopened it and why, and the year can be closed again.
 - **No budgetary accounts to close.** The guide's example also closes estimated revenues and appropriations. Budget lives in the budget subledger here, not in the journal.
-- Not built yet (BF-20b): an adjusting period for audit entries, the accrual of goods received and not invoiced, and carrying open purchase orders into the new year (C.2.2). Retention for `fiscal_years` is UNVERIFIED — LEGAL REVIEW REQUIRED.
+- Retention for `fiscal_years` is UNVERIFIED — LEGAL REVIEW REQUIRED.
+
+### Between the last month's close and the year's (0114)
+
+- **The adjusting period is a state of the year.** Once every month is closed, `open_adjusting_period` marks the year `Adjusting`. While it is, an entry flagged `adjusting` and dated the year's last day can be posted into that closed month; nothing else can. Closing the year ends it. This is how the stack lets audit entries in; the state guide was not read for any rule about it and none is claimed.
+- **The same people rules, plus one.** An adjusting entry is written by one person and posted by another, like any entry. Whoever prepared one for a year cannot close that year.
+- **Received, not invoiced.** An order received on or before the year's last day, with no invoice in the journal by then, is that year's spending: debit the order's account, credit accrued expenditures (object 2210, FASRG A.4.2). The same amount is taken back out on the first open day of the new year, so the invoice counts once when it is approved. Each order is accrued once. That goods received and not invoiced belong in 2210 is ordinary accrual practice, not a passage quoted from the guide.
+- **Open purchase orders.** `year_end_open_po` is `reencumber` by default: the encumbrance is closed in the old year and recorded again in the new one, as the guide's example does (C.2.2, page 249; read 2026-12-02). `lapse` releases it and leaves the order open and unfunded. Either way only the budget ledger is written; no order is changed.
+- **Everything is a preview first.** The accrual and the carry-forward default to a dry run, like the close.
+- **Known limit.** The budget subledger still records an accrued order's expense in the year its invoice is approved. Budget to actual reads the journal and is right; the Budget screen's spent figure for the old year is not adjusted.
 
 ## Month-end close: what must be clear first (BF-08, 0111)
 

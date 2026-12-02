@@ -194,6 +194,16 @@ ok(/to fund balance/.test(await yeTxt()) && /199-3600|616-3600/.test(await yeTxt
 ok(/Nothing here is posted/.test(await yeTxt()), 'and says nothing is posted by looking');
 ok(/in the way/.test(await yeTxt()) && /still open/.test(await yeTxt()), 'A year with months still open says what is in the way');
 ok(/FASRG Version 20/.test(await yeTxt()), 'It cites the state guide\'s closing entries');
+ok(/Before the close/.test(await yeTxt()) && /Audit adjustments/.test(await yeTxt()), 'Year end lists what comes before the close: audit adjustments,');
+ok(/Received, not invoiced/.test(await yeTxt()) && /1 order, \$5,120\.00/.test(await yeTxt()), 'goods received and not invoiced, with how many and how much,');
+ok(/Purchase orders still open/.test(await yeTxt()) && /carries open encumbrances into the new year/.test(await yeTxt()), 'and purchase orders still open, with the district\'s own rule');
+ok(await page.evaluate(() => window.__calls.filter(c => /accrue_received|roll_open/.test(c.fn)).every(c => c.params.p_dry_run === true)), 'Both are asked for as previews only');
+await page.click('#yeaccrue');
+ok(/Not yet/.test(await page.locator('#dlg').innerText()) && /adjusting period/.test(await page.locator('#dlg').innerText()), 'The accrual says not yet until the adjusting period is open');
+await page.evaluate(() => document.querySelector('#dlg').close());
+await page.click('#yeroll');
+ok(/C\.2\.2 Outstanding Encumbrances at Year-End/.test(await page.locator('#dlg').innerText()), 'Carrying orders forward cites the state guide\'s section on encumbrances at year end');
+await page.evaluate(() => document.querySelector('#dlg').close());
 await page.click('#yeclose');
 ok(/Not yet/.test(await page.locator('#dlg').innerText()), 'The close decision says not yet while anything is in the way');
 ok(!(await page.locator('#dlg button', { hasText: 'Close fiscal year' }).count()), 'and offers no button to close');
