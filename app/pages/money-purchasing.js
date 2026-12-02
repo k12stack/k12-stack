@@ -1,5 +1,5 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc } from '../ui.js';
+import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, fy, rules, amt, reason, soft } from './money.js';
 
@@ -68,8 +68,8 @@ const pages = {
   async 'Purchase orders'() {
     const [rows, R, P] = await Promise.all([sel('purchase_orders', '*', q => q.order('issued_at', { ascending: false })), records(LOOK), peopleNames()]);
     main().innerHTML = head('Purchase orders', 'Approving a requisition issues the PO and encumbers the budget. Receiving is done by the requesting department, never by the approver.') +
-      kpis([{ label: 'Issued, not received', value: rows.filter(r => r.status === 'Issued').length }, { label: 'Received', value: rows.filter(r => r.status === 'Received').length },
-            { label: 'Open value', value: big(rows.filter(r => r.status === 'Issued').reduce((a, r) => a + +r.amount, 0)) }]) +
+      kpis([{ label: 'Issued, not received', value: toRows(rows.filter(r => r.status === 'Issued').length) }, { label: 'Received', value: toRows(rows.filter(r => r.status === 'Received').length) },
+            { label: 'Open value', value: toRows(big(rows.filter(r => r.status === 'Issued').reduce((a, r) => a + +r.amount, 0))) }]) +
       table(rows, [{ h: 'PO', k: 'id' }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Account', v: r => R.$name(r.account) },
         { h: 'Contract', v: r => R.$key(r.contract) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) },
         { h: 'Approved by', v: r => P[r.issued_by] || '' }, { h: 'Status', html: r => status(r.status) },
@@ -172,8 +172,8 @@ const pages = {
     const [inv, R] = await Promise.all([sel('inventory', '*'), records(['item', 'location'])]);
     const low = inv.filter(r => +r.on_hand <= +r.reorder_point);
     main().innerHTML = head('Inventory', 'Stock by item and location. Parts issued to work orders come out automatically; at the reorder point Purchasing is told.', '<button class="primary" id="adj">Adjust stock</button>') +
-      kpis([{ label: 'Items stocked', value: inv.length }, { label: 'At or below reorder point', value: low.length, tone: low.length ? 'bad' : '' },
-            { label: 'Value on hand', value: money(inv.reduce((a, r) => a + r.on_hand * r.unit_cost, 0)) }]) +
+      kpis([{ label: 'Items stocked', value: toRows(inv.length) }, { label: 'At or below reorder point', value: toRows(low.length), tone: low.length ? 'bad' : '' },
+            { label: 'Value on hand', value: toRows(money(inv.reduce((a, r) => a + r.on_hand * r.unit_cost, 0))) }]) +
       table(inv.sort((a, b) => a.on_hand / (a.reorder_point || 1) - b.on_hand / (b.reorder_point || 1)), [
         { h: 'Item', html: r => `<b>${esc(R.$name(r.item))}</b> <span class="muted">${esc(R.$key(r.item))}</span>` }, { h: 'Location', v: r => R.$name(r.location) },
         { h: 'On hand', num: true, v: r => num(r.on_hand) }, { h: 'Reorder at', num: true, v: r => num(r.reorder_point) }, { h: 'Reorder qty', num: true, v: r => num(r.reorder_qty) },

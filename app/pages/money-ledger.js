@@ -1,5 +1,5 @@
 // Business and Finance: the ledger, receipts and the bank. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog, explainBtn } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog, explainBtn, toRows } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
 
@@ -64,10 +64,10 @@ const pages = {
     main().innerHTML = head('Journal',
         `Every debit and credit the district has posted. Most of it is posted automatically by the rules below, from an approved invoice or a released payment; nothing is keyed twice. A posted entry is never edited — it is corrected by a reversing entry, and both stay here.`,
         '<button class="primary" id="newje">New entry</button>') +
-      kpis([{ label: 'Posted entries', value: entries.filter(e => e.status === 'Posted').length },
-            { label: 'Drafts waiting to post', value: drafts.length, tone: drafts.length ? 'warn' : '' },
-            { label: 'Funds in balance', value: `${(chk || []).length - off.length} of ${(chk || []).length}`, tone: off.length ? 'bad' : 'ok' },
-            { label: 'Reversed', value: entries.filter(e => e.status === 'Reversed').length }]) +
+      kpis([{ label: 'Posted entries', value: toRows(entries.filter(e => e.status === 'Posted').length) },
+            { label: 'Drafts waiting to post', value: toRows(drafts.length), tone: drafts.length ? 'warn' : '' },
+            { label: 'Funds in balance', value: toRows(`${(chk || []).length - off.length} of ${(chk || []).length}`), tone: off.length ? 'bad' : 'ok' },
+            { label: 'Reversed', value: toRows(entries.filter(e => e.status === 'Reversed').length) }]) +
       (shut ? card('This month is closed', `<p style="padding:0 16px">${esc(day(shut.month))} is closed${shut.closed_by_name ? `, by ${esc(shut.closed_by_name)}` : ''}${shut.closed_at ? ` on ${esc(day(shut.closed_at))}` : ''}.
           Nothing new posts into it, and the budget ledger will not take a new row either. Reopen the month on ${link('general-ledger', 'the budget ledger screen')} if something has to go in.</p>
           <p class="muted small" style="padding:0 16px 12px">An invoice or payment that happens while a month is closed is still recorded: it is dated into the earliest open month and says so on its face, because the money moved whatever the calendar says.</p>`) : '') +
@@ -264,11 +264,11 @@ const pages = {
         { label: 'Waiting to be banked', value: exact(waiting) + explainBtn('undeposited'), sub: `${open.length} receipt${open.length === 1 ? '' : 's'}` },
         { label: `Held more than ${rule} day${rule === 1 ? '' : 's'}`, value: late.length, tone: late.length ? 'warn' : '',
           sub: late.length ? 'The district’s own rule, not a state one' : 'None past the district’s rule' },
-        { label: 'Deposits being built', value: drafts.length },
-        { label: 'Held up by a closed month', value: stranded.length ? exact(stranded.reduce((a, x) => a + +x.amount, 0)) : 0,
+        { label: 'Deposits being built', value: toRows(drafts.length) },
+        { label: 'Held up by a closed month', value: toRows(stranded.length ? exact(stranded.reduce((a, x) => a + +x.amount, 0)) : 0),
           tone: stranded.length ? 'bad' : '',
           sub: stranded.length ? `${stranded.length} deposit${stranded.length === 1 ? '' : 's'} cannot post until the month is reopened` : 'Nothing waiting on a closed month' },
-        { label: 'Banked and posted', value: banked.length, sub: banked.filter(x => !x.entry).length ? 'One posted nothing \u2014 see below' : banked.length ? 'All on the ledger' : '' }]) +
+        { label: 'Banked and posted', value: toRows(banked.length), sub: banked.filter(x => !x.entry).length ? 'One posted nothing \u2014 see below' : banked.length ? 'All on the ledger' : '' }]) +
       card('Money waiting to be banked',
         table(open, [
           { h: 'Receipt', k: 'id' },
@@ -435,10 +435,10 @@ const pages = {
         `Statement to ${day(s.statement_date)}. The system matched what it could be sure of; the rest is below. Outstanding checks and deposits in transit are worked out from the ledger, not typed in.`,
         stmts.length > 1 ? `<select id="pickstmt" aria-label="Statement">${opts(stmts, s.id,
           x => `${B[x.bank_account]?.key || ''} \u00b7 ${day(x.statement_date)}`, x => x.id)}</select>` : '') +
-      kpis([{ label: 'Lines on the statement', value: lines.length, sub: esc(s.filename || '') },
-            { label: 'Matched without a person', value: auto, tone: 'ok' },
-            { label: 'Needing a person', value: unmatched.length, tone: unmatched.length ? 'warn' : 'ok' },
-            { label: 'Bank against books', value: money(diff, true), tone: diff === 0 ? 'ok' : 'bad',
+      kpis([{ label: 'Lines on the statement', value: toRows(lines.length), sub: esc(s.filename || '') },
+            { label: 'Matched without a person', value: toRows(auto), tone: 'ok' },
+            { label: 'Needing a person', value: toRows(unmatched.length), tone: unmatched.length ? 'warn' : 'ok' },
+            { label: 'Bank against books', value: toRows(money(diff, true)), tone: diff === 0 ? 'ok' : 'bad',
               sub: diff === 0 ? 'in balance' : 'has to be nothing to sign' }]) +
       (signed ? card('Signed', `<p class="pad">${esc(day(signed.signed_at))}, by ${esc(who[signed.signed_by] || 'someone')}. The difference was ${money(signed.difference, true)}.
           ${signed.small_office ? `${pill('Separation of duties waived', 'warn')} This district has the small-office setting on, so the person who released the payments signed the reconciliation. It is recorded on the reconciliation for good.` : ''}</p>`) : '') +
