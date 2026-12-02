@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Next: Phase 2, BF-09. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116). Next: BF-11. Update this line in every pull request.
 
 ---
 
@@ -254,6 +254,16 @@ No source needed.
 **Tests** (`stacks/finance/tests/payments.test.sql`): void reverses the entry and reopens the invoice; the releaser cannot void; **a payment whose bank line is matched in a signed reconciliation cannot be voided, and the refusal says to record a correcting entry instead**; a payment matched in an unsigned reconciliation is unmatched by the void; a void in a closed month lands in the first open month with the reason on the entry; numbers never repeat within a bank account, and a voided number is kept, not reused.
 
 **Screen:** Payment runs shows method and number per payment; "Void" through `decide()`.
+
+**Done (0116).** Where it differs from the plan above:
+- A payment is `payments.id` text (`PMT-n`), not a bigint, and is one invoice in a released run: that is what the journal already posts one entry for. `finance_on_payment_released` writes the row, numbered from `payment_numbers` per bank account. A payment whose cash account is in no bank account is numbered from its own sequence (`none`).
+- Method and remittance address live on `vendor_profiles` (`payment_method`, `remittance_email`), set by `set_vendor_payment_method` (`finance.vendor.payment_method`, Specialist and above). Bank details for ACH are BF-10.
+- `void_payment` refuses for a payment matched on a statement that has a reconciliation (a reconciliation is signed when it exists), and unmatches the line when the statement has none. The budget ledger gets a negative expense, as 0105's refunds do; a purchase order the payment closed is reopened and re-encumbered.
+- `reissue_payment` adds the invoice to the current draft run if there is one; otherwise it is already ready to pay and the next run picks it up.
+- Payments already released are backfilled in the migration. The demo seed gives them their bank accounts and check-stock numbers (operating from 10418, bond from 2201) and pays Coastal by ACH.
+- Retention: GR1025-26a (disbursement records), this stack's reading, for the records management officer to confirm.
+- Test: `stacks/finance/tests/payments.test.sql`.
+
 
 ### BF-11: Vendor compliance file (M)
 

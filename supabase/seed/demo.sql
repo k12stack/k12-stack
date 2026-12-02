@@ -166,6 +166,9 @@ join (values ('V-COASTAL',true,true,'Cooperative contract',false), ('V-LONESTAR'
              ('V-ARCH',true,true,'Professional services, Gov''t Code 2254',false), ('V-ROOF',false,false,'None on file',false)) x(k, w9, ciq, basis, ex)
   on r.kind = 'vendor' and r.key = x.k
 on conflict do nothing;
+-- How each is paid (BF-09). Coastal takes ACH and wants remittance by email; everyone else is paid by check.
+update vendor_profiles set payment_method = 'ach', remittance_email = 'ap@coastalhvac.example'
+ where vendor = (select id from records where kind = 'vendor' and key = 'V-COASTAL') and payment_method = 'check';
 insert into contract_terms (contract, vendor, what, method, nte, spent_before, starts, ends, board_action)
 select c.id, v.id, x.what, x.method, x.nte, x.spent, current_date - x.age, current_date + x.left_days, x.ba
 from (values ('K-2240','V-LONESTAR','Classroom and office supplies','Cooperative contract',450000,402000,400,400,'MIN-DEMO item 9'),
@@ -1236,6 +1239,29 @@ select b.id, c.id from records b, records c
    and ((b.key = 'OPER' and c.data -> 'fasrg' ->> 'fund' = '199')
      or (b.key = 'BOND2023' and c.data -> 'fasrg' ->> 'fund' in ('616', '617')))
 on conflict do nothing;
+
+-- The runs above were released before the bank accounts existed, so their payments were numbered from no bank
+-- account. Now that the cash is in bank accounts, give each payment its account and number it the way a district's
+-- check stock would be: the operating account's checks from 10418, the bond account's from 2201 (BF-09).
+do $$ declare b record; begin
+  if to_regclass('public.payments') is null then return; end if;
+  update payments p set bank_account = m.bank_account
+    from journal_lines l join bank_cash_accounts m on m.account = l.account and m.org_id = l.org_id
+   where p.org_id = current_org() and p.bank_account is null and l.entry = p.entry and l.org_id = p.org_id and l.credit > 0;
+  for b in select r.id, x.base from records r join (values ('OPER', 10418), ('BOND2023', 2201)) x(k, base) on r.key = x.k
+            where r.kind = 'bank_account' and r.org_id = current_org() loop
+    continue when not exists (select 1 from payments where org_id = current_org() and bank_account = b.id and number < b.base);
+    update payments p set number = b.base + x.n - 1
+      from (select id, row_number() over (order by paid_on, created_at, length(id), id) n from payments
+             where org_id = current_org() and bank_account = b.id) x
+     where p.id = x.id and p.org_id = current_org();
+    insert into payment_numbers (bank_account, next_number)
+      values (b.id::text, (select max(number) + 1 from payments where org_id = current_org() and bank_account = b.id))
+    on conflict (org_id, bank_account) do update set next_number = excluded.next_number;
+  end loop;
+  delete from payment_numbers where org_id = current_org() and bank_account = 'none'
+     and not exists (select 1 from payments where org_id = current_org() and bank_account is null);
+end $$;
 
 -- Money coming in (BF-21). Three receipts the office has written and not banked yet -- which is what the
 -- Receipts screen exists to show, because cash in a drawer is the risk -- and two that went to the bank as one
