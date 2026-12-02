@@ -25,6 +25,11 @@ One folder per id in `SOURCES.md`. Each folder holds the document and a `SOURCE.
 - where it came from (the agency page or the person who supplied it)
 - the date it was downloaded
 - for a district's own policy: the district, the policy code and its adoption date
+- every fact taken from it, with its section and page, and what uses it
+
+A document the repository should not redistribute (an agency's or a bank's own publication) stays out. Its
+`SOURCE.md` then carries the file name, size and SHA-256 of what was read, so the same file can be fetched and
+checked, and `app/sources.js` names the `SOURCE.md` as the `file`.
 
 Supplying a file is the owner's job, or that of someone who knows which document is the real one. When one is added,
 change its status in `SOURCES.md` from `not supplied` to the date it was added.

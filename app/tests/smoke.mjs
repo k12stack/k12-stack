@@ -256,10 +256,8 @@ await page.goto(base + '/#/business_office/overview'); await settled();
 ok(/Gulf Coast State Bank/.test(await page.locator('main').innerText()), 'The overview shows cash by bank account');
 ok(/ending 4417/.test(await page.locator('main').innerText()), 'identifying the account by its last four digits only');
 ok(/General Fund/.test(await page.locator('main').innerText()), 'and cash by fund beside it');
-ok(/more payments going out than receipts coming in/.test(await page.locator('main').innerText()),
-   'and says why cash reads negative, instead of leaving a confusing number on screen');
-ok(/arrives at switch-over/.test(await page.locator('main').innerText()),
-   'naming what is actually missing now that receipts are built (BF-21), not the feature');
+ok(!/Cash reads negative/.test(await page.locator('main').innerText()),
+   'No fund reads negative: the general fund has banked its receipts and the bond fund its bond sale');
 ok(!/Not in a bank account/.test(await page.locator('main').innerText()), 'Every fund in the demo is in a bank account');
 await page.goto(base + '/#/business_office/bank-accounts'); await settled();
 ok(/2023 bond construction account/.test(await page.locator('main').innerText()), 'The bank accounts screen lists them');

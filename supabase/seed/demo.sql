@@ -113,8 +113,14 @@ insert into records (kind, key, name, data, owner_stack) values
    '{"fasrg":{"fund":"199","function":"51","object":"6259","sub":"00","org":"999","pic":"99"}}','finance'),
   ('account_code','INSTR','199-11-6399.00-999 Instructional supplies (demo)',
    '{"fasrg":{"fund":"199","function":"11","object":"6399","sub":"00","org":"999","pic":"99"}}','finance'),
-  ('account_code','RENT','199-00-5744.00-999 Facility rental revenue (demo)',
+  -- Revenue objects as the state names them (TEA FASRG Version 20, Module 1 FAR Appendices, A.4.5 and A.4.7; read
+  -- 2026-12-01): 5743 Rent, 5744 revenue from foundations and gifts, 5749 other local revenue, 7911 issuance of bonds.
+  ('account_code','RENT','199-00-5743.00-999 Facility rental revenue (demo)',
+   '{"fasrg":{"fund":"199","function":"00","object":"5743","sub":"00","org":"999","pic":"99"}}','finance'),
+  ('account_code','GIFTS','199-00-5744.00-999 Foundations and gifts (demo)',
    '{"fasrg":{"fund":"199","function":"00","object":"5744","sub":"00","org":"999","pic":"99"}}','finance'),
+  ('account_code','BONDP','616-00-7911.00-999 Issuance of bonds (demo)',
+   '{"fasrg":{"fund":"616","function":"00","object":"7911","sub":"00","org":"999","pic":"99"}}','finance'),
   -- BF-21. Money arriving needs somewhere to land. A vendor refund goes back to the account it was paid from,
   -- which has to be an account with real spending on it (0105 refuses a refund larger than the spending), so the
   -- demo refund below reduces HVAC repair parts -- where the demo's own invoices put 2,500.00.
@@ -1246,13 +1252,18 @@ on conflict do nothing;
 -- unreconcilable -- which is the guard working, not a bug.
 do $$
 declare uid constant uuid := 'd0000000-0000-0000-0000-0000000000ff';
-  acct uuid; dep text; r jsonb; x record; first_load boolean; grant_load boolean;
+  acct uuid; dep text; r jsonb; x record; first_load boolean; grant_load boolean; bond_load boolean;
 begin
   select id into acct from records where kind = 'bank_account' and key = 'OPER' and org_id = current_org();
   if acct is null then return; end if;
+  -- A district loaded before 2026-12-01 coded rent to 5744, which the state uses for foundations and gifts.
+  update records set name = '199-00-5743.00-999 Facility rental revenue (demo)', data = jsonb_set(data, '{fasrg,object}', '"5743"')
+   where kind = 'account_code' and key = 'RENT' and org_id = current_org() and data -> 'fasrg' ->> 'object' = '5744';
+
   first_load := not exists (select 1 from receipts where org_id = current_org());   -- this district only (sandboxes have their own copies)
   grant_load := not exists (select 1 from receipts where org_id = current_org() and payer = 'Riverbend Education Foundation');
-  if not first_load and not grant_load then
+  bond_load := not exists (select 1 from receipts where org_id = current_org() and payer = 'Series 2023 bond sale (demo)');
+  if not first_load and not grant_load and not bond_load then
     raise notice 'BF-21 demo receipts already loaded; skipping.';
     return;
   end if;
@@ -1306,7 +1317,7 @@ begin
   if grant_load then
     update demo_sessions set persona = 'bo_ap_clerk' where auth_user_id = uid;
     r := save_receipt(current_date - 4, 'Riverbend Education Foundation', 'Wire', 28500.00,
-           (select key from records where kind = 'account_code' and key = 'LOCAL' and org_id = current_org()),
+           (select key from records where kind = 'account_code' and key = 'GIFTS' and org_id = current_org()),
            'Annual grant for campus libraries', 'REF-2026-11');
     if coalesce(r ->> 'allowed', 'false') <> 'true' then
       raise notice 'Demo: the foundation receipt was refused: %', r ->> 'reason';
@@ -1321,6 +1332,32 @@ begin
         r := record_deposit(dep);
         if coalesce(r ->> 'allowed', 'false') <> 'true' then
           raise notice 'Demo: the foundation deposit was not recorded (%)', r ->> 'reason';
+        end if;
+      end if;
+    end if;
+  end if;
+
+  -- The bond sale that pays for the construction. Without it the capital projects fund shows the builders paid
+  -- from money the district never received. Object 7911, Issuance of Bonds, is the state's code for the face
+  -- amount of bonds issued (FASRG Version 20, Module 1 FAR Appendices, A.4.7; read 2026-12-01).
+  if bond_load then
+    update demo_sessions set persona = 'bo_ap_clerk' where auth_user_id = uid;
+    r := save_receipt(current_date - 20, 'Series 2023 bond sale (demo)', 'Wire', 12000000.00,
+           (select key from records where kind = 'account_code' and key = 'BONDP' and org_id = current_org()),
+           'Face amount of the Series 2023 bonds, received from the paying agent', 'BOND-2023-CLOSE');
+    if coalesce(r ->> 'allowed', 'false') <> 'true' then
+      raise notice 'Demo: the bond proceeds receipt was refused: %', r ->> 'reason';
+    else
+      r := open_deposit('BOND2023', current_date - 20, 'WIRE-BOND-2023');
+      dep := r ->> 'id';
+      if dep is null then
+        raise notice 'Demo: the bond proceeds deposit could not be opened: %', r ->> 'reason';
+      else
+        perform add_to_deposit(rc.id, dep) from receipts rc where rc.payer = 'Series 2023 bond sale (demo)' and rc.org_id = current_org();
+        update demo_sessions set persona = 'bo_ap_manager' where auth_user_id = uid;
+        r := record_deposit(dep);
+        if coalesce(r ->> 'allowed', 'false') <> 'true' then
+          raise notice 'Demo: the bond proceeds deposit was not recorded (%)', r ->> 'reason';
         end if;
       end if;
     end if;
