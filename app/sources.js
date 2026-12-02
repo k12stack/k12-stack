@@ -51,6 +51,8 @@ export const SOURCES = {
     text: 'Which fund, function, object and program intent codes may be used together. Each segment is checked on its own; the combination is not.' },
   fasrgOrganization: { kind: 'Standard', cite: 'TEA FASRG Version 20, Module 1 FAR Appendices, organization codes', verified: null,
     text: 'The state-defined organization codes. The organization code is checked for three digits and nothing more. Campus numbers are the district\'s own.' },
+  fasrgStatements: { kind: 'Standard', cite: 'TEA FASRG Version 20, Module 1 FAR Appendices, financial statement exhibits', verified: null,
+    text: 'These statements are titled in plain words. Their layout and names have not been checked against the state\'s exhibits, so confirm them before using one in a report to the state or an auditor.' },
   budgetAmend: { kind: 'Law', cite: 'Tex. Educ. Code § 44.006 and FASRG budget amendment rules', verified: null,
     text: 'Whether the board must approve a transfer that moves budget from one function to another.' },
   ownwork: { kind: 'Built-in control', cite: 'Checked on the server for every approval', verified: 'built-in',

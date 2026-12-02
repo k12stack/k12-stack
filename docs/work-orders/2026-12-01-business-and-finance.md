@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). Next: BF-07. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. Next: BF-08. Update this line in every pull request.
 
 ---
 
@@ -164,14 +164,17 @@ After this phase the demo can show a month reconciled, closed and reported, and 
 
 All readable by `finance_staff()` only. No table is added.
 
-- [ ] Write `statements.test.sql` first, with these named checks: the balance sheet's assets equal liabilities plus fund balance for every fund; the operating statement's net change equals the balance sheet's "not yet closed" row; every statement total equals the same total taken from `trial_balance_as_of`; a draft entry changes nothing; **a reversed entry leaves both entries in and the statements still tie**; **an entry redated by BF-03 into a later month appears in the later month's statement and not the earlier one**; budget to actual's `actual` for a function equals the expenditure lines for that function; a person outside finance gets no rows.
-- [ ] Run it. Expected: fails, functions do not exist.
-- [ ] Write the migration. Run the test. Expected: passes.
-- [ ] Screen "Financial statements" in `money-ledger.js`: pick a fund and a date or month; three tabs (the three statements); every amount opens `statement_lines`; "Download CSV" and a print layout (a print stylesheet, no new library). Add the screen to `menus.default` after "General ledger".
-- [ ] Add smoke checks: the screen opens, each tab renders a total, a number opens its lines. Add fixtures.
-- [ ] Docs, generated files, `npm test`, `npm run test:app`, pull request, merge when green.
+- [x] Write `statements.test.sql` first, with these named checks: the balance sheet's assets equal liabilities plus fund balance for every fund; the operating statement's net change equals the balance sheet's "not yet closed" row; every statement total equals the same total taken from `trial_balance_as_of`; a draft entry changes nothing; **a reversed entry leaves both entries in and the statements still tie**; **an entry redated by BF-03 into a later month appears in the later month's statement and not the earlier one**; budget to actual's `actual` for a function equals the expenditure lines for that function; a person outside finance gets no rows.
+- [x] Run it. Expected: fails, functions do not exist.
+- [x] Write the migration. Run the test. Expected: passes.
+- [x] Screen "Financial statements" in `money-ledger.js`: pick a fund and a date or month; three tabs (the three statements); every amount opens `statement_lines`; "Download CSV" and a print layout (a print stylesheet, no new library). Add the screen to `menus.default` after "General ledger".
+- [x] Add smoke checks: the screen opens, each tab renders a total, a number opens its lines. Add fixtures.
+- [x] Docs, generated files, `npm test`, `npm run test:app`, pull request, merge when green.
 
 **Accept:** statements tie to the trial balance in a test for every fund; debits equal credits for every fund.
+
+**Done (0110).** Built without the `FASRG-20/` file, so no exhibit name is claimed. Two things differ from the plan above: the class is `other_source` (the name 0090 already uses), and `statement_lines` also takes `fn:<function>` so budget to actual clicks through. **A fault in the existing ledger was found and fixed here:** every view that adds the journal up counted only `Posted` entries, so after a reversal the original dropped out and the mirror stayed, and an entry of +100 read as -100. `journal_in_books(status)` now decides what counts (Posted and Reversed), in `trial_balance`, `account_activity`, `cash_by_fund`, `bank_cash_movements` and `trial_balance_check`. Use it in every later task that sums journal lines; never filter on `status = 'Posted'`.
+
 
 ### BF-08: Month-end close, complete (M)
 
@@ -205,6 +208,7 @@ No source needed. No state rule about month-end steps has been verified, so ever
 - `year_end_checklist(p_fiscal_year int) returns jsonb` — months closed, adjusting period open or closed, drafts, received-not-invoiced total, open purchase orders, fund balance account set.
 - `accrue_received_not_invoiced(p_fiscal_year int, p_dry_run boolean default true)` — turns on the posting rule `finance.goods.accrued` that 0091 left switched off, for goods received and not invoiced at year end; the entries reverse on the first day of the new year.
 - Setting `year_end_open_po` (`reencumber` or `lapse`; no default; basis "A district choice. No law sets it."); `roll_open_purchase_orders(p_fiscal_year int, p_dry_run boolean default true)`.
+- `fund_operating_statement` (BF-07) must leave out entries whose source starts `year_end_close:`, or a closed year's statement reads as nothing earned and nothing spent. Add that filter here, with a test.
 - `close_fiscal_year(p_fiscal_year int, p_dry_run boolean default true) returns jsonb` — closes revenue, expenditure, other resources and other uses to the fund balance account, **per fund**, as one journal entry per fund whose source is `year_end_close:<year>:<fund>`; returns the entries it would post when `p_dry_run`. Action `finance.year.close`, Director and above in Accounts Payable, never whoever prepared any adjusting entry in that year.
 - `reopen_fiscal_year(p_fiscal_year int, p_reason text)` — reverses the closing entries; refused once the next year is itself closed.
 

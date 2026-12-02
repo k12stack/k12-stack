@@ -1,9 +1,10 @@
 // Business and Finance: the ledger, receipts and the bank. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog } from '../ui.js';
 import { SOURCES } from '../sources.js';
-import { LOOK, rules, link, soft, reason, exact, CALLS } from './money.js';
+import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
 
 let recStmt = null, depShown = null;   // which bank statement, and which deposit, each screen is showing
+const STMT = { fund: null, tab: 'Balance sheet', from: null, to: null };   // what the Financial statements screen is showing
 
 const pages = {
   async 'General ledger'() {
@@ -478,5 +479,79 @@ const pages = {
                        r => r.separation_waived ? 'Signed, with separation of duties waived and recorded' : 'Reconciled and signed') }] }));
   },
 
+
+  // BF-07. Three statements for one fund, each number the sum of journal lines a person can open. The titles are
+  // plain words: the state's exhibit names were not read, so none is claimed (UNVERIFIED -- LEGAL REVIEW REQUIRED).
+  async ['Financial statements']() {
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const T = ['Balance sheet', 'Revenues and expenditures', 'Budget to actual'];
+    STMT.to ??= iso(new Date()); STMT.from ??= `${fy() - 1}-07-01`;
+    const funds = await soft(rpc('trial_balance_check', {}), []);
+    STMT.fund ??= funds[0]?.fund || null;
+    const f = STMT.fund, bad = funds.find(x => x.fund === f && Number(x.difference) !== 0);
+    const [bs, os, ba] = f ? await Promise.all([
+      soft(rpc('fund_balance_sheet', { p_fund: f, p_as_of: STMT.to }), []),
+      soft(rpc('fund_operating_statement', { p_fund: f, p_from: STMT.from, p_to: STMT.to }), []),
+      soft(rpc('budget_to_actual', { p_fiscal_year: fy(), p_through: STMT.to }), [])]) : [[], [], []];
+    const NAMES = { asset: 'Assets', liability: 'Liabilities', clearing: 'Clearing accounts', fund_balance: 'Fund balance', revenue: 'Revenues',
+                    expenditure: 'Expenditures', other_source: 'Other resources', other_use: 'Other uses', net_change: 'Net change' };
+    const sum = (rows, ...sec) => rows.filter(r => sec.includes(r.section)).reduce((t, r) => t + Number(r.amount), 0);
+    const amount = (r, from) => r.account_key
+      ? `<button class="linkbtn" data-lines="${esc(r.account_key)}" data-from="${from}" data-name="${esc(r.account_name || '')}">${money(r.amount, true)}</button>` : `<b>${money(r.amount, true)}</b>`;
+    const lines = (rows, from) => table(rows, [
+        { h: '', v: r => NAMES[r.section] || r.section },
+        { h: 'Account', html: r => r.account_key ? `<b>${esc(r.account_key)}</b> <span class="muted">${esc(r.account_name || '')}</span>` : esc(r.account_name || '') },
+        { h: 'Amount', num: true, html: r => amount(r, from) }], { search: false, limit: 500, empty: 'Nothing posted in this fund for these dates.' });
+    const assets = sum(bs, 'asset'), other = sum(bs, 'liability', 'clearing', 'fund_balance');
+    const body = STMT.tab === T[0]
+      ? card(`Balance sheet as of ${day(STMT.to)}`, lines(bs, '2000-01-01') +
+          `<p class="pad small">Assets ${money(assets, true)}. Liabilities and fund balance ${money(other, true)}.
+           ${Math.round(assets * 100) === Math.round(other * 100) ? pill('They agree', 'ok') : pill('They do not agree', 'bad')}</p>` +
+          (bs.some(r => r.section === 'fund_balance' && !r.account_key) ? `<p class="muted small pad">The last line is this year's revenue less its spending. It becomes part of fund balance when the year is closed, which this stack does not do yet.</p>` : ''))
+      : STMT.tab === T[1]
+      ? card(`Revenues, expenditures and the change in fund balance, ${day(STMT.from)} to ${day(STMT.to)}`, lines(os, STMT.from))
+      : card(`Budget to actual by function, fiscal year ${fy()}, through ${day(STMT.to)}`, table(ba.filter(r => r.fund === f), [
+          { h: 'Function', html: r => `<b>${esc(r.function_code)}</b>` },
+          { h: 'Budget', num: true, html: r => link('budget', money(r.budget, true)) },
+          { h: 'Encumbered', num: true, html: r => link('general-ledger', money(r.encumbered, true)) },
+          { h: 'Actual', num: true, html: r => `<button class="linkbtn" data-lines="fn:${esc(r.function_code)}" data-from="${fy() - 1}-07-01" data-name="Function ${esc(r.function_code)}">${money(r.actual, true)}</button>` },
+          { h: 'Remaining', num: true, html: r => `<b>${money(r.remaining, true)}</b>` }], { search: false, limit: 500, empty: 'No budgeted functions in this fund.' }) +
+          `<p class="muted small pad">Budget and encumbrances come from the budget ledger. Actual comes from the journal, so it agrees with the statement of revenues and expenditures.</p>`);
+    main().innerHTML = head('Financial statements', `What the journal adds up to for one fund. Every amount opens the entries behind it. Drafts are not included; a reversed entry and its reversal both are, which is what leaves nothing.`,
+        `<button class="ghost" id="stcsv">Download CSV</button><button class="ghost" id="stprint">Print</button>`) +
+      `<div class="card"><div class="pad" style="display:flex;gap:16px;flex-wrap:wrap;align-items:end">
+         <label>Fund <select id="stfund">${opts(funds.map(x => x.fund), f)}</select></label>
+         <label>From <input type="date" id="stfrom" value="${STMT.from}"></label>
+         <label>Through <input type="date" id="stto" value="${STMT.to}"></label></div>
+       <p class="small pad">${pill('Pause and confirm', 'warn')} ${esc(SOURCES.fasrgStatements.cite)}: ${esc(SOURCES.fasrgStatements.text)}</p>
+       ${bad ? `<p class="small pad">${pill('Needs attention', 'bad')} Fund ${esc(f)} is out of balance by ${money(bad.difference, true)}. See ${link('journal', 'the journal')}.</p>` : ''}</div>` +
+      (f ? tabs(T, STMT.tab) + body : card('Nothing posted yet', '<p class="pad">The statements appear once the journal has a posted entry.</p>'));
+    const again = () => pages['Financial statements']();
+    bind('[data-tab]', 'click', (e, el) => { STMT.tab = el.dataset.tab; again(); });
+    $('#stfund')?.addEventListener('change', e => { STMT.fund = e.target.value; again(); });
+    $('#stfrom')?.addEventListener('change', e => { if (e.target.value) { STMT.from = e.target.value; again(); } });
+    $('#stto')?.addEventListener('change', e => { if (e.target.value) { STMT.to = e.target.value; again(); } });
+    $('#stprint')?.addEventListener('click', () => window.print());
+    $('#stcsv')?.addEventListener('click', () => {
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = STMT.tab === T[2]
+        ? [['Fund', 'Function', 'Budget', 'Encumbered', 'Actual', 'Remaining'], ...ba.filter(r => r.fund === f).map(r => [r.fund, r.function_code, r.budget, r.encumbered, r.actual, r.remaining])]
+        : [['Fund', 'Section', 'Account', 'Name', 'Amount'], ...(STMT.tab === T[0] ? bs : os).map(r => [f, NAMES[r.section] || r.section, r.account_key, r.account_name, r.amount])];
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+      a.download = `${STMT.tab.toLowerCase().replace(/[^a-z]+/g, '-')}-fund-${f}-${STMT.to}.csv`; a.click(); URL.revokeObjectURL(a.href);
+    });
+    bind('[data-lines]', 'click', async (e, el) => {
+      const L = await soft(rpc('statement_lines', { p_fund: f, p_account_key: el.dataset.lines, p_from: el.dataset.from, p_to: STMT.to }), []);
+      openDialog(`${el.dataset.lines.replace(/^fn:/, 'Function ')} ${el.dataset.name && !el.dataset.lines.startsWith('fn:') ? '· ' + el.dataset.name : ''}`, table(L, [
+        { h: 'Entry', html: x => `<b>${esc(x.entry)}</b>${x.status === 'Reversed' ? ' ' + pill('Reversed', 'warn') : ''}` },
+        { h: 'Date', v: x => day(x.entry_date) },
+        { h: 'What', html: x => `${esc(x.description || '')}${x.memo ? ` <span class="muted small">${esc(x.memo)}</span>` : ''}` },
+        { h: 'Account', k: 'account_key' },
+        { h: 'Debit', num: true, v: x => Number(x.debit) ? money(x.debit, true) : '' },
+        { h: 'Credit', num: true, v: x => Number(x.credit) ? money(x.credit, true) : '' }], { search: false, limit: 500, empty: 'No lines.' }) +
+        `<p class="muted small pad">Open ${link('journal', 'the journal')} for the full entry.</p>`);
+    });
+  },
 };
 export default pages;

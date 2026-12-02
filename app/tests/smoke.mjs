@@ -185,6 +185,23 @@ ok(/every line has to be accounted for/.test(await recTxt()), 'and says why it i
 await page.click('[data-match]');
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'match_bank_line')), 'Matching a line by hand goes to the server');
 
+// BF-07: the fund statements. Every number is the sum of journal lines, and opens them.
+await page.goto(base + '/#/business_office/financial-statements'); await settled();
+const fsTxt = () => page.locator('main').innerText();
+ok(/Balance sheet as of/.test(await fsTxt()), 'Financial statements opens on the balance sheet for a fund');
+await shot('financial-statements');
+ok(/They agree/.test(await fsTxt()), 'Assets equal liabilities plus fund balance, and the screen says so');
+ok(/not yet closed to fund balance/.test(await fsTxt()), 'The year\'s result that no close has moved yet is on its own line');
+ok(/Pause and confirm/.test(await fsTxt()), 'The layout is flagged as not checked against the state\'s exhibits');
+await page.click('[data-lines]');
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'statement_lines')), 'A number opens the journal lines behind it');
+ok(/Riverbend Education Foundation/.test(await page.locator('#dlg').innerText()), 'and the lines name what happened');
+await page.evaluate(() => document.querySelector('#dlg').close());
+await page.click('[data-tab="Revenues and expenditures"]'); await settled();
+ok(/Net change in fund balance/.test(await fsTxt()), 'Revenues and expenditures ends in the net change');
+await page.click('[data-tab="Budget to actual"]'); await settled();
+ok(/Remaining/.test(await fsTxt()) && /2,084,300/.test(await fsTxt()), 'Budget to actual shows what is left by function');
+
 await page.goto(base + '/#/business_office/overview'); await settled();
 await page.goto(base + '/#/business_office/requisitions'); await settled();
 await page.click('main [data-again="REQ-9001"]');
