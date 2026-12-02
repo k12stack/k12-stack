@@ -150,6 +150,7 @@ ok(/Riverbend Booster Club/.test(await rcTxt()), 'The Receipts screen lists mone
 ok(/Waiting to be banked/.test(await rcTxt()), 'and totals it, because cash in a drawer is the risk');
 ok(/Held more than 3 days/.test(await rcTxt()), 'It counts what is held past the district’s own rule');
 ok(/own rule, not a state one/.test(await rcTxt()), 'and says the rule is the district’s, since no state rule is verified');
+await page.click('main details.settled summary');   // a banked deposit is settled, so it is collapsed (UX-03)
 ok(/DEP-0001/.test(await rcTxt()), 'The deposit that went to the bank is listed');
 ok(/JE-11/.test(await rcTxt()), 'with the journal entry it posted, so the number clicks through to the ledger');
 await page.click('[data-dep]'); await settled();
@@ -191,6 +192,7 @@ ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'match_bank_line'
 // BF-09: payments carry a method and a number from their bank account; a void asks why and who may do it.
 await page.goto(base + '/#/business_office/payment-runs'); await settled();
 const prTxt = () => page.locator('main').innerText();
+await page.evaluate(() => document.querySelectorAll('main details.settled').forEach(d => { d.open = true; }));   // issued payments are settled, so collapsed (UX-03)
 ok(/Payments/.test(await prTxt()) && /10418/.test(await prTxt()) && /ACH/.test(await prTxt()), 'Payment runs lists each payment with its number and how it was sent');
 ok(/2201/.test(await prTxt()) && /2023 bond construction account/.test(await prTxt()), 'and which bank account it came from, numbered within that account');
 ok(/never used again/.test(await prTxt()), 'and says a voided number is never reused');
@@ -218,6 +220,14 @@ await page.click('[data-bank="V-ROOF"]');
 ok(/Payments are held/.test(await page.locator('#dlg').innerText()) && /ending 5520/.test(await page.locator('#dlg').innerText()) && /Verify/.test(await page.locator('#dlg').innerText()),
    'A vendor\'s bank details show the hold and can be verified by a second person');
 await page.evaluate(() => document.querySelector('#dlg').close());
+
+// UX-03: close by exception. What needs a person is expanded and counted; what is settled collapses to one line.
+for (const [pg, label] of [['accounts-payable', 'Accounts payable'], ['payment-runs', 'Payment runs'], ['receipts', 'Receipts']]) {
+  await page.goto(base + '/#/business_office/' + pg); await settled();
+  const exc = await page.locator('main .byexc').evaluateAll(ws => ws.map(w => [+w.dataset.excCount, w.querySelectorAll('tbody tr').length]));
+  ok(exc.length >= 1 && exc.every(([n, rows]) => n === rows), `${label}: the exception count equals the rows expanded`);
+  ok(await page.locator('main details.settled').count() >= 1 && await page.locator('main details.settled[open]').count() === 0, `${label}: settled items are collapsed to a count`);
+}
 
 // UX-05: one search box; a check number opens the payment.
 await page.goto(base + '/#/business_office/overview'); await settled();

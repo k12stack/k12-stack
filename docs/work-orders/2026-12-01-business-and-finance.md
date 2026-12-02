@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. Phase 2 applied to production (0116–0119). Phase 3: UX-10 done (0120), UX-06 done (0121), UX-05 done (0122), UX-01 done (0123), UX-02 done (0124). Next: UX-03. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. Phase 2 applied to production (0116–0119). Phase 3: UX-10 done (0120), UX-06 done (0121), UX-05 done (0122), UX-01 done (0123), UX-02 done (0124), UX-03 done (no migration). Next: UX-07. Update this line in every pull request.
 
 ---
 
@@ -340,6 +340,8 @@ List every `refuse(` call in the finance and procurement migrations. Each messag
 
 ### UX-03: Reconcile and close by exception (S)
 Apply the BF-06 pattern to Accounts payable, Payment runs and Receipts: settled items collapse to one line with a count; only exceptions are expanded. No server change. **Test:** smoke checks that the exception count on each screen equals the expanded rows.
+
+**Done.** `byException()` in ui.js: what needs a person is expanded and counted (`data-exc-count`), what is settled collapses to one line. Accounts payable (*Needs action*: open invoices, then ready-to-pay and paid collapsed), Payment runs (draft runs; voided payments waiting to be reissued), Receipts (deposits being built or that posted nothing). Money waiting to be banked stays expanded: all of it needs a person.
 
 ### UX-07: Approvals on a phone (M)
 The `decide()` dialog and the "needs me" list work at 380 px wide with targets of at least 44 px. Receiving goods on a phone with a photo of the packing slip, stored through the existing documents service. **Test:** smoke run at 380×800 for the list, one approval and one receipt.

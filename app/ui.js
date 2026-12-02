@@ -216,6 +216,14 @@ if (typeof document !== 'undefined') document.addEventListener('click', async e 
       { h: 'Date', v: r => day(r.date) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false, limit: 50 }) : ''));
 });
 
+/** Close by exception (UX-03, the BF-06 pattern): rows that need a person are expanded; settled rows collapse to one
+ *  line with a count. data-exc-count on the wrapper is the number of expanded rows. */
+export function byException(rows, needsPerson, cols, { settledLabel = 'settled', empty = 'Nothing needs a person.', search = false } = {}) {
+  const exc = rows.filter(needsPerson), done = rows.filter(r => !needsPerson(r));
+  return `<div class="byexc" data-exc-count="${exc.length}">${table(exc, cols, { search, empty })}</div>` +
+    (done.length ? `<details class="settled pad"><summary class="small">${done.length} ${esc(settledLabel)}, collapsed on purpose. Show them</summary>${table(done, cols, { search: false })}</details>` : '');
+}
+
 /** A total whose records are listed further down the same screen: clicking it brings that list into view (UX-05). */
 export const toRows = html => `<a href="#" class="torows" data-torows>${html}</a>`;
 if (typeof document !== 'undefined') document.addEventListener('click', e => {

@@ -1,5 +1,5 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, explainBtn, kpis } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, explainBtn, kpis, byException } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
 
@@ -11,6 +11,9 @@ const aging = rows => { const open = rows.filter(r => UNPAID.includes(r.status))
   const B = [['0-30', 0, 30, '0 to 30 days'], ['31-60', 31, 60, '31 to 60 days'], ['61-90', 61, 90, '61 to 90 days'], ['over-90', 91, 1e6, 'Over 90 days']]
     .map(([k, lo, hi, label]) => { const x = open.filter(r => age(r) >= lo && age(r) <= hi); return { label, value: money(x.reduce((a, r) => a + +(r.pay_amount ?? r.amount), 0), true) + explainBtn('payables_aging', k), sub: `${x.length} invoice${x.length === 1 ? '' : 's'}`, tone: k === 'over-90' && x.length ? 'warn' : '' }; });
   return kpis(B); };
+const apCols = (R, acts) => [{ h: 'Id', k: 'id' }, { h: 'Vendor', html: r => `<b>${esc(R.$name(r.vendor))}</b><div class="muted small">Invoice ${esc(r.invoice_no)} · ${day(r.invoice_date)}</div>` },
+  { h: 'PO', v: r => r.po || (r.category ? `Non-PO: ${r.category}` : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) },
+  { h: 'Status', html: r => status(r.status) }, { h: 'Why', html: r => `<span class="small">${esc(r.note || '')}</span>` }, { h: '', html: acts }];
 const pages = {
   async 'Accounts payable'() {
     const [rows, R, pos, S] = await Promise.all([sel('invoices', '*', q => q.order('received', { ascending: false })), records(LOOK), sel('purchase_orders', 'id,vendor,status,amount'), rules()]);
@@ -26,10 +29,9 @@ const pages = {
     }[r.status] || '');
     main().innerHTML = head('Accounts payable', 'Three-way match (PO, receipt, invoice), duplicate detection, and approvals by limit. Invoices at or above the second-approval amount also need a chief.',
         '<button class="primary" id="enter">Enter invoice</button>') + aging(rows) + tabs(T, apTab) +
-      table(shown, [{ h: 'Id', k: 'id' }, { h: 'Vendor', html: r => `<b>${esc(R.$name(r.vendor))}</b><div class="muted small">Invoice ${esc(r.invoice_no)} · ${day(r.invoice_date)}</div>` },
-        { h: 'PO', v: r => r.po || (r.category ? `Non-PO: ${r.category}` : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) },
-        { h: 'Status', html: r => status(r.status) }, { h: 'Why', html: r => `<span class="small">${esc(r.note || '')}</span>` }, { h: '', html: acts }],
-        { empty: apTab === 'Needs action' ? 'Nothing waiting. Enter an invoice to see the match run.' : 'Nothing here.' });
+      (apTab === 'Needs action'   // UX-03: what needs a person expanded, everything settled collapsed below it
+        ? byException(rows, r => AP_OPEN.includes(r.status), apCols(R, acts), { settledLabel: 'invoices ready to pay or paid', empty: 'Nothing waiting. Enter an invoice to see the match run.', search: true })
+        : table(shown, apCols(R, acts), { empty: 'Nothing here.' }));
     bind('.tabs button', 'click', (e, b) => { apTab = b.dataset.tab; pages['Accounts payable'](); });
     const facts = r => { const days = amt(S.prompt_pay_days), due = days && r.received ? new Date(new Date(r.received).getTime() + days * 864e5) : null;
       const left = due ? Math.ceil((due - Date.now()) / 864e5) : null, po = pos.find(p => p.id === r.po);
@@ -94,11 +96,12 @@ const pages = {
     main().innerHTML = head('Payment runs', 'A run collects everything ready to pay. Release needs a second person: not whoever built the run, approved the invoices or created the vendor.',
         `<button class="primary" id="mk" ${ready.length ? '' : 'disabled'}>Build a run (${ready.length} ready)</button>`) +
       card('Ready to pay', table(ready, [{ h: 'Invoice', k: 'id' }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Number', k: 'invoice_no' }, { h: 'Pay', num: true, v: r => money(r.pay_amount ?? r.amount, true) }], { empty: 'Nothing is ready to pay. Approve invoices in Accounts payable.' })) +
-      card('Runs', table(runs, [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.run_date) }, { h: 'Total', num: true, v: r => money(r.total, true) },
+      card('Runs', byException(runs, r => r.status === 'Draft', [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.run_date) }, { h: 'Total', num: true, v: r => money(r.total, true) },
         { h: 'Built by', v: r => P[r.created_by] || '' }, { h: 'Released by', v: r => P[r.released_by] || '' }, { h: 'Status', html: r => status(r.status) },
-        { h: '', html: r => r.status === 'Draft' ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : '' }])) +
+        { h: '', html: r => r.status === 'Draft' ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : '' }],
+        { settledLabel: 'released runs', empty: 'No run is waiting to be released.' })) +
       // BF-09: each payment, numbered from its bank account when its run was released.
-      card('Payments', table(pays, [
+      card('Payments', byException(pays, p => p.status === 'Voided' && !p.reissued_in && inv.find(i => i.id === p.invoice)?.status === 'Ready to pay', [
         { h: 'Number', html: p => `<b>${esc(String(p.number))}</b>`, num: true },
         { h: 'Vendor', v: p => R.$name(p.vendor) }, { h: 'Invoice', html: p => `${esc(invNo[p.invoice] || '')} <span class="muted small">${esc(p.invoice)}</span>` },
         { h: 'How', v: p => METHOD[p.method] || p.method }, { h: 'From', v: p => p.bank_account ? BA.$name(p.bank_account) : 'No bank account' },
@@ -106,7 +109,7 @@ const pages = {
         { h: 'Status', html: p => p.status === 'Voided' ? `${pill('Voided', 'warn')} <span class="muted small">${esc(p.void_reason || '')}</span>` : status(p.status) },
         { h: '', html: p => p.status === 'Issued' ? `${p.method === 'check' ? `<button class="ghost sm" data-check="${p.id}">Print</button> ` : ''}<button class="ghost sm" data-void="${p.id}">Void</button>`
                           : !p.reissued_in && inv.find(i => i.id === p.invoice)?.status === 'Ready to pay' ? `<button class="ghost sm" data-reissue="${p.id}">Reissue</button>` : '' }],
-        { empty: 'No payments yet. They appear here when a run is released.' }),
+        { settledLabel: 'payments issued, or voided and settled', empty: 'Nothing to reissue. A voided payment whose invoice is waiting to be paid shows here.' }),
         `<span class="muted small">Numbers run in order within each bank account. A voided number stays with the voided payment and is never used again.</span>`);
     bind('[data-void]', 'click', (e, b) => {
       const p = pays.find(x => x.id === b.dataset.void), run = runs.find(r => r.id === p.run);
