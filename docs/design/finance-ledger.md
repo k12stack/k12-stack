@@ -20,6 +20,17 @@ Status: the record of what is built and why. What is left to build, and in what 
 - **An event is redated, never refused** (BF-03). This is the part worth knowing. An approved invoice or a released payment has already happened, so refusing the posting would leave the money moved and nothing in the ledger — the books quietly short a transaction, with no one told. Automatic posting therefore lands in the earliest open month and carries the reason on its face ("Dated into December 2026 because November 2026 was already closed"), which is the ordinary accounting answer and leaves a trail. If every month from the source date onward is closed, there is nowhere honest to put it: the entry is still written, stays a **Draft** on the Journal screen, says it is waiting, and the audit log says why. Nothing is ever silently dropped.
 - **The month-end checklist counts what BF-03 makes visible**: journal entries left as drafts (not in the trial balance, so a month with one is not done) and funds that do not balance. BF-08 turns these into ticks that must be clear before a month can close; for now they are facts on the close decision. Every original key keeps its name and date window, because `close_period()` stores the checklist as the month's `carried` record.
 
+## Closing a year to fund balance (BF-20, 0113)
+
+- **One entry per fund, to that fund's fund balance account.** It brings every revenue, expenditure, other resource and other use account to nothing as of the year's last day and puts the difference in object 3600, Unassigned Fund Balance (FASRG Version 20, A.4.3 and C.3.4; read 2026-12-01). The object is the setting `fund_balance_control_object`; anything that does not begin with 3 is refused.
+- **Asking what a close would do never does it.** `close_fiscal_year(fy)` is a preview unless `p_dry_run` is false, and the screen shows the exact lines before the decision.
+- **The closing entry is written into a closed month, on purpose.** Every month of the year must be closed first, and this is the one entry that belongs after the last close. Only `close_fiscal_year` can write it; no one can post into a closed month by hand.
+- **Years close in order.** A year is refused while the year before it has revenue or spending no close has moved, and a year cannot be reopened while the year after it is closed, because that year opened on this one's ending balances.
+- **A closing entry is not activity.** `journal_is_closing(source)` keeps it out of the statement of revenues and expenditures, budget to actual and the lines behind them, so a closed year still reads as what was earned and spent. The balance sheet, where it lands, keeps it; the "not yet closed" line then disappears on its own.
+- **Reopening reverses, it does not delete.** Each closing entry gets a mirror dated the same day; the record in `fiscal_years` says who reopened it and why, and the year can be closed again.
+- **No budgetary accounts to close.** The guide's example also closes estimated revenues and appropriations. Budget lives in the budget subledger here, not in the journal.
+- Not built yet (BF-20b): an adjusting period for audit entries, the accrual of goods received and not invoiced, and carrying open purchase orders into the new year (C.2.2). Retention for `fiscal_years` is UNVERIFIED — LEGAL REVIEW REQUIRED.
+
 ## Month-end close: what must be clear first (BF-08, 0111)
 
 - **A month does not close over cash nobody checked.** A bank account needs reconciling for a month when cash moved through it that month, by the ledger, and is reconciled when a reconciliation has been signed on a statement dated the month's last day or later. A bank account nothing moved through is never asked for, or it would block every close for ever.
@@ -82,7 +93,7 @@ Retention: the receipt journal this creates is **GR1025-30c**, "Receipt, disburs
 
 ## What is not built
 - ~~**Cash coming in.**~~ Built: BF-21, 0104. See the section below. What still makes cash read negative in the demo is the balance the district starts with, which arrives at switch-over (MG-01), and a full year's tax and state-aid revenue. The Overview says that on screen rather than leaving a confusing number.
-- **Closing to fund balance.** Revenue and expenditure are not closed out, so the trial balance shows the year's activity rather than a closed year. That is BF-20. The fund balance object codes were read 2026-12-01 from the owner's copy of FASRG Version 20: 3600 is Unassigned Fund Balance (A.4.3), and the guide's example closes revenues and expenditures to it (C.3.4).
+- **Closing to fund balance.** Built in 0113; see "Closing a year to fund balance" below. Before it, revenue and expenditure were never closed out. The fund balance object codes were read 2026-12-01 from the owner's copy of FASRG Version 20: 3600 is Unassigned Fund Balance (A.4.3), and the guide's example closes revenues and expenditures to it (C.3.4).
 - **Closing to fund balance** is still not built (see above). Everything else about the close now is.
 - **Budget transfer rules by district policy.** The screen marks a transfer that crosses functions as "Pause and confirm".
 

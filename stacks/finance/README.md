@@ -63,6 +63,15 @@ Readable by `finance_staff()` only.
 - `period_blockers(month)`: one sentence per thing in the way, from the district's list `settings.month_close_blockers`.
 - `close_period` refuses while `period_blockers` returns anything, with the first sentence as the reason.
 
+### Year end (BF-20, 0113)
+- `year_end_checklist(fiscal_year)`: ended, months still open, drafts, the year before, the closing account.
+- `close_fiscal_year(fiscal_year, dry_run default true, note)`: a preview unless `dry_run` is false. Posts one
+  entry per fund (source `year_end_close:<fy>`) to `control_account('fund_balance', fund)`. `finance.year.close`,
+  Director and above.
+- `reopen_fiscal_year(fiscal_year, reason)`: reverses the closing entries; refused while the next year is closed.
+- `fiscal_years`: the record of each close. `journal_is_closing(source)`: what activity statements leave out.
+- Events: `finance.year.closed`, `finance.year.reopened`. Setting: `fund_balance_control_object` (default 3600).
+
 ### Recurring entries (BF-08, 0112)
 - `journal_templates`: an entry that repeats every month (name, day of month, lines, on or off).
 - `save_journal_template(...)`, `set_journal_template_active(id, on)`, `add_journal_template_line(...)` for the
