@@ -219,6 +219,17 @@ ok(/Payments are held/.test(await page.locator('#dlg').innerText()) && /ending 5
    'A vendor\'s bank details show the hold and can be verified by a second person');
 await page.evaluate(() => document.querySelector('#dlg').close());
 
+// UX-05: one search box; a check number opens the payment.
+await page.goto(base + '/#/business_office/overview'); await settled();
+await page.fill('#fq', '10418'); await page.press('#fq', 'Enter'); await page.waitForSelector('#dlg[open] [data-hit]');
+ok(/Check 10418/.test(await page.locator('#dlg').innerText()), 'Searching a check number finds the payment');
+await page.click('#dlg [data-hit]');
+ok(/Check 10418/.test(await page.locator('#dlg h2').innerText()) && /\$1,240\.00/.test(await page.locator('#dlg').innerText()) && /Open Payment runs/.test(await page.locator('#dlg').innerText()),
+   'and opens it: amount, status and the screen it lives on');
+await page.evaluate(() => document.querySelector('#dlg').close());
+await page.goto(base + '/#/business_office/journal'); await settled();
+ok(await page.locator('.kpis [data-torows]').count() >= 4, 'Totals on the Journal click through to the entries behind them');
+
 // UX-06: a number explains itself: formula in words, inputs that add up, and the records behind it.
 await page.goto(base + '/#/business_office/budget'); await settled();
 ok(await page.locator('[data-explain="budget_available"]').count() > 0 && await page.locator('[data-explain="encumbrance"]').count() > 0, 'Budget shows how Available and Encumbered were calculated');

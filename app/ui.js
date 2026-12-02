@@ -216,6 +216,15 @@ if (typeof document !== 'undefined') document.addEventListener('click', async e 
       { h: 'Date', v: r => day(r.date) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false, limit: 50 }) : ''));
 });
 
+/** A total whose records are listed further down the same screen: clicking it brings that list into view (UX-05). */
+export const toRows = html => `<a href="#" class="torows" data-torows>${html}</a>`;
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+  const a = e.target.closest?.('[data-torows]'); if (!a) return;
+  e.preventDefault();
+  const k = a.closest('.kpis'), t = [...document.querySelectorAll('#main table')].find(x => !k || (k.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
+  t?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
 export function closeDialog() { const d = $('#dlg'); if (d && d.open) d.close(); }
 /** A form in a dialog. fields: [{name,label,type,options,value,required,step,full,help}] */
 export function formDialog(title, fields, submitLabel, onSubmit, note = '') {

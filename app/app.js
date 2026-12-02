@@ -280,6 +280,7 @@ function renderShell(stack, menu) {
         <small class="who">${esc(me.person?.name || me.renter_org?.name || '')}</small></div>
     </aside>
     <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
+      ${stack === 'business_office' ? `<form class="topsearch" id="fsearch" role="search"><input type="search" id="fq" placeholder="Search vendors, orders, invoices, checks, accounts or an amount" aria-label="Search Business and Finance"></form>` : ''}
       ${me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
@@ -292,6 +293,10 @@ function renderShell(stack, menu) {
     catch (err) { toast(err.message, 'bad'); }
   });
   $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
+  $('#fsearch')?.addEventListener('submit', async e => {   // UX-05
+    e.preventDefault(); const q = $('#fq').value.trim(); if (!q) return;
+    (await import('./finance-search.js')).financeSearch(q);
+  });
   $('#resetbox')?.addEventListener('click', async () => {
     if (!confirm('Start over with a fresh copy of the demo district? Everything you changed will be deleted.')) return;
     try { await rpc('reset_sandbox'); state.me = {}; toast('Your sandbox was cleared. Open any stack for a fresh copy.', 'ok'); location.hash = '#/'; }

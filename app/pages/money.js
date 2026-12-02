@@ -1,6 +1,6 @@
 // Business and Finance: Overview, Budget and Chart of accounts, and the helpers the stack's other page files share
 // (money-purchasing.js, money-payables.js, money-ledger.js). The server decides who may do what.
-import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn } from '../ui.js';
+import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn, toRows } from '../ui.js';
 import { SOURCES } from '../sources.js';
 
 export const LOOK = ['vendor', 'account_code', 'contract', 'location', 'item'];
@@ -61,9 +61,9 @@ const pages = {
             ${unbanked.length} cash ${unbanked.length === 1 ? 'account holds' : 'accounts hold'} money that no bank account claims, so it cannot be reconciled. Say which bank it is in on ${link('bank-accounts', 'Bank accounts')}.</p>` : '') +
         (cashFund.some(f => +f.balance < 0) ? `<p class="muted small" style="padding:0 16px 12px">Cash reads negative because the ledger holds more payments going out than receipts coming in. Receipts and deposits are built, on ${link('receipts', 'Receipts')} \u2014 what is missing is the balance the district starts with, which arrives at switch-over, and the tax and state-aid revenue a full year brings in.</p>` : '<p class="muted small" style="padding:0 16px 12px">&nbsp;</p>')) : '') +
       kpis([{ label: 'Operating budget', value: link('budget', exact(B)), sub: `${ops.length} accounts · ${money(B)}` },
-            { label: 'Encumbered (open POs)', value: exact(E), sub: `${pct(E, B)}% of budget · ${money(E)}` },
-            { label: 'Spent', value: exact(S), sub: `${pct(S, B)}% of budget · ${money(S)}` },
-            { label: 'Available', value: exact(B - E - S), sub: `${money(B - E - S)} · budget less encumbrances and spending`, tone: 'ok' },
+            { label: 'Encumbered (open POs)', value: link('purchase-orders', exact(E)), sub: `${pct(E, B)}% of budget · ${money(E)}` },
+            { label: 'Spent', value: link('general-ledger', exact(S)), sub: `${pct(S, B)}% of budget · ${money(S)}` },
+            { label: 'Available', value: link('budget', exact(B - E - S)), sub: `${money(B - E - S)} · budget less encumbrances and spending`, tone: 'ok' },
             { label: 'Operating invoices needing action', value: link('accounts-payable', apOpen.filter(notCap).length), sub: money(sum(apOpen.filter(notCap))), tone: apOpen.filter(notCap).length ? 'warn' : '' },
             { label: 'Construction pay applications needing action', value: link('accounts-payable', apOpen.filter(isCap).length), sub: `${money(sum(apOpen.filter(isCap)))} · bond funds`, tone: apOpen.filter(isCap).length ? 'warn' : '' },
             { label: 'Ready to pay', value: link('payment-runs', ready.length), sub: money(sum(ready, r => r.pay_amount ?? r.amount)) }]) +
@@ -171,9 +171,9 @@ const pages = {
     main().innerHTML = head('Chart of accounts',
         `Every account the district codes money to. Each one carries its full state account code, and the object code's first digit decides which class it falls in. Search matches any segment.`,
         '<button class="primary" id="newacct">New account</button>') +
-      kpis([{ label: 'Accounts', value: accts.length },
-            { label: 'With a budget line', value: accts.filter(a => budgeted.has(a.id)).length, sub: `fiscal year ${fy()}` },
-            { label: 'Funds in use', value: new Set(accts.map(a => seg(a).fund).filter(Boolean)).size },
+      kpis([{ label: 'Accounts', value: toRows(accts.length) },
+            { label: 'With a budget line', value: link('budget', accts.filter(a => budgeted.has(a.id)).length), sub: `fiscal year ${fy()}` },
+            { label: 'Funds in use', value: toRows(new Set(accts.map(a => seg(a).fund).filter(Boolean)).size) },
             { label: 'FASRG edition', value: edition ? `Update ${edition.year ? edition.edition.replace('v', '') : ''}` : '—',
               sub: edition ? `read ${day(edition.read_on)}` : 'not loaded' }]) +
       card('Search', `<div style="padding:0 16px 12px;display:flex;gap:12px;align-items:center">

@@ -210,6 +210,7 @@
   "fasrg_pic_status(p_edition text, p_code integer, OUT status text, OUT name text)",
   "file_document(p_title text, p_kind text, p_sha256 text, p_storage_path text, p_links jsonb)",
   "file_grievance(p_event_date date, p_title text, p_summary text, p_relief text, p_person uuid)",
+  "finance_search(p_q text)",
   "finance_staff(p_person uuid)",
   "finish_development_request(p_id uuid, p_item uuid, p_cancel boolean)",
   "first_open_month(p_from date)",
