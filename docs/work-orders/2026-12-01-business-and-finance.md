@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. **Phase 2 is built; at the owner gate.** Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. Phase 2 applied to production (0116–0119). Phase 3: UX-10 done (0120). Next: UX-06. Update this line in every pull request.
 
 ---
 
@@ -315,6 +315,8 @@ No source needed for any task in this phase. Each is one pull request.
 
 ### UX-10: Plain-language refusals and undo (S)
 List every `refuse(` call in the finance and procurement migrations. Each message must say what happened, why (with the rule or setting), and what to do next; where the action can be undone it says how (void, reverse, reopen). Fix messages by `create or replace` in one migration; no behaviour change. **Test:** `stacks/finance/tests/refusals.test.sql` asserts every refusal reason from these two modules is at least two sentences and none is a bare code.
+
+**Done (0120).** 101 reasons rewritten in 48 functions by reading each function back and replacing the wording exactly (no behaviour change); reasons glued from a key and a status are now `format()` sentences. The test reads every reason from the database, so a new one-sentence refusal fails the day it is added.
 
 ### UX-06: Explain any number (S)
 `explain_number(p_kind text, p_key text) returns jsonb` (formula in words, inputs, the records) for `budget_available`, `cash`, `payables_aging`, `encumbrance`, `undeposited`. A small "How this was calculated" control beside those numbers, reusing `rec()`'s reasons pattern. **Test:** each explanation's inputs add up to the number shown.
