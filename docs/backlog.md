@@ -35,6 +35,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Transportation
 
 ## Board and Governance
+- Records: track whether the district has adopted its TSLAC retention schedules (and filed what TSLAC asks for). Owner decision 2026-12-02: districts are expected to have them adopted, it is not a Business and Finance concern, and if it is built it is built here.
 
 ## Communications
 
