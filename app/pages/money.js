@@ -102,6 +102,47 @@ const pages = {
     bind('#fullov', 'click', () => { fullOverview = false; pages.Overview(); });
   },
 
+  // BF-16: next year's budget, built in versions. A campus or department sees and asks for only its own lines.
+  async "Next year's budget"() {
+    const [vers, orgs, R, P] = await Promise.all([
+      soft(sel('budget_versions', '*', q => q.order('fiscal_year', { ascending: false }).order('created_at', { ascending: false })), []),
+      soft(sel('budget_organizations', '*', q => q.order('code')), []), records(['account_code', 'location']), peopleNames()]);
+    const v = vers.find(x => x.status === 'Open') || vers[0];
+    const [lines, roll] = v ? await Promise.all([soft(sel('budget_version_lines', '*', q => q.eq('version', v.id)), []), soft(rpc('budget_rollup', { p_version: v.id }), [])]) : [[], []];
+    const acct = id => R.$list('account_code').find(a => a.id === id) || {};
+    const total = roll.find(r => r.level === 'total');
+    main().innerHTML = head("Next year's budget", 'Built in versions before the board adopts it. Each campus and department sees and asks for its own lines, with a reason; finance sees all of them and the roll-up. Nothing here changes this year\'s available budget.',
+        '<button class="primary" id="startbv">Start a version</button>') +
+      (v ? kpis([{ label: `${v.id}, fiscal year ${v.fiscal_year - 1}–${String(v.fiscal_year).slice(2)}`, value: `${esc(v.kind)}, ${esc(v.status.toLowerCase())}`, sub: esc(v.note || '') },
+                 { label: 'Lines', value: toRows(lines.length) }, { label: 'Total', value: toRows(money(total?.amount || 0, true)) },
+                 { label: 'Asked for, with a reason', value: toRows(lines.filter(l => l.justification).length) }]) : '') +
+      (v ? card('Lines', table(lines, [
+          { h: 'Account', html: l => `<b>${esc(acct(l.account).key || '')}</b> <span class="muted">${esc(acct(l.account).name || '')}</span>` },
+          { h: 'Organization', v: l => orgs.find(o => o.code === l.organization)?.name || l.organization || '' },
+          { h: 'Amount', num: true, v: l => money(l.amount, true) },
+          { h: 'Why', html: l => l.justification ? `<span class="small">${esc(l.justification)}</span><div class="muted small">${esc(P[l.requested_by] || '')} ${day(l.requested_at)}</div>` : '' },
+          { h: '', html: l => v.status === 'Open' ? `<button class="ghost sm" data-ask="${esc(acct(l.account).key)}">Ask</button>` : '' }],
+          { empty: 'No lines you can see. A campus or department sees only its own organization\'s lines.' })) +
+        card('Roll-up', ['fund', 'function', 'organization'].map(k => `<h3 class="dh">By ${k}</h3>` + table(roll.filter(r => r.level === k),
+          [{ h: '', k: 'name' }, { h: 'Lines', num: true, v: r => num(r.lines) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false })).join(''))
+        : card('No version yet', '<p class="pad">Finance starts next year\'s budget from this year\'s adopted budget, from last year\'s actuals, or from zero.</p>')) +
+      card('Organizations', table(orgs, [{ h: 'Code', k: 'code' }, { h: 'Name', k: 'name' }, { h: 'Campus', v: o => R.$name(o.location) || '' }, { h: 'Department', v: o => o.department || '' }],
+        { search: false, empty: 'No organization codes mapped yet. Until they are, only finance sees the lines.' }) + '<p class="pad"><button class="ghost sm" id="neworg">Map an organization</button></p>');
+    bind('[data-ask]', 'click', (e, b) => { const l = lines.find(x => acct(x.account).key === b.dataset.ask);
+      formDialog(`Ask for ${b.dataset.ask}`, [{ name: 'a', label: 'Amount for the year', type: 'number', step: '0.01', min: 0, required: true, value: l?.amount },
+        { name: 'j', label: 'Why', required: true, full: true, placeholder: 'What the money is for, so finance and the board can weigh it' }], 'Save request',
+        d => act('save_budget_request', { p_version: v.id, p_account_key: b.dataset.ask, p_amount: +d.a, p_justification: d.j }, 'Saved')); });
+    bind('#startbv', 'click', () => formDialog('Start a budget version', [
+      { name: 'y', label: 'Fiscal year (the year it ends)', type: 'number', required: true, value: fy() + 1 },
+      { name: 'f', label: 'Start from', type: 'select', options: [{ value: 'adopted', label: "This year's adopted budget" }, { value: 'actuals', label: "Last year's actuals" }, { value: 'zero', label: 'Zero: every line is asked for' }] }],
+      'Start', d => act('start_budget', { p_fiscal_year: +d.y, p_from: d.f }, x => `${x.id}: ${x.lines} lines`)));
+    bind('#neworg', 'click', () => formDialog('Map an organization code', [
+      { name: 'c', label: 'Organization code', required: true, placeholder: '101' }, { name: 'n', label: 'Name', required: true },
+      { name: 'l', label: 'Campus', type: 'select', options: [{ value: '', label: 'Not a campus' }, ...R.$list('location').map(x => ({ value: x.key, label: x.name }))] },
+      { name: 'd', label: 'Department (org unit id)', placeholder: 'maintenance' }], 'Save',
+      d => act('save_budget_organization', { p_code: d.c, p_name: d.n, p_location_key: d.l || null, p_department: d.d || null }, 'Saved')));
+  },
+
   async Budget() {
     const [rows, ledger, accts, transfers, P] = await Promise.all([sel('budget_status', '*', q => q.order('key')), sel('ledger', 'account,kind,amount'),
       soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'account_code')), []), soft(sel('budget_transfers', '*', q => q.order('created_at', { ascending: false })), null), peopleNames()]);

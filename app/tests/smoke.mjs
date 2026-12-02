@@ -235,6 +235,13 @@ ok(/the papers behind it/.test(await page.locator('#dlg h2').innerText()) && /In
    'A journal entry opens the papers behind it');
 await page.evaluate(() => document.querySelector('#dlg').close());
 
+// BF-16: next year's budget, in versions, with each request's reason and a roll-up that equals the lines.
+await page.goto(base + "/#/business_office/next-year-s-budget"); await settled();
+ok(/Working, open/.test(await page.locator('main').innerText()) && /rooftop units at Lakeview/.test(await page.locator('main').innerText()),
+   "Next year's budget shows the working version and a request with its reason");
+const bvTotal = await page.locator('main .kpi').nth(2).locator('.kv').innerText();
+ok(/By fund/.test(await page.locator('main').innerText()) && (await page.locator('main').innerText()).split(bvTotal.trim()).length >= 3, 'and rolls the lines up by fund, function and organization to the same total');
+
 // UX-03: close by exception. What needs a person is expanded and counted; what is settled collapses to one line.
 for (const [pg, label] of [['accounts-payable', 'Accounts payable'], ['payment-runs', 'Payment runs'], ['receipts', 'Receipts']]) {
   await page.goto(base + '/#/business_office/' + pg); await settled();

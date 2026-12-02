@@ -2300,5 +2300,41 @@
     "example": "Parts and supplies the maintenance shops use"
    }
   ]
+ },
+ {
+  "kind": "budget_organizations",
+  "title": "Budget organizations",
+  "who": "Accounts Payable (Manager and above)",
+  "description": "Which campus or department each organization code in the account code belongs to, so a principal or department head sees and asks for only their own budget lines. One row per organization code.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "The three-digit organization code from the account code.",
+    "example": "101"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "What people call it.",
+    "example": "Riverbend Elementary"
+   },
+   {
+    "name": "location",
+    "required": false,
+    "type": "text",
+    "help": "The campus's location key, for a campus.",
+    "example": "RBE"
+   },
+   {
+    "name": "department",
+    "required": false,
+    "type": "text",
+    "help": "The department's org unit id, for a department.",
+    "example": "maintenance"
+   }
+  ]
  }
 ]
