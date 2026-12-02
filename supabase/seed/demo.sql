@@ -169,6 +169,25 @@ on conflict do nothing;
 -- How each is paid (BF-09). Coastal takes ACH and wants remittance by email; everyone else is paid by check.
 update vendor_profiles set payment_method = 'ach', remittance_email = 'ap@coastalhvac.example'
  where vendor = (select id from records where kind = 'vendor' and key = 'V-COASTAL') and payment_method = 'check';
+-- Vendor paperwork (BF-11). The demo district requires a W-9 and a current insurance certificate. Most vendors have
+-- both. Brightline's certificate expired three weeks ago, and Lone Star and a few others never sent one, so they show
+-- as gaps. The buyer recorded each certificate and the purchasing manager verified it. Payments are not held for a
+-- gap: that is the district's choice and it is off.
+do $$ begin
+  if to_regclass('public.vendor_compliance') is null then return; end if;
+  update settings set value = '["w9", "insurance"]' where key = 'vendor_compliance_required' and org_id = current_org() and value = '[]';
+  insert into vendor_compliance (vendor, kind, status, expires, note, recorded_by, recorded_at, verified_by, verified_at)
+  select r.id, 'insurance', 'On file', current_date + x.days, x.note, 'd0000000-0000-0000-0000-00000000000b', now() - interval '60 days',
+         'd0000000-0000-0000-0000-000000000005', now() - interval '59 days'
+    from records r join (values ('V-COASTAL', 200, 'General liability $1M, auto $1M'), ('V-BUILDCO', 320, 'General liability $5M, builder''s risk'),
+                                ('V-BRIGHT', -21, 'General liability $1M'), ('V-CLEANCO', 90, 'General liability $1M'),
+                                ('V-ARCH', 150, 'Professional liability $2M'), ('V-POWER', 365, 'Utility, certificate on file')) x(k, days, note)
+      on r.kind = 'vendor' and r.key = x.k and r.org_id = current_org()
+  on conflict (org_id, vendor, kind) do nothing;
+  update vendor_compliance c set tax_id_last4 = x.l4, tax_classification = x.tc
+    from records r, (values ('V-COASTAL', '4417', 'Corporation'), ('V-BUILDCO', '0932', 'Corporation'), ('V-ARCH', '7751', 'Partnership')) x(k, l4, tc)
+   where c.vendor = r.id and r.key = x.k and r.kind = 'vendor' and c.kind = 'w9' and c.org_id = current_org() and c.tax_id_last4 is null;
+end $$;
 insert into contract_terms (contract, vendor, what, method, nte, spent_before, starts, ends, board_action)
 select c.id, v.id, x.what, x.method, x.nte, x.spent, current_date - x.age, current_date + x.left_days, x.ba
 from (values ('K-2240','V-LONESTAR','Classroom and office supplies','Cooperative contract',450000,402000,400,400,'MIN-DEMO item 9'),

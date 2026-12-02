@@ -1,5 +1,5 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide } from '../ui.js';
+import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, fy, rules, amt, reason, soft } from './money.js';
 
@@ -40,18 +40,20 @@ const pages = {
       formDialog(`${r.id}: fix and send again`, [{ name: 't', label: 'What is it for', value: r.title, required: true, full: true }, { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, value: r.amount, required: true }],
         'Send again', d => act('resubmit_requisition', { p_req: r.id, p_amount: +d.m, p_title: d.t }, x => `${r.id}: ${x.status}`), `Returned because: ${esc(r.note || '')}. The three checks run again when you send it.`); });
     bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requisitions(); });
-    bind('[data-ok]', 'click', (e, b) => {
+    bind('[data-ok]', 'click', async (e, b) => {
       const r = rows.find(x => x.id === b.dataset.ok), line = budget.find(x => x.key === R.$key(r.account));
+      const gaps = (await soft(rpc('vendor_compliance_gaps', { p_vendor: r.vendor }), [])).filter(g => g.required);   // BF-11
       const left = line ? +line.available - +r.amount : null, district = amt(S.board_threshold);
       decide(`${r.id}: ${r.title}`, {
         facts: [['Amount', money(r.amount, true)], ['Vendor', esc(R.$name(r.vendor))], ['Account', esc(R.$name(r.account))], ['Requested by', esc(P[r.requested_by] || '')],
-          ['Budget left after this', left == null ? 'No budget line found' : money(left)], ['Contract', r.contract ? esc(R.$key(r.contract)) : 'None on file']],
+          ['Budget left after this', left == null ? 'No budget line found' : money(left)], ['Contract', r.contract ? esc(R.$key(r.contract)) : 'None on file'],
+          ['Vendor paperwork', gaps.length ? esc(gaps.map(g => g.sentence).join(' ')) : 'Nothing the district requires is missing']],
         rec: left != null && left < 0
           ? { verdict: 'Do not approve yet', tone: 'bad', summary: 'The account would be overspent. Ask for a budget transfer first.', reasons: [{ ok: false, text: `${money(-left)} over what is available in ${R.$name(r.account)}.` }] }
           : { verdict: 'Approve', tone: 'ok', summary: 'It passed the contract, procurement and budget checks when it was submitted.',
               reasons: [{ ok: true, text: r.note || 'All three checks passed.' }, { ok: left != null, text: left == null ? 'No budget line was found for this account this year.' : `${money(left)} stays available in the account.` },
                 { ok: null, text: 'Your own approval limit and the rule against approving your own request are checked when you approve.' }] },
-        basis: [SOURCES.tec44031, fromSetting(S.board_threshold, district ? `District threshold ${money(district)}` : ''), SOURCES.ownwork],
+        basis: [SOURCES.tec44031, fromSetting(S.board_threshold, district ? `District threshold ${money(district)}` : ''), ...(gaps.length ? [SOURCES.lgc176, SOURCES.gc2252908, SOURCES.irsW9] : []), SOURCES.ownwork],
         options: [{ label: 'Approve', primary: true, what: 'Issues the purchase order and reserves the budget.', when: 'the purchase is needed and the facts above are right.',
           run: () => act('approve_requisition', { p_req: r.id }, x => `${x.po || 'PO'} issued`) },
           { label: 'Return to requester', what: 'Sends it back with your reason. The requester can fix it and send it again.', when: 'the amount, vendor or description needs to change.',
@@ -76,7 +78,12 @@ const pages = {
   },
 
   async Vendors() {
-    const [rows, VP] = await Promise.all([sel('vendor_status', '*', q => q.order('name')), soft(sel('vendor_profiles', 'vendor,payment_method,remittance_email'), []), ]);
+    const [rows, VP, VC, req, P] = await Promise.all([sel('vendor_status', '*', q => q.order('name')), soft(sel('vendor_profiles', 'vendor,payment_method,remittance_email'), []),
+      soft(sel('vendor_compliance', '*'), []), soft(sel('settings', 'key,value', q => q.eq('key', 'vendor_compliance_required')), []), peopleNames()]);
+    const ITEMS = [['w9', 'W-9'], ['insurance', 'Insurance certificate'], ['conflict_disclosure', 'Conflict of interest disclosure'], ['interested_parties', 'Certificate of interested parties']];
+    const need = Array.isArray(req?.[0]?.value) ? req[0].value : [], today = new Date().toISOString().slice(0, 10);
+    const fileOf = id => Object.fromEntries(VC.filter(c => c.vendor === id).map(c => [c.kind, c]));
+    const gapsOf = id => { const f = fileOf(id); return need.filter(k => !f[k] || f[k].status === 'Missing' || (f[k].status === 'On file' && f[k].expires && f[k].expires < today)); };
     const V = await records(['vendor']), vid = k => V.$list('vendor').find(x => x.key === k)?.id, prof = k => VP.find(x => x.vendor === vid(k)) || {};
     const METHOD = { check: 'Check', ach: 'ACH', card: 'Card' };
     main().innerHTML = head('Vendors', 'Compliance on file and twelve months of orders. Spending that would reach the district threshold (CH(LOCAL)) or the state competitive threshold (Tex. Educ. Code § 44.031(a)) without a contract holds the requisition.',
@@ -85,7 +92,28 @@ const pages = {
         { h: 'W-9', html: v => v.w9_on_file ? pill('On file', 'ok') : pill('Missing', 'bad') }, { h: 'CIQ', html: v => v.ciq_on_file ? pill('On file', 'ok') : pill('Missing', 'warn') },
         { h: 'Contracts', k: 'active_contracts', num: true }, { h: 'POs, 12 months', num: true, v: v => money(v.po_12mo) },
         { h: 'Paid by', html: v => `<button class="linkbtn" data-pm="${esc(v.key)}">${METHOD[prof(v.key).payment_method] || 'Check'}</button>` },
+        { h: 'Paperwork', html: v => { const g = gapsOf(vid(v.key)); return `<button class="linkbtn" data-file="${esc(v.key)}">${g.length ? pill(`${g.length} missing`, 'bad') : need.length ? pill('Complete', 'ok') : 'View'}</button>`; } },
         { h: '', html: v => v.exempt ? pill('Exempt') : '' }]);
+    // BF-11: the vendor's file. Recording and verifying are two people; the law behind each item is not yet checked.
+    bind('[data-file]', 'click', (e, b) => {
+      const key = b.dataset.file, f = fileOf(vid(key));
+      openDialog(`${key}: paperwork`, table(ITEMS.map(([k, label]) => ({ k, label, c: f[k] })), [
+          { h: 'Item', html: x => `<b>${esc(x.label)}</b>${need.includes(x.k) ? ' <span class="muted small">required by the district</span>' : ''}` },
+          { h: 'Status', html: x => !x.c ? pill('Not on file', need.includes(x.k) ? 'bad' : 'warn') : x.c.status === 'On file' && x.c.expires && x.c.expires < today ? pill(`Expired ${day(x.c.expires)}`, 'bad') : status(x.c.status) },
+          { h: 'Expires', v: x => x.c?.expires ? day(x.c.expires) : '' },
+          { h: 'Details', v: x => [x.c?.tax_id_last4 ? `Tax id ending ${x.c.tax_id_last4}` : '', x.c?.tax_classification || '', x.c?.note || ''].filter(Boolean).join(' · ') },
+          { h: 'Verified', html: x => x.c?.verified_by ? esc(P[x.c.verified_by] || 'Yes') : x.c?.status === 'On file' ? `<button class="ghost sm" data-verify="${x.k}">Verify</button>` : '' }], { search: false }) +
+        `<p class="small pad">${pill('Pause and confirm', 'warn')} Which of these the law requires from which vendors has not been checked: ${[SOURCES.lgc176, SOURCES.gc2252908, SOURCES.irsW9].map(x => esc(x.cite)).join('; ')}. The district's own list decides what counts as missing.</p>
+         <p class="pad"><button class="ghost sm" id="vcrec">Record an item</button></p>`);
+      bind('[data-verify]', 'click', (e2, x) => act('verify_vendor_compliance', { p_vendor_key: key, p_kind: x.dataset.verify }, 'Verified'));
+      bind('#vcrec', 'click', () => formDialog(`${key}: record an item`, [
+        { name: 'k', label: 'Item', type: 'select', options: ITEMS.map(([value, label]) => ({ value, label })) },
+        { name: 's', label: 'Status', type: 'select', options: ['On file', 'Missing', 'Not required'].map(x => ({ value: x, label: x })) },
+        { name: 'x', label: 'Expires', type: 'date' }, { name: 'l4', label: 'Tax id, last four digits (W-9)', placeholder: '4417', maxlength: 4 },
+        { name: 'tc', label: 'Tax classification (W-9)' }, { name: 'n', label: 'Note', full: true }], 'Save',
+        d => act('save_vendor_compliance', { p_vendor_key: key, p_kind: d.k, p_status: d.s, p_expires: d.x || null, p_tax_id_last4: d.l4 || null, p_tax_classification: d.tc || null, p_note: d.n || null }, 'Saved. Someone else in Purchasing verifies it.'),
+        'Never enter a whole tax id. It is deliberately not stored anywhere in this system.'));
+    });
     bind('[data-pm]', 'click', (e, b) => { const p = prof(b.dataset.pm); formDialog(`How ${b.dataset.pm} is paid`, [
       { name: 'm', label: 'Paid by', type: 'select', value: p.payment_method || 'check', options: [{ value: 'check', label: 'Check' }, { value: 'ach', label: 'ACH' }, { value: 'card', label: 'Card' }] },
       { name: 'e', label: 'Remittance email', type: 'email', value: p.remittance_email || '', full: true }], 'Save',

@@ -63,6 +63,16 @@ KINDS = [
     col("sub", False, "1-2 digits", "Local option code 1. The district may leave it out.", "00"),
     col("organization", False, "3 digits", "Campus or department. 999 is undistributed.", "999"),
     col("pic", False, "2 digits", "Program intent. 99 is undistributed.", "99")]},
+ {"kind": "vendor_compliance", "title": "Vendor paperwork", "who": "Purchasing (Specialist and above)",
+  "description": "One row per item in a vendor's file: W-9, insurance certificate, conflict of interest disclosure, certificate of interested parties. Each loaded item is unverified until someone else in Purchasing verifies it. Never put a whole tax id in this file.",
+  "columns": [
+    col("vendor", True, "text", "The vendor's number.", "V-COASTAL"),
+    col("item", True, "text", "w9, insurance, conflict_disclosure or interested_parties.", "insurance"),
+    col("status", False, "text", "On file, Missing or Not required. Defaults to On file.", "On file"),
+    col("expires", False, "date", "For an insurance certificate.", "2027-06-30"),
+    col("tax_id_last4", False, "text", "For a W-9: the last four digits only.", "4417"),
+    col("tax_classification", False, "text", "For a W-9.", "Corporation"),
+    col("note", False, "text", "", "General liability, $1M")]},
  {"kind": "journal_templates", "title": "Recurring journal entries", "who": "Accounts Payable (Specialist and above)",
   "description": "Entries that repeat every month, one row per line. Rows with the same name make one entry. The system drafts it each month and someone else posts it; nothing is posted by loading this file.",
   "columns": [

@@ -52,6 +52,13 @@ export const SOURCES = {
   fasrgOrganization: { kind: 'Standard', cite: 'TEA FASRG Version 20, Module 1 FAR Appendices, organization codes', verified: null,
     text: 'The state-defined organization codes. The organization code is checked for three digits and nothing more. Campus numbers are the district\'s own.' },
   // Read from the supplied files (docs/knowledge-base/business-finance-sources/FASRG-20/SOURCE.md has the pages).
+  // BF-11 (0117): the law behind the vendor file has not been read. Each is shown as Pause and confirm.
+  lgc176: { kind: 'Statute', cite: 'Tex. Local Gov\'t Code ch. 176 (conflict of interest disclosure)', verified: null,
+    text: 'Which vendors must file a conflict of interest disclosure, and when, has not been checked against the statute.' },
+  gc2252908: { kind: 'Statute', cite: 'Tex. Gov\'t Code § 2252.908 (certificate of interested parties)', verified: null,
+    text: 'Which contracts need a certificate of interested parties has not been checked against the statute.' },
+  irsW9: { kind: 'Federal guidance', cite: 'IRS Form W-9 and its instructions', verified: null,
+    text: 'What a W-9 must carry, and when one is needed, has not been checked against the current instructions.' },
   fasrgStatements: { kind: 'Standard', cite: 'TEA FASRG Version 20, Module 1, 1.5.1.3 Required Components of the AFR', verified: '2026-12-01', file: 'docs/knowledge-base/business-finance-sources/FASRG-20/SOURCE.md',
     text: 'The governmental fund statements in the annual financial report are exhibit C-1, Balance Sheet, and C-2, Statement of Revenues, Expenditures, and Changes in Fund Balances. G-1 is the Budgetary Comparison Schedule for the general fund.',
     note: 'This screen is a working statement for one fund. It follows what those exhibits contain, not their column layout or data control codes, which have not been checked.' },

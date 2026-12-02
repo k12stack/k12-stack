@@ -31,3 +31,12 @@ Dashboard numbers: `contract_left(contract)`, `vendor_12mo(vendor)`.
 
 ## Client
 `stacks/procurement/index.js`. Tests: `stacks/procurement/tests/procurement.test.sql`.
+
+## Vendor paperwork (BF-11, 0117)
+- `vendor_compliance`: each vendor's W-9, insurance certificate, conflict of interest disclosure and certificate of
+  interested parties, with status, expiry, who recorded it and who verified it. Tax id: last four digits only.
+- `save_vendor_compliance(...)`, `verify_vendor_compliance(vendor_key, kind)`: `procurement.vendor.compliance`,
+  Specialist and above in Purchasing; the person who recorded an item cannot verify it.
+- `vendor_compliance_gaps(vendor)`, `payment_run_compliance(run)`. Settings `vendor_compliance_required`,
+  `vendor_compliance_holds_payment`. Import kind `vendor_compliance`.
+- The law behind each item has not been read: every legal item says "Pause and confirm".
