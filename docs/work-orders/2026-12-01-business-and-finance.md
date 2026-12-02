@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). Next: BF-12, the worksheet only. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. **Phase 2 is built; at the owner gate.** Update this line in every pull request.
 
 ---
 
@@ -302,6 +302,8 @@ Two pull requests.
 **SOURCE:** `V-14/`. **Without the file:** build only the worksheet — payments by vendor and calendar year from the journal, with the vendor's tax classification from BF-11 — with no box mapping, no threshold and no export, titled "Payments to vendors by calendar year" and labelled unverified.
 
 **Tests:** totals tie to released, unvoided payments in the calendar year; a voided payment is excluded; a vendor paid by card is flagged, not dropped.
+
+**Done (0119), worksheet only.** `vendor_payments_by_year(year)` totals issued payments by date paid (each payment is tied to its journal entry, so this is the journal's cash out, less voids), with the W-9 classification and last four from 0117, and flags card payments and missing W-9s. Screen: Business and Finance › Payments by year; each total opens the payments behind it. No form, box, threshold or export.
 
 **OWNER GATE (end of Phase 2):** Apply migrations; report. Remind the owner that BF-10 is the first task that moves money out, and that the entity and the second reviewer come before any pilot.
 

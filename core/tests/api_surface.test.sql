@@ -566,6 +566,7 @@ begin
     ('validate_ai_recommendation(p_rec jsonb)'),
     ('vendor_12mo(p_vendor uuid)'),
     ('vendor_compliance_gaps(p_vendor uuid)'),
+    ('vendor_payments_by_year(p_year integer)'),
     ('venue_availability(p_venue uuid, p_from date, p_to date)'),
     ('verify_audit_chain()'),
     ('verify_credential(p_id uuid)'),
