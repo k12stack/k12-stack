@@ -63,6 +63,14 @@ Readable by `finance_staff()` only.
 - `period_blockers(month)`: one sentence per thing in the way, from the district's list `settings.month_close_blockers`.
 - `close_period` refuses while `period_blockers` returns anything, with the first sentence as the reason.
 
+### Payments (BF-09, 0116)
+- `payments`: one per invoice in a released run; method, bank account, number, journal entry, status.
+- `payment_numbers`: the next number per bank account. `set_vendor_payment_method(vendor_key, method, remittance_email)`.
+- `remittance_for(payment)`; setting `remittance_email` (off by default).
+- `void_payment(payment, reason)`: `finance.payment.void`, Manager and above, never whoever released it. Refused
+  once the payment has cleared on a signed reconciliation. `reissue_payment(payment)`.
+- Event `finance.payment.voided`.
+
 ### Year end (BF-20, 0113)
 - `year_end_checklist(fiscal_year)`: ended, months still open, drafts, the year before, the closing account.
 - `close_fiscal_year(fiscal_year, dry_run default true, note)`: a preview unless `dry_run` is false. Posts one

@@ -185,6 +185,22 @@ ok(/every line has to be accounted for/.test(await recTxt()), 'and says why it i
 await page.click('[data-match]');
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'match_bank_line')), 'Matching a line by hand goes to the server');
 
+// BF-09: payments carry a method and a number from their bank account; a void asks why and who may do it.
+await page.goto(base + '/#/business_office/payment-runs'); await settled();
+const prTxt = () => page.locator('main').innerText();
+ok(/Payments/.test(await prTxt()) && /10418/.test(await prTxt()) && /ACH/.test(await prTxt()), 'Payment runs lists each payment with its number and how it was sent');
+ok(/2201/.test(await prTxt()) && /2023 bond construction account/.test(await prTxt()), 'and which bank account it came from, numbered within that account');
+ok(/never used again/.test(await prTxt()), 'and says a voided number is never reused');
+await page.click('[data-void]');
+ok(/Void only if the payment did not reach the vendor/.test(await page.locator('#dlg').innerText()), 'Voiding a payment is a decision with a recommendation');
+ok(/signed reconciliation/.test(await page.locator('#dlg').innerText()), 'and says a payment cleared on a signed reconciliation is corrected, not voided');
+await page.evaluate(() => document.querySelector('#dlg').close());
+await page.goto(base + '/#/business_office/vendors'); await settled();
+ok(/Paid by/.test(await page.locator('main').innerText()) && /ACH/.test(await page.locator('main').innerText()), 'Vendors shows how each vendor is paid');
+await page.click('[data-pm="V-COASTAL"]');
+ok(/Remittance email/.test(await page.locator('#dlg').innerText()), 'and where its remittance goes');
+await page.evaluate(() => document.querySelector('#dlg').close());
+
 // BF-20: year end. The screen shows what a close would post before anyone decides, and what is in the way.
 await page.goto(base + '/#/business_office/year-end'); await settled();
 const yeTxt = () => page.locator('main').innerText();
@@ -228,7 +244,8 @@ ok(/Balance sheet as of/.test(await fsTxt()), 'Financial statements opens on the
 await shot('financial-statements');
 ok(/They agree/.test(await fsTxt()), 'Assets equal liabilities plus fund balance, and the screen says so');
 ok(/not yet closed to fund balance/.test(await fsTxt()), 'The year\'s result that no close has moved yet is on its own line');
-ok(/Pause and confirm/.test(await fsTxt()), 'The layout is flagged as not checked against the state\'s exhibits');
+ok(/Feeds exhibit C-1/.test(await fsTxt()) && /column layout or data control codes, which have not been checked/.test(await fsTxt()),
+   'It names the annual report exhibit it feeds (FASRG v20), and says the exhibit\'s own layout was not checked');
 await page.click('[data-lines]');
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'statement_lines')), 'A number opens the journal lines behind it');
 ok(/Riverbend Education Foundation/.test(await page.locator('#dlg').innerText()), 'and the lines name what happened');

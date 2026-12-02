@@ -1,7 +1,7 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, bind, status, table, head, card, tabs, records, peopleNames, formDialog, decide } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
-import { LOOK, AP_OPEN, rules, amt, reason } from './money.js';
+import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
 
 let apTab = 'Needs action';
 
@@ -81,14 +81,45 @@ const pages = {
   },
 
   async 'Payment runs'() {
-    const [runs, inv, R, P] = await Promise.all([sel('payment_runs', '*', q => q.order('run_date', { ascending: false })), sel('invoices', 'id,vendor,invoice_no,pay_amount,amount,status'), records(['vendor']), peopleNames()]);
+    const [runs, inv, R, P, pays, BA] = await Promise.all([sel('payment_runs', '*', q => q.order('run_date', { ascending: false })), sel('invoices', 'id,vendor,invoice_no,pay_amount,amount,status'), records(['vendor']), peopleNames(),
+      soft(sel('payments', '*', q => q.order('created_at', { ascending: false }).limit(300)), []), soft(records(['bank_account']), { $name: () => '' })]);
+    const METHOD = { check: 'Check', ach: 'ACH', card: 'Card' }, invNo = Object.fromEntries(inv.map(i => [i.id, i.invoice_no]));
     const ready = inv.filter(i => i.status === 'Ready to pay');
     main().innerHTML = head('Payment runs', 'A run collects everything ready to pay. Release needs a second person: not whoever built the run, approved the invoices or created the vendor.',
         `<button class="primary" id="mk" ${ready.length ? '' : 'disabled'}>Build a run (${ready.length} ready)</button>`) +
       card('Ready to pay', table(ready, [{ h: 'Invoice', k: 'id' }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Number', k: 'invoice_no' }, { h: 'Pay', num: true, v: r => money(r.pay_amount ?? r.amount, true) }], { empty: 'Nothing is ready to pay. Approve invoices in Accounts payable.' })) +
       card('Runs', table(runs, [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.run_date) }, { h: 'Total', num: true, v: r => money(r.total, true) },
         { h: 'Built by', v: r => P[r.created_by] || '' }, { h: 'Released by', v: r => P[r.released_by] || '' }, { h: 'Status', html: r => status(r.status) },
-        { h: '', html: r => r.status === 'Draft' ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : '' }]));
+        { h: '', html: r => r.status === 'Draft' ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : '' }])) +
+      // BF-09: each payment, numbered from its bank account when its run was released.
+      card('Payments', table(pays, [
+        { h: 'Number', html: p => `<b>${esc(String(p.number))}</b>`, num: true },
+        { h: 'Vendor', v: p => R.$name(p.vendor) }, { h: 'Invoice', html: p => `${esc(invNo[p.invoice] || '')} <span class="muted small">${esc(p.invoice)}</span>` },
+        { h: 'How', v: p => METHOD[p.method] || p.method }, { h: 'From', v: p => p.bank_account ? BA.$name(p.bank_account) : 'No bank account' },
+        { h: 'Paid', v: p => day(p.paid_on) }, { h: 'Amount', num: true, v: p => money(p.amount, true) },
+        { h: 'Status', html: p => p.status === 'Voided' ? `${pill('Voided', 'warn')} <span class="muted small">${esc(p.void_reason || '')}</span>` : status(p.status) },
+        { h: '', html: p => p.status === 'Issued' ? `<button class="ghost sm" data-void="${p.id}">Void</button>`
+                          : !p.reissued_in && inv.find(i => i.id === p.invoice)?.status === 'Ready to pay' ? `<button class="ghost sm" data-reissue="${p.id}">Reissue</button>` : '' }],
+        { empty: 'No payments yet. They appear here when a run is released.' }),
+        `<span class="muted small">Numbers run in order within each bank account. A voided number stays with the voided payment and is never used again.</span>`);
+    bind('[data-void]', 'click', (e, b) => {
+      const p = pays.find(x => x.id === b.dataset.void), run = runs.find(r => r.id === p.run);
+      decide(`Void payment ${p.number}`, {
+        facts: [['Vendor', esc(R.$name(p.vendor))], ['Invoice', esc(invNo[p.invoice] || p.invoice)], ['Amount', money(p.amount, true)], ['How', METHOD[p.method] || p.method],
+                ['Paid', day(p.paid_on)], ['Released by', esc(P[run?.released_by] || '')]],
+        rec: { verdict: 'Void only if the payment did not reach the vendor', tone: 'warn',
+          summary: 'Voiding reverses the payment in the ledger, puts the invoice back as ready to pay, and reopens its purchase order if the payment closed it.',
+          reasons: [{ ok: null, text: 'Whoever released the payment cannot void it. The server checks.' },
+                    { ok: null, text: 'A payment the bank cleared on a signed reconciliation is not voided. Record a correcting entry instead; the server refuses the void and says so.' },
+                    { ok: null, text: 'If this month is closed, the reversal goes into the first open month.' }] },
+        basis: [SOURCES.ownwork],
+        options: [{ label: 'Void the payment', primary: true, what: 'Reverses the payment and keeps its number on the record. The invoice can be paid again.', when: 'the check was lost, stopped or returned, or the ACH came back.',
+          run: () => formDialog(`Void payment ${p.number}`, [{ name: 'why', label: 'Why it is being voided', required: true, full: true, placeholder: 'Check lost in the mail' }], 'Void',
+            d => act('void_payment', { p_payment: p.id, p_reason: d.why }, r => `${p.id} voided. Invoice ${r.invoice} is ready to pay again.`),
+            'The reason stays on the payment and on the reversing entry.') }],
+      });
+    });
+    bind('[data-reissue]', 'click', (e, b) => act('reissue_payment', { p_payment: b.dataset.reissue }, r => r.run ? `Added to ${r.run}.` : 'It will go in the next run.'));
     bind('#mk', 'click', () => act('create_payment_run', {}, r => `${r.id || 'Run'} built`));
     bind('[data-rel]', 'click', (e, b) => {
       const r = runs.find(x => x.id === b.dataset.rel);

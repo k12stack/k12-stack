@@ -1,7 +1,7 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
 import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
-import { LOOK, fy, rules, amt, reason } from './money.js';
+import { LOOK, fy, rules, amt, reason, soft } from './money.js';
 
 let reqTab = 'All';
 
@@ -76,12 +76,21 @@ const pages = {
   },
 
   async Vendors() {
-    const rows = await sel('vendor_status', '*', q => q.order('name'));
+    const [rows, VP] = await Promise.all([sel('vendor_status', '*', q => q.order('name')), soft(sel('vendor_profiles', 'vendor,payment_method,remittance_email'), []), ]);
+    const V = await records(['vendor']), vid = k => V.$list('vendor').find(x => x.key === k)?.id, prof = k => VP.find(x => x.vendor === vid(k)) || {};
+    const METHOD = { check: 'Check', ach: 'ACH', card: 'Card' };
     main().innerHTML = head('Vendors', 'Compliance on file and twelve months of orders. Spending that would reach the district threshold (CH(LOCAL)) or the state competitive threshold (Tex. Educ. Code § 44.031(a)) without a contract holds the requisition.',
         '<button class="primary" id="add">Add vendor</button>') +
       table(rows, [{ h: 'Vendor', html: v => `<b>${esc(v.name)}</b> <span class="muted">${esc(v.key)}</span>` }, { h: 'How we buy', k: 'basis' },
         { h: 'W-9', html: v => v.w9_on_file ? pill('On file', 'ok') : pill('Missing', 'bad') }, { h: 'CIQ', html: v => v.ciq_on_file ? pill('On file', 'ok') : pill('Missing', 'warn') },
-        { h: 'Contracts', k: 'active_contracts', num: true }, { h: 'POs, 12 months', num: true, v: v => money(v.po_12mo) }, { h: '', html: v => v.exempt ? pill('Exempt') : '' }]);
+        { h: 'Contracts', k: 'active_contracts', num: true }, { h: 'POs, 12 months', num: true, v: v => money(v.po_12mo) },
+        { h: 'Paid by', html: v => `<button class="linkbtn" data-pm="${esc(v.key)}">${METHOD[prof(v.key).payment_method] || 'Check'}</button>` },
+        { h: '', html: v => v.exempt ? pill('Exempt') : '' }]);
+    bind('[data-pm]', 'click', (e, b) => { const p = prof(b.dataset.pm); formDialog(`How ${b.dataset.pm} is paid`, [
+      { name: 'm', label: 'Paid by', type: 'select', value: p.payment_method || 'check', options: [{ value: 'check', label: 'Check' }, { value: 'ach', label: 'ACH' }, { value: 'card', label: 'Card' }] },
+      { name: 'e', label: 'Remittance email', type: 'email', value: p.remittance_email || '', full: true }], 'Save',
+      d => act('set_vendor_payment_method', { p_vendor_key: b.dataset.pm, p_method: d.m, p_remittance_email: d.e || null }, 'Saved'),
+      'Bank details for ACH are entered and checked by two people separately. Remittance emails go out only if the district has them turned on.'); });
     bind('#add', 'click', () => formDialog('Add a vendor', [
       { name: 'k', label: 'Vendor number', required: true, placeholder: 'V-ACME' }, { name: 'n', label: 'Name', required: true },
       { name: 'w9', label: 'W-9 on file', type: 'select', options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] },
