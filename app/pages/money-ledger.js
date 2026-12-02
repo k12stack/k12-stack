@@ -413,8 +413,9 @@ const pages = {
         [{ h: '', html: r => r.what === 'Difference' ? `<b>${esc(r.what)}</b>` : esc(r.what) },
          { h: 'Amount', num: true, html: r => r.what === 'Difference' ? `<b>${money(r.amount, true)}</b>` : money(r.amount, true) },
          { h: '', v: r => r.note }], { search: false }) +
-        (diff !== 0 && unmatched.length === 1 ? `<p class="pad small">${pill('Worth noticing', 'warn')}
-            The difference is ${money(diff, true)} and there is exactly one line nobody has accounted for. That is usually the same thing.</p>` : '')) +
+        (diff !== 0 && unmatched.length && Math.round(unmatched.reduce((t, l) => t + Number(l.amount), 0) * 100) === Math.round(diff * 100)
+          ? `<p class="pad small">${pill('Worth noticing', 'warn')}
+            The difference is ${money(diff, true)} and ${unmatched.length === 1 ? 'there is exactly one line nobody has accounted for' : `the ${unmatched.length} lines nobody has accounted for add up to exactly that`}. That is usually the same thing.</p>` : '')) +
       (unmatched.length ? card(`${unmatched.length} ${unmatched.length === 1 ? 'line needs' : 'lines need'} a person`,
         unmatched.map(l => `<div class="exception">
             <div><b>${money(l.amount, true)}</b> \u00b7 ${day(l.posted_date)} \u00b7 ${esc(l.description || '')}${l.reference ? ` <span class="muted small">ref ${esc(l.reference)}</span>` : ''}</div>

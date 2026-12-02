@@ -31,6 +31,8 @@ A reconciliation answers one question: does the cash in the books agree with the
 - **The small-office escape is recorded, not hidden** (`bank_rec_small_office`). In a one-person business office the separation rule would make reconciliation impossible rather than merely risky, so a district may turn it on — and when it is used, `small_office` is stored `true` on the reconciliation for good and the screen says so. An auditor can see every reconciliation where the rule was waived.
 - **A signed reconciliation is settled.** `_reconciled_guard()` stops a line's match being changed once its statement is signed, so the reconciliation an auditor reads is the one that was signed.
 
+- **The demo statement has three things to settle** (work order 2026-12-01, Task 0.3): a bank fee, a vendor payment the bank took twice, and a payment still on its way to the bank. The first two are unmatched lines and add up to the difference; the third is an outstanding check the ledger works out. The seed rebuilds an unsigned demo statement on every load and leaves a signed or hand-matched one alone.
+
 Retention for reconciliations and statements is **UNVERIFIED — LEGAL REVIEW REQUIRED** (V-20). They are not yet classified through `classify_record`.
 
 ## Receipts and deposits (BF-21, 0104)

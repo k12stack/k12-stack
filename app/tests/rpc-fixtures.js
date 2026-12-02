@@ -192,9 +192,9 @@ RPC.cash_not_in_a_bank_account = [];
 // The demo statement's own exception is a $35 bank fee with nothing like it in the ledger, so its candidate list is
 // empty. The list below was recorded from a real ACH line (with its match cleared in a rolled-back transaction) so the
 // screen's candidate table and Match button render here; the demo itself still shows the empty case.
-RPC.reconciliation_state = {"lines": 3, "signed": false, "matched": 2, "statement": "BS-1", "unmatched": 1, "difference": -35.00, "released_by": ["d0000000-0000-0000-0000-000000000002"], "bank_account": "8673a5a2-9fd2-4562-b60a-b1774418aa45", "book_balance": -10900.00, "small_office": false, "statement_date": "2026-11-30", "adjusted_balance": -10935.00, "statement_balance": -10935.00, "outstanding_checks": 0, "deposits_in_transit": 0, "outstanding_check_count": 0, "deposits_in_transit_count": 0};
+RPC.reconciliation_state = {"lines": 5, "signed": false, "matched": 3, "statement": "BS-1", "unmatched": 2, "difference": -2535.00, "received_by": ["d0000000-0000-0000-0000-00000000000a"], "released_by": ["d0000000-0000-0000-0000-000000000002"], "bank_account": "7eea0fd2-e5f8-46d8-a45d-7e821c89b59b", "book_balance": 18320.00, "deposited_by": ["d0000000-0000-0000-0000-000000000004"], "small_office": false, "statement_date": "2026-12-01", "adjusted_balance": 15785.00, "statement_balance": 24185.00, "outstanding_checks": -8400.00, "deposits_in_transit": 0, "outstanding_check_count": 1, "deposits_in_transit_count": 0};
 RPC.bank_line_candidates = [{"entry": "JE-3", "score": 100, "amount": -2500.00, "reason": "same amount; same day; reference matches AP-7100", "source": "AP-7100", "days_apart": 0, "entry_date": "2026-11-30", "description": "Coastal HVAC Supply (demo) CH-88213 paid in RUN-1120", "reference_matches": true}];
-RPC.outstanding_checks = [];
+RPC.outstanding_checks = [{"entry": "JE-4", "amount": -8400.00, "source": "AP-7102", "entry_date": "2026-12-01", "description": "Brightline Electrical (demo) BL-1043 paid in RUN-1120"}];
 RPC.deposits_in_transit = [];
 
 // 0097: the teacher portal's front door, recorded from the demo district as Demo Teacher (two classes, two pieces
