@@ -1355,26 +1355,36 @@ begin
   end if;
   delete from bank_statements where org_id = current_org() and filename = 'gulf-coast-november.csv';
 
+  -- What the ledger says moved through this account. Read from the tables with this district named on every
+  -- join, not from the bank_cash_movements view: the seed runs as the database owner, who sees every sandbox,
+  -- and a sandbox keeps the demo's entry and invoice numbers.
+  create temp table _moved on commit drop as
+  select e.id as entry, e.entry_date, e.source, sum(l.debit) - sum(l.credit) as amount,
+         (select r.name from invoices i join records r on r.id = i.vendor and r.org_id = i.org_id
+           where i.id = e.source and i.org_id = current_org()) as vendor
+    from journal_lines l
+    join journal_entries e on e.id = l.entry and e.org_id = l.org_id
+    join bank_cash_accounts m on m.account = l.account and m.org_id = l.org_id
+   where l.org_id = current_org() and e.status = 'Posted' and m.bank_account = acct
+   group by e.id, e.entry_date, e.source;
+
   -- The payment still on its way to the bank, and the one the bank took twice: the two that left this account.
-  select max(c.source), min(c.source) into held, twice from bank_cash_movements c where c.bank_account = acct and c.amount < 0;
-  select coalesce(sum(c.balance), 0) into book
-    from cash_by_fund c join bank_cash_accounts m on m.account = c.account where m.bank_account = acct;
+  select max(source), min(source) into held, twice from _moved where amount < 0;
+  select coalesce(sum(amount), 0) into book from _moved;
 
   insert into bank_statements (bank_account, statement_date, opening_balance, closing_balance, filename)
     values (acct, current_date, 0,
             book - 35
-              - coalesce((select c.amount from bank_cash_movements c where c.bank_account = acct and c.source = held), 0)
-              + coalesce((select c.amount from bank_cash_movements c where c.bank_account = acct and c.source = twice and held <> twice), 0),
+              - coalesce((select amount from _moved where source = held), 0)
+              + coalesce((select amount from _moved where source = twice and held <> twice), 0),
             'gulf-coast-november.csv')
     returning id into st;
 
   insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)
   select st, acct, c.entry_date,
-         case when c.amount > 0 then 'DEPOSIT ' || c.source
-              else 'ACH DEBIT ' || upper(coalesce((select r.name from records r
-                     join invoices i on i.vendor = r.id where i.id = c.source), 'VENDOR')) end,
+         case when c.amount > 0 then 'DEPOSIT ' || c.source else 'ACH DEBIT ' || upper(coalesce(c.vendor, 'VENDOR')) end,
          c.source, c.amount
-    from bank_cash_movements c where c.bank_account = acct and c.source is distinct from held;
+    from _moved c where c.source is distinct from held;
 
   insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)
     values (st, acct, current_date, 'ACCOUNT ANALYSIS SERVICE CHARGE', null, -35);
@@ -1384,11 +1394,11 @@ begin
   -- The second debit goes in after matching, so the first one is settled and this one is left for a person.
   if held <> twice then
     insert into bank_lines (statement, bank_account, posted_date, description, reference, amount, note)
-    select st, acct, current_date, 'ACH DEBIT ' || upper(coalesce((select r.name from records r
-             join invoices i on i.vendor = r.id where i.id = c.source), 'VENDOR')), c.source, c.amount,
+    select st, acct, current_date, 'ACH DEBIT ' || upper(coalesce(c.vendor, 'VENDOR')), c.source, c.amount,
            'the same payment, ' || c.source || ', is already on this statement and matched. The bank appears to have taken it twice.'
-      from bank_cash_movements c where c.bank_account = acct and c.source = twice;
+      from _moved c where c.source = twice;
   end if;
+  drop table _moved;
 end $$;
 
 commit;
