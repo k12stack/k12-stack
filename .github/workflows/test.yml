@@ -1,4 +1,4 @@
-# Secret scan and all tests on every pull request and push.
+# Secret scan, all tests and the screen tests on every pull request and push.
 # Production deploys only from the release branch, which moves only when every test passes on main (audit T-05).
 name: tests
 on: [pull_request, push]
@@ -32,10 +32,26 @@ jobs:
       - name: JavaScript tests
         run: npm run test:js
 
+  # The screen tests: every stack and screen in Chromium against the recorded demo snapshot (app/tests/smoke.mjs).
+  # No database: the snapshot and app/tests/rpc-fixtures.js stand in for it.
+  screens:
+    runs-on: ubuntu-latest
+    env:
+      TZ: America/Chicago
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium for Playwright
+        run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: Screen tests
+        run: npm run test:app
+
   # Fast-forwards release to the commit that just passed on main. Vercel's production branch is release, so a red main
   # never reaches production. A non-fast-forward (someone pushed to release by hand) fails loudly instead of overwriting.
   release:
-    needs: test
+    needs: [test, screens]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
