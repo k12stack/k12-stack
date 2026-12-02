@@ -273,6 +273,9 @@ ok(/45.205/.test(await page.locator('main').innerText()), 'Each depository field
 ok(!/This month is closed/.test(await page.locator('main').innerText()), 'The journal says nothing about a closed month when none is closed');
 await page.goto(base + '/#/business_office/general-ledger'); await settled();
 ok(/Journal entries left as drafts/.test(await page.locator('main').innerText()), 'Month-end close counts journal entries left as drafts');
+ok(/Bank accounts not reconciled/.test(await page.locator('main').innerText()), 'and bank accounts nobody has reconciled for the month (BF-08)');
+ok(/Payables against approved invoices\s*Agree/.test(await page.locator('main').innerText()), 'and whether payables agree with the invoices behind them');
+ok(/Nothing in the way/.test(await page.locator('main').innerText()), 'and says when everything on the district\'s month-end list is clear');
 ok(/Funds out of balance/.test(await page.locator('main').innerText()), 'and funds that do not balance');
 ok(/budget side of the books/.test(await page.locator('main').innerText()), 'The budget ledger still says which side of the books it is');
 ok(/Cash is checked against the bank/.test(await page.locator('main').innerText()), 'and points at the reconciliation screen now that it exists');

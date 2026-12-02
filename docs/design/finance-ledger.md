@@ -20,6 +20,14 @@ Status: the record of what is built and why. What is left to build, and in what 
 - **An event is redated, never refused** (BF-03). This is the part worth knowing. An approved invoice or a released payment has already happened, so refusing the posting would leave the money moved and nothing in the ledger — the books quietly short a transaction, with no one told. Automatic posting therefore lands in the earliest open month and carries the reason on its face ("Dated into December 2026 because November 2026 was already closed"), which is the ordinary accounting answer and leaves a trail. If every month from the source date onward is closed, there is nowhere honest to put it: the entry is still written, stays a **Draft** on the Journal screen, says it is waiting, and the audit log says why. Nothing is ever silently dropped.
 - **The month-end checklist counts what BF-03 makes visible**: journal entries left as drafts (not in the trial balance, so a month with one is not done) and funds that do not balance. BF-08 turns these into ticks that must be clear before a month can close; for now they are facts on the close decision. Every original key keeps its name and date window, because `close_period()` stores the checklist as the month's `carried` record.
 
+## Month-end close: what must be clear first (BF-08, 0111)
+
+- **A month does not close over cash nobody checked.** A bank account needs reconciling for a month when cash moved through it that month, by the ledger, and is reconciled when a reconciliation has been signed on a statement dated the month's last day or later. A bank account nothing moved through is never asked for, or it would block every close for ever.
+- **Which checks stop a close is the district's list** (`month_close_blockers`, owned by the CFO): drafts, funds out of balance and unreconciled bank accounts by default; payables and encumbrance tie-outs can be added. No state rule about month-end steps has been verified, so none is claimed. A check left off the list is still counted, shown, and stored with the month in `carried`, so what was let through is on the record.
+- **The refusal is a sentence someone can act on.** `period_blockers` returns one row per thing in the way, each naming it ("Operating account ... ending 4417 is not reconciled through 30 November 2026") and the screen it is fixed on. A bank account gets its own row.
+- **The tie-outs are amounts.** `payables_out_of_tie` is the payables control accounts less invoices approved and unpaid; `encumbrance_out_of_tie` is open encumbrance in the budget ledger less purchase orders issued or received. Zero means they agree.
+- Recurring entries are the second half of BF-08 and are not built yet.
+
 ## Trial balance and fund statements (BF-07, 0110)
 
 Three statements for one fund, each read from journal lines and nothing else: a balance sheet, revenues and expenditures with the change in fund balance, and budget to actual by function.

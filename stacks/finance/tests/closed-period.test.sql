@@ -36,6 +36,11 @@ select t_ok(((:'e_pre'::jsonb) ->> 'period_closed') is null, 'A draft in an open
 -- ===== Close the month =====
 -- Closing a month is finance.period.close, which is Director and above. The CFO is the chief over Accounts
 -- Payable, so the close and the reopen go through them; posting stays with the Manager.
+-- This district lets a month close with a draft still in it, which is its choice to make (0111,
+-- settings.month_close_blockers): what this file tests is what happens to that draft afterwards.
+reset role;
+update settings set value = '["funds_out_of_balance", "bank_accounts_unreconciled"]' where key = 'month_close_blockers';
+set role authenticated;
 select set_config('request.jwt.claim.sub', :'CFO', false);
 select close_period(:'lastm'::date, 'Closed by the test') as closed \gset
 select t_ok(t_allowed(:'closed'::jsonb), 'The month closes');

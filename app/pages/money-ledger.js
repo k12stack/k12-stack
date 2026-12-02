@@ -1,6 +1,6 @@
 // Business and Finance: the ledger, receipts and the bank. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
 import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog } from '../ui.js';
-import { SOURCES } from '../sources.js';
+import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
 
 let recStmt = null, depShown = null;   // which bank statement, and which deposit, each screen is showing
@@ -9,30 +9,37 @@ const STMT = { fund: null, tab: 'Balance sheet', from: null, to: null };   // wh
 const pages = {
   async 'General ledger'() {
     const last = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), lastIso = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-01`;
-    const [rows, R, periods, chk, P] = await Promise.all([sel('ledger', '*', q => q.order('id', { ascending: false }).limit(300)), records(['account_code']),
-      soft(sel('fiscal_periods', '*', q => q.order('month_start', { ascending: false })), null), soft(rpc('period_checklist', { p_month: lastIso }), null), peopleNames()]);
+    const [rows, R, periods, chk, P, blockers, closeRule] = await Promise.all([sel('ledger', '*', q => q.order('id', { ascending: false }).limit(300)), records(['account_code']),
+      soft(sel('fiscal_periods', '*', q => q.order('month_start', { ascending: false })), null), soft(rpc('period_checklist', { p_month: lastIso }), null), peopleNames(),
+      soft(rpc('period_blockers', { p_month: lastIso }), []), soft(sel('settings', 'key,value,basis,label', q => q.eq('key', 'month_close_blockers')), [])]);
+    const inWay = Array.isArray(blockers) ? blockers : [];   // BF-08: what the district's own list says must be clear first
     const monthName = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const c = chk && chk.month ? chk : null;
     main().innerHTML = head('Budget ledger', `Every encumbrance, liquidation and expense by budget account, posted by events from Purchasing and Accounts payable. Nothing here is typed in by hand. This is the budget side of the books; the double-entry side, with cash and payables, is in ${link('journal', 'Journal')}. Cash is checked against the bank on ${link('bank-reconciliation', 'Bank reconciliation')}.`) +
       (periods ? card('Month-end close', (c ? `<dl class="facts" style="padding:12px 16px 0">${[['Month', monthName(c.month)], ['Status', c.closed ? 'Closed' : 'Open'], ['Draft payment runs', c.draft_runs], ['Budget transfers waiting', c.transfers_waiting],
           ['Invoices still open', c.invoices_open], ['Ready but unpaid', c.ready_unpaid], ['Orders not received', c.pos_not_received], ['Expenses posted', money(c.expense_total, true)],
-          ['Journal entries left as drafts', c.journal_drafts ?? '—'], ['Funds out of balance', c.funds_out_of_balance ?? '—']].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>
+          ['Journal entries left as drafts', c.journal_drafts ?? '—'], ['Funds out of balance', c.funds_out_of_balance ?? '—'],
+          ['Bank accounts not reconciled', c.bank_accounts_unreconciled ?? '—'], ['Payables against approved invoices', c.payables_out_of_tie == null ? '—' : +c.payables_out_of_tie === 0 ? 'Agree' : `Differ by ${money(c.payables_out_of_tie, true)}`],
+          ['Encumbrances against open orders', c.encumbrance_out_of_tie == null ? '—' : +c.encumbrance_out_of_tie === 0 ? 'Agree' : `Differ by ${money(c.encumbrance_out_of_tie, true)}`]].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>
+          ${c.closed ? '' : inWay.length ? `<div class="pad"><p class="small">${pill(`${inWay.length} in the way`, 'bad')} ${esc(monthName(c.month))} cannot close until ${inWay.length === 1 ? 'this is' : 'these are'} clear:</p>
+            <ul class="small">${inWay.map(b => `<li>${esc(b.sentence)} ${link(b.link, 'Open')}</li>`).join('')}</ul></div>` : `<p class="small pad">${pill('Nothing in the way', 'ok')} Everything on the district's month-end list is clear.</p>`}
           <p style="padding:0 16px 12px">${c.closed ? '' : `<button class="primary" id="close">Review and close ${esc(monthName(c.month))}</button>`}</p>` : '') +
         table(periods, [{ h: 'Month', v: p => monthName(p.month_start) }, { h: 'Status', html: p => status(p.status) }, { h: 'Closed by', v: p => P[p.closed_by] || '' }, { h: 'When', v: p => when(p.closed_at) }, { h: 'Note', v: p => p.reopen_reason || p.note || '' },
           { h: '', html: p => p.status === 'Closed' ? `<button class="ghost sm" data-reopen="${p.month_start}">Reopen</button>` : '' }], { empty: 'No month has been closed yet.' })) : '') +
       table(rows, [{ h: '#', k: 'id', num: true }, { h: 'When', v: r => when(r.created_at) }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'FY', k: 'fiscal_year' },
         { h: 'Kind', html: r => pill(r.kind, r.kind === 'expense' ? 'ok' : r.kind === 'encumbrance' ? 'warn' : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Source', k: 'source' }]);
-    bind('#close', 'click', () => { const blocked = +c.draft_runs > 0 || +c.transfers_waiting > 0;
+    bind('#close', 'click', () => { const waiting = +c.draft_runs > 0 || +c.transfers_waiting > 0, blocked = waiting || inWay.length > 0;
       decide(`Close ${monthName(c.month)}`, {
-        facts: [['Draft payment runs', String(c.draft_runs)], ['Budget transfers waiting', String(c.transfers_waiting)], ['Invoices still open', String(c.invoices_open)], ['Ready but unpaid', String(c.ready_unpaid)], ['Orders not received', String(c.pos_not_received)], ['Ledger entries', String(c.ledger_entries)], ['Journal entries left as drafts', String(c.journal_drafts ?? 0)], ['Funds out of balance', String(c.funds_out_of_balance ?? 0)]],
-        rec: blocked ? { verdict: 'Not yet', tone: 'bad', summary: 'Release or cancel the draft payment runs and decide the waiting transfers first.', reasons: [{ ok: +c.draft_runs === 0, text: `${c.draft_runs} draft payment runs.` }, { ok: +c.transfers_waiting === 0, text: `${c.transfers_waiting} budget transfers waiting.` }] }
+        facts: [['Draft payment runs', String(c.draft_runs)], ['Budget transfers waiting', String(c.transfers_waiting)], ['Invoices still open', String(c.invoices_open)], ['Ready but unpaid', String(c.ready_unpaid)], ['Orders not received', String(c.pos_not_received)], ['Ledger entries', String(c.ledger_entries)], ['Journal entries left as drafts', String(c.journal_drafts ?? 0)], ['Funds out of balance', String(c.funds_out_of_balance ?? 0)], ['Bank accounts not reconciled', String(c.bank_accounts_unreconciled ?? 0)]],
+        rec: blocked ? { verdict: 'Not yet', tone: 'bad', summary: waiting ? 'Release or cancel the draft payment runs and decide the waiting transfers first.' : inWay[0].sentence,
+            reasons: [{ ok: +c.draft_runs === 0, text: `${c.draft_runs} draft payment runs.` }, { ok: +c.transfers_waiting === 0, text: `${c.transfers_waiting} budget transfers waiting.` }, ...inWay.map(b => ({ ok: false, text: b.sentence }))] }
           : { verdict: 'Close the month', tone: 'ok', summary: 'Nothing is blocking. What is still open is carried forward and recorded with the close.',
               reasons: [{ ok: true, text: 'No draft payment runs and no transfers waiting.' },
                         { ok: null, text: `${c.invoices_open} open invoices and ${c.pos_not_received} orders not yet received carry into next month.` },
                         { ok: +(c.journal_drafts ?? 0) === 0, text: +(c.journal_drafts ?? 0) === 0 ? 'No journal entries are sitting as drafts in this month.' : `${c.journal_drafts} journal entries are still drafts, so they are not in the trial balance.` },
                         { ok: +(c.funds_out_of_balance ?? 0) === 0, text: +(c.funds_out_of_balance ?? 0) === 0 ? 'Every fund balances.' : `${c.funds_out_of_balance} funds do not balance.` },
                         { ok: null, text: 'Once it is closed, nothing posts into it and the budget ledger will not take a new row. Anything that happens afterwards is dated into the next open month and says so.' }] },
-        basis: [{ kind: 'District procedure', cite: 'Month-end close checklist', verified: 'built-in', text: 'This checklist is K12 Stack\'s starting point. A district replaces it with its own close procedure.' }, SOURCES.ownwork],
+        basis: [fromSetting(closeRule?.[0], 'What must be clear before a month can close') || { kind: 'District procedure', cite: 'Month-end close checklist', verified: 'built-in', text: 'This checklist is K12 Stack\'s starting point. A district replaces it with its own close procedure.' }, SOURCES.ownwork],
         options: blocked ? [] : [{ label: 'Close the month', primary: true, what: 'Records the close, who did it, and what was carried forward. It can be reopened with a reason.', when: 'the numbers above are what you expect.', run: () => act('close_period', { p_month: c.month }, `${monthName(c.month)} closed`) }] }); });
     bind('[data-reopen]', 'click', (e, b) => reason(`Reopen ${monthName(b.dataset.reopen)}`, 'Why it is being reopened', why => act('reopen_period', { p_month: b.dataset.reopen, p_reason: why }, 'Reopened')));
   },

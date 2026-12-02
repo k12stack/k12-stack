@@ -180,7 +180,9 @@ Object.assign(RPC, CONNECTIONS);
 // BF-02 (0091): the trial balance by fund, recorded from the demo district after its invoices and payment runs posted
 RPC.trial_balance_check = [{"fund": "199", "debits": 51020.00, "credits": 51020.00, "difference": 0.00}, {"fund": "616", "debits": 28517200.00, "credits": 28517200.00, "difference": 0.00}];
 
-RPC.period_checklist = {"ended": true, "month": "2026-10-01", "closed": false, "draft_runs": 0, "ready_unpaid": 0, "expense_total": 0, "invoices_open": 0, "journal_drafts": 0, "ledger_entries": 0, "pos_not_received": 0, "transfers_waiting": 0, "funds_out_of_balance": 0};
+RPC.period_checklist = {"ended": true, "month": "2026-10-01", "closed": false, "draft_runs": 0, "ready_unpaid": 0, "expense_total": 0, "invoices_open": 0, "journal_drafts": 0, "ledger_entries": 0, "pos_not_received": 0, "transfers_waiting": 0, "funds_out_of_balance": 0, "bank_accounts_unreconciled": 0, "payables_out_of_tie": 0.00, "encumbrance_out_of_tie": 0.00};
+// BF-08 (0111): nothing on the district's month-end list is in the way in this fixture, so the close can be walked.
+RPC.period_blockers = [];
 
 // BF-03 (0092): whether the month in progress is closed, recorded from the demo district
 RPC.period_status = {"month": "2026-11-01", "closed": false, "status": "Open"};
