@@ -219,6 +219,20 @@ ok(/Payments are held/.test(await page.locator('#dlg').innerText()) && /ending 5
    'A vendor\'s bank details show the hold and can be verified by a second person');
 await page.evaluate(() => document.querySelector('#dlg').close());
 
+// UX-06: a number explains itself: formula in words, inputs that add up, and the records behind it.
+await page.goto(base + '/#/business_office/budget'); await settled();
+ok(await page.locator('[data-explain="budget_available"]').count() > 0 && await page.locator('[data-explain="encumbrance"]').count() > 0, 'Budget shows how Available and Encumbered were calculated');
+await page.click('[data-explain="budget_available"]'); await page.waitForSelector('#dlg[open]');
+ok(/How this was calculated/.test(await page.locator('#dlg').innerText()) && /\$41,250\.00/.test(await page.locator('#dlg').innerText()) && /PO-2301/.test(await page.locator('#dlg').innerText()),
+   'The explanation gives the formula, the inputs and their total, and the records behind it');
+await page.evaluate(() => document.querySelector('#dlg').close());
+await page.goto(base + '/#/business_office/accounts-payable'); await settled();
+ok(await page.locator('[data-explain="payables_aging"]').count() === 4, 'Accounts payable shows unpaid invoices by age, each explained');
+await page.goto(base + '/#/business_office/receipts'); await settled();
+ok(await page.locator('[data-explain="undeposited"]').count() === 1, 'Receipts explains the money waiting to be banked');
+await page.goto(base + '/#/business_office/overview'); await settled();
+ok(await page.locator('[data-explain="cash"]').count() > 0, 'Overview explains each fund\'s cash');
+
 // BF-12: payments to vendors by calendar year. A worksheet, labelled unverified; every total clicks through.
 await page.goto(base + '/#/business_office/payments-by-year'); await settled();
 ok(/Payments to vendors by calendar year/.test(await page.locator('main').innerText()) && /Gulf Coast Builders/.test(await page.locator('main').innerText()) && /Corporation/.test(await page.locator('main').innerText()),

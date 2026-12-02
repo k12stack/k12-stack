@@ -1,10 +1,16 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, explainBtn, kpis } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
 
 let apTab = 'Needs action', payYear = null;
 
+// UX-06: unpaid invoices by age, counted from the invoice date; each bucket explains itself.
+const UNPAID = [...AP_OPEN, 'Ready to pay'];
+const aging = rows => { const open = rows.filter(r => UNPAID.includes(r.status)), age = r => Math.floor((Date.now() - new Date(r.invoice_date + 'T12:00:00')) / 864e5);
+  const B = [['0-30', 0, 30, '0 to 30 days'], ['31-60', 31, 60, '31 to 60 days'], ['61-90', 61, 90, '61 to 90 days'], ['over-90', 91, 1e6, 'Over 90 days']]
+    .map(([k, lo, hi, label]) => { const x = open.filter(r => age(r) >= lo && age(r) <= hi); return { label, value: money(x.reduce((a, r) => a + +(r.pay_amount ?? r.amount), 0), true) + explainBtn('payables_aging', k), sub: `${x.length} invoice${x.length === 1 ? '' : 's'}`, tone: k === 'over-90' && x.length ? 'warn' : '' }; });
+  return kpis(B); };
 const pages = {
   async 'Accounts payable'() {
     const [rows, R, pos, S] = await Promise.all([sel('invoices', '*', q => q.order('received', { ascending: false })), records(LOOK), sel('purchase_orders', 'id,vendor,status,amount'), rules()]);
@@ -19,7 +25,7 @@ const pages = {
       'On hold': `<button class="ghost sm" data-rel="${r.id}">Release from hold</button>`,
     }[r.status] || '');
     main().innerHTML = head('Accounts payable', 'Three-way match (PO, receipt, invoice), duplicate detection, and approvals by limit. Invoices at or above the second-approval amount also need a chief.',
-        '<button class="primary" id="enter">Enter invoice</button>') + tabs(T, apTab) +
+        '<button class="primary" id="enter">Enter invoice</button>') + aging(rows) + tabs(T, apTab) +
       table(shown, [{ h: 'Id', k: 'id' }, { h: 'Vendor', html: r => `<b>${esc(R.$name(r.vendor))}</b><div class="muted small">Invoice ${esc(r.invoice_no)} · ${day(r.invoice_date)}</div>` },
         { h: 'PO', v: r => r.po || (r.category ? `Non-PO: ${r.category}` : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) },
         { h: 'Status', html: r => status(r.status) }, { h: 'Why', html: r => `<span class="small">${esc(r.note || '')}</span>` }, { h: '', html: acts }],

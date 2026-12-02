@@ -218,6 +218,7 @@ begin
     ('event_trace(p_event bigint)'),
     ('execute_destruction(p_request uuid, p_method text)'),
     ('exempt_progress_notice(p_id uuid, p_reason text)'),
+    ('explain_number(p_kind text, p_key text)'),
     ('extend_hold_scope(p_hold uuid, p_add jsonb)'),
     ('family_contacts(p_student uuid)'),
     ('family_grades(p_student uuid)'),

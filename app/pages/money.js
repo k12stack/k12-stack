@@ -1,6 +1,6 @@
 // Business and Finance: Overview, Budget and Chart of accounts, and the helpers the stack's other page files share
 // (money-purchasing.js, money-payables.js, money-ledger.js). The server decides who may do what.
-import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide } from '../ui.js';
+import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn } from '../ui.js';
 import { SOURCES } from '../sources.js';
 
 export const LOOK = ['vendor', 'account_code', 'contract', 'location', 'item'];
@@ -55,7 +55,7 @@ const pages = {
           { h: 'Cash account', k: 'account_key' },
           { h: 'Received', num: true, html: f => link('journal', money(f.received, true)) },
           { h: 'Paid out', num: true, html: f => link('journal', money(f.paid_out, true)) },
-          { h: 'Cash', num: true, html: f => link('journal', money(f.balance, true)) },
+          { h: 'Cash', num: true, html: f => link('journal', money(f.balance, true)) + explainBtn('cash', f.fund) },
           { h: '', html: f => f.bank_account ? '' : pill('Not in a bank account', 'bad') }]) +
         (unbanked && unbanked.length ? `<p class="small" style="padding:0 16px">${pill('Needs attention', 'bad')}
             ${unbanked.length} cash ${unbanked.length === 1 ? 'account holds' : 'accounts hold'} money that no bank account claims, so it cannot be reconciled. Say which bank it is in on ${link('bank-accounts', 'Bank accounts')}.</p>` : '') +
@@ -95,8 +95,8 @@ const pages = {
       years.map(y => card(`Fiscal year ${y}`, table(rows.filter(r => r.fiscal_year === y), [
         { h: 'Account', html: b => `<b>${esc(b.name)}</b> <span class="muted">${esc(b.key)}</span>${b.is_grant ? ' ' + pill('Grant') : ''}` },
         { h: 'State account code', html: b => `<span style="font-variant-numeric:tabular-nums;white-space:nowrap">${esc(stateCode(byKey[b.key], b.fiscal_year))}</span>` },
-        { h: 'Budget', num: true, v: b => money(b.budget) }, { h: 'Encumbered', num: true, v: b => money(b.encumbered) }, { h: 'Spent', num: true, v: b => money(b.spent) },
-        { h: 'Available', num: true, html: b => `<b>${money(b.available)}</b>` }, { h: '', html: b => bar(+b.encumbered + +b.spent, b.budget) }]))).join('') +
+        { h: 'Budget', num: true, v: b => money(b.budget) }, { h: 'Encumbered', num: true, html: b => money(b.encumbered) + (b.fiscal_year === fy() ? explainBtn('encumbrance', b.key) : '') }, { h: 'Spent', num: true, v: b => money(b.spent) },
+        { h: 'Available', num: true, html: b => `<b>${money(b.available)}</b>` + (b.fiscal_year === fy() ? explainBtn('budget_available', b.key) : '') }, { h: '', html: b => bar(+b.encumbered + +b.spent, b.budget) }]))).join('') +
       card('How to read a state account code', `<p style="padding:0 16px">Fund (3 digits) · function (2) · object (4) . sub-object · organization (3) · fiscal year (1) and program intent (2).
         For example <b>199-51-6319.01-999-799</b> is the general fund, facilities maintenance and operations, supplies for maintenance and operations, the district's own sub-object 01, organization 999, fiscal year 2027, program intent 99.
         The sub-object is local option code 1, which the state leaves optional. ${link('chart-of-accounts', 'See the whole chart of accounts')}.</p>

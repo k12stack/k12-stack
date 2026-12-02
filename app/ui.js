@@ -196,6 +196,26 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
   const open = w.hidden; w.hidden = !open; b.setAttribute('aria-expanded', String(open));
 });
 
+// ---------- "How this was calculated" beside a number (UX-06): the formula in words, its inputs, and the records ----------
+/** A small (i) beside a number. kind is one explain_number knows: budget_available, encumbrance, cash, payables_aging, undeposited. */
+export const explainBtn = (kind, key = '') =>
+  `<button type="button" class="infobtn xs" data-explain="${esc(kind)}" data-key="${esc(key ?? '')}" aria-label="How this was calculated" title="How this was calculated">${INFO}</button>`;
+if (typeof document !== 'undefined') document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-explain]'); if (!b) return;
+  e.preventDefault();
+  const x = await rpc('explain_number', { p_kind: b.dataset.explain, p_key: b.dataset.key || null }).catch(() => null);
+  if (!x) return openDialog('How this was calculated', '<p class="pad">There is nothing to explain for this number yet.</p>');
+  const sum = (x.inputs || []).reduce((a, i) => a + +i.amount, 0);
+  openDialog(x.label, rec({ verdict: money(x.value, true), tone: 'ok', summary: x.formula,
+      reasons: (x.inputs || []).map(i => ({ ok: null, text: `${i.label}: ${money(i.amount, true)}` })) }, 'How this was calculated') +
+    `<table class="tbl"><tbody>${(x.inputs || []).slice(0, 12).map(i => `<tr><td>${esc(i.label)}</td><td class="num">${money(i.amount, true)}</td></tr>`).join('')}
+      ${(x.inputs || []).length > 12 ? `<tr><td class="muted">and ${(x.inputs.length - 12)} more</td><td></td></tr>` : ''}
+      <tr><td><b>Total</b></td><td class="num"><b>${money(sum, true)}</b></td></tr></tbody></table>` +
+    (x.records?.length ? `<h3 class="pad">The records behind it</h3>` + table(x.records, [
+      { h: 'Record', html: r => `<a href="#/business_office/${esc(r.link)}">${esc(r.id)}</a>` }, { h: 'What', k: 'label' },
+      { h: 'Date', v: r => day(r.date) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false, limit: 50 }) : ''));
+});
+
 export function closeDialog() { const d = $('#dlg'); if (d && d.open) d.close(); }
 /** A form in a dialog. fields: [{name,label,type,options,value,required,step,full,help}] */
 export function formDialog(title, fields, submitLabel, onSubmit, note = '') {
