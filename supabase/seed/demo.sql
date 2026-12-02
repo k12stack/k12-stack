@@ -1242,9 +1242,11 @@ on conflict do nothing;
 -- deposit, posted as one entry. One of the undeposited receipts is older than the district's own three-day rule,
 -- so the screen has something to flag.
 --
--- Run through the real functions as the demo staff, like Part 2: the clerk writes the receipts and the manager
--- banks them, so the authority split and the posting rules are what produced these numbers. That split is also
--- the control 0104 added -- whoever banked the money cannot sign the reconciliation that covers it.
+-- Run through the real functions as the demo staff, like Part 2: the clerk writes the receipts and the finance
+-- chief banks them, so the authority split and the posting rules are what produced these numbers. That split is
+-- also the control 0104 added -- whoever banked the money cannot sign the reconciliation that covers it. The chief
+-- already released the payment runs, so the chief is the one person who cannot sign; the accounts payable manager
+-- did neither, and is who a visitor signs the reconciliations as.
 --
 -- All of it is in the general fund, because that is the only fund whose cash account the demo operating account
 -- holds. A deposit carrying two funds is the more interesting case and is covered by the test
@@ -1302,7 +1304,7 @@ begin
     for x in select id from receipts where payer in ('Gulf Coast Youth Soccer', 'Coastal Hardware') and org_id = current_org() loop
       perform add_to_deposit(x.id, dep);
     end loop;
-    update demo_sessions set persona = 'bo_ap_manager' where auth_user_id = uid;
+    update demo_sessions set persona = 'bo_finance_chief' where auth_user_id = uid;
     r := record_deposit(dep);
     if coalesce(r ->> 'allowed', 'false') <> 'true' then
       raise notice 'BF-21 demo: the deposit was not recorded (%), so it stays a draft on the Receipts screen', r ->> 'reason';
@@ -1328,7 +1330,7 @@ begin
         raise notice 'Demo: the foundation deposit could not be opened: %', r ->> 'reason';
       else
         perform add_to_deposit(rc.id, dep) from receipts rc where rc.payer = 'Riverbend Education Foundation' and rc.org_id = current_org();
-        update demo_sessions set persona = 'bo_ap_manager' where auth_user_id = uid;
+        update demo_sessions set persona = 'bo_finance_chief' where auth_user_id = uid;
         r := record_deposit(dep);
         if coalesce(r ->> 'allowed', 'false') <> 'true' then
           raise notice 'Demo: the foundation deposit was not recorded (%)', r ->> 'reason';
@@ -1354,7 +1356,7 @@ begin
         raise notice 'Demo: the bond proceeds deposit could not be opened: %', r ->> 'reason';
       else
         perform add_to_deposit(rc.id, dep) from receipts rc where rc.payer = 'Series 2023 bond sale (demo)' and rc.org_id = current_org();
-        update demo_sessions set persona = 'bo_ap_manager' where auth_user_id = uid;
+        update demo_sessions set persona = 'bo_finance_chief' where auth_user_id = uid;
         r := record_deposit(dep);
         if coalesce(r ->> 'allowed', 'false') <> 'true' then
           raise notice 'Demo: the bond proceeds deposit was not recorded (%)', r ->> 'reason';
@@ -1377,65 +1379,77 @@ end $$;
 -- Every other line matches itself. The difference between the bank and the books is exactly the two unmatched
 -- lines, which is what a reconciliation is for. The demo stops short of signing: there is work left to do on
 -- it, and that is the point of the screen.
--- An unsigned demo statement from an earlier load is rebuilt, so a district loaded before the receipts existed
--- gets the same statement as a fresh one. A signed one is left alone.
+-- Unsigned demo statements from an earlier load are rebuilt, so a district loaded before the receipts existed
+-- gets the same statements as a fresh one. Once anything is signed or matched by hand they are left alone.
 do $$
-declare acct uuid; st text; book numeric; held text; twice text;
+declare acct uuid; st text; book numeric; held text; twice text; b record;
 begin
-  select id into acct from records where kind = 'bank_account' and key = 'OPER' and org_id = current_org();
-  if acct is null then return; end if;
+  if not exists (select 1 from records where kind = 'bank_account' and key = 'OPER' and org_id = current_org()) then return; end if;
   if exists (select 1 from reconciliations where org_id = current_org())
-     or exists (select 1 from bank_statements where org_id = current_org() and filename is distinct from 'gulf-coast-november.csv')
+     or exists (select 1 from bank_statements where org_id = current_org() and filename not in ('gulf-coast-november.csv', 'gulf-coast-bond-november.csv'))
      or exists (select 1 from bank_lines where org_id = current_org() and match_kind = 'By hand') then
     raise notice 'Bank statement demo already loaded and in use; skipping.';
     return;
   end if;
-  delete from bank_statements where org_id = current_org() and filename = 'gulf-coast-november.csv';
+  delete from bank_statements where org_id = current_org() and filename in ('gulf-coast-november.csv', 'gulf-coast-bond-november.csv');
 
-  -- What the ledger says moved through this account. Read from the tables with this district named on every
-  -- join, not from the bank_cash_movements view: the seed runs as the database owner, who sees every sandbox,
-  -- and a sandbox keeps the demo's entry and invoice numbers.
-  create temp table _moved on commit drop as
-  select e.id as entry, e.entry_date, e.source, sum(l.debit) - sum(l.credit) as amount,
-         (select r.name from invoices i join records r on r.id = i.vendor and r.org_id = i.org_id
-           where i.id = e.source and i.org_id = current_org()) as vendor
-    from journal_lines l
-    join journal_entries e on e.id = l.entry and e.org_id = l.org_id
-    join bank_cash_accounts m on m.account = l.account and m.org_id = l.org_id
-   where l.org_id = current_org() and e.status = 'Posted' and m.bank_account = acct
-   group by e.id, e.entry_date, e.source;
+  -- The operating account carries the three things to settle. The bond account's statement agrees with the books
+  -- line for line and is ready to sign, so a visitor can reconcile both accounts and then close the month
+  -- (0111 stops a month closing while cash that moved has not been reconciled).
+  for b in select * from (values ('OPER', 'gulf-coast-november.csv', true), ('BOND2023', 'gulf-coast-bond-november.csv', false)) v(key, filename, messy) loop
+    select id into acct from records where kind = 'bank_account' and key = b.key and org_id = current_org();
+    continue when acct is null;
 
-  -- The payment still on its way to the bank, and the one the bank took twice: the two that left this account.
-  select max(source), min(source) into held, twice from _moved where amount < 0;
-  select coalesce(sum(amount), 0) into book from _moved;
+    -- What the ledger says moved through this account. Read from the tables with this district named on every
+    -- join, not from the bank_cash_movements view: the seed runs as the database owner, who sees every sandbox,
+    -- and a sandbox keeps the demo's entry and invoice numbers.
+    drop table if exists _moved;
+    create temp table _moved as
+    select e.id as entry, e.entry_date, e.source, sum(l.debit) - sum(l.credit) as amount,
+           (select r.name from invoices i join records r on r.id = i.vendor and r.org_id = i.org_id
+             where i.id = e.source and i.org_id = current_org()) as vendor
+      from journal_lines l
+      join journal_entries e on e.id = l.entry and e.org_id = l.org_id
+      join bank_cash_accounts m on m.account = l.account and m.org_id = l.org_id
+     where l.org_id = current_org() and journal_in_books(e.status) and m.bank_account = acct
+     group by e.id, e.entry_date, e.source;
+    continue when not exists (select 1 from _moved);
 
-  insert into bank_statements (bank_account, statement_date, opening_balance, closing_balance, filename)
-    values (acct, current_date, 0,
-            book - 35
-              - coalesce((select amount from _moved where source = held), 0)
-              + coalesce((select amount from _moved where source = twice and held <> twice), 0),
-            'gulf-coast-november.csv')
-    returning id into st;
+    -- On the operating account: the payment still on its way to the bank, and the one the bank took twice.
+    held := null; twice := null;
+    if b.messy then select max(source), min(source) into held, twice from _moved where amount < 0; end if;
+    select coalesce(sum(amount), 0) into book from _moved;
 
-  insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)
-  select st, acct, c.entry_date,
-         case when c.amount > 0 then 'DEPOSIT ' || c.source else 'ACH DEBIT ' || upper(coalesce(c.vendor, 'VENDOR')) end,
-         c.source, c.amount
-    from _moved c where c.source is distinct from held;
+    insert into bank_statements (bank_account, statement_date, opening_balance, closing_balance, filename)
+      values (acct, current_date, 0,
+              book - case when b.messy then 35 else 0 end
+                - coalesce((select amount from _moved where source = held), 0)
+                + coalesce((select amount from _moved where source = twice and held <> twice), 0),
+              b.filename)
+      returning id into st;
 
-  insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)
-    values (st, acct, current_date, 'ACCOUNT ANALYSIS SERVICE CHARGE', null, -35);
+    insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)
+    select st, acct, c.entry_date,
+           case when c.amount > 0 then 'DEPOSIT ' || c.source else 'ACH DEBIT ' || upper(coalesce(c.vendor, 'VENDOR')) end,
+           c.source, c.amount
+      from _moved c where c.source is distinct from held;
 
-  perform match_bank_lines(st);
+    if b.messy then
+      insert into bank_lines (statement, bank_account, posted_date, description, reference, amount)
+        values (st, acct, current_date, 'ACCOUNT ANALYSIS SERVICE CHARGE', null, -35);
+    end if;
 
-  -- The second debit goes in after matching, so the first one is settled and this one is left for a person.
-  if held <> twice then
-    insert into bank_lines (statement, bank_account, posted_date, description, reference, amount, note)
-    select st, acct, current_date, 'ACH DEBIT ' || upper(coalesce(c.vendor, 'VENDOR')), c.source, c.amount,
-           'the same payment, ' || c.source || ', is already on this statement and matched. The bank appears to have taken it twice.'
-      from _moved c where c.source = twice;
-  end if;
-  drop table _moved;
+    perform match_bank_lines(st);
+
+    -- The second debit goes in after matching, so the first one is settled and this one is left for a person.
+    if b.messy and held <> twice then
+      insert into bank_lines (statement, bank_account, posted_date, description, reference, amount, note)
+      select st, acct, current_date, 'ACH DEBIT ' || upper(coalesce(c.vendor, 'VENDOR')), c.source, c.amount,
+             'the same payment, ' || c.source || ', is already on this statement and matched. The bank appears to have taken it twice.'
+        from _moved c where c.source = twice;
+    end if;
+  end loop;
+  drop table if exists _moved;
 end $$;
 
 commit;

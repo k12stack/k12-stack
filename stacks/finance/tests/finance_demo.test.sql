@@ -24,7 +24,8 @@ select t_ok((select count(*) from deposits where status = 'Recorded') = 3, 'Thre
 select t_ok((select count(*) from undeposited_receipts()) = 3, 'and three receipts are still in the drawer');
 
 -- 2. The statement: three things for a person, nothing else
-select id as st, bank_account as acct from bank_statements limit 1 \gset
+select id as st from bank_statements where filename = 'gulf-coast-november.csv' \gset
+select id as bond_st from bank_statements where filename = 'gulf-coast-bond-november.csv' \gset
 select reconciliation_state(:'st') as rs \gset
 select t_ok((:'rs'::jsonb ->> 'lines')::int = 5 and (:'rs'::jsonb ->> 'matched')::int = 3,
   'Three of the five lines on the bank statement matched themselves');
@@ -37,5 +38,18 @@ select t_ok((:'rs'::jsonb ->> 'difference')::numeric = (select sum(amount) from 
   'The difference between the bank and the books is exactly the two unmatched lines');
 select t_ok((:'rs'::jsonb ->> 'signed')::boolean is false and not t_allowed(sign_reconciliation(:'st')),
   'The reconciliation is not signed, and cannot be while lines are unaccounted for');
+
+
+-- 3. The bond account agrees line for line, the manager signs it, and then one account stands between November and its close
+select (date_trunc('month', current_date) - interval '1 month')::date as lastm \gset
+select t_ok((reconciliation_state(:'bond_st') ->> 'unmatched')::int = 0 and (reconciliation_state(:'bond_st') ->> 'difference')::numeric = 0,
+  'The bond account''s statement agrees with the books, with nothing left to match');
+select t_ok((select count(*) from period_blockers(:'lastm'::date) where key = 'bank_accounts_unreconciled') = 2,
+  'Both bank accounts stand between last month and its close');
+select t_ok(t_allowed(sign_reconciliation(:'bond_st')),
+  'The accounts payable manager signs it: the finance chief released the payments and banked the money, so the manager did neither');
+select t_ok((select count(*) from period_blockers(:'lastm'::date)) = 1
+        and (select sentence from period_blockers(:'lastm'::date)) like 'Operating account%4417%',
+  'and now only the operating account is in the way, by name');
 
 reset role;
