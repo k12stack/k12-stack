@@ -79,7 +79,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Gov't Code § 2054.5191 | `supabase/migrations/0038_it_cyber_catalog.sql:12`, `supabase/migrations/0038_it_cyber_catalog.sql:15`, `supabase/migrations/0062_staff_subs_tables.sql:27` |
 | Gov't Code § 2063.103 | `supabase/migrations/0038_it_cyber_catalog.sql:11`, `supabase/migrations/0038_it_cyber_catalog.sql:13`, `supabase/migrations/0038_it_cyber_catalog.sql:15` |
 | Gov't Code § 2063.302 | `supabase/migrations/0038_it_cyber_catalog.sql:16`, `supabase/migrations/0038_it_cyber_catalog.sql:17`, `supabase/migrations/0038_it_cyber_catalog.sql:20` |
-| Gov't Code § 2251.021 | `app/pages/construction.js:153`, `supabase/migrations/0010_capital_phase2.sql:18`, `supabase/migrations/0085_procurement_basis.sql:12` |
+| Gov't Code § 2251.021 | `app/pages/construction.js:153`, `supabase/migrations/0010_capital_phase2.sql:18`, `supabase/migrations/0085_procurement_basis.sql:12` and 1 more |
 | Gov't Code § 2252.032 | `app/pages/construction.js:2`, `app/pages/construction.js:117`, `supabase/migrations/0010_capital_phase2.sql:15` |
 | H.B. 1605 | `app/pages/learning.js:238`, `supabase/migrations/0079_learning_library.sql:1`, `supabase/migrations/0079_learning_library.sql:7` |
 | H.B. 2087 | `supabase/migrations/0080_learning_connections.sql:12`, `supabase/migrations/0080_learning_connections.sql:15` |

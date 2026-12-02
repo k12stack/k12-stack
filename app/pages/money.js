@@ -21,8 +21,28 @@ export const exact = n => `<span title="${money(n, true)}">${big(n)}</span>`;
 export const CALLS = { revenue: 'Revenue', other_source: 'An other resource', expenditure: 'A refund of an expenditure',
                 liability: 'Held for someone else', asset: 'An amount already owed', clearing: 'Not sorted yet' };
 
+// UX-02: what needs me today. Everyone but the finance chiefs and the superintendent sees this instead of the tiles;
+// they see it above them. needs_me() lists only what the person may decide, never their own work.
+let fullOverview = false;
+const needsMe = (items, chief) => {
+  const kinds = [...new Set(items.map(i => i.kind))];
+  const due = i => i.days_left == null ? '' : +i.days_left < 0 ? pill(`${-i.days_left} days late`, 'bad') : +i.days_left <= 5 ? pill(`${i.days_left} days left`, 'warn') : `<span class="muted small">${i.days_left} days left</span>`;
+  return card(`What needs you today${items.length ? ` (${items.length})` : ''}`,
+    (items.length ? `<div class="needs">${kpis(kinds.map(k => ({ label: k, value: toRows(items.filter(i => i.kind === k).length) })))}</div>` : '') +
+    table(items, [{ h: '', html: i => pill(i.kind) }, { h: 'What', html: i => `<b>${esc(i.title || i.id)}</b><div class="muted small">${esc(i.id)}</div>` },
+      { h: 'Why', html: i => `<span class="small">${esc(i.why || '')}</span>` }, { h: 'Due', html: due }, { h: '', html: i => link(i.link, 'Open') }],
+      { search: false, empty: 'Nothing is waiting on you. Anything that needs your decision will show up here.' }) +
+    (chief ? '' : `<p class="pad"><button class="ghost sm" id="fullov">${fullOverview ? 'Hide' : 'Show'} the whole overview</button></p>`));
+};
+
 const pages = {
   async Overview() {
+    const [mine, chief] = await Promise.all([soft(rpc('needs_me'), []), soft(rpc('finance_chief'), true)]);
+    if (!chief && !fullOverview) {
+      main().innerHTML = head('Business and Finance', 'What is waiting on you, most urgent first. Only decisions you are allowed to make are listed, never your own work.') + needsMe(mine || [], false);
+      bind('#fullov', 'click', () => { fullOverview = true; pages.Overview(); });
+      return;
+    }
     const [budget, reqs, pos, inv, runs, contracts, cashBank, cashFund, unbanked] = await Promise.all([
       sel('budget_status', '*', q => q.eq('fiscal_year', fy())), sel('requisitions', 'id,status,amount'), sel('purchase_orders', 'id,status,amount'),
       sel('invoices', 'id,status,amount,pay_amount,category'), sel('payment_runs', 'id,status,total,run_date', q => q.order('run_date', { ascending: false })),
@@ -38,6 +58,7 @@ const pages = {
     const ready = inv.filter(i => i.status === 'Ready to pay');
     const pending = reqs.filter(r => r.status === 'Pending approval'), stopped = reqs.filter(r => /Stopped|Held/.test(r.status));
     main().innerHTML = head('Business and Finance overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (July to June). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable).`) +
+      needsMe(mine || [], chief) +
       kpis([{ label: 'Requisitions waiting for approval', value: link('requisitions', pending.length), sub: money(sum(pending)), tone: pending.length ? 'warn' : '' },
             { label: 'Stopped or held by a check', value: link('requisitions', stopped.length), sub: 'contract, threshold or budget', tone: stopped.length ? 'bad' : '' },
             { label: 'Open purchase orders', value: link('purchase-orders', pos.filter(p => p.status === 'Issued').length), sub: money(sum(pos.filter(p => p.status === 'Issued'))) },
@@ -78,6 +99,7 @@ const pages = {
           { h: 'Contract', html: c => `<b>${esc(c.key)}</b> ${esc(c.what)}` }, { h: 'Vendor', k: 'vendor' },
           { h: 'Used', html: c => bar(c.used, c.nte) }, { h: 'Left', num: true, v: c => money(c.remaining) }, { h: '', html: c => status(c.state) }])) +
       card('Payment runs', table(runs.slice(0, 5), [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.run_date) }, { h: 'Total', num: true, v: r => money(r.total, true) }, { h: '', html: r => status(r.status) }])) + `</div>`;
+    bind('#fullov', 'click', () => { fullOverview = false; pages.Overview(); });
   },
 
   async Budget() {

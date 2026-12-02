@@ -243,6 +243,8 @@ await page.goto(base + '/#/business_office/receipts'); await settled();
 ok(await page.locator('[data-explain="undeposited"]').count() === 1, 'Receipts explains the money waiting to be banked');
 await page.goto(base + '/#/business_office/overview'); await settled();
 ok(await page.locator('[data-explain="cash"]').count() > 0, 'Overview explains each fund\'s cash');
+ok(/What needs you today \(3\)/.test(await page.locator('main').innerText()) && /Budget by account/.test(await page.locator('main').innerText()),
+   'A finance chief keeps the tiles, with what needs them above (UX-02)');
 
 // BF-12: payments to vendors by calendar year. A worksheet, labelled unverified; every total clicks through.
 await page.goto(base + '/#/business_office/payments-by-year'); await settled();
@@ -422,6 +424,16 @@ await page.selectOption('#role', { label: 'AP Clerk' });
 await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'start_demo').at(-1).params.p_persona === 'bo_ap_clerk');
 await settled();
 ok(/Demo AP Clerk/.test(await page.textContent('.actas')), 'Switching role signs in as the clerk');
+// UX-02: anyone but a finance chief opens Business and Finance on what needs them; each tile counts the list behind it.
+await page.goto(base + '/#/business_office/overview'); await settled();
+ok(/What needs you today/.test(await page.locator('main').innerText()) && !/Budget by account/.test(await page.locator('main').innerText()),
+   'The clerk sees what needs them instead of the tiles');
+const needTiles = await page.locator('main .needs .kpi').evaluateAll(ks => ks.map(k => [k.querySelector('.kl').textContent, +k.querySelector('.kv').textContent]));
+const needRows = await page.locator('main tbody tr').evaluateAll(rs => rs.map(r => r.querySelector('td').textContent));
+ok(needTiles.length === 2 && needTiles.every(([k, n]) => needRows.filter(x => x === k).length === n), 'Each tile\'s count equals the rows of that kind in the list');
+ok(/3 days left/.test(await page.locator('main').innerText()), 'An invoice counts down to its prompt-payment day');
+await page.click('#fullov'); await settled();
+ok(/Budget by account/.test(await page.locator('main').innerText()), 'and the whole overview is one click away');
 
 // Work orders: create one, open one, update it
 await page.goto(base + '/#/work_orders/work-orders'); await settled();
