@@ -394,4 +394,12 @@ KINDS = [
         col("unit_order", False, "number", "Order of use in the course.", "3"),
         col("link", False, "https URL", "Where the material lives.", "https://materials.example/unit3"),
         col("link_label", False, "text", "", "Teacher guide")]},
+ {"kind": "vendor_bank_details", "title": "Vendor bank details", "who": "Purchasing (Specialist and above)",
+  "description": "One row per vendor paid by ACH: the bank, the account type and the last four digits of the account. Every loaded row puts the vendor on payment hold until a second person in Purchasing verifies it with the vendor. Never put a whole account or routing number in this file.",
+  "columns": [
+    col("vendor", True, "text", "The vendor's number.", "V-COASTAL"),
+    col("bank", True, "text", "The bank's name.", "Gulf Coast State Bank"),
+    col("account_type", False, "text", "checking or savings. Defaults to checking.", "checking"),
+    col("last4", True, "text", "The last four digits of the account only.", "7731"),
+    col("note", False, "text", "", "From the vendor's ACH form")]}
 ]

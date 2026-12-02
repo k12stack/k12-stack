@@ -2214,5 +2214,48 @@
     "example": "Teacher guide"
    }
   ]
+ },
+ {
+  "kind": "vendor_bank_details",
+  "title": "Vendor bank details",
+  "who": "Purchasing (Specialist and above)",
+  "description": "One row per vendor paid by ACH: the bank, the account type and the last four digits of the account. Every loaded row puts the vendor on payment hold until a second person in Purchasing verifies it with the vendor. Never put a whole account or routing number in this file.",
+  "columns": [
+   {
+    "name": "vendor",
+    "required": true,
+    "type": "text",
+    "help": "The vendor's number.",
+    "example": "V-COASTAL"
+   },
+   {
+    "name": "bank",
+    "required": true,
+    "type": "text",
+    "help": "The bank's name.",
+    "example": "Gulf Coast State Bank"
+   },
+   {
+    "name": "account_type",
+    "required": false,
+    "type": "text",
+    "help": "checking or savings. Defaults to checking.",
+    "example": "checking"
+   },
+   {
+    "name": "last4",
+    "required": true,
+    "type": "text",
+    "help": "The last four digits of the account only.",
+    "example": "7731"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "From the vendor's ACH form"
+   }
+  ]
  }
 ]

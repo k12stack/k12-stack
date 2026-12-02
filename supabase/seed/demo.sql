@@ -188,6 +188,23 @@ do $$ begin
     from records r, (values ('V-COASTAL', '4417', 'Corporation'), ('V-BUILDCO', '0932', 'Corporation'), ('V-ARCH', '7751', 'Partnership')) x(k, l4, tc)
    where c.vendor = r.id and r.key = x.k and r.kind = 'vendor' and c.kind = 'w9' and c.org_id = current_org() and c.tax_id_last4 is null;
 end $$;
+-- Vendor bank details (BF-10a). Coastal's ACH account was entered by the buyer and verified by the purchasing
+-- manager by phone. Prairie Roofing emailed new bank details yesterday; nobody has called them yet, so its payments
+-- are held. Last four digits only.
+do $$ begin
+  if to_regclass('public.vendor_bank_details') is null then return; end if;
+  insert into vendor_bank_details (vendor, bank_name, account_type, last4, status, note, entered_by, entered_at, verified_by, verified_at, how_confirmed)
+  select r.id, x.bank, 'checking', x.l4, x.st, x.note, 'd0000000-0000-0000-0000-00000000000b', now() - x.age,
+         case when x.st = 'Verified' then 'd0000000-0000-0000-0000-000000000005'::uuid end,
+         case when x.st = 'Verified' then now() - x.age + interval '1 day' end,
+         case when x.st = 'Verified' then 'Called the accounts receivable number in the vendor file and confirmed with their controller.' end
+    from records r join (values ('V-COASTAL', 'Gulf Coast State Bank', '7731', 'Verified', 'From the vendor''s signed ACH form', interval '90 days'),
+                                ('V-ROOF', 'Lone Prairie Credit Union', '5520', 'Entered', 'Emailed by the vendor: new bank, please update', interval '1 day')) x(k, bank, l4, st, note, age)
+      on r.kind = 'vendor' and r.key = x.k and r.org_id = current_org()
+   where not exists (select 1 from vendor_bank_details b where b.vendor = r.id);
+  update vendor_profiles set payment_hold = 'Bank details changed and not yet verified by a second person.', payment_hold_at = now() - interval '1 day'
+   where vendor = (select id from records where kind = 'vendor' and key = 'V-ROOF' and org_id = current_org()) and payment_hold is null;
+end $$;
 insert into contract_terms (contract, vendor, what, method, nte, spent_before, starts, ends, board_action)
 select c.id, v.id, x.what, x.method, x.nte, x.spent, current_date - x.age, current_date + x.left_days, x.ba
 from (values ('K-2240','V-LONESTAR','Classroom and office supplies','Cooperative contract',450000,402000,400,400,'MIN-DEMO item 9'),

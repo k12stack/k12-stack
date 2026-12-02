@@ -1,5 +1,5 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
 
@@ -98,7 +98,7 @@ const pages = {
         { h: 'How', v: p => METHOD[p.method] || p.method }, { h: 'From', v: p => p.bank_account ? BA.$name(p.bank_account) : 'No bank account' },
         { h: 'Paid', v: p => day(p.paid_on) }, { h: 'Amount', num: true, v: p => money(p.amount, true) },
         { h: 'Status', html: p => p.status === 'Voided' ? `${pill('Voided', 'warn')} <span class="muted small">${esc(p.void_reason || '')}</span>` : status(p.status) },
-        { h: '', html: p => p.status === 'Issued' ? `<button class="ghost sm" data-void="${p.id}">Void</button>`
+        { h: '', html: p => p.status === 'Issued' ? `${p.method === 'check' ? `<button class="ghost sm" data-check="${p.id}">Print</button> ` : ''}<button class="ghost sm" data-void="${p.id}">Void</button>`
                           : !p.reissued_in && inv.find(i => i.id === p.invoice)?.status === 'Ready to pay' ? `<button class="ghost sm" data-reissue="${p.id}">Reissue</button>` : '' }],
         { empty: 'No payments yet. They appear here when a run is released.' }),
         `<span class="muted small">Numbers run in order within each bank account. A voided number stays with the voided payment and is never used again.</span>`);
@@ -119,16 +119,26 @@ const pages = {
             'The reason stays on the payment and on the reversing entry.') }],
       });
     });
+    // BF-10a: a check to print on the district's stock. No signature and no MICR line: the routing and account numbers are not in the system.
+    bind('[data-check]', 'click', async (e, b) => { const c = await rpc('check_for', { p_payment: b.dataset.check }); if (!c) return;
+      openDialog(`Check ${c.number}`, `<div class="pad" id="chk"><div class="row"><b>${esc(c.district)}</b><span class="grow"></span><b>No. ${esc(c.number)}</b></div>
+        <p class="muted small">${esc(c.bank || '')}</p><p>Date: ${day(c.date)}</p>
+        <p>Pay to the order of <b>${esc(c.payee)}</b> <span class="grow"></span> <b>${money(c.amount, true)}</b></p><p>${esc(c.amount_words)}</p>
+        <p class="small">Memo: ${esc(c.memo)}</p><p class="muted small">Signature: signed by the district's authorized signer. The bank line is printed by the district's check stock or printer.</p></div>
+        <p class="pad"><button class="primary" id="prt">Print</button></p>`);
+      bind('#prt', 'click', () => window.print()); });
     bind('[data-reissue]', 'click', (e, b) => act('reissue_payment', { p_payment: b.dataset.reissue }, r => r.run ? `Added to ${r.run}.` : 'It will go in the next run.'));
     bind('#mk', 'click', () => act('create_payment_run', {}, r => `${r.id || 'Run'} built`));
     bind('[data-rel]', 'click', async (e, b) => {
       const r = runs.find(x => x.id === b.dataset.rel);
-      const vc = await soft(rpc('payment_run_compliance', { p_run: r.id }), { vendors: [], holds: false }), held = vc.holds && vc.vendors.length > 0;   // BF-11
+      const vc = await soft(rpc('payment_run_compliance', { p_run: r.id }), { vendors: [], holds: false }), banks = await soft(rpc('payment_run_bank_holds', { p_run: r.id }), []);   // BF-11, BF-10a
+      const held = (vc.holds && vc.vendors.length > 0) || banks.length > 0;
       decide(`${r.id}: release payments`, {
         facts: [['Total', money(r.total, true)], ['Run date', day(r.run_date)], ['Built by', esc(P[r.created_by] || '')],
-          ['Vendor paperwork', vc.vendors.length ? esc(vc.vendors.map(v => `${v.name}: ${v.gaps.join(' ')}`).join(' ')) : 'Nothing the district requires is missing']],
-        rec: held ? { verdict: 'Not yet', tone: 'bad', summary: 'The district holds payments to vendors with missing paperwork, and this run has some. Fix the paperwork or take the invoice out of the run.',
-            reasons: vc.vendors.map(v => ({ ok: false, text: `${v.name}: ${v.gaps.join(' ')}` })) } : { verdict: 'Release if you did not build it', tone: 'ok', summary: 'Every invoice in the run was matched and approved before it got here. Your job is to be the second person.',
+          ['Vendor paperwork', vc.vendors.length ? esc(vc.vendors.map(v => `${v.name}: ${v.gaps.join(' ')}`).join(' ')) : 'Nothing the district requires is missing'],
+          ['Bank details', banks.length ? esc(banks.map(v => `${v.name}: ${v.why}`).join('; ')) : 'Every ACH vendor\'s details are verified']],
+        rec: held ? { verdict: 'Not yet', tone: 'bad', summary: banks.length ? 'A vendor in this run has bank details nobody has verified. A second person in Purchasing confirms them with the vendor first.' : 'The district holds payments to vendors with missing paperwork, and this run has some. Fix the paperwork or take the invoice out of the run.',
+            reasons: [...banks.map(v => ({ ok: false, text: `${v.name}: ${v.why}` })), ...(vc.holds ? vc.vendors.map(v => ({ ok: false, text: `${v.name}: ${v.gaps.join(' ')}` })) : [])] } : { verdict: 'Release if you did not build it', tone: 'ok', summary: 'Every invoice in the run was matched and approved before it got here. Your job is to be the second person.',
           reasons: [{ ok: null, text: 'You cannot release a run you built, pay an invoice you approved, or pay a vendor you created. The server checks all three.' }] },
         basis: [SOURCES.ownwork, SOURCES.gc2251021],
         options: held ? [] : [{ label: 'Release', primary: true, what: 'Payments go out and the ledger posts. This cannot be undone here.', when: 'the total and the run date are what you expect.',

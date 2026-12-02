@@ -194,6 +194,10 @@ const prTxt = () => page.locator('main').innerText();
 ok(/Payments/.test(await prTxt()) && /10418/.test(await prTxt()) && /ACH/.test(await prTxt()), 'Payment runs lists each payment with its number and how it was sent');
 ok(/2201/.test(await prTxt()) && /2023 bond construction account/.test(await prTxt()), 'and which bank account it came from, numbered within that account');
 ok(/never used again/.test(await prTxt()), 'and says a voided number is never reused');
+await page.click('[data-check]');   // BF-10a
+ok(/Pay to the order of/.test(await page.locator('#dlg').innerText()) && /and 00\/100 dollars/.test(await page.locator('#dlg').innerText()) && /Memo: Invoice/.test(await page.locator('#dlg').innerText()),
+   'A check payment prints with the payee, the amount in words and the invoice it pays');
+await page.evaluate(() => document.querySelector('#dlg').close());
 await page.click('[data-void]');
 ok(/Void only if the payment did not reach the vendor/.test(await page.locator('#dlg').innerText()), 'Voiding a payment is a decision with a recommendation');
 ok(/signed reconciliation/.test(await page.locator('#dlg').innerText()), 'and says a payment cleared on a signed reconciliation is corrected, not voided');
@@ -207,6 +211,12 @@ ok(/Pause and confirm/.test(await page.locator('#dlg').innerText()) && /Record a
 await page.evaluate(() => document.querySelector('#dlg').close());
 await page.click('[data-pm="V-COASTAL"]');
 ok(/Remittance email/.test(await page.locator('#dlg').innerText()), 'and where its remittance goes');
+await page.evaluate(() => document.querySelector('#dlg').close());
+// BF-10a: bank details. Prairie Roofing emailed new details nobody has verified, so its payments are held.
+ok(/Held/.test(await page.locator('main').innerText()) && /ending 7731/.test(await page.locator('main').innerText()), 'Vendors shows whose bank details are verified and whose payments are held');
+await page.click('[data-bank="V-ROOF"]');
+ok(/Payments are held/.test(await page.locator('#dlg').innerText()) && /ending 5520/.test(await page.locator('#dlg').innerText()) && /Verify/.test(await page.locator('#dlg').innerText()),
+   'A vendor\'s bank details show the hold and can be verified by a second person');
 await page.evaluate(() => document.querySelector('#dlg').close());
 
 // BF-20: year end. The screen shows what a close would post before anyone decides, and what is in the way.
