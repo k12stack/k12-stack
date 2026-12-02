@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. Next: BF-08. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). Next: BF-08. Update this line in every pull request.
 
 ---
 
@@ -139,7 +139,7 @@ Failures no existing test would catch. Each has a test in the task named.
 - [x] `finance_demo.test.sql` runs in a visitor's sandbox: general fund cash above zero, every cash account in a bank account, every fund balanced, three matched and two unmatched lines, one outstanding check, the difference equal to the unmatched lines, signing refused.
 - [x] The reconciliation screen's "worth noticing" sentence now also speaks when several unmatched lines add up to the difference.
 
-**Left open, for the owner:** the capital projects fund's cash still reads negative (about 8.3 million paid to builders, no bond proceeds recorded). Fixing it means recording bond proceeds, and that needs an object code read from the state's guide (`FASRG-20/`), which this order does not allow from memory. The Overview keeps its sentence explaining why. It clears when the file is supplied or at MG-01 (opening balances).
+**Closed 2026-12-01:** the owner supplied FASRG Version 20. The demo now records the bond sale under object 7911 (A.4.7), so the capital projects fund's cash is positive, and rent and foundation gifts carry the state's codes (5743, 5744; A.4.5).
 
 **OWNER GATE:** after this merges, ask the owner to run **Load demo**. Existing visitor sandboxes keep the old data until they expire.
 
@@ -151,7 +151,7 @@ After this phase the demo can show a month reconciled, closed and reported, and 
 
 ### BF-07: Trial balance and fund statements (M)
 
-**SOURCE:** `FASRG-20/` for exhibit names. **Without the file:** screens are titled in plain words ("Balance sheet", "Revenues, expenditures and changes in fund balance", "Budget to actual") with no exhibit letter or number, and a "Pause and confirm" note that the layout has not been checked against the state's exhibits.
+**SOURCE:** `FASRG-20/` for exhibit names (supplied after this task was built; the screen now names exhibits C-1, C-2 and G-1 from Module 1, 1.5.1.3). **Without the file:** screens are titled in plain words ("Balance sheet", "Revenues, expenditures and changes in fund balance", "Budget to actual") with no exhibit letter or number, and a "Pause and confirm" note that the layout has not been checked against the state's exhibits.
 
 **Files:** create the next migration `NNNN_finance_statements.sql`; create `stacks/finance/tests/statements.test.sql`; modify `app/pages/money-ledger.js`, `stacks/manifest.js`, `app/tests/smoke.mjs`, `app/tests/rpc-fixtures.js`.
 
@@ -199,7 +199,7 @@ No source needed. No state rule about month-end steps has been verified, so ever
 
 ### BF-20: Year-end close and rollover (L, MONEY)
 
-**SOURCE:** `FASRG-20/` for the fund balance object codes (Appendix A.4.3 has not been read). **Without the file:** the closing account is the setting `fund_balance_close_object`, with **no default**, owner CFO, basis `UNVERIFIED — LEGAL REVIEW REQUIRED`. Until a district sets it, the close refuses with "Pause and confirm: the fund balance account to close into has not been set." The dry run still works. Do not write an object code into a migration, a test fixture default or the seed.
+**SOURCE:** `FASRG-20/SOURCE.md`, supplied 2026-12-01 and read: object 3600 is Unassigned Fund Balance (A.4.3), and the guide's closing example closes revenues and expenditures to 3600 (C.3.4). Both are in `app/sources.js` (`fasrgFundBalance`, `fasrgClosing`). So the closing account is the setting `fund_balance_close_object`, default `3600`, owner CFO, basis citing A.4.3 and C.3.4. A district may set another 3xxx object; anything that is not a 3xxx object is refused. What the guide says about budgetary accounts, encumbrance reserves (4310) and period 13 has **not** been read: read C.3.4 and the pages around it in the owner's file before building those parts, or label them `UNVERIFIED — LEGAL REVIEW REQUIRED`.
 
 **Files:** next migration `NNNN_finance_year_end.sql`; create `stacks/finance/tests/year-end.test.sql`; modify `app/pages/money-ledger.js`, `stacks/manifest.js`.
 
@@ -212,7 +212,7 @@ No source needed. No state rule about month-end steps has been verified, so ever
 - `close_fiscal_year(p_fiscal_year int, p_dry_run boolean default true) returns jsonb` — closes revenue, expenditure, other resources and other uses to the fund balance account, **per fund**, as one journal entry per fund whose source is `year_end_close:<year>:<fund>`; returns the entries it would post when `p_dry_run`. Action `finance.year.close`, Director and above in Accounts Payable, never whoever prepared any adjusting entry in that year.
 - `reopen_fiscal_year(p_fiscal_year int, p_reason text)` — reverses the closing entries; refused once the next year is itself closed.
 
-- [ ] Write `year-end.test.sql` first: the dry run posts nothing and returns entries that balance per fund; closing with a month still open refuses and names the month; closing with a draft in the adjusting period refuses; closing with the fund balance setting unset refuses with the Pause and confirm sentence; after close, every revenue and expenditure account in every fund has a zero balance and **the new year's opening balance sheet equals the prior year's ending balance sheet**; **running the close a second time refuses and posts nothing**; the preparer of an adjusting entry cannot close; an accrual entry reverses on the first day of the new year; `reencumber` moves open encumbrance to the new year and `lapse` releases it, and available budget in each year matches; reopen reverses and is refused after the next year closes; BF-07's balance sheet no longer shows the "not yet closed" row for the closed year.
+- [ ] Write `year-end.test.sql` first: the dry run posts nothing and returns entries that balance per fund; closing with a month still open refuses and names the month; closing with a draft in the adjusting period refuses; closing into an object that is not 3xxx refuses; after close, every revenue and expenditure account in every fund has a zero balance and **the new year's opening balance sheet equals the prior year's ending balance sheet**; **running the close a second time refuses and posts nothing**; the preparer of an adjusting entry cannot close; an accrual entry reverses on the first day of the new year; `reencumber` moves open encumbrance to the new year and `lapse` releases it, and available budget in each year matches; reopen reverses and is refused after the next year closes; BF-07's balance sheet no longer shows the "not yet closed" row for the closed year.
 - [ ] Run, fail, write the migration, pass.
 - [ ] Screen "Year end": the checklist, each step a `decide()` showing the dry-run entries before anything posts. Add to `menus.default` after "Financial statements".
 - [ ] Docs (strike the two "Closing to fund balance" lines in `finance-ledger.md` and write the section), generated files, tests, pull request, merge.

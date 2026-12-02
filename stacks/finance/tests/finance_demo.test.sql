@@ -12,9 +12,15 @@ select t_ok(t_allowed(:'s'::jsonb), 'The accounts payable manager opens the Busi
 -- 1. Cash
 select t_ok((select balance from cash_by_fund where fund = '199') > 0,
   'The general fund holds cash: more has been banked than paid out');
+select t_ok((select balance from cash_by_fund where fund = '616') > 0,
+  'The capital projects fund holds cash: the bond sale is recorded, and the builders were paid from it');
+select t_ok((select data -> 'fasrg' ->> 'object' from records where kind = 'account_code' and key = 'BONDP') = '7911'
+        and (select data -> 'fasrg' ->> 'object' from records where kind = 'account_code' and key = 'RENT') = '5743'
+        and (select data -> 'fasrg' ->> 'object' from records where kind = 'account_code' and key = 'GIFTS') = '5744',
+  'Bond proceeds, rent and gifts carry the state''s object codes (FASRG Version 20, A.4.5 and A.4.7)');
 select t_ok((select count(*) from cash_not_in_a_bank_account()) = 0, 'Every cash account is in a bank account, so all of it can be reconciled');
 select t_ok((select count(*) from trial_balance_check() where difference <> 0) = 0, 'Every fund balances');
-select t_ok((select count(*) from deposits where status = 'Recorded') = 2, 'Two deposits have gone to the bank');
+select t_ok((select count(*) from deposits where status = 'Recorded') = 3, 'Three deposits have gone to the bank');
 select t_ok((select count(*) from undeposited_receipts()) = 3, 'and three receipts are still in the drawer');
 
 -- 2. The statement: three things for a person, nothing else

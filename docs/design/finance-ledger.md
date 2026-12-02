@@ -31,7 +31,7 @@ Three statements for one fund, each read from journal lines and nothing else: a 
 - **The functions run as the person asking.** No table and no definer function hold a statement, so the journal's own row-level security decides who sees a number.
 - **A reversed entry still counts.** This was a fault in 0091, found by this task's test. Reversing an entry marks the original `Reversed` and posts a mirror. Every view that added the ledger up counted `Posted` only, so the original dropped out and the mirror stayed: +100 read as -100. Debits still equalled credits, which is why nothing caught it. `journal_in_books(status)` is now the one test of what is in the books (Posted and Reversed; never Draft), used by `trial_balance`, `account_activity`, `cash_by_fund`, `bank_cash_movements`, `trial_balance_check` and the statements.
 
-The titles are plain words. The state's exhibit names and layouts (FASRG Version 20, Module 1 FAR Appendices) were **not read**: UNVERIFIED — LEGAL REVIEW REQUIRED, and the screen says "Pause and confirm".
+The screen names the annual report exhibit each statement feeds: C-1 Balance Sheet, C-2 Statement of Revenues, Expenditures, and Changes in Fund Balances, G-1 Budgetary Comparison Schedule (FASRG Version 20, Module 1, 1.5.1.3; read 2026-12-01). It is a working statement for one fund. The exhibits' own column layout and data control codes were **not read**: UNVERIFIED — LEGAL REVIEW REQUIRED.
 
 ## Bank reconciliation (BF-06, 0094)
 
@@ -71,7 +71,7 @@ Retention: the receipt journal this creates is **GR1025-30c**, "Receipt, disburs
 
 ## What is not built
 - ~~**Cash coming in.**~~ Built: BF-21, 0104. See the section below. What still makes cash read negative in the demo is the balance the district starts with, which arrives at switch-over (MG-01), and a full year's tax and state-aid revenue. The Overview says that on screen rather than leaving a confusing number.
-- **Closing to fund balance.** Revenue and expenditure are not closed out, so the trial balance shows the year's activity rather than a closed year. That is BF-20. The fund balance object codes (FASRG A.4.3) were **not read** and are UNVERIFIED — LEGAL REVIEW REQUIRED.
+- **Closing to fund balance.** Revenue and expenditure are not closed out, so the trial balance shows the year's activity rather than a closed year. That is BF-20. The fund balance object codes were read 2026-12-01 from the owner's copy of FASRG Version 20: 3600 is Unassigned Fund Balance (A.4.3), and the guide's example closes revenues and expenditures to it (C.3.4).
 - **Closing to fund balance** is still not built (see above). Everything else about the close now is.
 - **Budget transfer rules by district policy.** The screen marks a transfer that crosses functions as "Pause and confirm".
 

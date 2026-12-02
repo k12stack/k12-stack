@@ -480,11 +480,12 @@ const pages = {
   },
 
 
-  // BF-07. Three statements for one fund, each number the sum of journal lines a person can open. The titles are
-  // plain words: the state's exhibit names were not read, so none is claimed (UNVERIFIED -- LEGAL REVIEW REQUIRED).
+  // BF-07. Three statements for one fund, each number the sum of journal lines a person can open. The exhibit each
+  // one feeds is named from the state's guide; the exhibits' own column layout was not read and is not claimed.
   async ['Financial statements']() {
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const T = ['Balance sheet', 'Revenues and expenditures', 'Budget to actual'];
+    const EXHIBIT = { [T[0]]: 'C-1', [T[1]]: 'C-2', [T[2]]: 'G-1' };   // the annual report exhibit each one feeds (FASRG v20 Module 1, 1.5.1.3)
     STMT.to ??= iso(new Date()); STMT.from ??= `${fy() - 1}-07-01`;
     const funds = await soft(rpc('trial_balance_check', {}), []);
     STMT.fund ??= funds[0]?.fund || null;
@@ -523,9 +524,9 @@ const pages = {
          <label>Fund <select id="stfund">${opts(funds.map(x => x.fund), f)}</select></label>
          <label>From <input type="date" id="stfrom" value="${STMT.from}"></label>
          <label>Through <input type="date" id="stto" value="${STMT.to}"></label></div>
-       <p class="small pad">${pill('Pause and confirm', 'warn')} ${esc(SOURCES.fasrgStatements.cite)}: ${esc(SOURCES.fasrgStatements.text)}</p>
+       <p class="muted small pad">${esc(SOURCES.fasrgStatements.text)} ${esc(SOURCES.fasrgStatements.note)} <span class="muted">(${esc(SOURCES.fasrgStatements.cite)}, read ${day(SOURCES.fasrgStatements.verified)})</span></p>
        ${bad ? `<p class="small pad">${pill('Needs attention', 'bad')} Fund ${esc(f)} is out of balance by ${money(bad.difference, true)}. See ${link('journal', 'the journal')}.</p>` : ''}</div>` +
-      (f ? tabs(T, STMT.tab) + body : card('Nothing posted yet', '<p class="pad">The statements appear once the journal has a posted entry.</p>'));
+      (f ? tabs(T, STMT.tab) + `<p class="muted small">Feeds exhibit ${EXHIBIT[STMT.tab]} of the annual financial report.</p>` + body : card('Nothing posted yet', '<p class="pad">The statements appear once the journal has a posted entry.</p>'));
     const again = () => pages['Financial statements']();
     bind('[data-tab]', 'click', (e, el) => { STMT.tab = el.dataset.tab; again(); });
     $('#stfund')?.addEventListener('change', e => { STMT.fund = e.target.value; again(); });

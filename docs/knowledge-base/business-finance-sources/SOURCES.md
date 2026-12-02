@@ -5,7 +5,7 @@ One row per document. Status is `not supplied` or the date the file was added to
 
 | Id | Document to supply | Unblocks | Status |
 |---|---|---|---|
-| FASRG-20 | TEA FASRG Version 20, Module 1 and Module 1 FAR Appendices (PDF), plus Appendix A code lists and Appendix B matrices as CSV | BF-07 exhibit names, BF-20 fund balance codes, BF-23, BF-26, chart combination checks | not supplied |
+| FASRG-20 | TEA FASRG Version 20, Module 1 and Module 1 FAR Appendices (PDF), plus Appendix A code lists and Appendix B matrices as CSV | BF-07 exhibit names, BF-20 fund balance codes, BF-23, BF-26, chart combination checks | 2026-12-01 |
 | V-01 | TEDS for the current year: finance record layouts and code tables | BF-29, BF-30, UX-04 | not supplied |
 | V-02 | TEA AUDIT application instructions and the AFR data feed specification | BF-31 | not supplied |
 | V-03 | Tex. Educ. Code ch. 44 subch. A text and the FASRG budget section | BF-18 | not supplied |
