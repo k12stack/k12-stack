@@ -59,6 +59,8 @@ export const SOURCES = {
     text: 'Which contracts need a certificate of interested parties has not been checked against the statute.' },
   irsW9: { kind: 'Federal guidance', cite: 'IRS Form W-9 and its instructions', verified: null,
     text: 'What a W-9 must carry, and when one is needed, has not been checked against the current instructions.' },
+  irs1099: { kind: 'Federal guidance', cite: 'IRS instructions for information returns (V-14 in the source pack, not yet supplied)', verified: null,
+    text: 'Which vendors and payments are reportable, and the form, box and threshold, have not been checked: UNVERIFIED — LEGAL REVIEW REQUIRED.' },
   fasrgStatements: { kind: 'Standard', cite: 'TEA FASRG Version 20, Module 1, 1.5.1.3 Required Components of the AFR', verified: '2026-12-01', file: 'docs/knowledge-base/business-finance-sources/FASRG-20/SOURCE.md',
     text: 'The governmental fund statements in the annual financial report are exhibit C-1, Balance Sheet, and C-2, Statement of Revenues, Expenditures, and Changes in Fund Balances. G-1 is the Budgetary Comparison Schedule for the general fund.',
     note: 'This screen is a working statement for one fund. It follows what those exhibits contain, not their column layout or data control codes, which have not been checked.' },

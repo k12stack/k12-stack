@@ -219,6 +219,15 @@ ok(/Payments are held/.test(await page.locator('#dlg').innerText()) && /ending 5
    'A vendor\'s bank details show the hold and can be verified by a second person');
 await page.evaluate(() => document.querySelector('#dlg').close());
 
+// BF-12: payments to vendors by calendar year. A worksheet, labelled unverified; every total clicks through.
+await page.goto(base + '/#/business_office/payments-by-year'); await settled();
+ok(/Payments to vendors by calendar year/.test(await page.locator('main').innerText()) && /Gulf Coast Builders/.test(await page.locator('main').innerText()) && /Corporation/.test(await page.locator('main').innerText()),
+   'Payments by year lists each vendor\'s total with its tax classification');
+ok(/Pause and confirm/.test(await page.locator('main').innerText()) && /exports nothing/.test(await page.locator('main').innerText()), 'and says the reporting rules are unverified and exports nothing');
+await page.click('[data-pays]'); await settled();
+ok(/payments in \d{4}/.test(await page.locator('#dlg').innerText()), 'A vendor\'s total opens the payments behind it');
+await page.evaluate(() => document.querySelector('#dlg').close());
+
 // BF-20: year end. The screen shows what a close would post before anyone decides, and what is in the way.
 await page.goto(base + '/#/business_office/year-end'); await settled();
 const yeTxt = () => page.locator('main').innerText();

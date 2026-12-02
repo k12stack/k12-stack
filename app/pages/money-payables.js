@@ -3,7 +3,7 @@ import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, tabl
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
 
-let apTab = 'Needs action';
+let apTab = 'Needs action', payYear = null;
 
 const pages = {
   async 'Accounts payable'() {
@@ -144,6 +144,28 @@ const pages = {
         options: held ? [] : [{ label: 'Release', primary: true, what: 'Payments go out and the ledger posts. This cannot be undone here.', when: 'the total and the run date are what you expect.',
           run: () => act('release_payment_run', { p_run: r.id }, 'Released: payments go out and the ledger posts') }],
       });
+    });
+  },
+
+  // BF-12: payments to vendors by calendar year. A worksheet only: no form, box, threshold or export until the IRS instructions are supplied.
+  async 'Payments by year'() {
+    const yrs = [0, 1, 2].map(n => new Date().getFullYear() - n); payYear = payYear || yrs[0];
+    const rows = await soft(rpc('vendor_payments_by_year', { p_year: payYear }), []);
+    main().innerHTML = head('Payments to vendors by calendar year', 'What the district paid each vendor in the calendar year: released payments that were not voided, by the date paid, with the tax classification from the vendor\'s W-9.') +
+      tabs(yrs.map(String), String(payYear)) +
+      `<p class="pad">${pill('Pause and confirm', 'warn')} Which vendors and payments are reportable, and the form, box and threshold, are unverified. This screen does not decide them and exports nothing. Basis: ${esc(SOURCES.irs1099.cite)}.</p>` +
+      table(rows, [{ h: 'Vendor', html: r => `<b>${esc(r.vendor_name)}</b> <span class="muted">${esc(r.vendor_key)}</span>` },
+        { h: 'Tax classification', v: r => r.tax_classification || '' }, { h: 'Tax id', v: r => r.tax_id_last4 ? `ending ${r.tax_id_last4}` : '' },
+        { h: 'Payments', num: true, html: r => `<button class="linkbtn" data-pays="${esc(r.vendor)}">${num(r.payments)}</button>` },
+        { h: 'Paid', num: true, html: r => `<button class="linkbtn" data-pays="${esc(r.vendor)}">${money(r.total, true)}</button>` },
+        { h: 'By card', num: true, v: r => +r.card_total ? money(r.card_total, true) : '' },
+        { h: 'Look at', html: r => r.flags ? `<span class="small">${esc(r.flags)}</span>` : '' }],
+        { empty: `No payments were released in ${payYear}.` });
+    bind('.tabs button', 'click', (e, b) => { payYear = +b.dataset.tab; pages['Payments by year'](); });
+    bind('[data-pays]', 'click', async (e, b) => {
+      const ps = await sel('payments', 'id,number,paid_on,amount,method,invoice,run', q => q.eq('vendor', b.dataset.pays).eq('status', 'Issued').gte('paid_on', `${payYear}-01-01`).lte('paid_on', `${payYear}-12-31`).order('paid_on'));
+      openDialog(`${rows.find(r => r.vendor === b.dataset.pays)?.vendor_name || ''}: payments in ${payYear}`,
+        table(ps, [{ h: 'Number', k: 'number' }, { h: 'Paid', v: p => day(p.paid_on) }, { h: 'How', k: 'method' }, { h: 'Invoice', k: 'invoice' }, { h: 'Run', k: 'run' }, { h: 'Amount', num: true, v: p => money(p.amount, true) }], { search: false }));
     });
   },
 

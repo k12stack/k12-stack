@@ -409,6 +409,7 @@ export default {
           "Inventory",
           "Accounts payable",
           "Payment runs",
+          "Payments by year",
           "Journal",
           "General ledger",
           "Financial statements",
