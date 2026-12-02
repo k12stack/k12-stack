@@ -13,7 +13,7 @@ test('what loads before a stack is opened stays under 150 KB', () => {
   assert.ok(total <= 150 * KB, `${Math.round(total / KB)} KB`);
 });
 
-test('no screen file is over 100 KB', () => {
+test('no screen file is over 90 KB', () => {
   for (const f of readdirSync(new URL('app/pages/', root)).filter(f => f.endsWith('.js')))
-    assert.ok(size('app/pages/' + f) <= 100 * KB, `app/pages/${f} is ${Math.round(size('app/pages/' + f) / KB)} KB; split it`);
+    assert.ok(size('app/pages/' + f) <= 90 * KB, `app/pages/${f} is ${Math.round(size('app/pages/' + f) / KB)} KB; split it`);
 });

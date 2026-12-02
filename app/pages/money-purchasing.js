@@ -1,0 +1,130 @@
+// Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide } from '../ui.js';
+import { SOURCES, fromSetting } from '../sources.js';
+import { LOOK, fy, rules, amt, reason } from './money.js';
+
+let reqTab = 'All';
+
+async function newRequisition(R) {
+  const units = await sel('org_units', 'id,name,kind', q => q.eq('kind', 'department').order('name'));
+  formDialog('New requisition', [
+    { name: 't', label: 'What is it for', required: true, full: true, placeholder: 'HVAC filters for spring PM' },
+    { name: 'd', label: 'Department', type: 'select', options: units.map(u => ({ value: u.id, label: u.name })), value: 'maintenance' },
+    { name: 'a', label: 'Account code', type: 'select', options: R.$list('account_code').map(a => ({ value: a.key, label: a.name })) },
+    { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
+    { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }],
+    'Submit', async d => {
+      try {
+        const { data, error } = await sb.rpc('submit_requisition', { p_title: d.t, p_department: d.d, p_account_key: d.a, p_vendor_key: d.v, p_amount: +d.m });
+        if (error) throw new Error(error.message);
+        if (!data.id) throw new Error(data.reason || 'Not allowed');
+        closeDialog();
+        toast(`${data.id}: ${data.status}${data.note ? ' — ' + data.note : ''}`, data.allowed ? 'ok' : 'bad');
+        await pages.Requisitions();
+      } catch (e) { toast(e.message, 'bad'); }
+    }, 'Every request runs the contract, competitive-procurement and budget checks before anyone approves it.');
+}
+
+const pages = {
+  async Requisitions() {
+    const [rows, R, P, S, budget] = await Promise.all([sel('requisitions', '*', q => q.order('created_at', { ascending: false })), records(LOOK), peopleNames(), rules(), sel('budget_status', '*', q => q.eq('fiscal_year', fy()))]);
+    const T = ['All', 'Pending approval', 'PO issued', 'Returned', 'Stopped or held'];
+    const shown = rows.filter(r => reqTab === 'All' || (reqTab === 'Stopped or held' ? /Stopped|Held/.test(r.status) : r.status === reqTab));
+    main().innerHTML = head('Requisitions', 'Requests to buy. Each runs three checks in order: is there a contract with room left; would 12 months of spending with the vendor reach the district threshold in CH(LOCAL) or the state competitive threshold (Tex. Educ. Code § 44.031(a)); and is there budget.',
+        '<button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
+      table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(R.$name(r.vendor))} · ${esc(R.$name(r.account))}</div>` },
+        { h: 'Requested by', v: r => P[r.requested_by] || '' }, { h: 'Amount', num: true, v: r => money(r.amount) }, { h: 'Status', html: r => status(r.status) },
+        { h: 'Check result', html: r => `<span class="small">${esc(r.note || '')}</span>` },
+        { h: '', html: r => r.status === 'Pending approval' ? `<button class="ghost sm" data-ok="${r.id}">Review</button>` : r.status === 'Returned' ? `<button class="ghost sm" data-again="${r.id}">Fix and send again</button>` : '' }]);
+    bind('[data-again]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.again);
+      formDialog(`${r.id}: fix and send again`, [{ name: 't', label: 'What is it for', value: r.title, required: true, full: true }, { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, value: r.amount, required: true }],
+        'Send again', d => act('resubmit_requisition', { p_req: r.id, p_amount: +d.m, p_title: d.t }, x => `${r.id}: ${x.status}`), `Returned because: ${esc(r.note || '')}. The three checks run again when you send it.`); });
+    bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requisitions(); });
+    bind('[data-ok]', 'click', (e, b) => {
+      const r = rows.find(x => x.id === b.dataset.ok), line = budget.find(x => x.key === R.$key(r.account));
+      const left = line ? +line.available - +r.amount : null, district = amt(S.board_threshold);
+      decide(`${r.id}: ${r.title}`, {
+        facts: [['Amount', money(r.amount, true)], ['Vendor', esc(R.$name(r.vendor))], ['Account', esc(R.$name(r.account))], ['Requested by', esc(P[r.requested_by] || '')],
+          ['Budget left after this', left == null ? 'No budget line found' : money(left)], ['Contract', r.contract ? esc(R.$key(r.contract)) : 'None on file']],
+        rec: left != null && left < 0
+          ? { verdict: 'Do not approve yet', tone: 'bad', summary: 'The account would be overspent. Ask for a budget transfer first.', reasons: [{ ok: false, text: `${money(-left)} over what is available in ${R.$name(r.account)}.` }] }
+          : { verdict: 'Approve', tone: 'ok', summary: 'It passed the contract, procurement and budget checks when it was submitted.',
+              reasons: [{ ok: true, text: r.note || 'All three checks passed.' }, { ok: left != null, text: left == null ? 'No budget line was found for this account this year.' : `${money(left)} stays available in the account.` },
+                { ok: null, text: 'Your own approval limit and the rule against approving your own request are checked when you approve.' }] },
+        basis: [SOURCES.tec44031, fromSetting(S.board_threshold, district ? `District threshold ${money(district)}` : ''), SOURCES.ownwork],
+        options: [{ label: 'Approve', primary: true, what: 'Issues the purchase order and reserves the budget.', when: 'the purchase is needed and the facts above are right.',
+          run: () => act('approve_requisition', { p_req: r.id }, x => `${x.po || 'PO'} issued`) },
+          { label: 'Return to requester', what: 'Sends it back with your reason. The requester can fix it and send it again.', when: 'the amount, vendor or description needs to change.',
+            run: () => reason(`${r.id}: return to requester`, 'What needs to change', why => act('decide_requisition', { p_req: r.id, p_decision: 'Returned', p_reason: why }, 'Returned to the requester')) },
+          { label: 'Deny', what: 'Closes the request. It cannot be sent again.', when: 'the purchase should not happen.',
+            run: () => reason(`${r.id}: deny`, 'Why it is denied', why => act('decide_requisition', { p_req: r.id, p_decision: 'Denied', p_reason: why }, 'Denied')) }],
+      });
+    });
+    bind('#new', 'click', () => newRequisition(R));
+  },
+
+  async 'Purchase orders'() {
+    const [rows, R, P] = await Promise.all([sel('purchase_orders', '*', q => q.order('issued_at', { ascending: false })), records(LOOK), peopleNames()]);
+    main().innerHTML = head('Purchase orders', 'Approving a requisition issues the PO and encumbers the budget. Receiving is done by the requesting department, never by the approver.') +
+      kpis([{ label: 'Issued, not received', value: rows.filter(r => r.status === 'Issued').length }, { label: 'Received', value: rows.filter(r => r.status === 'Received').length },
+            { label: 'Open value', value: big(rows.filter(r => r.status === 'Issued').reduce((a, r) => a + +r.amount, 0)) }]) +
+      table(rows, [{ h: 'PO', k: 'id' }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Account', v: r => R.$name(r.account) },
+        { h: 'Contract', v: r => R.$key(r.contract) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) },
+        { h: 'Approved by', v: r => P[r.issued_by] || '' }, { h: 'Status', html: r => status(r.status) },
+        { h: '', html: r => r.status === 'Issued' ? `<button class="ghost sm" data-rcv="${r.id}">Receive</button>` : r.received_at ? `<span class="small muted">${day(r.received_at)}</span>` : '' }]);
+    bind('[data-rcv]', 'click', (e, b) => act('receive_po', { p_po: b.dataset.rcv, p_note: 'Received in the demo' }, 'Received; Accounts Payable can match the invoice'));
+  },
+
+  async Vendors() {
+    const rows = await sel('vendor_status', '*', q => q.order('name'));
+    main().innerHTML = head('Vendors', 'Compliance on file and twelve months of orders. Spending that would reach the district threshold (CH(LOCAL)) or the state competitive threshold (Tex. Educ. Code § 44.031(a)) without a contract holds the requisition.',
+        '<button class="primary" id="add">Add vendor</button>') +
+      table(rows, [{ h: 'Vendor', html: v => `<b>${esc(v.name)}</b> <span class="muted">${esc(v.key)}</span>` }, { h: 'How we buy', k: 'basis' },
+        { h: 'W-9', html: v => v.w9_on_file ? pill('On file', 'ok') : pill('Missing', 'bad') }, { h: 'CIQ', html: v => v.ciq_on_file ? pill('On file', 'ok') : pill('Missing', 'warn') },
+        { h: 'Contracts', k: 'active_contracts', num: true }, { h: 'POs, 12 months', num: true, v: v => money(v.po_12mo) }, { h: '', html: v => v.exempt ? pill('Exempt') : '' }]);
+    bind('#add', 'click', () => formDialog('Add a vendor', [
+      { name: 'k', label: 'Vendor number', required: true, placeholder: 'V-ACME' }, { name: 'n', label: 'Name', required: true },
+      { name: 'w9', label: 'W-9 on file', type: 'select', options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] },
+      { name: 'ciq', label: 'Conflict of interest questionnaire', type: 'select', options: [{ value: 'true', label: 'On file' }, { value: 'false', label: 'Not on file' }] },
+      { name: 'b', label: 'How the district buys from them', value: 'Cooperative contract', full: true }],
+      'Save vendor', d => act('save_vendor', { p_key: d.k, p_name: d.n, p_w9: d.w9 === 'true', p_ciq: d.ciq === 'true', p_basis: d.b }, 'Vendor saved')));
+  },
+
+  async Contracts() {
+    const [rows, R] = await Promise.all([sel('contract_status', '*', q => q.order('ends')), records(['vendor'])]);
+    main().innerHTML = head('Contracts', 'Board-approved limits and terms. A requisition under a contract is checked against what is left, and stops if it would go over or the contract has ended.',
+        '<button class="primary" id="add">Add contract</button>') +
+      table(rows, [{ h: 'Contract', html: c => `<b>${esc(c.key)}</b><div class="small">${esc(c.what)}</div>` }, { h: 'Vendor', k: 'vendor' }, { h: 'Method', k: 'method' },
+        { h: 'Board limit', num: true, v: c => money(c.nte) }, { h: 'Used', html: c => bar(c.used, c.nte) }, { h: 'Left', num: true, v: c => money(c.remaining) },
+        { h: 'Term', v: c => `${day(c.starts)} – ${day(c.ends)}` }, { h: 'Board action', k: 'board_action' }, { h: '', html: c => status(c.state) }]);
+    bind('#add', 'click', () => formDialog('Add a contract', [
+      { name: 'k', label: 'Contract number', required: true }, { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
+      { name: 'w', label: 'What it covers', required: true, full: true },
+      { name: 'm', label: 'Method', type: 'select', options: ['Cooperative contract', 'Competitive sealed proposal', 'Invitation for bids', 'Request for qualifications', 'Interlocal agreement', 'Sole source'] },
+      { name: 'n', label: 'Board-approved limit', type: 'number', required: true }, { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true },
+      { name: 'b', label: 'Board action', required: true, placeholder: 'Minutes 2026-08-14 item 9' }, { name: 'sp', label: 'Spent before (from old system)', type: 'number', value: '0' }],
+      'Save contract', d => act('save_contract', { p_key: d.k, p_vendor_key: d.v, p_what: d.w, p_method: d.m, p_nte: +d.n, p_starts: d.s, p_ends: d.e, p_board_action: d.b, p_spent_before: +d.sp || 0 }, 'Contract saved')));
+  },
+
+  // BF-01. Every account the district codes money to, with its state account code and the class the object
+  // code puts it in. Search matches any segment, the key or the name.
+  async Inventory() {
+    const [inv, R] = await Promise.all([sel('inventory', '*'), records(['item', 'location'])]);
+    const low = inv.filter(r => +r.on_hand <= +r.reorder_point);
+    main().innerHTML = head('Inventory', 'Stock by item and location. Parts issued to work orders come out automatically; at the reorder point Purchasing is told.', '<button class="primary" id="adj">Adjust stock</button>') +
+      kpis([{ label: 'Items stocked', value: inv.length }, { label: 'At or below reorder point', value: low.length, tone: low.length ? 'bad' : '' },
+            { label: 'Value on hand', value: money(inv.reduce((a, r) => a + r.on_hand * r.unit_cost, 0)) }]) +
+      table(inv.sort((a, b) => a.on_hand / (a.reorder_point || 1) - b.on_hand / (b.reorder_point || 1)), [
+        { h: 'Item', html: r => `<b>${esc(R.$name(r.item))}</b> <span class="muted">${esc(R.$key(r.item))}</span>` }, { h: 'Location', v: r => R.$name(r.location) },
+        { h: 'On hand', num: true, v: r => num(r.on_hand) }, { h: 'Reorder at', num: true, v: r => num(r.reorder_point) }, { h: 'Reorder qty', num: true, v: r => num(r.reorder_qty) },
+        { h: 'Unit cost', num: true, v: r => money(r.unit_cost, true) }, { h: '', html: r => +r.on_hand <= +r.reorder_point ? pill('Reorder', 'bad') : pill('OK', 'ok') }]);
+    bind('#adj', 'click', () => formDialog('Adjust stock', [
+      { name: 'i', label: 'Item', type: 'select', options: R.$list('item').map(i => ({ value: i.key, label: i.name })) },
+      { name: 'l', label: 'Location', type: 'select', options: R.$list('location').map(l => ({ value: l.key, label: l.name })), value: 'WH-MAIN' },
+      { name: 'o', label: 'On hand (count)', type: 'number', required: true }, { name: 'rp', label: 'Reorder point', type: 'number', value: '0' },
+      { name: 'rq', label: 'Reorder quantity', type: 'number', value: '0' }, { name: 'u', label: 'Unit cost', type: 'number', step: '0.01', value: '0' }],
+      'Save count', d => act('set_inventory', { p_item_key: d.i, p_location_key: d.l, p_on_hand: +d.o, p_reorder_point: +d.rp, p_reorder_qty: +d.rq, p_unit_cost: +d.u }, 'Stock updated'),
+      'Purchasing and warehouse staff (Specialist and above) adjust counts.'));
+  },
+};
+export default pages;

@@ -16,7 +16,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 ## Cited and not in the baseline
 | Citation | Where (first three) |
 |---|---|
-| 19 TAC § 109.51 | `app/pages/money.js:590`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
+| 19 TAC § 109.51 | `app/pages/money-ledger.js:190`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
 | 19 TAC § 109.52 | `app/sources.js:47`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:52` |
 | 19 TAC § 232 | `supabase/migrations/0016_hr.sql:237`, `supabase/migrations/0016_hr.sql:1041` |
 | 19 TAC § 249.14 | `supabase/migrations/0022_hr_relations.sql:403` |
@@ -69,10 +69,10 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 38.017 | `supabase/migrations/0004_facilities_operations.sql:198` |
 | Educ. Code § 38.0041 | `supabase/migrations/0062_staff_subs_tables.sql:27`, `supabase/migrations/0063_staff_subs_functions.sql:931` |
 | Educ. Code § 44.006 | `app/sources.js:54` |
-| Educ. Code § 44.031 | `app/pages/it.js:327`, `app/pages/money.js:155`, `app/pages/money.js:329` and 14 more |
+| Educ. Code § 44.031 | `app/pages/it.js:327`, `app/pages/money-purchasing.js:33`, `app/pages/money-purchasing.js:80` and 14 more |
 | Educ. Code § 44.0411 | `app/pages/construction.js:2`, `app/pages/construction.js:32`, `app/pages/construction.js:134` and 4 more |
-| Educ. Code § 45.205 | `app/pages/money.js:587`, `app/sources.js:35`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:148` and 1 more |
-| Educ. Code § 45.206 | `app/pages/money.js:590`, `app/sources.js:37`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:106` and 2 more |
+| Educ. Code § 45.205 | `app/pages/money-ledger.js:187`, `app/sources.js:35`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:148` and 1 more |
+| Educ. Code § 45.206 | `app/pages/money-ledger.js:190`, `app/sources.js:37`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:106` and 2 more |
 | Educ. Code § 45.208 | `app/sources.js:39`, `app/sources.js:46`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
 | Gov't Code § 437.202 | `supabase/migrations/0019_hr_leave.sql:11`, `supabase/migrations/0019_hr_leave.sql:19` |
 | Gov't Code § 620.003 | `supabase/migrations/0038_it_cyber_catalog.sql:23` |

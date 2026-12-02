@@ -7,7 +7,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Owner decision: deploy `wo-intake`, `lti`, `mcp` and `canva` with their secrets, or leave them off; if off, their screens should say "Not connected in this demo" instead of failing.
 
 ## Business and Finance
-- Split app/pages/money.js (94 KB) by department, Purchasing and Accounts Payable, and bring the budget test's per-file limit (app/tests/budget.test.mjs, 100 KB) down to 90 KB.
 - Payroll (PY-01 to PY-10): its own work order, after `docs/work-orders/2026-12-01-business-and-finance.md` is done, the entity owns the project and the second reviewer is named.
 
 ## Work Order
