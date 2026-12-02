@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. Phase 2 applied to production (0116–0119). Phase 3: UX-10 done (0120). Next: UX-06. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. Phase 2 applied to production (0116–0119). Phase 3: UX-10 done (0120), UX-06 done (0121). Next: UX-05. Update this line in every pull request.
 
 ---
 
@@ -320,6 +320,8 @@ List every `refuse(` call in the finance and procurement migrations. Each messag
 
 ### UX-06: Explain any number (S)
 `explain_number(p_kind text, p_key text) returns jsonb` (formula in words, inputs, the records) for `budget_available`, `cash`, `payables_aging`, `encumbrance`, `undeposited`. A small "How this was calculated" control beside those numbers, reusing `rec()`'s reasons pattern. **Test:** each explanation's inputs add up to the number shown.
+
+**Done (0121).** `explain_number` runs as the caller, so it explains only what row-level security already shows. Controls: Budget (Available, Encumbered, current year), Overview (cash by fund), Receipts (waiting to be banked), and a new unpaid-by-age strip on Accounts payable. The dialog uses `rec()` for the formula and lists the inputs, their total and the records, each linked.
 
 ### UX-05: Search and drill everywhere (M)
 `finance_search(p_q text) returns table (kind, id, label, sublabel, link)` over vendors, purchase orders, invoices, payments (by number), accounts, receipts, and an exact amount — finance staff only, and a campus requester sees only their own requisitions. One search box in the stack's header. Then audit every screen in the four page files: any total that does not click through gets a link. **Tests:** SQL for scope (a requester cannot find another campus's invoice); smoke check that a search for a seeded check number opens the payment.

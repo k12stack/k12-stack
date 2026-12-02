@@ -1,5 +1,5 @@
 // Business and Finance: the ledger, receipts and the bank. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog, explainBtn } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
 
@@ -261,7 +261,7 @@ const pages = {
       `Write a receipt for every payment that arrives, then bank them together. The deposit is what posts to the ledger — one entry for one bank credit — so it can be matched on ${link('bank-reconciliation', 'Bank reconciliation')} without anyone entering the money twice. Where each receipt is coded decides what the ledger calls it, and ${link('chart-of-accounts', 'Chart of accounts')} holds the codes.`,
       `<button class="primary" id="newrc">Write a receipt</button> <button class="ghost" id="newdep">New deposit</button>`) +
       kpis([
-        { label: 'Waiting to be banked', value: exact(waiting), sub: `${open.length} receipt${open.length === 1 ? '' : 's'}` },
+        { label: 'Waiting to be banked', value: exact(waiting) + explainBtn('undeposited'), sub: `${open.length} receipt${open.length === 1 ? '' : 's'}` },
         { label: `Held more than ${rule} day${rule === 1 ? '' : 's'}`, value: late.length, tone: late.length ? 'warn' : '',
           sub: late.length ? 'The district’s own rule, not a state one' : 'None past the district’s rule' },
         { label: 'Deposits being built', value: drafts.length },
