@@ -440,7 +440,10 @@ export default {
         "finance"
       ],
       "pages": [
-        "app/pages/money.js"
+        "app/pages/money.js",
+        "app/pages/money-purchasing.js",
+        "app/pages/money-payables.js",
+        "app/pages/money-ledger.js"
       ],
       "mounts": [],
       "seeds": [

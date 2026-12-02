@@ -1,0 +1,107 @@
+// Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import { $, main, esc, money, num, day, when, sel, act, bind, status, table, head, card, tabs, records, peopleNames, formDialog, decide } from '../ui.js';
+import { SOURCES, fromSetting } from '../sources.js';
+import { LOOK, AP_OPEN, rules, amt, reason } from './money.js';
+
+let apTab = 'Needs action';
+
+const pages = {
+  async 'Accounts payable'() {
+    const [rows, R, pos, S] = await Promise.all([sel('invoices', '*', q => q.order('received', { ascending: false })), records(LOOK), sel('purchase_orders', 'id,vendor,status,amount'), rules()]);
+    const T = ['Needs action', 'Ready to pay', 'Paid', 'All'];
+    const shown = rows.filter(r => apTab === 'All' || (apTab === 'Needs action' ? AP_OPEN.includes(r.status) : r.status === apTab));
+    const acts = r => ({
+      'Ready for approval': `<button class="ghost sm" data-ap="${r.id}">Review</button>`,
+      'Needs second approval': `<button class="ghost sm" data-ap="${r.id}">Review</button>`,
+      'Match exception': `<button class="ghost sm" data-res="${r.id}">Review</button>`,
+      'Possible duplicate': `<button class="ghost sm" data-res="${r.id}">Review</button>`,
+      'Needs coding': `<button class="ghost sm" data-code="${r.id}">Code</button>`,
+      'On hold': `<button class="ghost sm" data-rel="${r.id}">Release from hold</button>`,
+    }[r.status] || '');
+    main().innerHTML = head('Accounts payable', 'Three-way match (PO, receipt, invoice), duplicate detection, and approvals by limit. Invoices at or above the second-approval amount also need a chief.',
+        '<button class="primary" id="enter">Enter invoice</button>') + tabs(T, apTab) +
+      table(shown, [{ h: 'Id', k: 'id' }, { h: 'Vendor', html: r => `<b>${esc(R.$name(r.vendor))}</b><div class="muted small">Invoice ${esc(r.invoice_no)} · ${day(r.invoice_date)}</div>` },
+        { h: 'PO', v: r => r.po || (r.category ? `Non-PO: ${r.category}` : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) },
+        { h: 'Status', html: r => status(r.status) }, { h: 'Why', html: r => `<span class="small">${esc(r.note || '')}</span>` }, { h: '', html: acts }],
+        { empty: apTab === 'Needs action' ? 'Nothing waiting. Enter an invoice to see the match run.' : 'Nothing here.' });
+    bind('.tabs button', 'click', (e, b) => { apTab = b.dataset.tab; pages['Accounts payable'](); });
+    const facts = r => { const days = amt(S.prompt_pay_days), due = days && r.received ? new Date(new Date(r.received).getTime() + days * 864e5) : null;
+      const left = due ? Math.ceil((due - Date.now()) / 864e5) : null, po = pos.find(p => p.id === r.po);
+      return { left, list: [['Invoice', `${esc(r.invoice_no)} · ${day(r.invoice_date)}`], ['Vendor', esc(R.$name(r.vendor))], ['Invoice amount', money(r.amount, true)],
+        ['Purchase order', po ? `${esc(po.id)} · ${money(po.amount, true)}` : r.category ? `Non-PO: ${esc(r.category)}` : 'None'],
+        ['Sales tax billed', +r.tax ? money(r.tax, true) : 'None'], ['Pay by', due ? `${day(due)} (${left >= 0 ? left + ' days left' : -left + ' days past'})` : 'Not set']] }; };
+    const resolve = (r, how, ok) => act('resolve_invoice', { p_invoice: r.id, p_how: how, p_note: 'Resolved in the demo' }, x => x?.status ? `Now: ${x.status}` : ok);
+    const hold = r => ({ label: 'Hold', what: 'Takes it out of the queue. Anyone who can resolve invoices can release it later.', when: 'a question has to be answered before anyone can decide.',
+      run: () => reason(`${r.id}: put on hold`, 'What are you waiting for', why => act('resolve_invoice', { p_invoice: r.id, p_how: 'hold', p_note: why }, 'On hold')) });
+    bind('[data-rel]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.rel);
+      decide(`${r.id}: release from hold`, { facts: facts(r).list,
+        rec: { verdict: 'Release when the question is answered', tone: 'ok', summary: 'It goes back through the match and the approvals as if it had just been entered.', reasons: [{ ok: null, text: `Held because: ${r.note || 'no reason recorded'}` }] },
+        basis: [SOURCES.gc2251021, SOURCES.ownwork],
+        options: [{ label: 'Release from hold', primary: true, what: 'Runs the match again and puts it back in the queue.', when: 'you have what you were waiting for.', run: () => act('release_invoice_hold', { p_invoice: r.id }, x => x?.status ? `Now: ${x.status}` : 'Released') }] }); });
+    bind('[data-ap]', 'click', (e, b) => {
+      const r = rows.find(x => x.id === b.dataset.ap), f = facts(r), second = r.status === 'Needs second approval', tax = +r.tax > 0;
+      decide(`${r.id}: ${second ? 'second approval' : 'approve for payment'}`, {
+        facts: f.list,
+        rec: tax ? { verdict: 'Do not approve yet', tone: 'bad', summary: 'Sales tax was billed. Ask the vendor for a corrected invoice or short-pay the tax under district procedure.', reasons: [{ ok: false, text: `${money(r.tax, true)} of sales tax is on this invoice. The district is exempt.` }] }
+          : { verdict: 'Approve', tone: f.left != null && f.left < 0 ? 'warn' : 'ok', summary: f.left != null && f.left < 0 ? 'It is past the district\'s payment deadline. Approve it now if the facts are right.' : 'The match is clean and it is inside the payment deadline.',
+              reasons: [{ ok: true, text: r.note || 'Matched to the purchase order and the receipt.' }, { ok: f.left == null ? null : f.left >= 0, text: f.left == null ? 'No payment deadline is set.' : f.left >= 0 ? `${f.left} days left to pay on time.` : `${-f.left} days past the payment deadline.` },
+                { ok: null, text: second ? 'A second approver must be a different person from the first.' : 'Your approval limit is checked when you approve.' }] },
+        basis: [SOURCES.gc2251021, fromSetting(S.prompt_pay_days, amt(S.prompt_pay_days) ? `This district pays within ${amt(S.prompt_pay_days)} days` : ''),
+          second ? fromSetting(S.ap_second_approval, `Second approval at ${money(amt(S.ap_second_approval))} or more`) : null, tax ? SOURCES.tax151309 : null, SOURCES.ownwork],
+        options: [{ label: second ? 'Give second approval' : 'Approve', primary: true, what: second ? 'Marks it ready to pay.' : 'Marks it ready to pay, or sends it for second approval if it is large enough.',
+          when: 'the goods or services were received and the amount is right.', run: () => act('approve_invoice', { p_invoice: r.id }, x => x?.status ? `Now: ${x.status}` : 'Approved') }, hold(r)],
+      });
+    });
+    bind('[data-res]', 'click', (e, b) => {
+      const r = rows.find(x => x.id === b.dataset.res), f = facts(r), dup = r.status === 'Possible duplicate';
+      decide(`${r.id}: ${dup ? 'possible duplicate' : 'the invoice does not match'}`, {
+        facts: f.list,
+        rec: dup ? { verdict: 'Hold and compare', tone: 'warn', summary: 'Look at the earlier invoice before paying. Paying twice is harder to undo than paying a few days later.', reasons: [{ ok: false, text: r.note || 'Same vendor and a matching number or amount.' }] }
+          : { verdict: 'Pay the purchase order price', tone: 'warn', summary: 'The purchase order is what the district approved. Paying more than it needs someone with authority to accept the difference.', reasons: [{ ok: false, text: r.note || 'The invoice differs from the purchase order or the receipt by more than the district allows.' }] },
+        basis: [dup ? null : fromSetting(S.ap_match_tolerance, 'How far an invoice may differ before it stops'), SOURCES.gc2251021, SOURCES.ownwork],
+        options: dup ? [{ label: 'Hold', primary: true, what: 'Keeps it out of payment until someone compares the two invoices.', when: 'you have not yet seen both invoices side by side.', run: () => resolve(r, 'hold', 'On hold') },
+            { label: 'Not a duplicate', what: 'Sends it on to the match and approval.', when: 'you compared them and they are for different goods or periods.', run: () => resolve(r, 'not_duplicate', 'Released') }]
+          : [{ label: 'Pay the purchase order price', primary: true, what: 'Pays what the district ordered. The vendor is short-paid the difference.', when: 'the vendor billed more than the agreed price.', run: () => resolve(r, 'pay_po_price', 'Resolved') },
+            { label: 'Accept the difference', what: 'Pays the invoice amount. The reason is recorded and it still needs approval.', when: 'the difference is real and justified, such as freight the purchase order left out.', run: () => resolve(r, 'accept_variance', 'Resolved') }, hold(r)],
+      });
+    });
+    bind('[data-code]', 'click', (e, b) => formDialog('Code a non-PO invoice', [
+      { name: 'c', label: 'Category', type: 'select', options: ['Utilities', 'Refunds', 'Travel', 'Memberships', 'Legal services', 'Postage'] },
+      { name: 'a', label: 'Account code', type: 'select', options: R.$list('account_code').map(a => ({ value: a.key, label: a.name })) }],
+      'Save coding', d => act('code_invoice', { p_invoice: b.dataset.code, p_category: d.c, p_account_key: d.a }, 'Coded')));
+    bind('#enter', 'click', () => formDialog('Enter an invoice', [
+      { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
+      { name: 'po', label: 'Purchase order', type: 'select', blank: '(non-PO invoice)', options: pos.filter(p => p.status !== 'Cancelled').map(p => ({ value: p.id, label: `${p.id} · ${R.$name(p.vendor)}` })) },
+      { name: 'n', label: 'Invoice number', required: true }, { name: 'dt', label: 'Invoice date', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
+      { name: 'm', label: 'Amount', type: 'number', step: '0.01', required: true }, { name: 'tax', label: 'Sales tax billed', type: 'number', step: '0.01', value: '0', help: 'Districts are exempt (Tax Code 151.309); tax billed is flagged.' },
+      { name: 'c', label: 'Non-PO category', type: 'select', blank: '(PO invoice)', options: ['Utilities', 'Refunds', 'Travel', 'Memberships', 'Legal services', 'Postage'] },
+      { name: 'a', label: 'Non-PO account', type: 'select', blank: '(PO invoice)', options: R.$list('account_code').map(a => ({ value: a.key, label: a.name })) }],
+      'Enter and match', d => act('enter_invoice', { p_vendor_key: d.v, p_invoice_no: d.n, p_invoice_date: d.dt, p_amount: +d.m, p_tax: +d.tax || 0, p_po: d.po || null, p_category: d.c || null, p_account_key: d.a || null },
+        r => `${r.id}: ${r.status}${r.note ? ' — ' + r.note : ''}`), 'Accounts Payable staff enter invoices. The match runs as soon as you save.'));
+  },
+
+  async 'Payment runs'() {
+    const [runs, inv, R, P] = await Promise.all([sel('payment_runs', '*', q => q.order('run_date', { ascending: false })), sel('invoices', 'id,vendor,invoice_no,pay_amount,amount,status'), records(['vendor']), peopleNames()]);
+    const ready = inv.filter(i => i.status === 'Ready to pay');
+    main().innerHTML = head('Payment runs', 'A run collects everything ready to pay. Release needs a second person: not whoever built the run, approved the invoices or created the vendor.',
+        `<button class="primary" id="mk" ${ready.length ? '' : 'disabled'}>Build a run (${ready.length} ready)</button>`) +
+      card('Ready to pay', table(ready, [{ h: 'Invoice', k: 'id' }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Number', k: 'invoice_no' }, { h: 'Pay', num: true, v: r => money(r.pay_amount ?? r.amount, true) }], { empty: 'Nothing is ready to pay. Approve invoices in Accounts payable.' })) +
+      card('Runs', table(runs, [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.run_date) }, { h: 'Total', num: true, v: r => money(r.total, true) },
+        { h: 'Built by', v: r => P[r.created_by] || '' }, { h: 'Released by', v: r => P[r.released_by] || '' }, { h: 'Status', html: r => status(r.status) },
+        { h: '', html: r => r.status === 'Draft' ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : '' }]));
+    bind('#mk', 'click', () => act('create_payment_run', {}, r => `${r.id || 'Run'} built`));
+    bind('[data-rel]', 'click', (e, b) => {
+      const r = runs.find(x => x.id === b.dataset.rel);
+      decide(`${r.id}: release payments`, {
+        facts: [['Total', money(r.total, true)], ['Run date', day(r.run_date)], ['Built by', esc(P[r.created_by] || '')]],
+        rec: { verdict: 'Release if you did not build it', tone: 'ok', summary: 'Every invoice in the run was matched and approved before it got here. Your job is to be the second person.',
+          reasons: [{ ok: null, text: 'You cannot release a run you built, pay an invoice you approved, or pay a vendor you created. The server checks all three.' }] },
+        basis: [SOURCES.ownwork, SOURCES.gc2251021],
+        options: [{ label: 'Release', primary: true, what: 'Payments go out and the ledger posts. This cannot be undone here.', when: 'the total and the run date are what you expect.',
+          run: () => act('release_payment_run', { p_run: r.id }, 'Released: payments go out and the ledger posts') }],
+      });
+    });
+  },
+
+};
+export default pages;

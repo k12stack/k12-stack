@@ -1,0 +1,481 @@
+// Business and Finance: the ledger, receipts and the bank. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts } from '../ui.js';
+import { SOURCES } from '../sources.js';
+import { LOOK, rules, link, soft, reason, exact, CALLS } from './money.js';
+
+let recStmt = null, depShown = null;   // which bank statement, and which deposit, each screen is showing
+
+const pages = {
+  async 'General ledger'() {
+    const last = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), lastIso = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-01`;
+    const [rows, R, periods, chk, P] = await Promise.all([sel('ledger', '*', q => q.order('id', { ascending: false }).limit(300)), records(['account_code']),
+      soft(sel('fiscal_periods', '*', q => q.order('month_start', { ascending: false })), null), soft(rpc('period_checklist', { p_month: lastIso }), null), peopleNames()]);
+    const monthName = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const c = chk && chk.month ? chk : null;
+    main().innerHTML = head('Budget ledger', `Every encumbrance, liquidation and expense by budget account, posted by events from Purchasing and Accounts payable. Nothing here is typed in by hand. This is the budget side of the books; the double-entry side, with cash and payables, is in ${link('journal', 'Journal')}. Cash is checked against the bank on ${link('bank-reconciliation', 'Bank reconciliation')}.`) +
+      (periods ? card('Month-end close', (c ? `<dl class="facts" style="padding:12px 16px 0">${[['Month', monthName(c.month)], ['Status', c.closed ? 'Closed' : 'Open'], ['Draft payment runs', c.draft_runs], ['Budget transfers waiting', c.transfers_waiting],
+          ['Invoices still open', c.invoices_open], ['Ready but unpaid', c.ready_unpaid], ['Orders not received', c.pos_not_received], ['Expenses posted', money(c.expense_total, true)],
+          ['Journal entries left as drafts', c.journal_drafts ?? '—'], ['Funds out of balance', c.funds_out_of_balance ?? '—']].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>
+          <p style="padding:0 16px 12px">${c.closed ? '' : `<button class="primary" id="close">Review and close ${esc(monthName(c.month))}</button>`}</p>` : '') +
+        table(periods, [{ h: 'Month', v: p => monthName(p.month_start) }, { h: 'Status', html: p => status(p.status) }, { h: 'Closed by', v: p => P[p.closed_by] || '' }, { h: 'When', v: p => when(p.closed_at) }, { h: 'Note', v: p => p.reopen_reason || p.note || '' },
+          { h: '', html: p => p.status === 'Closed' ? `<button class="ghost sm" data-reopen="${p.month_start}">Reopen</button>` : '' }], { empty: 'No month has been closed yet.' })) : '') +
+      table(rows, [{ h: '#', k: 'id', num: true }, { h: 'When', v: r => when(r.created_at) }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'FY', k: 'fiscal_year' },
+        { h: 'Kind', html: r => pill(r.kind, r.kind === 'expense' ? 'ok' : r.kind === 'encumbrance' ? 'warn' : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Source', k: 'source' }]);
+    bind('#close', 'click', () => { const blocked = +c.draft_runs > 0 || +c.transfers_waiting > 0;
+      decide(`Close ${monthName(c.month)}`, {
+        facts: [['Draft payment runs', String(c.draft_runs)], ['Budget transfers waiting', String(c.transfers_waiting)], ['Invoices still open', String(c.invoices_open)], ['Ready but unpaid', String(c.ready_unpaid)], ['Orders not received', String(c.pos_not_received)], ['Ledger entries', String(c.ledger_entries)], ['Journal entries left as drafts', String(c.journal_drafts ?? 0)], ['Funds out of balance', String(c.funds_out_of_balance ?? 0)]],
+        rec: blocked ? { verdict: 'Not yet', tone: 'bad', summary: 'Release or cancel the draft payment runs and decide the waiting transfers first.', reasons: [{ ok: +c.draft_runs === 0, text: `${c.draft_runs} draft payment runs.` }, { ok: +c.transfers_waiting === 0, text: `${c.transfers_waiting} budget transfers waiting.` }] }
+          : { verdict: 'Close the month', tone: 'ok', summary: 'Nothing is blocking. What is still open is carried forward and recorded with the close.',
+              reasons: [{ ok: true, text: 'No draft payment runs and no transfers waiting.' },
+                        { ok: null, text: `${c.invoices_open} open invoices and ${c.pos_not_received} orders not yet received carry into next month.` },
+                        { ok: +(c.journal_drafts ?? 0) === 0, text: +(c.journal_drafts ?? 0) === 0 ? 'No journal entries are sitting as drafts in this month.' : `${c.journal_drafts} journal entries are still drafts, so they are not in the trial balance.` },
+                        { ok: +(c.funds_out_of_balance ?? 0) === 0, text: +(c.funds_out_of_balance ?? 0) === 0 ? 'Every fund balances.' : `${c.funds_out_of_balance} funds do not balance.` },
+                        { ok: null, text: 'Once it is closed, nothing posts into it and the budget ledger will not take a new row. Anything that happens afterwards is dated into the next open month and says so.' }] },
+        basis: [{ kind: 'District procedure', cite: 'Month-end close checklist', verified: 'built-in', text: 'This checklist is K12 Stack\'s starting point. A district replaces it with its own close procedure.' }, SOURCES.ownwork],
+        options: blocked ? [] : [{ label: 'Close the month', primary: true, what: 'Records the close, who did it, and what was carried forward. It can be reopened with a reason.', when: 'the numbers above are what you expect.', run: () => act('close_period', { p_month: c.month }, `${monthName(c.month)} closed`) }] }); });
+    bind('[data-reopen]', 'click', (e, b) => reason(`Reopen ${monthName(b.dataset.reopen)}`, 'Why it is being reopened', why => act('reopen_period', { p_month: b.dataset.reopen, p_reason: why }, 'Reopened')));
+  },
+
+  async Journal() {
+    const [entries, lines, accts, chk, ps, rules, P] = await Promise.all([
+      soft(sel('journal_entries', '*', q => q.order('id', { ascending: false }).limit(200)), []),
+      soft(sel('journal_lines', 'entry,account,fund,debit,credit,memo'), []),
+      soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'account_code')), []),
+      soft(rpc('trial_balance_check', {}), []),
+      soft(rpc('period_status', {}), null),
+      soft(sel('posting_rules', 'event,line_no,side,account_rule,active,note', q => q.order('event').order('line_no')), []),
+      peopleNames()]);
+    const shut = ps && ps.closed ? ps : null;
+    const A = Object.fromEntries(accts.map(a => [a.id, a]));
+    const byEntry = lines.reduce((m, l) => ((m[l.entry] ??= []).push(l), m), {});
+    const sum = (ls, k) => (ls || []).reduce((a, l) => a + +l[k], 0);
+    const off = (chk || []).filter(f => +f.difference !== 0);
+    const drafts = entries.filter(e => e.status === 'Draft');
+
+    main().innerHTML = head('Journal',
+        `Every debit and credit the district has posted. Most of it is posted automatically by the rules below, from an approved invoice or a released payment; nothing is keyed twice. A posted entry is never edited — it is corrected by a reversing entry, and both stay here.`,
+        '<button class="primary" id="newje">New entry</button>') +
+      kpis([{ label: 'Posted entries', value: entries.filter(e => e.status === 'Posted').length },
+            { label: 'Drafts waiting to post', value: drafts.length, tone: drafts.length ? 'warn' : '' },
+            { label: 'Funds in balance', value: `${(chk || []).length - off.length} of ${(chk || []).length}`, tone: off.length ? 'bad' : 'ok' },
+            { label: 'Reversed', value: entries.filter(e => e.status === 'Reversed').length }]) +
+      (shut ? card('This month is closed', `<p style="padding:0 16px">${esc(day(shut.month))} is closed${shut.closed_by_name ? `, by ${esc(shut.closed_by_name)}` : ''}${shut.closed_at ? ` on ${esc(day(shut.closed_at))}` : ''}.
+          Nothing new posts into it, and the budget ledger will not take a new row either. Reopen the month on ${link('general-ledger', 'the budget ledger screen')} if something has to go in.</p>
+          <p class="muted small" style="padding:0 16px 12px">An invoice or payment that happens while a month is closed is still recorded: it is dated into the earliest open month and says so on its face, because the money moved whatever the calendar says.</p>`) : '') +
+      card('Trial balance by fund', table(chk || [], [
+        { h: 'Fund', k: 'fund' }, { h: 'Debits', num: true, v: f => money(f.debits, true) },
+        { h: 'Credits', num: true, v: f => money(f.credits, true) },
+        { h: 'Difference', num: true, html: f => +f.difference === 0 ? pill('In balance', 'ok') : `<b>${money(f.difference, true)}</b>` }],
+        { empty: 'Nothing has been posted yet.' }) +
+        `<p class="muted small" style="padding:0 16px 12px">Every fund has to balance on its own, not just the ledger as a whole: a fund statement is per fund. Revenue and expenditure are not yet closed to fund balance — that is year-end close.</p>`) +
+      table(entries, [
+        { h: 'Entry', html: e => `<b>${esc(e.id)}</b>${e.reverses ? ` <span class="muted small">reverses ${esc(e.reverses)}</span>` : ''}${e.reversed_by ? ` <span class="muted small">reversed by ${esc(e.reversed_by)}</span>` : ''}` },
+        { h: 'Date', v: e => day(e.entry_date) },
+        { h: 'What', html: e => `${esc(e.description)}${e.source ? ` <span class="muted small">${esc(e.source)}</span>` : ''}`
+            + (/was already closed/.test(e.description) ? ` ${pill('Redated', 'warn')}` : '')
+            + (/Waiting:/.test(e.description) ? ` ${pill('Nowhere open to post', 'bad')}` : '') },
+        { h: 'Debits', num: true, v: e => money(sum(byEntry[e.id], 'debit'), true) },
+        { h: 'Status', html: e => status(e.status) },
+        { h: 'Posted by', v: e => P[e.posted_by] || (e.trace ? 'Automatically' : '') },
+        { h: '', html: e => e.status === 'Draft' ? `<button class="ghost sm" data-post="${e.id}">Post</button>`
+            : e.status === 'Posted' ? `<button class="ghost sm" data-rev="${e.id}">Reverse</button>` : '' }],
+        { empty: 'No entries yet. Approving an invoice posts the first one.' }) +
+      card('Entry detail', (entries[0] ? `<p class="muted small" style="padding:8px 16px 0">${esc(entries[0].id)}, the most recent entry.</p>` +
+        table(byEntry[entries[0].id] || [], [
+          { h: 'Account', html: l => `<b>${esc(A[l.account]?.key || '')}</b> <span class="muted">${esc(A[l.account]?.name || '')}</span>` },
+          { h: 'Fund', k: 'fund' },
+          { h: 'Debit', num: true, v: l => +l.debit ? money(l.debit, true) : '' },
+          { h: 'Credit', num: true, v: l => +l.credit ? money(l.credit, true) : '' },
+          { h: 'Memo', k: 'memo' }]) : '<p class="muted" style="padding:12px 16px">Nothing posted yet.</p>')) +
+      card('What posts automatically', table(rules, [
+        { h: 'When this happens', k: 'event' },
+        { h: 'Side', html: r => pill(r.side, r.side === 'debit' ? '' : 'warn') },
+        { h: 'Account', v: r => ({ source: 'the account the document is coded to', 'control:ap': 'that fund\'s accounts payable',
+                                   'control:cash': 'that fund\'s cash', 'control:accrual': 'that fund\'s accrued expenditures' })[r.account_rule] || r.account_rule },
+        { h: '', html: r => r.active ? pill('On', 'ok') : pill('Off') },
+        { h: 'Why', v: r => r.note || '' }], { empty: 'No posting rules are set up.' }) +
+        `<p class="muted small" style="padding:0 16px 12px">These are rows in a table, not code. Turning one off stops that posting with no change to the system.
+          ${esc(SOURCES.fasrgObjects.cite)} for the control object codes; checked ${SOURCES.fasrgObjects.verified}.
+          Whether a combination of segments is allowed comes from ${esc(SOURCES.fasrgCombination.cite)}, which has not been checked — ${pill('Pause and confirm', 'warn')}</p>`);
+
+    bind('#newje', 'click', () => formDialog('New journal entry', [
+      { name: 'd', label: 'Date', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
+      { name: 'w', label: 'What it is for', required: true, full: true, placeholder: 'Reclassify legal fees coded to supplies' },
+      { name: 'a1', label: 'Debit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
+      { name: 'm1', label: 'Amount to debit', type: 'number', step: '0.01', min: 0.01, required: true },
+      { name: 'a2', label: 'Credit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
+      { name: 'm2', label: 'Amount to credit', type: 'number', step: '0.01', min: 0.01, required: true }],
+      'Save draft',
+      d => act('create_journal_entry', { p_date: d.d, p_description: d.w,
+                 p_lines: [{ account: d.a1, debit: +d.m1 }, { account: d.a2, credit: +d.m2 }] },
+               r => r.balanced ? `${r.id} saved. Someone else posts it.` : `${r.id} saved, but it does not balance yet: ${r.reason_unbalanced}`),
+      'It saves as a draft. Someone other than you posts it, and every fund in it has to balance on its own.'));
+
+    bind('[data-post]', 'click', (e, b) => {
+      const je = entries.find(x => x.id === b.dataset.post), ls = byEntry[je.id] || [];
+      const funds = [...new Set(ls.map(l => l.fund))];
+      const bad = funds.filter(f => sum(ls.filter(l => l.fund === f), 'debit') !== sum(ls.filter(l => l.fund === f), 'credit'));
+      decide(`Post ${je.id}`, {
+        facts: [['What', je.description], ['Date', day(je.entry_date)], ['Lines', String(ls.length)],
+                ['Funds', funds.join(', ') || '—'],
+                ['Debits', money(sum(ls, 'debit'), true)], ['Credits', money(sum(ls, 'credit'), true)],
+                ['Written by', P[je.created_by] || 'the system']],
+        rec: bad.length ? { verdict: 'Not yet', tone: 'bad',
+              summary: `Fund ${bad.join(' and ')} does not balance. Fix the draft first — every fund has to balance on its own.`,
+              reasons: bad.map(f => ({ ok: false, text: `Fund ${f}: ${money(sum(ls.filter(l => l.fund === f), 'debit'), true)} debited, ${money(sum(ls.filter(l => l.fund === f), 'credit'), true)} credited.` })) }
+          : { verdict: 'Post it', tone: 'ok', summary: 'Every fund balances. Once posted it cannot be edited, only reversed.',
+              reasons: funds.map(f => ({ ok: true, text: `Fund ${f} balances.` })) },
+        basis: [SOURCES.fasrgCode, SOURCES.ownwork,
+                { kind: 'Built-in control', cite: 'Checked on the server', verified: 'built-in',
+                  text: 'A posted entry is never edited or deleted. A correction is a reversing entry, and both stay in the ledger.' }],
+        options: bad.length ? [] : [{ label: 'Post it', primary: true,
+          what: 'Writes it into the general ledger for good. It can be corrected later by a reversing entry.',
+          when: 'the lines and the funds above are what you expect.',
+          run: () => act('post_journal_entry', { p_entry: je.id }, `${je.id} posted`) }] });
+    });
+
+    bind('[data-rev]', 'click', (e, b) => reason(`Reverse ${b.dataset.rev}`, 'Why it is being reversed',
+      why => act('reverse_journal_entry', { p_entry: b.dataset.rev, p_reason: why },
+                 r => `${b.dataset.rev} reversed by ${r.id}`)));
+  },
+
+  // BF-05. The bank accounts, the depository contract behind each one, and which fund cash they hold.
+  async ['Bank accounts']() {
+    const [banks, cashAccts, mapped, unbanked] = await Promise.all([
+      soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'bank_account').order('key')), []),
+      soft(sel('cash_by_fund', '*', q => q.order('fund')), []),
+      soft(sel('bank_cash_accounts', 'bank_account,account'), []),
+      soft(rpc('cash_not_in_a_bank_account', {}), [])]);
+    const held = b => cashAccts.filter(c => mapped.some(m => m.bank_account === b.id && m.account === c.account));
+
+    main().innerHTML = head('Bank accounts',
+        `Where the district's cash actually sits. A bank account holds the cash of as many funds as the district pools in it, so the ledger can show cash by fund for reporting and by bank account for reconciling. Balances always come from posted journal lines.`,
+        '<button class="primary" id="newbank">Record a bank account</button>') +
+      (unbanked && unbanked.length ? card('Cash no bank account claims', table(unbanked, [
+          { h: 'Fund', k: 'fund' }, { h: 'Cash account', k: 'account_key' },
+          { h: 'Cash', num: true, html: u => link('journal', money(u.balance, true)) }]) +
+          `<p class="small" style="padding:0 16px 12px">This money is in the ledger but nobody has said which bank it is in, so it cannot be reconciled. Add it to a bank account below.</p>`) : '') +
+      table(banks, [
+        { h: 'Account', html: b => `<b>${esc(b.key)}</b> <span class="muted">${esc(b.name)}</span>` },
+        { h: 'Bank', v: b => b.data?.bank || '' },
+        { h: 'Purpose', v: b => b.data?.purpose || '' },
+        { h: 'Number', html: b => b.data?.last4 ? `<span class="muted">ending ${esc(b.data.last4)}</span>` : '<span class="muted small">not recorded</span>' },
+        { h: 'Funds in it', num: true, html: b => link('journal', String(held(b).length)) },
+        { h: 'Cash', num: true, html: b => link('journal', money(held(b).reduce((a, c) => a + +c.balance, 0), true)) },
+        { h: 'Depository term', html: b => b.data?.depository_term_start
+            ? `${day(b.data.depository_term_start)} to ${day(b.data.depository_term_end)}` : '<span class="muted small">not recorded</span>' }],
+        { empty: 'No bank accounts recorded yet. Record one, or load them from Import.' }) +
+      card('What the depository fields rest on', `<ul class="basis" style="padding:0 16px 12px">
+          ${[SOURCES.depository, SOURCES.depositoryTerm, SOURCES.depositorySelection, SOURCES.depositoryBond,
+             SOURCES.depositoryCollateral, SOURCES.depositoryFiling]
+            .map(b => `<li><div><b>${esc(b.kind)}</b> · ${esc(b.cite)}
+            ${b.verified === null ? pill('Pause and confirm', 'warn') : `<span class="muted small">Checked ${esc(b.verified)}</span>`}</div>
+            <div class="small">${esc(b.text)}</div></li>`).join('')}</ul>
+        <p class="muted small" style="padding:0 16px 12px">Nothing here is enforced: these fields record what the district did and cite the law behind each one. No date is worked out from them.</p>`) +
+      card('Why the full account number is not here', `<p style="padding:0 16px 12px">
+          The last four digits are the only part of a bank account number this system stores, anywhere, in any form. There is no encrypted copy and no hidden column.
+          A record that is given anything longer is refused. Bank files (BF-10) are where a real need for the whole number would be decided, and that will be its own reviewed change.</p>`);
+
+    bind('#newbank', 'click', () => formDialog('Record a bank account', [
+      { name: 'k', label: 'Short key', required: true, placeholder: 'OPER' },
+      { name: 'n', label: 'What it is', required: true, full: true, placeholder: 'Operating account' },
+      { name: 'b', label: 'Bank', required: true, placeholder: 'First National Bank' },
+      { name: 'p', label: 'Purpose', type: 'select', options: ['Operating', 'Payroll', 'Bond and construction', 'Activity funds', 'Investment', 'Other'] },
+      { name: 'l4', label: 'Last four digits', placeholder: '4417', help: 'The last four only. Anything longer is refused.' },
+      { name: 'ca', label: 'Fund cash accounts it holds', full: true, placeholder: '199-1110,101-1110',
+        help: 'Keys separated by commas. A cash account belongs to one bank account.' },
+      { name: 'ts', label: 'Depository term starts', type: 'date', help: 'The term coincides with the fiscal year and runs two years (TEC 45.205).' },
+      { name: 'te', label: 'Depository term ends', type: 'date' },
+      { name: 'sb', label: 'Selected by', type: 'select', options: ['', 'Bid', 'Request for proposals'],
+        help: 'On the uniform form the State Board prescribes (TEC 45.206; 19 TAC 109.51).' },
+      { name: 'ba', label: 'Board selected it on', type: 'date' },
+      { name: 'cm', label: 'Collateral method elected', full: true, help: 'Free text: the list of methods is not verified in this system (Gov\'t Code ch. 2257).' }],
+      'Record it',
+      d => act('save_bank_account', { p_key: d.k, p_name: d.n, p_bank: d.b, p_purpose: d.p, p_last4: d.l4 || null,
+                 p_cash_accounts: d.ca ? d.ca.split(',').map(s => s.trim()).filter(Boolean) : null,
+                 p_depository_term_start: d.ts || null, p_depository_term_end: d.te || null,
+                 p_selected_by: d.sb || null, p_board_action: d.ba || null, p_collateral_method: d.cm || null },
+               r => r.accounts_not_cash ? `${d.k} recorded, but these are not cash accounts and were skipped: ${r.accounts_not_cash.join(', ')}`
+                      : `${d.k} recorded, holding ${r.cash_accounts} fund cash ${r.cash_accounts === 1 ? 'account' : 'accounts'}`),
+      'The board selects the depository (TEC ch. 45, subch. G). This records what it decided; it does not approve anything.'));
+  },
+
+
+  // BF-21. Money coming in. A receipt is one payment arriving; a deposit is the trip to the bank carrying many
+  // of them, and the bank shows it as one credit. So the deposit is what posts to the ledger, which is what
+  // makes a reconciliation possible at all. Nothing here is typed in twice.
+  async Receipts() {
+    const [open, deps, R, P, S, stranded, clearing] = await Promise.all([
+      soft(rpc('undeposited_receipts'), []),
+      soft(sel('deposits', '*', q => q.order('deposit_date', { ascending: false })), []),
+      records(LOOK), peopleNames(),
+      soft(sel('settings', 'key,value,basis,label', q => q.eq('key', 'deposit_within_days')), []),
+      soft(rpc('stranded_deposits'), []), soft(rpc('clearing_receipts'), [])]);
+    const rule = Number(S[0]?.value ?? 3);
+    const waiting = open.reduce((a, r) => a + +r.amount, 0);
+    const late = open.filter(r => r.past_district_rule);
+    const drafts = deps.filter(d => d.status === 'Draft');
+    const banked = deps.filter(d => d.status === 'Recorded');
+    const d = deps.find(x => x.id === depShown) || null;
+
+    main().innerHTML = head('Receipts and deposits',
+      `Write a receipt for every payment that arrives, then bank them together. The deposit is what posts to the ledger — one entry for one bank credit — so it can be matched on ${link('bank-reconciliation', 'Bank reconciliation')} without anyone entering the money twice. Where each receipt is coded decides what the ledger calls it, and ${link('chart-of-accounts', 'Chart of accounts')} holds the codes.`,
+      `<button class="primary" id="newrc">Write a receipt</button> <button class="ghost" id="newdep">New deposit</button>`) +
+      kpis([
+        { label: 'Waiting to be banked', value: exact(waiting), sub: `${open.length} receipt${open.length === 1 ? '' : 's'}` },
+        { label: `Held more than ${rule} day${rule === 1 ? '' : 's'}`, value: late.length, tone: late.length ? 'warn' : '',
+          sub: late.length ? 'The district’s own rule, not a state one' : 'None past the district’s rule' },
+        { label: 'Deposits being built', value: drafts.length },
+        { label: 'Held up by a closed month', value: stranded.length ? exact(stranded.reduce((a, x) => a + +x.amount, 0)) : 0,
+          tone: stranded.length ? 'bad' : '',
+          sub: stranded.length ? `${stranded.length} deposit${stranded.length === 1 ? '' : 's'} cannot post until the month is reopened` : 'Nothing waiting on a closed month' },
+        { label: 'Banked and posted', value: banked.length, sub: banked.filter(x => !x.entry).length ? 'One posted nothing \u2014 see below' : banked.length ? 'All on the ledger' : '' }]) +
+      card('Money waiting to be banked',
+        table(open, [
+          { h: 'Receipt', k: 'id' },
+          { h: 'Received', v: r => day(r.received_on) },
+          { h: 'Held', num: true, html: r => r.past_district_rule
+              ? `${pill(r.days_held + ' days', 'warn')}` : `<span class="small muted">${r.days_held} days</span>` },
+          { h: 'From', k: 'payer' },
+          { h: 'How', k: 'method' },
+          { h: 'Amount', num: true, v: r => money(r.amount, true) },
+          { h: 'Coded to', html: r => `<span title="${esc(r.account || '')}">${esc(r.account || '')}</span>` },
+          { h: 'Fund', k: 'fund' },
+          { h: 'What for', k: 'description' },
+          { h: 'Deposit', html: r => r.deposit ? `<button class="ghost sm" data-dep="${esc(r.deposit)}">${esc(r.deposit)}</button>` : '<span class="small muted">Not in one yet</span>' },
+          { h: '', html: r => `<button class="ghost sm" data-void="${esc(r.id)}">Void</button>` }],
+          { empty: 'Nothing is waiting. Every receipt written has reached the bank.' }),
+        late.length ? `<span class="small">${pill(late.length + ' past the district’s rule', 'warn')}</span>` : '') +
+      (stranded.length ? card('Money a closed month is holding out of the ledger',
+        `<p class="pad small">This cash is at the bank, or on its way, and the ledger cannot see it because the month it belongs to is closed. That means the closed month’s trial balance is wrong. Reopen the month on ${link('general-ledger', 'General ledger')} and record these, rather than dating them into an open one — the month they belong in would then be wrong instead.</p>` +
+        table(stranded, [
+          { h: 'Deposit', html: x => `<button class="ghost sm" data-dep="${esc(x.id)}">${esc(x.id)}</button>` },
+          { h: 'To the bank', v: x => day(x.deposit_date) },
+          { h: 'Month', v: x => day(x.period) },
+          { h: 'Receipts', num: true, k: 'receipts' },
+          { h: 'Amount', num: true, v: x => money(x.amount, true) },
+          { h: 'Why it is closed', k: 'period_reason' }], { search: false }),
+        pill(exact(stranded.reduce((a, x) => a + +x.amount, 0)) + ' stranded', 'bad')) : '') +
+      (clearing.length ? card('Parked in a clearing account',
+        `<p class="pad small">Money coded to a clearing account is money nobody has sorted yet. It should not stay there — an unexplained balance in a clearing account at year end is an audit finding — so it is listed here with how long it has sat.</p>` +
+        table(clearing, [
+          { h: 'Receipt', k: 'id' },
+          { h: 'Received', v: r => day(r.received_on) },
+          { h: 'Parked', num: true, v: r => `${r.days_held} days` },
+          { h: 'From', k: 'payer' },
+          { h: 'Amount', num: true, v: r => money(r.amount, true) },
+          { h: 'Coded to', k: 'account' },
+          { h: 'Fund', k: 'fund' },
+          { h: 'What for', k: 'description' }], { search: false })) : '') +
+      card('Deposits',
+        table(deps, [
+          { h: 'Deposit', html: x => `<button class="ghost sm" data-dep="${esc(x.id)}">${esc(x.id)}</button>` },
+          { h: 'To the bank', v: x => day(x.deposit_date) },
+          { h: 'Bank account', v: x => R.$name(x.bank_account) },
+          { h: 'Slip', v: x => x.slip_reference || '' },
+          { h: 'Receipts', num: true, html: x => String(open.filter(r => r.deposit === x.id).length || (x.status === 'Recorded' ? '' : 0)) },
+          { h: 'Status', html: x => status(x.status) },
+          { h: 'Posted as', html: x => x.entry ? link('journal', esc(x.entry)) : x.status === 'Recorded' ? pill('Nothing posted', 'warn') : '' },
+          { h: 'Banked by', v: x => P[x.recorded_by] || '' }],
+          { empty: 'No deposit yet. Write receipts, then open a deposit to take them to the bank.' })) +
+      (d ? card(`${esc(d.id)}`, '<div class="pad" id="depbody">Loading…</div>') : '');
+
+    if (d) {
+      const st = await soft(rpc('deposit_state', { p_deposit: d.id }), null);
+      const rcs = st?.receipts || [];
+      const missing = st?.funds_not_in_this_bank_account || [];
+      $('#depbody').innerHTML =
+        `<dl class="facts">
+          <div><dt>To the bank</dt><dd>${day(st?.deposit_date)}</dd></div>
+          <div><dt>Bank account</dt><dd>${esc(st?.bank_account || '')}</dd></div>
+          <div><dt>Deposit slip</dt><dd>${esc(st?.slip_reference || 'Not recorded')}</dd></div>
+          <div><dt>Total</dt><dd>${money(st?.total, true)} in ${st?.count ?? 0} receipt${st?.count === 1 ? '' : 's'}</dd></div>
+          <div><dt>Status</dt><dd>${status(st?.status || '')}</dd></div>
+          <div><dt>Posted as</dt><dd>${st?.entry ? link('journal', esc(st.entry)) : 'Not posted yet'}</dd></div>
+        </dl>` +
+        (missing.length ? `<p class="warn pad">${esc(st.bank_account_key)} does not hold the cash account for fund ${esc(missing.join(', '))}. Money banked there could never be reconciled against this account, so this deposit cannot be recorded until the cash account is linked on <a href="#/business_office/bank-accounts">Bank accounts</a>.</p>` : '') +
+        (st?.period_closed ? `<p class="warn pad">${esc(st.period_reason || 'That month is closed.')} Reopen the month before recording this deposit — it is not dated into an open one instead, because the month it belongs in would then be wrong.</p>` : '') +
+        table(rcs, [
+          { h: 'Receipt', k: 'id' }, { h: 'Received', v: r => day(r.received_on) }, { h: 'From', k: 'payer' },
+          { h: 'How', k: 'method' }, { h: 'Reference', v: r => r.reference || '' },
+          { h: 'Amount', num: true, v: r => money(r.amount, true) },
+          { h: 'Coded to', v: r => r.account }, { h: 'Fund', k: 'fund' },
+          { h: 'The ledger calls it', v: r => CALLS[r.class] || r.class || '' },
+          { h: 'What for', k: 'description' },
+          { h: '', html: r => st?.status === 'Draft' ? `<button class="ghost sm" data-out="${esc(r.id)}">Take out</button>` : '' }],
+          { empty: 'Nothing in this deposit yet. Put a receipt in it from the list above.', search: false }) +
+        (st?.status === 'Draft'
+          ? `<div class="pad"><button class="primary" id="record" ${st?.count ? '' : 'disabled'}>Record it as banked</button>
+             <span class="small muted">Recording it posts the ledger entry. It cannot be changed afterwards — a correction is a reversing entry.</span></div>`
+          : `<p class="pad small muted">Banked by ${esc(P[d.recorded_by] || 'someone')}. A recorded deposit is settled: correct it with a reversing entry on Journal, not by changing the receipts.</p>`);
+
+      bind('[data-out]', 'click', (e, b) => act('remove_from_deposit', { p_receipt: b.dataset.out }, 'Taken out of the deposit'));
+      bind('#record', 'click', () => decide(`Record ${d.id} as banked`, {
+        facts: [['Deposit', esc(d.id)], ['To the bank', day(st?.deposit_date)], ['Bank account', esc(st?.bank_account || '')],
+                ['Total', money(st?.total, true)], ['Receipts', String(st?.count ?? 0)],
+                ['Funds in it', esc([...new Set(rcs.map(r => r.fund))].join(', '))]],
+        rec: { verdict: 'Ready to record', tone: 'ok',
+               summary: 'The bank will show this as one credit, and the ledger will show one entry for it, so the two can be matched.' },
+        basis: [{ kind: 'Posting rule', cite: 'posting_rules, finance.deposit.recorded', verified: 'built-in',
+                  text: 'Cash is debited and each receipt’s own account is credited, inside that receipt’s fund. Turning this off is a data change, not a code change.' },
+                { kind: 'District setting', cite: 'deposit_within_days', verified: 'district',
+                  text: `The district expects money banked within ${rule} day${rule === 1 ? '' : 's'}. No state rule has been verified.` }],
+        options: [{ label: 'Record it', primary: true, what: 'Posts one balanced entry and closes the deposit.',
+                    when: 'the money is actually at the bank',
+                    run: () => act('record_deposit', { p_deposit: d.id }, 'Banked and posted') }]
+      }));
+    }
+
+    bind('[data-dep]', 'click', (e, b) => { depShown = b.dataset.dep; pages.Receipts(); });
+    bind('[data-void]', 'click', (e, b) => reason('Void this receipt', 'Why is it being voided?',
+      r => act('void_receipt', { p_receipt: b.dataset.void, p_reason: r }, 'Voided; the receipt number stays on file')));
+    bind('#newdep', 'click', async () => {
+      const banks = R.$list('bank_account');
+      if (!banks.length) { toast('Record a bank account first, on Bank accounts.'); return; }
+      formDialog('New deposit', [
+        { name: 'b', label: 'Bank account', type: 'select', options: banks.map(x => ({ value: x.key, label: x.name })) },
+        { name: 'd', label: 'Date it goes to the bank', type: 'date', value: new Date().toISOString().slice(0, 10), required: true },
+        { name: 's', label: 'Deposit slip number', help: 'The bank usually shows this as the credit’s reference, which is what matches it automatically.' },
+        { name: 'n', label: 'Note', full: true }],
+        'Open it', async f => { const r = await act('open_deposit', { p_bank_account: f.b, p_deposit_date: f.d, p_slip_reference: f.s, p_note: f.n }, 'Deposit opened');
+          if (r) { depShown = r.id; pages.Receipts(); } },
+        'A clerk opens a deposit and puts receipts in it. A manager records it once the money is at the bank.');
+    });
+    bind('#newrc', 'click', () => {
+      const accts = R.$list('account_code');
+      formDialog('Write a receipt', [
+        { name: 'd', label: 'Received on', type: 'date', value: new Date().toISOString().slice(0, 10), required: true },
+        { name: 'p', label: 'From whom', required: true, placeholder: 'Riverbend Booster Club' },
+        { name: 'm', label: 'How it arrived', type: 'select', options: ['Cash', 'Check', 'Money order', 'ACH', 'Wire', 'Card', 'Other'], value: 'Check' },
+        { name: 'r', label: 'Reference', help: 'Check number, confirmation number or terminal batch.' },
+        { name: 'a', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true },
+        { name: 'c', label: 'Coded to', type: 'select', options: accts.map(x => ({ value: x.key, label: `${x.key} — ${x.name}` })) },
+        { name: 'w', label: 'What it was for', required: true, full: true, placeholder: 'Gate receipts, October 18 game' },
+        { name: 'l', label: 'Collected at', type: 'select', blank: 'Not at a campus', options: R.$list('location').map(x => ({ value: x.key, label: x.name })) }],
+        'Write it', async f => { const r = await act('save_receipt', { p_received_on: f.d, p_payer: f.p, p_method: f.m, p_amount: +f.a,
+            p_account_code: f.c, p_description: f.w, p_reference: f.r, p_campus_key: f.l || null }, 'Receipt written');
+          if (r?.confirm) toast(r.confirm, 'warn'); else if (r?.note) toast(r.note);
+          pages.Receipts(); },
+        'Money arriving is not always revenue. The code you pick decides what the ledger calls it, and the answer says which.');
+    });
+  },
+
+  // BF-06. Reconciliation by exception: the matched lines collapse to a count, and only what did not match asks
+  // for a person, with its likeliest matches and the reason each one is a candidate.
+  async ['Bank reconciliation']() {
+    const [stmts, banks, who] = await Promise.all([
+      soft(sel('bank_statements', '*', q => q.order('statement_date', { ascending: false })), []),
+      soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'bank_account')), []),
+      peopleNames()]);
+    const B = Object.fromEntries(banks.map(b => [b.id, b]));
+    const s = stmts.find(x => x.id === recStmt) || stmts[0];
+    if (!s) {
+      main().innerHTML = head('Bank reconciliation',
+        'Load the statement your bank already gives you and the system matches what it can. Only what it could not match asks for a person.') +
+        card('No statement yet', `<p class="pad">Load one from ${link('import', 'Import')} \u2014 the bank statement lines kind \u2014 or record a bank account first on ${link('bank-accounts', 'Bank accounts')}.</p>`);
+      return;
+    }
+
+    const [lines, st, recs, oc, dt] = await Promise.all([
+      soft(sel('bank_lines', '*', q => q.eq('statement', s.id).order('id')), []),
+      soft(rpc('reconciliation_state', { p_statement: s.id }), null),
+      soft(sel('reconciliations', '*', q => q.eq('statement', s.id)), []),
+      soft(rpc('outstanding_checks', { p_bank_account: s.bank_account, p_as_of: s.statement_date }), []),
+      soft(rpc('deposits_in_transit', { p_bank_account: s.bank_account, p_as_of: s.statement_date }), [])]);
+    const unmatched = lines.filter(l => !l.matched_entry), matched = lines.filter(l => l.matched_entry);
+    const auto = matched.filter(l => l.match_kind === 'Automatic').length;
+    const signed = recs[0];
+    const diff = Number(st?.difference ?? 0);
+    // Each unmatched line gets its own shortlist, with the strongest marked so the screen can lead with it.
+    const cands = Object.fromEntries(await Promise.all(unmatched.map(async l =>
+      [l.id, (await soft(rpc('bank_line_candidates', { p_line: l.id }), [])).map((c, i) => ({ ...c, top: i === 0 }))])));
+    const owed = r => [{ h: 'Entry', html: c => link('journal', esc(c.entry)) }, { h: 'Date', v: c => day(c.entry_date) },
+      { h: 'What', k: 'description' }, { h: 'Amount', num: true, v: c => money(c.amount, true) }];
+
+    main().innerHTML = head(`Bank reconciliation \u2014 ${esc(B[s.bank_account]?.name || '')}`,
+        `Statement to ${day(s.statement_date)}. The system matched what it could be sure of; the rest is below. Outstanding checks and deposits in transit are worked out from the ledger, not typed in.`,
+        stmts.length > 1 ? `<select id="pickstmt" aria-label="Statement">${opts(stmts, s.id,
+          x => `${B[x.bank_account]?.key || ''} \u00b7 ${day(x.statement_date)}`, x => x.id)}</select>` : '') +
+      kpis([{ label: 'Lines on the statement', value: lines.length, sub: esc(s.filename || '') },
+            { label: 'Matched without a person', value: auto, tone: 'ok' },
+            { label: 'Needing a person', value: unmatched.length, tone: unmatched.length ? 'warn' : 'ok' },
+            { label: 'Bank against books', value: money(diff, true), tone: diff === 0 ? 'ok' : 'bad',
+              sub: diff === 0 ? 'in balance' : 'has to be nothing to sign' }]) +
+      (signed ? card('Signed', `<p class="pad">${esc(day(signed.signed_at))}, by ${esc(who[signed.signed_by] || 'someone')}. The difference was ${money(signed.difference, true)}.
+          ${signed.small_office ? `${pill('Separation of duties waived', 'warn')} This district has the small-office setting on, so the person who released the payments signed the reconciliation. It is recorded on the reconciliation for good.` : ''}</p>`) : '') +
+      card('How the bank and the books tie together', table([
+          { what: 'What the bank says it holds', amount: st?.statement_balance, note: `closing balance on ${day(s.statement_date)}` },
+          { what: 'Less payments the bank has not made yet', amount: st?.outstanding_checks, note: `${st?.outstanding_check_count ?? 0} outstanding ${Number(st?.outstanding_check_count) === 1 ? 'check' : 'checks'}, from the ledger` },
+          { what: 'Plus money it has not received yet', amount: st?.deposits_in_transit, note: `${st?.deposits_in_transit_count ?? 0} in transit, from the ledger` },
+          { what: 'So the bank should agree with', amount: st?.adjusted_balance, note: 'the adjusted bank balance' },
+          { what: 'And the books say', amount: st?.book_balance, note: 'posted cash in the ledger for this bank account' },
+          { what: 'Difference', amount: diff, note: diff === 0 ? 'nothing left to explain' : 'this is what has to be explained' }],
+        [{ h: '', html: r => r.what === 'Difference' ? `<b>${esc(r.what)}</b>` : esc(r.what) },
+         { h: 'Amount', num: true, html: r => r.what === 'Difference' ? `<b>${money(r.amount, true)}</b>` : money(r.amount, true) },
+         { h: '', v: r => r.note }], { search: false }) +
+        (diff !== 0 && unmatched.length === 1 ? `<p class="pad small">${pill('Worth noticing', 'warn')}
+            The difference is ${money(diff, true)} and there is exactly one line nobody has accounted for. That is usually the same thing.</p>` : '')) +
+      (unmatched.length ? card(`${unmatched.length} ${unmatched.length === 1 ? 'line needs' : 'lines need'} a person`,
+        unmatched.map(l => `<div class="exception">
+            <div><b>${money(l.amount, true)}</b> \u00b7 ${day(l.posted_date)} \u00b7 ${esc(l.description || '')}${l.reference ? ` <span class="muted small">ref ${esc(l.reference)}</span>` : ''}</div>
+            ${l.note ? `<div class="muted small">Unmatched because: ${esc(l.note)}</div>` : ''}
+            ${cands[l.id].length
+              ? `<div class="small">Most likely ${cands[l.id].length === 1 ? 'match' : 'matches'}:</div>` +
+                table(cands[l.id], [
+                  { h: 'Entry', html: c => `<b>${esc(c.entry)}</b> <span class="muted">${esc(c.description || '')}</span>` },
+                  { h: 'Amount', num: true, v: c => money(c.amount, true) },
+                  { h: 'Why it is a candidate', k: 'reason' },
+                  { h: '', html: c => `<button class="${c.top ? 'primary' : 'ghost'} sm" data-match="${l.id}" data-entry="${esc(c.entry)}">${c.top ? 'Match this one' : 'Match'}</button>` }],
+                  { search: false }) +
+                (cands[l.id].length > 1 ? `<p class="muted small">Two candidates at the same amount usually means the district paid twice, or paid the same amount twice on one day. The system will not choose between them.</p>` : '')
+              : `<p class="muted small">Nothing in the ledger looks like this. If it is a bank charge or interest, record it in ${link('journal', 'the journal')} first \u2014 the ledger is where it belongs \u2014 and it will match.</p>`}
+          </div>`).join('')) : card('Nothing left to match', '<p class="pad">Every line on the statement is accounted for.</p>')) +
+      (matched.length ? card(`${matched.length} matched ${matched.length === 1 ? 'line' : 'lines'}`,
+        `<p class="muted small pad">Collapsed on purpose. ${auto} matched ${auto === 1 ? 'itself' : 'themselves'}; ${matched.length - auto} matched by hand.</p>
+         <details class="pad"><summary class="small">Show them</summary>` +
+        table(matched, [{ h: 'Amount', num: true, v: l => money(l.amount, true) }, { h: 'Posted', v: l => day(l.posted_date) },
+          { h: 'What the bank printed', k: 'description' },
+          { h: 'Ledger entry', html: l => link('journal', esc(l.matched_entry)) },
+          { h: 'How', html: l => pill(l.match_kind, l.match_kind === 'Automatic' ? 'ok' : '') },
+          { h: '', html: l => signed ? '' : `<button class="ghost sm" data-unmatch="${l.id}">Not this one</button>` }],
+          { search: false }) + '</details>') : '') +
+      card('Outstanding checks and deposits in transit',
+        `<p class="muted small pad">Worked out from the ledger. Nothing here is typed in, and nothing needs a decision.</p>
+         <h3 class="dh pad">Payments the bank has not made yet</h3>` +
+        table(oc || [], owed(), { search: false, empty: 'No outstanding checks.' }) +
+        `<h3 class="dh pad">Money the bank has not received yet</h3>` +
+        table(dt || [], owed(), { search: false, empty: 'Nothing in transit.' })) +
+      (signed ? '' : `<div class="pad"><button class="primary" id="signrec"${diff !== 0 || unmatched.length ? ' disabled' : ''}>Reconcile and sign</button>
+        ${diff !== 0 || unmatched.length ? `<span class="muted small"> \u2014 ${unmatched.length ? 'every line has to be accounted for' : 'the bank and the books have to agree'} first</span>` : ''}</div>`);
+
+    bind('#pickstmt', 'change', (e, el) => { recStmt = el.value; pages['Bank reconciliation'](); });
+    bind('[data-match]', 'click', (e, b) => act('match_bank_line',
+      { p_line: Number(b.dataset.match), p_entry: b.dataset.entry }, `Matched to ${b.dataset.entry}`));
+    bind('[data-unmatch]', 'click', (e, b) => reason('Not this one', 'Why the match is wrong',
+      why => act('unmatch_bank_line', { p_line: Number(b.dataset.unmatch), p_reason: why }, 'Unmatched')));
+    bind('#signrec', 'click', () => decide(`Reconcile ${B[s.bank_account]?.name || ''} to ${day(s.statement_date)}`, {
+      facts: [['What the bank says', money(st?.statement_balance, true)],
+              ['Outstanding checks', `${money(st?.outstanding_checks, true)} (${st?.outstanding_check_count ?? 0})`],
+              ['Deposits in transit', `${money(st?.deposits_in_transit, true)} (${st?.deposits_in_transit_count ?? 0})`],
+              ['Adjusted bank balance', money(st?.adjusted_balance, true)],
+              ['What the books say', money(st?.book_balance, true)],
+              ['Difference', money(diff, true)],
+              ['Lines accounted for', `${matched.length} of ${lines.length}`]],
+      rec: { verdict: 'Sign it', tone: 'ok',
+             summary: 'The bank and the books agree once the outstanding items are allowed for, and every line on the statement is accounted for.',
+             reasons: [{ ok: true, text: 'The difference is nothing.' },
+                       { ok: true, text: `Every one of the ${lines.length} lines is matched to a ledger entry.` },
+                       { ok: null, text: 'Once signed, this statement and its matches are settled and cannot be changed.' }] },
+      basis: [{ kind: 'Built-in control', cite: 'Checked on the server', verified: 'built-in',
+                text: 'A reconciliation cannot be signed while the bank and the books disagree, or while any statement line is unaccounted for.' },
+              { kind: 'District policy', cite: 'Separation of duties', verified: 'built-in',
+                text: 'Whoever released the payments on this statement cannot sign its reconciliation, unless the district has turned on the small-office setting \u2014 which the reconciliation then records.' }],
+      options: [{ label: 'Reconcile and sign', primary: true,
+        what: 'Records that the books were checked against the bank on this date, with the outstanding items as they stood.',
+        when: 'the numbers above are what you expect.',
+        run: () => act('sign_reconciliation', { p_statement: s.id },
+                       r => r.separation_waived ? 'Signed, with separation of duties waived and recorded' : 'Reconciled and signed') }] }));
+  },
+
+};
+export default pages;

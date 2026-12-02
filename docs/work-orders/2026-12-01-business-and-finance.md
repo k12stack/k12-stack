@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress: nothing started. Update this line in every pull request.
+Progress (2026-12-01): Task 0.1 done. Update this line in every pull request.
 
 ---
 
@@ -90,11 +90,11 @@ Failures no existing test would catch. Each has a test in the task named.
 
 **Files:** modify `app/pages/money.js`; create `app/pages/money-purchasing.js`, `app/pages/money-payables.js`, `app/pages/money-ledger.js`; modify `stacks/manifest.js`, `app/tests/budget.test.mjs`, `docs/backlog.md`.
 
-- [ ] Move screens, unchanged, with the helpers each needs. `money.js` keeps Overview, Budget, Chart of accounts. `money-purchasing.js` gets Requisitions, Purchase orders, Contracts, Vendors, Inventory. `money-payables.js` gets Accounts payable, Payment runs. `money-ledger.js` gets Journal, General ledger, Receipts, Bank accounts, Bank reconciliation. Each file `export default` an object of screens, as `money.js` does today; `pagesFor` in `app/app.js` merges them. Helpers used by more than one file go in `stacks/shared.js` only if they are already generic; otherwise export them from `money.js`.
-- [ ] Set `pages` for `business_office` in `stacks/manifest.js` to the four files, in that order.
-- [ ] In `app/tests/budget.test.mjs` lower the per-file limit from 100 KB to 90 KB and update the test name.
-- [ ] Run `npm run test:js && npm run test:app`. Expected: all pass, the same number of smoke checks as before (366).
-- [ ] Remove the "Split app/pages/money.js" line from `docs/backlog.md`. Commit, pull request, merge when green.
+- [x] Move screens, unchanged, with the helpers each needs. `money.js` keeps Overview, Budget, Chart of accounts. `money-purchasing.js` gets Requisitions, Purchase orders, Contracts, Vendors, Inventory. `money-payables.js` gets Accounts payable, Payment runs. `money-ledger.js` gets Journal, General ledger, Receipts, Bank accounts, Bank reconciliation. Each file `export default` an object of screens, as `money.js` does today; `pagesFor` in `app/app.js` merges them. Helpers used by more than one file go in `stacks/shared.js` only if they are already generic; otherwise export them from `money.js`.
+- [x] Set `pages` for `business_office` in `stacks/manifest.js` to the four files, in that order.
+- [x] In `app/tests/budget.test.mjs` lower the per-file limit from 100 KB to 90 KB and update the test name.
+- [x] Run `npm run test:js && npm run test:app`. Expected: all pass, the same number of smoke checks as before (366).
+- [x] Remove the "Split app/pages/money.js" line from `docs/backlog.md`. Commit, pull request, merge when green.
 
 **Accept:** no screen changes; no file in `app/pages/` over 90 KB; smoke count unchanged.
 
