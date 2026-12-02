@@ -216,6 +216,17 @@ if (typeof document !== 'undefined') document.addEventListener('click', async e 
       { h: 'Date', v: r => day(r.date) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false, limit: 50 }) : ''));
 });
 
+/** File a document through the documents service (UX-07): hash it in the browser, store the bytes in the district's
+ *  own folder, and record it once by its hash, linked to the records it supports. Returns file_document's answer. */
+export async function fileDocument(file, { title, kind, links = [] }) {
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const path = await rpc('document_upload_path', { p_sha256: hash, p_ext: (file.name.split('.').pop() || '').slice(0, 5) });
+  if (!path) throw new Error('This file could not be stored: only district staff can file documents.');
+  const { error } = await sb.storage.from('district-documents').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+  if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(error.message);   // the same file twice is the same document
+  return rpc('file_document', { p_title: title, p_kind: kind, p_sha256: hash, p_storage_path: path, p_links: links });
+}
+
 /** Close by exception (UX-03, the BF-06 pattern): rows that need a person are expanded; settled rows collapse to one
  *  line with a count. data-exc-count on the wrapper is the number of expanded rows. */
 export function byException(rows, needsPerson, cols, { settledLabel = 'settled', empty = 'Nothing needs a person.', search = false } = {}) {
@@ -241,7 +252,7 @@ export function formDialog(title, fields, submitLabel, onSubmit, note = '') {
     const input = f.type === 'select' ? `<select name="${f.name}" ${req}>${f.blank ? `<option value="">${esc(f.blank)}</option>` : ''}${f.options.map(o => typeof o === 'string'
         ? `<option ${o === f.value ? 'selected' : ''}>${esc(o)}</option>` : `<option value="${esc(o.value)}" ${o.value === f.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`
       : f.type === 'textarea' ? `<textarea name="${f.name}" rows="3" ${req}>${esc(f.value ?? '')}</textarea>`
-      : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${req}>`;
+      : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.accept ? `accept="${esc(f.accept)}"` : ''} ${f.capture ? `capture="${esc(f.capture)}"` : ''} ${req}>`;
     return `<label class="${f.full ? 'full' : ''}">${esc(f.label)}${input}${f.help ? `<small>${esc(f.help)}</small>` : ''}</label>`;
   };
   openDialog(title, `${note ? `<p class="muted">${note}</p>` : ''}<form class="grid2" id="dlgform">${fields.map(field).join('')}

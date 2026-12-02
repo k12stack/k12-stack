@@ -201,6 +201,7 @@ begin
     ('district_jurisdiction()'),
     ('district_portal_links()'),
     ('district_portals(p_district text)'),
+    ('document_upload_path(p_sha256 text, p_ext text)'),
     ('draft_progress_notices(p_class uuid)'),
     ('draft_recurring_entries(p_month date)'),
     ('draft_twelve_week_notices(p_campus_key text)'),

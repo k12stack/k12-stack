@@ -800,6 +800,32 @@ ok(await page.locator('main table').first().locator('tbody tr').count() === 5 &&
 await page.goto(base + '/#/d/demo/jobs'); await page.waitForSelector('.joblist');
 ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for the district');
 
+// UX-07: on a phone (380 by 800): the list of what needs you, one approval and one receipt with a photo of the slip.
+await page.setViewportSize({ width: 380, height: 800 });
+await page.goto(base + '/#/business_office/overview'); await settled();
+await page.selectOption('#role', { label: 'AP Clerk' }); await settled();
+await page.goto(base + '/#/business_office/overview'); await settled();
+const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= 381);
+ok(/What needs you today/.test(await page.locator('main').innerText()) && await fits(), 'Phone: what needs you fits the screen');
+const small = sel => page.locator(sel).evaluateAll(els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.outerHTML.slice(0, 60)));
+const tiny = await small('main .needs a, main tbody a, main tbody button'); ok(tiny.length === 0, 'Phone: every target in the list is at least 44 pixels tall' + (tiny.length ? ': ' + tiny.join(' | ') : ''));
+await page.selectOption('#role', { label: 'AP Manager' }); await settled();
+await page.goto(base + '/#/business_office/accounts-payable'); await settled();
+await page.click('main [data-ap]'); await page.waitForSelector('#dlg .choices');
+ok(await page.evaluate(() => document.querySelector('#dlg').getBoundingClientRect().width <= 381) && (await small('#dlg button')).length === 0,
+   'Phone: an approval fills the screen and every choice is at least 44 pixels tall');
+await page.evaluate(() => document.querySelector('#dlg').close());
+await page.goto(base + '/#/business_office/purchase-orders'); await settled();
+await page.click('main [data-rcv]'); await page.waitForSelector('#dlgform input[type=file]');
+ok(await page.getAttribute('#dlgform input[type=file]', 'capture') === 'environment', 'Phone: receiving opens the camera for the packing slip');
+await page.setInputFiles('#dlgform input[type=file]', { name: 'slip.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('packing slip photo') });
+await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'receive_po'), null, { timeout: 5000 }).catch(() => {});
+ok(await page.evaluate(() => window.__uploads.some(u => u.bucket === 'district-documents')
+     && window.__calls.some(c => c.fn === 'file_document' && /^[0-9a-f]{64}$/.test(c.params.p_sha256) && c.params.p_links?.[0]?.kind === 'purchase_order')
+     && window.__calls.some(c => c.fn === 'receive_po')), 'Phone: the photo is hashed, stored, filed with the order, and the order received');
+await page.setViewportSize({ width: 1280, height: 900 });
+
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);
 await browser.close();
