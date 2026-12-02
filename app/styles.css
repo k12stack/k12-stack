@@ -192,7 +192,7 @@ dialog#dlg::backdrop { background: rgb(0 0 0 / .45); }
 .cname { font-weight: 600; font-size: 14px; }
 .score { font-family: var(--head); font-size: 34px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .score.sm { font-size: 20px; } .score.ok { color: var(--success); } .score.warn { color: var(--warning); } .score.bad { color: var(--danger); }
-.steps { margin: 0; padding-left: 20px; line-height: 1.8; }
+.numlist { margin: 0; padding-left: 20px; line-height: 1.8; }   /* a plain numbered list of steps; .steps is the progress bar */
 .tree, .tree ul { list-style: none; margin: 0; padding-left: 22px; }
 .tree { padding-left: 0; } .tree li { margin: 6px 0; } .tree ul { border-left: 2px solid var(--line); margin-left: 8px; }
 .node { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }

@@ -55,3 +55,5 @@ minute. It costs a function call and sends nothing extra. Requiring a shared sec
 The four functions not deployed (`wo-intake`, `lti`, `mcp`, `canva`) are the owner's call: deploy each with its
 secrets, or leave it off. Until then the screens that use them can't work on the demo.
 
+## Leaked-password protection (Supabase advisor)
+Not turned on, by the owner's decision (2026-12-01): sign-in is Google only, so there are no K12 Stack passwords to check, and the feature needs a paid Supabase plan. Revisit if password sign-in is ever added.
