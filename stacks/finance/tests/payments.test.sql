@@ -41,6 +41,12 @@ select t_ok(not t_allowed(set_vendor_payment_method('V-COASTAL', 'ach', 'ap@coas
 select set_config('request.jwt.claim.sub', :'RAY', false);
 select t_ok(not t_allowed(set_vendor_payment_method('V-COASTAL', 'wire', null)), 'A method other than check, ACH or card is refused');
 select t_ok(t_allowed(set_vendor_payment_method('V-COASTAL', 'ach', 'ap@coastal.example')), 'A Specialist sets Coastal to ACH, with an address for remittance');
+-- An ACH vendor needs bank details a second person verified (0118): Pia in Purchasing enters them, Paul verifies.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000015', false);
+select t_ok(t_allowed(enter_vendor_bank_details('V-COASTAL', 'Gulf Coast State Bank', 'checking', '7731', null)), 'Purchasing enters Coastal''s bank details');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000010', false);
+select t_ok(t_allowed(verify_vendor_bank_details('V-COASTAL', 'Called the number on file')), 'and someone else verifies them');
+select set_config('request.jwt.claim.sub', :'RAY', false);
 select t_ok((select payment_method from vendor_profiles vp join records v on v.id = vp.vendor where v.key = 'V-LONESTAR') is distinct from 'ach',
   'A vendor nobody has set is paid by check');
 

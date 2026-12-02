@@ -78,8 +78,9 @@ const pages = {
   },
 
   async Vendors() {
-    const [rows, VP, VC, req, P] = await Promise.all([sel('vendor_status', '*', q => q.order('name')), soft(sel('vendor_profiles', 'vendor,payment_method,remittance_email'), []),
+    const [rows, VP, VC, req, P] = await Promise.all([sel('vendor_status', '*', q => q.order('name')), soft(sel('vendor_profiles', 'vendor,payment_method,remittance_email,payment_hold'), []),
       soft(sel('vendor_compliance', '*'), []), soft(sel('settings', 'key,value', q => q.eq('key', 'vendor_compliance_required')), []), peopleNames()]);
+    const VB = await soft(sel('vendor_bank_details', '*', q => q.order('entered_at', { ascending: false })), []);   // BF-10a
     const ITEMS = [['w9', 'W-9'], ['insurance', 'Insurance certificate'], ['conflict_disclosure', 'Conflict of interest disclosure'], ['interested_parties', 'Certificate of interested parties']];
     const need = Array.isArray(req?.[0]?.value) ? req[0].value : [], today = new Date().toISOString().slice(0, 10);
     const fileOf = id => Object.fromEntries(VC.filter(c => c.vendor === id).map(c => [c.kind, c]));
@@ -92,6 +93,8 @@ const pages = {
         { h: 'W-9', html: v => v.w9_on_file ? pill('On file', 'ok') : pill('Missing', 'bad') }, { h: 'CIQ', html: v => v.ciq_on_file ? pill('On file', 'ok') : pill('Missing', 'warn') },
         { h: 'Contracts', k: 'active_contracts', num: true }, { h: 'POs, 12 months', num: true, v: v => money(v.po_12mo) },
         { h: 'Paid by', html: v => `<button class="linkbtn" data-pm="${esc(v.key)}">${METHOD[prof(v.key).payment_method] || 'Check'}</button>` },
+        { h: 'Bank', html: v => { const b = VB.find(x => x.vendor === vid(v.key) && x.status !== 'Superseded');
+          return `<button class="linkbtn" data-bank="${esc(v.key)}">${prof(v.key).payment_hold ? pill('Held', 'bad') : b ? `${pill('Verified', 'ok')} <span class="muted small">ending ${esc(b.last4)}</span>` : prof(v.key).payment_method === 'ach' ? pill('None', 'bad') : 'None'}</button>`; } },
         { h: 'Paperwork', html: v => { const g = gapsOf(vid(v.key)); return `<button class="linkbtn" data-file="${esc(v.key)}">${g.length ? pill(`${g.length} missing`, 'bad') : need.length ? pill('Complete', 'ok') : 'View'}</button>`; } },
         { h: '', html: v => v.exempt ? pill('Exempt') : '' }]);
     // BF-11: the vendor's file. Recording and verifying are two people; the law behind each item is not yet checked.
@@ -113,6 +116,26 @@ const pages = {
         { name: 'tc', label: 'Tax classification (W-9)' }, { name: 'n', label: 'Note', full: true }], 'Save',
         d => act('save_vendor_compliance', { p_vendor_key: key, p_kind: d.k, p_status: d.s, p_expires: d.x || null, p_tax_id_last4: d.l4 || null, p_tax_classification: d.tc || null, p_note: d.n || null }, 'Saved. Someone else in Purchasing verifies it.'),
         'Never enter a whole tax id. It is deliberately not stored anywhere in this system.'));
+    });
+    // BF-10a: bank details. One person enters them, which holds payment; a second person confirms with the vendor.
+    bind('[data-bank]', 'click', (e, b) => {
+      const key = b.dataset.bank, id = vid(key), hist = VB.filter(x => x.vendor === id), cur = hist.find(x => x.status !== 'Superseded'), hold = prof(key).payment_hold;
+      openDialog(`${key}: bank details`, `<p class="pad">${pill('A changed bank account is the most common way a district is defrauded', 'warn')} A second person confirms it with the vendor by phone, using a number already on file, never one from the email or letter that asked for the change.</p>` +
+        (hold ? `<p class="pad"><b>Payments are held.</b> ${esc(hold)}</p>` : '') +
+        table(hist, [{ h: 'Bank', html: x => `<b>${esc(x.bank_name)}</b> <span class="muted small">${esc(x.account_type)} ending ${esc(x.last4)}</span>` },
+          { h: 'Status', html: x => status(x.status) }, { h: 'Entered', v: x => `${P[x.entered_by] || ''} ${day(x.entered_at)}` },
+          { h: 'Verified', v: x => x.verified_by ? `${P[x.verified_by] || ''} ${day(x.verified_at)}: ${x.how_confirmed || ''}` : '' }, { h: 'Note', k: 'note' }],
+          { search: false, empty: 'No bank details. A vendor paid by check needs none.' }) +
+        `<p class="pad"><button class="ghost sm" id="vbnew">Enter new details</button> ${cur?.status === 'Entered' ? '<button class="ghost sm" id="vbok">Verify</button>' : ''}</p>`);
+      bind('#vbnew', 'click', () => formDialog(`${key}: new bank details`, [
+        { name: 'bk', label: 'Bank', required: true }, { name: 't', label: 'Account type', type: 'select', options: [{ value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' }] },
+        { name: 'l4', label: 'Account, last four digits', required: true, placeholder: '7731', maxlength: 4 }, { name: 'n', label: 'Where the change came from', full: true }], 'Save and hold payments',
+        d => act('enter_vendor_bank_details', { p_vendor_key: key, p_bank_name: d.bk, p_account_type: d.t, p_last4: d.l4, p_note: d.n || null }, 'Saved. Payments to this vendor are held until someone else verifies the details.'),
+        'Never enter a whole account or routing number. They are deliberately not stored anywhere in this system.'));
+      bind('#vbok', 'click', () => formDialog(`${key}: verify bank details`, [
+        { name: 'h', label: 'How the vendor confirmed them', required: true, full: true, placeholder: 'Called the number in the vendor file and spoke to their controller' }], 'Verify',
+        d => act('verify_vendor_bank_details', { p_vendor_key: key, p_how_confirmed: d.h }, 'Verified. The hold is off.'),
+        'You cannot verify details you entered, or for a vendor you created. The server checks.'));
     });
     bind('[data-pm]', 'click', (e, b) => { const p = prof(b.dataset.pm); formDialog(`How ${b.dataset.pm} is paid`, [
       { name: 'm', label: 'Paid by', type: 'select', value: p.payment_method || 'check', options: [{ value: 'check', label: 'Check' }, { value: 'ach', label: 'ACH' }, { value: 'card', label: 'Card' }] },
