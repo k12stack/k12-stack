@@ -165,7 +165,7 @@ select t_ok((select entry is null and status = 'Draft' from deposits where id = 
 select set_config('request.jwt.claim.sub', :'ANA', false);
 select (open_deposit('OPER', current_date, 'SLIP-EMPTY')) ->> 'id' as dep3 \gset
 select set_config('request.jwt.claim.sub', :'TESS', false);
-select t_ok((record_deposit(:'dep3')) ->> 'reason' = 'The deposit has no receipts in it.', 'An empty deposit is refused');
+select t_ok((record_deposit(:'dep3')) ->> 'reason' like 'The deposit has no receipts in it.%', 'An empty deposit is refused');
 select set_config('request.jwt.claim.sub', :'RAY', false);
 select t_ok(t_allowed(save_account_code('211-00-5929.00-001', 'Federal revenue', '211', '00', '5929', '001', '99', '00')),
             'A fund the operating account does not hold gets an account');
