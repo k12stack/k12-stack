@@ -4,6 +4,7 @@ import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
 
 let recStmt = null, depShown = null;   // which bank statement, and which deposit, each screen is showing
+const YE = { fy: null };   // which fiscal year the Year end screen is showing
 const STMT = { fund: null, tab: 'Balance sheet', from: null, to: null };   // what the Financial statements screen is showing
 
 const pages = {
@@ -590,6 +591,69 @@ const pages = {
         { h: 'Credit', num: true, v: x => Number(x.credit) ? money(x.credit, true) : '' }], { search: false, limit: 500, empty: 'No lines.' }) +
         `<p class="muted small pad">Open ${link('journal', 'the journal')} for the full entry.</p>`);
     });
+  },
+
+  // BF-20. Closing a fiscal year: one entry per fund that brings revenue and spending to nothing and puts the
+  // result in fund balance. The screen shows exactly what would post before anyone decides.
+  async ['Year end']() {
+    const first = YE.fy == null;
+    YE.fy ??= fy() - 1;
+    let [dry, years, P, setting] = await Promise.all([
+      soft(rpc('close_fiscal_year', { p_fiscal_year: YE.fy, p_dry_run: true }), null),
+      soft(sel('fiscal_years', '*', q => q.order('fiscal_year', { ascending: false })), []), peopleNames(),
+      soft(sel('settings', 'key,value,basis,label', q => q.eq('key', 'fund_balance_control_object')), [])]);
+    // Opened fresh on a year with nothing to close and nothing closed (a district in its first year): show this year instead.
+    if (first && !(dry?.entries || []).length && !dry?.checklist?.closed && !years.length) {
+      YE.fy = fy(); dry = await soft(rpc('close_fiscal_year', { p_fiscal_year: YE.fy, p_dry_run: true }), null);
+    }
+    const c = dry?.checklist || {}, entries = dry?.entries || [], rec0 = years.find(y => y.fiscal_year === YE.fy);
+    const open = c.months_open || [];
+    const stops = [
+      !c.ended && `Fiscal year ${YE.fy} does not end until ${day(c.ends)}.`,
+      open.length && `${open.length === 1 ? `${open[0]} is` : `${open.length} months are`} still open${open.length > 1 ? `, starting with ${open[0]}` : ''}. Close ${open.length === 1 ? 'it' : 'each one'} on ${link('general-ledger', 'General ledger')}.`,
+      c.prior_year_open && `Fiscal year ${YE.fy - 1} has revenue or spending that was never closed. Close it first.`,
+      +c.drafts > 0 && `${c.drafts} journal ${+c.drafts === 1 ? 'entry' : 'entries'} dated in the year ${+c.drafts === 1 ? 'is' : 'are'} still a draft. See ${link('journal', 'the journal')}.`,
+      +c.funds_out_of_balance > 0 && `A fund is out of balance. See ${link('journal', 'the journal')}.`,
+      c.fund_balance_object_ok === false && `The closing account is set to object ${esc(c.fund_balance_object)}, which is not a fund balance object.`].filter(Boolean);
+    const total = entries.reduce((n, e) => n + Number(e.to_fund_balance || 0), 0);
+    main().innerHTML = head('Year end', 'Closing a fiscal year moves each fund\'s revenue less its spending into fund balance, so the new year starts from the old year\'s ending balances.',
+        c.closed ? `<button class="ghost" id="yereopen">Reopen fiscal year ${YE.fy}</button>` : `<button class="primary" id="yeclose">Review and close fiscal year ${YE.fy}</button>`) +
+      `<div class="card"><div class="pad" style="display:flex;gap:16px;flex-wrap:wrap;align-items:end">
+         <label>Fiscal year <select id="yefy">${opts([fy(), fy() - 1, fy() - 2, fy() - 3].map(String), String(YE.fy))}</select></label>
+         <span class="small">${c.starts ? `${day(c.starts)} to ${day(c.ends)}` : ''} ${c.closed ? pill('Closed', 'ok') : stops.length ? pill(`${stops.length} in the way`, 'bad') : pill('Ready to close', 'ok')}</span></div>
+       ${c.closed && rec0 ? `<p class="small pad">Closed ${when(rec0.closed_at)} by ${esc(P[rec0.closed_by] || 'someone')}${rec0.note ? `: ${esc(rec0.note)}` : ''}. ${money(rec0.to_fund_balance, true)} went to fund balance in ${(rec0.entries || []).map(e => esc(e)).join(', ')}.</p>` : ''}
+       ${!c.closed && stops.length ? `<ul class="small pad">${stops.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+       <p class="muted small pad">${esc(SOURCES.fasrgClosing.text)} <span class="muted">(${esc(SOURCES.fasrgClosing.cite)}, read ${day(SOURCES.fasrgClosing.verified)})</span></p></div>` +
+      (c.closed ? '' : card(`What closing fiscal year ${YE.fy} would post`,
+        entries.length ? entries.map(e => `<h4 class="pad" style="margin-top:16px">Fund ${esc(e.fund)}: ${money(Math.abs(e.to_fund_balance), true)} ${Number(e.to_fund_balance) >= 0 ? 'to' : 'out of'} fund balance</h4>` +
+          table(e.lines, [
+            { h: 'Account', html: l => `<b>${esc(l.account_key)}</b> <span class="muted">${esc(l.account_name || '')}</span>` },
+            { h: 'Debit', num: true, v: l => Number(l.debit) ? money(l.debit, true) : '' },
+            { h: 'Credit', num: true, v: l => Number(l.credit) ? money(l.credit, true) : '' }], { search: false, limit: 500 })).join('') +
+          `<p class="muted small pad">Nothing here is posted. This is what the close would write, dated ${day(c.ends)}, one entry per fund. An adjusting period for audit entries, the accrual of goods received and not invoiced, and carrying open purchase orders forward are not built yet.</p>`
+        : '<p class="pad">No revenue or spending is waiting to be closed for this year.</p>')) +
+      card('Closed years', table(years, [
+        { h: 'Fiscal year', html: y => `<b>${y.fiscal_year}</b>` }, { h: 'Status', html: y => status(y.status) },
+        { h: 'Closed', v: y => when(y.closed_at) }, { h: 'By', v: y => P[y.closed_by] || '—' },
+        { h: 'To fund balance', num: true, v: y => money(y.to_fund_balance, true) },
+        { h: 'Note', v: y => y.status === 'Reopened' ? `Reopened: ${y.reopen_reason || ''}` : (y.note || '') }], { search: false, empty: 'No year has been closed yet.' }));
+    const again = () => pages['Year end']();
+    $('#yefy')?.addEventListener('change', e => { YE.fy = +e.target.value; again(); });
+    bind('#yeclose', 'click', () => decide(`Close fiscal year ${YE.fy}`, {
+      facts: [['Fiscal year', `${YE.fy}: ${day(c.starts)} to ${day(c.ends)}`], ['Funds', String(entries.length)], ['To fund balance', money(total, true)],
+              ['Closes into', `Object ${c.fund_balance_object}`], ['Months still open', String(open.length)], ['Drafts in the year', String(c.drafts ?? 0)]],
+      rec: stops.length ? { verdict: 'Not yet', tone: 'bad', summary: stops[0].replace(/<[^>]+>/g, ''), reasons: stops.map(x => ({ ok: false, text: x.replace(/<[^>]+>/g, '') })) }
+        : { verdict: 'Close the year', tone: 'ok', summary: `Every month is closed and nothing is in the way. ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} will post, dated ${day(c.ends)}.`,
+            reasons: [{ ok: true, text: 'Every month of the year is closed.' }, { ok: true, text: 'No draft entries are dated in the year.' }, { ok: true, text: 'Every fund balances.' }] },
+      basis: [SOURCES.fasrgClosing, SOURCES.fasrgFundBalance, fromSetting(setting?.[0], 'Fund balance object a year closes into'), SOURCES.ownwork].filter(Boolean),
+      options: stops.length ? [] : [{ label: `Close fiscal year ${YE.fy}`, primary: true,
+        what: 'Posts one closing entry per fund, dated the last day of the year. It can be reopened with a reason until the next year is closed.',
+        when: 'the entries below the checklist are what you expect.',
+        run: () => act('close_fiscal_year', { p_fiscal_year: YE.fy, p_dry_run: false }, r => `Fiscal year ${YE.fy} closed: ${money(r.to_fund_balance, true)} to fund balance.`) }] }));
+    bind('#yereopen', 'click', () => formDialog(`Reopen fiscal year ${YE.fy}`, [
+      { name: 'why', label: 'Why it is being reopened', required: true, full: true, placeholder: 'Auditor adjustment to accrued payables' }], 'Reopen',
+      d => act('reopen_fiscal_year', { p_fiscal_year: YE.fy, p_reason: d.why }, `Fiscal year ${YE.fy} reopened. Its closing entries were reversed.`),
+      'Reopening reverses the closing entries so the year can be corrected and closed again. The reason stays on the record.'));
   },
 };
 export default pages;

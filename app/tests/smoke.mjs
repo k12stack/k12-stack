@@ -185,6 +185,21 @@ ok(/every line has to be accounted for/.test(await recTxt()), 'and says why it i
 await page.click('[data-match]');
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'match_bank_line')), 'Matching a line by hand goes to the server');
 
+// BF-20: year end. The screen shows what a close would post before anyone decides, and what is in the way.
+await page.goto(base + '/#/business_office/year-end'); await settled();
+const yeTxt = () => page.locator('main').innerText();
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'close_fiscal_year' && c.params.p_dry_run === true)), 'Year end asks the server for a preview, never a close, when it opens');
+ok(/What closing fiscal year \d{4} would post/.test(await yeTxt()), 'It shows what closing the year would post');
+ok(/to fund balance/.test(await yeTxt()) && /199-3600|616-3600/.test(await yeTxt()), 'one entry per fund, to that fund\'s fund balance account');
+ok(/Nothing here is posted/.test(await yeTxt()), 'and says nothing is posted by looking');
+ok(/in the way/.test(await yeTxt()) && /still open/.test(await yeTxt()), 'A year with months still open says what is in the way');
+ok(/FASRG Version 20/.test(await yeTxt()), 'It cites the state guide\'s closing entries');
+await page.click('#yeclose');
+ok(/Not yet/.test(await page.locator('#dlg').innerText()), 'The close decision says not yet while anything is in the way');
+ok(!(await page.locator('#dlg button', { hasText: 'Close fiscal year' }).count()), 'and offers no button to close');
+await page.evaluate(() => document.querySelector('#dlg').close());
+await shot('year-end');
+
 // BF-08: recurring entries live on the Journal screen and only ever draft.
 await page.goto(base + '/#/business_office/journal'); await settled();
 ok(/Recurring entries/.test(await page.locator('main').innerText()), 'The Journal screen has a section for entries that repeat every month');

@@ -135,6 +135,8 @@ For each department a chief owns, the workspace shows:
 | `finance.invoice.received` | Finance | Traces the invoice to its PO |
 | `finance.payment.released` | Finance | The general ledger clears the fund's accounts payable and takes the money out of that fund's cash (0091, BF-02) |
 | `finance.deposit.recorded` | Finance (0104, BF-21) | The general ledger debits that fund's cash and credits the account each receipt in the deposit was coded to, from the posting rules. One entry per deposit, because the bank shows one credit |
+| `finance.year.closed` | Finance (0113, BF-20) | Nothing yet. Raised when a fiscal year is closed to fund balance, with the closing entries and the amount, so a later stack (state reporting, the board packet) can hear it |
+| `finance.year.reopened` | Finance (0113, BF-20) | Nothing yet. Raised when a closed year is reopened, with the reason |
 | `facilities.work_order.opened` / `facilities.work_order.completed` | Facilities | Dashboards; the requester is told |
 | `facilities.work_order.escalated` | Facilities (sweep) | The assignee and their manager are alerted |
 | `facilities.inspection.failed` / `facilities.inspection.passed` | Facilities | A failure opens follow-up work; Safety sees life-safety results |

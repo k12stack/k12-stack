@@ -412,6 +412,7 @@ export default {
           "Journal",
           "General ledger",
           "Financial statements",
+          "Year end",
           "Receipts",
           "Bank accounts",
           "Bank reconciliation",

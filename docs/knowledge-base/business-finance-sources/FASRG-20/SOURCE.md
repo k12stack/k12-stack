@@ -25,7 +25,8 @@ Read 2026-12-01. Page numbers are the ones printed at the foot of the page.
 | Fact | Where | Used by |
 |---|---|---|
 | Object 3600 is Unassigned Fund Balance. The 3xxx codes are fund balances and net position. | FAR Appendices, A.4.3, pages 121 to 125 | BF-20 (the account a year closes into); `fasrgFundBalance` |
-| The year-end closing example closes revenues and expenditures to 3600, Unassigned Fund Balance, in the general fund. | FAR Appendices, C.3.4 Closing Entries, page 257 | BF-20; `fasrgClosing` |
+| The year-end closing example closes revenues and expenditures to 3600, Unassigned Fund Balance, in the general fund. It also closes the budgetary accounts (estimated revenues and appropriations) to 3600. | FAR Appendices, C.3.4 Closing Entries, page 257 | BF-20; `fasrgClosing` |
+| Outstanding encumbrances at year end: the example closes them at year end and records them again at the beginning of the next fiscal year, where the purchase orders are valid and are to be re-encumbered. "Every effort should be made to liquidate outstanding encumbrances prior to the end of the year." | FAR Appendices, C.2.2, page 249 (read 2026-12-02) | BF-20b (open purchase orders at year end) |
 | Object 7911 is Issuance of Bonds: "the face amount of bonds that are issued". | FAR Appendices, A.4.7, page 193 | the demo's bond proceeds; `fasrgBondProceeds` |
 | Object 5743 is Rent. Object 5744 is revenue from foundations, other nonprofit organizations, gifts and bequests. Object 5749 is Other Revenues from Local Sources. | FAR Appendices, A.4.5 | the demo's revenue accounts; `fasrgLocalRevenue` |
 | The governmental fund statements in the annual financial report are C-1 Balance Sheet and C-2 Statement of Revenues, Expenditures, and Changes in Fund Balances; G-1 is the Budgetary Comparison Schedule for the general fund. | Module 1, 1.5.1.3 Required Components of the AFR, page 170 | BF-07; `fasrgStatements` |

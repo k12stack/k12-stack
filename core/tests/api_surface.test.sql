@@ -124,6 +124,7 @@ begin
     ('classify_ai_interaction(p_log uuid, p_is_record boolean, p_note text, p_series text[])'),
     ('classify_record(p_table text, p_id text, p_series text[], p_triggers jsonb)'),
     ('clearing_receipts()'),
+    ('close_fiscal_year(p_fiscal_year integer, p_dry_run boolean, p_note text)'),
     ('close_investigation(p_id uuid, p_note text)'),
     ('close_period(p_month date, p_note text)'),
     ('close_posting(p_id uuid, p_status text, p_note text)'),
@@ -260,6 +261,7 @@ begin
     ('issue_part(p_work_order text, p_item_key text, p_location_key text, p_qty numeric)'),
     ('journal_balance(p_entry text)'),
     ('journal_in_books(p_status text)'),
+    ('journal_is_closing(p_source text)'),
     ('journal_unbalanced(p_entry text)'),
     ('kiosk_punch(p_clock uuid, p_key text, p_employee_id text, p_pin text)'),
     ('leave_balance(p_person uuid, p_leave_type text)'),
@@ -396,6 +398,7 @@ begin
     ('remove_from_deposit(p_receipt text)'),
     ('remove_lti_link(p_id uuid)'),
     ('rental_quote(p_venue uuid, p_org uuid, p_during tstzrange, p_tables integer, p_chairs integer, p_equipment jsonb)'),
+    ('reopen_fiscal_year(p_fiscal_year integer, p_reason text)'),
     ('reopen_period(p_month date, p_reason text)'),
     ('reopen_timesheet(p_id uuid, p_reason text)'),
     ('replacement_forecast(p_years integer)'),
@@ -560,7 +563,8 @@ begin
     ('whoami()'),
     ('withdraw_absence(p_id uuid, p_note text)'),
     ('withdraw_application(p_id uuid, p_reason text)'),
-    ('wo_response_hours(p_priority text)');
+    ('wo_response_hours(p_priority text)'),
+    ('year_end_checklist(p_fiscal_year integer)');
   select string_agg(sig, ', ') into added from (
     select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as sig
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public'
