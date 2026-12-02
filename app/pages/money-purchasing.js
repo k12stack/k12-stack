@@ -5,37 +5,58 @@ import { LOOK, fy, rules, amt, reason, soft } from './money.js';
 
 let reqTab = 'All';
 
+// UX-01: the requester says what, where and paid from what; the district's coding rules pick the account, and the
+// review step shows it with the rule's reason. With no rule, nothing is guessed: finance codes it.
 async function newRequisition(R) {
-  const units = await sel('org_units', 'id,name,kind', q => q.eq('kind', 'department').order('name'));
+  const [units, rulesList] = await Promise.all([sel('org_units', 'id,name,kind', q => q.eq('kind', 'department').order('name')),
+    soft(sel('coding_rules', 'category,organization,funding', q => q.eq('active', true)), [])]);
+  const cats = [...new Set(rulesList.map(r => r.category))].sort(), funds = [...new Set(['Local', ...rulesList.map(r => r.funding).filter(Boolean)])];
   formDialog('New requisition', [
     { name: 't', label: 'What is it for', required: true, full: true, placeholder: 'HVAC filters for spring PM' },
+    { name: 'c', label: 'What are you buying', type: 'select', options: [...cats.map(c => ({ value: c, label: c })), { value: 'Something else', label: 'Something else' }] },
+    { name: 'o', label: 'Where is it for', type: 'select', options: [{ value: '', label: 'The whole department' }, ...R.$list('location').map(l => ({ value: l.key, label: l.name }))] },
+    { name: 'f', label: 'Paid from', type: 'select', options: funds.map(f => ({ value: f, label: f === 'Local' ? 'The department budget' : f })) },
     { name: 'd', label: 'Department', type: 'select', options: units.map(u => ({ value: u.id, label: u.name })), value: 'maintenance' },
-    { name: 'a', label: 'Account code', type: 'select', options: R.$list('account_code').map(a => ({ value: a.key, label: a.name })) },
     { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
     { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }],
-    'Submit', async d => {
-      try {
-        const { data, error } = await sb.rpc('submit_requisition', { p_title: d.t, p_department: d.d, p_account_key: d.a, p_vendor_key: d.v, p_amount: +d.m });
-        if (error) throw new Error(error.message);
-        if (!data.id) throw new Error(data.reason || 'Not allowed');
-        closeDialog();
-        toast(`${data.id}: ${data.status}${data.note ? ' — ' + data.note : ''}`, data.allowed ? 'ok' : 'bad');
-        await pages.Requisitions();
-      } catch (e) { toast(e.message, 'bad'); }
-    }, 'Every request runs the contract, competitive-procurement and budget checks before anyone approves it.');
+    'Review', async d => {
+      const p = await rpc('propose_account', { p_category: d.c, p_org: d.o || null, p_funding: d.f }).catch(() => ({ found: false, why: '' }));
+      decide(`Review: ${d.t}`, {
+        facts: [['Buying', esc(d.c)], ['For', esc(d.o ? R.$list('location').find(l => l.key === d.o)?.name || d.o : 'The whole department')], ['Paid from', esc(d.f)],
+                ['Vendor', esc(R.$name(R.$list('vendor').find(v => v.key === d.v)?.id))], ['Amount', money(+d.m, true)],
+                ['Account', p.found ? `<b>${esc(p.account_name || p.account)}</b> <span class="muted small">${esc(p.account)}</span>` : 'Accounts Payable will choose it']],
+        rec: p.found ? { verdict: 'Send it', tone: 'ok', summary: 'The account comes from the district\'s coding rule. The contract, procurement and budget checks run when you send it.', reasons: [{ ok: true, text: p.why }] }
+                     : { verdict: 'Send it to be coded', tone: 'warn', summary: p.why, reasons: [{ ok: null, text: 'Nothing is guessed. Accounts Payable codes it, then the usual checks run.' }] },
+        options: [{ label: 'Send', primary: true, what: 'Submits the requisition.', run: async () => {
+          try {
+            const x = await rpc('submit_purchase_request', { p_title: d.t, p_department: d.d, p_category: d.c, p_organization: d.o || null, p_funding: d.f, p_vendor_key: d.v, p_amount: +d.m });
+            closeDialog(); toast(`${x.id}: ${x.status}${x.note ? ' — ' + x.note : ''}`, x.status === 'Pending approval' || x.status === 'Needs coding' ? 'ok' : 'bad');
+            await pages.Requisitions();
+          } catch (e) { toast(e.message, 'bad'); }
+        } }]
+      });
+    }, 'You do not need an account code. Every request runs the contract, competitive-procurement and budget checks before anyone approves it.');
 }
 
 const pages = {
   async Requisitions() {
     const [rows, R, P, S, budget] = await Promise.all([sel('requisitions', '*', q => q.order('created_at', { ascending: false })), records(LOOK), peopleNames(), rules(), sel('budget_status', '*', q => q.eq('fiscal_year', fy()))]);
-    const T = ['All', 'Pending approval', 'PO issued', 'Returned', 'Stopped or held'];
+    const T = ['All', 'Needs coding', 'Pending approval', 'PO issued', 'Returned', 'Stopped or held'];
     const shown = rows.filter(r => reqTab === 'All' || (reqTab === 'Stopped or held' ? /Stopped|Held/.test(r.status) : r.status === reqTab));
     main().innerHTML = head('Requisitions', 'Requests to buy. Each runs three checks in order: is there a contract with room left; would 12 months of spending with the vendor reach the district threshold in CH(LOCAL) or the state competitive threshold (Tex. Educ. Code § 44.031(a)); and is there budget.',
         '<button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
       table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(R.$name(r.vendor))} · ${esc(R.$name(r.account))}</div>` },
         { h: 'Requested by', v: r => P[r.requested_by] || '' }, { h: 'Amount', num: true, v: r => money(r.amount) }, { h: 'Status', html: r => status(r.status) },
         { h: 'Check result', html: r => `<span class="small">${esc(r.note || '')}</span>` },
-        { h: '', html: r => r.status === 'Pending approval' ? `<button class="ghost sm" data-ok="${r.id}">Review</button>` : r.status === 'Returned' ? `<button class="ghost sm" data-again="${r.id}">Fix and send again</button>` : '' }]);
+        { h: '', html: r => r.status === 'Pending approval' ? `<button class="ghost sm" data-ok="${r.id}">Review</button>` : r.status === 'Needs coding' ? `<button class="ghost sm" data-coding="${r.id}">Code</button>` : r.status === 'Returned' ? `<button class="ghost sm" data-again="${r.id}">Fix and send again</button>` : '' }]);
+    bind('[data-coding]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.coding);   // UX-01
+      formDialog(`${r.id}: choose the account`, [
+        { name: 'a', label: 'Account', type: 'select', options: R.$list('account_code').map(a => ({ value: a.key, label: `${a.name} (${a.key})` })) },
+        { name: 'rule', label: `Make this the rule for ${r.buy_category || 'this kind of purchase'}${r.buy_organization ? ' at ' + r.buy_organization : ''}?`, type: 'select', full: true,
+          options: [{ value: 'yes', label: 'Yes: code the next one like this without asking' }, { value: 'no', label: 'No: just this once' }] },
+        { name: 'n', label: 'Why (requesters see it)', full: true, placeholder: 'Classroom supplies come from the instructional supplies line' }],
+        'Code it', d => act('code_requisition', { p_req: r.id, p_account_key: d.a, p_make_rule: d.rule === 'yes', p_note: d.n || null }, x => `${r.id}: ${x.status}${x.rule ? ' · rule ' + x.rule + ' saved' : ''}`),
+        `${esc(r.buy_category || '')}${r.buy_funding ? ', paid from ' + esc(r.buy_funding) : ''}. The contract, procurement and budget checks run on the account you choose. You cannot code your own request.`); });
     bind('[data-again]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.again);
       formDialog(`${r.id}: fix and send again`, [{ name: 't', label: 'What is it for', value: r.title, required: true, full: true }, { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, value: r.amount, required: true }],
         'Send again', d => act('resubmit_requisition', { p_req: r.id, p_amount: +d.m, p_title: d.t }, x => `${r.id}: ${x.status}`), `Returned because: ${esc(r.note || '')}. The three checks run again when you send it.`); });

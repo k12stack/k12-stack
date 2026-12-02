@@ -313,6 +313,21 @@ await page.click('main [data-again="REQ-9001"]');
 ok((await page.locator('#dlg').innerText()).includes('Wrong vendor'), 'A returned requisition shows why and can be fixed and sent again');
 await page.click('#dlgform button.primary'); await settled();
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'resubmit_requisition' && c.params.p_req === 'REQ-9001')), 'Sending it again goes to the server');
+// UX-01: a requester buys without typing an account code; the review step shows the account and the rule's reason.
+await page.goto(base + '/#/business_office/requisitions'); await settled();
+await page.click('#new'); await page.waitForSelector('#dlgform');
+ok(await page.locator('#dlgform [name=a]').count() === 0 && await page.locator('#dlgform [name=c]').count() === 1, 'The requisition form asks what is being bought, with no account field');
+await page.fill('#dlgform input[name=t]', 'Fan motors for RTU-4'); await page.selectOption('#dlgform select[name=c]', 'HVAC parts');
+await page.fill('#dlgform input[name=m]', '640'); await page.click('#dlgform button.primary'); await page.waitForSelector('#dlg .choices');
+ok(/HVAC repair parts/.test(await page.locator('#dlg').innerText()) && /Rule CR-2/.test(await page.locator('#dlg').innerHTML()), 'The review step shows the account the rule chose, and why');
+await page.click('#dlg .choices [data-opt]'); await settled();
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'submit_purchase_request' && c.params.p_category === 'HVAC parts' && !('p_account_key' in c.params))),
+   'and sends the category, never an account code');
+await page.click('[data-tab="Needs coding"]'); await settled();
+ok(await page.locator('main [data-coding]').count() >= 1, 'A request no rule covers waits for Accounts Payable to code it');
+await page.click('main [data-coding]');
+ok(/Make this the rule/.test(await page.locator('#dlg').innerText()), 'and coding it offers to make that the rule');
+await page.click('#dlgcancel');
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 await page.click('main [data-rel="AP-9001"]');
 ok((await page.locator('#dlg').innerText()).includes('Waiting on a credit memo'), 'An invoice on hold shows why it was held');

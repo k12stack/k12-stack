@@ -2257,5 +2257,48 @@
     "example": "From the vendor's ACH form"
    }
   ]
+ },
+ {
+  "kind": "coding_rules",
+  "title": "Coding rules",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "How the district codes purchases, so requesters never type an account code: a category of purchase, optionally a location and a funding source, and the account it goes to, with the reason. The most specific rule wins. Every account must pass the state account code check.",
+  "columns": [
+   {
+    "name": "category",
+    "required": true,
+    "type": "text",
+    "help": "What is being bought, as requesters will choose it.",
+    "example": "Maintenance supplies"
+   },
+   {
+    "name": "organization",
+    "required": false,
+    "type": "text",
+    "help": "A location key. Leave blank for any location.",
+    "example": ""
+   },
+   {
+    "name": "funding",
+    "required": false,
+    "type": "text",
+    "help": "A funding source. Leave blank for any.",
+    "example": ""
+   },
+   {
+    "name": "account",
+    "required": true,
+    "type": "text",
+    "help": "The account key it goes to.",
+    "example": "199-51-6319.00-999"
+   },
+   {
+    "name": "note",
+    "required": true,
+    "type": "text",
+    "help": "Why: requesters and approvers see it.",
+    "example": "Parts and supplies the maintenance shops use"
+   }
+  ]
  }
 ]

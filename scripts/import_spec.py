@@ -401,5 +401,13 @@ KINDS = [
     col("bank", True, "text", "The bank's name.", "Gulf Coast State Bank"),
     col("account_type", False, "text", "checking or savings. Defaults to checking.", "checking"),
     col("last4", True, "text", "The last four digits of the account only.", "7731"),
-    col("note", False, "text", "", "From the vendor's ACH form")]}
+    col("note", False, "text", "", "From the vendor's ACH form")]},
+ {"kind": "coding_rules", "title": "Coding rules", "who": "Accounts Payable (Specialist and above)",
+  "description": "How the district codes purchases, so requesters never type an account code: a category of purchase, optionally a location and a funding source, and the account it goes to, with the reason. The most specific rule wins. Every account must pass the state account code check.",
+  "columns": [
+    col("category", True, "text", "What is being bought, as requesters will choose it.", "Maintenance supplies"),
+    col("organization", False, "text", "A location key. Leave blank for any location.", ""),
+    col("funding", False, "text", "A funding source. Leave blank for any.", ""),
+    col("account", True, "text", "The account key it goes to.", "199-51-6319.00-999"),
+    col("note", True, "text", "Why: requesters and approvers see it.", "Parts and supplies the maintenance shops use")]}
 ]
