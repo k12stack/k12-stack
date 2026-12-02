@@ -24,3 +24,30 @@ select t_ok(t_allowed(file_document('Packing slip, PO-1', 'packing_slip', :'H1',
   'A packing slip is filed with the order it came with');
 select t_ok(exists (select 1 from documents where sha256 = :'H1' and links @> '[{"kind":"purchase_order","id":"PO-1"}]'), 'and is linked to it');
 reset role;
+
+-- ===== UX-08: papers where the decision is made, sealed when it is made =====
+\set TESS '00000000-0000-0000-0000-000000000013'
+\set H2  '9b2e4d6f8a0c1e3a5b7d9f1a3c5e7a9b1d3f5a7c9e1b3d5f7a9c1e3a5b7d9f1a'
+\set H3  '0000000000000000000000000000000000000000000000000000000000000000'
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'ANA', false);
+select (enter_invoice('V-LONESTAR', 'DOC-1', current_date - 2, 480, 0, null, 'Legal services', 'LEGAL')) ->> 'id' as inv \gset
+select file_document('Invoice DOC-1 as received', 'invoice_image', :'H2', document_upload_path(:'H2', 'pdf'), jsonb_build_array(jsonb_build_object('kind', 'invoice', 'id', :'inv'))) ->> 'id' as doc \gset
+select t_ok(exists (select 1 from documents_for('invoice', :'inv') where document = :'doc'::uuid and not sealed), 'The invoice image is attached where the invoice is decided, not yet sealed');
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select t_ok(t_allowed(approve_invoice(:'inv')), 'The invoice is approved');
+select t_ok((select sealed and sha256 = :'H2' and sealed_by = :'TESS'::uuid from documents_for('invoice', :'inv') where document = :'doc'::uuid),
+  'Approving it seals the paper: its hash is recorded with who approved');
+select t_ok((select count(*) from approval_documents where record_id = :'inv' and sha256 = :'H2') = 1, 'once');
+select t_ok((check_document(:'doc'::uuid, :'H2')) ->> 'same' = 'true', 'The same file checks out');
+select t_ok((check_document(:'doc'::uuid, :'H3')) ->> 'same' = 'false' and (check_document(:'doc'::uuid, :'H3')) ->> 'note' like 'This file has changed since it was approved%',
+  'A file that no longer hashes to the sealed value is reported as changed');
+reset role;
+select t_ok(exists (select 1 from audit_log where action = 'core.document.changed'), 'and the change is in the audit log');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select id as je from journal_entries where source = :'inv' order by id limit 1 \gset
+select t_ok(exists (select 1 from documents_for_entry(:'je') where document = :'doc'::uuid), 'The paper is reachable from the journal entry the approval posted');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', false);
+select t_ok(not exists (select 1 from documents_for('invoice', :'inv')), 'Someone who is not district staff sees no papers');
+reset role;
