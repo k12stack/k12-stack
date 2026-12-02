@@ -242,6 +242,16 @@ ok(/Working, open/.test(await page.locator('main').innerText()) && /rooftop unit
 const bvTotal = await page.locator('main .kpi').nth(2).locator('.kv').innerText();
 ok(/By fund/.test(await page.locator('main').innerText()) && (await page.locator('main').innerText()).split(bvTotal.trim()).length >= 3, 'and rolls the lines up by fund, function and organization to the same total');
 
+// A slow screen shows a friendly line after a blink; a fast one never flickers.
+const line = await page.evaluate(async () => {
+  const { loading } = await import(new URL('ui.js', document.querySelector('script[type=module]')?.src || location.href).href);
+  loading('business_office'); const early = document.querySelector('#main .loadline').textContent;
+  await new Promise(r => setTimeout(r, 450)); return [early, document.querySelector('#main .loadline')?.textContent || ''];
+});
+ok(line[0] === '' && /…$/.test(line[1]) && line[1].length > 5, 'Loading shows a friendly line only after a blink: ' + line[1]);
+await page.goto(base + '/#/business_office/overview'); await settled();
+ok(!(await page.locator('#main .loadline').count()), 'and the screen replaces it when it is ready');
+
 // UX-03: close by exception. What needs a person is expanded and counted; what is settled collapses to one line.
 for (const [pg, label] of [['accounts-payable', 'Accounts payable'], ['payment-runs', 'Payment runs'], ['receipts', 'Receipts']]) {
   await page.goto(base + '/#/business_office/' + pg); await settled();

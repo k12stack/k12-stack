@@ -1,6 +1,6 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the stacks (as on k12stack.org). Each stack signs in as one of its demo roles; the server decides everything.
-import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big } from './ui.js';
+import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big, loading } from './ui.js';
 import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 
 export { esc, table, rangeStart } from './ui.js';
@@ -168,6 +168,9 @@ function launcher(problem = null) {
     <footer class="lfoot">District-owned. K12 Stack will be released as open source. <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="/prototype/">Original prototype</a></footer>
   </div>`;
   bind('.stack.live', 'click', (e, el) => go(el.dataset.s));
+  // Start fetching a stack's screens the moment the pointer or a finger reaches its card, so the click finds them ready.
+  document.querySelectorAll('.stack.live').forEach(el => ['pointerenter', 'focus', 'touchstart'].forEach(ev =>
+    el.addEventListener(ev, () => { pagesFor(el.dataset.s).catch(() => {}); }, { once: true, passive: true })));
   bindAccount();
   if (state.personas.length === 0 && !problem) {
     $('.hero').insertAdjacentHTML('beforeend', '<div class="notice dark">No demo logins are set up. Run <code>supabase/seed/demo.sql</code> in the demo project.</div>');
@@ -284,7 +287,7 @@ function renderShell(stack, menu) {
       ${me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
-        : `<span class="demo">Synthetic demo data</span>`}${themeBtn}</div><main id="main"><p class="muted">Loading…</p></main></div>`;
+        : `<span class="demo">Synthetic demo data</span>`}${themeBtn}</div><main id="main"></main></div>`;
   $('#role').addEventListener('change', async e => {
     try {
       if (hats.length) await rpc('switch_hat', { p_person: e.target.value }); else await rpc('start_demo', { p_persona: e.target.value });
@@ -307,6 +310,7 @@ function renderShell(stack, menu) {
 async function render() {
   document.body.classList.remove('navopen');
   const ctx = { me: state.me, stack: route().stack };
+  loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
   const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
     : (await pagesFor(ctx.stack))[state.view];
   try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx); }
