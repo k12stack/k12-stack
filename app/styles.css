@@ -346,7 +346,8 @@ button.big { padding: 12px 18px; font-size: 16px; min-height: 48px; }
 .notice.ok { background: var(--success-subtle); color: var(--success); border-color: transparent; }
 
 /* ---------- IT inventory: filters, chips, equipment list, supplies, replacement plan ---------- */
-:root, [data-theme="light"] { --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600; --viz-5: #ee7fac; }
+/* Chart colors, from the design system. Each is at least 3:1 against the surface (WCAG 1.4.11). */
+:root, [data-theme="light"] { --viz-1: #257de0; --viz-2: #f36015; --viz-3: #00a182; --viz-4: #bf8300; --viz-5: #ea5d96; }
 [data-theme="dark"] { --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; }
 .filterbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 4px 0 12px; }
 .filterbar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-muted); }
