@@ -409,5 +409,12 @@ KINDS = [
     col("organization", False, "text", "A location key. Leave blank for any location.", ""),
     col("funding", False, "text", "A funding source. Leave blank for any.", ""),
     col("account", True, "text", "The account key it goes to.", "199-51-6319.00-999"),
-    col("note", True, "text", "Why: requesters and approvers see it.", "Parts and supplies the maintenance shops use")]}
+    col("note", True, "text", "Why: requesters and approvers see it.", "Parts and supplies the maintenance shops use")]},
+ {"kind": "budget_organizations", "title": "Budget organizations", "who": "Accounts Payable (Manager and above)",
+  "description": "Which campus or department each organization code in the account code belongs to, so a principal or department head sees and asks for only their own budget lines. One row per organization code.",
+  "columns": [
+    col("code", True, "text", "The three-digit organization code from the account code.", "101"),
+    col("name", True, "text", "What people call it.", "Riverbend Elementary"),
+    col("location", False, "text", "The campus's location key, for a campus.", "RBE"),
+    col("department", False, "text", "The department's org unit id, for a department.", "maintenance")]}
 ]

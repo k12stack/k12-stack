@@ -1534,5 +1534,25 @@ do $$ declare who uuid; begin
     from records v where v.kind = 'vendor' and v.key = 'V-LONESTAR' and v.org_id = current_org() and who is not null;
 end $$;
 
+-- Next year's budget (BF-16): the organization codes, and a working version built from this year's adopted budget, with
+-- one request from maintenance and its reason.
+do $$ declare v text; begin
+  if to_regclass('public.budget_versions') is null or exists (select 1 from budget_versions where org_id = current_org()) then return; end if;
+  insert into budget_organizations (code, name, location, department) values
+    ('999', 'District-wide (demo)', null, 'maintenance'),
+    ('101', 'Riverbend Elementary (demo)', (select id from records where kind = 'location' and key = 'RBE' and org_id = current_org()), null),
+    ('041', 'Lakeview Middle (demo)', (select id from records where kind = 'location' and key = 'LMS' and org_id = current_org()), null);
+  insert into budget_versions (fiscal_year, kind, built_from, note, created_by)
+    values (fiscal_year() + 1, 'Working', 'adopted', format('Starts from the budget adopted for %s.', fiscal_year()), 'd0000000-0000-0000-0000-000000000004')
+    returning id into v;
+  insert into budget_version_lines (version, account, organization, amount)
+  select v, b.account, r.data -> 'fasrg' ->> 'org', b.amount from budget_lines b join records r on r.id = b.account
+   where b.fiscal_year = fiscal_year() and b.org_id = current_org();
+  update budget_version_lines l set amount = round(l.amount * 1.12, 2),
+         justification = 'Two rooftop units at Lakeview reach the end of their life next year; parts prices rose about 12% this year.',
+         requested_by = 'd0000000-0000-0000-0000-000000000006', requested_at = now() - interval '2 days'
+    from records r where r.id = l.account and r.key = 'HVACP' and l.version = v;
+end $$;
+
 commit;
 select set_config('k12.org', '', false);

@@ -401,6 +401,7 @@ export default {
         "default": [
           "Overview",
           "Budget",
+          "Next year's budget",
           "Chart of accounts",
           "Requisitions",
           "Purchase orders",
@@ -428,6 +429,7 @@ export default {
         "vendor_compliance",
         "vendor_bank_details",
         "coding_rules",
+        "budget_organizations",
         "bank_accounts",
         "budgets",
         "vendors",
