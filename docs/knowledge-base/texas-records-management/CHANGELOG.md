@@ -2,6 +2,12 @@
 
 All changes to the Texas records management knowledge base. Newest first. Format: version, date, what changed, sources.
 
+## 1.2.1 — 2026-12-02
+Owner decisions, recorded. No data changed.
+- **The published schedules are the source.** K12 Stack follows Schedules SD and GR as TSLAC publishes them. Comparing them with the rule figures (gap G1) is not pursued. `binding_text_check` on each row is left as it was: it still says the rule figure was not compared.
+- **Only relevant schedules are kept.** The ten other local schedules supplied on 2026-12-02 (SOURCES S16) are not added.
+- **Whether a district has adopted its schedules is not the ERP's concern.** A district is expected to have them adopted. If the product ever tracks that, it belongs in the Board and Governance stack (one line in `docs/backlog.md`).
+
 ## 1.2.0 — 2026-12-02
 The owner supplied TSLAC's Word editions of Schedule SD (Third Edition) and Schedule GR (Revised Fifth Edition) (SOURCES S14, S15). Every captured row was compared with them by `data/compare_word_edition.py`.
 
