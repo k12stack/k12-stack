@@ -69,7 +69,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 38.017 | `supabase/migrations/0004_facilities_operations.sql:198` |
 | Educ. Code § 38.0041 | `supabase/migrations/0062_staff_subs_tables.sql:27`, `supabase/migrations/0063_staff_subs_functions.sql:931` |
 | Educ. Code § 44.006 | `app/sources.js:79` |
-| Educ. Code § 44.031 | `app/pages/it.js:327`, `app/pages/money-purchasing.js:46`, `app/pages/money-purchasing.js:111` and 14 more |
+| Educ. Code § 44.031 | `app/pages/it.js:327`, `app/pages/money-purchasing.js:46`, `app/pages/money-purchasing.js:121` and 14 more |
 | Educ. Code § 44.0411 | `app/pages/construction.js:2`, `app/pages/construction.js:32`, `app/pages/construction.js:134` and 4 more |
 | Educ. Code § 45.205 | `app/pages/money-ledger.js:226`, `app/sources.js:35`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:148` and 1 more |
 | Educ. Code § 45.206 | `app/pages/money-ledger.js:229`, `app/sources.js:37`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:106` and 2 more |

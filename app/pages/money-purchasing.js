@@ -1,5 +1,5 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows } from '../ui.js';
+import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows, fileDocument } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, fy, rules, amt, reason, soft } from './money.js';
 
@@ -95,7 +95,17 @@ const pages = {
         { h: 'Contract', v: r => R.$key(r.contract) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) },
         { h: 'Approved by', v: r => P[r.issued_by] || '' }, { h: 'Status', html: r => status(r.status) },
         { h: '', html: r => r.status === 'Issued' ? `<button class="ghost sm" data-rcv="${r.id}">Receive</button>` : r.received_at ? `<span class="small muted">${day(r.received_at)}</span>` : '' }]);
-    bind('[data-rcv]', 'click', (e, b) => act('receive_po', { p_po: b.dataset.rcv, p_note: 'Received in the demo' }, 'Received; Accounts Payable can match the invoice'));
+    // UX-07: receive on a phone. A photo of the packing slip is filed with the order, then the order is received.
+    bind('[data-rcv]', 'click', (e, b) => { const po = b.dataset.rcv;
+      formDialog(`Receive ${po}`, [
+        { name: 'slip', label: 'Photo of the packing slip', type: 'file', accept: 'image/*,application/pdf', capture: 'environment', full: true },
+        { name: 'n', label: 'Anything short, damaged or wrong?', full: true, placeholder: 'All here' }], 'Receive',
+        async d => {
+          try {
+            if (d.slip && d.slip.size) await fileDocument(d.slip, { title: `Packing slip, ${po}`, kind: 'packing_slip', links: [{ kind: 'purchase_order', id: po }] });
+            await act('receive_po', { p_po: po, p_note: d.n || 'All here' }, d.slip?.size ? 'Received, with the packing slip filed. Accounts Payable can match the invoice' : 'Received; Accounts Payable can match the invoice');
+          } catch (err) { toast(err.message, 'bad'); }
+        }, 'The photo is kept with the order, so whoever matches the invoice can see what arrived.'); });
   },
 
   async Vendors() {

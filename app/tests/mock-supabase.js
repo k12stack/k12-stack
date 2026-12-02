@@ -46,7 +46,11 @@ function whoami() {
     apps: T.stack_catalog.filter(c => c.status === 'live').map(c => c.app_id) };
 }
 export function createClient() {
+  window.__uploads = window.__uploads || [];
   return {
+    storage: { from: bucket => ({   // UX-07: files go nowhere; the test reads what was sent
+      upload: async (path, file) => { window.__uploads.push({ bucket, path, size: file?.size }); return { data: { path }, error: null }; },
+      createSignedUrl: async path => ({ data: { signedUrl: '#' + path }, error: null }) }) },
     auth: {
       getSession: async () => ({ data: { session: { user: { id: 'anon' } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
