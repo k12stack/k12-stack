@@ -26,6 +26,7 @@ Status: the record of what is built and why. What is left to build, and in what 
 - **Which checks stop a close is the district's list** (`month_close_blockers`, owned by the CFO): drafts, funds out of balance and unreconciled bank accounts by default; payables and encumbrance tie-outs can be added. No state rule about month-end steps has been verified, so none is claimed. A check left off the list is still counted, shown, and stored with the month in `carried`, so what was let through is on the record.
 - **The refusal is a sentence someone can act on.** `period_blockers` returns one row per thing in the way, each naming it ("Operating account ... ending 4417 is not reconciled through 30 November 2026") and the screen it is fixed on. A bank account gets its own row.
 - **The tie-outs are amounts.** `payables_out_of_tie` is the payables control accounts less invoices approved and unpaid; `encumbrance_out_of_tie` is open encumbrance in the budget ledger less purchase orders issued or received. Zero means they agree.
+- **The demo can be walked to a closed month.** The bond account's seeded statement agrees line for line and is ready to sign; the operating account's has three things to settle. In the seed the finance chief releases the payment runs and banks the deposits, so the chief is the one person who cannot sign, and the accounts payable manager can.
 - Recurring entries are the second half of BF-08 and are not built yet.
 
 ## Trial balance and fund statements (BF-07, 0110)

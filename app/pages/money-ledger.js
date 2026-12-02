@@ -372,7 +372,7 @@ const pages = {
   // for a person, with its likeliest matches and the reason each one is a candidate.
   async ['Bank reconciliation']() {
     const [stmts, banks, who] = await Promise.all([
-      soft(sel('bank_statements', '*', q => q.order('statement_date', { ascending: false })), []),
+      soft(sel('bank_statements', '*', q => q.order('statement_date', { ascending: false }).order('id')), []),
       soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'bank_account')), []),
       peopleNames()]);
     const B = Object.fromEntries(banks.map(b => [b.id, b]));
