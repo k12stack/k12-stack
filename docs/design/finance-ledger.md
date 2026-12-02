@@ -29,7 +29,7 @@ Status: the record of what is built and why. What is left to build, and in what 
 - **A closing entry is not activity.** `journal_is_closing(source)` keeps it out of the statement of revenues and expenditures, budget to actual and the lines behind them, so a closed year still reads as what was earned and spent. The balance sheet, where it lands, keeps it; the "not yet closed" line then disappears on its own.
 - **Reopening reverses, it does not delete.** Each closing entry gets a mirror dated the same day; the record in `fiscal_years` says who reopened it and why, and the year can be closed again.
 - **No budgetary accounts to close.** The guide's example also closes estimated revenues and appropriations. Budget lives in the budget subledger here, not in the journal.
-- Retention for `fiscal_years` is UNVERIFIED — LEGAL REVIEW REQUIRED.
+- Retention for `fiscal_years`: the closing and adjusting entries themselves are journal entries (GR1025-30d, journal vouchers and entries, "including supporting documentation such as correspondence and auditor adjustments", FE + 5 years; read in TSLAC's Word edition 2026-12-02). Whether the `fiscal_years` row, which only records who closed a year and when, belongs to that series is a judgment for the records management officer: REQUIRES REVIEW.
 
 ### Between the last month's close and the year's (0114)
 
@@ -49,7 +49,7 @@ Status: the record of what is built and why. What is left to build, and in what 
 - **The demo can be walked to a closed month.** The bond account's seeded statement agrees line for line and is ready to sign; the operating account's has three things to settle. In the seed the finance chief releases the payment runs and banks the deposits, so the chief is the one person who cannot sign, and the accounts payable manager can.
 - **Recurring entries only ever draft** (0112). A template (`journal_templates`) holds an entry that repeats every month. `draft_recurring_entries(month)` writes each one as a draft through `create_journal_entry`, so the same authority, the same per-fund balance rule and "someone else posts it" apply as to an entry typed by hand. Drafting twice adds nothing: an entry's `source` is its template, and one per month is enough. Day 31 in a shorter month is the last day.
 - **A month knows what it is owed.** `recurring_not_posted` counts active templates with no entry in the books for the month. A draft does not count. It is offered on the district's blocker list and is off by default.
-- A template can be loaded from a file one row per line (`journal_templates` import kind); it may sit unbalanced while its rows arrive, and says so. Its retention class is UNVERIFIED — LEGAL REVIEW REQUIRED.
+- A template can be loaded from a file one row per line (`journal_templates` import kind); it may sit unbalanced while its rows arrive, and says so. Its retention class is REQUIRES REVIEW: a template is a setup record, and no series in Schedule GR names one. GR1025-30d (journal vouchers and entries or similar posting control forms) is the nearest, and choosing it is the records management officer's call.
 
 ## Trial balance and fund statements (BF-07, 0110)
 
@@ -77,7 +77,7 @@ A reconciliation answers one question: does the cash in the books agree with the
 
 - **The demo statement has three things to settle** (work order 2026-12-01, Task 0.3): a bank fee, a vendor payment the bank took twice, and a payment still on its way to the bank. The first two are unmatched lines and add up to the difference; the third is an outstanding check the ledger works out. The seed rebuilds an unsigned demo statement on every load and leaves a signed or hand-matched one alone.
 
-Retention for reconciliations and statements is **UNVERIFIED — LEGAL REVIEW REQUIRED** (V-20). They are not yet classified through `classify_record`.
+Retention: bank statements, deposit slips and reconciliations are **GR1025-28, BANKING RECORDS**, FE + 5 years (Local Schedule GR, Revised Fifth Edition, 13 TAC §7.126; the series' full description was read in TSLAC's Word edition on 2026-12-02 and names bank statements, deposit slips and reconciliations). VERIFIED as the series; that this stack's `bank_statements`, `bank_lines` and `reconciliations` rows are those records is this stack's reading, for the district's records management officer to confirm. They are not yet classified through `classify_record`, which works one record at a time; a default series per kind of record is in `docs/backlog.md`.
 
 ## Receipts and deposits (BF-21, 0104)
 

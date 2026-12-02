@@ -67,7 +67,7 @@ Each series has a **record number** (for example SD3200-01a), a **title**, a **d
 The structured data in [data/](data/README.md) keeps all five parts, flags group headings and withdrawn series, and marks rows where one retention cell covers several sub-items.
 
 ## Selected series school districts use most
-All VERIFIED against TSLAC's web editions on 2026-11-29. The full list is in [data/retention-series.csv](data/retention-series.csv).
+All VERIFIED against TSLAC's web editions on 2026-11-29, and compared row by row with TSLAC's Word editions on 2026-12-02 (no retention period differs). The full list is in [data/retention-series.csv](data/retention-series.csv).
 
 | Series | Title | Retention period | Notes |
 |---|---|---|---|

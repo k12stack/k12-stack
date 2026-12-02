@@ -3,7 +3,7 @@
 
 Sources:
   docs/knowledge-base/legal-governance/data/*.json and sources/source-library.json
-  docs/knowledge-base/texas-records-management/data/retention-series.json
+  docs/knowledge-base/texas-records-management/data/published/retention-series.TX-2026.11.0.json (frozen)
 
     python3 scripts/build_legal_baseline.py          # write the migration
     python3 scripts/build_legal_baseline.py --check  # fail if it is out of date (CI)
@@ -38,7 +38,9 @@ def build():
     perms = load(LG / "data/parent-permissions.json")["categories"]
     guards = load(LG / "data/platform-safeguards.json")["safeguards"]
     sources = load(LG / "sources/source-library.json")["sources"]
-    series = load(RM / "data/retention-series.json")["series"]
+    # 0068 has run in production, so it is built from the retention series as they stood when it was published,
+    # not from today's. Later changes to the series go out in their own migration: scripts/build_retention_update.py.
+    series = load(RM / "data/published/retention-series.TX-2026.11.0.json")["series"]
     ver = rules["baseline_version"]
     assert settings["baseline_version"] == ver
 

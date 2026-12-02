@@ -6,7 +6,7 @@ What this knowledge base does not yet establish, and what a district's counsel a
 | # | Gap | Why it matters | Where it's used |
 |---|---|---|---|
 | G1 | Compare the TSLAC web editions of SD and GR with the **PDF figures** adopted at 13 TAC §§7.131 and 7.126 | The adopted figure is the binding text | All structured data (`binding_text_check` = PENDING) |
-| G2 | Full text of rows abridged on capture (descriptions and remarks ending in "…"; 24 rows marked REQUIRES REVIEW) | Some rows hold several sub-items or exceptions | data/, section 03 |
+| G2 | **Closed 2026-12-02 for abridged text**: every abridged cell was completed from TSLAC's Word editions (CHANGELOG 1.2.0). Still open: the 16 rows marked REQUIRES REVIEW because one retention cell covers several sub-items | A person must read which sub-item applies before a rule is configured | data/, section 03 |
 | G3 | Local Schedule **TX** series | Needed by districts that assess or collect taxes | Section 02 |
 | G4 | **13 TAC Chapter 7** electronic records and microfilm rules | Required before any "scan, then destroy paper" feature | Sections 04, 06, 08 |
 | G5 | **LGC Chapter 204** (microfilm) | Same | Section 08 |

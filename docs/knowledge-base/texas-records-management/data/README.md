@@ -20,6 +20,10 @@ The rows were read from the HTML tables on TSLAC's schedule pages. Record number
 
 The web edition is TSLAC's rendering of the schedule. The binding text is the PDF figure adopted by rule (13 TAC §7.131 for SD, §7.126 for GR). Every row carries `binding_text_check: PENDING` until someone compares it with that figure.
 
+**Compared with the Word editions, 2026-12-02.** The owner supplied TSLAC's Word editions of both schedules (SOURCES S14, S15). `compare_word_edition.py` compares every captured cell with them and, with `--fill`, completes a cell that was abridged on capture and changes nothing else. After that pass no cell is abridged, no retention period differs, and the few places where TSLAC's two editions disagree are carried on the row (`verification_note`) and listed in CHANGELOG 1.2.0. The Word files are not kept here; SOURCES.md has their names and SHA-256.
+
+**What the database holds.** `published/` keeps a copy of `retention-series.json` each time it is published to the product. Migration 0068 is built from the first copy and is never edited; `scripts/build_retention_update.py` writes each later change as its own migration (0115 so far) and fails CI if `retention-series.json` changes without being published.
+
 ## Fields
 | Field | Meaning |
 |---|---|
@@ -31,10 +35,10 @@ The web edition is TSLAC's rendering of the schedule. The binding text is the PD
 | `edition_change_marker` | True if TSLAC marked the row with * (new, changed period, or substantive change in this edition) |
 | `part` | Part or section of the schedule |
 | `record_series_title` | As published |
-| `record_description` | As published, possibly abridged |
+| `record_description` | As published |
 | `retention_period` | **Verbatim.** Keeps PERMANENT, AV, US, FE, CE, LA exactly |
 | `retention_trigger` | A K12 Stack **search label** derived from the text (for example "fiscal year end", "compound"). Not a legal reading. |
-| `applicable_remarks` | As published, possibly abridged |
+| `applicable_remarks` | As published |
 | `record_type` | `series`, `group_heading` (retention set on sub-series) or `withdrawn` |
 | `legal_authority` | The adopting rule, plus any "By law"/"By regulation" citation in the remarks (TSLAC's citation, not independently verified) |
 | `source_url`, `source_revision_date`, `last_verified_date` | Provenance |
