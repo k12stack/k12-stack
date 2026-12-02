@@ -19,8 +19,9 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    (`docs/audits/rule-coverage.md`), which unused functions to close (`docs/audits/api-unused.md`), which Edge
    Functions to deploy, the branch and project cleanup (`docs/audits/2026-12-cleanup-list.md`), and the GoDaddy
    domain check.
-2. **Business and Finance to TASBO standard**: the remaining items in `docs/design/finance-ledger.md`, one BF item per
-   pull request, starting with BF-20 (closing to fund balance).
+2. **Business and Finance** (`docs/work-orders/2026-12-01-business-and-finance.md`): the current work order. It
+   replaces the first Business and Finance order, which was never saved here: 6 of its 55 tasks are built, 39 are in
+   this one, and payroll waits for its own order.
 3. **Review each live stack as its customer would**: screens, decisions and the recommendation behind each one
    (a recommendation grounded in local policy, procedure, industry standard or law, or a recommendation to pause and
    research). One stack per work order.

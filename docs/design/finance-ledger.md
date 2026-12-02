@@ -1,6 +1,6 @@
 # Finance ledger: what is built and what is not
 
-Status: design note, not approved for build. Written 2026-11-29.
+Status: the record of what is built and why. What is left to build, and in what order, is `docs/work-orders/2026-12-01-business-and-finance.md`. Written 2026-11-29.
 
 ## What is built
 - **Budget ledger** (`ledger`, `budget_lines`, `budget_status`). One-sided entries by budget account: encumbrance when a PO is issued, liquidation and expense when an invoice is paid. Posted only by events from Purchasing and Accounts payable.
