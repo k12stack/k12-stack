@@ -104,3 +104,23 @@ Emptying just the district does **not** work, and the script says why: the distr
 
 ## Applying new migrations to production
 Run **Actions > Apply migrations** on GitHub. With "apply" off it only lists what is pending. With it on, it runs the SQL tests, then applies each pending file in `supabase/migrations` in order, one transaction each, and records it in the migration history. It stops at the first error. It reads the database connection string from the repository secret `PRODUCTION_DB_URL` (Supabase > Project Settings > Database > Connection string, session pooler). Only the owner sets that secret; it is never printed. The same script runs by hand: `DATABASE_URL=... scripts/apply-migrations.sh [--apply]`.
+
+## Domain and DNS (checked 2026-12-01, work order task 17)
+Registrar GoDaddy, nameservers `ns43`/`ns44.domaincontrol.com` (DNS is managed at GoDaddy, not Vercel).
+
+| Check | Found | OK |
+|---|---|---|
+| Registration | k12stack.org active; auto-renew, transfer lock and privacy on; expires 2027-04-07 | Yes |
+| `k12stack.org` | A record to Vercel; project `web`, redirects to www | Yes |
+| `www.k12stack.org` | CNAME to Vercel; project `web` | Yes |
+| `demo.k12stack.org`, `app.k12stack.org` | CNAME to Vercel; project `k12-stack` | Yes |
+| Mail in (MX) | Microsoft 365 through GoDaddy (`k12stack-org.mail.protection.outlook.com`) | Yes |
+| SPF, root | `v=spf1 include:secureserver.net -all` (GoDaddy's Microsoft 365) | Yes |
+| Sending from the app | `send.k12stack.org` CNAME to Resend Forge (Resend's own sending infrastructure), with its own SPF and bounce MX; DKIM at `resend._domainkey` | Yes |
+| DMARC | `p=quarantine`, relaxed alignment, reports to GoDaddy | Yes |
+| Records pointing at a host we don't control | None found among the names above | Yes |
+
+The Vercel and DNS checks used Vercel's domain configuration and public DNS (dns.google). Not checked: every other
+name in the zone, because the GoDaddy connector reads registrations, not DNS records. Before a pilot, export the zone
+from GoDaddy (Domain › DNS › Export) and confirm every record still has an owner.
+
