@@ -63,6 +63,16 @@ KINDS = [
     col("sub", False, "1-2 digits", "Local option code 1. The district may leave it out.", "00"),
     col("organization", False, "3 digits", "Campus or department. 999 is undistributed.", "999"),
     col("pic", False, "2 digits", "Program intent. 99 is undistributed.", "99")]},
+ {"kind": "journal_templates", "title": "Recurring journal entries", "who": "Accounts Payable (Specialist and above)",
+  "description": "Entries that repeat every month, one row per line. Rows with the same name make one entry. The system drafts it each month and someone else posts it; nothing is posted by loading this file.",
+  "columns": [
+    col("name", True, "text", "The entry's name. It becomes the description of each month's entry.", "Monthly copier lease"),
+    col("day_of_month", False, "number", "1 to 31. In a shorter month the entry is dated the last day. Defaults to 1.", "1"),
+    col("description", False, "text", "What it is for.", "Reclassify the copier lease to instruction"),
+    col("account", True, "text", "The key of the account this line posts to.", "199-11-6269.00-101"),
+    col("debit", False, "number", "Fill in debit or credit, not both.", "400.00"),
+    col("credit", False, "number", "", ""),
+    col("memo", False, "text", "", "")]},
  {"kind": "bank_accounts", "title": "Bank accounts", "who": "Accounts Payable (Director)",
   "description": "The district's bank accounts, and which fund cash accounts each one holds. Keep the last four digits only: the full account and routing numbers are deliberately not stored in this system. The depository contract fields are optional and record what the district did (Tex. Educ. Code ch. 45, subch. G).",
   "columns": [

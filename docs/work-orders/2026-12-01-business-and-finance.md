@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08a done (month-end blockers). Next: BF-08b (recurring entries), then BF-20. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). Next: BF-20. Update this line in every pull request.
 
 ---
 
@@ -190,14 +190,14 @@ No source needed. No state rule about month-end steps has been verified, so ever
 - `save_journal_template(...)` (`finance.journal.enter`), `draft_recurring_entries(p_month date) returns int` — writes **drafts**, never posts; posting still needs a second person through `post_journal_entry`.
 - Import kind `journal_templates`.
 
-- [ ] Write `month-end.test.sql` first: a month with a cash movement and no signed reconciliation cannot close and the reason names the bank account; **a bank account with no movement in the month does not block**; signing the reconciliation clears it; a draft entry blocks and the reason says how many; removing a key from `month_close_blockers` stops it blocking and the choice is audited; the original checklist keys still return what they did (compare against the values asserted in `finance.test.sql`); a recurring template drafts one entry per month and never two; the drafter cannot post it; reopen still needs a reason.
-- [ ] Run, see it fail, write the migration, see it pass.
-- [ ] Screens: the close decision lists blockers as links that tick themselves; "Recurring entries" section on the Journal screen. No new menu item.
-- [ ] Docs, generated files, tests, pull request, merge.
+- [x] Write `month-end.test.sql` first: a month with a cash movement and no signed reconciliation cannot close and the reason names the bank account; **a bank account with no movement in the month does not block**; signing the reconciliation clears it; a draft entry blocks and the reason says how many; removing a key from `month_close_blockers` stops it blocking and the choice is audited; the original checklist keys still return what they did (compare against the values asserted in `finance.test.sql`); a recurring template drafts one entry per month and never two; the drafter cannot post it; reopen still needs a reason.
+- [x] Run, see it fail, write the migration, see it pass.
+- [x] Screens: the close decision lists blockers as links that tick themselves; "Recurring entries" section on the Journal screen. No new menu item.
+- [x] Docs, generated files, tests, pull request, merge.
 
 **Accept:** a month with an unreconciled bank account cannot close; the reason names the account.
 
-**Split in two.** **BF-08a is done (0111):** the three new checklist facts, `bank_accounts_unreconciled(month)`, `period_blockers(month)`, the setting `month_close_blockers` (owner CFO), and `close_period` refusing while anything on the district's list is in the way. The two tie-outs are the difference in dollars, not 0 or 1. **BF-08b is next:** `journal_templates`, `save_journal_template`, `draft_recurring_entries`, the `recurring_not_posted` key, the "Recurring entries" section on the Journal screen and the `journal_templates` import kind.
+**Split in two.** **BF-08a is done (0111):** the three new checklist facts, `bank_accounts_unreconciled(month)`, `period_blockers(month)`, the setting `month_close_blockers` (owner CFO), and `close_period` refusing while anything on the district's list is in the way. The two tie-outs are the difference in dollars, not 0 or 1. **BF-08b is done (0112):** `journal_templates`, `save_journal_template`, `set_journal_template_active`, `add_journal_template_line` (one file row per line), `draft_recurring_entries`, `recurring_not_posted(month)` and its checklist key, the "Recurring entries" section on the Journal screen and the `journal_templates` import kind. `recurring_not_posted` is offered on the district's blocker list and is not on it by default. No new authority action: templates use `finance.journal.enter`. The template's retention class was not looked up: UNVERIFIED — LEGAL REVIEW REQUIRED.
 
 
 ### BF-20: Year-end close and rollover (L, MONEY)

@@ -63,6 +63,14 @@ Readable by `finance_staff()` only.
 - `period_blockers(month)`: one sentence per thing in the way, from the district's list `settings.month_close_blockers`.
 - `close_period` refuses while `period_blockers` returns anything, with the first sentence as the reason.
 
+### Recurring entries (BF-08, 0112)
+- `journal_templates`: an entry that repeats every month (name, day of month, lines, on or off).
+- `save_journal_template(...)`, `set_journal_template_active(id, on)`, `add_journal_template_line(...)` for the
+  importer: `finance.journal.enter`, Specialist and above.
+- `draft_recurring_entries(month)` drafts each active template that has no entry for the month. It never posts.
+- `recurring_not_posted(month)` and the checklist key of the same name: templates with nothing in the books yet.
+- Import kind `journal_templates`, one row per line.
+
 ### Statements (BF-07, 0110)
 - `trial_balance_as_of(date, fund)`: posted debits and credits by account, by each entry's own date.
 - `fund_balance_sheet(fund, as_of)`, `fund_operating_statement(fund, from, to)`, `budget_to_actual(fiscal_year, through)`.

@@ -185,6 +185,17 @@ ok(/every line has to be accounted for/.test(await recTxt()), 'and says why it i
 await page.click('[data-match]');
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'match_bank_line')), 'Matching a line by hand goes to the server');
 
+// BF-08: recurring entries live on the Journal screen and only ever draft.
+await page.goto(base + '/#/business_office/journal'); await settled();
+ok(/Recurring entries/.test(await page.locator('main').innerText()), 'The Journal screen has a section for entries that repeat every month');
+ok(/nothing is posted until someone other than the drafter posts/.test(await page.locator('main').innerText()), 'and says drafting posts nothing');
+await page.click('#drafttpl');
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'draft_recurring_entries' && /^\d{4}-\d{2}-01$/.test(c.params.p_month))), 'Drafting this month\'s recurring entries goes to the server');
+await page.goto(base + '/#/business_office/journal'); await settled();
+await page.click('#newtpl');
+ok(/Day of the month/.test(await page.locator('#dlg').innerText()), 'A new recurring entry asks for its day of the month');
+await page.evaluate(() => document.querySelector('#dlg').close());
+
 // BF-07: the fund statements. Every number is the sum of journal lines, and opens them.
 await page.goto(base + '/#/business_office/financial-statements'); await settled();
 const fsTxt = () => page.locator('main').innerText();

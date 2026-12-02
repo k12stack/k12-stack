@@ -27,7 +27,9 @@ Status: the record of what is built and why. What is left to build, and in what 
 - **The refusal is a sentence someone can act on.** `period_blockers` returns one row per thing in the way, each naming it ("Operating account ... ending 4417 is not reconciled through 30 November 2026") and the screen it is fixed on. A bank account gets its own row.
 - **The tie-outs are amounts.** `payables_out_of_tie` is the payables control accounts less invoices approved and unpaid; `encumbrance_out_of_tie` is open encumbrance in the budget ledger less purchase orders issued or received. Zero means they agree.
 - **The demo can be walked to a closed month.** The bond account's seeded statement agrees line for line and is ready to sign; the operating account's has three things to settle. In the seed the finance chief releases the payment runs and banks the deposits, so the chief is the one person who cannot sign, and the accounts payable manager can.
-- Recurring entries are the second half of BF-08 and are not built yet.
+- **Recurring entries only ever draft** (0112). A template (`journal_templates`) holds an entry that repeats every month. `draft_recurring_entries(month)` writes each one as a draft through `create_journal_entry`, so the same authority, the same per-fund balance rule and "someone else posts it" apply as to an entry typed by hand. Drafting twice adds nothing: an entry's `source` is its template, and one per month is enough. Day 31 in a shorter month is the last day.
+- **A month knows what it is owed.** `recurring_not_posted` counts active templates with no entry in the books for the month. A draft does not count. It is offered on the district's blocker list and is off by default.
+- A template can be loaded from a file one row per line (`journal_templates` import kind); it may sit unbalanced while its rows arrive, and says so. Its retention class is UNVERIFIED — LEGAL REVIEW REQUIRED.
 
 ## Trial balance and fund statements (BF-07, 0110)
 
