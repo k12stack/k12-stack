@@ -106,6 +106,36 @@ const pages = {
           ${esc(SOURCES.fasrgObjects.cite)} for the control object codes; checked ${SOURCES.fasrgObjects.verified}.
           Whether a combination of segments is allowed comes from ${esc(SOURCES.fasrgCombination.cite)}, which has not been checked — ${pill('Pause and confirm', 'warn')}</p>`);
 
+    // BF-08: entries that repeat every month. The system drafts them; someone else posts them, like any other entry.
+    const tpls = await soft(sel('journal_templates', '*', q => q.order('name')), []);
+    const thisMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
+    main().insertAdjacentHTML('beforeend', card('Recurring entries',
+      `<p class="muted small pad">Entries that are the same every month. Drafting writes this month's as drafts; nothing is posted until someone other than the drafter posts each one. The month-end checklist counts any that have not been posted.</p>` +
+      table(tpls, [
+        { h: 'Entry', html: t => `<b>${esc(t.name)}</b>${t.description ? ` <span class="muted">${esc(t.description)}</span>` : ''}` },
+        { h: 'Day of month', num: true, k: 'day_of_month' },
+        { h: 'Lines', num: true, v: t => (t.lines || []).length },
+        { h: 'Amount', num: true, v: t => money((t.lines || []).reduce((n, l) => n + Number(l.debit || 0), 0), true) },
+        { h: 'Status', html: t => t.active ? pill('On', 'ok') : pill('Off') },
+        { h: '', html: t => `<button class="ghost sm" data-tpl="${esc(t.id)}" data-on="${t.active ? '' : '1'}">${t.active ? 'Switch off' : 'Switch on'}</button>` }],
+        { search: false, empty: 'No recurring entries yet.' }),
+      `<span><button class="ghost sm" id="drafttpl">Draft this month's</button> <button class="ghost sm" id="newtpl">New recurring entry</button></span>`));
+    bind('#drafttpl', 'click', () => act('draft_recurring_entries', { p_month: thisMonth },
+      r => Number(r.drafted) ? `${r.drafted} drafted. Someone else posts ${Number(r.drafted) === 1 ? 'it' : 'them'}.` : 'Nothing to draft: every recurring entry already has one for this month.'));
+    bind('[data-tpl]', 'click', (e, b) => act('set_journal_template_active', { p_template: b.dataset.tpl, p_active: !!b.dataset.on }, 'Saved'));
+    bind('#newtpl', 'click', () => formDialog('New recurring entry', [
+      { name: 'n', label: 'Name', required: true, full: true, placeholder: 'Monthly copier lease' },
+      { name: 'w', label: 'What it is for', full: true },
+      { name: 'day', label: 'Day of the month', type: 'number', min: 1, max: 31, step: 1, value: 1, required: true },
+      { name: 'a1', label: 'Debit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
+      { name: 'a2', label: 'Credit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
+      { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }],
+      'Save',
+      d => act('save_journal_template', { p_name: d.n, p_description: d.w, p_day_of_month: +d.day,
+                 p_lines: [{ account: d.a1, debit: +d.m }, { account: d.a2, credit: +d.m }] },
+               r => r.balanced ? `${d.n} saved.` : `${d.n} saved, but it does not balance yet: ${r.reason_unbalanced}`),
+      'Entries with more than two lines can be loaded from a file on Import. In a shorter month, day 31 means the last day.'));
+
     bind('#newje', 'click', () => formDialog('New journal entry', [
       { name: 'd', label: 'Date', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
       { name: 'w', label: 'What it is for', required: true, full: true, placeholder: 'Reclassify legal fees coded to supplies' },

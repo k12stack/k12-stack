@@ -422,6 +422,7 @@ export default {
       "menuNeeds": {},
       "importKinds": [
         "account_codes",
+        "journal_templates",
         "bank_accounts",
         "budgets",
         "vendors",

@@ -315,6 +315,63 @@
   ]
  },
  {
+  "kind": "journal_templates",
+  "title": "Recurring journal entries",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "Entries that repeat every month, one row per line. Rows with the same name make one entry. The system drafts it each month and someone else posts it; nothing is posted by loading this file.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "The entry's name. It becomes the description of each month's entry.",
+    "example": "Monthly copier lease"
+   },
+   {
+    "name": "day_of_month",
+    "required": false,
+    "type": "number",
+    "help": "1 to 31. In a shorter month the entry is dated the last day. Defaults to 1.",
+    "example": "1"
+   },
+   {
+    "name": "description",
+    "required": false,
+    "type": "text",
+    "help": "What it is for.",
+    "example": "Reclassify the copier lease to instruction"
+   },
+   {
+    "name": "account",
+    "required": true,
+    "type": "text",
+    "help": "The key of the account this line posts to.",
+    "example": "199-11-6269.00-101"
+   },
+   {
+    "name": "debit",
+    "required": false,
+    "type": "number",
+    "help": "Fill in debit or credit, not both.",
+    "example": "400.00"
+   },
+   {
+    "name": "credit",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "memo",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
   "kind": "bank_accounts",
   "title": "Bank accounts",
   "who": "Accounts Payable (Director)",
