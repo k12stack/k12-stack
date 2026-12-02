@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LAST_VERIFIED = "2026-11-29"
+LAST_VERIFIED = "2026-12-02"
 
 SCHEDULES = {
     "SD": {
@@ -37,9 +37,10 @@ SCHEDULES = {
     },
 }
 
-# Rows whose retention cell holds several sub-periods for numbered sub-items, or whose
-# text was abridged during capture. The verbatim text is kept; a person must read the
-# full row on the official schedule before any rule is configured from it.
+# Rows whose retention cell holds several sub-periods for numbered sub-items. The verbatim
+# text is kept; a person must read the full row on the official schedule before any rule is
+# configured from it. (Cells abridged during the first capture were completed from TSLAC's
+# Word editions on 2026-12-02 with compare_word_edition.py and are no longer listed here.)
 NEEDS_REVIEW = {
     "SD3225-02c": "Retention cell covers two numbered sub-items (consent from parent / from eligible student).",
     "SD3225-02d": "Retention cell covers two numbered sub-items.",
@@ -47,24 +48,27 @@ NEEDS_REVIEW = {
     "SD3600-03": "Retention cell holds two periods ('5 years. AV.') for sub-items not captured.",
     "GR1000-01a": "Retention cell covers numbered sub-items ('2 years. PERMANENT.').",
     "GR1000-21b": "Retention cell covers two numbered sub-items (federal / other elections).",
-    "GR1000-41a": "Retention cell covers six sub-items; description abridged.",
+    "GR1000-41a": "Retention cell covers six sub-items.",
     "GR1025-30a": "Retention cell holds two periods ('FE + 5 years. PERMANENT.').",
     "GR1050-07": "Retention cell covers several sub-items.",
     "GR1050-08b": "Retention cell covers several sub-items.",
     "GR1050-22b": "Retention cell covers two sub-items.",
     "GR1050-22d": "Retention cell covers three sub-items.",
     "GR1050-32b": "Retention cell covers two sub-items.",
-    "GR1050-52a": "Retention text abridged during capture; lists alternative qualifying records.",
-    "GR1050-52b": "Retention text abridged during capture; row continues on the source page.",
     "GR1050-52d": "Retention cell holds two periods.",
-    "GR1050-54a": "Retention text abridged during capture; lists alternative qualifying records.",
     "GR1075-18a": "Retention cell covers two numbered sub-items ('1 year. Life of asset.').",
     "GR1075-18b": "Retention cell covers two numbered sub-items ('1 year. 5 years.').",
-    "GR5800-03": "Retention text abridged during capture.",
-    "GR5800-04": "Retention text abridged during capture.",
-    "GR5800-05": "Retention text abridged during capture.",
-    "GR5800-06": "Retention text abridged during capture.",
-    "GR5800-08": "Retention text abridged during capture.",
+}
+
+# Where TSLAC's web edition (captured 2026-11-29) and TSLAC's Word edition (compared 2026-12-02)
+# of the same schedule do not agree. Neither is silently preferred: the captured value stays,
+# and the difference is carried on the row. None of these touches a retention period.
+WORD_EDITION_DIFFERS = {
+    "GR1000-43": "Title ends QUESTIONNAIRE in the web edition and QUESTIONNAIRES in the Word edition.",
+    "GR1075-04": "The Word edition's title continues 'AND CERTIFICATION'; the web edition's stops at '(TIN)'.",
+    "GR1050-07": "Remarks refer to Retention Note (f) 'in Part 3 of this schedule' in the web edition and 'on page 1 of this schedule' in the Word edition; the Word edition's text is the one kept, because the captured cell was abridged.",
+    **{n: "Marked with an asterisk (changed in this edition) in the web edition and not in the Word edition."
+       for n in ("GR1000-20b", "GR1000-37", "GR1000-39", "GR1050-33", "GR1050-34", "GR5750-02", "GR5825-06")},
 }
 
 # K12 Stack's suggested department owners. This is a product recommendation for routing,
@@ -195,7 +199,9 @@ def build_rows():
             elif num in NEEDS_REVIEW:
                 rtype, status, note = "series", "REQUIRES REVIEW", NEEDS_REVIEW[num]
             else:
-                rtype, status, note = "series", "VERIFIED", "Number, title and retention period transcribed from the TSLAC web edition."
+                rtype, status, note = "series", "VERIFIED", "Number, title and retention period transcribed from the TSLAC web edition and compared with TSLAC's Word edition of the schedule on 2026-12-02."
+            if num in WORD_EDITION_DIFFERS:
+                note += " Editions differ: " + WORD_EDITION_DIFFERS[num]
             out.append({
                 "jurisdiction": "Texas",
                 "schedule_code": code,
@@ -218,7 +224,7 @@ def build_rows():
                 "last_verified_date": LAST_VERIFIED,
                 "verification_status": status,
                 "verification_note": note,
-                "binding_text_check": "PENDING: compare with the PDF figure adopted at " + meta["rule"].split(" (")[0],
+                "binding_text_check": "Compared with TSLAC's Word edition of the schedule on 2026-12-02. PENDING: compare with the figure adopted at " + meta["rule"].split(" (")[0],
                 "district_local_extension": None,
                 "applicable_departments": departments(num),
             })

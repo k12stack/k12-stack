@@ -4,7 +4,7 @@ The reference K12 Stack uses for records retention, legal holds, disposition and
 
 **This is not legal advice.** It traces requirements to their sources and marks how sure we are of each one. District counsel and the district's Records Management Officer decide what applies to a district.
 
-Last full verification pass: **2026-11-29**. Knowledge base version: **1.1.0** (see [CHANGELOG.md](CHANGELOG.md)).
+Last full verification pass: **2026-11-29**; retention series compared with TSLAC's Word editions **2026-12-02**. Knowledge base version: **1.2.0** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ## Read this first
 1. Retention periods on TSLAC schedules are **minimums**. A district may keep records longer. It may never keep them for less ([Local Government Code §203.042(b)](01-legal-framework.md#retention-periods)).

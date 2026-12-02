@@ -6,7 +6,8 @@ select t_ok(current_legal_baseline() = 'TX-2026.11.0', 'The Texas baseline TX-20
 select t_ok((select count(*) from legal_rules) = 40, '40 baseline rules are loaded');
 select t_ok((select count(*) from legal_setting_defs) = 56, '56 setting definitions are loaded');
 select t_ok((select count(*) from legal_setting_deps) = 56, 'Every setting has a dependency entry');
-select t_ok((select count(*) from retention_series) = 461, '461 retention series rows (SD and GR) are loaded');
+select t_ok((select count(*) from retention_series) = 464,
+  '464 retention series rows (SD and GR) are loaded: 461 in the first baseline, and three withdrawn GR series added in 0115');
 select t_ok((select count(*) from retention_schedules) = 2, 'Schedules SD and GR are recorded');
 select t_ok((select count(*) from parent_permission_categories) = 14, '14 independent parent permission categories');
 select t_ok((select count(*) from platform_safeguards) = 15, '15 platform safeguards');
@@ -36,8 +37,19 @@ select t_ok((select retention_period from retention_series where series_number =
   'SD3200-01a academic records are PERMANENT, verbatim');
 select t_ok((select retention_period from retention_series where series_number = 'GR1000-26c') = 'AV.',
   'AV is kept as AV, not turned into a number');
-select t_ok((select count(*) from retention_series where verification_status = 'REQUIRES REVIEW') = 24,
-  '24 rows are flagged REQUIRES REVIEW');
+select t_ok((select count(*) from retention_series where verification_status = 'REQUIRES REVIEW') = 16,
+  '16 rows are flagged REQUIRES REVIEW: the ones whose retention cell covers several sub-items');
+-- 0115: the series were compared row by row with TSLAC's Word editions and every abridged cell was completed.
+select t_ok((select count(*) from retention_series where description_abridged or coalesce(description, '') like '%…%'
+               or coalesce(retention_period, '') like '%…%' or coalesce(remarks, '') like '%…%' or title like '%…%') = 0,
+  'No series text is abridged any more');
+select t_ok((select retention_period from retention_series where series_number = 'GR1025-28') = 'FE + 5 years.'
+        and (select description from retention_series where series_number = 'GR1025-28') like 'Bank statements%reconciliations%',
+  'Banking records (GR1025-28) carry their full description, which names bank statements and reconciliations');
+select t_ok((select record_type from retention_series where series_number = 'GR5825-17') = 'withdrawn',
+  'A withdrawn series is recorded as withdrawn, so it cannot be chosen to classify a record');
+select t_ok((select data ->> 'verification_note' from retention_series where series_number = 'GR1000-43') like '%Editions differ%',
+  'Where TSLAC''s web and Word editions differ, the row says so');
 
 -- ===== Read functions =====
 select t_ok(legal_rule('R-US-FERPA-002') ->> 'citation' = '34 CFR §99.4', 'legal_rule returns FERPA §99.4');
