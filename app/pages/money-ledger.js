@@ -1,5 +1,5 @@
 // Business and Finance: the ledger, receipts and the bank. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog, explainBtn, toRows } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog, explainBtn, toRows, byException } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
 
@@ -307,7 +307,7 @@ const pages = {
           { h: 'Fund', k: 'fund' },
           { h: 'What for', k: 'description' }], { search: false })) : '') +
       card('Deposits',
-        table(deps, [
+        byException(deps, x => x.status !== 'Recorded' || !x.entry, [
           { h: 'Deposit', html: x => `<button class="ghost sm" data-dep="${esc(x.id)}">${esc(x.id)}</button>` },
           { h: 'To the bank', v: x => day(x.deposit_date) },
           { h: 'Bank account', v: x => R.$name(x.bank_account) },
@@ -316,7 +316,7 @@ const pages = {
           { h: 'Status', html: x => status(x.status) },
           { h: 'Posted as', html: x => x.entry ? link('journal', esc(x.entry)) : x.status === 'Recorded' ? pill('Nothing posted', 'warn') : '' },
           { h: 'Banked by', v: x => P[x.recorded_by] || '' }],
-          { empty: 'No deposit yet. Write receipts, then open a deposit to take them to the bank.' })) +
+          { settledLabel: 'deposits banked and posted', empty: 'No deposit is being built. Write receipts, then open a deposit to take them to the bank.' })) +
       (d ? card(`${esc(d.id)}`, '<div class="pad" id="depbody">Loading…</div>') : '');
 
     if (d) {
