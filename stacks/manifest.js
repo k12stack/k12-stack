@@ -427,6 +427,7 @@ export default {
         "journal_templates",
         "vendor_compliance",
         "vendor_bank_details",
+        "coding_rules",
         "bank_accounts",
         "budgets",
         "vendors",

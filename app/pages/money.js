@@ -136,6 +136,7 @@ const pages = {
       soft(sel('fasrg_object_classes', 'first_digit,class,name', q => q.order('first_digit')), []),
       soft(sel('fasrg_program_intents', 'low,high,name,status', q => q.order('low')), []),
       soft(sel('fasrg_editions', 'edition,title,year,adopted_by,read_on'), [])]);
+    const codingRules = await soft(sel('coding_rules', '*', q => q.eq('active', true).order('category')), []);   // UX-01
     const seg = a => a?.data?.fasrg || {};
     const fundOf = a => funds.filter(f => +seg(a).fund >= f.low && +seg(a).fund <= f.high).sort((x, y) => (x.high - x.low) - (y.high - y.low))[0];
     const fnOf = a => fns.find(f => f.code === seg(a).function);
@@ -180,6 +181,11 @@ const pages = {
           <input id="coasearch" type="search" placeholder="199, 6319, instructional, Title I…" style="flex:1;max-width:420px">
           <span class="muted small" id="coacount"></span></div>`) +
       `<div id="coatable"></div>` +
+      card('Coding rules', `<p class="muted small pad">How a requester's purchase becomes an account code, so nobody outside finance types one. The most specific rule wins; with no rule, Accounts Payable codes the request and can make that the rule.</p>` +
+        table(codingRules, [{ h: 'What is bought', html: c => `<b>${esc(c.category)}</b>` }, { h: 'Where', v: c => c.organization || 'Anywhere' }, { h: 'Paid from', v: c => c.funding || 'Anything' },
+          { h: 'Account', v: c => accts.find(a => a.id === c.account)?.key || '' }, { h: 'Why', html: c => `<span class="small">${esc(c.note)}</span>` }],
+          { search: false, empty: 'No rules yet. Every request goes to Accounts Payable to code until there are some.' }) +
+        `<p class="pad"><button class="ghost sm" id="newrule">Add a rule</button></p>`) +
       card('What these codes rest on', `<ul class="basis" style="padding:0 16px 12px">
           ${[SOURCES.fasrgEdition, SOURCES.fasrgCode, SOURCES.fasrgFunds, SOURCES.fasrgFunctions, SOURCES.fasrgObjects, SOURCES.fasrgPic,
              SOURCES.fasrgOrganization, SOURCES.fasrgCombination].map(b => `<li><div><b>${esc(b.kind)}</b> · ${esc(b.cite)}
@@ -188,6 +194,14 @@ const pages = {
         ${edition ? `<p class="muted small" style="padding:0 16px 12px">${esc(edition.title)}. Adopted by ${esc(edition.adopted_by)}.</p>` : ''}`);
     draw();
     bind('#coasearch', 'input', draw);
+    bind('#newrule', 'click', () => formDialog('New coding rule', [
+      { name: 'c', label: 'What is bought', required: true, placeholder: 'Classroom supplies' },
+      { name: 'a', label: 'Account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) },
+      { name: 'o', label: 'Where (a location key, or blank for anywhere)', placeholder: 'RBE' },
+      { name: 'f', label: 'Paid from (blank for anything)', placeholder: 'Title I' },
+      { name: 'n', label: 'Why (requesters see it)', required: true, full: true }],
+      'Save rule', d => act('save_coding_rule', { p_category: d.c, p_organization: d.o || null, p_funding: d.f || null, p_account_key: d.a, p_note: d.n }, r => `${r.id} saved`),
+      'The account must pass the state account code check. A rule for the same purchase, place and funding replaces the old one.'));
     bind('#newacct', 'click', () => formDialog('New account', [
       { name: 'k', label: 'Account key', required: true, placeholder: 'SUP', help: 'The district\'s own short key.' },
       { name: 'n', label: 'What it is for', required: true, full: true, placeholder: 'Maintenance supplies' },

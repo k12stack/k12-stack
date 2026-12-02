@@ -1514,5 +1514,25 @@ begin
   drop table if exists _moved;
 end $$;
 
+-- Coding rules (UX-01): what requesters choose, and the account each goes to, with the reason. Library books have no
+-- rule yet, so Riverbend's request for them waits for Accounts Payable to code it.
+do $$ declare who uuid; begin
+  if to_regclass('public.coding_rules') is null or exists (select 1 from coding_rules where org_id = current_org()) then return; end if;
+  insert into coding_rules (category, organization, funding, account, note, created_by)
+  select x.c, null, null, r.id, x.n, 'd0000000-0000-0000-0000-000000000005'
+    from (values ('Maintenance supplies', 'SUP', 'Parts and supplies the maintenance shops use.'),
+                 ('HVAC parts', 'HVACP', 'Repair parts for heating and cooling equipment have their own line, so HVAC spending can be watched.'),
+                 ('Custodial supplies', 'CUST', 'Cleaning chemicals, paper and custodial equipment.'),
+                 ('Contracted repairs', 'CONTR', 'Work a contractor does, parts and labor together (object 6249).'),
+                 ('Classroom supplies', 'INSTR', 'Instructional supplies for any campus.')) x(c, k, n)
+    join records r on r.kind = 'account_code' and r.key = x.k and r.org_id = current_org();
+  select requested_by into who from requisitions where org_id = current_org() and title like 'Classroom supplies%' limit 1;
+  insert into requisitions (title, department, account, vendor, amount, status, note, requested_by, buy_category, buy_organization, buy_funding)
+  select 'Library books, Riverbend (demo)', 'maintenance', null, v.id, 1840, 'Needs coding',
+         'There is no coding rule yet for Library books for RBE. Accounts Payable codes it, and can make that the rule for next time.', who,
+         'Library books', 'RBE', 'Local'
+    from records v where v.kind = 'vendor' and v.key = 'V-LONESTAR' and v.org_id = current_org() and who is not null;
+end $$;
+
 commit;
 select set_config('k12.org', '', false);

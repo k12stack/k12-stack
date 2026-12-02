@@ -8,7 +8,7 @@ select t_ok(not exists (select 1 from demo_personas where label ~* 'CFO|COO|Chie
 select t_ok((select count(*) from auth.users where id = 'd0000000-0000-0000-0000-0000000000ff') = 0, 'The seeding session is removed');
 
 -- The workflows ran through the server functions
-select t_ok((select count(*) from requisitions where title like '%(demo)') = 9, 'Requisitions were submitted');
+select t_ok((select count(*) from requisitions where title like '%(demo)') = 10, 'Requisitions were submitted, and one waits to be coded (UX-01)');
 select t_ok(exists (select 1 from requisitions where status = 'Stopped: over contract limit'), 'One requisition was stopped by the contract check');
 select t_ok((select count(*) from purchase_orders) >= 4 and (select count(*) from purchase_orders where status in ('Received','Closed')) = 3, 'POs were issued, received, and closed when paid');
 select t_ok((select count(*) from invoices where status = 'Match exception') = 1 and (select count(*) from invoices where status = 'Possible duplicate') = 1
