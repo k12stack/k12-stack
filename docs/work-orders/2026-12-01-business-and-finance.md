@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). Next: BF-08. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08a done (month-end blockers). Next: BF-08b (recurring entries), then BF-20. Update this line in every pull request.
 
 ---
 
@@ -196,6 +196,9 @@ No source needed. No state rule about month-end steps has been verified, so ever
 - [ ] Docs, generated files, tests, pull request, merge.
 
 **Accept:** a month with an unreconciled bank account cannot close; the reason names the account.
+
+**Split in two.** **BF-08a is done (0111):** the three new checklist facts, `bank_accounts_unreconciled(month)`, `period_blockers(month)`, the setting `month_close_blockers` (owner CFO), and `close_period` refusing while anything on the district's list is in the way. The two tie-outs are the difference in dollars, not 0 or 1. **BF-08b is next:** `journal_templates`, `save_journal_template`, `draft_recurring_entries`, the `recurring_not_posted` key, the "Recurring entries" section on the Journal screen and the `journal_templates` import kind.
+
 
 ### BF-20: Year-end close and rollover (L, MONEY)
 

@@ -55,6 +55,14 @@ accrued expenditures 2210 (TEA FASRG Version 20, Module 1 FAR Appendices, A.4.1 
 
 Readable by `finance_staff()` only.
 
+### Before a month closes (BF-08, 0111)
+- `period_checklist(month)` also counts `bank_accounts_unreconciled`, and gives `payables_out_of_tie` and
+  `encumbrance_out_of_tie` as dollar differences.
+- `bank_accounts_unreconciled(month)`: accounts cash moved through that month with no signed reconciliation
+  covering the month end.
+- `period_blockers(month)`: one sentence per thing in the way, from the district's list `settings.month_close_blockers`.
+- `close_period` refuses while `period_blockers` returns anything, with the first sentence as the reason.
+
 ### Statements (BF-07, 0110)
 - `trial_balance_as_of(date, fund)`: posted debits and credits by account, by each entry's own date.
 - `fund_balance_sheet(fund, as_of)`, `fund_operating_statement(fund, from, to)`, `budget_to_actual(fiscal_year, through)`.
