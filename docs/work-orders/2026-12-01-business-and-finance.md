@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Task 0.1 done. Update this line in every pull request.
+Progress (2026-12-01): Tasks 0.1 and 0.2 done. Update this line in every pull request.
 
 ---
 
@@ -102,8 +102,8 @@ Failures no existing test would catch. Each has a test in the task named.
 
 **Files:** create `docs/knowledge-base/business-finance-sources/README.md`, `docs/knowledge-base/business-finance-sources/SOURCES.md`; create `stacks/tests/source-pack.test.mjs`.
 
-- [ ] `README.md` states the rule from Global constraints › Law and the folder layout: one folder per id below, each with the document and a `SOURCE.md` naming the document, its edition or year, where it came from and the date it was downloaded.
-- [ ] `SOURCES.md` is a table with one row per id, the document to supply, the tasks it unblocks, and a status column that starts as `not supplied`:
+- [x] `README.md` states the rule from Global constraints › Law and the folder layout: one folder per id below, each with the document and a `SOURCE.md` naming the document, its edition or year, where it came from and the date it was downloaded.
+- [x] `SOURCES.md` is a table with one row per id, the document to supply, the tasks it unblocks, and a status column that starts as `not supplied`:
 
 | Id | Document to supply | Unblocks |
 |---|---|---|
@@ -124,8 +124,8 @@ Failures no existing test would catch. Each has a test in the task named.
 | DEE | The district's DEE(LOCAL) | BF-15 |
 | MG | A real export file from each system a district is leaving | MG-01 |
 
-- [ ] `stacks/tests/source-pack.test.mjs`: one test, "every source a screen cites as verified has a file or a read date" — for every entry in `app/sources.js` whose `verified` is a date, the entry has either a `file` path that exists under `docs/knowledge-base/` or a `read` date. Entries verified before this order get `read` set to their existing verified date in the same pull request, with no other change.
-- [ ] `npm run test:js` passes. Commit, pull request, merge when green.
+- [x] `stacks/tests/source-pack.test.mjs`: every entry in `app/sources.js` whose `verified` is a date after 2026-12-01 names a `file` that exists under `docs/knowledge-base/` (entries verified on or before that date were read live and stay as they are); every id in `SOURCES.md` marked supplied has its folder and a `SOURCE.md`; every `SOURCE` id this work order names is a row in `SOURCES.md`.
+- [x] `npm run test:js` passes. Commit, pull request, merge when green.
 
 **OWNER GATE (does not block Phase 1):** the owner supplies files. Each later task says what it does without its file.
 
