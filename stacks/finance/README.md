@@ -71,6 +71,10 @@ Readable by `finance_staff()` only.
 - `reopen_fiscal_year(fiscal_year, reason)`: reverses the closing entries; refused while the next year is closed.
 - `fiscal_years`: the record of each close. `journal_is_closing(source)`: what activity statements leave out.
 - Events: `finance.year.closed`, `finance.year.reopened`. Setting: `fund_balance_control_object` (default 3600).
+- Before the close (0114): `open_adjusting_period(fy)`, `create_adjusting_entry(fy, description, lines)`,
+  `accrue_received_not_invoiced(fy, dry_run)`, `roll_open_purchase_orders(fy, dry_run)`. Setting
+  `year_end_open_po` (`reencumber` or `lapse`). All `finance.year.close` except writing an adjusting entry, which
+  is `finance.journal.enter`. Whoever prepared an adjusting entry cannot close that year.
 
 ### Recurring entries (BF-08, 0112)
 - `journal_templates`: an entry that repeats every month (name, day of month, lines, on or off).
