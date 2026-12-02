@@ -166,17 +166,20 @@ ok(/not always revenue/.test(await page.locator('dialog').innerText()),
    'Writing a receipt says the code decides what the ledger calls it');
 await page.locator('dialog button, dialog [value="cancel"]').last().click().catch(() => {});
 
-// BF-06: reconciliation by exception. The demo statement has three lines, two matched themselves, and the one that did
-// not is a bank fee worth exactly the difference between bank and books.
+// BF-06: reconciliation by exception. The demo statement has five lines. Three matched themselves. Two need a person:
+// a bank fee, and a vendor payment the bank took twice. Together they are exactly the difference between bank and
+// books. One payment has not reached the bank yet, and the ledger works that out as an outstanding check.
 await page.goto(base + '/#/business_office/bank-reconciliation'); await settled();
 const recTxt = () => page.locator('main').innerText();
 ok(/ACCOUNT ANALYSIS SERVICE CHARGE/.test(await recTxt()), 'The reconciliation screen shows the line nobody accounted for');
-ok(/1 line needs a person/.test(await recTxt()), 'and says how many need a person');
-ok(/Collapsed on purpose/.test(await recTxt()), 'The two that matched themselves are collapsed, not listed');
+ok(/2 lines need a person/.test(await recTxt()), 'and says how many need a person');
+ok(/appears to have taken it twice/.test(await recTxt()), 'The payment the bank took twice says why it is unmatched');
+ok(/1 outstanding check, from the ledger/.test(await recTxt()), 'The payment still on its way to the bank is worked out, not typed in');
+ok(/Collapsed on purpose/.test(await recTxt()), 'The three that matched themselves are collapsed, not listed');
 ok(/matched themselves/.test(await recTxt()), 'and are described as having matched without a person');
 ok(/So the bank should agree with/.test(await recTxt()), 'It shows the reconciliation arithmetic, not just a difference');
 ok(/usually the same thing/.test(await recTxt()),
-   'and points out that the single unexplained line is worth exactly the difference');
+   'and points out that the unexplained lines add up to exactly the difference');
 ok(await page.locator('#signrec').isDisabled(), 'Signing is refused while a line is unaccounted for');
 ok(/every line has to be accounted for/.test(await recTxt()), 'and says why it is refused');
 await page.click('[data-match]');
