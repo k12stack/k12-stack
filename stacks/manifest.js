@@ -424,6 +424,7 @@ export default {
       "importKinds": [
         "account_codes",
         "journal_templates",
+        "vendor_compliance",
         "bank_accounts",
         "budgets",
         "vendors",

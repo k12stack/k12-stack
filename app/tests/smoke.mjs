@@ -127,6 +127,9 @@ await page.goto(base + '/#/business_office/requisitions'); await settled();
 await page.click('main [data-ok]');
 ok((await page.locator('#dlg').innerText()).includes('Tex. Educ. Code § 44.031(a)') && (await page.locator('#dlg').innerText()).includes('$100,000'), 'A requisition decision cites the state competitive threshold at $100,000');
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-req.png' });
+ok(/Vendor paperwork/.test(await page.locator('#dlg').innerText()) && /Insurance certificate expired/.test(await page.locator('#dlg').innerText()),
+   'A requisition decision shows the vendor\'s missing paperwork, from the district\'s own list (BF-11)');
+ok(/Gov't Code § 2252.908/.test(await page.locator('#dlg').innerText()), 'and cites the law behind it as not yet checked');
 // A requisition can go back to the requester or be denied, and a returned one can be fixed and sent again
 ok(/Return to requester/.test(await page.locator('#dlg .choices').innerText()) && /Deny/.test(await page.locator('#dlg .choices').innerText()), 'A requisition can be approved, returned to the requester or denied');
 await page.click('#dlg .choices [data-opt] >> text=Return to requester');
@@ -197,6 +200,11 @@ ok(/signed reconciliation/.test(await page.locator('#dlg').innerText()), 'and sa
 await page.evaluate(() => document.querySelector('#dlg').close());
 await page.goto(base + '/#/business_office/vendors'); await settled();
 ok(/Paid by/.test(await page.locator('main').innerText()) && /ACH/.test(await page.locator('main').innerText()), 'Vendors shows how each vendor is paid');
+ok(/Paperwork/.test(await page.locator('main').innerText()) && /\d missing/.test(await page.locator('main').innerText()), 'and which vendors are missing paperwork the district requires');
+await page.click('[data-file="V-BRIGHT"]');
+ok(/Expired/.test(await page.locator('#dlg').innerText()) && /required by the district/.test(await page.locator('#dlg').innerText()), 'A vendor\'s file shows each item, what the district requires and what has expired');
+ok(/Pause and confirm/.test(await page.locator('#dlg').innerText()) && /Record an item/.test(await page.locator('#dlg').innerText()), 'and says the law behind it has not been checked');
+await page.evaluate(() => document.querySelector('#dlg').close());
 await page.click('[data-pm="V-COASTAL"]');
 ok(/Remittance email/.test(await page.locator('#dlg').innerText()), 'and where its remittance goes');
 await page.evaluate(() => document.querySelector('#dlg').close());

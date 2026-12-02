@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116). Next: BF-11. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). Next: BF-10a. Update this line in every pull request.
 
 ---
 
@@ -272,6 +272,16 @@ No source needed.
 **Produces:** `vendor_compliance` (per vendor: item kind, status, document, expires, verified_by) with kinds `w9`, `insurance`, `conflict_disclosure`, `interested_parties`; the tax id is never stored whole — last four only, by the same trigger pattern as bank accounts in 0093; `save_vendor_compliance(...)` (`procurement.vendor.compliance`, Specialist and above in Purchasing); `vendor_compliance_gaps(p_vendor)`; the gaps appear in the facts of the requisition and payment decisions. Which items are required, and whether a gap holds a payment, are settings with no default requirement. Import kind `vendor_compliance`.
 
 **Tests** (`stacks/procurement/tests/vendor-compliance.test.sql`): a missing required item appears in both decisions' facts; an expired certificate counts as missing from its expiry date; a full tax id is refused at the table; nothing is held unless the district's setting says so.
+
+**Done (0117), without the source files (V-07, V-08, V-14 not supplied).** Where it differs from the plan above:
+- `vendor_compliance` keeps the vendor profile's W-9 and questionnaire flags in step both ways (a trigger, and `save_vendor_compliance` writing the flags), so neither keeps its own copy. What the profiles already said is in the file.
+- `verify_vendor_compliance(vendor_key, kind)`: a second person in Purchasing confirms an item; whoever recorded it cannot.
+- `payment_run_compliance(run)` lists each vendor in a run with a required gap. Settings `vendor_compliance_required` (empty) and `vendor_compliance_holds_payment` (off). With the hold on, `release_payment_run` refuses and names the vendor.
+- The whole tax id is refused by the table's check and by a trigger on the note. Last four only.
+- Legal items say "Pause and confirm" (`app/sources.js`: `lgc176`, `gc2252908`, `irsW9`, all `verified: null`). Retention: UNVERIFIED — LEGAL REVIEW REQUIRED.
+- Demo: W-9 and insurance required; Brightline's certificate expired, Lone Star and others have none. Payments not held.
+- Test: `stacks/procurement/tests/vendor-compliance.test.sql`.
+
 
 ### BF-10: Vendor bank details, checks, and bank files (L, MONEY)
 

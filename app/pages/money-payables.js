@@ -1,5 +1,5 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc } from '../ui.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
 
@@ -121,14 +121,17 @@ const pages = {
     });
     bind('[data-reissue]', 'click', (e, b) => act('reissue_payment', { p_payment: b.dataset.reissue }, r => r.run ? `Added to ${r.run}.` : 'It will go in the next run.'));
     bind('#mk', 'click', () => act('create_payment_run', {}, r => `${r.id || 'Run'} built`));
-    bind('[data-rel]', 'click', (e, b) => {
+    bind('[data-rel]', 'click', async (e, b) => {
       const r = runs.find(x => x.id === b.dataset.rel);
+      const vc = await soft(rpc('payment_run_compliance', { p_run: r.id }), { vendors: [], holds: false }), held = vc.holds && vc.vendors.length > 0;   // BF-11
       decide(`${r.id}: release payments`, {
-        facts: [['Total', money(r.total, true)], ['Run date', day(r.run_date)], ['Built by', esc(P[r.created_by] || '')]],
-        rec: { verdict: 'Release if you did not build it', tone: 'ok', summary: 'Every invoice in the run was matched and approved before it got here. Your job is to be the second person.',
+        facts: [['Total', money(r.total, true)], ['Run date', day(r.run_date)], ['Built by', esc(P[r.created_by] || '')],
+          ['Vendor paperwork', vc.vendors.length ? esc(vc.vendors.map(v => `${v.name}: ${v.gaps.join(' ')}`).join(' ')) : 'Nothing the district requires is missing']],
+        rec: held ? { verdict: 'Not yet', tone: 'bad', summary: 'The district holds payments to vendors with missing paperwork, and this run has some. Fix the paperwork or take the invoice out of the run.',
+            reasons: vc.vendors.map(v => ({ ok: false, text: `${v.name}: ${v.gaps.join(' ')}` })) } : { verdict: 'Release if you did not build it', tone: 'ok', summary: 'Every invoice in the run was matched and approved before it got here. Your job is to be the second person.',
           reasons: [{ ok: null, text: 'You cannot release a run you built, pay an invoice you approved, or pay a vendor you created. The server checks all three.' }] },
         basis: [SOURCES.ownwork, SOURCES.gc2251021],
-        options: [{ label: 'Release', primary: true, what: 'Payments go out and the ledger posts. This cannot be undone here.', when: 'the total and the run date are what you expect.',
+        options: held ? [] : [{ label: 'Release', primary: true, what: 'Payments go out and the ledger posts. This cannot be undone here.', when: 'the total and the run date are what you expect.',
           run: () => act('release_payment_run', { p_run: r.id }, 'Released: payments go out and the ledger posts') }],
       });
     });

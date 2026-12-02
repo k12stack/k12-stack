@@ -315,6 +315,63 @@
   ]
  },
  {
+  "kind": "vendor_compliance",
+  "title": "Vendor paperwork",
+  "who": "Purchasing (Specialist and above)",
+  "description": "One row per item in a vendor's file: W-9, insurance certificate, conflict of interest disclosure, certificate of interested parties. Each loaded item is unverified until someone else in Purchasing verifies it. Never put a whole tax id in this file.",
+  "columns": [
+   {
+    "name": "vendor",
+    "required": true,
+    "type": "text",
+    "help": "The vendor's number.",
+    "example": "V-COASTAL"
+   },
+   {
+    "name": "item",
+    "required": true,
+    "type": "text",
+    "help": "w9, insurance, conflict_disclosure or interested_parties.",
+    "example": "insurance"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "text",
+    "help": "On file, Missing or Not required. Defaults to On file.",
+    "example": "On file"
+   },
+   {
+    "name": "expires",
+    "required": false,
+    "type": "date",
+    "help": "For an insurance certificate.",
+    "example": "2027-06-30"
+   },
+   {
+    "name": "tax_id_last4",
+    "required": false,
+    "type": "text",
+    "help": "For a W-9: the last four digits only.",
+    "example": "4417"
+   },
+   {
+    "name": "tax_classification",
+    "required": false,
+    "type": "text",
+    "help": "For a W-9.",
+    "example": "Corporation"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "General liability, $1M"
+   }
+  ]
+ },
+ {
   "kind": "journal_templates",
   "title": "Recurring journal entries",
   "who": "Accounts Payable (Specialist and above)",
