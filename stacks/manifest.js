@@ -411,6 +411,7 @@ export default {
           "Payment runs",
           "Journal",
           "General ledger",
+          "Financial statements",
           "Receipts",
           "Bank accounts",
           "Bank reconciliation",

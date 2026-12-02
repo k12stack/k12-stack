@@ -20,6 +20,19 @@ Status: the record of what is built and why. What is left to build, and in what 
 - **An event is redated, never refused** (BF-03). This is the part worth knowing. An approved invoice or a released payment has already happened, so refusing the posting would leave the money moved and nothing in the ledger — the books quietly short a transaction, with no one told. Automatic posting therefore lands in the earliest open month and carries the reason on its face ("Dated into December 2026 because November 2026 was already closed"), which is the ordinary accounting answer and leaves a trail. If every month from the source date onward is closed, there is nowhere honest to put it: the entry is still written, stays a **Draft** on the Journal screen, says it is waiting, and the audit log says why. Nothing is ever silently dropped.
 - **The month-end checklist counts what BF-03 makes visible**: journal entries left as drafts (not in the trial balance, so a month with one is not done) and funds that do not balance. BF-08 turns these into ticks that must be clear before a month can close; for now they are facts on the close decision. Every original key keeps its name and date window, because `close_period()` stores the checklist as the month's `carried` record.
 
+## Trial balance and fund statements (BF-07, 0110)
+
+Three statements for one fund, each read from journal lines and nothing else: a balance sheet, revenues and expenditures with the change in fund balance, and budget to actual by function.
+
+- **A statement goes by the entry's own date.** An entry BF-03 moved into a later month because the earlier one was closed belongs to the later month's statements. `trial_balance_as_of(date, fund)` is the one place that rule lives; the other functions read it or follow it.
+- **The balance sheet balances before a year is closed, and says how.** Revenue less expenditure has nowhere to go until BF-20 closes it to fund balance, so it is one line with no account, named "not yet closed to fund balance". After a year-end close the closing entry empties those accounts and the line goes to nothing on its own.
+- **Budget and encumbrance come from the budget subledger; actual comes from the journal.** So actual agrees with the statement of revenues and expenditures, and the Budget screen keeps reading what it always read. An account that is not a cost (function 00) is not in budget to actual.
+- **Every amount opens its lines** (`statement_lines`), including a function total (`fn:51`).
+- **The functions run as the person asking.** No table and no definer function hold a statement, so the journal's own row-level security decides who sees a number.
+- **A reversed entry still counts.** This was a fault in 0091, found by this task's test. Reversing an entry marks the original `Reversed` and posts a mirror. Every view that added the ledger up counted `Posted` only, so the original dropped out and the mirror stayed: +100 read as -100. Debits still equalled credits, which is why nothing caught it. `journal_in_books(status)` is now the one test of what is in the books (Posted and Reversed; never Draft), used by `trial_balance`, `account_activity`, `cash_by_fund`, `bank_cash_movements`, `trial_balance_check` and the statements.
+
+The titles are plain words. The state's exhibit names and layouts (FASRG Version 20, Module 1 FAR Appendices) were **not read**: UNVERIFIED — LEGAL REVIEW REQUIRED, and the screen says "Pause and confirm".
+
 ## Bank reconciliation (BF-06, 0094)
 
 A reconciliation answers one question: does the cash in the books agree with the cash at the bank, once the items in flight are allowed for? The stack answers it by exception, so a person reads only what the system could not settle.

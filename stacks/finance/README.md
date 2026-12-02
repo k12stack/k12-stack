@@ -55,6 +55,17 @@ accrued expenditures 2210 (TEA FASRG Version 20, Module 1 FAR Appendices, A.4.1 
 
 Readable by `finance_staff()` only.
 
+### Statements (BF-07, 0110)
+- `trial_balance_as_of(date, fund)`: posted debits and credits by account, by each entry's own date.
+- `fund_balance_sheet(fund, as_of)`, `fund_operating_statement(fund, from, to)`, `budget_to_actual(fiscal_year, through)`.
+- `statement_lines(fund, account_key or 'fn:<function>', from, to)`: the journal lines behind any number.
+- `journal_in_books(status)`: what counts. Posted and Reversed do; Draft does not. A reversed entry and its mirror
+  both count, which is what leaves nothing. Anything that sums journal lines uses this, never `status = 'Posted'`.
+- `fiscal_year_start(fiscal_year)`: the first day of a fiscal year, from the district's start month.
+
+All run as the person asking; finance staff only, through the journal's own row-level security. Screen: Financial
+statements. Exhibit names are not claimed (UNVERIFIED — LEGAL REVIEW REQUIRED).
+
 ### A closed month (BF-03, 0092)
 `period_is_closed(date)`, `period_status(date)` and `period_closed_reason(date)` are the one check and the one
 sentence. A **person** posting or reversing into a closed month is refused with "Reopen the month first" and who
