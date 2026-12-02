@@ -1,5 +1,6 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
 import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, explainBtn, kpis, byException } from '../ui.js';
+import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
 
@@ -59,6 +60,7 @@ const pages = {
         options: [{ label: second ? 'Give second approval' : 'Approve', primary: true, what: second ? 'Marks it ready to pay.' : 'Marks it ready to pay, or sends it for second approval if it is large enough.',
           when: 'the goods or services were received and the amount is right.', run: () => act('approve_invoice', { p_invoice: r.id }, x => x?.status ? `Now: ${x.status}` : 'Approved') }, hold(r)],
       });
+      addPapers('invoice', r.id);   // UX-08: the invoice as received, the quote, the contract
     });
     bind('[data-res]', 'click', (e, b) => {
       const r = rows.find(x => x.id === b.dataset.res), f = facts(r), dup = r.status === 'Possible duplicate';

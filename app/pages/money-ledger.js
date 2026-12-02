@@ -1,5 +1,6 @@
 // Business and Finance: the ledger, receipts and the bank. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
 import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog, explainBtn, toRows, byException } from '../ui.js';
+import { entryPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
 
@@ -86,8 +87,8 @@ const pages = {
         { h: 'Debits', num: true, v: e => money(sum(byEntry[e.id], 'debit'), true) },
         { h: 'Status', html: e => status(e.status) },
         { h: 'Posted by', v: e => P[e.posted_by] || (e.trace ? 'Automatically' : '') },
-        { h: '', html: e => e.status === 'Draft' ? `<button class="ghost sm" data-post="${e.id}">Post</button>`
-            : e.status === 'Posted' ? `<button class="ghost sm" data-rev="${e.id}">Reverse</button>` : '' }],
+        { h: '', html: e => (e.source ? `<button class="ghost sm" data-papers="${esc(e.id)}">Papers</button> ` : '') + (e.status === 'Draft' ? `<button class="ghost sm" data-post="${e.id}">Post</button>`
+            : e.status === 'Posted' ? `<button class="ghost sm" data-rev="${e.id}">Reverse</button>` : '') }],
         { empty: 'No entries yet. Approving an invoice posts the first one.' }) +
       card('Entry detail', (entries[0] ? `<p class="muted small" style="padding:8px 16px 0">${esc(entries[0].id)}, the most recent entry.</p>` +
         table(byEntry[entries[0].id] || [], [
@@ -150,6 +151,7 @@ const pages = {
                r => r.balanced ? `${r.id} saved. Someone else posts it.` : `${r.id} saved, but it does not balance yet: ${r.reason_unbalanced}`),
       'It saves as a draft. Someone other than you posts it, and every fund in it has to balance on its own.'));
 
+    bind('[data-papers]', 'click', (e, b) => entryPapers(b.dataset.papers));   // UX-08
     bind('[data-post]', 'click', (e, b) => {
       const je = entries.find(x => x.id === b.dataset.post), ls = byEntry[je.id] || [];
       const funds = [...new Set(ls.map(l => l.fund))];

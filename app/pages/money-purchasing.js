@@ -1,5 +1,6 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
 import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows, fileDocument } from '../ui.js';
+import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, fy, rules, amt, reason, soft } from './money.js';
 
@@ -82,17 +83,21 @@ const pages = {
           { label: 'Deny', what: 'Closes the request. It cannot be sent again.', when: 'the purchase should not happen.',
             run: () => reason(`${r.id}: deny`, 'Why it is denied', why => act('decide_requisition', { p_req: r.id, p_decision: 'Denied', p_reason: why }, 'Denied')) }],
       });
+      addPapers('requisition', r.id);   // UX-08
     });
     bind('#new', 'click', () => newRequisition(R));
   },
 
   async 'Purchase orders'() {
-    const [rows, R, P] = await Promise.all([sel('purchase_orders', '*', q => q.order('issued_at', { ascending: false })), records(LOOK), peopleNames()]);
+    const [rows, R, P, terms] = await Promise.all([sel('purchase_orders', '*', q => q.order('issued_at', { ascending: false })), records(LOOK), peopleNames(),
+      soft(sel('contract_terms', 'contract,board_action,method,nte'), [])]);
+    const board = c => terms.find(t => t.contract === c);   // UX-08: an order under a board-approved contract shows the board item
     main().innerHTML = head('Purchase orders', 'Approving a requisition issues the PO and encumbers the budget. Receiving is done by the requesting department, never by the approver.') +
       kpis([{ label: 'Issued, not received', value: toRows(rows.filter(r => r.status === 'Issued').length) }, { label: 'Received', value: toRows(rows.filter(r => r.status === 'Received').length) },
             { label: 'Open value', value: toRows(big(rows.filter(r => r.status === 'Issued').reduce((a, r) => a + +r.amount, 0))) }]) +
       table(rows, [{ h: 'PO', k: 'id' }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Account', v: r => R.$name(r.account) },
-        { h: 'Contract', v: r => R.$key(r.contract) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) },
+        { h: 'Contract', html: r => r.contract ? `${esc(R.$key(r.contract))}${board(r.contract)?.board_action ? `<div class="muted small">Board item ${esc(board(r.contract).board_action)}</div>` : ''}` : '' },
+        { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) },
         { h: 'Approved by', v: r => P[r.issued_by] || '' }, { h: 'Status', html: r => status(r.status) },
         { h: '', html: r => r.status === 'Issued' ? `<button class="ghost sm" data-rcv="${r.id}">Receive</button>` : r.received_at ? `<span class="small muted">${day(r.received_at)}</span>` : '' }]);
     // UX-07: receive on a phone. A photo of the packing slip is filed with the order, then the order is received.

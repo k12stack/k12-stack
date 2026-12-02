@@ -221,6 +221,20 @@ ok(/Payments are held/.test(await page.locator('#dlg').innerText()) && /ending 5
    'A vendor\'s bank details show the hold and can be verified by a second person');
 await page.evaluate(() => document.querySelector('#dlg').close());
 
+// UX-08: papers where the decision is made; sealed on approval; reachable from the journal entry.
+await page.goto(base + '/#/business_office/accounts-payable'); await settled();
+await page.click('main [data-ap]'); await page.waitForSelector('#dlg .papers table');
+ok(/Papers/.test(await page.locator('#dlg .papers').innerText()) && /Sealed at approved/.test(await page.locator('#dlg .papers').innerText())
+   && await page.locator('#dlg .papers input[type=file]').count() === 1, 'An invoice decision shows its papers, sealed or not, and takes a new one');
+await page.evaluate(() => document.querySelector('#dlg').close());
+await page.goto(base + '/#/business_office/purchase-orders'); await settled();
+ok(/Board item/.test(await page.locator('main').innerText()), 'A purchase order under a board-approved contract shows the board item');
+await page.goto(base + '/#/business_office/journal'); await settled();
+await page.click('main [data-papers]'); await page.waitForSelector('#dlg table');
+ok(/the papers behind it/.test(await page.locator('#dlg h2').innerText()) && /Invoice CH-88310 as received/.test(await page.locator('#dlg').innerText()),
+   'A journal entry opens the papers behind it');
+await page.evaluate(() => document.querySelector('#dlg').close());
+
 // UX-03: close by exception. What needs a person is expanded and counted; what is settled collapses to one line.
 for (const [pg, label] of [['accounts-payable', 'Accounts payable'], ['payment-runs', 'Payment runs'], ['receipts', 'Receipts']]) {
   await page.goto(base + '/#/business_office/' + pg); await settled();

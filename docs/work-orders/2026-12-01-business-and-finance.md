@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. Phase 2 applied to production (0116–0119). Phase 3: UX-10 done (0120), UX-06 done (0121), UX-05 done (0122), UX-01 done (0123), UX-02 done (0124), UX-03 done (no migration), UX-07 done (0125). Next: UX-08. Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. Phase 2 applied to production (0116–0119). Phase 3: UX-10 done (0120), UX-06 done (0121), UX-05 done (0122), UX-01 done (0123), UX-02 done (0124), UX-03 done (no migration), UX-07 done (0125), UX-08 done (0126). **Phase 3 is built; at the owner gate.** Update this line in every pull request.
 
 ---
 
@@ -350,6 +350,8 @@ The `decide()` dialog and the "needs me" list work at 380 px wide with targets o
 
 ### UX-08: Documents at the point of work (M)
 Attach a quote, invoice image or contract where the decision is made, using the existing documents service; archived and hashed on approval (principle 4); a purchase order under a board-approved contract shows the board item. **Tests:** the hash is recorded on approval and a changed file is detected; the document is reachable from the journal entry it led to.
+
+**Done (0126).** Papers attach in the invoice and requisition decisions (`app/papers.js`, through `fileDocument`). Approval seals each paper's hash in `approval_documents` by triggers on `invoices` and `requisitions`, so no approval function changed. `check_document` compares a fresh hash of the stored file and logs a change. `documents_for_entry` reaches the papers from the journal entry (a Papers button on Journal). Purchase orders show the board item of their contract.
 
 **OWNER GATE (end of Phase 3):** Apply migrations; Load demo; report.
 
