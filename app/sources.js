@@ -94,6 +94,13 @@ export const SOURCES = {
     note: 'The SBOE date is not in the supplied file: UNVERIFIED — LEGAL REVIEW REQUIRED.' },
   tec44006: { kind: 'Statute', cite: 'Tex. Educ. Code § 44.006(a)', verified: '2026-12-02', file: 'docs/knowledge-base/business-finance-sources/TEC-44/SOURCE.md',
     text: 'Public funds may not be spent except as the adopted budget provides. The board may amend it, or adopt a supplementary emergency budget for necessary unforeseen expenses.' },
+  // BF-13 (0131): Education Code § 44.031 (b) and (g), read 2026-12-02. Federal thresholds: V-12 not supplied.
+  tec44031b: { kind: 'Statute', cite: 'Tex. Educ. Code § 44.031(b)', verified: '2026-12-02', file: 'docs/knowledge-base/business-finance-sources/TEC-44/SOURCE.md',
+    text: 'In deciding the award the district considers price; the vendor\'s reputation, quality and past relationship with the district; how well the goods or services meet its needs; the effect on historically underutilized business rules; the total long-term cost; for most goods and services, whether the vendor is based or employs 500 people in Texas; and any other factor listed in the request.' },
+  tec44031g: { kind: 'Statute', cite: 'Tex. Educ. Code § 44.031(g)', verified: '2026-12-02', file: 'docs/knowledge-base/business-finance-sources/TEC-44/SOURCE.md',
+    text: 'Notice of when and where bids or proposals will be received and opened is published in the county of the central office once a week for at least two weeks before the deadline.' },
+  cfr200: { kind: 'Federal regulation', cite: '2 C.F.R. part 200 (source V-12, not supplied)', verified: null,
+    text: 'The federal micro-purchase and simplified acquisition figures have not been read: UNVERIFIED — LEGAL REVIEW REQUIRED. The district enters them in Settings with their source.' },
   budgetAmend: { kind: 'Law', cite: 'Tex. Educ. Code § 44.006 and FASRG budget amendment rules', verified: null,
     text: 'Whether the board must approve a transfer that moves budget from one function to another.' },
   ownwork: { kind: 'Built-in control', cite: 'Checked on the server for every approval', verified: 'built-in',

@@ -406,6 +406,7 @@ export default {
           "Requisitions",
           "Purchase orders",
           "Contracts",
+          "Procurements",
           "Vendors",
           "Inventory",
           "Accounts payable",
