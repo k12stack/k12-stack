@@ -290,6 +290,13 @@ await page.evaluate(() => document.querySelector('#dlg').close());
 await page.goto(base + '/#/business_office/procurements'); await settled();
 ok(await page.locator('#newsol').count() === 1 && /44\.031/.test(await page.locator('main').innerText()) && /UNVERIFIED/.test(await page.locator('main').innerText()),
    'Procurements starts from a held requisition, shows the state threshold, and labels the federal figures unverified (BF-13)');
+await page.goto(base + '/#/business_office/purchase-orders'); await settled();
+ok(await page.locator('[data-chg]').count() > 0 && await page.locator('[data-blk]').count() > 0, 'An issued order can take a change order or become a blanket (BF-14)');
+await page.click('[data-chg]'); await page.waitForSelector('#dlg[open]');
+ok(/44\.0411/.test(await page.locator('#dlg').innerText()), 'The change order cites § 44.0411');
+await page.evaluate(() => document.querySelector('#dlg').close());
+await page.goto(base + '/#/business_office/contracts'); await settled();
+ok(await page.locator('#coop').count() === 1, 'Contracts can be recorded as cooperative contracts (BF-14)');
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok(await page.locator('[data-explain="payables_aging"]').count() === 4, 'Accounts payable shows unpaid invoices by age, each explained');
 await page.goto(base + '/#/business_office/receipts'); await settled();

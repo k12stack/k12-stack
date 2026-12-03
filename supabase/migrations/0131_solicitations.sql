@@ -136,8 +136,11 @@ begin
   if p_kind not in ('micro_purchase', 'simplified_acquisition') then
     return jsonb_build_object('allowed', false, 'reason', 'The kind is micro_purchase or simplified_acquisition. Choose one.');
   end if;
-  fed := _setting_num('federal_' || p_kind);
-  loc := _setting_num('federal_' || p_kind || '_local');
+  if p_kind = 'micro_purchase' then
+    fed := _setting_num('federal_micro_purchase'); loc := _setting_num('federal_micro_purchase_local');
+  else
+    fed := _setting_num('federal_simplified_acquisition'); loc := _setting_num('federal_simplified_acquisition_local');
+  end if;
   select * into g from procurement_threshold_gates where kind = p_kind;
   gates_met := g.attested_at is not null and (p_kind <> 'micro_purchase' or g.state_notice_on is not null);
   need := case when p_kind = 'micro_purchase' then 'an attested board policy and a recorded notice to the state' else 'an attested board policy' end;
