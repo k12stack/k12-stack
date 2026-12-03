@@ -91,6 +91,7 @@ const pages = {
   async 'Purchase orders'() {
     const [rows, R, P, terms] = await Promise.all([sel('purchase_orders', '*', q => q.order('issued_at', { ascending: false })), records(LOOK), peopleNames(),
       soft(sel('contract_terms', 'contract,board_action,method,nte'), [])]);
+    const [changes, rels] = await Promise.all([soft(sel('po_change_orders', '*'), []), soft(sel('po_releases', '*'), [])]);   // BF-14
     const board = c => terms.find(t => t.contract === c);   // UX-08: an order under a board-approved contract shows the board item
     main().innerHTML = head('Purchase orders', 'Approving a requisition issues the PO and encumbers the budget. Receiving is done by the requesting department, never by the approver.') +
       kpis([{ label: 'Issued, not received', value: toRows(rows.filter(r => r.status === 'Issued').length) }, { label: 'Received', value: toRows(rows.filter(r => r.status === 'Received').length) },
@@ -99,7 +100,21 @@ const pages = {
         { h: 'Contract', html: r => r.contract ? `${esc(R.$key(r.contract))}${board(r.contract)?.board_action ? `<div class="muted small">Board item ${esc(board(r.contract).board_action)}</div>` : ''}` : '' },
         { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) },
         { h: 'Approved by', v: r => P[r.issued_by] || '' }, { h: 'Status', html: r => status(r.status) },
-        { h: '', html: r => r.status === 'Issued' ? `<button class="ghost sm" data-rcv="${r.id}">Receive</button>` : r.received_at ? `<span class="small muted">${day(r.received_at)}</span>` : '' }]);
+        { h: '', html: r => r.status === 'Issued' ? `<button class="ghost sm" data-rcv="${r.id}">Receive</button> <button class="ghost sm" data-chg="${r.id}">Change</button> `
+            + (r.blanket ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : `<button class="ghost sm" data-blk="${r.id}">Make blanket</button>`) : r.received_at ? `<span class="small muted">${day(r.received_at)}</span>` : '' }]) +
+      (changes.length || rels.length ? card('Change orders and releases', table([...changes.map(c => ({ ...c, what: 'Change order', amt: c.difference, when: c.approved_at, who: c.approved_by, note: c.reason })),
+          ...rels.map(r => ({ ...r, what: 'Release', amt: r.amount, when: r.released_at, who: r.released_by, note: r.description }))].sort((a, b) => (b.when > a.when) - (b.when < a.when)),
+        [{ h: 'Id', k: 'id' }, { h: 'Order', k: 'po' }, { h: '', k: 'what' }, { h: 'Amount', num: true, v: x => (x.what === 'Change order' && +x.amt > 0 ? '+' : '') + money(x.amt, true) },
+         { h: 'Why', k: 'note' }, { h: 'By', v: x => P[x.who] || '' }, { h: 'When', v: x => day(x.when) }], { search: false })) : '');
+    bind('[data-blk]', 'click', (e, b) => formDialog(`${b.dataset.blk}: make a blanket order`, [{ name: 'e', label: 'Ends', type: 'date', required: true }], 'Make blanket',
+      d => act('make_blanket_po', { p_po: b.dataset.blk, p_ends: d.e }, 'It is a blanket order now'), 'The whole amount stays encumbered. The department releases against it, never past the total.'));
+    bind('[data-rel]', 'click', (e, b) => formDialog(`${b.dataset.rel}: release`, [{ name: 'a', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true },
+      { name: 'w', label: 'What it is for', required: true, full: true }], 'Release', d => act('release_against_blanket', { p_po: b.dataset.rel, p_amount: +d.a, p_description: d.w }, x => `${x.id}: ${money(x.left, true)} left`)));
+    bind('[data-chg]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.chg);
+      formDialog(`${r.id}: change order`, [{ name: 'a', label: 'New amount', type: 'number', step: '0.01', min: 0.01, required: true, value: r.amount },
+        { name: 'w', label: 'Why it changes', required: true, full: true }, { name: 'd', label: 'Date agreed', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) }], 'Approve the change',
+        d => act('change_po_amount', { p_po: r.id, p_new_amount: +d.a, p_reason: d.w, p_on: d.d }, x => `${x.id}: the encumbrance moved by ${money(x.difference, true)}`),
+        `${esc(SOURCES.tec440411.cite)}: ${esc(SOURCES.tec440411.text)} A month that is closed cannot take the change.`); });
     // UX-07: receive on a phone. A photo of the packing slip is filed with the order, then the order is received.
     bind('[data-rcv]', 'click', (e, b) => { const po = b.dataset.rcv;
       formDialog(`Receive ${po}`, [
@@ -187,10 +202,13 @@ const pages = {
   },
 
   async Contracts() {
-    const [rows, R] = await Promise.all([sel('contract_status', '*', q => q.order('ends')), records(['vendor'])]);
+    const [rows, R, coops, need] = await Promise.all([sel('contract_status', '*', q => q.order('ends')), records(['vendor']),
+      soft(sel('cooperative_contracts', '*'), []), soft(sel('settings', 'value', q => q.eq('key', 'cooperative_documentation')), [])]);   // BF-14
+    const checklist = Array.isArray(need[0]?.value) ? need[0].value : [];
+    const coopOf = c => coops.find(x => x.contract === c.contract);
     main().innerHTML = head('Contracts', 'Board-approved limits and terms. A requisition under a contract is checked against what is left, and stops if it would go over or the contract has ended.',
-        '<button class="primary" id="add">Add contract</button>') +
-      table(rows, [{ h: 'Contract', html: c => `<b>${esc(c.key)}</b><div class="small">${esc(c.what)}</div>` }, { h: 'Vendor', k: 'vendor' }, { h: 'Method', k: 'method' },
+        '<button class="ghost" id="coop">Add a cooperative contract</button> <button class="primary" id="add">Add contract</button>') +
+      table(rows, [{ h: 'Contract', html: c => `<b>${esc(c.key)}</b><div class="small">${esc(c.what)}</div>` }, { h: 'Vendor', k: 'vendor' }, { h: 'Method', html: c => esc(c.method) + (coopOf(c) ? `<div class="muted small">${esc(coopOf(c).cooperative)} ${esc(coopOf(c).coop_contract_no)}</div>` : '') },
         { h: 'Board limit', num: true, v: c => money(c.nte) }, { h: 'Used', html: c => bar(c.used, c.nte) }, { h: 'Left', num: true, v: c => money(c.remaining) },
         { h: 'Term', v: c => `${day(c.starts)} – ${day(c.ends)}` }, { h: 'Board action', k: 'board_action' }, { h: '', html: c => status(c.state) }]);
     bind('#add', 'click', () => formDialog('Add a contract', [
@@ -200,6 +218,15 @@ const pages = {
       { name: 'n', label: 'Board-approved limit', type: 'number', required: true }, { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true },
       { name: 'b', label: 'Board action', required: true, placeholder: 'Minutes 2026-08-14 item 9' }, { name: 'sp', label: 'Spent before (from old system)', type: 'number', value: '0' }],
       'Save contract', d => act('save_contract', { p_key: d.k, p_vendor_key: d.v, p_what: d.w, p_method: d.m, p_nte: +d.n, p_starts: d.s, p_ends: d.e, p_board_action: d.b, p_spent_before: +d.sp || 0 }, 'Contract saved')));
+    bind('#coop', 'click', () => formDialog('Add a cooperative contract', [
+      { name: 'k', label: 'Contract number (ours)', required: true }, { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
+      { name: 'w', label: 'What it covers', required: true, full: true }, { name: 'c', label: 'Cooperative', required: true, placeholder: 'BuyBoard' },
+      { name: 'cn', label: 'Cooperative contract number', required: true }, { name: 'n', label: 'Board-approved limit', type: 'number', required: true },
+      { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true }, { name: 'b', label: 'Board action', required: true },
+      ...checklist.map((item, i) => ({ name: 'ck' + i, label: item, type: 'select', required: true, blank: 'Confirm', options: [{ value: 'yes', label: 'Confirmed' }] }))], 'Save',
+      d => act('save_cooperative_contract', { p_key: d.k, p_vendor_key: d.v, p_what: d.w, p_cooperative: d.c, p_coop_contract_no: d.cn, p_nte: +d.n, p_starts: d.s, p_ends: d.e,
+        p_board_action: d.b, p_checklist: checklist.filter((_, i) => d['ck' + i] === 'yes') }, 'Cooperative contract saved'),
+      checklist.length ? 'The district\'s checklist for cooperative purchases is below. Confirm each item.' : `The district has not set what a cooperative purchase must document (Settings). ${esc(SOURCES.tec44031.cite)} allows an interlocal contract as a method.`));
   },
 
   // BF-13: quotes, bids and proposals. The method is the district's own words; the law's timing and award factors
