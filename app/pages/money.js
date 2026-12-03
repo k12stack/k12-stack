@@ -111,6 +111,7 @@ const pages = {
     const [lines, roll] = v ? await Promise.all([soft(sel('budget_version_lines', '*', q => q.eq('version', v.id)), []), soft(rpc('budget_rollup', { p_version: v.id }), [])]) : [[], []];
     const acct = id => R.$list('account_code').find(a => a.id === id) || {};
     const total = roll.find(r => r.level === 'total');
+    const [proj, posns] = await Promise.all([soft(rpc('position_projection'), []), soft(sel('position_budget', '*', q => q.order('position')), [])]);   // BF-17
     main().innerHTML = head("Next year's budget", 'Built in versions before the board adopts it. Each campus and department sees and asks for its own lines, with a reason; finance sees all of them and the roll-up. Nothing here changes this year\'s available budget.',
         '<button class="primary" id="startbv">Start a version</button>') +
       (v ? kpis([{ label: `${v.id}, fiscal year ${v.fiscal_year - 1}–${String(v.fiscal_year).slice(2)}`, value: `${esc(v.kind)}, ${esc(v.status.toLowerCase())}`, sub: esc(v.note || '') },
@@ -126,6 +127,19 @@ const pages = {
         card('Roll-up', ['fund', 'function', 'organization'].map(k => `<h3 class="dh">By ${k}</h3>` + table(roll.filter(r => r.level === k),
           [{ h: '', k: 'name' }, { h: 'Lines', num: true, v: r => num(r.lines) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false })).join(''))
         : card('No version yet', '<p class="pad">Finance starts next year\'s budget from this year\'s adopted budget, from last year\'s actuals, or from zero.</p>')) +
+      card('Positions', `<p class="muted small pad">Salaries are most of the budget. Positions and pay come from the Human Resource Stack, as it announces them: each position's FTE, account and status, and each approved pay rate. Finance estimates a vacancy's cost and proposes new positions. Benefits and retirement use the district's own rates (Settings).</p>` +
+        (proj.length ? table(proj, [{ h: 'Account', html: r => `<b>${esc(r.account_key || 'No account')}</b> <span class="muted">${esc(r.account_name || '')}</span>` },
+          { h: 'Filled', num: true, v: r => num(r.filled) }, { h: 'Vacant', num: true, v: r => num(r.vacant) }, { h: 'Proposed', num: true, v: r => num(r.proposed) },
+          { h: 'FTE', num: true, v: r => (+r.fte).toFixed(2) }, { h: 'Salaries', num: true, v: r => money(r.salaries, true) },
+          { h: 'Benefits', num: true, v: r => r.benefits == null ? 'Rate not set' : money(r.benefits, true) }, { h: 'Retirement', num: true, v: r => r.retirement == null ? 'Rate not set' : money(r.retirement, true) },
+          { h: 'Total', num: true, html: r => `<b>${money(r.total, true)}</b>` }, { h: '', html: r => r.note ? `<span class="small">${esc(r.note)}</span>` : '' }], { search: false })
+          + table(posns.filter(p => ['Vacant', 'Proposed'].includes(p.status)), [{ h: 'Position', html: p => `<b>${esc(p.title)}</b> <span class="muted small">${esc(p.position)}</span>` },
+              { h: 'Status', html: p => status(p.status) }, { h: 'FTE', num: true, v: p => (+p.fte).toFixed(2) },
+              { h: 'Cost for the year', num: true, v: p => p.annual_rate == null ? 'Not estimated' : money(p.annual_rate, true) }, { h: 'Why', k: 'justification' },
+              { h: '', html: p => p.status === 'Vacant' && p.rate_source !== 'approved pay rate' ? `<button class="ghost sm" data-est="${esc(p.position)}">Estimate</button>` : '' }],
+              { search: false, empty: 'No vacancies or proposals.' })
+          : '<p class="pad">No positions yet. They come from the Human Resource Stack as it announces them; if that stack is off for this district, there are none to show.</p>') +
+        '<p class="pad"><button class="ghost sm" id="newpos">Propose a position</button></p>') +
       card('Organizations', table(orgs, [{ h: 'Code', k: 'code' }, { h: 'Name', k: 'name' }, { h: 'Campus', v: o => R.$name(o.location) || '' }, { h: 'Department', v: o => o.department || '' }],
         { search: false, empty: 'No organization codes mapped yet. Until they are, only finance sees the lines.' }) + '<p class="pad"><button class="ghost sm" id="neworg">Map an organization</button></p>');
     bind('[data-ask]', 'click', (e, b) => { const l = lines.find(x => acct(x.account).key === b.dataset.ask);
@@ -136,6 +150,14 @@ const pages = {
       { name: 'y', label: 'Fiscal year (the year it ends)', type: 'number', required: true, value: fy() + 1 },
       { name: 'f', label: 'Start from', type: 'select', options: [{ value: 'adopted', label: "This year's adopted budget" }, { value: 'actuals', label: "Last year's actuals" }, { value: 'zero', label: 'Zero: every line is asked for' }] }],
       'Start', d => act('start_budget', { p_fiscal_year: +d.y, p_from: d.f }, x => `${x.id}: ${x.lines} lines`)));
+    bind('[data-est]', 'click', (e, b) => formDialog(`Estimate ${b.dataset.est}`, [{ name: 'a', label: 'Cost for the year', type: 'number', step: '0.01', min: 0.01, required: true }],
+      'Save', d => act('estimate_position_cost', { p_position: b.dataset.est, p_annual_rate: +d.a }, 'Saved'), 'An approved pay rate from Human Resource replaces the estimate when the position is filled.'));
+    bind('#newpos', 'click', () => formDialog('Propose a position', [
+      { name: 't', label: 'Title', required: true }, { name: 'a', label: 'Paid from', type: 'select', options: R.$list('account_code').map(x => ({ value: x.key, label: `${x.key} ${x.name}` })) },
+      { name: 'f', label: 'FTE', type: 'number', step: '0.05', min: 0.05, max: 1, value: 1 }, { name: 'r', label: 'Cost for the year', type: 'number', step: '0.01', min: 0.01, required: true },
+      { name: 'j', label: 'Why the district needs it', required: true, full: true }], 'Propose',
+      d => act('save_position_proposal', { p_title: d.t, p_account_key: d.a, p_fte: +d.f, p_annual_rate: +d.r, p_justification: d.j, p_position: null }, x => `${x.position} proposed`),
+      'A proposal is next year\'s budget only. Human Resource creates the position if the board funds it.'));
     bind('#neworg', 'click', () => formDialog('Map an organization code', [
       { name: 'c', label: 'Organization code', required: true, placeholder: '101' }, { name: 'n', label: 'Name', required: true },
       { name: 'l', label: 'Campus', type: 'select', options: [{ value: '', label: 'Not a campus' }, ...R.$list('location').map(x => ({ value: x.key, label: x.name }))] },
