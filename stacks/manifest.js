@@ -425,6 +425,8 @@ export default {
           "Capital assets",
           "Leases",
           "Debt",
+          "Working papers",
+          "Board report",
           "Bank accounts",
           "Bank reconciliation",
           "Settings",

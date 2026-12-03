@@ -10,7 +10,7 @@
 
 **Spec:** `CLAUDE.md`, `docs/design/finance-ledger.md` (what is built and why), `stacks/finance/README.md`, `stacks/procurement/README.md`, `docs/security.md`, `docs/organizations.md`, `docs/knowledge-base/texas-records-management/`, `k12stack/design-system/README.md`. Reviewed state: 2026-12-01, `k12-stack@5d76cf2`, 109 migrations applied to production, finance and procurement SQL tests 8 files / 513 assertions passing, demo ledger balanced in both funds.
 
-Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. Phase 2 applied to production (0116–0119). Phase 3: UX-10 done (0120), UX-06 done (0121), UX-05 done (0122), UX-01 done (0123), UX-02 done (0124), UX-03 done (no migration), UX-07 done (0125), UX-08 done (0126). **Phase 3 applied to production (0120–0126) and the demo reloaded, 2026-12-02.** Phase 4: BF-16 done (0127), BF-17 done (0128), BF-18 done (0129, with Education Code ch. 44 supplied as `TEC-44`), BF-19 done (0130; CE(LOCAL) still not supplied). **Phase 4 is complete and applied to production (0127–0130), 2026-12-02.** Phase 5: BF-13 done (0131), BF-14 done (0132), BF-15 done (0133; DEE(LOCAL) not supplied). Phase 5 is complete (0131–0133; not yet applied to production). Phase 6: BF-22 done (0134), BF-23 done (0135; the FASRG activity fund section not supplied), BF-24 done (0136; the owner's PFIA specification, not the statute). Phase 6 is complete. Phase 7: BF-25 done (0137), BF-26 done (0138; register only), BF-27 and BF-28 done (0139; leases schedule only). **Phase 7 is complete.** Update this line in every pull request.
+Progress (2026-12-01): Phase 0 done (Tasks 0.1, 0.2, 0.3). BF-07 done. FASRG Version 20 supplied and filed (`business-finance-sources/FASRG-20/SOURCE.md`). BF-08 done (0111 blockers, 0112 recurring entries). BF-20 done (0113 close a year, 0114 adjusting period, accrual, open purchase orders). **Phase 1 is complete.** Phase 2: BF-09 done (0116), BF-11 done (0117). BF-10a done (0118); BF-10b waits for V-19 (backlog). BF-12 worksheet done (0119); the rest waits for V-14. Phase 2 applied to production (0116–0119). Phase 3: UX-10 done (0120), UX-06 done (0121), UX-05 done (0122), UX-01 done (0123), UX-02 done (0124), UX-03 done (no migration), UX-07 done (0125), UX-08 done (0126). **Phase 3 applied to production (0120–0126) and the demo reloaded, 2026-12-02.** Phase 4: BF-16 done (0127), BF-17 done (0128), BF-18 done (0129, with Education Code ch. 44 supplied as `TEC-44`), BF-19 done (0130; CE(LOCAL) still not supplied). **Phase 4 is complete and applied to production (0127–0130), 2026-12-02.** Phase 5: BF-13 done (0131), BF-14 done (0132), BF-15 done (0133; DEE(LOCAL) not supplied). Phase 5 is complete (0131–0133; not yet applied to production). Phase 6: BF-22 done (0134), BF-23 done (0135; the FASRG activity fund section not supplied), BF-24 done (0136; the owner's PFIA specification, not the statute). Phase 6 is complete. Phase 7: BF-25 done (0137), BF-26 done (0138; register only), BF-27 and BF-28 done (0139; leases schedule only). **Phase 7 is complete.** Phase 8: BF-29, BF-30, UX-04 and BF-32 not built (V-01 and V-13 not supplied; backlog), BF-31 working papers only and BF-33 done (0140). **Phase 8 is complete.** Update this line in every pull request.
 
 ---
 
@@ -456,17 +456,27 @@ No source needed. Bond series belong to Project Management: **subscribe to its e
 ### BF-29: State budget file (L) and BF-30: State actual file (L)
 **SOURCE:** `V-01/`. **Without the file: do not build either.** One line each in `docs/backlog.md`. With it: extract in the supplied layout, load the code tables as global read-only tables, and build a validator whose failures are a plain list with the record behind each. BF-29 depends on BF-18; BF-30 on BF-20.
 
+**Not built (2026-12-03).** V-01 is not supplied. One line each in `docs/backlog.md`.
+
 ### UX-04: Always-ready state reporting (M)
 Depends on BF-29. Run the validators nightly and show "N things would fail today", each linking to its record.
+
+**Not built (2026-12-03).** It depends on BF-29. One line in `docs/backlog.md`.
 
 ### BF-31: Annual financial report data (M)
 **SOURCE:** `V-02/` and `FASRG-20/`. **Without them:** build only the "prepared by client" working papers an auditor asks for — trial balance, bank reconciliations, payables and receivables listings, capital asset roll-forward if BF-26 exists — each tied to the ledger, and no data feed file.
 
+**Done (0140, 2026-12-03).** V-02 is not supplied, so there is no data feed (one line in `docs/backlog.md`). `audit_working_papers(as_of)` returns the prepared-by-client papers, each read from the posted ledger: the trial balance with its debit and credit totals and whether they balance; each bank account's latest reconciliation; open payables by vendor with the ledger balance beside them; open receivables, marking rental receivables as tracked rather than posted; and the capital asset roll-forward (beginning, additions, disposals, ending) from the register, at cost, with no depreciation.
+
 ### BF-32: Financial rating indicators (M)
 **SOURCE:** `V-13/`. **Without the file: do not build.** One line in `docs/backlog.md`.
 
+**Not built (2026-12-03).** V-13 is not supplied. One line in `docs/backlog.md`.
+
 ### BF-33: Board packet and transparency (M)
 **SOURCE:** `V-21/`. **Without it:** the monthly board financial report (budget to actual, cash by bank account, payments over the district's own reporting amount setting) as a document the district chooses to produce; the public check register and budget page are built on `app/portal.js` but **off by default**, turned on by a district setting, with vendor names only where the district chooses, and no claim that any posting is required. **Tests:** the public page shows nothing with the setting off; no bank detail, tax id or employee payment ever appears on it.
+
+**Done (0140, 2026-12-03).** V-21 is not supplied. `board_financial_report(month)` gives budget to actual by fund, cash by bank account, and payments at or above `board_report_payment_amount` (a district setting with no default; with it empty no payments are listed). `save_board_financial_report` files it as a sealed document the district chooses to produce. The public spending page is a new `finance` portal at `#/d/<slug>/spending`, served by `public_finance` only when `public_finance_page` is on (default off); vendor names appear only when `public_register_vendor_names` is on. It never includes payments to employees, bank detail, tax ids or check numbers, and makes no claim that any posting is required. Print buttons on the finance pages now use a listener, since the content security policy blocks inline handlers.
 
 **OWNER GATE (end of Phase 8):** Apply migrations; report.
 

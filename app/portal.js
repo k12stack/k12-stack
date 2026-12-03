@@ -95,6 +95,7 @@ export async function portalRoute(helpers) {
   if (portal === 'teacher') return teacherPortal(d);
   if (portal === 'jobs') return jobs(d);
   if (portal === 'rentals') return rentals(d);
+  if (portal === 'finance') return spending(d);
   return directory(d);
 }
 
@@ -105,6 +106,18 @@ function directory(d) {
       <p>Choose where you're headed.</p></section>
     <div class="portalgrid">${ps.map(p => `<a class="card portalcard" href="#/d/${esc(d.slug)}/${esc(p.key)}"><h2>${esc(p.name)}</h2>
       <p>${esc(p.blurb)}</p>${p.key === 'jobs' && p.count ? `<span class="small">${p.count} open now</span>` : ''}</a>`).join('')}</div>`);
+}
+
+// ---------------------------------------------------------------- spending (BF-33), only when the district turns it on
+async function spending(d) {
+  let f; try { f = await rpc('public_finance', { p_district: d.slug }); } catch { f = null; }
+  if (!f?.open) return shell(d, `<section class="hero"><h1>This page isn't open</h1><p>${esc(d.district)} doesn't publish it here. <a href="#/d/${esc(d.slug)}">See every portal</a>.</p></section>`);
+  const usd = n => (+n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  shell(d, `<section class="hero"><h1>Spending and budget</h1><p>Fiscal year ${esc(f.fiscal_year)}. ${esc(f.note)}</p></section>
+    <section class="card"><h2>Budget by function</h2><table class="tbl"><thead><tr><th>Function</th><th class="num">Budget</th><th class="num">Spent</th></tr></thead><tbody>
+      ${f.budget.map(b => `<tr><td>${esc(b.function)}</td><td class="num">${usd(b.budget)}</td><td class="num">${usd(b.actual)}</td></tr>`).join('')}</tbody></table></section>
+    <section class="card"><h2>Payments, the last 12 months</h2><table class="tbl"><thead><tr><th>Paid</th><th>To</th><th class="num">Amount</th></tr></thead><tbody>
+      ${f.register.map(p => `<tr><td>${esc(p.paid_on)}</td><td>${esc(p.payee)}</td><td class="num">${usd(p.amount)}</td></tr>`).join('') || '<tr><td colspan="3">No payments to show.</td></tr>'}</tbody></table></section>`);
 }
 
 // ---------------------------------------------------------------- jobs

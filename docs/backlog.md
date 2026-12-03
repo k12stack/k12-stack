@@ -46,3 +46,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - BF-24 follow-on (PFIA): training register and the renewal-training exception, needs Gov't Code ch. 2256 text (V-05) and TEA's current affidavit guidance.
 - BF-24 follow-on (PFIA): deposit collateral monitoring, needs Gov't Code ch. 2257 text and the district's depository contract.
 - BF-24 follow-on (PFIA): a statutory rule catalogue by section, the independent auditor's annual review rule, and holdings import templates, needs V-05.
+- BF-29 State budget file: not built; needs V-01 (the current year's TEDS finance record layouts and code tables).
+- BF-30 State actual file: not built; needs V-01.
+- UX-04 Always-ready state reporting: not built; depends on BF-29.
+- BF-32 Financial rating indicators (School FIRST): not built; needs V-13 (the current worksheet).
+- BF-31 follow-on: the AFR data feed file, needs V-02.
