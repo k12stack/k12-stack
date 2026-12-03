@@ -639,3 +639,9 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: var(--danger); }
   .topsearch { margin: 0 4px; }
   main { padding: 16px 12px 40px; }
 }
+
+/* ---------- Loading line: one short, friendly line while a screen loads (shown only after 250 ms). ---------- */
+.loadline { padding: 56px 24px; text-align: center; color: var(--ink-muted); font-size: 17px; min-height: 1.5em; }
+.loadline.in { animation: loadin .35s ease-out; }
+@keyframes loadin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .loadline.in { animation: none; } }

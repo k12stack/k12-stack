@@ -227,6 +227,32 @@ export async function fileDocument(file, { title, kind, links = [] }) {
   return rpc('file_document', { p_title: title, p_kind: kind, p_sha256: hash, p_storage_path: path, p_links: links });
 }
 
+// ---------- Loading, with a little whimsy. Shown only if a screen takes longer than a blink, so a fast load never flickers. ----------
+const LOADING = {
+  _: ['Dusting off the files', 'Flipping through the Rolodex', 'Sharpening the pencils', 'Finding the right binder', 'Asking the copier nicely',
+      'Straightening the bulletin board', 'Checking the mailboxes', 'Warming up the laminator', 'Looking under the stack of memos', 'Refilling the stapler'],
+  business_office: ['Counting every penny twice', 'Balancing the books', 'Finding the receipt', 'Lining up the debits and credits'],
+  work_orders: ['Grabbing the toolbox', 'Checking the boiler room', 'Finding the right wrench'],
+  hr: ['Pulling the personnel files', 'Updating the org chart'],
+  technology: ['Turning it off and on again', 'Untangling the cables'],
+  learning: ['Opening the gradebook', 'Erasing the whiteboard'],
+  student_records: ['Pulling the cumulative folders'],
+  facility_rentals: ['Checking the gym calendar'],
+  projects: ['Unrolling the blueprints'],
+};
+let loadTimer = null, loadSpin = null;
+/** Put the loading line in #main; it appears after 250 ms and changes every 1.6 s until the screen replaces it. */
+export function loading(stack) {
+  clearTimeout(loadTimer); clearInterval(loadSpin);
+  const lines = [...(LOADING[stack] || []), ...LOADING._].sort(() => Math.random() - 0.5);
+  const m = $('#main'); if (!m) return;
+  m.innerHTML = '<div class="loadline" role="status" aria-live="polite"></div>';
+  const el = m.querySelector('.loadline');
+  let i = 0;
+  const show = () => { if (!el.isConnected) { clearInterval(loadSpin); return; } el.textContent = lines[i++ % lines.length] + '…'; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };
+  loadTimer = setTimeout(() => { if (el.isConnected) { show(); loadSpin = setInterval(show, 1600); } }, 250);
+}
+
 /** Close by exception (UX-03, the BF-06 pattern): rows that need a person are expanded; settled rows collapse to one
  *  line with a count. data-exc-count on the wrapper is the number of expanded rows. */
 export function byException(rows, needsPerson, cols, { settledLabel = 'settled', empty = 'Nothing needs a person.', search = false } = {}) {
