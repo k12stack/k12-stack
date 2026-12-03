@@ -99,8 +99,6 @@ export const SOURCES = {
     text: 'In deciding the award the district considers price; the vendor\'s reputation, quality and past relationship with the district; how well the goods or services meet its needs; the effect on historically underutilized business rules; the total long-term cost; for most goods and services, whether the vendor is based or employs 500 people in Texas; and any other factor listed in the request.' },
   tec44031g: { kind: 'Statute', cite: 'Tex. Educ. Code § 44.031(g)', verified: '2026-12-02', file: 'docs/knowledge-base/business-finance-sources/TEC-44/SOURCE.md',
     text: 'Notice of when and where bids or proposals will be received and opened is published in the county of the central office once a week for at least two weeks before the deadline.' },
-  tec440411: { kind: 'Statute', cite: 'Tex. Educ. Code § 44.0411', verified: '2026-12-02', file: 'docs/knowledge-base/business-finance-sources/TEC-44/SOURCE.md',
-    text: 'The district may approve change orders, and may give an administrator general authority to do so. The price goes up only with money approved from what is available. A contract of $1 million or more cannot be raised by more than 25 percent.' },
   cfr200: { kind: 'Federal regulation', cite: '2 C.F.R. part 200 (source V-12, not supplied)', verified: null,
     text: 'The federal micro-purchase and simplified acquisition figures have not been read: UNVERIFIED — LEGAL REVIEW REQUIRED. The district enters them in Settings with their source.' },
   budgetAmend: { kind: 'Law', cite: 'Tex. Educ. Code § 44.006 and FASRG budget amendment rules', verified: null,

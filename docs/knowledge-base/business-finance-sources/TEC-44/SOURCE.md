@@ -38,7 +38,6 @@ Read 2026-12-02. Each row is a legal requirement in the statute, not a recommend
 | The board may adopt rules and procedures for acquiring goods or services. | § 44.031(d) | why the method is the district's own words |
 | Notice of the time and place bids, proposals or qualifications responses are received and opened is published in the county of the central office once a week for at least two weeks before the deadline. | § 44.031(g) | BF-13: a note on the timeline, not a gate |
 | An item available from only one source (patent, copyright, secret process or monopoly; a film, manuscript or book; a utility; a captive replacement part) may be bought without a § 44.031(a) method. | § 44.031(j), (k) | context only (the sole-source vendor exemption already exists) |
-| A district may approve change orders when plans change or quantities go up or down, and may give an administrative official general authority to approve them. The total price goes up only if money for it is approved from available money (or time warrants). A contract of $1 million or more cannot be raised by more than 25 percent. | § 44.0411(a)–(d) (the second sentence of (d), on a contract that crosses $1 million by change order, is garbled in the supplied PDF and is not applied) | BF-14 change orders |
 | Approving or voting for spending beyond the adopted, amended or supplementary budget, or failing in a duty to prepare or follow the budget, is a Class C misdemeanor. | § 44.052 | context only |
 
 ## Not in this file, so UNVERIFIED — LEGAL REVIEW REQUIRED
@@ -53,7 +52,7 @@ Read 2026-12-02. Each row is a legal requirement in the statute, not a recommend
 - **Whether a cross-function transfer needs a board amendment.** § 44.006 says the board may amend; it does not say
   which changes are amendments. That is in SBOE rules and the district's CE(LOCAL) (BF-19).
 - **Subchapter B beyond § 44.031 (a), (b), (d), (g), (j), (k)** is in this file and not read yet: § 44.0311 onward
-  (delegation, electronic bids, § 44.0352 and the rest). What a cooperative purchase must document is not in what
-  was read, so BF-14 makes it a district setting.
+  (delegation, electronic bids, cooperative purchasing in § 44.031(a)(4) and § 44.0352, change orders). BF-14 reads
+  what it needs.
 - **2 C.F.R. part 200** (V-12): the federal micro-purchase and simplified acquisition figures. Not supplied; the
   district enters them, and its own figures apply only behind their gates (BF-13).
