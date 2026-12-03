@@ -297,6 +297,9 @@ ok(/44\.0411/.test(await page.locator('#dlg').innerText()), 'The change order ci
 await page.evaluate(() => document.querySelector('#dlg').close());
 await page.goto(base + '/#/business_office/contracts'); await settled();
 ok(await page.locator('#coop').count() === 1, 'Contracts can be recorded as cooperative contracts (BF-14)');
+await page.goto(base + '/#/business_office/cards-and-travel'); await settled();
+ok(await page.locator('#imp').count() === 1 && await page.locator('#trip').count() === 1 && /mileage not set a mile/.test(await page.locator('main').innerText()),
+   'Cards and travel imports statements, requests travel, and says the district has not set its rates (BF-15)');
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok(await page.locator('[data-explain="payables_aging"]').count() === 4, 'Accounts payable shows unpaid invoices by age, each explained');
 await page.goto(base + '/#/business_office/receipts'); await settled();

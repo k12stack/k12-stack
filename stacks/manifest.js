@@ -411,6 +411,7 @@ export default {
           "Inventory",
           "Accounts payable",
           "Payment runs",
+          "Cards and travel",
           "Payments by year",
           "Journal",
           "General ledger",

@@ -1,5 +1,5 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, explainBtn, kpis, byException } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, explainBtn, kpis, byException, fileDocument, toast } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
@@ -180,5 +180,85 @@ const pages = {
     });
   },
 
+
+  // BF-15: purchasing cards and travel. Rates are the district's settings; no policy is cited because DEE(LOCAL)
+  // has not been supplied. The holder or traveler never approves their own; the server checks it.
+  async 'Cards and travel'() {
+    const [cards, stmts, lines, trips, reports, elines, R, P, people, rates] = await Promise.all([
+      soft(sel('purchasing_cards', '*', q => q.order('id')), []), soft(sel('card_statements', '*', q => q.order('imported_at', { ascending: false })), []),
+      soft(sel('card_lines', '*', q => q.order('line')), []), soft(sel('travel_requests', '*', q => q.order('created_at', { ascending: false })), []),
+      soft(sel('expense_reports', '*', q => q.order('created_at', { ascending: false })), []), soft(sel('expense_lines', '*', q => q.order('line')), []),
+      records(['vendor', 'account_code']), peopleNames(), soft(sel('people', 'id,full_name', q => q.eq('active', true).order('full_name')), []),
+      soft(sel('settings', 'key,value', q => q.in('key', ['travel_mileage_rate', 'travel_per_diem_day'])), [])]);
+    const rate = k => { const v = rates.find(x => x.key === k)?.value; return v == null ? 'not set' : money(+v, true); };
+    const accts = R.$list('account_code').map(a => ({ value: a.key, label: `${a.key} ${a.name}` }));
+    const card4 = id => { const c = cards.find(x => x.id === id); return c ? `${esc(c.id)} ending ${esc(c.last4)}` : esc(id); };
+    main().innerHTML = head('Cards and travel', 'Purchasing card statements are coded by the cardholder with a receipt and approved by someone else; each account becomes an invoice to the bank. Travel is approved by the traveler\'s supervisor, and the expense report is reimbursed in a payment run.',
+        '<button class="ghost" id="trip">Request travel</button> <button class="ghost" id="er">Start an expense report</button> <button class="primary" id="imp">Import a statement</button>') +
+      card('Card statements', table(stmts, [{ h: 'Statement', html: x => `<b>${esc(x.id)}</b> <span class="muted small">${card4(x.card)}</span>` },
+        { h: 'Holder', v: x => P[cards.find(c => c.id === x.card)?.holder] || '' }, { h: 'Period ending', v: x => day(x.period_end) },
+        { h: 'Lines', num: true, v: x => num(lines.filter(l => l.statement === x.id).length) },
+        { h: 'Coded', num: true, v: x => num(lines.filter(l => l.statement === x.id && l.account).length) },
+        { h: 'Total', num: true, v: x => money(lines.filter(l => l.statement === x.id).reduce((t, l) => t + +l.amount, 0), true) },
+        { h: '', html: x => status(x.status) }, { h: '', html: x => `<button class="ghost sm" data-cs="${esc(x.id)}">Open</button>` }],
+        { empty: 'No statements yet. Import the bank\'s file when it arrives.' }) +
+        `<p class="pad muted small">${cards.map(c => `${card4(c.id)}: ${esc(P[c.holder] || '')}${c.card_limit ? `, limit ${money(c.card_limit)}` : ''}`).join(' · ') || 'No cards issued.'}</p>
+        <p class="pad"><button class="ghost sm" id="issue">Issue a card</button></p>`) +
+      card('Travel', table(trips, [{ h: 'Trip', html: t => `<b>${esc(t.id)}</b> ${esc(t.purpose)}<div class="muted small">${esc(t.destination)}, ${day(t.starts)} to ${day(t.ends)}</div>` },
+        { h: 'Traveler', v: t => P[t.traveler] || '' }, { h: 'Estimate', num: true, v: t => money(t.estimate, true) }, { h: '', html: t => status(t.status) },
+        { h: '', html: t => t.status === 'Requested' ? `<button class="ghost sm" data-tr="${esc(t.id)}">Decide</button>` : esc(P[t.decided_by] || '') }],
+        { search: false, empty: 'No trips requested.' }) +
+        table(reports, [{ h: 'Expense report', html: r => `<b>${esc(r.id)}</b>${r.travel ? ` <span class="muted small">for ${esc(r.travel)}</span>` : ''}<div class="muted small">${elines.filter(l => l.report === r.id).map(l => `${esc(l.kind)} ${money(l.amount, true)}`).join(' · ')}</div>` },
+          { h: 'Traveler', v: r => P[r.traveler] || '' }, { h: 'Total', num: true, v: r => money(elines.filter(l => l.report === r.id).reduce((t, l) => t + +l.amount, 0), true) },
+          { h: '', html: r => status(r.status) + (r.invoice ? ` <span class="muted small">${esc(r.invoice)}</span>` : '') },
+          { h: '', html: r => ['Draft', 'Returned'].includes(r.status) ? `<button class="ghost sm" data-el="${esc(r.id)}">Add a line</button> <button class="ghost sm" data-es="${esc(r.id)}">Submit</button>`
+              : r.status === 'Submitted' ? `<button class="ghost sm" data-ed="${esc(r.id)}">Decide</button>` : '' }], { search: false, empty: 'No expense reports.' }) +
+        `<p class="pad muted small">The district's rates: mileage ${rate('travel_mileage_rate')} a mile, meals ${rate('travel_per_diem_day')} a day (Settings). A line at a rate that is not set cannot be claimed.</p>`);
+    bind('#issue', 'click', () => formDialog('Issue a purchasing card', [{ name: 'i', label: 'Card name', required: true, placeholder: 'PC-MAINT-1' },
+      { name: 'h', label: 'Cardholder', type: 'select', options: people.map(p => ({ value: p.id, label: p.full_name })) },
+      { name: 'l', label: 'Last four digits', required: true, placeholder: '1111' }, { name: 'b', label: 'Bank (vendor)', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
+      { name: 'm', label: 'Limit', type: 'number', step: '0.01' }], 'Issue',
+      d => act('issue_purchasing_card', { p_id: d.i, p_holder: d.h, p_last4: d.l, p_issuer_key: d.b, p_limit: d.m ? +d.m : null }, 'Card issued'), 'Only the last four digits are kept, never the card number.'));
+    bind('#imp', 'click', () => formDialog('Import a card statement', [{ name: 'c', label: 'Card', type: 'select', options: cards.map(c => ({ value: c.id, label: `${c.id} ending ${c.last4}` })) },
+      { name: 'e', label: 'Period ending', type: 'date', required: true }, { name: 'f', label: 'The bank\'s file (CSV: date, merchant, amount, description)', type: 'file', accept: '.csv,text/csv', required: true, full: true }], 'Import',
+      async d => { try {
+        const rows = (await d.f.text()).split(/\r?\n/).map(l => l.split(',').map(x => x.trim().replace(/^"|"$/g, ''))).filter(r => r.length >= 3 && !isNaN(parseFloat(r[2].replace(/[$\s]/g, ''))));
+        await act('import_card_statement', { p_card: d.c, p_period_end: d.e, p_lines: rows.map(r => ({ posted_on: new Date(r[0]).toISOString().slice(0, 10), merchant: r[1], amount: parseFloat(r[2].replace(/[$\s]/g, '')), description: r[3] || '' })) },
+          x => `${x.id}: ${x.lines} lines`);
+      } catch (e) { toast(e.message, 'bad'); } }, 'A header row, or any row without a number in the third column, is skipped.'));
+    bind('[data-cs]', 'click', (e, b) => { const x = stmts.find(s => s.id === b.dataset.cs), ls = lines.filter(l => l.statement === x.id), open = x.status === 'Imported';
+      openDialog(`${x.id}: ${card4(x.card)}`, table(ls, [{ h: 'Date', v: l => day(l.posted_on) }, { h: 'Merchant', html: l => `${esc(l.merchant)}<div class="muted small">${esc(l.description || '')}</div>` },
+          { h: 'Amount', num: true, v: l => money(l.amount, true) }, { h: 'Account', html: l => l.account ? `${esc(R.$key(l.account))}<div class="small">${esc(l.purpose || '')}</div>${l.no_receipt ? `<div class="muted small">No receipt: ${esc(l.no_receipt)}</div>` : ''}` : '<b>Not coded</b>' },
+          { h: '', html: l => open ? `<button class="ghost sm" data-code="${l.line}">Code</button>` : esc(l.invoice || '') }], { search: false }) +
+        `<p class="formactions">${open ? '<button class="primary" id="appr">Approve</button>' : `Approved by ${esc(P[x.approved_by] || '')} ${day(x.approved_at)}`}</p>`, dlg => {
+        dlg.querySelectorAll('[data-code]').forEach(btn => btn.addEventListener('click', () => { const l = ls.find(y => String(y.line) === btn.dataset.code);
+          formDialog(`${x.id} line ${l.line}: ${l.merchant}`, [{ name: 'a', label: 'Account', type: 'select', options: accts, value: R.$key(l.account) },
+            { name: 'p', label: 'What it was for', required: true, full: true, value: l.purpose || '' },
+            { name: 'r', label: 'Receipt', type: 'file', accept: 'image/*,application/pdf', capture: 'environment', full: true },
+            { name: 'n', label: 'No receipt? Say why', full: true }], 'Save',
+            async d => { try {
+              if (d.r && d.r.size) await fileDocument(d.r, { title: `Receipt, ${l.merchant}`, kind: 'receipt', links: [{ kind: 'card_line', id: `${x.id}-${l.line}` }] });
+              await act('code_card_line', { p_statement: x.id, p_line: l.line, p_account_key: d.a, p_purpose: d.p, p_no_receipt: d.n || null }, 'Coded');
+            } catch (err) { toast(err.message, 'bad'); } }); }));
+        dlg.querySelector('#appr')?.addEventListener('click', () => act('approve_card_statement', { p_statement: x.id }, r => `Approved: ${r.invoices} invoices to the bank, ${money(r.total, true)}`));
+      }); });
+    bind('#trip', 'click', () => formDialog('Request travel', [{ name: 'p', label: 'Purpose', required: true, full: true }, { name: 'd', label: 'Destination', required: true },
+      { name: 's', label: 'Leaving', type: 'date', required: true }, { name: 'e', label: 'Back', type: 'date', required: true }, { name: 'm', label: 'Estimated cost', type: 'number', step: '0.01', required: true },
+      { name: 'a', label: 'Paid from', type: 'select', options: accts }], 'Request',
+      d => act('request_travel', { p_purpose: d.p, p_destination: d.d, p_starts: d.s, p_ends: d.e, p_estimate: +d.m, p_account_key: d.a }, x => `${x.id} sent for approval`), 'Your supervisor or Accounts Payable approves it.'));
+    bind('#er', 'click', () => formDialog('Start an expense report', [{ name: 't', label: 'For an approved trip', type: 'select', options: [{ value: '', label: 'No trip' }, ...trips.filter(t => t.status === 'Approved').map(t => ({ value: t.id, label: `${t.id} ${t.purpose}` }))] },
+      { name: 'a', label: 'Paid from (when there is no trip)', type: 'select', options: accts }], 'Start',
+      d => act('start_expense_report', { p_travel: d.t || null, p_account_key: d.t ? null : d.a }, x => `${x.id} started`)));
+    bind('[data-el]', 'click', (e, b) => formDialog(`${b.dataset.el}: add a line`, [{ name: 'k', label: 'Kind', type: 'select', options: ['Mileage', 'Per diem', 'Lodging', 'Registration', 'Other'] },
+      { name: 'd', label: 'Date', type: 'date', required: true }, { name: 'q', label: 'Miles or days (mileage and per diem)', type: 'number', step: '0.01' },
+      { name: 'm', label: 'Amount (everything else)', type: 'number', step: '0.01' }, { name: 'w', label: 'Description', required: true, full: true }], 'Add',
+      d => act('add_expense_line', { p_report: b.dataset.el, p_kind: d.k, p_on: d.d, p_quantity: d.q ? +d.q : null, p_amount: d.m ? +d.m : null, p_description: d.w }, x => `Added ${money(x.amount, true)}`)));
+    bind('[data-es]', 'click', (e, b) => act('submit_expense_report', { p_report: b.dataset.es }, x => `Submitted: ${money(x.total, true)}`));
+    bind('[data-tr]', 'click', (e, b) => formDialog(`${b.dataset.tr}: decide`, [{ name: 'a', label: 'Decision', type: 'select', options: [{ value: 'yes', label: 'Approve' }, { value: 'no', label: 'Deny' }] },
+      { name: 'n', label: 'Note (required to deny)', full: true }], 'Save', d => act('decide_travel', { p_id: b.dataset.tr, p_approve: d.a === 'yes', p_note: d.n || null }, x => x.status)));
+    bind('[data-ed]', 'click', (e, b) => formDialog(`${b.dataset.ed}: decide`, [{ name: 'a', label: 'Decision', type: 'select', options: [{ value: 'yes', label: 'Approve for reimbursement' }, { value: 'no', label: 'Return to the traveler' }] },
+      { name: 'n', label: 'Note (required to return)', full: true }], 'Save',
+      d => act('decide_expense_report', { p_report: b.dataset.ed, p_approve: d.a === 'yes', p_note: d.n || null }, x => x.status === 'Approved' ? `Approved; ${x.invoice} waits for a payment run` : 'Returned')));
+  },
 };
 export default pages;
