@@ -420,6 +420,7 @@ export default {
           "Receipts",
           "Receivables",
           "Activity funds",
+          "Investments",
           "Bank accounts",
           "Bank reconciliation",
           "Settings",

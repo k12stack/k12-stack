@@ -304,6 +304,8 @@ await page.goto(base + '/#/business_office/receivables'); await settled();
 ok(await page.locator('#bill').count() === 1 && /Over 90 days/.test(await page.locator('main').innerText()), 'Receivables bills outside parties and shows them by age (BF-22)');
 await page.goto(base + '/#/business_office/activity-funds'); await settled();
 ok(await page.locator('#count').count() === 1 && /Unverified/.test(await page.locator('main').innerText()), 'Activity funds counts cash and labels the fund treatment unverified (BF-23)');
+await page.goto(base + '/#/business_office/investments'); await settled();
+ok(/No policy loaded/.test(await page.locator('main').innerText()) && await page.locator('#policy').count() === 1, 'Investments says nothing is invested until the district\'s policy is loaded (BF-24)');
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok(await page.locator('[data-explain="payables_aging"]').count() === 4, 'Accounts payable shows unpaid invoices by age, each explained');
 await page.goto(base + '/#/business_office/receipts'); await settled();
@@ -876,7 +878,8 @@ await page.goto(base + '/#/business_office/purchase-orders'); await settled();
 await page.click('main [data-rcv]'); await page.waitForSelector('#dlgform input[type=file]');
 ok(await page.getAttribute('#dlgform input[type=file]', 'capture') === 'environment', 'Phone: receiving opens the camera for the packing slip');
 await page.setInputFiles('#dlgform input[type=file]', { name: 'slip.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('packing slip photo') });
-await page.click('#dlgform button.primary');
+// The phone dialog can still be animating when the file lands; submit the form directly rather than waiting on a click target.
+await page.locator('#dlgform button.primary').evaluate(b => b.click());
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'receive_po'), null, { timeout: 5000 }).catch(() => {});
 ok(await page.evaluate(() => window.__uploads.some(u => u.bucket === 'district-documents')
      && window.__calls.some(c => c.fn === 'file_document' && /^[0-9a-f]{64}$/.test(c.params.p_sha256) && c.params.p_links?.[0]?.kind === 'purchase_order')
