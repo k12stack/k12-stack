@@ -51,3 +51,5 @@ Work that is worth doing and is not in the current work order. One line each. No
 - UX-04 Always-ready state reporting: not built; depends on BF-29.
 - BF-32 Financial rating indicators (School FIRST): not built; needs V-13 (the current worksheet).
 - BF-31 follow-on: the AFR data feed file, needs V-02.
+- MG-01 follow-on: an import template for another system's export (Skyward, Munis, Ascender and others), only from a real sample file supplied in `MG/`.
+- MG-02 follow-on: compare the old system's budget report by line once a sample is supplied; today the old trial balance template carries an optional budget per account.

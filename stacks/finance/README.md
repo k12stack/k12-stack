@@ -207,8 +207,14 @@ line.
 | `procurement.po.released` | `finance_on_po_released`: encumbers the PO |
 | `procurement.goods.received` | `finance_on_goods_received`: re-runs the match for invoices waiting on that PO |
 
+## Switching over (UX-09, MG-01 to MG-03, 0141)
+- **Guided setup.** `finance_setup_checklist()` reads what is already loaded and shows eight steps on the Overview until all are done: accounts, vendors, this year's budget, bank accounts linked to cash, the board threshold with its board action, approvers, **the district's own investment policy**, and the opening balances. Each says what it unlocks. It adds no settings.
+- **Import from the current system** with this stack's templates only (no other system's export has been supplied). Open purchase orders are issued and encumbered this year. Open invoices arrive on hold and post nothing (their liability is in the opening balance); a second person confirms each before it can be paid. Opening balances build one draft entry per fund (source `opening_balance`); a second person posts it, and a fund that does not balance is refused. Opening cash is the bank reconciliation's starting book balance, never a deposit in transit. History summaries keep earlier years' budget and actual and never post.
+- **Parallel run.** The old system's trial balance for a month (and budget, if given); `parallel_run_diff(month)` lists each account that differs, with the month's entries behind it.
+- **Cut-over checklist.** Freeze, final import, tie-out (no differences for the last month), sign-off by the chief over finance. Signing files the checklist as a sealed document.
+
 ## Not yet ported
-Payroll, TRS, benefits, investments, debt, forecast, GASB, FIRST, and the energy utility-bill audit come in later step 3 pull requests. Cash accounts exist (BF-02), bank reconciliation is built (BF-06, 0094) and so are receipts and deposits (BF-21, 0104). Still missing on the cash side: the balance a district starts with, which arrives at switch-over (MG-01), and closing revenue and expenditure to fund balance (BF-20, blocked — the FASRG A.4.3 fund balance object codes have not been read).
+Payroll (its own work order), the state budget and actual files (BF-29, BF-30, needing V-01), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization and depreciation wait for V-10 and the FASRG capital asset section. See `docs/backlog.md`.
 
 ## Client
-`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`, `stacks/finance/tests/bank-reconciliation.test.sql`, `stacks/finance/tests/receipts-deposits.test.sql`.
+`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`, `stacks/finance/tests/bank-reconciliation.test.sql`, `stacks/finance/tests/receipts-deposits.test.sql`, `stacks/finance/tests/switching-over.test.sql`.

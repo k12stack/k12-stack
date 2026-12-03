@@ -429,6 +429,7 @@ export default {
           "Board report",
           "Bank accounts",
           "Bank reconciliation",
+          "Switching over",
           "Settings",
           "Import"
         ]
@@ -446,7 +447,12 @@ export default {
         "vendors",
         "contracts",
         "inventory",
-        "records"
+        "records",
+        "open_purchase_orders",
+        "open_invoices",
+        "opening_balances",
+        "history_summaries",
+        "old_trial_balance"
       ],
       "settingsCategories": [
         "Finance"
@@ -465,7 +471,8 @@ export default {
         "app/pages/money-payables.js",
         "app/pages/money-ledger.js",
         "app/pages/money-more.js",
-        "app/pages/money-assets.js"
+        "app/pages/money-assets.js",
+        "app/pages/money-switch.js"
       ],
       "mounts": [],
       "seeds": [

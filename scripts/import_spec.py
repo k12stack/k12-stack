@@ -416,5 +416,47 @@ KINDS = [
     col("code", True, "text", "The three-digit organization code from the account code.", "101"),
     col("name", True, "text", "What people call it.", "Riverbend Elementary"),
     col("location", False, "text", "The campus's location key, for a campus.", "RBE"),
-    col("department", False, "text", "The department's org unit id, for a department.", "maintenance")]}
+    col("department", False, "text", "The department's org unit id, for a department.", "maintenance")]},
+ {"kind": "open_purchase_orders", "title": "Open purchase orders", "who": "Accounts Payable (Specialist and above)",
+  "description": "Orders still open in the system the district is leaving, with the amount still open. Each is issued here and encumbered in this fiscal year. Load vendors, the chart of accounts and contracts first.",
+  "columns": [
+    col("number", True, "text", "The order number in the old system. Kept, so it is never brought over twice.", "P2026-01188"),
+    col("vendor_key", True, "vendor number", "", "V-1001"),
+    col("account_key", True, "account key", "", "SUP"),
+    col("department", True, "org unit id", "The department that placed the order.", "maintenance"),
+    col("open_amount", True, "number", "What is still open on it, not the original amount.", "1250.00"),
+    col("issued_on", False, "date YYYY-MM-DD", "", "2026-05-04"),
+    col("contract_key", False, "contract number", "", "")]},
+ {"kind": "open_invoices", "title": "Open invoices", "who": "Accounts Payable (Specialist and above)",
+  "description": "Invoices owed but not yet paid in the old system. Each arrives on hold, posts nothing (the liability is in the opening balance), and is paid only after a second person confirms it.",
+  "columns": [
+    col("vendor_key", True, "vendor number", "", "V-1001"),
+    col("invoice_no", True, "text", "The vendor's invoice number.", "INV-55120"),
+    col("invoice_date", True, "date YYYY-MM-DD", "", "2026-06-20"),
+    col("amount_owed", True, "number", "What is still owed.", "840.00"),
+    col("account_key", True, "account key", "", "SUP"),
+    col("po_number", False, "text", "The old system's order number, if the order was brought over too.", ""),
+    col("note", False, "text", "", "")]},
+ {"kind": "opening_balances", "title": "Opening balances", "who": "Accounts Payable (Specialist and above)",
+  "description": "The balance of every account on the day the district switches over, one line per account, debits and credits. Each fund becomes one journal entry; a second person posts it, and a fund that does not balance is refused.",
+  "columns": [
+    col("as_of", True, "date YYYY-MM-DD", "The switch-over date. The same on every line of a fund.", "2026-07-01"),
+    col("account_key", True, "account key", "", "CASH-199"),
+    col("debit", False, "number", "Use debit or credit, not both.", "250000.00"),
+    col("credit", False, "number", "", ""),
+    col("memo", False, "text", "", "Operating account")]},
+ {"kind": "history_summaries", "title": "History summaries", "who": "Accounts Payable (Specialist and above)",
+  "description": "Budget and actual by account for years before this one, for comparison. They are never posted.",
+  "columns": [
+    col("fiscal_year", True, "year", "By its ending year.", "2025"),
+    col("account_key", True, "account key", "", "SUP"),
+    col("budget", False, "number", "", "150000"),
+    col("actual", False, "number", "", "142310.55")]},
+ {"kind": "old_trial_balance", "title": "Old system trial balance", "who": "Accounts Payable (Specialist and above)",
+  "description": "The old system's trial balance (and budget, if you have it) at the end of a month, for the parallel run. Debits positive, credits negative.",
+  "columns": [
+    col("month", True, "date YYYY-MM-DD", "Any day in the month.", "2026-06-30"),
+    col("account_key", True, "account key", "", "SUP"),
+    col("balance", True, "number", "Debits positive, credits negative.", "142310.55"),
+    col("budget", False, "number", "", "150000")]}
 ]

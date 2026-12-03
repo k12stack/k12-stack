@@ -131,7 +131,7 @@ select t_ok((import_rows('settings', '[{"key":"pm_lead_days","value":"12"}]', tr
 select t_ok((select count(*) from import_batches) = 1, 'People see their own import history');
 select set_config('request.jwt.claim.sub', :'ARCH', false);
 select t_ok((select count(*) from import_batches) >= 8, 'The Architect sees every import');
-select t_ok((select count(*) from import_kinds) = 42, 'Forty-two kinds of data can be bulk loaded');
+select t_ok((select count(*) from import_kinds) = 47, 'Forty-seven kinds of data can be bulk loaded');
 select t_ok(not t_allowed(import_rows('spaceships', '[{"a":1}]')), 'Unknown kinds are refused');
 reset role;
 set role anon;

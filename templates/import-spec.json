@@ -2336,5 +2336,234 @@
     "example": "maintenance"
    }
   ]
+ },
+ {
+  "kind": "open_purchase_orders",
+  "title": "Open purchase orders",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "Orders still open in the system the district is leaving, with the amount still open. Each is issued here and encumbered in this fiscal year. Load vendors, the chart of accounts and contracts first.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The order number in the old system. Kept, so it is never brought over twice.",
+    "example": "P2026-01188"
+   },
+   {
+    "name": "vendor_key",
+    "required": true,
+    "type": "vendor number",
+    "help": "",
+    "example": "V-1001"
+   },
+   {
+    "name": "account_key",
+    "required": true,
+    "type": "account key",
+    "help": "",
+    "example": "SUP"
+   },
+   {
+    "name": "department",
+    "required": true,
+    "type": "org unit id",
+    "help": "The department that placed the order.",
+    "example": "maintenance"
+   },
+   {
+    "name": "open_amount",
+    "required": true,
+    "type": "number",
+    "help": "What is still open on it, not the original amount.",
+    "example": "1250.00"
+   },
+   {
+    "name": "issued_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-04"
+   },
+   {
+    "name": "contract_key",
+    "required": false,
+    "type": "contract number",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "open_invoices",
+  "title": "Open invoices",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "Invoices owed but not yet paid in the old system. Each arrives on hold, posts nothing (the liability is in the opening balance), and is paid only after a second person confirms it.",
+  "columns": [
+   {
+    "name": "vendor_key",
+    "required": true,
+    "type": "vendor number",
+    "help": "",
+    "example": "V-1001"
+   },
+   {
+    "name": "invoice_no",
+    "required": true,
+    "type": "text",
+    "help": "The vendor's invoice number.",
+    "example": "INV-55120"
+   },
+   {
+    "name": "invoice_date",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-06-20"
+   },
+   {
+    "name": "amount_owed",
+    "required": true,
+    "type": "number",
+    "help": "What is still owed.",
+    "example": "840.00"
+   },
+   {
+    "name": "account_key",
+    "required": true,
+    "type": "account key",
+    "help": "",
+    "example": "SUP"
+   },
+   {
+    "name": "po_number",
+    "required": false,
+    "type": "text",
+    "help": "The old system's order number, if the order was brought over too.",
+    "example": ""
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "opening_balances",
+  "title": "Opening balances",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "The balance of every account on the day the district switches over, one line per account, debits and credits. Each fund becomes one journal entry; a second person posts it, and a fund that does not balance is refused.",
+  "columns": [
+   {
+    "name": "as_of",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The switch-over date. The same on every line of a fund.",
+    "example": "2026-07-01"
+   },
+   {
+    "name": "account_key",
+    "required": true,
+    "type": "account key",
+    "help": "",
+    "example": "CASH-199"
+   },
+   {
+    "name": "debit",
+    "required": false,
+    "type": "number",
+    "help": "Use debit or credit, not both.",
+    "example": "250000.00"
+   },
+   {
+    "name": "credit",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "memo",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Operating account"
+   }
+  ]
+ },
+ {
+  "kind": "history_summaries",
+  "title": "History summaries",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "Budget and actual by account for years before this one, for comparison. They are never posted.",
+  "columns": [
+   {
+    "name": "fiscal_year",
+    "required": true,
+    "type": "year",
+    "help": "By its ending year.",
+    "example": "2025"
+   },
+   {
+    "name": "account_key",
+    "required": true,
+    "type": "account key",
+    "help": "",
+    "example": "SUP"
+   },
+   {
+    "name": "budget",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "150000"
+   },
+   {
+    "name": "actual",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "142310.55"
+   }
+  ]
+ },
+ {
+  "kind": "old_trial_balance",
+  "title": "Old system trial balance",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "The old system's trial balance (and budget, if you have it) at the end of a month, for the parallel run. Debits positive, credits negative.",
+  "columns": [
+   {
+    "name": "month",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Any day in the month.",
+    "example": "2026-06-30"
+   },
+   {
+    "name": "account_key",
+    "required": true,
+    "type": "account key",
+    "help": "",
+    "example": "SUP"
+   },
+   {
+    "name": "balance",
+    "required": true,
+    "type": "number",
+    "help": "Debits positive, credits negative.",
+    "example": "142310.55"
+   },
+   {
+    "name": "budget",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "150000"
+   }
+  ]
  }
 ]
