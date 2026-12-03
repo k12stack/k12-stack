@@ -112,11 +112,28 @@ const pages = {
     const acct = id => R.$list('account_code').find(a => a.id === id) || {};
     const total = roll.find(r => r.level === 'total');
     const [proj, posns] = await Promise.all([soft(rpc('position_projection'), []), soft(sel('position_budget', '*', q => q.order('position')), [])]);   // BF-17
+    const [steps, adopt] = v && v.kind !== 'Working' ? await Promise.all([soft(rpc('budget_adoption_steps', { p_version: v.id }), []),   // BF-18
+      soft(sel('budget_adoptions', '*', q => q.eq('version', v.id)), [])]) : [[], []];
+    const ad = adopt[0], isProp = v?.kind === 'Proposed' && v.status === 'Open', isAdopted = v?.kind === 'Adopted';
+    const law = ['tec44002', 'tec44004b', 'tec440041', 'tec44004f', 'tec440051', 'tec44005'].map(k => SOURCES[k]);
+    const adoptCard = !v ? '' : v.kind === 'Working'
+      ? (v.status === 'Open' ? card('Taking it to the board', `<p class="pad">When the lines are ready, this working version becomes the proposed budget the superintendent presents (${esc(SOURCES.tec44002.cite)}). The working version is then locked; campuses and departments can still ask for changes on the proposed one until the board adopts it.</p><p class="pad"><button class="ghost sm" id="propose">Make this the proposed budget</button></p>`) : '')
+      : card('Adoption', table(steps, [
+          { h: 'Step', html: r => `<b>${esc(r.name)}</b><div class="muted small">${esc(r.law)}</div>` },
+          { h: '', html: r => status(r.done ? 'Done' : r.problem ? 'Needs attention' : 'Not yet') },
+          { h: 'Date', v: r => r.on_date ? day(r.on_date) : '' },
+          { h: 'Details', html: r => [r.detail && `<span class="small">${esc(r.detail)}</span>`, r.problem && `<div class="small"><b>${esc(r.problem)}</b></div>`, r.note && `<div class="muted small">${esc(r.note)}</div>`].filter(Boolean).join('') }],
+          { search: false, empty: 'The checklist is not available.' }) +
+        `<p class="pad">${isProp ? '<button class="ghost sm" id="notice">Record the meeting and notice</button> <button class="ghost sm" id="adopt">Record the board\'s adoption</button>' : ''}
+          ${isAdopted ? '<button class="ghost sm" id="posted">Record the website posting</button> <button class="ghost sm" id="filed">Record filing with TEA</button> <button class="ghost sm" id="adoc">Download the adopted budget</button>' : ''}</p>` +
+        (ad?.document_sha256 ? `<p class="muted small pad">The adopted budget was archived when it was recorded. Its SHA-256 is <span style="font-variant-numeric:tabular-nums;word-break:break-all">${esc(ad.document_sha256)}</span>. A downloaded copy that hashes to anything else has been changed.</p>` : '') +
+        `<p class="muted small pad">${law.map(x => esc(x.cite)).join(' · ')}. Checked ${esc(SOURCES.tec44004b.verified)} against the Education Code the owner supplied. The State Board of Education's dates and the Comptroller's notice form are not in that file, so no deadline is computed and the notice's wording is not checked.</p>`);
     main().innerHTML = head("Next year's budget", 'Built in versions before the board adopts it. Each campus and department sees and asks for its own lines, with a reason; finance sees all of them and the roll-up. Nothing here changes this year\'s available budget.',
         '<button class="primary" id="startbv">Start a version</button>') +
       (v ? kpis([{ label: `${v.id}, fiscal year ${v.fiscal_year - 1}–${String(v.fiscal_year).slice(2)}`, value: `${esc(v.kind)}, ${esc(v.status.toLowerCase())}`, sub: esc(v.note || '') },
                  { label: 'Lines', value: toRows(lines.length) }, { label: 'Total', value: toRows(money(total?.amount || 0, true)) },
                  { label: 'Asked for, with a reason', value: toRows(lines.filter(l => l.justification).length) }]) : '') +
+      adoptCard +
       (v ? card('Lines', table(lines, [
           { h: 'Account', html: l => `<b>${esc(acct(l.account).key || '')}</b> <span class="muted">${esc(acct(l.account).name || '')}</span>` },
           { h: 'Organization', v: l => orgs.find(o => o.code === l.organization)?.name || l.organization || '' },
@@ -146,6 +163,31 @@ const pages = {
       formDialog(`Ask for ${b.dataset.ask}`, [{ name: 'a', label: 'Amount for the year', type: 'number', step: '0.01', min: 0, required: true, value: l?.amount },
         { name: 'j', label: 'Why', required: true, full: true, placeholder: 'What the money is for, so finance and the board can weigh it' }], 'Save request',
         d => act('save_budget_request', { p_version: v.id, p_account_key: b.dataset.ask, p_amount: +d.a, p_justification: d.j }, 'Saved')); });
+    bind('#propose', 'click', () => act('propose_budget', { p_version: v.id }, x => `${x.id} is the proposed budget`));
+    bind('#notice', 'click', () => formDialog('The meeting and the notice', [
+      { name: 'm', label: 'Meeting date and time', type: 'datetime-local', required: true, value: ad?.meeting_at ? ad.meeting_at.slice(0, 16) : '' },
+      { name: 'p', label: 'Where', required: true, value: ad?.meeting_place || '', placeholder: 'Board room, central office' },
+      { name: 'n', label: 'Newspaper', required: true, value: ad?.notice_newspaper || '' },
+      { name: 'd', label: 'Date the notice ran', type: 'date', required: true, value: ad?.notice_published_on || '' },
+      { name: 's', label: 'Date the summary was posted', type: 'date', value: ad?.summary_posted_on || '' },
+      { name: 'w', label: 'Where the summary is posted', value: ad?.summary_where || '', placeholder: 'Web address' },
+      { name: 't', label: 'Tax rate', type: 'select', value: ad?.tax_rate_first ? 'first' : 'after', options: [{ value: 'after', label: 'Adopted after the budget, or not yet' }, { value: 'first', label: 'Adopted first (§ 44.004(j))' }] },
+      { name: 'r', label: 'Date the tax rate was adopted, if it was', type: 'date', value: ad?.tax_rate_adopted_on || '' }], 'Save',
+      d => act('record_budget_notice', { p_version: v.id, p_meeting_at: new Date(d.m).toISOString(), p_meeting_place: d.p, p_published_on: d.d, p_newspaper: d.n,
+        p_summary_posted_on: d.s || null, p_summary_where: d.w || null, p_tax_rate_first: d.t === 'first', p_tax_rate_adopted_on: d.r || null },
+        x => (x.warnings || []).length ? x.warnings.join(' ') : `Saved. The notice ran ${x.days_before} days before the meeting.`),
+      `${esc(SOURCES.tec44004b.text)} ${esc(SOURCES.tec440041.text)}`));
+    bind('#adopt', 'click', () => formDialog('The board adopted the budget', [
+      { name: 'd', label: 'Date the board adopted it', type: 'date', required: true },
+      { name: 'b', label: 'Board action', required: true, placeholder: 'Minutes item, for example MIN 2027-06-18 item 9', full: true }], 'Record the adoption',
+      d => act('adopt_budget', { p_version: v.id, p_adopted_on: d.d, p_board_action: d.b }, x => `Adopted: ${x.lines} lines, ${money(x.total, true)}. Keep it posted until ${day(x.keep_posted_until)}.`),
+      'Recording it locks the version for good, writes its lines into the adopted budget for the year, and archives the budget as a sealed document. Changes after this are amendments (Tex. Educ. Code § 44.006).'));
+    bind('#posted', 'click', () => formDialog('Posted on the website', [{ name: 'd', label: 'Date posted', type: 'date', required: true }, { name: 'w', label: 'Web address', required: true, full: true }], 'Save',
+      d => act('record_adopted_budget_step', { p_version: v.id, p_step: 'posted', p_on: d.d, p_where: d.w }, 'Saved'), esc(SOURCES.tec440051.text)));
+    bind('#filed', 'click', () => formDialog('Filed with TEA', [{ name: 'd', label: 'Date filed', type: 'date', required: true }], 'Save',
+      d => act('record_adopted_budget_step', { p_version: v.id, p_step: 'filed', p_on: d.d }, 'Saved'), esc(SOURCES.tec44005.text)));
+    bind('#adoc', 'click', () => { const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ad.document_text], { type: 'text/plain;charset=utf-8' })); a.download = `adopted-budget-${v.fiscal_year}-${v.id}.txt`; a.click(); });
     bind('#startbv', 'click', () => formDialog('Start a budget version', [
       { name: 'y', label: 'Fiscal year (the year it ends)', type: 'number', required: true, value: fy() + 1 },
       { name: 'f', label: 'Start from', type: 'select', options: [{ value: 'adopted', label: "This year's adopted budget" }, { value: 'actuals', label: "Last year's actuals" }, { value: 'zero', label: 'Zero: every line is asked for' }] }],

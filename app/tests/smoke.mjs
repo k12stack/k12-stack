@@ -241,6 +241,8 @@ ok(/Working, open/.test(await page.locator('main').innerText()) && /rooftop unit
    "Next year's budget shows the working version and a request with its reason");
 const bvTotal = await page.locator('main .kpi').nth(2).locator('.kv').innerText();
 ok(/By fund/.test(await page.locator('main').innerText()) && (await page.locator('main').innerText()).split(bvTotal.trim()).length >= 3, 'and rolls the lines up by fund, function and organization to the same total');
+ok(await page.locator('#propose').count() === 1 && /44\.002/.test(await page.locator('main').innerText()),
+   'A working version offers to become the proposed budget, citing the law (BF-18)');
 
 // A slow screen shows a friendly line after a blink; a fast one never flickers.
 const line = await page.evaluate(async () => {
