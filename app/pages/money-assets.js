@@ -75,5 +75,53 @@ const pages = {
       { name: 'b', label: 'Board action', required: true }], 'Dispose', d => act('dispose_capital_asset', { p_asset: b.dataset.dp, p_on: d.d, p_method: d.m, p_board_action: d.b }, 'Disposed'),
       'Someone other than the person who confirmed it, under the board\'s action.'));
   },
+
+  // BF-27: leases and subscriptions, schedule only. GASB 87/96 guidance (V-10) is not supplied: no amortization.
+  async 'Leases'() {
+    const [rows, R] = await Promise.all([soft(sel('leases', '*', q => q.order('ends')), []), records(['vendor', 'account_code', 'contract'])]);
+    main().innerHTML = head('Leases and subscriptions', 'Each lease or subscription with its terms and payment schedule.', '<button class="primary" id="addl">Add one</button>') +
+      `<p class="pad">${pill('LEGAL REVIEW REQUIRED', 'bad')} The accounting guidance for leases and subscriptions has not been confirmed by an accountant, so no amortization, liability or right-to-use entry is made. This is the schedule only.</p>` +
+      table(rows, [{ h: 'Code', k: 'id' }, { h: 'What', html: l => `${esc(l.what)}<div class="muted small">${esc(l.kind)} · ${esc(R.$name(l.vendor) || '')}</div>` },
+        { h: 'Term', v: l => `${day(l.starts)} to ${day(l.ends)}` }, { h: 'Payment', num: true, v: l => `${money(l.payment, true)} ${l.frequency.toLowerCase()}` },
+        { h: '', html: l => `<button class="ghost sm" data-sch="${esc(l.id)}">Schedule</button>` }], { empty: 'None recorded.' });
+    bind('#addl', 'click', () => formDialog('Add a lease or subscription', [{ name: 'i', label: 'Code', required: true }, { name: 'k', label: 'Kind', type: 'select', options: ['Lease', 'Subscription'] },
+      { name: 'w', label: 'What', required: true, full: true }, { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
+      { name: 'a', label: 'Payments coded to', type: 'select', options: R.$list('account_code').map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) },
+      { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true }, { name: 'p', label: 'Payment', type: 'number', step: '0.01', required: true },
+      { name: 'f', label: 'How often', type: 'select', options: ['Monthly', 'Quarterly', 'Annually'] }], 'Save',
+      d => act('save_lease', { p_id: d.i, p_kind: d.k, p_what: d.w, p_vendor_key: d.v, p_account_key: d.a, p_starts: d.s, p_ends: d.e, p_payment: +d.p, p_frequency: d.f }, 'Saved')));
+    bind('[data-sch]', 'click', async (e, b) => { const rows2 = await soft(rpc('lease_schedule', { p_id: b.dataset.sch }), []);
+      openDialog(`${b.dataset.sch}: payment schedule`, table(Array.isArray(rows2) ? rows2 : [], [{ h: '#', k: 'n' }, { h: 'Due', v: r => day(r.due_on) }, { h: 'Payment', num: true, v: r => money(r.payment, true) },
+        { h: 'Still to pay after this', num: true, v: r => money(r.remaining, true) }], { search: false }) + '<p class="muted small">LEGAL REVIEW REQUIRED: schedule only.</p>'); });
+  },
+
+  // BF-28: debt service. Bond sales come from Project Management as events; the district picks its own debt service
+  // fund and accounts; payments post from that fund's cash.
+  async Debt() {
+    const [rows, sched, R] = await Promise.all([soft(rpc('outstanding_debt'), []), soft(sel('debt_schedule', '*', q => q.order('due_on')), []), records(['account_code'])]);
+    const list = Array.isArray(rows) ? rows : [];
+    main().innerHTML = head('Debt', 'Each bond series or note, its debt service schedule, and what is still owed. Payments come from the district\'s own debt service fund.', '<button class="primary" id="adddebt">Add or set up an issue</button>') +
+      kpis([{ label: 'Outstanding principal', value: money(list.reduce((t, r) => t + +r.outstanding, 0)) },
+        { label: 'Due in the next 90 days', value: money(sched.filter(s => !s.paid_on && (new Date(s.due_on) - Date.now()) / 864e5 <= 90).reduce((t, s) => t + +s.principal + +s.interest, 0)) }]) +
+      table(list, [{ h: 'Issue', html: r => `<b>${esc(r.issue)}</b><div class="muted small">${esc(r.description || '')}</div>` }, { h: 'Par', num: true, v: r => money(r.par) },
+        { h: 'Principal paid', num: true, v: r => money(r.principal_paid) }, { h: 'Outstanding', num: true, v: r => money(r.outstanding) },
+        { h: 'Next', v: r => r.next_due ? `${day(r.next_due)}: ${money(r.next_amount, true)}` : 'Nothing scheduled' },
+        { h: '', html: r => `<button class="ghost sm" data-sch="${esc(r.issue)}">Schedule</button>` }], { empty: 'No debt recorded.' });
+    const fundAcct = R.$list('account_code').map(a => ({ value: a.key, label: `${a.key} ${a.name}` }));
+    bind('#adddebt', 'click', () => formDialog('Debt issue', [{ name: 'i', label: 'Name (a bond series from Project Management keeps its name)', required: true }, { name: 'd', label: 'Description' },
+      { name: 'p', label: 'Par', type: 'number', step: '0.01', required: true }, { name: 's', label: 'Sold or signed on', type: 'date' }, { name: 'f', label: 'Debt service fund (three digits)', required: true },
+      { name: 'pa', label: 'Principal account', type: 'select', options: fundAcct }, { name: 'ia', label: 'Interest account', type: 'select', options: fundAcct }], 'Save',
+      d => act('save_debt_issue', { p_id: d.i, p_description: d.d || null, p_par: +d.p, p_sale_date: d.s || null, p_fund: d.f, p_principal_key: d.pa, p_interest_key: d.ia }, 'Saved')));
+    bind('[data-sch]', 'click', (e, b) => { const mine = sched.filter(s => s.issue === b.dataset.sch);
+      openDialog(`${b.dataset.sch}: debt service`, table(mine, [{ h: 'Due', v: s => day(s.due_on) }, { h: 'Principal', num: true, v: s => money(s.principal, true) }, { h: 'Interest', num: true, v: s => money(s.interest, true) },
+        { h: '', html: s => s.paid_on ? `Paid ${day(s.paid_on)}` : `<button class="ghost sm" data-pay="${s.due_on}">Pay</button>` }], { search: false, empty: 'No schedule yet.' }) +
+        `<p class="formactions"><button class="ghost" id="setsch">Enter the schedule</button></p>`, dlg => {
+        dlg.querySelectorAll('[data-pay]').forEach(x => x.addEventListener('click', () => formDialog('Pay debt service', [{ name: 'd', label: 'Paid on', type: 'date', required: true }], 'Pay',
+          d => act('pay_debt_service', { p_issue: b.dataset.sch, p_due_on: x.dataset.pay, p_paid_on: d.d }, 'Paid and posted from the debt service fund'))));
+        dlg.querySelector('#setsch').addEventListener('click', () => formDialog('Debt service schedule', [{ name: 'l', label: 'One per line: due date, principal, interest', type: 'textarea', required: true, full: true, placeholder: '2027-02-15, 0, 2500\n2027-08-15, 50000, 2500' }], 'Save',
+          d => act('save_debt_schedule', { p_issue: b.dataset.sch, p_lines: d.l.split('\n').map(x => x.split(',').map(y => y.trim())).filter(x => x[0]).map(([due_on, p, i]) => ({ due_on, principal: +p || 0, interest: +i || 0 })) }, 'Schedule saved'),
+          'The principal must add up to the par. Payments already made are kept.'));
+      }); });
+  },
 };
 export default pages;
