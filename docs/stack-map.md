@@ -147,4 +147,6 @@ For each department a chief owns, the workspace shows:
 | `rentals.payment.received` / `rentals.reservation.completed` | Facility Rentals | Finance posts revenue or the deposit refund, and clears the rental's receivable by what was paid (0134) |
 | `rentals.charge.billed` | Facility Rentals (0134) | Finance records an approved rental's charge as a receivable, once per reservation |
 | `finance.receivable.billed` / `finance.receivable.written_off` | Finance (0134, BF-22) | Nothing yet. Raised when finance bills an outside party or writes a receivable off, with the amount |
+| `finance.investment.purchased` | Finance (0136, BF-24) | Nothing yet. Raised when a second person approves an investment and it posts |
+| `finance.asset.proposed` / `finance.asset.disposed` | Finance (0138, BF-26) | Nothing yet. Raised when a received order proposes a capital asset, and when one is disposed of under a board action |
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |

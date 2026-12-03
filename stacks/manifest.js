@@ -422,6 +422,7 @@ export default {
           "Activity funds",
           "Investments",
           "Grants",
+          "Capital assets",
           "Bank accounts",
           "Bank reconciliation",
           "Settings",
