@@ -419,6 +419,7 @@ export default {
           "Year end",
           "Receipts",
           "Receivables",
+          "Activity funds",
           "Bank accounts",
           "Bank reconciliation",
           "Settings",

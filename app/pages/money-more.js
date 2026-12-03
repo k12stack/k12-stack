@@ -42,5 +42,49 @@ const pages = {
         table(mine, [{ h: 'Receivable', k: 'id' }, { h: 'For', k: 'description' }, { h: 'Due', v: r => day(r.due_on) }, { h: 'Balance', num: true, v: r => money(bal(r), true) }], { search: false }) +
         `<p><b>Total due: ${money(mine.reduce((t, r) => t + bal(r), 0), true)}</b></p><p class="formactions"><button class="ghost" onclick="window.print()">Print</button></p>`); });
   },
+
+  // BF-23: campus activity sub-accounts. MONEY. The FASRG activity fund section has not been supplied, so the
+  // sub-accounts sit in accounts the district already has and the screen says the fund treatment is unverified.
+  async 'Activity funds'() {
+    const [accts, counts, rcpts, disb, R, P, people] = await Promise.all([soft(sel('activity_accounts', '*', q => q.order('id')), []),
+      soft(sel('activity_cash_counts', '*', q => q.order('counted_at', { ascending: false })), []), soft(sel('activity_receipts', '*'), []),
+      soft(sel('activity_disbursements', '*', q => q.order('requested_at', { ascending: false })), []), records(['vendor', 'account_code', 'location']), peopleNames(),
+      soft(sel('people', 'id,full_name', q => q.eq('active', true).order('full_name')), [])]);
+    const bal = id => rcpts.filter(r => r.account === id).reduce((t, r) => t + +r.amount, 0) - disb.filter(d => d.account === id && d.status === 'Approved').reduce((t, d) => t + +d.amount, 0);
+    const pick = accts.map(a => ({ value: a.id, label: `${a.id} ${a.name}` }));
+    main().innerHTML = head('Activity funds', 'Campus sub-accounts. Cash is counted by two people before it is receipted; spending is approved by someone other than the person asking, and paid as an invoice in a payment run. Bookkeepers see only their campus.',
+        '<button class="ghost" id="count">Count cash</button> <button class="ghost" id="chk">Record a check</button> <button class="primary" id="spend">Ask to spend</button>') +
+      `<p class="pad muted small">${pill('Unverified', 'warn')} The FASRG activity fund section has not been supplied, so this screen supplies no fund code: each sub-account sits in an account from the district's own chart. Have the auditor confirm the fund treatment.</p>` +
+      table(accts, [{ h: 'Sub-account', html: a => `<b>${esc(a.id)}</b> ${esc(a.name)}<div class="muted small">${esc(R.$name(a.campus))} · ${esc(R.$key(a.gl_account))}</div>` },
+        { h: 'Sponsor', v: a => P[a.sponsor] || '' }, { h: 'Balance', num: true, v: a => money(bal(a.id), true) },
+        { h: '', html: a => `<button class="ghost sm" data-st="${esc(a.id)}">Statement</button>` }], { empty: 'No sub-accounts yet. Finance opens them.' }) +
+      card('Waiting', table([...counts.filter(c => !c.confirmed_by).map(c => ({ kind: 'Second count', id: c.id, account: c.account, amount: c.first_count, who: c.counted_by, what: c.collected_for })),
+          ...disb.filter(d => d.status === 'Requested').map(d => ({ kind: 'Spending', id: d.id, account: d.account, amount: d.amount, who: d.requested_by, what: `${R.$name(d.vendor)}: ${d.purpose}` }))],
+        [{ h: '', k: 'kind' }, { h: 'Id', k: 'id' }, { h: 'Sub-account', k: 'account' }, { h: 'Amount', num: true, v: x => money(x.amount, true) }, { h: 'By', v: x => P[x.who] || '' }, { h: 'For', k: 'what' },
+         { h: '', html: x => x.kind === 'Second count' ? `<button class="ghost sm" data-cc="${esc(x.id)}">Count again</button>` : `<button class="ghost sm" data-dd="${esc(x.id)}">Decide</button>` }],
+        { search: false, empty: 'Nothing waiting.' })) +
+      `<p class="pad"><button class="ghost sm" id="open">Open a sub-account</button></p>`;
+    bind('#open', 'click', () => formDialog('Open a sub-account', [{ name: 'i', label: 'Code', required: true, placeholder: 'OAK-BAND' }, { name: 'n', label: 'Name', required: true },
+      { name: 'c', label: 'Campus', type: 'select', options: R.$list('location').map(l => ({ value: l.key, label: l.name })) },
+      { name: 's', label: 'Sponsor', type: 'select', options: [{ value: '', label: 'None' }, ...people.map(p => ({ value: p.id, label: p.full_name }))] },
+      { name: 'g', label: 'The district\'s account it sits in', type: 'select', options: R.$list('account_code').map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) }], 'Open',
+      d => act('save_activity_account', { p_id: d.i, p_campus_key: d.c, p_name: d.n, p_sponsor: d.s || null, p_gl_key: d.g }, 'Opened')));
+    bind('#count', 'click', () => formDialog('Count cash', [{ name: 'a', label: 'Sub-account', type: 'select', options: pick }, { name: 'm', label: 'Amount counted', type: 'number', step: '0.01', min: 0.01, required: true },
+      { name: 'f', label: 'Collected for', required: true }], 'Save the first count',
+      d => act('count_activity_cash', { p_account: d.a, p_amount: +d.m, p_collected_for: d.f }, x => `${x.id}: ${x.next}`), 'A second person counts it again before it is receipted.'));
+    bind('#chk', 'click', () => formDialog('Record a check', [{ name: 'a', label: 'Sub-account', type: 'select', options: pick }, { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true },
+      { name: 'f', label: 'What it was for', required: true }], 'Record', d => act('record_activity_receipt', { p_account: d.a, p_amount: +d.m, p_description: d.f, p_method: 'Check' }, x => `${x.id} recorded`)));
+    bind('#spend', 'click', () => formDialog('Ask to spend', [{ name: 'a', label: 'Sub-account', type: 'select', options: pick }, { name: 'v', label: 'Pay', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
+      { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }, { name: 'p', label: 'What for', required: true, full: true }], 'Ask',
+      d => act('request_activity_disbursement', { p_account: d.a, p_vendor_key: d.v, p_amount: +d.m, p_purpose: d.p }, x => `${x.id} asked`), 'Someone else at the campus, or finance, approves it.'));
+    bind('[data-cc]', 'click', (e, b) => formDialog(`${b.dataset.cc}: count again`, [{ name: 'm', label: 'Your count', type: 'number', step: '0.01', required: true }], 'Confirm',
+      d => act('confirm_activity_count', { p_count: b.dataset.cc, p_amount: +d.m }, x => `Receipted as ${x.receipt}`), 'Count it yourself. If it does not match the first count, count it again together.'));
+    bind('[data-dd]', 'click', (e, b) => formDialog(`${b.dataset.dd}: decide`, [{ name: 'a', label: 'Decision', type: 'select', options: [{ value: 'yes', label: 'Approve' }, { value: 'no', label: 'Deny' }] },
+      { name: 'n', label: 'Note (required to deny)', full: true }], 'Save', d => act('decide_activity_disbursement', { p_id: b.dataset.dd, p_approve: d.a === 'yes', p_note: d.n || null }, x => x.status)));
+    bind('[data-st]', 'click', async (e, b) => { const st = await rpc('activity_statement', { p_account: b.dataset.st, p_month: new Date().toISOString().slice(0, 10) });
+      if (!st?.allowed) return toast(st?.reason || 'Not available', 'bad');
+      openDialog(`${st.account} ${st.name}: ${day(st.month)}`, `<dl class="facts"><div><dt>Opening balance</dt><dd>${money(st.opening, true)}</dd></div><div><dt>Money in</dt><dd>${money(st.in, true)}</dd></div>
+        <div><dt>Money out</dt><dd>${money(st.out, true)}</dd></div><div><dt>Closing balance</dt><dd><b>${money(st.closing, true)}</b></dd></div></dl><p class="formactions"><button class="ghost" onclick="window.print()">Print</button></p>`); });
+  },
 };
 export default pages;
