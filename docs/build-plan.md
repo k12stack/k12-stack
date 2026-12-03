@@ -13,21 +13,23 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    the docs and the website all follow; a contract every live stack passes; each stack runs alone; screens load on
    demand; each stack shows its own settings; the callable API, the settings registry and the law the code cites are
    checked by tests; the demo uses the design system's tokens.
+5. Business and Finance (`docs/work-orders/2026-12-01-business-and-finance.md`, migrations 0091–0141, applied and the
+   demo reloaded 2026-12-03): purchasing, payables, the general ledger, budget, receipts, receivables, activity funds,
+   investments, grants, capital assets, leases and debt, the board report and switching over. Not built until their
+   sources are supplied (see `docs/backlog.md`): the state budget and actual files (V-01), the AFR data feed (V-02),
+   the financial rating worksheet (V-13), lease amortization (V-10) and depreciation. Payroll waits for its own order.
 
 ## In order from here
 1. **Finish the realign work order's owner decisions**: apply migrations, which cited laws become baseline rules
    (`docs/audits/rule-coverage.md`), which unused functions to close (`docs/audits/api-unused.md`), which Edge
    Functions to deploy, the branch and project cleanup (`docs/audits/2026-12-cleanup-list.md`), and the GoDaddy
    domain check.
-2. **Business and Finance** (`docs/work-orders/2026-12-01-business-and-finance.md`): the current work order. It
-   replaces the first Business and Finance order, which was never saved here: 6 of its 55 tasks are built, 39 are in
-   this one, and payroll waits for its own order.
-3. **Review each live stack as its customer would**: screens, decisions and the recommendation behind each one
+2. **Review each live stack as its customer would**: screens, decisions and the recommendation behind each one
    (a recommendation grounded in local policy, procedure, industry standard or law, or a recommendation to pause and
    research). One stack per work order.
-4. **Coming-soon stacks, one at a time**, each by "Adding a stack" in `stacks/README.md`: Transportation, Energy
+3. **Coming-soon stacks, one at a time**, each by "Adding a stack" in `stacks/README.md`: Transportation, Energy
    Management, Board and Governance, Communications, then the District AI Assistant.
-5. **The SIS inside Student Records**: attendance, discipline, fees, scheduling, immunisations, special programs,
+4. **The SIS inside Student Records**: attendance, discipline, fees, scheduling, immunisations, special programs,
    PEIMS and transcripts.
 
 Before any pilot with real data: the entity that takes ownership, a second human reviewer for anything touching
