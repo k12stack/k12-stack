@@ -645,3 +645,5 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: var(--danger); }
 .loadline.in { animation: loadin .35s ease-out; }
 @keyframes loadin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .loadline.in { animation: none; } }
+/* Settings: a list of named amounts, one row each */
+.amounts { display: grid; grid-template-columns: 1fr 7rem; gap: 4px 8px; align-items: center; min-width: 16rem; }

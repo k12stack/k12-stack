@@ -38,6 +38,7 @@ select save_position('T-1', 'Teacher', 'RBE', null, '187SEP', 1, null, 'SBEC-CLA
 select save_position('T-2', 'Teacher', 'RBE', null, '187SEP', 1, null, null, null, null, 'P-1');
 select set_config('request.jwt.claim.sub', :'SPEC', false);
 select record_background_check(p, '2026-07-01', 'Cleared') from unnest(array[:'PRIN', :'TINA', :'AMY', :'OTTO']::uuid[]) p;
+select record_registry_check(p, '2026-07-01', 'Not listed') from unnest(array[:'PRIN', :'TINA', :'AMY', :'OTTO']::uuid[]) p;
 select set_config('request.jwt.claim.sub', :'DIR', false);
 select hire_employee(:'PRIN', 'P-1', '2026-08-03');
 select hire_employee(:'AMY', 'A-1', '2026-08-10', 'Full time', 'Hourly', 'Nonexempt');
@@ -72,6 +73,10 @@ select t_ok(exists (select 1 from events e join event_inbox i on i.event_id = e.
 set role authenticated;
 select t_ok(not t_allowed(issue_discipline(:'AMY', 'Attendance', 4, 'x', 'x', 'x', 1.5)), 'A suspension is in whole days (29 CFR 541.602(b)(5))');
 select t_ok(not t_allowed(issue_discipline(:'DIR', 'Conduct', 1, 'x', 'x', 'x')), 'No one disciplines themselves');
+select t_ok(t_allowed(save_contract(:'AMY', 'At-will', '2026-08-10')) and t_allowed(save_contract(:'OTTO', 'Term', '2026-08-10', '2027-06-30')),
+  'HR records an at-will aide and a term contract for a teacher whose position requires no certificate');
+select t_ok(((discipline_next_step(:'OTTO', 'Conduct')) ->> 'contract')::boolean and not ((discipline_next_step(:'AMY', 'Conduct')) ->> 'contract')::boolean,
+  'Whether the Board must act comes from the contract on file, not from the position''s certificate');
 select t_ok((issue_discipline(:'TINA', 'Conduct', 4, 'Unprofessional conduct', 'Shouted at a parent on Nov 12.', 'Keep conferences professional.', 3, 'Serious conduct')) ->> 'status' = 'Pending board action',
   'For a teacher on a Chapter 21 contract, a suspension without pay waits for the Board (TEC 21.104, 21.156)');
 reset role;
@@ -124,12 +129,54 @@ select t_ok((select status = 'Investigating' from er_cases where id = :'inv')
 select set_config('request.jwt.claim.sub', :'DIR', false);
 select t_ok(not t_allowed(record_finding(:'inv', 'Substantiated', 'x')), 'Only the assigned investigator records the finding');
 select set_config('request.jwt.claim.sub', :'SPEC', false);
-select t_ok((record_finding(:'inv', 'Substantiated', 'Messages confirmed; they violate DH(LOCAL) electronic communication rules.')) ->> 'sbec_report_due' is not null,
-  'A substantiated finding of educator misconduct starts the SBEC report clock (TEC 21.006)');
+select t_ok(((record_finding(:'inv', 'Substantiated', 'Messages confirmed; they violate DH(LOCAL) electronic communication rules.')) ->> 'report_decision_needed')::boolean,
+  'A substantiated finding with no report running asks HR to decide whether one is due');
 reset role;
-select t_ok(exists (select 1 from tasks t join task_assignments a on a.task_id = t.id where t.title like '%report to SBEC by%' and a.assignee = :'SUPT'),
-  'The superintendent gets the SBEC report task, due in seven business days');
+select t_ok(exists (select 1 from tasks where title like '%decide whether a misconduct report is due') and not exists (select 1 from tasks where title like '%report to SBEC by%'),
+  'A finding alone doesn''t start a clock (TEC 22A.051)');
 set role authenticated;
+
+-- ===== The misconduct report: the clock starts when the district learns of it (TEC 22A.051, 22A.052) =====
+select set_config('request.jwt.claim.sub', :'PRIN', false);
+select t_ok(not t_allowed(flag_misconduct_evidence(:'inv')), 'Someone outside HR and the case can''t start the report');
+select set_config('request.jwt.claim.sub', :'SPEC', false);
+select t_ok(not t_allowed(record_misconduct_report(:'inv', null, 'TEA portal 1')), 'A report can''t be recorded when none is due');
+select (flag_misconduct_evidence(:'inv', now() - interval '3 days')) as flagged \gset
+select t_ok((:'flagged'::jsonb ->> 'report_to') = 'TEA' and (:'flagged'::jsonb ->> 'report_due_at')::timestamptz between now() + interval '47 hours' and now() + interval '49 hours',
+  'Evidence of harm to a student starts a 48-hour report; an employee with no certificate is reported to TEA (TEC 22A.052(e))');
+select t_ok(not t_allowed(flag_misconduct_evidence(:'inv')), 'The clock doesn''t start twice');
+reset role;
+select t_ok(exists (select 1 from tasks t join task_assignments a on a.task_id = t.id where t.title like '%report to TEA by%' and a.assignee = :'SUPT'),
+  'The superintendent gets the report task');
+select t_ok(exists (select 1 from er_notes where case_id = :'inv' and body like '%The campus knew on%48 hours%'), 'A late notice from the campus is written into the case');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'SPEC', false);
+select t_ok((select report_track = '48 hours' and not report_overdue from er_case_status where id = :'inv'), 'The case shows the report and that it isn''t late yet');
+select t_ok(not t_allowed(record_misconduct_report(:'inv', null, '')), 'Recording the filing needs the confirmation');
+select set_config('request.jwt.claim.sub', :'SUPT', false);
+select t_ok(t_allowed(record_misconduct_report(:'inv', null, 'TEA misconduct portal, confirmation 20261203-17')), 'The superintendent records that the report was filed');
+select t_ok((select reported_at is not null from er_case_status where id = :'inv'), 'The case shows it as reported');
+select set_config('request.jwt.claim.sub', :'SPEC', false);
+select set_config('request.jwt.claim.sub', :'CLERK', false);
+select save_credential(:'TINA', 'SBEC-CLASS', '7654321', current_date - 400, current_date + 900);
+select set_config('request.jwt.claim.sub', :'SPEC', false);
+select (open_investigation(:'TINA', 'Educator misconduct', 'Boundary concern', 'A counselor reports rides home given to one student.', null, true, true)) as opened \gset
+select t_ok((:'opened'::jsonb ->> 'report_to') = 'SBEC' and (:'opened'::jsonb ->> 'report_due_at') is not null,
+  'Opened with evidence of harm, the clock starts at once; a certified educator is reported to SBEC (TEC 22A.051(d)(2))');
+select (open_investigation(:'TINA', 'Educator misconduct', 'Missing activity funds', 'Fundraiser cash is short.')) ->> 'id' as inv2 \gset
+select t_ok((select report_track is null from er_cases where id = :'inv2'), 'Other misconduct starts no clock while the educator is employed');
+select set_config('request.jwt.claim.sub', :'DIR', false);
+select terminate_employee(:'TINA', current_date, 'Resignation');
+reset role;
+select set_config('k12.org', :'A', false);
+select hr_misconduct_sweep();
+select t_ok((select report_track = '7 business days' and report_to = 'SBEC' and report_due_at > now() + interval '7 days' from er_cases where id = :'inv2'),
+  'When the educator resigns, the seven-business-day report starts (TEC 22A.051(d)(1))');
+update er_cases set report_due_at = now() - interval '1 hour' where id = :'inv2';
+select t_ok(((hr_misconduct_sweep()) ->> 'reports_late')::int = 1, 'A report past its deadline is chased');
+select t_ok((select report_overdue from er_case_status where id = :'inv2'), 'And shows as late');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'SPEC', false);
 select set_config('request.jwt.claim.sub', :'SPEC', false);
 select t_ok(not t_allowed(close_investigation(:'inv', 'Discipline to follow')), 'A specialist can''t close it');
 select set_config('request.jwt.claim.sub', :'DIR', false);
