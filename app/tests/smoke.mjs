@@ -624,6 +624,22 @@ await page.waitForFunction(() => window.__calls.some(c => c.fn === 'assign_inves
 ok(!!(await calls('assign_investigation'))[0].params.p_investigator, 'Assigning an investigation sends the investigator');
 await shot('hr-relations');
 
+// Employee Stack: following "How my pay is figured" keeps the teacher in her own stack and role. It used to open the
+// Human Resource Stack signed in as its default role, the Director of Human Resources.
+await page.goto(base + '/#/campus/my-day'); await settled();
+await page.selectOption('#role', 'campus_teacher'); await settled();
+const before = (await calls('start_demo')).length;
+await page.click('main a[href="#/campus/my-hr"]');
+await page.waitForFunction(() => /#\/campus\/my-hr$/.test(location.href) && /My HR/.test(document.querySelector('main h1')?.textContent || ''));
+ok(/My HR/.test(await page.textContent('main h1')), 'How my pay is figured opens My HR inside the Employee Stack');
+ok(await page.inputValue('#role') === 'campus_teacher', 'Opening My HR keeps the teacher signed in as the teacher');
+ok(!(await calls('start_demo')).slice(before).some(c => c.params.p_persona === 'hr_director'), 'Nothing on the teacher\'s pages signs her in as the Director of Human Resources');
+ok(!/Pay rates|Positions|People/.test(await page.textContent('#nav')), 'The teacher\'s menu shows only her own screens');
+// A link into a stack the person has no role in stays put instead of handing out that stack's default role
+await page.evaluate(() => { const a = document.createElement('a'); a.href = '#/work_orders/requests'; a.textContent = 'x'; document.querySelector('main').append(a); a.click(); });
+await page.waitForFunction(() => /#\/campus$/.test(location.href)); await settled();
+ok(await page.inputValue('#role') === 'campus_teacher', 'A link into another stack never changes who you are');
+
 // Campus: a principal approves an absence, the office posts a sub job, and a sub accepts by link
 await page.goto(base + '/#/campus/my-day'); await settled();
 await page.selectOption('#role', 'campus_principal'); await page.waitForFunction(() => /Maya Ellison/.test(document.querySelector('.actas')?.textContent || ''));

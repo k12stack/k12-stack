@@ -602,4 +602,7 @@ async function employeeDialog(id, r) {
   });
 }
 
+// The same screen inside the Employee Stack (stacks/manifest.js mounts it there), so an employee reads their own
+// pay explainer without opening the Human Resource Stack. It shows only the signed-in person's own record (my_hr).
+export const myHrPage = ctx => pages['My HR'](ctx);
 export default pages;
