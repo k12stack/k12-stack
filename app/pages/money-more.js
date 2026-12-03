@@ -5,7 +5,7 @@ import { SOURCES } from '../sources.js';
 import { soft, reason } from './money.js';
 
 // Inline onclick is blocked by the content security policy, so print buttons use one delegated listener.
-if (!window.__k12print) { window.__k12print = true; document.addEventListener('click', e => { if (e.target.closest?.('[data-print]')) window.print(); }); }
+if (typeof document !== 'undefined' && !globalThis.__k12print) { globalThis.__k12print = true; document.addEventListener('click', e => { if (e.target.closest?.('[data-print]')) window.print(); }); }
 
 const pages = {
   // BF-22: what outside parties owe. Finance's bills post receivable and revenue; a receipt coded to the receivable
