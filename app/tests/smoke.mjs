@@ -300,6 +300,8 @@ ok(await page.locator('#coop').count() === 1, 'Contracts can be recorded as coop
 await page.goto(base + '/#/business_office/cards-and-travel'); await settled();
 ok(await page.locator('#imp').count() === 1 && await page.locator('#trip').count() === 1 && /mileage not set a mile/.test(await page.locator('main').innerText()),
    'Cards and travel imports statements, requests travel, and says the district has not set its rates (BF-15)');
+await page.goto(base + '/#/business_office/receivables'); await settled();
+ok(await page.locator('#bill').count() === 1 && /Over 90 days/.test(await page.locator('main').innerText()), 'Receivables bills outside parties and shows them by age (BF-22)');
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok(await page.locator('[data-explain="payables_aging"]').count() === 4, 'Accounts payable shows unpaid invoices by age, each explained');
 await page.goto(base + '/#/business_office/receipts'); await settled();

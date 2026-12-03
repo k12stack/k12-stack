@@ -418,6 +418,7 @@ export default {
           "Financial statements",
           "Year end",
           "Receipts",
+          "Receivables",
           "Bank accounts",
           "Bank reconciliation",
           "Settings",
@@ -454,7 +455,8 @@ export default {
         "app/pages/money.js",
         "app/pages/money-purchasing.js",
         "app/pages/money-payables.js",
-        "app/pages/money-ledger.js"
+        "app/pages/money-ledger.js",
+        "app/pages/money-more.js"
       ],
       "mounts": [],
       "seeds": [

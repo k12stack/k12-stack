@@ -73,6 +73,7 @@ begin
     ('app_departments(p_app text)'),
     ('appeal_grievance(p_id uuid, p_reason text)'),
     ('application_emails(p_id uuid)'),
+    ('apply_receipt_to_receivable(p_receivable text, p_receipt text, p_amount numeric)'),
     ('approve_absence(p_id uuid, p_note text)'),
     ('approve_card_statement(p_statement text)'),
     ('approve_change_order(p_id text, p_board_action text)'),
@@ -99,6 +100,7 @@ begin
     ('award_solicitation(p_id text, p_vendor_key text, p_amount numeric, p_note text)'),
     ('bank_accounts_unreconciled(p_month date)'),
     ('bank_line_candidates(p_line bigint)'),
+    ('bill_receivable(p_customer text, p_description text, p_amount numeric, p_due_on date, p_ar_key text, p_revenue_key text)'),
     ('blanket_left(p_po text)'),
     ('budget_adoption_steps(p_version text)'),
     ('budget_amendment_effect(p_id text)'),
@@ -401,6 +403,8 @@ begin
     ('publish_assignment(p_id uuid)'),
     ('punch(p_kind text)'),
     ('receipt_account_check(p_account uuid, p_amount numeric, p_received_on date)'),
+    ('receivable_balance(p_id text)'),
+    ('receivables_aging()'),
     ('receive_po(p_po text, p_note text)'),
     ('recommend_assignee(p_ticket text)'),
     ('recommend_device_action(p_ticket text)'),
@@ -638,6 +642,7 @@ begin
     ('withdraw_application(p_id uuid, p_reason text)'),
     ('withdraw_budget_amendment(p_id text, p_note text)'),
     ('wo_response_hours(p_priority text)'),
+    ('write_off_receivable(p_id text, p_basis text)'),
     ('year_end_checklist(p_fiscal_year integer)');
   select string_agg(sig, ', ') into added from (
     select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as sig
