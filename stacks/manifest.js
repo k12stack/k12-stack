@@ -421,6 +421,7 @@ export default {
           "Receivables",
           "Activity funds",
           "Investments",
+          "Grants",
           "Bank accounts",
           "Bank reconciliation",
           "Settings",
@@ -458,7 +459,8 @@ export default {
         "app/pages/money-purchasing.js",
         "app/pages/money-payables.js",
         "app/pages/money-ledger.js",
-        "app/pages/money-more.js"
+        "app/pages/money-more.js",
+        "app/pages/money-assets.js"
       ],
       "mounts": [],
       "seeds": [
