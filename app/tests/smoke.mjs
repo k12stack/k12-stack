@@ -308,6 +308,8 @@ await page.goto(base + '/#/business_office/investments'); await settled();
 ok(/No policy loaded/.test(await page.locator('main').innerText()) && await page.locator('#policy').count() === 1, 'Investments says nothing is invested until the district\'s policy is loaded (BF-24)');
 await page.goto(base + '/#/business_office/grants'); await settled();
 ok(await page.locator('#newg').count() === 1 && /never enforced/.test(await page.locator('main').innerText()), 'Grants shows dates of availability without enforcing them (BF-25)');
+await page.goto(base + '/#/business_office/capital-assets'); await settled();
+ok(await page.locator('#cnt').count() === 1 && /No depreciation/.test(await page.locator('main').innerText()), 'Capital assets keeps the register and says there is no depreciation (BF-26)');
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok(await page.locator('[data-explain="payables_aging"]').count() === 4, 'Accounts payable shows unpaid invoices by age, each explained');
 await page.goto(base + '/#/business_office/receipts'); await settled();
