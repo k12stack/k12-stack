@@ -606,6 +606,7 @@ export default {
       "menus": {
         "default": [
           "My day",
+          "My HR",
           "Absences",
           "Subs",
           "Staff",
@@ -633,7 +634,13 @@ export default {
       "pages": [
         "app/pages/campus.js"
       ],
-      "mounts": [],
+      "mounts": [
+        {
+          "view": "My HR",
+          "from": "app/pages/hr.js",
+          "export": "myHrPage"
+        }
+      ],
       "seeds": [
         "demo_campus.sql"
       ],

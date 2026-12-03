@@ -64,13 +64,14 @@ function stubDialog(s) {
 }
 
 // ---------------------------------------------------------------- the leader panel (principal, AP, office, attendance)
-function leaderPanel(L) {
+function leaderPanel(L, menu = []) {
+  const canFill = !menu.length || menu.includes('Subs');   // only link to the fill board for roles that have it
   if (!L) return '';
   const cov = L.coverage || {}, out = list(L.out), pend = list(L.pending), pat = list(L.patterns);
   return card(`${day(L.day)} at ${esc((L.campuses || []).join(', '))}`, kpis([
     { label: 'Out today', value: out.length, sub: `of ${L.staff || 0} staff` },
     { label: 'Subs today', value: `${cov.filled || 0} of ${cov.jobs || 0}`, sub: cov.open ? `${cov.open} still open` : 'all covered', tone: cov.open || cov.unfilled ? 'warn' : 'ok' },
-    { label: 'Open sub jobs, next 2 weeks', value: `<a href="#/campus/subs">${L.open_next_2_weeks || 0}</a>` },
+    { label: 'Open sub jobs, next 2 weeks', value: canFill ? `<a href="#/campus/subs">${L.open_next_2_weeks || 0}</a>` : (L.open_next_2_weeks || 0) },
     ...(L.may_approve ? [{ label: 'Waiting for you', value: `<a href="#/campus/absences">${pend.length}</a>`, tone: pend.length ? 'warn' : '' }] : [])]) +
     (out.length ? table(out, [{ h: 'Out today', html: a => `<b>${esc(strip(a.name))}</b><div class="small muted">${esc(a.title || '')}</div>` },
       { h: 'Leave', html: a => `${esc(a.leave || '')}${a.portion !== 'Full day' ? ` · ${esc(a.portion.toLowerCase())}` : ''}` },
@@ -294,11 +295,11 @@ export default {
         { label: 'TRS service', value: e.trs_service_years != null ? `${+e.trs_service_years} years` : '—', sub: e.years_here != null ? `${e.years_here} years with the district${from(d, 'pay') ? '' : ''}` : '' },
         { label: 'Required training', value: tr.length ? `${trDone} of ${tr.length}` : '—', sub: trBad ? `${trBad} overdue` : tr.length ? 'done this year' : '', tone: trBad ? 'bad' : tr.length && trDone === tr.length ? 'ok' : '' },
         { label: 'Certificates', value: creds.length || '—', sub: credBad ? `${credBad} need renewal` : creds.length ? 'current' : '', tone: credBad ? 'bad' : '' }]) +
-      (d.leader ? leaderPanel(d.leader) : '') +
+      (d.leader ? leaderPanel(d.leader, ctx?.menu) : '') +
       (d.clock ? card('Time clock', `${kpis([{ label: wk.on_clock ? 'On the clock' : 'Off the clock', value: wk.on_clock ? 'In' : 'Out', tone: wk.on_clock ? 'ok' : '' },
           { label: 'Hours this week', value: (+wk.hours || 0).toFixed(2), sub: +wk.overtime_hours ? `${(+wk.overtime_hours).toFixed(2)} overtime` : 'overtime after 40' }])}
         ${list(wk.exceptions).length ? `<div class="notice">${list(wk.exceptions).map(esc).join('<br>')} Ask your supervisor to fix it.</div>` : ''}
-        <p>${Tm.web_punch !== false ? `<button class="primary big" id="punch">${wk.on_clock ? 'Clock out' : 'Clock in'}</button>` : 'Clock in at a kiosk.'} <a class="small" href="#/hr/my-hr">Timesheets</a></p>`) : '') +
+        <p>${Tm.web_punch !== false ? `<button class="primary big" id="punch">${wk.on_clock ? 'Clock out' : 'Clock in'}</button>` : 'Clock in at a kiosk.'} <a class="small" href="#/campus/my-hr">Timesheets</a></p>`) : '') +
       `<div class="cols">` +
       card('My absences', `${table(upcoming.length ? upcoming : abs.slice(0, 4), [{ h: 'When', html: a => `${span(a.starts, a.ends)}${a.portion !== 'Full day' ? `<div class="small">${esc(a.portion)}</div>` : ''}` },
           { h: 'Leave', v: a => a.leave || '' }, { h: '', html: a => pill(a.status, ABS_TONE[a.status]) },
@@ -309,7 +310,7 @@ export default {
       `<div class="cols">` +
       card('Paychecks', `${table(stubs, [{ h: 'Payday', v: s => day(s.pay_date) }, { h: 'Gross', num: true, v: s => money(s.gross, true) }, { h: 'Net', num: true, v: s => money(s.net, true) },
           { h: '', html: s => `<button class="ghost sm" data-stub="${s.id}">Deductions</button>` }], { empty: 'No paychecks loaded yet. They come from the payroll system.', search: false })}
-        <p class="small muted">${from(d, 'pay') || 'Loaded from payroll after each pay run.'} <a href="#/hr/my-hr">How my pay is figured</a></p>`) +
+        <p class="small muted">${from(d, 'pay') || 'Loaded from payroll after each pay run.'} <a href="#/campus/my-hr">How my pay is figured</a></p>`) +
       card('Required training', table(tr, [{ h: 'Training', html: x => `${esc(x.title)}<div class="small muted">${esc(x.basis || '')}</div>` },
           { h: 'Due', v: x => x.status === 'Complete' ? `Done ${day(x.completed_on)}` : day(x.due) }, { h: '', html: x => pill(x.status, TRAIN_TONE[x.status]) }],
         { empty: 'No required training set up.', search: false })) + `</div>` +

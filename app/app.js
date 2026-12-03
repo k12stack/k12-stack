@@ -30,6 +30,13 @@ function go(stack, view = null) {
   if (location.hash !== h) location.hash = h; else boot();
 }
 if (typeof window !== 'undefined') window.addEventListener('hashchange', () => boot());
+// A link clicked inside a screen is a step in the current person's work, not a choice of role. Remember that it was
+// a link, so the demo keeps the same person instead of signing in as the other stack's default role (see boot).
+let followedLink = false;
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+  const a = e.target.closest?.('main a[href^="#/"]');
+  if (a && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey) followedLink = true;
+}, true);
 
 async function ensureSession() {
   let session = (await sb.auth.getSession()).data.session;
@@ -71,8 +78,9 @@ async function boot() {
   if (/^#\/accept\//.test(location.hash)) return (await import('./pages/campus.js')).acceptRoute(decodeURIComponent(location.hash.slice('#/accept/'.length)), { logo, themeBtn }); // a sub's one-time job link: no sign-in
   try { await ensureSession(); } catch (e) { return launcher(e.message); }
   if (/^#\/start/.test(location.hash)) return startPage();
-  if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,description,stack,role_label,is_default,sort', q => q.order('sort')); } catch { /* not set up */ } }
+  if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,description,stack,role_label,is_default,sort,person', q => q.order('sort')); } catch { /* not set up */ } }
   const want = route();
+  const viaLink = followedLink; followedLink = false;
   try { state.me = await rpc('whoami'); } catch { state.me = {}; }
   // Back from Google or Microsoft: carry on where the visitor was headed
   const after = later.get('k12.after');
@@ -90,8 +98,17 @@ async function boot() {
   } else if (state.me.signed_in) {
     return launcher(state.me.org ? null : 'You are signed in. Create your organization to use the stacks, or sign out to try the demo.');
   } else if (state.me.stack !== want.stack) {
-    // The demo: open the stack in the URL, signing in as its default role if needed
-    const p = state.personas.find(x => x.stack === want.stack && x.is_default);
+    // The demo: open the stack in the URL. Choosing a stack (the launcher, a typed or bookmarked address) signs in as
+    // its default role. A link clicked inside a screen never changes who you are: it keeps the same person (a teacher
+    // stays the teacher), and if that person has no role there, it stays put rather than handing out a higher role.
+    const cur = viaLink ? state.personas.find(x => x.key === state.me.persona) : null;
+    const same = cur ? state.personas.find(x => x.stack === want.stack && x.person && x.person === cur.person) : null;
+    if (cur && !same) {
+      toast(`That screen is in the ${STACK_NAMES[want.stack] || 'another stack'}, which ${cur.role_label || 'your role'} doesn't use. To try it as one of its roles, open that stack from All stacks.`, 'bad');
+      location.hash = `#/${state.me.stack}`;
+      return;
+    }
+    const p = same || state.personas.find(x => x.stack === want.stack && x.is_default);
     if (!p) return launcher(STACK_NAMES[want.stack] ? `${STACK_NAMES[want.stack]} isn't in this demo yet.` : null);
     try {
       const r = await rpc('start_demo', { p_persona: p.key });
@@ -110,6 +127,7 @@ async function boot() {
   const needs = MENU_NEEDS[want.stack];
   if (needs) { let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ } menu = menu.filter(v => !needs[v] || [].concat(needs[v]).some(c => mine.includes(c))); }
   state.view = menu.find(v => slug(v) === want.view) || menu[0];
+  state.menu = menu;
   renderShell(want.stack, menu);
   await render();
 }
@@ -309,7 +327,7 @@ function renderShell(stack, menu) {
 
 async function render() {
   document.body.classList.remove('navopen');
-  const ctx = { me: state.me, stack: route().stack };
+  const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
   const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
     : (await pagesFor(ctx.stack))[state.view];
