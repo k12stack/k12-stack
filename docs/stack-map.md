@@ -44,7 +44,8 @@ Stacks never call each other. One publishes an event; another subscribes and act
 |---|---|---|---|
 | Work Order | `facilities.part.issued` | Business and Finance | Decrements inventory; posts cost to the work order and asset |
 | Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work and HVAC |
-| Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue; refunds the deposit |
+| Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue and clears the rental's receivable; refunds the deposit |
+| Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one |
 | Business and Finance | `procurement.po.released`, `finance.payment.released` | Project Management | Commits project POs; records project actuals |
 | Business and Finance | `procurement.stock.low` | Work Order | Shows low stock on the technician's parts list |
 | Business and Finance | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
@@ -143,5 +144,7 @@ For each department a chief owns, the workspace shows:
 | `facilities.work_order.escalated` | Facilities (sweep) | The assignee and their manager are alerted |
 | `facilities.inspection.failed` / `facilities.inspection.passed` | Facilities | A failure opens follow-up work; Safety sees life-safety results |
 | `rentals.reservation.approved` / `rentals.reservation.cancelled` | Facility Rentals | Facilities opens or closes setup work and the HVAC run |
-| `rentals.payment.received` / `rentals.reservation.completed` | Facility Rentals | Finance posts revenue or the deposit refund |
+| `rentals.payment.received` / `rentals.reservation.completed` | Facility Rentals | Finance posts revenue or the deposit refund, and clears the rental's receivable by what was paid (0134) |
+| `rentals.charge.billed` | Facility Rentals (0134) | Finance records an approved rental's charge as a receivable, once per reservation |
+| `finance.receivable.billed` / `finance.receivable.written_off` | Finance (0134, BF-22) | Nothing yet. Raised when finance bills an outside party or writes a receivable off, with the amount |
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
