@@ -281,6 +281,8 @@ ok(await page.locator('.kpis [data-torows]').count() >= 4, 'Totals on the Journa
 // UX-06: a number explains itself: formula in words, inputs that add up, and the records behind it.
 await page.goto(base + '/#/business_office/budget'); await settled();
 ok(await page.locator('[data-explain="budget_available"]').count() > 0 && await page.locator('[data-explain="encumbrance"]').count() > 0, 'Budget shows how Available and Encumbered were calculated');
+ok(await page.locator('#amend').count() === 1 && /44\.006/.test(await page.locator('main').innerText()) && /CE\(LOCAL\)/.test(await page.locator('main').innerText()),
+   'Budget offers amendments, citing § 44.006 and saying the district policy decides when the board must act (BF-19)');
 await page.click('[data-explain="budget_available"]'); await page.waitForSelector('#dlg[open]');
 ok(/How this was calculated/.test(await page.locator('#dlg').innerText()) && /\$41,250\.00/.test(await page.locator('#dlg').innerText()) && /PO-2301/.test(await page.locator('#dlg').innerText()),
    'The explanation gives the formula, the inputs and their total, and the records behind it');

@@ -115,4 +115,16 @@ select t_ok(not t_allowed(record_adopted_budget_step(:'prop', 'posted', :'meet':
 select t_ok(t_allowed(record_adopted_budget_step(:'prop', 'posted', :'meet'::date, 'https://district.example/adopted')), 'Posted on the website');
 select t_ok(t_allowed(record_adopted_budget_step(:'prop', 'filed', :'meet'::date + 2)), 'Filed with TEA');
 select t_ok((select count(*) from budget_adoption_steps(:'prop') where done) = 7, 'Every step is done');
+
+-- ===== BF-19: an amendment to the adopted year keeps a locked Amended version (0130) =====
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select (select r.key from budget_lines b join records r on r.id = b.account where b.fiscal_year = :fy + 1 order by b.amount desc limit 1) as big \gset
+select prepare_budget_amendment(:fy + 1, 'Amendment', 'Fuel costs rose', false, jsonb_build_array(jsonb_build_object('account', :'big', 'change', 100))) ->> 'id' as am \gset
+select set_config('request.jwt.claim.sub', :'CFO', false);
+select record_budget_amendment(:'am') ->> 'version' as amv \gset
+select t_ok((select kind || ' ' || status || ' ' || source from budget_versions where id = :'amv') = 'Amended Locked ' || :'prop',
+  'Amending the adopted year keeps a locked Amended version from the adopted one');
+select t_ok((select sum(amount) from budget_version_lines where version = :'amv') = (select sum(amount) from budget_version_lines where version = :'prop') + 100,
+  'holding the whole budget after the change');
+select t_ok((select count(*) from budget_adoption_steps(:'prop') where done) = 7, 'The adoption record is unchanged');
 reset role;

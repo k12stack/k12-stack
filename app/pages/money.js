@@ -212,9 +212,24 @@ const pages = {
       soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'account_code')), []), soft(sel('budget_transfers', '*', q => q.order('created_at', { ascending: false })), null), peopleNames()]);
     const byKey = Object.fromEntries(accts.map(a => [a.key, a])), byId = Object.fromEntries(accts.map(a => [a.id, a]));
     const fn = a => a?.data?.fasrg?.function || (a?.name || '').split('-')[1] || '';
+    // BF-19: amendments. Revenue or expenditure comes from the object code (5xxx and 7xxx revenue and other sources).
+    const [amends, amLines, needSet] = await Promise.all([soft(sel('budget_amendments', '*', q => q.order('prepared_at', { ascending: false })), null),
+      soft(sel('budget_amendment_lines', '*'), []), soft(sel('settings', 'value', q => q.eq('key', 'amendment_needs_board')), [])]);
+    const isRev = a => ['5', '7'].includes(String(a?.data?.fasrg?.object || '').slice(0, 1));
+    const effect = id => { const ls = amLines.filter(l => l.amendment === id), e = ls.filter(l => !isRev(byId[l.account])).reduce((t, l) => t + +l.change, 0),
+      r = ls.filter(l => isRev(byId[l.account])).reduce((t, l) => t + +l.change, 0); return { e, r, fb: Math.max(e - r, 0), supported: e > 0 && r >= e, lines: ls }; };
+    const needDefault = needSet[0]?.value;
     const years = [...new Set(rows.map(r => r.fiscal_year))].sort();
     main().innerHTML = head('Budget', 'Budget, encumbrances from open purchase orders, and spending, by account code. A requisition that would overspend an account stops at submission.',
-        `${transfers ? '<button class="ghost" id="xfer">Ask for a transfer</button> ' : ''}<button class="primary" id="set">Set a budget</button>`) +
+        `${amends ? '<button class="ghost" id="amend">Prepare an amendment</button> ' : ''}${transfers ? '<button class="ghost" id="xfer">Ask for a transfer</button> ' : ''}<button class="primary" id="set">Set a budget</button>`) +
+      (amends ? card('Budget amendments', `<p class="muted small pad">${esc(SOURCES.tec44006.cite)}: ${esc(SOURCES.tec44006.text)} Which changes need a board vote is set by the district's own policy, CE(LOCAL), which has not been uploaded. Whoever prepares an amendment says whether it needs one; one that does moves no budget until the board action is recorded.</p>` +
+        table(amends, [{ h: 'Id', k: 'id' }, { h: 'What', html: m => `<b>${esc(m.kind)}</b><div class="small">${esc(m.reason)}</div><div class="muted small">${effect(m.id).lines.map(l => `${esc(byId[l.account]?.key || '')} ${+l.change > 0 ? '+' : ''}${money(l.change, true)}`).join(' · ')}</div>` },
+          { h: 'Spending', num: true, v: m => money(effect(m.id).e, true) }, { h: 'Revenue', num: true, v: m => money(effect(m.id).r, true) },
+          { h: 'From fund balance', num: true, html: m => effect(m.id).supported ? pill('Revenue-supported') : money(effect(m.id).fb, true) },
+          { h: 'Board action', html: m => m.board_action ? `${esc(m.board_action)}<div class="muted small">${day(m.board_action_on)}</div>` : m.needs_board ? '<b>Needed</b>' : '<span class="muted">Not needed</span>' },
+          { h: '', html: m => status(m.status) },
+          { h: '', html: m => m.status === 'Prepared' ? `<button class="ghost sm" data-amrec="${m.id}">Record</button> <button class="ghost sm" data-amwd="${m.id}">Withdraw</button>` : '' }],
+          { empty: 'No amendments yet. After the board adopts the budget, changes to it are made here.' })) : '') +
       (transfers ? card('Budget transfers', table(transfers, [{ h: 'Id', k: 'id' }, { h: 'From', v: t => byId[t.from_account]?.name || '' }, { h: 'To', v: t => byId[t.to_account]?.name || '' },
         { h: 'Amount', num: true, v: t => money(t.amount, true) }, { h: 'Why', k: 'reason' }, { h: 'Asked by', v: t => P[t.requested_by] || '' }, { h: 'Status', html: t => status(t.status) },
         { h: '', html: t => t.status === 'Requested' ? `<button class="ghost sm" data-bt="${t.id}">Review</button>` : `<span class="small muted">${esc(t.decision_note || '')}</span>` }],
@@ -229,6 +244,24 @@ const pages = {
         The sub-object is local option code 1, which the state leaves optional. ${link('chart-of-accounts', 'See the whole chart of accounts')}.</p>
         <p class="muted small" style="padding:0 16px 12px">${esc(SOURCES.fasrgCode.cite)}. Checked ${SOURCES.fasrgCode.verified}. Organization 999 and program intent 99 are the undistributed codes. ${esc(SOURCES.fasrgObjects.text)}</p>`) +
       `<p class="muted small">${ledger.length} ledger entries behind these numbers. See General ledger.</p>`;
+    bind('#amend', 'click', () => formDialog('Prepare a budget amendment', [
+      { name: 'y', label: 'Fiscal year (the year it ends)', type: 'number', required: true, value: fy() },
+      { name: 'k', label: 'Kind', type: 'select', options: ['Amendment', 'Supplementary emergency budget'] },
+      { name: 'b', label: 'Needs a board action?', type: 'select', required: true, blank: 'Choose, from the district\'s policy', value: needDefault === true ? 'yes' : needDefault === false ? 'no' : '',
+        options: [{ value: 'yes', label: 'Yes: no budget moves until it is recorded' }, { value: 'no', label: 'No' }] },
+      { name: 'r', label: 'Why', type: 'textarea', required: true, full: true },
+      { name: 'l', label: 'Changes, one per line: account, amount (negative to reduce)', type: 'textarea', required: true, full: true, placeholder: '199-11-6399.00-101, 2500\n199-00-5749.00-999, 2500' }],
+      'Prepare', d => act('prepare_budget_amendment', { p_fiscal_year: +d.y, p_kind: d.k, p_reason: d.r, p_needs_board: d.b === 'yes',
+        p_lines: d.l.split('\n').map(x => x.split(',').map(y => y.trim())).filter(x => x[0]).map(([account, change]) => ({ account, change: +String(change).replace(/[$\s]/g, '') })) },
+        x => `${x.id} prepared. ${x.effect?.revenue_supported ? 'Revenue-supported.' : `$${(+(x.effect?.from_fund_balance || 0)).toLocaleString()} from fund balance.`}`),
+      'A revenue-supported increase raises spending and the revenue that pays for it by the same amount. Someone other than you records it.'));
+    bind('[data-amrec]', 'click', (e, b) => { const m = amends.find(x => x.id === b.dataset.amrec);
+      formDialog(`${m.id}: record the amendment`, [
+        { name: 'a', label: m.needs_board ? 'Board action' : 'Board action, if there was one', required: m.needs_board, placeholder: 'Minutes item' },
+        { name: 'd', label: 'Date of the board action', type: 'date', required: m.needs_board }], 'Record',
+        d => act('record_budget_amendment', { p_id: m.id, p_board_action: d.a || null, p_board_action_on: d.d || null }, 'Recorded. The budget has moved.'),
+        'Recording it changes the budget now. You cannot record an amendment you prepared.'); });
+    bind('[data-amwd]', 'click', (e, b) => reason(`${b.dataset.amwd}: withdraw`, 'Why it is no longer needed', why => act('withdraw_budget_amendment', { p_id: b.dataset.amwd, p_note: why }, 'Withdrawn')));
     bind('#xfer', 'click', () => formDialog('Ask for a budget transfer', [
       { name: 'f', label: 'Move money from', type: 'select', options: rows.filter(r => r.fiscal_year === fy()).map(r => ({ value: r.key, label: `${r.name} · ${money(r.available)} available` })) },
       { name: 't', label: 'To', type: 'select', options: rows.filter(r => r.fiscal_year === fy()).map(r => ({ value: r.key, label: r.name })) },
