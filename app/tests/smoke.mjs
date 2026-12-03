@@ -287,6 +287,9 @@ await page.click('[data-explain="budget_available"]'); await page.waitForSelecto
 ok(/How this was calculated/.test(await page.locator('#dlg').innerText()) && /\$41,250\.00/.test(await page.locator('#dlg').innerText()) && /PO-2301/.test(await page.locator('#dlg').innerText()),
    'The explanation gives the formula, the inputs and their total, and the records behind it');
 await page.evaluate(() => document.querySelector('#dlg').close());
+await page.goto(base + '/#/business_office/procurements'); await settled();
+ok(await page.locator('#newsol').count() === 1 && /44\.031/.test(await page.locator('main').innerText()) && /UNVERIFIED/.test(await page.locator('main').innerText()),
+   'Procurements starts from a held requisition, shows the state threshold, and labels the federal figures unverified (BF-13)');
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok(await page.locator('[data-explain="payables_aging"]').count() === 4, 'Accounts payable shows unpaid invoices by age, each explained');
 await page.goto(base + '/#/business_office/receipts'); await settled();

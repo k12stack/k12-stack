@@ -33,6 +33,11 @@ Read 2026-12-02. Each row is a legal requirement in the statute, not a recommend
 | The adopted budget is filed with TEA on or before a date the SBOE sets, by SBOE rules. | § 44.005 | BF-18 step 7 |
 | On final approval, the district posts the adopted budget on its website, prominently linked, and keeps it there until the third anniversary of its adoption. | § 44.0051 | BF-18 step 6; the "keep posted until" date |
 | Public funds may not be spent except as the adopted budget provides. The board may amend the budget or adopt a supplementary emergency budget for necessary unforeseen expenses. Amendments are prepared and filed by SBOE rules. | § 44.006 | BF-18 locks the adopted version; BF-19 |
+| Purchases of goods and services (other than produce or vehicle fuel) valued at $100,000 or more in the aggregate for each 12-month period are made by the best-value method among competitive bidding, competitive sealed proposals, a request for proposals, an interlocal contract, a Gov't Code ch. 2269 method for construction, a reverse auction, or a political subdivision corporation. | § 44.031(a) (as amended by S.B. 1173, eff. Sept. 1, 2025) | 0085 threshold (already in use); BF-13 |
+| In deciding the award the district considers price, the vendor's reputation and quality, how well the goods or services meet its needs, past relationship, the effect on HUB rules, total long-term cost, for most purchases whether the vendor is based in or employs 500 people in Texas, and any other factor listed in the request. | § 44.031(b) | BF-13: shown beside the scores |
+| The board may adopt rules and procedures for acquiring goods or services. | § 44.031(d) | why the method is the district's own words |
+| Notice of the time and place bids, proposals or qualifications responses are received and opened is published in the county of the central office once a week for at least two weeks before the deadline. | § 44.031(g) | BF-13: a note on the timeline, not a gate |
+| An item available from only one source (patent, copyright, secret process or monopoly; a film, manuscript or book; a utility; a captive replacement part) may be bought without a § 44.031(a) method. | § 44.031(j), (k) | context only (the sole-source vendor exemption already exists) |
 | Approving or voting for spending beyond the adopted, amended or supplementary budget, or failing in a duty to prepare or follow the budget, is a Class C misdemeanor. | § 44.052 | context only |
 
 ## Not in this file, so UNVERIFIED — LEGAL REVIEW REQUIRED
@@ -46,5 +51,8 @@ Read 2026-12-02. Each row is a legal requirement in the statute, not a recommend
   the date the summary was posted and flags it when it differs from the notice date, but does not block on it.
 - **Whether a cross-function transfer needs a board amendment.** § 44.006 says the board may amend; it does not say
   which changes are amendments. That is in SBOE rules and the district's CE(LOCAL) (BF-19).
-- **Subchapter B (§ 44.031 onward, purchasing).** In this file, not yet read. Purchasing thresholds stay where
-  `app/sources.js` has them until a task reads it and adds a row above.
+- **Subchapter B beyond § 44.031 (a), (b), (d), (g), (j), (k)** is in this file and not read yet: § 44.0311 onward
+  (delegation, electronic bids, cooperative purchasing in § 44.031(a)(4) and § 44.0352, change orders). BF-14 reads
+  what it needs.
+- **2 C.F.R. part 200** (V-12): the federal micro-purchase and simplified acquisition figures. Not supplied; the
+  district enters them, and its own figures apply only behind their gates (BF-13).

@@ -10,12 +10,13 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | | Count |
 |---|---|
 | Cited and in the baseline | 17 |
-| Cited and **not** in the baseline | 76 |
+| Cited and **not** in the baseline | 77 |
 | In the baseline and cited nowhere in the app or migrations | 17 |
 
 ## Cited and not in the baseline
 | Citation | Where (first three) |
 |---|---|
+| 2 CFR § 200 | `app/sources.js:102`, `supabase/migrations/0131_solicitations.sql:6`, `supabase/migrations/0131_solicitations.sql:115` and 2 more |
 | 19 TAC § 109.51 | `app/pages/money-ledger.js:231`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
 | 19 TAC § 109.52 | `app/sources.js:47`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:52` |
 | 19 TAC § 232 | `supabase/migrations/0016_hr.sql:237`, `supabase/migrations/0016_hr.sql:1041` |
@@ -71,8 +72,8 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 44.002 | `app/sources.js:80`, `supabase/migrations/0129_budget_adoption.sql:114`, `supabase/migrations/0129_budget_adoption.sql:291` |
 | Educ. Code § 44.004 | `app/sources.js:83`, `app/sources.js:88`, `supabase/migrations/0129_budget_adoption.sql:53` and 11 more |
 | Educ. Code § 44.005 | `app/sources.js:92`, `supabase/migrations/0129_budget_adoption.sql:321` |
-| Educ. Code § 44.006 | `app/pages/money.js:184`, `app/sources.js:95`, `app/sources.js:97` and 5 more |
-| Educ. Code § 44.031 | `app/pages/it.js:327`, `app/pages/money-purchasing.js:47`, `app/pages/money-purchasing.js:126` and 14 more |
+| Educ. Code § 44.006 | `app/pages/money.js:184`, `app/sources.js:95`, `app/sources.js:104` and 5 more |
+| Educ. Code § 44.031 | `app/pages/it.js:327`, `app/pages/money-purchasing.js:47`, `app/pages/money-purchasing.js:126` and 21 more |
 | Educ. Code § 44.0041 | `app/sources.js:86`, `supabase/migrations/0129_budget_adoption.sql:146`, `supabase/migrations/0129_budget_adoption.sql:203` and 1 more |
 | Educ. Code § 44.0051 | `app/sources.js:90`, `supabase/migrations/0129_budget_adoption.sql:316` |
 | Educ. Code § 44.0411 | `app/pages/construction.js:2`, `app/pages/construction.js:32`, `app/pages/construction.js:134` and 4 more |

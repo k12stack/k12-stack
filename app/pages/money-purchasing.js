@@ -1,5 +1,5 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows, fileDocument } from '../ui.js';
+import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, card, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows, fileDocument } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, fy, rules, amt, reason, soft } from './money.js';
@@ -200,6 +200,87 @@ const pages = {
       { name: 'n', label: 'Board-approved limit', type: 'number', required: true }, { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true },
       { name: 'b', label: 'Board action', required: true, placeholder: 'Minutes 2026-08-14 item 9' }, { name: 'sp', label: 'Spent before (from old system)', type: 'number', value: '0' }],
       'Save contract', d => act('save_contract', { p_key: d.k, p_vendor_key: d.v, p_what: d.w, p_method: d.m, p_nte: +d.n, p_starts: d.s, p_ends: d.e, p_board_action: d.b, p_spent_before: +d.sp || 0 }, 'Contract saved')));
+  },
+
+  // BF-13: quotes, bids and proposals. The method is the district's own words; the law's timing and award factors
+  // are shown, not enforced. An award by the only person who scored is refused on the server.
+  async Procurements() {
+    const [sols, resp, scores, reqs, R, P, sets, micro, sat] = await Promise.all([
+      soft(sel('solicitations', '*', q => q.order('created_at', { ascending: false })), []), soft(sel('solicitation_responses', '*'), []),
+      soft(sel('solicitation_scores', '*'), []), soft(sel('requisitions', 'id,title,amount,status,solicitation,vendor', q => q.eq('status', 'Held: procurement needed')), []),
+      records(['vendor']), peopleNames(),
+      soft(sel('settings', 'key,value,label', q => q.in('key', ['competitive_threshold', 'board_threshold', 'quotes_required_at', 'quotes_required_count'])), []),
+      soft(rpc('federal_threshold', { p_kind: 'micro_purchase' }), null), soft(rpc('federal_threshold', { p_kind: 'simplified_acquisition' }), null)]);
+    const setv = k => { const v = sets.find(x => x.key === k)?.value; return v == null ? null : +v; };
+    const waiting = reqs.filter(r => !r.solicitation);
+    const fed = (label, f) => `<li><b>${esc(label)}:</b> ${f?.amount == null ? 'not set' : money(f.amount)} <span class="muted small">${esc(f?.why || '')}</span></li>`;
+    main().innerHTML = head('Procurements', 'Quotes, bids and proposals, from the held requisition to the board-approved contract. The method is the district\'s choice; the law\'s timing and award factors are shown beside each step.',
+        '<button class="primary" id="newsol">Start a procurement</button>') +
+      kpis([{ label: 'Requisitions waiting for a procurement', value: toRows(waiting.length), tone: waiting.length ? 'bad' : '' },
+            { label: 'Open', value: toRows(sols.filter(x => x.status === 'Open').length) }, { label: 'Awarded, waiting for the board', value: toRows(sols.filter(x => x.status === 'Awarded').length) }]) +
+      table(sols, [{ h: 'Procurement', html: x => `<b>${esc(x.id)}</b> ${esc(x.title)}<div class="muted small">${esc(x.method)}${x.federal ? ' · federal funds' : ''}${x.requisition ? ' · for ' + esc(x.requisition) : ''}</div>` },
+        { h: 'Estimate', num: true, v: x => x.estimate ? money(x.estimate) : '' }, { h: 'Due', v: x => x.due_at ? day(x.due_at) : '' },
+        { h: 'Responses', num: true, v: x => num(resp.filter(r => r.solicitation === x.id).length) },
+        { h: 'Award', html: x => x.award_vendor ? `${esc(R.$name(x.award_vendor))} ${money(x.award_amount)}<div class="muted small">${esc(P[x.awarded_by] || '')}</div>` : '' },
+        { h: '', html: x => status(x.status) }, { h: '', html: x => `<button class="ghost sm" data-sol="${esc(x.id)}">Open</button>` }],
+        { empty: 'No procurements yet. A requisition held for one shows up above; start one from it.' }) +
+      card('Thresholds', `<ul class="pad">
+          <li><b>State competitive threshold:</b> ${money(setv('competitive_threshold') ?? 100000)} in the aggregate over 12 months <span class="muted small">(${esc(SOURCES.tec44031.cite)})</span></li>
+          <li><b>District threshold:</b> ${setv('board_threshold') == null ? 'not set' : money(setv('board_threshold'))} <span class="muted small">(CH(LOCAL))</span></li>
+          <li><b>Written quotes:</b> ${setv('quotes_required_at') == null ? 'not set by the district' : `${setv('quotes_required_count') ?? 'some'} quotes at ${money(setv('quotes_required_at'))} and above`} <span class="muted small">(shown, not enforced)</span></li>
+          ${fed('Federal micro-purchase', micro)}${fed('Federal simplified acquisition', sat)}</ul>
+        <p class="pad"><button class="ghost sm" id="attest">Attest a board policy</button> <button class="ghost sm" id="notice">Record the notice to the state</button></p>
+        <p class="muted small pad">${esc(SOURCES.cfr200.cite)}: ${esc(SOURCES.cfr200.text)}</p>`);
+    const vendors = R.$list('vendor').map(v => ({ value: v.key, label: v.name }));
+    bind('#newsol', 'click', () => formDialog('Start a procurement', [
+      { name: 'r', label: 'For a held requisition', type: 'select', options: [{ value: '', label: 'None' }, ...waiting.map(r => ({ value: r.id, label: `${r.id} ${r.title} (${money(r.amount)})` }))] },
+      { name: 't', label: 'What is being bought', required: true, full: true }, { name: 'm', label: 'Method, as the district names it', required: true, placeholder: 'Invitation for bids' },
+      { name: 'e', label: 'Estimated value', type: 'number', step: '0.01' }, { name: 'f', label: 'Paid with federal funds?', type: 'select', options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }] }],
+      'Start', d => act('start_solicitation', { p_title: d.t, p_method: d.m, p_requisition: d.r || null, p_estimate: d.e ? +d.e : null, p_federal: d.f === 'yes' }, x => `${x.id} started`),
+      `The methods the law allows are in ${esc(SOURCES.tec44031.cite)}; which the district uses, and when, is its own policy.`));
+    bind('#attest', 'click', () => formDialog('Attest a board policy', [
+      { name: 'k', label: 'Threshold', type: 'select', options: [{ value: 'micro_purchase', label: 'Micro-purchase (federal funds)' }, { value: 'simplified_acquisition', label: 'Simplified acquisition (federal funds)' }] },
+      { name: 'p', label: 'Board policy', required: true, placeholder: 'CH(LOCAL) adopted 2026-11-12' }], 'Attest',
+      d => act('attest_threshold_policy', { p_kind: d.k, p_policy_reference: d.p }, 'Attested'), 'The chief over purchasing attests that the board adopted it. Upload the policy under Documents.'));
+    bind('#notice', 'click', () => formDialog('Notice to the state', [{ name: 'd', label: 'Date sent', type: 'date', required: true }, { name: 'r', label: 'Reference', required: true }], 'Save',
+      d => act('record_threshold_state_notice', { p_kind: 'micro_purchase', p_on: d.d, p_reference: d.r }, 'Recorded')));
+    bind('[data-sol]', 'click', (e, b) => {
+      const x = sols.find(s => s.id === b.dataset.sol), rs = resp.filter(r => r.solicitation === x.id), sc = scores.filter(r => r.solicitation === x.id);
+      const open = x.status === 'Open';
+      openDialog(`${x.id}: ${x.title}`, `<p>${esc(x.method)}${x.requisition ? ` · for ${esc(x.requisition)}` : ''} · ${status(x.status)}</p>
+        <p class="small">Notices ${x.first_notice_on ? day(x.first_notice_on) : '—'} and ${x.second_notice_on ? day(x.second_notice_on) : '—'} · due ${x.due_at ? when(x.due_at) : '—'} · opened ${x.opened_at ? when(x.opened_at) : '—'}</p>
+        <p class="muted small">${esc(SOURCES.tec44031g.cite)}: ${esc(SOURCES.tec44031g.text)}</p>` +
+        table(rs, [{ h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Amount', num: true, v: r => r.amount == null ? '' : money(r.amount, true) },
+          { h: 'Received', html: r => when(r.received_at) + (x.due_at && r.received_at > x.due_at ? ' ' + pill('Late', 'bad') : '') },
+          { h: 'Scores', html: r => sc.filter(s => s.vendor === r.vendor).map(s => `<div class="small">${esc(s.criterion)}: <b>${num(s.score)}</b> <span class="muted">${esc(P[s.scorer] || '')}</span></div>`).join('') }],
+          { search: false, empty: 'No responses recorded.' }) +
+        `<p class="muted small">${esc(SOURCES.tec44031b.cite)}: ${esc(SOURCES.tec44031b.text)}</p>
+        <p class="formactions">${open ? '<button class="ghost sm" id="tl">Timeline</button> <button class="ghost sm" id="rsp">Record a response</button> <button class="ghost sm" id="scr">Score</button> <button class="ghost sm" id="awd">Award</button>' : ''}
+          ${x.status === 'Awarded' ? '<button class="ghost sm" id="ctr">Record the board-approved contract</button>' : ''}
+          ${['Open', 'Awarded'].includes(x.status) ? '<button class="ghost sm" id="cnl">Cancel</button>' : ''}</p>`, d => {
+        const on = (id, fn) => d.querySelector(id)?.addEventListener('click', fn);
+        const rv = rs.map(r => ({ value: R.$key(r.vendor), label: R.$name(r.vendor) }));
+        on('#tl', () => formDialog(`${x.id}: timeline`, [{ name: 'a', label: 'First notice', type: 'date', value: x.first_notice_on || '' }, { name: 'b', label: 'Second notice', type: 'date', value: x.second_notice_on || '' },
+          { name: 'c', label: 'Due', type: 'datetime-local', required: true }, { name: 'o', label: 'Opened', type: 'datetime-local' }], 'Save',
+          f => act('save_solicitation_timeline', { p_id: x.id, p_first_notice_on: f.a || null, p_second_notice_on: f.b || null, p_due_at: new Date(f.c).toISOString(), p_opened_at: f.o ? new Date(f.o).toISOString() : null },
+            r => (r.notes || []).join(' ') || 'Saved')));
+        on('#rsp', () => formDialog(`${x.id}: response`, [{ name: 'v', label: 'Vendor', type: 'select', options: vendors }, { name: 'a', label: 'Amount', type: 'number', step: '0.01' },
+          { name: 'r', label: 'Received', type: 'datetime-local', required: true }, { name: 'n', label: 'Note', full: true }], 'Save',
+          f => act('record_solicitation_response', { p_id: x.id, p_vendor_key: f.v, p_amount: f.a ? +f.a : null, p_received_at: new Date(f.r).toISOString(), p_note: f.n || null }, r => r.late ? 'Saved. It came in after the deadline.' : 'Saved')));
+        on('#scr', () => formDialog(`${x.id}: score`, [{ name: 'v', label: 'Response', type: 'select', options: rv }, { name: 'c', label: 'Criterion', required: true, placeholder: 'Purchase price' },
+          { name: 's', label: 'Score', type: 'number', step: '0.01', min: 0, required: true }, { name: 'n', label: 'Note', full: true }], 'Save',
+          f => act('score_solicitation_response', { p_id: x.id, p_vendor_key: f.v, p_criterion: f.c, p_score: +f.s, p_note: f.n || null }, 'Scored')));
+        on('#awd', () => formDialog(`${x.id}: award`, [{ name: 'v', label: 'Award to', type: 'select', options: rv }, { name: 'a', label: 'Amount', type: 'number', step: '0.01', required: true },
+          { name: 'n', label: 'Why this vendor', full: true }], 'Award',
+          f => act('award_solicitation', { p_id: x.id, p_vendor_key: f.v, p_amount: +f.a, p_note: f.n || null }, 'Awarded'), 'If you are the only one who scored it, someone else awards it.'));
+        on('#ctr', () => formDialog(`${x.id}: contract`, [{ name: 'k', label: 'Contract number', required: true }, { name: 'n', label: 'Board-approved limit', type: 'number', required: true },
+          { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true }, { name: 'b', label: 'Board action', required: true }], 'Save contract',
+          f => act('record_solicitation_contract', { p_id: x.id, p_contract_key: f.k, p_nte: +f.n, p_starts: f.s, p_ends: f.e, p_board_action: f.b },
+            r => r.released ? `Contract saved. ${r.requisition} is released for approval.` : 'Contract saved')));
+        on('#cnl', () => reason(`${x.id}: cancel`, 'Why it is cancelled', why => act('cancel_solicitation', { p_id: x.id, p_note: why }, 'Cancelled')));
+      });
+      addPapers('solicitation', x.id);
+    });
   },
 
   // BF-01. Every account the district codes money to, with its state account code and the class the object
