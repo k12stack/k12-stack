@@ -72,7 +72,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 44.002 | `app/sources.js:80`, `supabase/migrations/0129_budget_adoption.sql:114`, `supabase/migrations/0129_budget_adoption.sql:291` |
 | Educ. Code § 44.004 | `app/sources.js:83`, `app/sources.js:88`, `supabase/migrations/0129_budget_adoption.sql:53` and 11 more |
 | Educ. Code § 44.005 | `app/sources.js:92`, `supabase/migrations/0129_budget_adoption.sql:321` |
-| Educ. Code § 44.006 | `app/pages/money.js:184`, `app/sources.js:95`, `app/sources.js:106` and 5 more |
+| Educ. Code § 44.006 | `app/pages/money.js:191`, `app/sources.js:95`, `app/sources.js:106` and 5 more |
 | Educ. Code § 44.031 | `app/pages/it.js:327`, `app/pages/money-purchasing.js:47`, `app/pages/money-purchasing.js:141` and 22 more |
 | Educ. Code § 44.0041 | `app/sources.js:86`, `supabase/migrations/0129_budget_adoption.sql:146`, `supabase/migrations/0129_budget_adoption.sql:203` and 1 more |
 | Educ. Code § 44.0051 | `app/sources.js:90`, `supabase/migrations/0129_budget_adoption.sql:316` |

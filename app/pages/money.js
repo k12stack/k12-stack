@@ -35,11 +35,18 @@ const needsMe = (items, chief) => {
     (chief ? '' : `<p class="pad"><button class="ghost sm" id="fullov">${fullOverview ? 'Hide' : 'Show'} the whole overview</button></p>`));
 };
 
+// UX-09: guided setup. Shown on the Overview until every step is done; each step says what it unlocks.
+const setupCard = sc => !sc?.allowed || sc.complete ? '' : card(`Set up Business and Finance (${sc.done} of ${sc.total} done)`,
+  table(sc.steps, [{ h: '', html: x => x.done ? pill('Done', 'ok') : pill('To do', 'warn') },
+    { h: 'Step', html: x => `<b>${esc(x.title)}</b><div class="muted small">${esc(x.detail)}</div>` },
+    { h: 'Unlocks', html: x => `<span class="small">${esc(x.unlocks)}</span>` },
+    { h: '', html: x => x.done ? '' : `${link(x.page, 'Open')}<div class="muted small">${esc(x.how)}</div>` }], { search: false }));
+
 const pages = {
   async Overview() {
-    const [mine, chief] = await Promise.all([soft(rpc('needs_me'), []), soft(rpc('finance_chief'), true)]);
+    const [mine, chief, sc] = await Promise.all([soft(rpc('needs_me'), []), soft(rpc('finance_chief'), true), soft(rpc('finance_setup_checklist'), null)]);
     if (!chief && !fullOverview) {
-      main().innerHTML = head('Business and Finance', 'What is waiting on you, most urgent first. Only decisions you are allowed to make are listed, never your own work.') + needsMe(mine || [], false);
+      main().innerHTML = head('Business and Finance', 'What is waiting on you, most urgent first. Only decisions you are allowed to make are listed, never your own work.') + setupCard(sc) + needsMe(mine || [], false);
       bind('#fullov', 'click', () => { fullOverview = true; pages.Overview(); });
       return;
     }
@@ -58,7 +65,7 @@ const pages = {
     const ready = inv.filter(i => i.status === 'Ready to pay');
     const pending = reqs.filter(r => r.status === 'Pending approval'), stopped = reqs.filter(r => /Stopped|Held/.test(r.status));
     main().innerHTML = head('Business and Finance overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (July to June). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable).`) +
-      needsMe(mine || [], chief) +
+      setupCard(sc) + needsMe(mine || [], chief) +
       kpis([{ label: 'Requisitions waiting for approval', value: link('requisitions', pending.length), sub: money(sum(pending)), tone: pending.length ? 'warn' : '' },
             { label: 'Stopped or held by a check', value: link('requisitions', stopped.length), sub: 'contract, threshold or budget', tone: stopped.length ? 'bad' : '' },
             { label: 'Open purchase orders', value: link('purchase-orders', pos.filter(p => p.status === 'Issued').length), sub: money(sum(pos.filter(p => p.status === 'Issued'))) },

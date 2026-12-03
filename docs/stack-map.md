@@ -151,4 +151,6 @@ For each department a chief owns, the workspace shows:
 | `finance.asset.proposed` / `finance.asset.disposed` | Finance (0138, BF-26) | Nothing yet. Raised when a received order proposes a capital asset, and when one is disposed of under a board action |
 | `capital.bonds.sold` | Capital Projects (now with the sale date and funding source, 0139) | Finance opens a debt issue for the series (BF-28) |
 | `finance.debt.paid` | Finance (0139, BF-28) | Nothing yet. Raised when a debt service payment posts from the debt service fund |
+| `finance.opening_balance.posted` | Finance (0141, MG-01) | Nothing yet. Raised when a second person posts a fund's opening balance brought over from the district's current system |
+| `finance.cutover.signed` | Finance (0141, MG-03) | Nothing yet. Raised when the chief over finance signs off the cut-over checklist; the checklist is filed and hashed |
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |

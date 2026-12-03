@@ -316,6 +316,12 @@ await page.goto(base + '/#/business_office/debt'); await settled();
 ok(await page.locator('#adddebt').count() === 1 && /Outstanding principal/.test(await page.locator('main').innerText()), 'Debt shows what is still owed (BF-28)');
 await page.goto(base + '/#/business_office/board-report'); await settled();
 ok(await page.locator('#savebr').count() === 1 && /Budget to actual by fund/.test(await page.locator('main').innerText()), 'The monthly board report shows budget to actual and cash (BF-33)');
+await page.goto(base + '/#/business_office/switching-over'); await settled();
+ok(await page.locator('[data-post]').count() === 1 && /Out by/.test(await page.locator('main').innerText()) && await page.locator('#startco').count() === 1,
+  'Switching over shows a fund that does not balance, the parallel run and the cut-over checklist (MG-01 to MG-03)');
+await page.goto(base + '/#/business_office/overview'); await settled();
+ok(/Set up Business and Finance/.test(await page.locator('main').innerText()) && /investment policy/.test(await page.locator('main').innerText()),
+  'The Overview shows the setup checklist, with loading the district\'s investment policy as a step (UX-09)');
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok(await page.locator('[data-explain="payables_aging"]').count() === 4, 'Accounts payable shows unpaid invoices by age, each explained');
 await page.goto(base + '/#/business_office/receipts'); await settled();

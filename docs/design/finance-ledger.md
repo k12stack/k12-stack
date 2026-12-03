@@ -108,6 +108,9 @@ Retention: the receipt journal this creates is **GR1025-30c**, "Receipt, disburs
 
 **When money must be banked is a district setting with no state rule claimed.** 0093 read Tex. Educ. Code ch. 45, subch. G (§§ 45.201–45.209) for BF-05: it governs choosing a depository, the contract term and the bond, and says nothing about how soon collected money must be deposited. `deposit_within_days` is district procedure and its basis says exactly that. UNVERIFIED — LEGAL REVIEW REQUIRED if a district wants it enforced as law.
 
+## Switching over (MG-01 to MG-03, 0141)
+Opening balances are one journal entry per fund with source `opening_balance`, loaded by one person and posted by another; `post_journal_entry` refuses a fund that does not balance. `bank_cash_movements` leaves opening entries out, so opening cash is the starting book balance in the reconciliation and never a deposit in transit. Carried-over invoices post nothing, because their liability is already in the opening balance. The parallel run compares posted balances at month end with the old system's trial balance by account.
+
 ## What is not built
 - ~~**Cash coming in.**~~ Built: BF-21, 0104. See the section below. What still makes cash read negative in the demo is the balance the district starts with, which arrives at switch-over (MG-01), and a full year's tax and state-aid revenue. The Overview says that on screen rather than leaving a confusing number.
 - **Closing to fund balance.** Built in 0113; see "Closing a year to fund balance" below. Before it, revenue and expenditure were never closed out. The fund balance object codes were read 2026-12-01 from the owner's copy of FASRG Version 20: 3600 is Unassigned Fund Balance (A.4.3), and the guide's example closes revenues and expenditures to it (C.3.4).
