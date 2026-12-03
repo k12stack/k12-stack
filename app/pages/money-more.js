@@ -4,6 +4,9 @@ import { addPapers } from '../papers.js';
 import { SOURCES } from '../sources.js';
 import { soft, reason } from './money.js';
 
+// Inline onclick is blocked by the content security policy, so print buttons use one delegated listener.
+if (typeof document !== 'undefined' && !globalThis.__k12print) { globalThis.__k12print = true; document.addEventListener('click', e => { if (e.target.closest?.('[data-print]')) window.print(); }); }
+
 const pages = {
   // BF-22: what outside parties owe. Finance's bills post receivable and revenue; a receipt coded to the receivable
   // account clears them. Rental charges arrive from Facility Rental and are cleared by the payments it records.
@@ -40,7 +43,7 @@ const pages = {
     bind('[data-stmt]', 'click', (e, b) => { const mine = rows.filter(r => r.customer === b.dataset.stmt && r.status === 'Open');
       openDialog(`Statement: ${b.dataset.stmt}`, `<p class="muted small">As of ${day(new Date().toISOString().slice(0, 10))}</p>` +
         table(mine, [{ h: 'Receivable', k: 'id' }, { h: 'For', k: 'description' }, { h: 'Due', v: r => day(r.due_on) }, { h: 'Balance', num: true, v: r => money(bal(r), true) }], { search: false }) +
-        `<p><b>Total due: ${money(mine.reduce((t, r) => t + bal(r), 0), true)}</b></p><p class="formactions"><button class="ghost" onclick="window.print()">Print</button></p>`); });
+        `<p><b>Total due: ${money(mine.reduce((t, r) => t + bal(r), 0), true)}</b></p><p class="formactions"><button class="ghost" data-print>Print</button></p>`); });
   },
 
   // BF-23: campus activity sub-accounts. MONEY. The FASRG activity fund section has not been supplied, so the
@@ -84,7 +87,7 @@ const pages = {
     bind('[data-st]', 'click', async (e, b) => { const st = await rpc('activity_statement', { p_account: b.dataset.st, p_month: new Date().toISOString().slice(0, 10) });
       if (!st?.allowed) return toast(st?.reason || 'Not available', 'bad');
       openDialog(`${st.account} ${st.name}: ${day(st.month)}`, `<dl class="facts"><div><dt>Opening balance</dt><dd>${money(st.opening, true)}</dd></div><div><dt>Money in</dt><dd>${money(st.in, true)}</dd></div>
-        <div><dt>Money out</dt><dd>${money(st.out, true)}</dd></div><div><dt>Closing balance</dt><dd><b>${money(st.closing, true)}</b></dd></div></dl><p class="formactions"><button class="ghost" onclick="window.print()">Print</button></p>`); });
+        <div><dt>Money out</dt><dd>${money(st.out, true)}</dd></div><div><dt>Closing balance</dt><dd><b>${money(st.closing, true)}</b></dd></div></dl><p class="formactions"><button class="ghost" data-print>Print</button></p>`); });
   },
 
   // BF-24: investments. The district's adopted policy is loaded first and is what the checks enforce. The statute
@@ -172,7 +175,7 @@ const pages = {
           { h: 'Book', num: true, v: x => money(x.book, true) }, { h: 'Market', num: true, v: x => money(x.market ?? x.book, true) }, { h: 'Matures', v: x => x.matures ? day(x.matures) : 'None' },
           { h: 'Open findings', num: true, v: x => num(x.findings) }], { search: false }) +
         `<p>Signed by ${sigs.filter(s => s.report === r.id).map(s => esc(P[s.person])).join(', ') || 'nobody yet'}. ${r.board_on ? `Delivered to the board ${day(r.board_on)} and the superintendent ${day(r.ceo_on)}.` : ''}</p>
-        <p class="formactions">${r.status === 'Prepared' ? '<button class="ghost" id="sign">Sign</button>' : ''}${r.status === 'Signed' ? '<button class="primary" id="deliv">Record delivery</button>' : ''} <button class="ghost" onclick="window.print()">Print</button></p>`, dlg => {
+        <p class="formactions">${r.status === 'Prepared' ? '<button class="ghost" id="sign">Sign</button>' : ''}${r.status === 'Signed' ? '<button class="primary" id="deliv">Record delivery</button>' : ''} <button class="ghost" data-print>Print</button></p>`, dlg => {
         dlg.querySelector('#sign')?.addEventListener('click', () => act('sign_investment_report', { p_id: r.id }, x => x.signatures_missing ? `Signed; ${x.signatures_missing} still to sign` : 'Signed by every officer'));
         dlg.querySelector('#deliv')?.addEventListener('click', () => formDialog('Delivered', [{ name: 'b', label: 'To the board on', type: 'date', required: true }, { name: 'c', label: 'To the superintendent on', type: 'date', required: true }], 'Save',
           d => act('deliver_investment_report', { p_id: r.id, p_board_on: d.b, p_ceo_on: d.c }, 'Delivered and sealed')));

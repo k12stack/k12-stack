@@ -123,5 +123,49 @@ const pages = {
           'The principal must add up to the par. Payments already made are kept.'));
       }); });
   },
+
+  // BF-31: the papers an auditor asks the district to prepare, each tied to the ledger where the ledger holds it.
+  async 'Working papers'() {
+    const asOf = (location.hash.split('?as=')[1] || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    const wp = await soft(rpc('audit_working_papers', { p_as_of: asOf }), null);
+    if (!wp?.allowed) { main().innerHTML = head('Working papers', wp?.reason || 'Not available.'); return; }
+    const csv = (name, rows) => { if (!rows?.length) return toast('Nothing to download', 'bad'); const keys = Object.keys(rows[0]);
+      const body = [keys.join(','), ...rows.map(r => keys.map(k => JSON.stringify(r[k] ?? '')).join(','))].join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' })); a.download = `${name}-${asOf}.csv`; a.click(); };
+    const tie = (list, ledger) => +list === +ledger ? pill('Ties to the ledger') : pill(`Ledger ${money(ledger, true)}: differs by ${money(+ledger - +list, true)}`, 'warn');
+    const fa = wp.capital_assets || {};
+    main().innerHTML = head('Working papers', `Prepared by client, as of ${day(asOf)}. ${wp.note}`, `<input type="date" id="asof" value="${asOf}">`) +
+      card('Trial balance', `<p class="pad">${wp.trial_balance.balanced ? pill('Debits equal credits') : pill('Out of balance', 'bad')} Debits ${money(wp.trial_balance.debits, true)}, credits ${money(wp.trial_balance.credits, true)}.
+        <button class="ghost sm" data-csv="tb">Download</button></p>`) +
+      card('Bank reconciliations', table(wp.bank_reconciliations || [], [{ h: 'Account', v: r => `${r.bank_account} ${r.name}` }, { h: 'Statement', v: r => r.statement_date ? day(r.statement_date) : 'None' },
+        { h: 'Adjusted bank', num: true, v: r => r.adjusted_balance == null ? '' : money(r.adjusted_balance, true) }, { h: 'Book', num: true, v: r => r.book_balance == null ? '' : money(r.book_balance, true) },
+        { h: '', html: r => r.statement_date ? (+r.difference === 0 && r.signed ? pill('Reconciled and signed') : pill(r.signed ? `Differs by ${money(r.difference, true)}` : 'Not signed', 'warn')) : '' }], { search: false })) +
+      card('Open payables', `<p class="pad">${num(wp.payables.rows.length)} invoices, ${money(wp.payables.total, true)}. ${tie(wp.payables.total, wp.payables.ledger)} <button class="ghost sm" data-csv="ap">Download</button></p>`) +
+      card('Open receivables', `<p class="pad">${num(wp.receivables.rows.length)} receivables; ${money(wp.receivables.total, true)} posted, ${money(wp.receivables.tracked_only, true)} tracked from Facility Rental.
+        ${tie(wp.receivables.total, wp.receivables.ledger)} <button class="ghost sm" data-csv="ar">Download</button></p>`) +
+      card(`Capital assets, fiscal year ${esc(fa.fiscal_year)}`, `<dl class="facts"><div><dt>Beginning</dt><dd>${money(fa.beginning, true)}</dd></div><div><dt>Additions</dt><dd>${money(fa.additions, true)}</dd></div>
+        <div><dt>Disposals</dt><dd>${money(fa.disposals, true)}</dd></div><div><dt>Ending</dt><dd>${money(fa.ending, true)}</dd></div></dl><p class="pad muted small">${esc(fa.note)}</p>`);
+    bind('#asof', 'change', (e, el) => { location.hash = `#/business_office/working-papers?as=${el.value}`; });
+    bind('[data-csv]', 'click', (e, b) => csv(b.dataset.csv, b.dataset.csv === 'tb' ? wp.trial_balance.rows : b.dataset.csv === 'ap' ? wp.payables.rows : wp.receivables.rows));
+  },
+
+  // BF-33: the monthly board financial report, produced at the district's choice, and its public page setting.
+  async 'Board report'() {
+    const m = (location.hash.split('?m=')[1] || new Date().toISOString().slice(0, 7)).slice(0, 7);
+    const [r, saved] = await Promise.all([soft(rpc('board_financial_report', { p_month: `${m}-01` }), null), soft(sel('board_financial_reports', 'id,month,sha256,saved_at', q => q.order('saved_at', { ascending: false })), [])]);
+    if (!r?.allowed) { main().innerHTML = head('Board report', r?.reason || 'Not available.'); return; }
+    main().innerHTML = head('Monthly board financial report', `${day(r.month)} through ${day(r.through)}. ${r.note}`,
+        `<input type="month" id="mon" value="${m}"> <button class="ghost" id="printbr">Print</button> <button class="primary" id="savebr">Save to the record</button>`) +
+      card('Budget to actual by fund', table(r.budget_to_actual, [{ h: 'Fund', k: 'fund' }, { h: 'Budget', num: true, v: x => money(x.budget) }, { h: 'Encumbered', num: true, v: x => money(x.encumbered) },
+        { h: 'Spent', num: true, v: x => money(x.actual) }, { h: 'Left', num: true, v: x => money(x.remaining) }], { search: false })) +
+      card('Cash by bank account', table(r.cash, [{ h: 'Account', k: 'bank_account' }, { h: 'Balance', num: true, v: x => money(x.balance, true) }], { search: false })) +
+      card('Payments', r.payments_threshold == null ? '<p class="pad muted">The district has not set a reporting amount (Settings), so no payments are listed.</p>'
+        : table(r.payments, [{ h: 'Paid', v: x => day(x.paid_on) }, { h: 'To', k: 'payee' }, { h: 'Amount', num: true, v: x => money(x.amount, true) }], { search: false, empty: `No payments of ${money(r.payments_threshold)} or more.` })) +
+      card('Saved reports', table(saved, [{ h: 'Month', v: x => day(x.month) }, { h: 'Saved', v: x => day(x.saved_at) }, { h: 'SHA-256', html: x => `<span class="small" style="word-break:break-all">${esc(x.sha256)}</span>` }],
+        { search: false, empty: 'None saved yet.' }) + '<p class="pad muted small">The public spending page is off unless the district turns it on in Settings (Public spending page). It never shows bank details, tax ids or payments to employees.</p>');
+    bind('#mon', 'change', (e, el) => { location.hash = `#/business_office/board-report?m=${el.value}`; });
+    bind('#printbr', 'click', () => window.print());
+    bind('#savebr', 'click', () => act('save_board_financial_report', { p_month: `${m}-01` }, x => `Saved as ${x.id}`));
+  },
 };
 export default pages;

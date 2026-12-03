@@ -314,6 +314,8 @@ await page.goto(base + '/#/business_office/leases'); await settled();
 ok(/LEGAL REVIEW REQUIRED/.test(await page.locator('main').innerText()), 'Leases shows the schedule only, labelled LEGAL REVIEW REQUIRED (BF-27)');
 await page.goto(base + '/#/business_office/debt'); await settled();
 ok(await page.locator('#adddebt').count() === 1 && /Outstanding principal/.test(await page.locator('main').innerText()), 'Debt shows what is still owed (BF-28)');
+await page.goto(base + '/#/business_office/board-report'); await settled();
+ok(await page.locator('#savebr').count() === 1 && /Budget to actual by fund/.test(await page.locator('main').innerText()), 'The monthly board report shows budget to actual and cash (BF-33)');
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok(await page.locator('[data-explain="payables_aging"]').count() === 4, 'Accounts payable shows unpaid invoices by age, each explained');
 await page.goto(base + '/#/business_office/receipts'); await settled();
