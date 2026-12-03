@@ -423,6 +423,8 @@ export default {
           "Investments",
           "Grants",
           "Capital assets",
+          "Leases",
+          "Debt",
           "Bank accounts",
           "Bank reconciliation",
           "Settings",

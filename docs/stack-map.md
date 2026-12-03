@@ -149,4 +149,6 @@ For each department a chief owns, the workspace shows:
 | `finance.receivable.billed` / `finance.receivable.written_off` | Finance (0134, BF-22) | Nothing yet. Raised when finance bills an outside party or writes a receivable off, with the amount |
 | `finance.investment.purchased` | Finance (0136, BF-24) | Nothing yet. Raised when a second person approves an investment and it posts |
 | `finance.asset.proposed` / `finance.asset.disposed` | Finance (0138, BF-26) | Nothing yet. Raised when a received order proposes a capital asset, and when one is disposed of under a board action |
+| `capital.bonds.sold` | Capital Projects (now with the sale date and funding source, 0139) | Finance opens a debt issue for the series (BF-28) |
+| `finance.debt.paid` | Finance (0139, BF-28) | Nothing yet. Raised when a debt service payment posts from the debt service fund |
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
