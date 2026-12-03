@@ -252,6 +252,11 @@ ok(line[0] === '' && /…$/.test(line[1]) && line[1].length > 5, 'Loading shows 
 await page.goto(base + '/#/business_office/overview'); await settled();
 ok(!(await page.locator('#main .loadline').count()), 'and the screen replaces it when it is ready');
 
+// BF-17: positions by account, from Human Resource's announcements; no rate supplied by this stack.
+await page.goto(base + "/#/business_office/next-year-s-budget"); await settled();
+ok(/Positions/.test(await page.locator('main').innerText()) && /Rate not set/.test(await page.locator('main').innerText()),
+   "Next year's budget shows positions by account, and says when the district's benefit rate is not set");
+
 // UX-03: close by exception. What needs a person is expanded and counted; what is settled collapses to one line.
 for (const [pg, label] of [['accounts-payable', 'Accounts payable'], ['payment-runs', 'Payment runs'], ['receipts', 'Receipts']]) {
   await page.goto(base + '/#/business_office/' + pg); await settled();
