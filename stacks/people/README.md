@@ -11,18 +11,20 @@ Business and Finance Stack listens to HR's events and runs checks, taxes and ded
 |---|---|---|
 | `people.credential.save` | Clerk | Clerks change only their own entries; Specialists correct anyone's |
 | `people.credential.verify` | Specialist | Not whoever entered it, and not your own |
-| `people.clearance.record` | Specialist | Date and result only (TEC 22.083) |
+| `people.clearance.record` | Specialist | Date and result only (TEC 22.083). Also records a Do Not Hire Registry check: Not listed or Listed |
 | `people.catalog.save` | Manager | Credential types |
-| `people.position.save` | Manager | Position control |
+| `people.position.save` | Manager | Position control, the subject and grades a position teaches, and a permit or waiver for the person in it |
 | `people.calendar.save` | Manager | Workdays and pay dates; can't change days under approved pay |
-| `people.employee.hire` | Manager | Cleared fingerprint check on file before the start date (TEC 22.0831, 22.0833) |
+| `people.employee.hire` | Manager | Cleared fingerprint check on file before the start date (TEC 22.0831, 22.0833) and a Do Not Hire Registry check that found the person not listed (TEC 22A.151) |
+| `people.contract.save` | Manager | The employment contract (probationary, term, continuing, non-Chapter 21, at-will). Never your own |
+| `people.misconduct.report` | Specialist | Start the 48-hour misconduct report, record that it was filed. The assigned investigator may start it; the Superintendent may record the filing |
 | `people.employee.terminate` | Manager | Vacates the position |
 | `people.pay_rate.enter` | Specialist | Never your own pay |
 | `people.pay_rate.approve` | Manager | Not whoever entered it, never your own pay |
 | `people.onboarding.start` / `.complete` | Specialist / Clerk | The employee checks off their own items |
 | `people.absence.enter` | Clerk | Record an absence for someone; anyone may request their own |
 | `people.absence.approve` | Manager | Or the employee's supervisor (through positions). Never your own |
-| `people.leave.grant` | Specialist | The year's grants and balances carried in |
+| `people.leave.grant` | Specialist | The year's grants and balances carried in; the two family and medical leave notices |
 | `people.leave.adjust` | Manager | Corrections with a reason; cancelling an approved absence |
 | `people.time.clocks` | Manager | Register and retire kiosks |
 | `people.time.correct` | Specialist | Or the employee's supervisor. Add or remove a punch with a reason; never your own; never an approved week |
@@ -42,6 +44,7 @@ The CHRO (chief over Human Resources) passes every role check. The System Archit
 - Calendars, pay dates, positions, the credential catalog: any staff member.
 - Credentials, clearances, employment, assignments, onboarding: HR roles, the CHRO, the Superintendent, the person, and
   their supervisor chain (the holder of the position their position reports to, and up).
+- Contracts: the same readers as employment. Do Not Hire Registry checks: HR only.
 - Pay rates: HR and the person only.
 - Leave balances and absences, punches and timesheets: HR, the person and their supervisor chain. Kiosk PINs and keys: no one (salted hashes, read only by the server).
 - Employee relations: HR (Specialist and up), the CHRO and the Superintendent see every case; an investigator sees what
@@ -51,6 +54,7 @@ The CHRO (chief over Human Resources) passes every role check. The System Archit
 ## Data
 `credential_types`, `employee_credentials`, `credential_alerts`, `background_checks`, `work_calendars`, `calendar_workdays`,
 `pay_dates`, `positions`, `position_assignments`, `hr_employees`, `pay_rates`, `onboarding_templates`, `onboarding_items`.
+`employment_contracts`, `registry_checks`.
 `leave_types`, `leave_ledger` (every grant, carryover, use, adjustment and reversal), `absences`.
 `time_clocks`, `time_pins`, `time_punches`, `timesheets`, `time_alerts`, `er_cases`, `er_notes`, `er_alerts`.
 Views: `credential_status`, `position_status`, `hr_roster`, `calendar_summary`, `absence_status`, `leave_balances`, `timesheet_status`, `punch_log`, `er_case_status`.
@@ -99,14 +103,26 @@ for the workdays left, spread evenly over the checks dated on or after the start
 - Sandboxes now move the demo's dates by whole weeks, so workdays and workweeks keep their weekdays.
 
 ## Employee relations
+- **Contracts:** each employee's contract in force is recorded (People › the employee). Probationary, term and
+  continuing contracts are Chapter 21 contracts. With none recorded, the system assumes one when the position requires an
+  SBEC certificate, and the roster says "Not recorded".
 - **Progressive discipline:** 1 documented verbal warning, 2 written warning, 3 final written warning, 4 suspension without
   pay (whole days, 29 CFR 541.602(b)(5)), 5 recommendation to terminate. Each step stays active `hr_discipline_active_months`;
   the next step is suggested per category, and going higher needs a reason. The employee acknowledges receipt (not
-  agreement) and may respond in writing. A Chapter 21 contract employee's suspension or termination waits for the Board
+  agreement) and may respond in writing. A Chapter 21 contract employee's (from the contract on file) suspension or termination waits for the Board
   (TEC 21.104, 21.156, 21.211); otherwise a suspension is docked by payroll at the daily rate.
 - **Investigations** work like work orders: opened, assigned with a due date and a task, interviews and evidence logged,
-  a finding by the investigator, closed by a Manager. A student may be marked as involved, never named. Substantiated
-  educator misconduct starts the superintendent's SBEC report, due in seven business days (TEC 21.006).
+  a finding by the investigator, closed by a Manager. A student may be marked as involved, never named.
+- **Misconduct reports** (TEC chapter 22A, which replaced TEC 21.006 in 2025). Evidence of abuse or another unlawful act
+  with a student or minor, a romantic or sexual relationship, inappropriate communication, or a failure to keep
+  boundaries is reported within 48 hours of the district learning of it: to SBEC for someone who holds an SBEC
+  certificate (22A.051(d)(2)), to the commissioner at TEA for anyone else (22A.052(e)). The clock starts when the case is
+  opened with that evidence, or when it is flagged later, and never waits for a finding. A principal tells the
+  superintendent within 48 hours; a campus that knew earlier is noted in the case. When an educator under investigation
+  is terminated or resigns, the hourly sweep starts the seven-business-day report (22A.051(d)(1)). A substantiated
+  finding with no report running gives HR a task to decide. The filing is recorded in the case with its confirmation.
+  **LEGAL REVIEW REQUIRED:** these deadlines were read from the enrolled bill (SB 571) and TEA's letter of 2025-06-26.
+  The district's attorney confirms them before a district relies on this.
 - **Grievances** (DGBA(LOCAL)): file within 15 business days (later is flagged), a written decision at each level within
   10, appeal within 10. Level One the supervisor, Level Two the Superintendent's designee, Level Three the Board
   (closed session unless the employee asks, Gov't Code 551.074).
@@ -115,6 +131,20 @@ for the workdays left, spread evenly over the checks dated on or after the start
   in HR's separate confidential file (42 U.S.C. 12112(d), 29 CFR 1630.14). The supervisor is told only what to provide.
 - The sweep reminds employees to acknowledge, HR about late investigations and accommodation decisions, deciders about
   late grievance levels, and HR about accommodation reviews.
+
+## Certification for foundation subjects (TEC 21.0032)
+A position carries its subject and grades. When the holder lacks the required certificate, `position_status.cert_status`
+says what that means: **Allowed** (a school district teaching permit under TEC 21.055 or a commissioner waiver under
+TEC 7.056 is recorded for that person, or the setting `hr_cert_delay_plan` says the commissioner approved the district's
+plan), **Not allowed** (K-5 reading and mathematics, from 2026-2027), or **Check** (another foundation subject, whose
+phase-in year the system does not compute, or a position with no subject set). The hire is still not blocked.
+
+## Family and medical leave: eligibility and notices
+A request is stamped with eligibility: 12 months of service and 1,250 hours in the 12 months before (29 U.S.C.
+2611(2)(A)). Hours come from timesheets; for staff who don't clock in, a full-time employee is treated as meeting the
+hours (29 CFR 825.110(c)(3)) and anyone else is left for HR to confirm. HR gets a task to send the eligibility notice
+within five business days, then records it and the designation notice (29 CFR 825.300(b), (d)). Not built: the count
+of workweeks still divides workdays by five, which is wrong for someone who works fewer days a week (see the backlog).
 
 ## Events
 | Event | Who listens |
@@ -132,6 +162,8 @@ for the workdays left, spread evenly over the checks dated on or after the start
 | `people.timesheet.reopened` | Finance: hold or reverse the week's hours |
 | `people.timesheet.approval_due` / `.approval_late`, `people.time.missing_punch` | Raised once by the sweep, with a task |
 | `people.discipline.suspension` / `.rescinded` | Finance: dock the suspension days at the daily rate, or give them back |
+| `people.investigation.report_due` / `.report_overdue` / `.report_check` / `.reported` | Tasks for the Superintendent and HR; the filing |
+| `people.absence.fmla_notice_due` | A task for HR to send the eligibility notice |
 | `people.discipline.issued`, `people.investigation.*`, `people.grievance.*`, `people.accommodation.*` | Tasks for the people who act next |
 
 ## Texas rules cited
@@ -141,8 +173,9 @@ for the workdays left, spread evenly over the checks dated on or after the start
 - TEC 22.083: the district stores only the date and result; the record stays with DPS.
 - TEC 22.003, TEC 21.409, Gov't Code 437.202, 29 U.S.C. 2612: leave, as in the table above.
 - 29 U.S.C. 207(a) and (o), 29 CFR 778.105, 29 CFR 785.48(b): overtime, comp time, the workweek and rounding.
-- TEC 21.104, 21.156, 21.211, 21.006; DGBA(LOCAL); 42 U.S.C. 12112, 2000gg-1, 2000e(j): discipline, SBEC reporting,
+- TEC 21.104, 21.156, 21.211; TEC 22A.051, 22A.052 (misconduct reports), 22A.055 (affidavit), 22A.151 (registry); TEC 21.0032, 21.055, 7.056; DGBA(LOCAL); 42 U.S.C. 12112, 2000gg-1, 2000e(j): discipline, SBEC reporting,
   grievances and accommodations.
+- 29 U.S.C. 2611(2), 29 CFR 825.110, 29 CFR 825.300: family and medical leave eligibility and notices.
 
 ## Coming next (see the build plan)
 Goals and evaluation, staff planning, benefits and the TRS calculator.

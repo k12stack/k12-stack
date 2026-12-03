@@ -18,6 +18,14 @@ const hrs = n => (+n || 0).toFixed(2).replace(/\.?0+$/, '');
 const clockTime = t => new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } } };
 const when = a => a.starts === a.ends ? day(a.starts) : `${day(a.starts)} to ${day(a.ends)}`;
+const CERT_TONE = { 'Not allowed': 'bad', Allowed: 'ok', Check: 'warn' };
+const stamp = t => t ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const CONTRACTS = ['Probationary', 'Term', 'Continuing', 'Non-Chapter 21', 'At-will'];
+const SUBJECTS = ['Elementary, all subjects', 'Reading and language arts', 'Mathematics', 'Science', 'Social studies', 'Other'];
+const EXCEPTIONS = ['School district teaching permit (TEC 21.055)', 'Commissioner waiver (TEC 7.056)'];
+// The misconduct report on an investigation: who it goes to, when it is due, whether it is filed (TEC 22A.051, 22A.052)
+const reportCell = c => !c.report_track ? '' : c.reported_at ? pill(`Reported to ${c.report_to}`, 'ok')
+  : `${pill(`${c.report_to} by ${stamp(c.report_due_at)}`, c.report_overdue ? 'bad' : 'warn')}`;
 
 async function people() {
   const rows = await sel('people', 'id,full_name,employee_id,title');
@@ -69,7 +77,7 @@ async function caseDialog(id, P) {
     c.step && ['Step', `${c.step}. ${c.step_name}${c.days_suspended ? ` (${c.days_suspended} days)` : ''}`], c.category && ['Category', c.category],
     c.board_action && ['Board action', 'Required (Chapter 21 contract)'], c.dock_amount && ['Docked', money(c.dock_amount, true)],
     c.allegation && ['Allegation', c.allegation], c.involves_student && ['Student involved', 'Yes (not named here)'], c.finding && ['Finding', c.finding],
-    c.sbec_report_due && ['SBEC report due', day(c.sbec_report_due)], c.level && ['Level', `${c.level}${c.untimely ? ' (filed late)' : ''}`],
+    c.report_track && ['Misconduct report', `To ${c.report_to}, due ${stamp(c.report_due_at)} (${c.report_track})${c.reported_at ? `. Filed ${stamp(c.reported_at)}` : c.report_overdue ? '. Past due' : ''}`], c.level && ['Level', `${c.level}${c.untimely ? ' (filed late)' : ''}`],
     c.basis && ['Basis', c.basis], c.granted && ['Provided', c.granted], c.review_on && ['Review', day(c.review_on)], c.outcome && ['Outcome', c.outcome]].filter(Boolean);
   openDialog(`${c.case_no} · ${strip(c.full_name)}`, `<p><b>${esc(c.title)}</b></p><dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     <h3>Record</h3>${notes.length ? `<ol class="explain">${notes.map(n => `<li><b>${esc(n.kind)}</b> · ${day(n.entered_at)}${P ? ` · ${esc(P.$name(n.entered_by))}` : ''}${n.visible_to_employee ? ' · <span class="small muted">employee sees this</span>' : ''}<br>${esc(n.body)}</li>`).join('')}</ol>` : '<p class="muted">No notes yet.</p>'}
@@ -103,13 +111,15 @@ const pages = {
   async Overview() {
     const [roster, creds, pos, rates, cals, onb] = await Promise.all([sel('hr_roster', '*'), sel('credential_status', '*'), sel('position_status', '*'),
       sel('pay_rates', 'id,status'), sel('calendar_summary', '*'), sel('onboarding_items', 'id,person,done_at')]);
+    const missing = pos.filter(p => p.missing_credential), barred = missing.filter(p => p.cert_status === 'Not allowed');
     const n = s => creds.filter(c => c.status === s).length;
     const active = roster.filter(r => r.status !== 'Terminated');
     main().innerHTML = head('Human resources overview', 'People, positions, pay and credential compliance. HR sets calendars and pay rates; payroll in the Business and Finance Stack pays them.') +
       kpis([{ label: 'Employees', value: active.length }, { label: 'Vacant positions', value: pos.filter(p => p.status === 'Vacant').length, sub: `of ${pos.length} positions` },
         { label: 'Credentials expiring', value: n('Expiring') + n('Critical'), sub: `${n('Critical')} within 30 days`, tone: n('Critical') ? 'warn' : '' },
         { label: 'Expired', value: n('Expired'), tone: n('Expired') ? 'bad' : 'ok' },
-        { label: 'Missing a required certificate', value: pos.filter(p => p.missing_credential).length, sub: 'TEC 21.003', tone: pos.some(p => p.missing_credential) ? 'bad' : 'ok' },
+        { label: 'Missing a required certificate', value: missing.length, sub: barred.length ? `${barred.length} not allowed (TEC 21.0032)` : 'TEC 21.003', tone: barred.length ? 'bad' : missing.length ? 'warn' : 'ok' },
+        { label: 'No contract recorded', value: active.filter(r => !r.contract_type).length, sub: 'record it in People', tone: active.some(r => !r.contract_type) ? 'warn' : 'ok' },
         { label: 'Pay rates waiting', value: rates.filter(r => r.status === 'Pending').length },
         { label: 'Onboarding items open', value: onb.filter(o => !o.done_at).length }]) +
       `<div class="cols">` + card('Credentials needing attention', table(creds.filter(c => ['Expired', 'Critical', 'Expiring'].includes(c.status)).sort((a, b) => a.days_left - b.days_left).slice(0, 10),
@@ -126,6 +136,7 @@ const pages = {
       table(roster, [{ h: 'Employee', html: r => `<a href="#" data-emp="${r.person}"><b>${esc(strip(r.full_name))}</b></a><div class="small muted">${esc(r.employee_id || '')}</div>` },
         { h: 'Position', html: r => r.position_code ? `${esc(r.position_title)}<div class="small muted">${esc(r.position_code)} · ${esc(strip(R.$name(r.campus)))}</div>` : '<span class="muted">None</span>' },
         { h: 'Supervisor', v: r => strip(P[r.supervisor]?.full_name || '') }, { h: 'Hired', v: r => day(r.hire_date) }, { h: 'Type', v: r => `${r.employment_type} · ${r.pay_type}` },
+        { h: 'Contract', html: r => r.contract_type ? `${esc(r.contract_type)}${r.contract_ends ? `<div class="small muted">to ${day(r.contract_ends)}</div>` : ''}` : r.status === 'Terminated' ? '' : pill('Not recorded', 'warn') },
         { h: 'Cleared', v: r => day(r.cleared_on) }, { h: 'Credentials due', num: true, html: r => r.credentials_due ? pill(r.credentials_due, 'warn') : '0' },
         { h: '', html: r => status(r.status) }], { empty: 'No employees yet. Hire into a position from Positions.' });
     bind('[data-emp]', 'click', (e, a) => employeeDialog(a.dataset.emp, P[a.dataset.emp]));
@@ -139,10 +150,23 @@ const pages = {
       kpis([{ label: 'Positions', value: pos.length }, { label: 'Filled', value: pos.filter(p => p.status === 'Filled').length },
         { label: 'Vacant', value: pos.filter(p => p.status === 'Vacant').length }, { label: 'Missing a required certificate', value: pos.filter(p => p.missing_credential).length, tone: pos.some(p => p.missing_credential) ? 'bad' : 'ok' }]) +
       table(pos, [{ h: 'Position', html: p => `<b>${esc(p.code)}</b> ${esc(p.title)}<div class="small muted">${esc(strip(R.$name(p.campus)) || p.department_id || '')}</div>` },
-        { h: 'Calendar', k: 'calendar_code' }, { h: 'Account', v: p => strip(R.$name(p.account)) }, { h: 'Requires', v: p => p.credential || '' },
+        { h: 'Calendar', k: 'calendar_code' }, { h: 'Account', v: p => strip(R.$name(p.account)) },
+        { h: 'Requires', html: p => `${esc(p.credential || '')}${p.subject_area ? `<div class="small muted">${esc(p.subject_area)}${p.grade_band ? `, ${esc(p.grade_band)}` : ''}</div>` : ''}` },
         { h: 'Held by', html: p => p.holder ? `${esc(strip(p.holder_name))}<div class="small muted">since ${day(p.holder_since)}</div>` : '<span class="muted">Vacant</span>' },
-        { h: '', html: p => p.missing_credential ? pill('Missing certificate', 'bad') : status(p.status) },
-        { h: '', html: p => p.holder ? `<button class="ghost sm" data-end="${p.holder}">Separation</button>` : '' }]);
+        { h: '', html: p => p.missing_credential ? `${pill(p.cert_status === 'Not allowed' ? 'Missing certificate: not allowed' : p.cert_status === 'Allowed' ? 'Missing certificate: allowed' : 'Missing certificate: check', CERT_TONE[p.cert_status] || 'bad')}<div class="small muted">${esc(p.cert_reason || '')}</div>` : status(p.status) },
+        { h: '', html: p => `${p.credential ? `<button class="ghost sm" data-subj="${esc(p.code)}">Subject</button> ` : ''}${p.missing_credential ? `<button class="ghost sm" data-exc="${esc(p.code)}">Permit or waiver</button> ` : ''}${p.holder ? `<button class="ghost sm" data-end="${p.holder}">Separation</button>` : ''}` }]);
+    bind('[data-subj]', 'click', (e, b) => { const x = pos.find(q => q.code === b.dataset.subj) || {};
+      formDialog(`Subject and grades: ${x.code} ${x.title}`, [
+        { name: 's', label: 'Subject', type: 'select', blank: 'Not a teaching position', options: SUBJECTS, value: x.subject_area || '' },
+        { name: 'g', label: 'Grades', type: 'select', blank: 'Not set', options: ['K-5', '6-8', '9-12'], value: x.grade_band || '' }],
+        'Save', f => act('set_position_subject', { p_code: x.code, p_subject: f.s || null, p_grade_band: f.g || null }, 'Saved'),
+        'Reading, mathematics, science and social studies are the foundation subjects. K-5 reading and mathematics teachers must hold the certificate from 2026-2027 (TEC 21.0032).'); });
+    bind('[data-exc]', 'click', (e, b) => { const x = pos.find(q => q.code === b.dataset.exc) || {};
+      formDialog(`Permit or waiver: ${strip(x.holder_name || '')}`, [
+        { name: 'x', label: 'What covers this assignment', type: 'select', blank: 'Nothing (clear it)', options: EXCEPTIONS, value: x.cert_exception || '', full: true },
+        { name: 'u', label: 'Good through', type: 'date', value: x.cert_exception_until || '' }, { name: 'n', label: 'Where it is on file (board action or approval)', full: true }],
+        'Save', f => act('record_cert_exception', { p_position_code: x.code, p_exception: f.x || null, p_until: f.u || null, p_note: f.n || null }, 'Saved'),
+        'It covers this person in this position and ends when they leave it. The position still shows as missing the certificate.'); });
     const calOpts = [...new Set(cals.map(c => c.code))];
     bind('#add', 'click', () => formDialog('Add a position', [
       { name: 'c', label: 'Position number', required: true }, { name: 't', label: 'Title', required: true },
@@ -160,7 +184,7 @@ const pages = {
       { name: 't', label: 'Pay type', type: 'select', options: ['Salaried', 'Hourly'] }, { name: 'x', label: 'FLSA', type: 'select', options: ['Exempt', 'Nonexempt'] }],
       'Hire', f => act('hire_employee', { p_person: f.p, p_position_code: f.c, p_starts: f.s, p_employment_type: f.e, p_pay_type: f.t, p_flsa: f.x },
         r => r.warning || 'Hired. Payroll and Technology were told.'),
-      'A cleared fingerprint check must be on file before the start date (TEC 22.0831, 22.0833). Add the person in Core › People first.'));
+      'A cleared fingerprint check (TEC 22.0831, 22.0833) and a Do Not Hire Registry check (TEC 22A.151) must be on file. Add the person in Core › People first.'));
     bind('[data-end]', 'click', (e, b) => formDialog(`Separation: ${P.$name(b.dataset.end)}`, [
       { name: 'd', label: 'Last day worked', type: 'date', required: true },
       { name: 'r', label: 'Reason', type: 'select', options: ['Resignation', 'Retirement', 'End of contract', 'Non-renewal', 'Termination', 'Other'] }],
@@ -177,7 +201,9 @@ const pages = {
       '<button class="ghost" id="type">Add credential type</button><button class="primary" id="add">Add credential</button>') +
       tabs(T, credTab) + (credTab === 'Catalog'
         ? table(types, [{ h: 'Id', k: 'id' }, { h: 'Credential', html: t => `<b>${esc(t.name)}</b>` }, { h: 'Kind', k: 'kind' },
-            { h: 'Renews', v: t => t.renew_years ? `every ${t.renew_years} years` : 'Never' }, { h: 'CPE hours', num: true, v: t => t.cpe_hours ?? '' }, { h: 'Basis', k: 'basis' }])
+            { h: 'Renews', v: t => t.renew_years ? `every ${t.renew_years} years` : 'Never' }, { h: 'CPE hours', num: true, v: t => t.cpe_hours ?? '' }, { h: 'Basis', k: 'basis' },
+            { h: 'SBEC certificate', html: t => t.kind !== 'Certificate' ? '' : `${t.sbec ? pill('Yes', 'ok') : '<span class="muted">No</span>'} <button class="ghost sm" data-sbec="${esc(t.id)}" data-on="${t.sbec ? '' : '1'}">${t.sbec ? 'Not SBEC' : 'It is SBEC'}</button>` }])
+          + '<p class="small muted">An SBEC certificate is one issued under TEC chapter 21, subchapter B. It decides whether a misconduct report goes to SBEC or to TEA (TEC 22A.051, 22A.052).</p>'
         : table(shown, [{ h: 'Employee', html: c => `<b>${esc(strip(c.full_name))}</b><div class="small muted">${esc(c.employee_id || '')}</div>` },
             { h: 'Credential', html: c => `${esc(c.credential)}<div class="small muted">${esc(c.number || '')}</div>` }, { h: 'Expires', v: c => day(c.expires) },
             { h: 'Days left', num: true, v: c => c.days_left ?? '' }, { h: '', html: c => credPill(c.status) },
@@ -185,6 +211,7 @@ const pages = {
             { empty: credTab === 'Needs attention' ? 'Nothing expiring in the next 90 days.' : 'Nothing here.' }));
     bind('.tabs button', 'click', (e, b) => { credTab = b.dataset.tab; pages.Credentials(); });
     bind('[data-ver]', 'click', (e, b) => act('verify_credential', { p_id: b.dataset.ver }, 'Verified'));
+    bind('[data-sbec]', 'click', (e, b) => act('mark_sbec_certificate', { p_id: b.dataset.sbec, p_sbec: !!b.dataset.on }, 'Saved'));
     bind('#add', 'click', () => formDialog('Add a credential', [
       { name: 'p', label: 'Employee', type: 'select', options: personOpts(P), full: true },
       { name: 't', label: 'Credential', type: 'select', options: types.filter(t => t.active).map(t => ({ value: t.id, label: t.name })) },
@@ -198,11 +225,20 @@ const pages = {
   },
 
   async Clearances() {
-    const [checks, P] = await Promise.all([sel('background_checks', '*', q => q.order('checked_on', { ascending: false })), people()]);
+    const [checks, P, reg] = await Promise.all([sel('background_checks', '*', q => q.order('checked_on', { ascending: false })), people(),
+      sel('registry_checks', '*', q => q.order('checked_on', { ascending: false }))]);
     main().innerHTML = head('Clearances', 'The date and result of each fingerprint check. The criminal history record itself stays in DPS’s system (TEC 22.083); only Cleared or Needs review is kept here.',
-      '<button class="primary" id="add">Record a clearance</button>') +
-      table(checks, [{ h: 'Employee', v: c => P.$name(c.person) }, { h: 'Check', k: 'kind' }, { h: 'Came back', v: c => day(c.checked_on) },
-        { h: '', html: c => pill(c.result, c.result === 'Cleared' ? 'ok' : 'warn') }, { h: 'Recorded by', v: c => P.$name(c.entered_by) }], { empty: 'No clearances recorded.' });
+      '<button class="ghost" id="addreg">Record a registry check</button><button class="primary" id="add">Record a clearance</button>') +
+      card('Fingerprint checks', table(checks, [{ h: 'Employee', v: c => P.$name(c.person) }, { h: 'Check', k: 'kind' }, { h: 'Came back', v: c => day(c.checked_on) },
+        { h: '', html: c => pill(c.result, c.result === 'Cleared' ? 'ok' : 'warn') }, { h: 'Recorded by', v: c => P.$name(c.entered_by) }], { empty: 'No clearances recorded.' })) +
+      card('Do Not Hire Registry checks', table(reg, [{ h: 'Person', v: c => P.$name(c.person) }, { h: 'Checked', v: c => day(c.checked_on) },
+        { h: '', html: c => pill(c.result, c.result === 'Not listed' ? 'ok' : 'bad') }, { h: 'Recorded by', v: c => P.$name(c.entered_by) }], { empty: 'No registry checks recorded.' }) +
+        '<p class="small muted">A person on the Texas Education Agency’s registry can’t be hired, and a listed employee must be discharged (TEC 22A.151). Only HR sees these.</p>');
+    bind('#addreg', 'click', () => formDialog('Record a registry check', [
+      { name: 'p', label: 'Person', type: 'select', options: personOpts(P), full: true }, { name: 'd', label: 'Date you checked', type: 'date', required: true },
+      { name: 'r', label: 'Result', type: 'select', options: ['Not listed', 'Listed'] }],
+      'Record', f => act('record_registry_check', { p_person: f.p, p_checked_on: f.d, p_result: f.r }, r => r.warning || 'Recorded'),
+      'Look the person up in the Do Not Hire Registry on the Texas Education Agency’s site, then record what you found. A check must be on file to hire (TEC 22A.151).'));
     bind('#add', 'click', () => formDialog('Record a clearance', [
       { name: 'p', label: 'Person', type: 'select', options: personOpts(P), full: true }, { name: 'd', label: 'Date it came back', type: 'date', required: true },
       { name: 'r', label: 'Result', type: 'select', options: ['Cleared', 'Needs review'] }, { name: 'k', label: 'Check', type: 'select', options: ['Fingerprint (FAST)', 'Name-based (DPS)'] }],
@@ -296,12 +332,23 @@ const pages = {
             { h: 'Charged to', v: a => charged(a.charged) || (a.leave_type === 'UNPD' ? 'Unpaid' : 'Paid, no balance used') },
             { h: 'Docked', num: true, html: a => +a.dock_amount > 0 ? pill(`${days(a.unpaid_days)} · ${money(a.dock_amount, true)}`, 'bad') : '' },
             { h: '', html: a => pill(a.status, LEAVE_TONE[a.status] || '') },
+            { h: 'FMLA', html: a => a.leave_type !== 'FML' ? '' : `${pill(a.fml_eligible === true ? 'Eligible' : a.fml_eligible === false ? 'Not eligible' : 'Confirm eligibility', a.fml_eligible === true ? 'ok' : a.fml_eligible === false ? 'bad' : 'warn')}
+              <div class="small muted">${a.fml_designation_sent ? `Designated ${day(a.fml_designation_sent)}` : a.fml_notice_sent ? `Eligibility notice ${day(a.fml_notice_sent)}` : `Notice due ${day(a.fml_notice_due)}`}</div>
+              ${a.fml_designation_sent ? '' : `<button class="ghost sm" data-fml="${a.id}">${a.fml_notice_sent ? 'Designation notice' : 'Eligibility notice'}</button>`}` },
             { h: '', html: a => `<button class="ghost sm" data-why="${a.id}">Explain</button>${a.status === 'Requested'
               ? ` <button class="ghost sm" data-no="${a.id}">Deny</button> <button class="primary sm" data-yes="${a.id}">Approve</button>`
               : a.status === 'Approved' ? ` <button class="ghost sm" data-undo="${a.id}">Cancel</button>` : ''}` }],
             { empty: leaveTab === 'Waiting for a decision' ? 'Nothing waiting for a decision.' : 'No absences yet.' }));
     bind('.tabs button', 'click', (e, b) => { leaveTab = b.dataset.tab; pages.Leave(); });
     bind('[data-why]', 'click', (e, b) => explainAbsence(b.dataset.why));
+    bind('[data-fml]', 'click', (e, b) => { const a = abs.find(x => x.id === b.dataset.fml) || {}; const first = !a.fml_notice_sent;
+      formDialog(first ? 'Eligibility notice' : 'Designation notice', [
+        ...(first ? [{ name: 'e', label: 'Is the employee eligible?', type: 'select', full: true, value: a.fml_eligible === true ? '1' : a.fml_eligible === false ? '0' : '',
+          blank: 'Choose', options: [{ value: '1', label: 'Yes' }, { value: '0', label: 'No' }] }] : []),
+        { name: 'd', label: 'Day the notice was given', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) }],
+        'Record', f => act('record_fmla_notice', { p_absence: a.id, p_kind: first ? 'Eligibility' : 'Designation', p_on: f.d, p_eligible: first && f.e !== '' ? f.e === '1' : null }, 'Recorded'),
+        first ? `${list(a.fml_basis?.lines).map(esc).join(' ')} Tell the employee in writing within five business days of the request (29 CFR 825.300(b)).`
+          : 'Tell the employee in writing whether the leave counts as family and medical leave, within five business days of having enough to decide (29 CFR 825.300(d)).'); });
     bind('[data-yes]', 'click', (e, b) => act('approve_absence', { p_id: b.dataset.yes }, r => +r.dock_amount > 0
       ? `Approved. ${days(r.unpaid_days)} unpaid: payroll will dock ${money(r.dock_amount, true)}.` : 'Approved. Payroll was told.'));
     bind('[data-no]', 'click', (e, b) => formDialog('Deny this request', [{ name: 'n', label: 'Why (the employee sees this)', required: true, full: true }],
@@ -429,7 +476,7 @@ const pages = {
       kpis([{ label: 'Waiting to be acknowledged', value: cases.filter(c => c.kind === 'Discipline' && !c.acknowledged_at && ['Issued', 'Pending board action', 'Recommended'].includes(c.status)).length },
         { label: 'Waiting on the Board', value: cases.filter(c => c.status === 'Pending board action').length, sub: 'TEC 21.104, 21.156' },
         { label: 'Open investigations', value: open('Investigation').length, sub: `${cases.filter(c => c.kind === 'Investigation' && c.overdue).length} past due`, tone: cases.some(c => c.kind === 'Investigation' && c.overdue) ? 'bad' : '' },
-        { label: 'SBEC reports due', value: cases.filter(c => c.sbec_report_due && c.status !== 'Closed').length, sub: 'TEC 21.006', tone: cases.some(c => c.sbec_report_due && c.status !== 'Closed') ? 'warn' : '' },
+        { label: 'Misconduct reports due', value: cases.filter(c => c.report_track && !c.reported_at).length, sub: cases.some(c => c.report_overdue) ? `${cases.filter(c => c.report_overdue).length} past due` : 'TEC 22A.051, 22A.052', tone: cases.some(c => c.report_overdue) ? 'bad' : cases.some(c => c.report_track && !c.reported_at) ? 'warn' : '' },
         { label: 'Grievances open', value: open('Grievance').length }, { label: 'Accommodations to decide', value: cases.filter(c => c.kind === 'Accommodation' && ['Requested', 'In discussion'].includes(c.status)).length }]) +
       tabs(T, erTab) + table(shown, [{ h: 'Case', html: c => `<a href="#" data-case="${c.id}"><b>${esc(c.case_no)}</b></a><div class="small muted">${day(c.opened_on)}</div>` },
         { h: 'Employee', html: c => `${esc(strip(c.full_name))}<div class="small muted">${esc(c.employee_id || '')}</div>` },
@@ -440,6 +487,7 @@ const pages = {
         { h: 'About', html: c => `${esc(c.title)}${c.finding ? `<div class="small">${esc(c.finding)}</div>` : ''}${c.granted ? `<div class="small">${esc(c.granted)}</div>` : ''}` },
         { h: kind === 'Discipline' ? 'Acknowledged' : 'Assigned to', html: c => kind === 'Discipline' ? (c.acknowledged_at ? day(c.acknowledged_at) : pill('Not yet', 'warn')) : esc(strip(c.assigned_name || '—')) },
         { h: 'Due', html: c => c.due && !c.closed_on ? `${day(c.due)}${c.overdue ? ' ' + pill('Past due', 'bad') : ''}` : '' },
+        ...(kind === 'Investigation' ? [{ h: 'Report', html: c => `${reportCell(c)}${c.report_track && !c.reported_at ? ` <button class="primary sm" data-filed="${c.id}">Record filing</button>` : ''}${c.report_track !== '48 hours' && !c.reported_at && c.status !== 'Closed' ? ` <button class="ghost sm" data-harm="${c.id}">Evidence of harm to a student</button>` : ''}` }] : []),
         { h: '', html: c => pill(c.status, ER_TONE(c.status)) },
         { h: '', html: c => kind === 'Investigation' ? (c.status === 'New' ? `<button class="primary sm" data-assign="${c.id}">Assign</button>` : c.status === 'Finding made' ? `<button class="primary sm" data-close="${c.id}">Close</button>` : ['Assigned', 'Investigating'].includes(c.status) ? `<button class="ghost sm" data-find="${c.id}">Finding</button>` : '')
           : kind === 'Grievance' ? (/^Level/.test(c.status) ? `<button class="primary sm" data-decide="${c.id}">Decide</button>` : '')
@@ -447,8 +495,8 @@ const pages = {
           : c.status === 'Pending board action' ? `<button class="primary sm" data-board="${c.id}">Board decision</button>` : !['Rescinded', 'Closed'].includes(c.status) ? `<button class="ghost sm" data-rescind="${c.id}">Rescind</button>` : '' }],
         { empty: `No ${erTab.toLowerCase()} yet.` }) +
       (kind === 'Grievance' ? '<p><button class="ghost" id="newgr">File a grievance for an employee</button></p>' : kind === 'Accommodation' ? '<p><button class="ghost" id="newacc">Record a request for an employee</button></p>' : '') +
-      `<p class="small muted">${{ Discipline: 'Each step stays active for 12 months. Steps 1 and 2 can come from the supervisor; final warnings, suspensions and termination recommendations come from HR. For teachers on a Chapter 21 contract, a suspension without pay or termination goes to the Board.',
-        Investigation: 'Assign an investigator who isn’t the subject, the complainant or someone who reports to the subject. A substantiated finding of educator misconduct is reported to SBEC within seven business days (TEC 21.006).',
+      `<p class="small muted">${{ Discipline: 'Each step stays active for 12 months. Steps 1 and 2 can come from the supervisor; final warnings, suspensions and termination recommendations come from HR. For an employee on a probationary, term or continuing contract (recorded in People), a suspension without pay or termination goes to the Board.',
+        Investigation: 'Assign an investigator who isn’t the subject, the complainant or someone who reports to the subject. Evidence of abuse, a romantic or sexual relationship, inappropriate communication or a failure to keep boundaries with a student is reported within 48 hours of the district learning of it: to SBEC for a certified educator (TEC 22A.051), to TEA for anyone else (TEC 22A.052). The clock doesn’t wait for the investigation. When an educator leaves with evidence of other misconduct, the report is due in seven business days. Have the district’s attorney confirm these deadlines.',
         Grievance: 'DGBA(LOCAL): file within 15 business days of the event; each level decided in writing within 10 business days; appeal within 10. Level One is the supervisor, Level Two the Superintendent’s designee, Level Three the Board.',
         Accommodation: 'Never record a diagnosis or medical details here. Medical documentation stays in HR’s separate confidential file (42 U.S.C. 12112(d)). The supervisor is told only what to provide.' }[kind]}</p>`;
     bind('.tabs button', 'click', (e, b) => { erTab = b.dataset.tab; pages.Relations(); });
@@ -468,13 +516,28 @@ const pages = {
       { name: 'a', label: 'Allegation', type: 'select', options: ['Harassment or discrimination', 'Educator misconduct', 'Workplace misconduct', 'Policy violation', 'Retaliation', 'Other'] },
       { name: 'c', label: 'Who reported it', type: 'select', blank: 'Anonymous or outside', options: personOpts(P) }, { name: 't', label: 'Title', required: true, full: true },
       { name: 's', label: 'What is alleged', type: 'textarea', required: true, full: true },
-      { name: 'k', label: 'A student is involved', type: 'select', options: [{ value: '', label: 'No' }, { value: '1', label: 'Yes (don’t name them)' }] }],
-      'Open', f => act('open_investigation', { p_subject: f.p, p_allegation: f.a, p_title: f.t, p_summary: f.s, p_complainant: f.c || null, p_involves_student: !!f.k }, r => `Opened ${r.case_no}. Assign an investigator next.`)));
+      { name: 'k', label: 'A student is involved', type: 'select', options: [{ value: '', label: 'No' }, { value: '1', label: 'Yes (don’t name them)' }] },
+      { name: 'h', label: 'Is there evidence of abuse, a romantic or sexual relationship, inappropriate communication, or a failure to keep boundaries with a student or minor?', type: 'select', full: true,
+        options: [{ value: '', label: 'No, or not known yet' }, { value: '1', label: 'Yes: start the 48-hour report' }] },
+      { name: 'w', label: 'When the campus first learned of it', type: 'datetime-local', help: 'Blank means now. A principal tells the superintendent within 48 hours.' }],
+      'Open', f => act('open_investigation', { p_subject: f.p, p_allegation: f.a, p_title: f.t, p_summary: f.s, p_complainant: f.c || null, p_involves_student: !!f.k,
+        p_student_harm: !!f.h, p_aware_at: f.h && f.w ? new Date(f.w).toISOString() : null },
+        r => r.report_due_at ? `Opened ${r.case_no}. Report to ${r.report_to} by ${stamp(r.report_due_at)}.` : `Opened ${r.case_no}. Assign an investigator next.`),
+      'If you answer yes, the superintendent gets the report task now (TEC 22A.051, 22A.052). If child abuse or neglect is suspected, the report under Family Code 261.101 is also required.'));
+    bind('[data-harm]', 'click', (e, b) => formDialog('Evidence of harm to a student', [
+      { name: 'w', label: 'When the campus first learned of it', type: 'datetime-local', help: 'Blank means now.' }],
+      'Start the 48-hour report', f => act('flag_misconduct_evidence', { p_id: b.dataset.harm, p_aware_at: f.w ? new Date(f.w).toISOString() : null },
+        r => `Report to ${r.report_to} by ${stamp(r.report_due_at)}. The superintendent has the task.`),
+      'Use this when there is evidence of abuse, a romantic or sexual relationship, inappropriate communication, or a failure to keep boundaries with a student or minor. The report is due 48 hours after the district learned of it and doesn’t wait for the finding (TEC 22A.051(d)(2), 22A.052(e)).'));
+    bind('[data-filed]', 'click', (e, b) => formDialog('Record the filing', [
+      { name: 'w', label: 'When it was filed', type: 'datetime-local', help: 'Blank means now.' }, { name: 'n', label: 'Confirmation or reference from the filing', required: true, full: true }],
+      'Record', f => act('record_misconduct_report', { p_id: b.dataset.filed, p_reported_at: f.w ? new Date(f.w).toISOString() : null, p_note: f.n }, r => r.late ? 'Recorded. It was filed after the deadline.' : 'Recorded.'),
+      'The superintendent files through the Texas Education Agency’s reporting portal. Record it here once it is filed.'));
     bind('[data-assign]', 'click', (e, b) => formDialog('Assign an investigator', [{ name: 'i', label: 'Investigator', type: 'select', options: personOpts(P), full: true },
       { name: 'd', label: 'Due', type: 'date' }], 'Assign', f => act('assign_investigation', { p_id: b.dataset.assign, p_investigator: f.i, p_due: f.d || null }, 'Assigned. They have a task.')));
     bind('[data-find]', 'click', (e, b) => formDialog('Record the finding', [{ name: 'f', label: 'Finding', type: 'select', options: ['Substantiated', 'Not substantiated', 'Inconclusive'] },
       { name: 's', label: 'Why', type: 'textarea', required: true, full: true }], 'Record', f => act('record_finding', { p_id: b.dataset.find, p_finding: f.f, p_summary: f.s },
-      r => r.sbec_report_due ? `Recorded. Report to SBEC by ${day(r.sbec_report_due)} (TEC 21.006).` : 'Recorded.'), 'The assigned investigator records it.'));
+      r => r.report_decision_needed ? 'Recorded. HR has a task to decide whether a misconduct report is due (TEC 22A.051).' : 'Recorded.'), 'The assigned investigator records it.'));
     bind('[data-close]', 'click', (e, b) => formDialog('Close the investigation', [{ name: 'n', label: 'What follows (discipline, training, no action)', required: true, full: true }],
       'Close', f => act('close_investigation', { p_id: b.dataset.close, p_note: f.n }, 'Closed')));
     bind('[data-decide]', 'click', (e, b) => formDialog('Decide this level', [{ name: 'o', label: 'Decision', type: 'select', options: ['Denied', 'Granted', 'Partly granted', 'Dismissed as untimely'] },
@@ -506,7 +569,7 @@ const pages = {
     main().innerHTML = head('Onboarding', 'A checklist for each new hire. Clearance and credential items close themselves when HR records them; the employee checks off their own items in My HR.') +
       (who.length ? who.map(p => { const mine = items.filter(i => i.person === p); const done = mine.filter(i => i.done_at).length;
         return card(`${P.$name(p)} · ${done} of ${mine.length} done`, table(mine, [{ h: 'Item', k: 'label' }, { h: 'Who', v: i => i.owner === 'hr' ? 'HR' : 'Employee' },
-          { h: 'Due', v: i => day(i.due) }, { h: '', html: i => i.done_at ? pill('Done', 'ok') : i.owner === 'hr' && !['clearance', 'credential'].includes(i.item_key)
+          { h: 'Due', v: i => day(i.due) }, { h: '', html: i => i.done_at ? pill('Done', 'ok') : i.owner === 'hr' && !['clearance', 'credential', 'registry'].includes(i.item_key)
             ? `<button class="ghost sm" data-done="${i.id}">Mark done</button>` : pill('Open', 'warn') }])); }).join('')
         : '<div class="empty">No one is onboarding right now.</div>');
     bind('[data-done]', 'click', (e, b) => act('complete_onboarding_item', { p_id: b.dataset.done }, 'Done'));
@@ -590,15 +653,25 @@ const pages = {
 };
 
 async function employeeDialog(id, r) {
-  const [creds, checks, rates] = await Promise.all([sel('credential_status', '*', q => q.eq('person', id)), sel('background_checks', '*', q => q.eq('person', id)),
-    sel('pay_rates', '*', q => q.eq('person', id))]);
+  const [creds, checks, rates, contracts, reg] = await Promise.all([sel('credential_status', '*', q => q.eq('person', id)), sel('background_checks', '*', q => q.eq('person', id)),
+    sel('pay_rates', '*', q => q.eq('person', id)), sel('employment_contracts', '*', q => q.eq('person', id).order('starts', { ascending: false })),
+    sel('registry_checks', '*', q => q.eq('person', id).order('checked_on', { ascending: false }))]);
   openDialog(strip(r?.full_name || 'Employee'), `<p>${esc(r?.position_title || '')} ${r?.position_code ? `(${esc(r.position_code)})` : ''} · hired ${day(r?.hire_date)} · ${esc(r?.employment_type || '')}, ${esc(r?.flsa || '')}</p>
+    <h3>Contract</h3>${table(contracts, [{ h: 'Type', k: 'contract_type' }, { h: 'From', v: c => day(c.starts) }, { h: 'To', v: c => c.ends ? day(c.ends) : '' },
+      { h: 'Board action', v: c => [c.board_date && day(c.board_date), c.board_action].filter(Boolean).join(' · ') }], { empty: 'No contract recorded. Until one is, the system assumes a Chapter 21 contract when the position requires an SBEC certificate.' })}
+    ${r?.status !== 'Terminated' ? '<p><button class="ghost sm" id="addcontract">Record a contract</button></p>' : ''}
     <h3>Credentials</h3>${table(creds, [{ h: 'Credential', k: 'credential' }, { h: 'Expires', v: c => day(c.expires) }, { h: '', html: c => credPill(c.status) }], { empty: 'None on file.' })}
     <h3>Clearance</h3>${table(checks, [{ h: 'Came back', v: c => day(c.checked_on) }, { h: '', html: c => pill(c.result, c.result === 'Cleared' ? 'ok' : 'warn') }], { empty: 'None on file.' })}
+    ${reg.length ? `<h3>Do Not Hire Registry</h3>${table(reg, [{ h: 'Checked', v: c => day(c.checked_on) }, { h: '', html: c => pill(c.result, c.result === 'Not listed' ? 'ok' : 'bad') }])}` : ''}
     <h3>Pay</h3>${table(rates, [{ h: 'Starts', v: x => day(x.effective) }, { h: 'This year', num: true, v: x => money(x.contract_amount, true) },
       { h: 'Per check', num: true, v: x => `${money(x.check_amount, true)} × ${x.checks}` }, { h: '', html: x => status(x.status) }, { h: '', html: x => `<button class="ghost sm" data-exp="${x.id}">Explain</button>` }],
       { empty: 'No pay rate on file, or you can’t see pay.' })}`, d => {
     d.querySelectorAll('[data-exp]').forEach(b => b.addEventListener('click', ev => { ev.preventDefault(); explain(b.dataset.exp); }));
+    d.querySelector('#addcontract')?.addEventListener('click', () => formDialog(`Contract: ${strip(r?.full_name || '')}`, [
+      { name: 't', label: 'Type', type: 'select', options: CONTRACTS, full: true }, { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', help: 'Required for probationary and term contracts.' },
+      { name: 'bd', label: 'Board meeting', type: 'date' }, { name: 'ba', label: 'Board action (agenda item or minutes)' }, { name: 'n', label: 'Note', full: true }],
+      'Save', f => act('save_contract', { p_person: id, p_type: f.t, p_starts: f.s, p_ends: f.e || null, p_board_date: f.bd || null, p_board_action: f.ba || null, p_note: f.n || null }, 'Contract recorded'),
+      'Probationary, term and continuing contracts are Chapter 21 contracts: a suspension without pay or a termination goes to the Board (TEC 21.104, 21.156, 21.211). A new contract ends the one before it.'));
   });
 }
 

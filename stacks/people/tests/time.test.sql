@@ -34,6 +34,7 @@ select save_position('T-1', 'Teacher', 'RBE', null, '187SEP', 1, null, null, nul
 select save_position('T-2', 'Teacher', 'RBE', null, '187SEP');
 select set_config('request.jwt.claim.sub', :'SPEC', false);
 select record_background_check(p, '2026-07-01', 'Cleared') from unnest(array[:'PRIN', :'TINA', :'AMY', :'OTTO']::uuid[]) p;
+select record_registry_check(p, '2026-07-01', 'Not listed') from unnest(array[:'PRIN', :'TINA', :'AMY', :'OTTO']::uuid[]) p;
 select set_config('request.jwt.claim.sub', :'DIR', false);
 select hire_employee(:'PRIN', 'P-1', '2026-08-03');
 select hire_employee(:'AMY', 'A-1', '2026-08-10', 'Part time', 'Hourly', 'Nonexempt');
