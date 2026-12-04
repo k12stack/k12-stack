@@ -333,5 +333,77 @@ async function gradesPage() {
   bind('[data-card]', 'click', (e, a) => { e.preventDefault(); openTranscript(a.dataset.card); });
 }
 
-const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Report cards': gradesPage, 'Data protection': protectionPage };
+// ---------------------------------------------------------------- Discipline (0157)
+const nowLocal = () => { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+async function disciplinePage() {
+  const r = await load('Discipline', 'discipline_overview'); if (!r) return;
+  const codes = list(r.codes), beh = codes.filter(c => c.kind === 'behavior'), acts = codes.filter(c => c.kind === 'action'), again = disciplinePage, kids = list(r.students), camps = list(r.campuses);
+  const incs = list(r.incidents);
+  main().innerHTML = head('Discipline', 'Any staff member files a referral. An administrator reads it, decides, and records how the parent was told. Narratives are encrypted, and each time one is opened it is logged against every student in it.',
+      '<button class="primary" id="newinc">File a referral</button>') +
+    (beh.length ? '' : '<div class="notice">No behaviors entered yet. Student Services enters the district\'s list from the Student Code of Conduct.</div>') +
+    (r.can_manage ? kpis([{ label: 'Open incidents', value: incs.filter(i => i.status === 'Open').length, tone: incs.some(i => i.status === 'Open') ? 'warn' : 'ok' },
+          { label: 'Parent notice to record', value: incs.reduce((a, i) => a + i.notice_due, 0), tone: incs.some(i => i.notice_due) ? 'bad' : 'ok' },
+          { label: 'On the removal watch list', value: list(r.removals).length, sub: `${r.watch_days} days or more this year` },
+          { label: 'Restraints and time-outs', value: list(r.restraints).length, sub: 'this school year' }]) +
+      card('Incidents', table(incs, [{ h: 'When', v: i => when(i.occurred_at) }, { h: 'Behavior', html: i => `<b>${esc(i.behavior || '')}</b><div class="small muted">${esc(i.campus || '')}</div>` },
+        { h: 'Students', v: i => i.students }, { h: 'Actions', html: i => `${i.actions}${i.notice_due ? ' ' + pill('Notice due', 'bad') : ''}` }, { h: 'Filed by', v: i => i.reported_by || '' },
+        { h: 'Status', html: i => pill(i.status, i.status === 'Open' ? 'warn' : 'ok') }, { h: '', html: i => `<button class="ghost sm" data-inc="${i.id}">Open</button>` }], { empty: 'No incidents.' }) +
+        '<p class="small muted">Opening an incident decrypts it and is logged. Which behavior requires which action, hearings and appeals come from the Student Code of Conduct and Tex. Educ. Code ch. 37: not built in, Pause and confirm (S-05).</p>') +
+      `<div class="cols">${card('Removal watch list', table(list(r.removals), [{ h: 'Student', v: x => x.student }, { h: 'Grade', v: x => x.grade || '' }, { h: 'Days removed', v: x => x.days }], { search: false, empty: 'Nobody is at the watch level.' }) +
+          '<p class="small muted">The district\'s own early warning (Settings › Discipline). The limits on removing a student with a disability are not built in: Pause and confirm.</p>')}
+        ${card('By behavior, this year', table(list(r.by_behavior), [{ h: 'Behavior', v: b => b.behavior || '' }, { h: 'Incidents', v: b => b.n }], { search: false, empty: 'Nothing yet.' }))}</div>` +
+      card('Restraint and time-out log', table(list(r.restraints), [{ h: 'When', v: x => when(x.occurred_at) }, { h: 'Student', v: x => x.student }, { h: 'Kind', v: x => x.kind === 'restraint' ? 'Restraint' : 'Time-out' }, { h: 'Minutes', v: x => x.minutes ?? '' },
+        { h: 'Parent told', html: x => x.parent_notified_on ? day(x.parent_notified_on) : pill('Not recorded', 'bad') }, { h: 'Written notice', html: x => x.written_notice_on ? day(x.written_notice_on) : pill('Not recorded', 'warn') },
+        { h: '', html: x => `<button class="ghost sm" data-rest="${x.id}">Open</button> <button class="ghost sm" data-restnotice="${x.id}">Record notice</button>` }], { empty: 'No entries this year.' }) +
+        '<p class="small muted">What must be documented, and by when the parent must be told, is set by Tex. Educ. Code § 37.0021 and 19 TAC § 89.1053. The deadlines are not built in: Pause and confirm (S-05).</p>',
+        '<button class="ghost sm" id="newrest">Add an entry</button>')
+      : card('Your referrals', table(list(r.mine), [{ h: 'Filed', v: m => when(m.filed) }, { h: 'Happened', v: m => when(m.occurred_at) }, { h: 'Status', html: m => pill(m.status, m.status === 'Open' ? 'warn' : 'ok') }],
+          { search: false, empty: 'You haven\'t filed a referral in the last 90 days.' }) + '<p class="small muted">An administrator decides what happens next. You see the status, not the decision.</p>')) +
+    card('Behaviors and actions', table(codes, [{ h: 'Kind', v: c => c.kind }, { h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'Removes from class', v: c => c.kind === 'action' ? (c.removal ? 'Yes' : 'No') : '' },
+      { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Pause and confirm</span>' }], { search: false, empty: 'None entered.' }), r.can_codes ? '<button class="ghost sm" id="newdcode">Add</button>' : '');
+  bind('#newinc', 'click', () => openDialog('File a referral', `<form id="incform" class="grid2">
+      <label>Campus<select name="campus">${camps.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
+      <label>When<input name="at" type="datetime-local" value="${nowLocal()}" required></label>
+      <label>Behavior<select name="behavior">${beh.map(b => `<option value="${esc(b.code)}">${esc(b.label)}</option>`).join('')}</select></label><label>Where<input name="location"></label>
+      <label class="full">Students involved<select name="students" multiple size="6" required>${kids.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select><small>Hold Ctrl or Cmd to pick more than one.</small></label>
+      <label class="full">What happened<textarea name="narrative" rows="4" required></textarea><small>Encrypted. Read only by the administrators who handle discipline.</small></label>
+      <div class="full formactions"><button type="button" class="ghost" id="incx">Cancel</button><button class="primary">File it</button></div></form>`, dlg => {
+    dlg.querySelector('#incx').addEventListener('click', closeDialog);
+    dlg.querySelector('#incform').addEventListener('submit', e => { e.preventDefault(); const f = e.target;
+      send('report_incident', { p_campus: f.campus.value, p_occurred_at: new Date(f.at.value).toISOString(), p_behavior: f.behavior.value, p_narrative: f.narrative.value, p_location: f.location.value,
+        p_students: [...f.students.selectedOptions].map(o => ({ student: o.value, role: 'involved' })) }, 'Filed. An administrator has been told.', again); }); }));
+  bind('[data-inc]', 'click', async (e, b) => { const x = await rpc('incident_detail', { p_id: b.dataset.inc }); if (x.allowed === false) return toast(x.reason, 'bad');
+    openDialog(`${x.behavior || 'Incident'} · ${when(x.occurred_at)}`, `<p class="small muted">${esc(x.campus || '')}${x.location ? ' · ' + esc(x.location) : ''} · filed by ${esc(x.reported_by || '')} · this opening was logged</p>
+      <p>${esc(x.narrative || '')}</p>
+      ${table(list(x.students), [{ h: 'Student', v: s => s.name }, { h: 'Grade', v: s => s.grade || '' }, { h: 'Part', v: s => ({ involved: 'Involved', harmed: 'Harmed', witness: 'Witness' })[s.role] }, { h: 'Days removed this year', v: s => s.removed_days }], { search: false })}
+      ${table(list(x.actions), [{ h: 'Student', v: a => a.student }, { h: 'Action', html: a => `<b>${esc(a.action || '')}</b>${a.notes ? `<div class="small muted">${esc(a.notes)}</div>` : ''}` }, { h: 'From', v: a => day(a.starts_on) }, { h: 'Days', v: a => a.days },
+        { h: 'Parent told', html: a => a.parent_notified_on ? `${day(a.parent_notified_on)}<div class="small muted">${esc(a.parent_notified_how || '')}</div>` : `<button class="ghost sm" data-notice="${a.id}">Record</button>` }], { search: false, empty: 'No action decided yet.' })}
+      <p class="formactions"><button class="ghost" id="ix">Close window</button>${x.status === 'Open' && !x.mine ? '<button class="ghost" id="iact">Decide an action</button><button class="primary" id="iclose">Close the incident</button>' : ''}</p>
+      ${x.mine ? '<p class="small muted">You filed this one, so another administrator decides it.</p>' : ''}`, dlg => {
+        dlg.querySelector('#ix').addEventListener('click', closeDialog);
+        dlg.querySelector('#iclose')?.addEventListener('click', () => send('close_incident', { p_id: x.id }, 'Closed', again));
+        dlg.querySelectorAll('[data-notice]').forEach(n => n.addEventListener('click', () => formDialog('How was the parent told?', [{ name: 'how', label: 'How', required: true, placeholder: 'Phone call with the mother' }, { name: 'on', label: 'When', type: 'date', value: today() }], 'Save',
+          f => send('record_discipline_notice', { p_action: n.dataset.notice, p_how: f.how, p_on: f.on }, 'Recorded', again))));
+        dlg.querySelector('#iact')?.addEventListener('click', () => formDialog('Decide an action', [
+          { name: 'student', label: 'Student', type: 'select', options: list(x.students).filter(s => s.role === 'involved').map(s => ({ value: s.student, label: s.name })) },
+          { name: 'action', label: 'Action', type: 'select', options: acts.map(a => ({ value: a.code, label: a.label + (a.removal ? ' (removal)' : '') })) },
+          { name: 'starts', label: 'First day', type: 'date', value: today() }, { name: 'days', label: 'Days, for a removal', type: 'number', step: '0.5', min: 0 }, { name: 'notes', label: 'Notes', type: 'textarea', full: true, help: 'Encrypted.' }], 'Decide',
+          f => send('assign_discipline_action', { p_incident: x.id, p_student: f.student, p_action: f.action, p_starts: f.starts, p_days: f.days ? +f.days : 0, p_notes: f.notes }, y => y.note || 'Decided', again)));
+      }); });
+  bind('#newrest', 'click', () => formDialog('Restraint or time-out', [{ name: 'student', label: 'Student', type: 'select', options: pick(kids) }, { name: 'kind', label: 'Kind', type: 'select', options: [{ value: 'restraint', label: 'Restraint' }, { value: 'time_out', label: 'Time-out' }] },
+    { name: 'at', label: 'When', type: 'datetime-local', value: nowLocal(), required: true }, { name: 'minutes', label: 'Minutes', type: 'number', min: 0 }, { name: 'staff', label: 'Staff who did it or watched', required: true, full: true },
+    { name: 'desc', label: 'What happened', type: 'textarea', required: true, full: true, help: 'Encrypted.' }], 'Save',
+    f => send('log_restraint', { p_student: f.student, p_occurred_at: new Date(f.at).toISOString(), p_kind: f.kind, p_minutes: f.minutes ? +f.minutes : null, p_staff: f.staff, p_description: f.desc }, y => y.note || 'Saved', again)));
+  bind('[data-rest]', 'click', async (e, b) => { const x = await rpc('restraint_detail', { p_id: b.dataset.rest }); if (!x) return toast('That entry isn\'t yours to open.', 'bad');
+    openDialog(`${x.student} · ${when(x.occurred_at)}`, `<p class="small muted">${x.kind === 'restraint' ? 'Restraint' : 'Time-out'}${x.minutes != null ? `, ${x.minutes} minutes` : ''} · ${esc(x.staff || '')} · this opening was logged</p><p>${esc(x.description || '')}</p>
+      <p class="formactions"><button class="primary" id="rx">Close</button></p>`, d => d.querySelector('#rx').addEventListener('click', closeDialog)); });
+  bind('[data-restnotice]', 'click', (e, b) => formDialog('Record notice to the parent', [{ name: 'how', label: 'How the parent was told' }, { name: 'on', label: 'When', type: 'date', value: today() }, { name: 'written', label: 'Written notice sent on', type: 'date' }], 'Save',
+    f => send('record_restraint_notice', { p_id: b.dataset.restnotice, p_how: f.how, p_on: f.on || null, p_written_on: f.written || null }, 'Recorded', again)));
+  bind('#newdcode', 'click', () => formDialog('Add a behavior or action', [{ name: 'kind', label: 'Kind', type: 'select', options: ['behavior', 'action'] }, { name: 'code', label: 'Code', required: true }, { name: 'label', label: 'Label', required: true },
+    { name: 'removal', label: 'Removes from class (actions)', type: 'select', options: ['No', 'Yes'] }, { name: 'state', label: 'State code', help: 'Leave blank if not confirmed.' }], 'Add',
+    f => send('save_discipline_code', { p_kind: f.kind, p_code: f.code, p_label: f.label, p_removal: f.removal === 'Yes', p_state_code: f.state }, 'Added', again)));
+}
+
+const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Report cards': gradesPage, Discipline: disciplinePage, 'Data protection': protectionPage };
 export default pages;
