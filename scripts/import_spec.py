@@ -514,5 +514,51 @@ KINDS = [
     col("pay_date", True, "date", "", "2026-09-30"),
     col("employee_id", True, "text", "", "E-1001"),
     col("code", True, "text", "Use K12 Stack's codes: REG, OT, DOCK, ADJ, FIT, MED, SS, TRS, or your deduction codes.", "REG"),
-    col("amount", True, "number", "", "5000.00")]}
+    col("amount", True, "number", "", "5000.00")]},
+ {"kind": "school_calendar", "title": "School calendar days", "who": "Student Services (Assistant Director and above)",
+  "description": "Days that are not ordinary instruction days: holidays, staff days and closures. Build the year's weekdays on the Enrollment screen first, then load these. A campus key makes the day apply to that campus only.",
+  "columns": [
+    col("school_year", True, "text", "The year's name as set up on the Enrollment screen.", "2026-27"),
+    col("day", True, "date", "", "2026-11-25"),
+    col("kind", True, "holiday | staff_day | closure | instruction", "", "holiday"),
+    col("campus_key", False, "campus key", "Blank = the whole district.", ""),
+    col("note", False, "text", "", "Fall break")]},
+ {"kind": "enrollment_codes", "title": "Entry and exit codes", "who": "Student Services (Assistant Director and above)",
+  "description": "The district's codes for why a student entered or left. The state code column is the district's own mapping from the state's published list; leave it blank until it is confirmed.",
+  "columns": [
+    col("kind", True, "entry | exit", "", "exit"),
+    col("code", True, "text", "", "X1"),
+    col("label", True, "text", "", "Moved to another Texas district"),
+    col("state_code", False, "text", "From the state's published list. Blank if not confirmed.", "")]},
+ {"kind": "registration_requirements", "title": "Registration documents", "who": "Student Services (Assistant Director and above)",
+  "description": "What the district asks families for at registration, with the law or local policy behind each item.",
+  "columns": [
+    col("key", True, "text", "Short key, e.g. residency.", "residency"),
+    col("label", True, "text", "What families see.", "Proof of residency"),
+    col("required", False, "yes | no", "Default yes.", "yes"),
+    col("applies_to", False, "new | returning | all", "Default new.", "all"),
+    col("basis", False, "text", "The law or policy the district cites.", "")]},
+ {"kind": "attendance_codes", "title": "Attendance codes", "who": "Student Services (Assistant Director and above)",
+  "description": "The district's attendance codes. Kind says whether the student was absent, tardy, or present but out of class. The state code is the district's own mapping; leave it blank until it is confirmed.",
+  "columns": [
+    col("code", True, "text", "", "A"),
+    col("label", True, "text", "", "Absent, unexcused"),
+    col("kind", True, "absent | tardy | present", "", "absent"),
+    col("excused", False, "yes | no", "Default no.", "no"),
+    col("state_code", False, "text", "Blank if not confirmed.", "")]},
+ {"kind": "discipline_codes", "title": "Discipline behaviors and actions", "who": "Student Services (Assistant Director and above)",
+  "description": "Behaviors and actions from the district's Student Code of Conduct. Removal marks an action that takes the student out of class. The state code is the district's own mapping; leave it blank until it is confirmed.",
+  "columns": [
+    col("kind", True, "behavior | action", "", "action"),
+    col("code", True, "text", "", "A03"),
+    col("label", True, "text", "", "In-school suspension"),
+    col("removal", False, "yes | no", "Actions only. Default no.", "yes"),
+    col("state_code", False, "text", "Blank if not confirmed.", "")]},
+ {"kind": "graduation_requirements", "title": "Graduation plan requirements", "who": "Student Services (Assistant Director and above)",
+  "description": "Credits required by subject for each graduation plan the district offers. Subject must match the subject on the course.",
+  "columns": [
+    col("plan", True, "text", "", "District plan"),
+    col("subject", True, "text", "", "Mathematics"),
+    col("credits", True, "number", "", "4"),
+    col("basis", False, "text", "The rule or policy the district cites.", "")]}
 ]

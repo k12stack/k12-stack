@@ -777,8 +777,8 @@ export default {
     {
       "id": "student_records",
       "name": "Student Records Stack",
-      "tag": "Students, families and custody",
-      "blurb": "The records a student keeps across every class and every year: the student, the adults recorded against them, identity verification, who may collect them, court orders read by counsel before anything changes, confidential addresses, family members a caregiver invites and what each may see, and a disclosure log of every read. Separate from the classroom on purpose, because transportation, nutrition, safety and child find all need a student without reaching into the LMS. This is where the SIS grows.",
+      "tag": "The student information system",
+      "blurb": "The student information system: enrollment and online registration, attendance, scheduling, report cards and transcripts, discipline and special programs, on top of the student, the adults recorded against them, custody and court orders. Restricted fields are masked until someone with the role asks with a reason, the most sensitive records are encrypted, and nothing leaves without a purpose, a destination and, for anything large or sensitive, a second person.",
       "group": "academics",
       "status": "live",
       "sort": 27,
@@ -792,6 +792,7 @@ export default {
         "Scheduling",
         "Report cards",
         "Discipline",
+        "Special programs",
         "Data protection"
       ],
       "menus": {
@@ -803,6 +804,7 @@ export default {
           "Scheduling",
           "Report cards",
           "Discipline",
+          "Special programs",
           "Data protection",
           "Settings",
           "Import"
@@ -816,11 +818,18 @@ export default {
         "Attendance": "sis.attendance.take",
         "Scheduling": "sis.schedule.manage",
         "Report cards": "sis.grades.post",
-        "Discipline": "sis.discipline.report"
+        "Discipline": "sis.discipline.report",
+        "Special programs": "sis.programs.refer"
       },
       "importKinds": [
         "students",
-        "student_families"
+        "student_families",
+        "school_calendar",
+        "enrollment_codes",
+        "registration_requirements",
+        "attendance_codes",
+        "discipline_codes",
+        "graduation_requirements"
       ],
       "settingsCategories": [
         "Parent portal",
@@ -848,9 +857,11 @@ export default {
       ],
       "demoRoles": [
         "Campus office",
-        "General Counsel"
+        "General Counsel",
+        "Principal",
+        "Director of Student Services"
       ],
-      "tryThis": "As General Counsel, open a court order: nothing about the family changes until counsel has read it."
+      "tryThis": "As Principal, open Discipline and read an incident: the narrative is decrypted for you and the opening is logged against every student in it. Then open Data protection as Director of Student Services to see that log."
     },
     {
       "id": "technology",

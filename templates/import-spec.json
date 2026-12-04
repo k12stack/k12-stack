@@ -2853,5 +2853,249 @@
     "example": "5000.00"
    }
   ]
+ },
+ {
+  "kind": "school_calendar",
+  "title": "School calendar days",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Days that are not ordinary instruction days: holidays, staff days and closures. Build the year's weekdays on the Enrollment screen first, then load these. A campus key makes the day apply to that campus only.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year's name as set up on the Enrollment screen.",
+    "example": "2026-27"
+   },
+   {
+    "name": "day",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2026-11-25"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "holiday | staff_day | closure | instruction",
+    "help": "",
+    "example": "holiday"
+   },
+   {
+    "name": "campus_key",
+    "required": false,
+    "type": "campus key",
+    "help": "Blank = the whole district.",
+    "example": ""
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Fall break"
+   }
+  ]
+ },
+ {
+  "kind": "enrollment_codes",
+  "title": "Entry and exit codes",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "The district's codes for why a student entered or left. The state code column is the district's own mapping from the state's published list; leave it blank until it is confirmed.",
+  "columns": [
+   {
+    "name": "kind",
+    "required": true,
+    "type": "entry | exit",
+    "help": "",
+    "example": "exit"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "X1"
+   },
+   {
+    "name": "label",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Moved to another Texas district"
+   },
+   {
+    "name": "state_code",
+    "required": false,
+    "type": "text",
+    "help": "From the state's published list. Blank if not confirmed.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "registration_requirements",
+  "title": "Registration documents",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "What the district asks families for at registration, with the law or local policy behind each item.",
+  "columns": [
+   {
+    "name": "key",
+    "required": true,
+    "type": "text",
+    "help": "Short key, e.g. residency.",
+    "example": "residency"
+   },
+   {
+    "name": "label",
+    "required": true,
+    "type": "text",
+    "help": "What families see.",
+    "example": "Proof of residency"
+   },
+   {
+    "name": "required",
+    "required": false,
+    "type": "yes | no",
+    "help": "Default yes.",
+    "example": "yes"
+   },
+   {
+    "name": "applies_to",
+    "required": false,
+    "type": "new | returning | all",
+    "help": "Default new.",
+    "example": "all"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "The law or policy the district cites.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "attendance_codes",
+  "title": "Attendance codes",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "The district's attendance codes. Kind says whether the student was absent, tardy, or present but out of class. The state code is the district's own mapping; leave it blank until it is confirmed.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "A"
+   },
+   {
+    "name": "label",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Absent, unexcused"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "absent | tardy | present",
+    "help": "",
+    "example": "absent"
+   },
+   {
+    "name": "excused",
+    "required": false,
+    "type": "yes | no",
+    "help": "Default no.",
+    "example": "no"
+   },
+   {
+    "name": "state_code",
+    "required": false,
+    "type": "text",
+    "help": "Blank if not confirmed.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "discipline_codes",
+  "title": "Discipline behaviors and actions",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Behaviors and actions from the district's Student Code of Conduct. Removal marks an action that takes the student out of class. The state code is the district's own mapping; leave it blank until it is confirmed.",
+  "columns": [
+   {
+    "name": "kind",
+    "required": true,
+    "type": "behavior | action",
+    "help": "",
+    "example": "action"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "A03"
+   },
+   {
+    "name": "label",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "In-school suspension"
+   },
+   {
+    "name": "removal",
+    "required": false,
+    "type": "yes | no",
+    "help": "Actions only. Default no.",
+    "example": "yes"
+   },
+   {
+    "name": "state_code",
+    "required": false,
+    "type": "text",
+    "help": "Blank if not confirmed.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "graduation_requirements",
+  "title": "Graduation plan requirements",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Credits required by subject for each graduation plan the district offers. Subject must match the subject on the course.",
+  "columns": [
+   {
+    "name": "plan",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "District plan"
+   },
+   {
+    "name": "subject",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Mathematics"
+   },
+   {
+    "name": "credits",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "4"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "The rule or policy the district cites.",
+    "example": ""
+   }
+  ]
  }
 ]

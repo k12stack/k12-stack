@@ -6,7 +6,7 @@
 --
 -- NOT here: the Student Code of Conduct, which behaviors require which action, hearing and appeal steps, the limits
 -- on removing a student with a disability, restraint documentation and notice deadlines, and state discipline
--- codes (Tex. Educ. Code ch. 37, 19 TAC 89.1053, source S-05). Codes are district-entered; the rest says Pause and confirm.
+-- codes (the Education Code's discipline chapter and the state's restraint rule, source S-05). Codes are district-entered; the rest says Pause and confirm.
 
 insert into capabilities (key, app_id, area, label, description, sensitive, sort) values
   ('sis.discipline.report', 'student_records', 'Discipline', 'File a discipline referral', 'Report an incident at your campus. You see the status of your own referrals, not what was decided or written by others.', false, 70),

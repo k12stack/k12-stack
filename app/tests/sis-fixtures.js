@@ -16,7 +16,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+   "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
    "status": "enrolled",
    "local_id": "DEMO-S1087",
    "last_name": "Bennett",
@@ -37,7 +37,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+   "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
    "status": "enrolled",
    "local_id": "DEMO-S1066",
    "last_name": "Brooks",
@@ -58,7 +58,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+   "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
    "status": "enrolled",
    "local_id": "DEMO-S1068",
    "last_name": "Ellis",
@@ -79,7 +79,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+   "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
    "status": "enrolled",
    "local_id": "DEMO-S1088",
    "last_name": "Foster",
@@ -100,7 +100,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+   "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
    "status": "enrolled",
    "local_id": "DEMO-S1067",
    "last_name": "Harper",
@@ -121,7 +121,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+   "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
    "status": "enrolled",
    "local_id": "DEMO-S1082",
    "last_name": "Ibarra",
@@ -142,7 +142,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+   "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
    "status": "enrolled",
    "local_id": "DEMO-S1085",
    "last_name": "Kim",
@@ -163,7 +163,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+   "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
    "status": "enrolled",
    "local_id": "DEMO-S1090",
    "last_name": "Mensah",
@@ -294,24 +294,24 @@ export const SIS = {
   ],
   "campuses": [
    {
-    "id": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "id": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "name": "Founders High",
     "enrolled": 24
    },
    {
-    "id": "b1516ff3-5a38-49d8-b569-311fbb6557e3",
+    "id": "dcfde8dd-8a9f-41ee-8451-e54d9d4540da",
     "name": "Lakeview Middle",
     "enrolled": 24
    },
    {
-    "id": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+    "id": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
     "name": "Riverbend Elementary",
     "enrolled": 22
    }
   ],
   "requests": [
    {
-    "id": "d6e06349-65ad-439c-8b02-e72857b2fa07",
+    "id": "c6647b3b-938a-49b3-aad3-46023b05e424",
     "late": false,
     "due_on": "2026-12-04",
     "status": "Open",
@@ -321,7 +321,7 @@ export const SIS = {
     "requested_on": "2026-11-22"
    },
    {
-    "id": "6cafb9c5-c2e9-4ff3-a0a1-29d65031d0b8",
+    "id": "4568d213-5d48-4dc9-b0b4-456cc640813b",
     "late": false,
     "due_on": "2026-12-15",
     "status": "Open",
@@ -424,29 +424,29 @@ export const SIS = {
       "label": "Birth certificate or other proof of identity",
       "status": "Verified",
       "required": true,
-      "requirement": "357b5866-5f01-4b18-b943-b7c4c25942f4"
+      "requirement": "d7789c28-3984-417d-8204-a95b85726794"
      },
      {
       "label": "Immunization record",
       "status": "Missing",
       "required": true,
-      "requirement": "9988ddce-c153-4226-a6f1-40aeecd04dd2"
+      "requirement": "59b63c7d-2906-4d68-bf93-497cb43a9ab7"
      },
      {
       "label": "Proof of residency",
       "status": "Verified",
       "required": true,
-      "requirement": "e50d6674-1d7e-4c6e-be95-435023a24862"
+      "requirement": "220e3ad8-311e-4f04-8f60-2f17cef79a6d"
      },
      {
       "label": "Records from the previous school",
       "status": "Missing",
       "required": false,
-      "requirement": "2eb15376-549c-4033-877e-1c3dfedff6d3"
+      "requirement": "ba16244c-ed08-4609-81f4-c22ec4de14f9"
      }
     ],
     "adult_phone": "•••• 0163",
-    "submitted_at": "2026-12-03T14:22:44.660456+00:00"
+    "submitted_at": "2026-12-03T15:12:02.91311+00:00"
    },
    {
     "id": "db000000-0000-0000-0000-000000000002",
@@ -465,25 +465,25 @@ export const SIS = {
       "label": "Birth certificate or other proof of identity",
       "status": "Missing",
       "required": true,
-      "requirement": "357b5866-5f01-4b18-b943-b7c4c25942f4"
+      "requirement": "d7789c28-3984-417d-8204-a95b85726794"
      },
      {
       "label": "Immunization record",
       "status": "Missing",
       "required": true,
-      "requirement": "9988ddce-c153-4226-a6f1-40aeecd04dd2"
+      "requirement": "59b63c7d-2906-4d68-bf93-497cb43a9ab7"
      },
      {
       "label": "Proof of residency",
       "status": "Missing",
       "required": true,
-      "requirement": "e50d6674-1d7e-4c6e-be95-435023a24862"
+      "requirement": "220e3ad8-311e-4f04-8f60-2f17cef79a6d"
      },
      {
       "label": "Records from the previous school",
       "status": "Missing",
       "required": false,
-      "requirement": "2eb15376-549c-4033-877e-1c3dfedff6d3"
+      "requirement": "ba16244c-ed08-4609-81f4-c22ec4de14f9"
      }
     ],
     "adult_phone": "•••• 0127",
@@ -527,10 +527,10 @@ export const SIS = {
   "notes": [
    {
     "by": "Maria Rivera",
-    "id": "ce771c45-342e-4fd6-8ee7-3bdcca09daaf",
+    "id": "325074ad-ba41-45b1-a909-50d3600e729b",
     "to": "2026-12-04",
     "from": "2026-12-04",
-    "sent": "2026-12-04T14:22:44.673161+00:00",
+    "sent": "2026-12-04T15:12:02.926907+00:00",
     "student": "Mia Rivera"
    }
   ],
@@ -538,7 +538,7 @@ export const SIS = {
   "allowed": true,
   "changes": [
    {
-    "at": "2026-11-29T14:22:44.673161+00:00",
+    "at": "2026-11-29T15:12:02.926907+00:00",
     "by": "Ray Thompson (synthetic)",
     "day": "2026-11-27",
     "new": "E",
@@ -549,7 +549,7 @@ export const SIS = {
   ],
   "campuses": [
    {
-    "id": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+    "id": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
     "name": "Riverbend Elementary",
     "tardy": 0,
     "absent": 0,
@@ -595,7 +595,7 @@ export const SIS = {
   "can_codes": false,
   "not_taken": [
    {
-    "id": "b247eb08-e015-4147-a0bb-741d5a3622af",
+    "id": "d68028db-6ab4-44a5-84c1-f0fc6f6da315",
     "name": "Math, Grade 3 (period 1)",
     "campus": "Riverbend Elementary (demo)",
     "period": "1",
@@ -634,7 +634,7 @@ export const SIS = {
     "seated": 6,
     "requests": 12,
     "sections": 1,
-    "course_id": "01cb41bb-cdf4-4aae-a23d-8c9c1cba1d3a"
+    "course_id": "fe8e47fb-77ac-4936-a09b-681a15640432"
    },
    {
     "seats": 16,
@@ -643,7 +643,7 @@ export const SIS = {
     "seated": 12,
     "requests": 12,
     "sections": 2,
-    "course_id": "48b5bb8c-ffc7-43dc-8c2a-f07486af26bf"
+    "course_id": "602266b1-05e6-462e-b94f-ab7e15b62a21"
    },
    {
     "seats": 16,
@@ -652,7 +652,7 @@ export const SIS = {
     "seated": 12,
     "requests": 12,
     "sections": 2,
-    "course_id": "ece81568-e0c3-468e-be7e-c05d07a74e6a"
+    "course_id": "54e52896-7d2f-4111-8664-63f9275a058d"
    },
    {
     "seats": 14,
@@ -661,7 +661,7 @@ export const SIS = {
     "seated": 12,
     "requests": 12,
     "sections": 1,
-    "course_id": "1c577f16-d3b4-4881-a4e2-6c21b87276ae"
+    "course_id": "18a94790-bb61-43e2-bf07-c6b945bea55d"
    },
    {
     "seats": 10,
@@ -670,153 +670,153 @@ export const SIS = {
     "seated": 6,
     "requests": 0,
     "sections": 1,
-    "course_id": "33fe052a-27c6-487c-81c7-43c6ea904b2b"
+    "course_id": "7e63c022-bb10-455e-ac90-1db94854cb92"
    }
   ],
   "allowed": true,
   "changes": [],
   "courses": [
    {
-    "id": "48b5bb8c-ffc7-43dc-8c2a-f07486af26bf",
+    "id": "602266b1-05e6-462e-b94f-ab7e15b62a21",
     "name": "DEMO-ALG2 Algebra II"
    },
    {
-    "id": "01cb41bb-cdf4-4aae-a23d-8c9c1cba1d3a",
+    "id": "fe8e47fb-77ac-4936-a09b-681a15640432",
     "name": "DEMO-ART1 Art I"
    },
    {
-    "id": "f281e816-948e-4307-acff-e213e092c276",
+    "id": "2118a876-3142-4612-abd1-085acaa6a385",
     "name": "DEMO-BIO Biology"
    },
    {
-    "id": "ece81568-e0c3-468e-be7e-c05d07a74e6a",
+    "id": "54e52896-7d2f-4111-8664-63f9275a058d",
     "name": "DEMO-CHEM Chemistry"
    },
    {
-    "id": "1c577f16-d3b4-4881-a4e2-6c21b87276ae",
+    "id": "18a94790-bb61-43e2-bf07-c6b945bea55d",
     "name": "DEMO-ENG3 English III"
    },
    {
-    "id": "61de3dd9-fb1c-422a-9a55-80f823fb604f",
+    "id": "7a63729f-108d-4939-8edf-ddd0b4012ea9",
     "name": "DEMO-ENG6 English, Grade 6"
    },
    {
-    "id": "4f08929a-5a00-4951-812f-290107641188",
+    "id": "e0f2f2ac-478d-4e9f-8e84-92bb4ac14600",
     "name": "DEMO-K Kindergarten"
    },
    {
-    "id": "96ea22bd-423c-40b1-8986-468a93af8801",
+    "id": "02d1015f-440d-429c-b132-87604bd13acb",
     "name": "DEMO-MATH3 Math, Grade 3"
    }
   ],
   "campuses": [
    {
-    "id": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "id": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "name": "Founders High",
     "draft": 7
    },
    {
-    "id": "b1516ff3-5a38-49d8-b569-311fbb6557e3",
+    "id": "dcfde8dd-8a9f-41ee-8451-e54d9d4540da",
     "name": "Lakeview Middle",
     "draft": 0
    },
    {
-    "id": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+    "id": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
     "name": "Riverbend Elementary",
     "draft": 0
    }
   ],
   "sections": [
    {
-    "id": "e7185f56-4255-4d21-ad83-2c0e6fd9da85",
+    "id": "6a74b930-d90d-4ac5-a604-919139b1fc29",
     "room": "Room 101",
     "seats": 8,
-    "campus": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "campus": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "course": "Algebra II",
     "filled": 6,
     "period": "1",
     "status": "Draft",
     "section": "01",
     "teacher": "David Chen (synthetic)",
-    "course_id": "48b5bb8c-ffc7-43dc-8c2a-f07486af26bf"
+    "course_id": "602266b1-05e6-462e-b94f-ab7e15b62a21"
    },
    {
-    "id": "9d66962d-7384-4cfc-90ab-3f8d754d8e4b",
+    "id": "6b140b03-1d2e-4f4b-858c-d2340b454253",
     "room": "Room 102",
     "seats": 8,
-    "campus": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "campus": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "course": "Algebra II",
     "filled": 6,
     "period": "2",
     "status": "Draft",
     "section": "02",
     "teacher": "Aaron Fisher (synthetic)",
-    "course_id": "48b5bb8c-ffc7-43dc-8c2a-f07486af26bf"
+    "course_id": "602266b1-05e6-462e-b94f-ab7e15b62a21"
    },
    {
-    "id": "8c668bf7-5a65-4905-b4d7-eee75f08c740",
+    "id": "0d99ac09-5315-4855-a40e-5e975b6e41ae",
     "room": "Room 106",
     "seats": 6,
-    "campus": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "campus": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "course": "Art I",
     "filled": 6,
     "period": "1",
     "status": "Draft",
     "section": "01",
     "teacher": "Hannah Lee (synthetic)",
-    "course_id": "01cb41bb-cdf4-4aae-a23d-8c9c1cba1d3a"
+    "course_id": "fe8e47fb-77ac-4936-a09b-681a15640432"
    },
    {
-    "id": "5c638469-977e-4799-adfe-bd570730df26",
+    "id": "4f7892f8-ac2f-4f3c-ae99-00f4d1ed45a3",
     "room": "Room 103",
     "seats": 8,
-    "campus": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "campus": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "course": "Chemistry",
     "filled": 6,
     "period": "2",
     "status": "Draft",
     "section": "01",
     "teacher": "Hannah Lee (synthetic)",
-    "course_id": "ece81568-e0c3-468e-be7e-c05d07a74e6a"
+    "course_id": "54e52896-7d2f-4111-8664-63f9275a058d"
    },
    {
-    "id": "d076de28-f9ce-4d06-9bfe-62d1c8f08079",
+    "id": "1818c0c4-8308-4935-81b9-9e03fe5259e1",
     "room": "Room 104",
     "seats": 8,
-    "campus": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "campus": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "course": "Chemistry",
     "filled": 6,
     "period": "3",
     "status": "Draft",
     "section": "02",
     "teacher": "David Chen (synthetic)",
-    "course_id": "ece81568-e0c3-468e-be7e-c05d07a74e6a"
+    "course_id": "54e52896-7d2f-4111-8664-63f9275a058d"
    },
    {
-    "id": "14126ce0-15de-40ce-94ec-2589befee544",
+    "id": "fdc9aa9b-0bcb-4291-949c-e64bb73dbb8e",
     "room": "Room 105",
     "seats": 14,
-    "campus": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "campus": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "course": "English III",
     "filled": 12,
     "period": "4",
     "status": "Draft",
     "section": "01",
     "teacher": "Aaron Fisher (synthetic)",
-    "course_id": "1c577f16-d3b4-4881-a4e2-6c21b87276ae"
+    "course_id": "18a94790-bb61-43e2-bf07-c6b945bea55d"
    },
    {
-    "id": "f6a3720d-aa0e-4e27-be90-c82c4e4b8179",
+    "id": "1da88dcb-a4e9-4054-a0a2-7f1ec863c9ea",
     "room": "Room 107",
     "seats": 10,
-    "campus": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "campus": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "course": "Spanish II",
     "filled": 6,
     "period": "3",
     "status": "Draft",
     "section": "01",
     "teacher": null,
-    "course_id": "33fe052a-27c6-487c-81c7-43c6ea904b2b"
+    "course_id": "7e63c022-bb10-455e-ac90-1db94854cb92"
    }
   ],
   "students": [
@@ -928,48 +928,48 @@ export const SIS = {
  },
  "grades_overview": {
   "open": {
-   "id": "0b486cf5-bfe5-4589-a3a6-f744e5928d54",
+   "id": "e35d93e1-dc7d-431b-b144-5f7f640746ef",
    "name": "Second nine weeks"
   },
   "year": "da000000-0000-0000-0000-000000000001",
   "allowed": true,
   "changes": [
    {
-    "at": "2026-11-25T14:22:45.758188+00:00",
+    "at": "2026-11-25T15:12:04.31447+00:00",
     "by": "Dana Whitfield (synthetic)",
-    "new": 81,
-    "old": 75,
-    "course": "Math, Grade 3",
+    "new": 87,
+    "old": 81,
+    "course": "U.S. History",
     "reason": "Teacher regraded the unit test; change form on file",
-    "student": "Lena Ibarra"
+    "student": "Finn Brooks"
    }
   ],
   "classes": [
    {
     "name": "Biology (period 4)",
     "campus": "Founders High (demo)",
-    "posted": 12,
+    "posted": 0,
     "teacher": "Hannah Lee (synthetic)",
     "students": 12
    },
    {
     "name": "English, Grade 6 (period 2)",
     "campus": "Lakeview Middle (demo)",
-    "posted": 12,
+    "posted": 0,
     "teacher": "Priya Nair (synthetic)",
     "students": 12
    },
    {
     "name": "Kindergarten (period AM)",
     "campus": "Riverbend Elementary (demo)",
-    "posted": 10,
+    "posted": 0,
     "teacher": "Lena Ortiz (synthetic)",
     "students": 10
    },
    {
     "name": "Math, Grade 3 (period 1)",
     "campus": "Riverbend Elementary (demo)",
-    "posted": 0,
+    "posted": 12,
     "teacher": "Demo Teacher",
     "students": 12
    },
@@ -990,25 +990,25 @@ export const SIS = {
    {
     "name": "U.S. History (period 1)",
     "campus": "Founders High (demo)",
-    "posted": 0,
+    "posted": 12,
     "teacher": "David Chen (synthetic)",
     "students": 12
    }
   ],
   "failing": [
    {
-    "id": "346b93f3-50b9-421f-bb5c-7d9ba1feb55e",
-    "grade": 46,
-    "course": "Biology",
-    "student": "Lopez, Ben",
-    "teacher": "Hannah Lee (synthetic)",
-    "student_id": "d5000000-0000-0000-0000-000000000006"
+    "id": "a4e9dd7f-2b27-407a-bb17-13146738e2ca",
+    "grade": 62,
+    "course": "Math, Grade 3",
+    "student": "Bennett, Rhys",
+    "teacher": "Demo Teacher",
+    "student_id": "d5100000-0000-0000-0000-000000000087"
    }
   ],
   "passing": 70,
   "periods": [
    {
-    "id": "1d392554-12a8-4d76-a1f2-fadcf9fc850b",
+    "id": "844453c0-4cc4-41ff-a322-55ba8bb8d163",
     "seq": 1,
     "name": "First nine weeks",
     "posted": 82,
@@ -1017,16 +1017,16 @@ export const SIS = {
     "starts_on": "2026-08-13"
    },
    {
-    "id": "0b486cf5-bfe5-4589-a3a6-f744e5928d54",
+    "id": "e35d93e1-dc7d-431b-b144-5f7f640746ef",
     "seq": 2,
     "name": "Second nine weeks",
-    "posted": 46,
+    "posted": 36,
     "status": "Open",
     "ends_on": "2026-12-30",
     "starts_on": "2026-10-22"
    },
    {
-    "id": "8cca38a7-ebb4-4cca-b751-aa3ca19058df",
+    "id": "0bf98725-0d55-4479-ba95-14cc6ef940af",
     "seq": 3,
     "name": "Third nine weeks",
     "posted": 0,
@@ -1035,7 +1035,7 @@ export const SIS = {
     "starts_on": "2026-12-31"
    },
    {
-    "id": "e292cac4-872f-4996-b4a1-f319fdad289b",
+    "id": "94382def-dab6-4eea-a86a-b34b80a15a1a",
     "seq": 4,
     "name": "Fourth nine weeks",
     "posted": 0,
@@ -1046,15 +1046,15 @@ export const SIS = {
   ],
   "campuses": [
    {
-    "id": "b384a868-de55-465b-a7f2-6851d07fcf8d",
+    "id": "24ee65f9-0b2d-44f7-be95-4e3f92c219f8",
     "name": "Founders High"
    },
    {
-    "id": "b1516ff3-5a38-49d8-b569-311fbb6557e3",
+    "id": "dcfde8dd-8a9f-41ee-8451-e54d9d4540da",
     "name": "Lakeview Middle"
    },
    {
-    "id": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+    "id": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
     "name": "Riverbend Elementary"
    }
   ],
@@ -1192,7 +1192,7 @@ export const SIS = {
   "allowed": true,
   "campuses": [
    {
-    "id": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d",
+    "id": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd",
     "name": "Riverbend Elementary"
    }
   ],
@@ -1207,42 +1207,42 @@ export const SIS = {
    {
     "id": "d5100000-0000-0000-0000-000000000087",
     "name": "Bennett, Rhys",
-    "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d"
+    "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd"
    },
    {
     "id": "d5100000-0000-0000-0000-000000000066",
     "name": "Brooks, Cole",
-    "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d"
+    "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd"
    },
    {
     "id": "d5100000-0000-0000-0000-000000000068",
     "name": "Ellis, Tariq",
-    "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d"
+    "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd"
    },
    {
     "id": "d5100000-0000-0000-0000-000000000088",
     "name": "Foster, Talia",
-    "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d"
+    "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd"
    },
    {
     "id": "d5100000-0000-0000-0000-000000000067",
     "name": "Harper, Esme",
-    "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d"
+    "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd"
    },
    {
     "id": "d5100000-0000-0000-0000-000000000082",
     "name": "Ibarra, Lena",
-    "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d"
+    "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd"
    },
    {
     "id": "d5100000-0000-0000-0000-000000000085",
     "name": "Kim, Dean",
-    "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d"
+    "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd"
    },
    {
     "id": "d5100000-0000-0000-0000-000000000090",
     "name": "Mensah, Mina",
-    "campus": "29c2ccd5-b1ae-49ad-bdd2-644ed647605d"
+    "campus": "3d709a0a-c198-4ea7-93fc-f67ecff5f1dd"
    }
   ],
   "can_codes": false,
@@ -1255,7 +1255,7 @@ export const SIS = {
     "behavior": "Fighting",
     "students": 2,
     "notice_due": 1,
-    "occurred_at": "2026-12-02T14:22:46.265009+00:00",
+    "occurred_at": "2026-12-02T15:12:04.950769+00:00",
     "reported_by": "Demo Teacher"
    },
    {
@@ -1266,7 +1266,7 @@ export const SIS = {
     "behavior": "Classroom disruption",
     "students": 1,
     "notice_due": 0,
-    "occurred_at": "2026-11-25T14:22:46.265009+00:00",
+    "occurred_at": "2026-11-25T15:12:04.950769+00:00",
     "reported_by": "Demo Teacher"
    },
    {
@@ -1277,18 +1277,18 @@ export const SIS = {
     "behavior": "Leaving class without permission",
     "students": 1,
     "notice_due": 0,
-    "occurred_at": "2026-11-14T14:22:46.265009+00:00",
+    "occurred_at": "2026-11-14T15:12:04.950769+00:00",
     "reported_by": "Demo Teacher"
    }
   ],
   "can_manage": true,
   "restraints": [
    {
-    "id": "d3206085-0e22-4e69-a890-f5c1a867216a",
+    "id": "4c500c46-8d04-4557-a3b9-3d613e945916",
     "kind": "restraint",
     "minutes": 2,
     "student": "Reid Pham",
-    "occurred_at": "2026-11-19T14:22:46.265009+00:00",
+    "occurred_at": "2026-11-19T15:12:04.950769+00:00",
     "written_notice_on": "2026-11-20",
     "parent_notified_on": "2026-11-19"
    }
@@ -1309,10 +1309,178 @@ export const SIS = {
    }
   ]
  },
+ "programs_overview": {
+  "cases": [
+   {
+    "id": "1be28a72-1f69-4ce2-8045-822b350449a2",
+    "late": false,
+    "status": "Active",
+    "program": "Special education",
+    "student": "Walsh, Silas",
+    "next_due": null,
+    "opened_on": "2026-12-04",
+    "next_label": null,
+    "review_due": "2027-11-14",
+    "case_manager": "Dana Whitfield (synthetic)"
+   },
+   {
+    "id": "52d8c8db-8668-4c13-9462-2f9077af0b37",
+    "late": false,
+    "status": "Evaluation",
+    "program": "Special education",
+    "student": "Ortega, Naomi",
+    "next_due": "2027-02-12",
+    "opened_on": "2026-12-04",
+    "next_label": "Evaluation report",
+    "review_due": null,
+    "case_manager": "Dana Whitfield (synthetic)"
+   },
+   {
+    "id": "aa041302-9f81-495f-893f-26623818b497",
+    "late": false,
+    "status": "Referral",
+    "program": "Section 504",
+    "student": "Brooks, Cole",
+    "next_due": "2027-01-03",
+    "opened_on": "2026-12-04",
+    "next_label": "Section 504 evaluation",
+    "review_due": null,
+    "case_manager": null
+   },
+   {
+    "id": "8cef642b-6bec-4326-9947-0e694ca8f1c9",
+    "late": false,
+    "status": "Referral",
+    "program": "Gifted and talented",
+    "student": "Harper, Esme",
+    "next_due": null,
+    "opened_on": "2026-12-04",
+    "next_label": null,
+    "review_due": null,
+    "case_manager": null
+   }
+  ],
+  "rules": [
+   {
+    "days": 30,
+    "basis": "Demo entry: a local practice, not a rule in law.",
+    "label": "Section 504 evaluation",
+    "program": "Section 504",
+    "day_kind": "calendar"
+   },
+   {
+    "days": 30,
+    "basis": "Demo entry. The district enters the timeline and cites the rule.",
+    "label": "Eligibility meeting",
+    "program": "Special education",
+    "day_kind": "calendar"
+   },
+   {
+    "days": 45,
+    "basis": "Demo entry. The district enters the timeline and cites the rule.",
+    "label": "Evaluation report",
+    "program": "Special education",
+    "day_kind": "school"
+   }
+  ],
+  "staff": [
+   {
+    "id": "d0000000-0000-0000-0000-000000000012",
+    "name": "Demo Teacher"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000013",
+    "name": "Demo Instructional Aide"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000041",
+    "name": "Demo Director of Student Services"
+   },
+   {
+    "id": "d1000000-0000-0000-0000-000000000001",
+    "name": "Maya Ellison (synthetic)"
+   },
+   {
+    "id": "d1000000-0000-0000-0000-000000000002",
+    "name": "Marcus Webb (synthetic)"
+   },
+   {
+    "id": "d1000000-0000-0000-0000-000000000003",
+    "name": "Renee Castillo (synthetic)"
+   },
+   {
+    "id": "d1000000-0000-0000-0000-000000000004",
+    "name": "Jordan Patel (synthetic)"
+   },
+   {
+    "id": "d1000000-0000-0000-0000-000000000005",
+    "name": "Lena Ortiz (synthetic)"
+   }
+  ],
+  "allowed": true,
+  "students": [
+   {
+    "id": "d5100000-0000-0000-0000-000000000048",
+    "name": "Alvarez, Iris"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000103",
+    "name": "Alvarez, Paige"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000142",
+    "name": "Bennett, Noah"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000087",
+    "name": "Bennett, Rhys"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000066",
+    "name": "Brooks, Cole"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000150",
+    "name": "Brooks, Finn"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000023",
+    "name": "Castillo, Nina"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000107",
+    "name": "Castillo, Thea"
+   }
+  ],
+  "can_rules": true,
+  "by_program": [
+   {
+    "open": 1,
+    "active": 0,
+    "program": "Gifted and talented"
+   },
+   {
+    "open": 1,
+    "active": 0,
+    "program": "Section 504"
+   },
+   {
+    "open": 2,
+    "active": 1,
+    "program": "Special education"
+   }
+  ],
+  "can_manage": true,
+  "sees_cases": true
+ },
+ "my_accommodations": {
+  "allowed": true,
+  "students": []
+ },
  "sis_protection_overview": {
   "log": [
    {
-    "at": "2026-12-03T14:22:44.649105+00:00",
+    "at": "2026-12-03T15:12:02.903531+00:00",
     "who": "Gloria Pham (synthetic)",
     "field": "guardians.phone",
     "action": "reveal",
@@ -1320,7 +1488,7 @@ export const SIS = {
     "student": "Mia Rivera"
    },
    {
-    "at": "2026-11-30T14:22:44.649105+00:00",
+    "at": "2026-11-30T15:12:02.903531+00:00",
     "who": "Maya Ellison (synthetic)",
     "field": "students.birth_date",
     "action": "reveal",
@@ -1436,7 +1604,7 @@ export const SIS = {
   "allowed": true,
   "exports": [
    {
-    "at": "2026-12-04T12:22:44.649105+00:00",
+    "at": "2026-12-04T13:12:02.903531+00:00",
     "id": "d9000000-0000-0000-0000-000000000001",
     "who": "Gloria Pham (synthetic)",
     "kind": "contacts",
@@ -1452,7 +1620,7 @@ export const SIS = {
     "destination": "Printed for the trip lead"
    },
    {
-    "at": "2026-12-01T14:22:44.649105+00:00",
+    "at": "2026-12-01T15:12:02.903531+00:00",
     "id": "d9000000-0000-0000-0000-000000000002",
     "who": "Gloria Pham (synthetic)",
     "kind": "roster",
