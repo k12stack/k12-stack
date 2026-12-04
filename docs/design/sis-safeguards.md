@@ -35,6 +35,8 @@ default; keep history out of reach; no support back door.
 - **Encryption.** `sis_encrypt` / `sis_decrypt` (pgcrypto), server-only. The key is never in a table: it comes from
   the vault secret `k12_sis_key` or the database setting `k12.sis_key`, and each district's key is derived from it
   with the district's id. No key: the write fails with "Encryption key not set". Every decrypt is logged.
+  The demo district and its visitor sandboxes share one derived key, because a sandbox is a copy of synthetic data (0157).
+  `sis_open(cipher, student, field, capability)` is the reader later phases use; a whole case or incident is one log line per student.
 - **Exports.** `request_student_export` needs a purpose and a destination, covers only the requester's campuses, and
   is ready at once only when it is small and holds nothing restricted. Otherwise it waits for someone else with
   `sis.export.approve` who covers every student in it. Downloaded once, by the requester, with a log line per student.

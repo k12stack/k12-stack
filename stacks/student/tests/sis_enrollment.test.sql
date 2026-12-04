@@ -89,3 +89,20 @@ select t_ok(t_allowed(complete_records_request((select (x ->> 'id')::uuid from j
 reset role;
 select t_ok((select count(*) from sensitive_access_log where field = 'records_request' and student = :'BEN') = 1, 'Sending records is in the student''s access log');
 select t_ok(not has_table_privilege('authenticated', 'registrations', 'select') and not has_table_privilege('authenticated', 'enrollments', 'select'), 'Browsers read enrollment through functions only');
+
+-- Bulk loading (0159): the same functions, so the same role checks.
+set role authenticated;
+select set_config('request.jwt.claims', jsonb_build_object('sub', :'STUD')::text, false);
+select import_rows('attendance_codes', '[{"code":"A","label":"Absent","kind":"absent","excused":"no"},{"code":"E","label":"Excused","kind":"absent","excused":"yes"}]', true) as imp \gset
+select t_ok((:'imp'::jsonb ->> 'errors')::int = 0, 'Attendance codes load in bulk');
+select import_rows('school_calendar', jsonb_build_array(jsonb_build_object('school_year', 'This year', 'day', (current_date + 30)::text, 'kind', 'closure', 'note', 'Bad weather')), true) as imp \gset
+select t_ok((:'imp'::jsonb ->> 'errors')::int = 0, 'Calendar days load in bulk');
+select import_rows('discipline_codes', '[{"kind":"action","code":"ISS","label":"In-school suspension","removal":"yes"}]', true) as imp \gset
+select import_rows('graduation_requirements', '[{"plan":"District plan","subject":"Math","credits":"4"}]', true) as imp2 \gset
+select t_ok((:'imp'::jsonb ->> 'errors')::int = 0 and (:'imp2'::jsonb ->> 'errors')::int = 0, 'Discipline codes and graduation requirements load in bulk');
+select set_config('request.jwt.claims', jsonb_build_object('sub', :'SEC')::text, false);
+select import_rows('enrollment_codes', '[{"kind":"exit","code":"X9","label":"Other"}]', true) as imp \gset
+select t_ok((:'imp'::jsonb ->> 'errors')::int = 1, 'The campus office can''t load district code lists');
+reset role;
+select t_ok((select excused from attendance_codes where code = 'E') and (select removal from discipline_codes where code = 'ISS')
+  and (select kind from school_days where day = current_date + 30 and note = 'Bad weather') = 'closure', 'and the rows landed as written');

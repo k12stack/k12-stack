@@ -79,3 +79,13 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS safeguards: rotate the student field encryption key (re-encrypt every highly restricted column under a new key, with a dry run).
 - SIS safeguards: second sign-in factor before a reveal, an export approval or emergency access, once Core sign-in offers step-up to staff.
 - SIS safeguards: mask the students import and the family portal's own reads the same way (they go through server functions today, but are not in `sis_fields`).
+- SIS: state reporting feeds (PEIMS/TEDS attendance, enrollment, discipline, special programs) through the Core reporting service, once R-01 and S-01 are supplied. Nothing is registered as a report feed yet.
+- SIS: TREx transfer file for records requests (S-02) and the Academic Achievement Record transcript format (S-03).
+- SIS: classify SIS tables by records series (`classify_record`) once the knowledge base maps student records series; legal-hold guards are on, retention is not.
+- SIS: family portal views for the schedule and for a special programs plan (needs a parent-rights portal area for each; 0073 has none).
+- SIS: attendance notices to families through Communications (subscribe to `student.attendance.absent`), and the compulsory-attendance notices (S-01, Tex. Educ. Code ch. 25).
+- SIS: year-end rollover (promote grades, close the year, roll enrollments forward) and a walk-in scheduler for one new student.
+- SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
+- SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
+- SIS: goal progress reports to parents on the report card cycle, and a signature captured in the family portal rather than recorded by staff.
+- SIS: import kinds for grading periods, program deadline clocks, course requests and prior-year transcript entries (migration from an old SIS).

@@ -256,3 +256,51 @@ begin
   insert into restraint_log (student, campus, occurred_at, minutes, kind, staff, description_enc, parent_notified_on, parent_notified_how, written_notice_on, created_by, org_id) values
     (k[4], rbe, now() - interval '15 days', 2, 'restraint', 'Assistant principal and classroom teacher (demo)', sis_encrypt('Demo description: held by the forearms for about two minutes to stop the student striking a classmate.'), current_date - 15, 'Phone call', current_date - 14, ap, t);
 end $p5$;
+
+-- ---------------------------------------------------------------- phase 6: special programs (through the real functions, as the Director of Student Services)
+do $p6$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001'; couns uuid := 'd2000000-0000-0000-0000-000000000002'; dss uuid := 'd0000000-0000-0000-0000-000000000041';
+  rbe uuid; k uuid[]; r jsonb; c1 uuid; c2 uuid; c3 uuid; pl uuid;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from program_cases where org_id = t) then return; end if;
+  perform set_config('request.jwt.claims', '{"sub":"ee000000-0000-0000-0000-0000000000aa"}', true);
+  perform set_config('request.jwt.claim.sub', 'ee000000-0000-0000-0000-0000000000aa', true);
+  select id into rbe from records where org_id = t and kind = 'location' and name like 'Riverbend Elementary%';
+  select array_agg(id order by local_id) into k from students where org_id = t and campus = rbe and status = 'enrolled';
+  -- the Riverbend counselor is the campus case manager: a named person, not a role
+  insert into person_capabilities (person_id, capability, effect, reason, granted_by, org_id)
+    values (couns, 'sis.programs.manage', 'grant', 'Case manager and Section 504 coordinator for Riverbend (demo)', dss, t) on conflict do nothing;
+  insert into program_deadline_rules (program, from_kind, to_kind, days, day_kind, label, basis, org_id) values
+    ('special_education', 'consent_received', 'evaluation_completed', 45, 'school', 'Evaluation report', 'Demo entry. The district enters the timeline and cites the rule.', t),
+    ('special_education', 'evaluation_completed', 'eligible', 30, 'calendar', 'Eligibility meeting', 'Demo entry. The district enters the timeline and cites the rule.', t),
+    ('section_504', 'referral', 'evaluation_completed', 30, 'calendar', 'Section 504 evaluation', 'Demo entry: a local practice, not a rule in law.', t);
+  -- 1: special education, a plan in force
+  r := refer_student(k[6], 'special_education', 'Demo referral: reads well below grade level after two rounds of small-group intervention.', 'Classroom teacher');
+  select id into c1 from program_cases where org_id = t and student = k[6];
+  r := set_case_team(c1, couns, 'case_manager');
+  r := add_program_event(c1, 'consent_requested', current_date - 80); r := add_program_event(c1, 'consent_received', current_date - 75, 'Demo note: signed consent on file.');
+  r := add_program_event(c1, 'evaluation_completed', current_date - 30); r := add_program_event(c1, 'eligible', current_date - 21);
+  r := save_plan(c1, jsonb_build_object('present_levels', 'Demo: reads 42 words per minute on a grade 2 passage; strong listening comprehension.', 'starts_on', current_date - 20, 'ends_on', current_date + 345,
+         'meeting_date', current_date - 21, 'meeting_notes', 'Demo: the committee agreed on daily reading intervention and extra time.'));
+  pl := (r ->> 'plan')::uuid;
+  r := add_plan_item(pl, 'goal', '{"area":"Reading fluency","goal":"Demo: read 80 words per minute on a grade 3 passage with 95% accuracy.","measure":"Weekly timed reading","baseline":"42 words per minute"}');
+  r := add_plan_item(pl, 'goal', '{"area":"Decoding","goal":"Demo: decode two-syllable words with vowel teams in 4 of 5 trials.","measure":"Teacher probe every two weeks","baseline":"1 of 5"}');
+  r := add_plan_item(pl, 'service', '{"service":"Demo: reading intervention","minutes":30,"frequency":"Daily","provider":"Reading specialist","location":"Resource room"}');
+  r := add_plan_item(pl, 'accommodation', '{"text":"Extra time on tests (time and a half)"}');
+  r := add_plan_item(pl, 'accommodation', '{"text":"Directions read aloud","applies_to":"Reading and math"}');
+  r := add_plan_item(pl, 'signature', '{"name":"Parent (synthetic)","role":"Parent"}'); r := add_plan_item(pl, 'signature', '{"name":"Case manager (synthetic)","role":"Case manager"}');
+  r := add_plan_item(pl, 'signature', '{"name":"Campus administrator (synthetic)","role":"Administrator"}');
+  r := finalize_plan(pl);
+  r := record_goal_progress((select id from plan_goals where plan = pl order by seq limit 1), 'Progressing', 'Demo: 58 words per minute this week.');
+  -- 2: special education, evaluation clock running
+  r := refer_student(k[7], 'special_education', 'Demo referral: speech is hard for classmates to understand.', 'Parent request');
+  select id into c2 from program_cases where org_id = t and student = k[7];
+  r := set_case_team(c2, couns, 'case_manager'); r := add_program_event(c2, 'consent_requested', current_date - 14); r := add_program_event(c2, 'consent_received', current_date - 10);
+  -- 3: Section 504, just referred, nobody named yet; 4: gifted, referred
+  r := refer_student(k[8], 'section_504', 'Demo referral: parent shared a doctor''s letter and asked about classroom supports.', 'Parent request');
+  r := refer_student(k[9], 'gifted', 'Demo referral: works two grade levels ahead in math.', 'Classroom teacher');
+end $p6$;
+
+delete from demo_sessions where auth_user_id = 'ee000000-0000-0000-0000-0000000000aa';

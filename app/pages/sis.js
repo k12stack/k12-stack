@@ -405,5 +405,87 @@ async function disciplinePage() {
     f => send('save_discipline_code', { p_kind: f.kind, p_code: f.code, p_label: f.label, p_removal: f.removal === 'Yes', p_state_code: f.state }, 'Added', again)));
 }
 
-const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Report cards': gradesPage, Discipline: disciplinePage, 'Data protection': protectionPage };
+// ---------------------------------------------------------------- Special programs (0158)
+const PROGRAMS = [{ value: 'special_education', label: 'Special education' }, { value: 'section_504', label: 'Section 504' }, { value: 'emergent_bilingual', label: 'Emergent bilingual' }, { value: 'gifted', label: 'Gifted and talented' }];
+const STEPS = [['consent_requested', 'Consent requested'], ['consent_received', 'Consent received'], ['consent_refused', 'Consent refused'], ['evaluation_completed', 'Evaluation completed'], ['eligible', 'Found eligible'],
+  ['not_eligible', 'Found not eligible'], ['annual_review', 'Annual review held'], ['reevaluation', 'Reevaluation completed'], ['exit', 'Exited the program'], ['note', 'Note']].map(([value, label]) => ({ value, label }));
+const li = (rows, f) => rows.length ? `<ul>${rows.map(x => `<li>${f(x)}</li>`).join('')}</ul>` : '<p class="small muted">None yet.</p>';
+
+async function openCase(id, again) {
+  const c = await rpc('program_case_detail', { p_case: id }); if (c.allowed === false) return toast(c.reason, 'bad');
+  const reopen = () => { again(); openCase(id, again); };
+  const draft = list(c.plans).find(p => p.status === 'Draft'), fin = list(c.plans).find(p => p.status === 'Final');
+  const planHtml = (p, edit) => `<h3>${p.status === 'Draft' ? 'Draft plan' : 'Plan in force'} <span class="small muted">version ${p.version}${p.starts_on ? ` · ${day(p.starts_on)} to ${day(p.ends_on)}` : ''}${p.meeting_date ? ` · meeting ${day(p.meeting_date)}` : ''}</span></h3>
+    <p><b>Present levels.</b> ${esc(p.present_levels || 'Not written yet.')}</p>
+    <b>Goals</b>${li(list(p.goals), g => `${g.area ? `<b>${esc(g.area)}:</b> ` : ''}${esc(g.goal)}${g.measure ? ` <span class="small muted">Measured by: ${esc(g.measure)}.</span>` : ''}${g.baseline ? ` <span class="small muted">Baseline: ${esc(g.baseline)}.</span>` : ''}
+      ${g.progress ? ` ${pill(g.progress.status, g.progress.status === 'Not enough progress' ? 'bad' : g.progress.status === 'Mastered' ? 'ok' : '')} <span class="small muted">${day(g.progress.on)} ${esc(g.progress.note || '')}</span>` : ''}
+      ${!edit && c.can_write ? ` <a href="#" data-prog="${g.id}">Record progress</a>` : ''}${edit ? ` <a href="#" data-rm="plan_goals|${g.id}">Remove</a>` : ''}`)}
+    <b>Services</b>${li(list(p.services), x => `${esc(x.service)}${x.minutes ? `, ${x.minutes} minutes` : ''}${x.frequency ? `, ${esc(x.frequency)}` : ''}${x.provider ? `, ${esc(x.provider)}` : ''}${x.location ? `, ${esc(x.location)}` : ''}${edit ? ` <a href="#" data-rm="plan_services|${x.id}">Remove</a>` : ''}`)}
+    <b>Accommodations</b> <span class="small muted">(teachers of the student's classes see these, and only these)</span>${li(list(p.accommodations), a => `${esc(a.text)} <span class="small muted">${esc(a.applies_to)}</span>${edit ? ` <a href="#" data-rm="plan_accommodations|${a.id}">Remove</a>` : ''}`)}
+    <b>Signatures</b>${li(list(p.signatures), x => `${esc(x.name)}, ${esc(x.role)}, ${day(x.on)}${x.agreed ? '' : ' ' + pill('Disagrees', 'warn')}${edit ? ` <a href="#" data-rm="plan_signatures|${x.id}">Remove</a>` : ''}`)}
+    ${p.meeting_notes ? `<p><b>Meeting notes.</b> ${esc(p.meeting_notes)}</p>` : ''}`;
+  openDialog(`${c.student} · ${c.program}`, `<p class="small muted">Grade ${esc(c.grade || '')} · ${status(c.status)} · case manager ${esc(c.case_manager || 'not named')} · opened ${day(c.opened_on)} · this opening was logged</p>
+    ${list(c.deadlines).map(d => `<p class="${d.late ? 'notice' : 'small'}"><b>${esc(d.label)}</b> due ${d.due ? day(d.due) : 'when the calendar reaches it'}${d.late ? ' (past due)' : ''}${d.basis ? ` <span class="muted">${esc(d.basis)}</span>` : ''}</p>`).join('')}
+    <p><b>Referral.</b> ${esc(c.referral_reason || '')} <span class="small muted">${esc(c.referral_source || '')}</span></p>
+    <p class="small"><b>Team:</b> ${list(c.team).map(t => `${esc(t.name)} (${esc(t.role)})`).join(', ') || 'nobody else'}</p>
+    ${draft ? planHtml(draft, c.can_write) : ''}${fin ? planHtml(fin, false) : ''}
+    <h3>Timeline</h3>${table(list(c.events), [{ h: 'When', v: e => day(e.on) }, { h: 'Step', v: e => e.kind }, { h: 'Notes', v: e => e.notes || '' }, { h: 'By', v: e => e.by || '' }], { search: false })}
+    <p class="small muted">The district's record. State forms, required committee members, notices and timelines are not built in: Pause and confirm (S-04, S-06 to S-08).</p>
+    <p class="formactions"><button class="ghost" id="cx">Close window</button>${c.can_staff ? '<button class="ghost" id="cteam">Staff the case</button>' : ''}
+      ${c.can_write ? `<button class="ghost" id="cstep">Record a step</button>${['Plan', 'Active'].includes(c.status) ? `<button class="ghost" id="cplan">${draft ? 'Edit the draft' : fin ? 'Start a review' : 'Start the plan'}</button>` : ''}
+      ${draft ? '<button class="ghost" id="citem">Add to the draft</button><button class="primary" id="cfinal">Make the plan final</button>' : ''}` : ''}</p>`, dlg => {
+    const on = (sel, fn) => dlg.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => { e.preventDefault(); fn(el); }));
+    on('#cx', closeDialog);
+    on('#cstep', () => formDialog('Record a step', [{ name: 'kind', label: 'Step', type: 'select', options: STEPS }, { name: 'on', label: 'When', type: 'date', value: today() }, { name: 'notes', label: 'Notes', type: 'textarea', full: true, help: 'Encrypted.' }], 'Record',
+      f => send('add_program_event', { p_case: id, p_kind: f.kind, p_on: f.on, p_notes: f.notes }, 'Recorded', reopen)));
+    on('#cteam', async () => { const o = await rpc('programs_overview'); formDialog('Staff the case', [{ name: 'person', label: 'Person', type: 'select', options: pick(list(o.staff)) },
+      { name: 'role', label: 'Role', type: 'select', options: [{ value: 'case_manager', label: 'Case manager' }, { value: 'program_staff', label: 'Program staff' }, { value: 'evaluator', label: 'Evaluator' }, { value: 'administrator', label: 'Administrator' }, { value: 'remove', label: 'Take off the case' }] }], 'Save',
+      f => send('set_case_team', { p_case: id, p_person: f.person, p_role: f.role }, 'Saved', reopen), 'People named here can open this case. Nobody else can, apart from the administrators over the campus.'); });
+    on('#cplan', () => formDialog(draft ? 'Edit the draft' : 'Start the plan', [{ name: 'starts_on', label: 'Plan starts', type: 'date', value: draft?.starts_on || today() }, { name: 'ends_on', label: 'Plan ends (next review due)', type: 'date', value: draft?.ends_on || '' },
+      { name: 'meeting_date', label: 'Meeting date', type: 'date', value: draft?.meeting_date || '' }, { name: 'present_levels', label: 'Present levels', type: 'textarea', full: true, value: draft?.present_levels || fin?.present_levels || '' },
+      { name: 'meeting_notes', label: 'Meeting notes', type: 'textarea', full: true, value: draft?.meeting_notes || '' }], 'Save', f => send('save_plan', { p_case: id, p: f }, 'Saved', reopen), 'Everything typed here is encrypted.'));
+    on('#citem', () => formDialog('Add to the draft', [{ name: 'kind', label: 'What', type: 'select', options: [{ value: 'goal', label: 'Goal' }, { value: 'service', label: 'Service' }, { value: 'accommodation', label: 'Accommodation' }, { value: 'signature', label: 'Signature' }] },
+      { name: 'text', label: 'Goal, service, accommodation, or the signer\'s name', type: 'textarea', full: true, required: true }, { name: 'a', label: 'Area (goal) · minutes (service) · role (signature)' }, { name: 'b', label: 'How measured (goal) · how often (service)' },
+      { name: 'c', label: 'Baseline (goal) · provider (service) · applies to (accommodation)' }], 'Add', f => {
+        const p = f.kind === 'goal' ? { goal: f.text, area: f.a, measure: f.b, baseline: f.c } : f.kind === 'service' ? { service: f.text, minutes: parseInt(f.a, 10) || null, frequency: f.b, provider: f.c }
+          : f.kind === 'accommodation' ? { text: f.text, applies_to: f.c } : { name: f.text, role: f.a || 'Member' };
+        send('add_plan_item', { p_plan: draft.id, p_kind: f.kind, p }, 'Added', reopen); }));
+    on('[data-rm]', el => { const [t, rid] = el.dataset.rm.split('|'); send('add_plan_item', { p_plan: draft.id, p_kind: 'remove', p: { table: t, id: rid } }, 'Removed', reopen); });
+    on('#cfinal', () => send('finalize_plan', { p_plan: draft.id }, 'The plan is final. Teachers now see its accommodations.', reopen));
+    on('[data-prog]', el => formDialog('Record progress', [{ name: 'status', label: 'Progress', type: 'select', options: ['Progressing', 'Mastered', 'Not enough progress', 'Not started'] }, { name: 'note', label: 'Note', full: true }], 'Record',
+      f => send('record_goal_progress', { p_goal: el.dataset.prog, p_status: f.status, p_note: f.note }, 'Recorded', reopen)));
+  });
+}
+
+async function programsPage() {
+  const r = await load('Special programs', 'programs_overview'); if (!r) return;
+  let acc = { students: [] }; try { acc = await rpc('my_accommodations'); } catch { /* none */ }
+  const cases = list(r.cases), again = programsPage;
+  main().innerHTML = head('Special programs', 'Special education, Section 504, emergent bilingual and gifted, in one case file. A case is open only to the people named on it and the administrators over the campus. Teachers see the accommodations to deliver, nothing else.',
+      '<button class="primary" id="refer">Refer a student</button>') +
+    (list(acc.students).length ? card('Accommodations for my students', table(list(acc.students), [{ h: 'Student', html: x => `<b>${esc(x.student)}</b>` }, { h: 'Class', v: x => x.class },
+        { h: 'Deliver', html: x => list(x.accommodations).map(a => `${esc(a.text)} <span class="small muted">${esc(a.applies_to)}</span>`).join('<br>') }], { search: false }) +
+        '<p class="small muted">From each student\'s plan. Reading this list is logged.</p>') : '') +
+    (r.sees_cases ? kpis([{ label: 'Open cases', value: cases.filter(c => !['Closed', 'Not eligible', 'Exited'].includes(c.status)).length }, { label: 'Deadlines past due', value: cases.filter(c => c.late).length, tone: cases.some(c => c.late) ? 'bad' : 'ok' },
+          { label: 'Waiting for a case manager', value: cases.filter(c => !c.case_manager && c.status === 'Referral').length, tone: cases.some(c => !c.case_manager && c.status === 'Referral') ? 'warn' : 'ok' },
+          { label: 'Reviews due in 60 days', value: cases.filter(c => c.review_due && new Date(c.review_due) - Date.now() < 60 * 864e5).length }]) +
+      card('Cases', table(cases, [{ h: 'Student', html: c => `<b>${esc(c.student)}</b>` }, { h: 'Program', v: c => c.program }, { h: 'Status', html: c => status(c.status) }, { h: 'Case manager', html: c => c.case_manager ? esc(c.case_manager) : pill('Not named', 'warn') },
+        { h: 'Next deadline', html: c => c.next_label ? `${esc(c.next_label)}<div class="small ${c.late ? 'bad' : 'muted'}">${c.next_due ? day(c.next_due) : ''}${c.late ? ' · past due' : ''}</div>` : '' },
+        { h: 'Review due', v: c => c.review_due ? day(c.review_due) : '' }, { h: '', html: c => `<button class="ghost sm" data-case="${c.id}">Open</button>` }], { empty: 'No cases.' }) +
+        '<p class="small muted">Opening a case decrypts it and is logged on the student\'s record.</p>') +
+      `<div class="cols">${card('By program', table(list(r.by_program), [{ h: 'Program', v: x => x.program }, { h: 'Open cases', v: x => x.open }, { h: 'With a plan in force', v: x => x.active }], { search: false, empty: 'Nothing yet.' }))}
+        ${card('Deadline clocks', table(list(r.rules), [{ h: 'Program', v: x => x.program }, { h: 'Clock', html: x => `<b>${esc(x.label)}</b>${x.basis ? `<div class="small muted">${esc(x.basis)}</div>` : ''}` }, { h: 'Days', v: x => `${x.days} ${x.day_kind}` }],
+          { search: false, empty: 'No clocks entered. The district enters each timeline with the law behind it. None are built in.' }), r.can_rules ? '<button class="ghost sm" id="newrule">Add a clock</button>' : '')}</div>` : '');
+  bind('#refer', 'click', () => formDialog('Refer a student', [{ name: 'student', label: 'Student', type: 'select', options: pick(list(r.students)) }, { name: 'program', label: 'For', type: 'select', options: PROGRAMS },
+    { name: 'reason', label: 'What have you seen?', type: 'textarea', required: true, full: true, help: 'Encrypted. Read only by the program staff.' }], 'Refer',
+    f => send('refer_student', { p_student: f.student, p_program: f.program, p_reason: f.reason }, x => x.note || 'Referred', again), 'You won\'t see the case afterwards unless you are put on it.'));
+  bind('[data-case]', 'click', (e, b) => openCase(b.dataset.case, again));
+  bind('#newrule', 'click', () => formDialog('Add a deadline clock', [{ name: 'program', label: 'Program', type: 'select', options: PROGRAMS }, { name: 'label', label: 'What is due', required: true },
+    { name: 'from', label: 'Starts at', type: 'select', options: [{ value: 'referral', label: 'Referral' }, ...STEPS.filter(s => s.value !== 'note')] }, { name: 'to', label: 'Stops at', type: 'select', options: STEPS.filter(s => s.value !== 'note') },
+    { name: 'days', label: 'Days', type: 'number', min: 1, required: true }, { name: 'day_kind', label: 'Counted in', type: 'select', options: [{ value: 'school', label: 'School days' }, { value: 'calendar', label: 'Calendar days' }] },
+    { name: 'basis', label: 'Law or policy behind it', full: true }], 'Add',
+    f => send('save_program_deadline_rule', { p_program: f.program, p_from: f.from, p_to: f.to, p_days: +f.days, p_day_kind: f.day_kind, p_label: f.label, p_basis: f.basis }, 'Added', again)));
+}
+
+const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Report cards': gradesPage, Discipline: disciplinePage, 'Special programs': programsPage, 'Data protection': protectionPage };
 export default pages;

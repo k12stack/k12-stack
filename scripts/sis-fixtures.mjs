@@ -12,6 +12,8 @@ const CALLS = [
   ['schedule_overview', 'student_records_director', 'schedule_overview()'],
   ['grades_overview', 'student_records_director', 'grades_overview()'],
   ['discipline_overview', 'student_records_principal', 'discipline_overview()'],
+  ['programs_overview', 'student_records_director', 'programs_overview()'],
+  ['my_accommodations', 'student_records_director', 'my_accommodations()'],
   ['sis_protection_overview', 'student_records_director', 'sis_protection_overview()'],
 ];
 const U = 'ee000000-0000-0000-0000-000000000001';

@@ -129,6 +129,14 @@ For each department a chief owns, the workspace shows:
 | `student.family.registered` | Student Records (family portal) | The parent's portal account is linked; messaging can reach them there |
 | `student.family.restricted_invite` | Student Records (parent portal) | The campus office is alerted that a restricted address was invited |
 | `student.rights.transferred` | Student Records (18th-birthday review) | Reviewers' queues update; parent portal access to records pauses until the review is resolved |
+| `student.enrollment.started` / `student.enrollment.ended` | Student Records (campus office, 0153) | Rosters, transportation and nutrition can add or drop the student |
+| `student.registration.submitted` / `student.registration.approved` | Student Records (family portal or campus office, 0153) | The campus office's queue updates; approval creates the student and the enrollment |
+| `student.attendance.absent` | Student Records (teacher's roll or the attendance office, 0154) | Messaging can tell the family; the payload says only student, day and excused or not |
+| `student.schedule.published` | Student Records (counselor or campus administrator, 0155) | Teaching and Learning builds its classes, teachers of record and rosters from it (`learning_on_schedule_published`) |
+| `learning.grades.posted` | Teaching and Learning (the teacher of the class, 0156) | Student Records records the grades as official for the open grading period (`student_on_grades_posted`) |
+| `student.report_cards.issued` | Student Records (closing a grading period, 0156) | The family portal shows the period's report card |
+| `student.discipline.action_assigned` | Student Records (a campus administrator, 0157) | Says only student, removal or not, first day and days; never the narrative |
+| `student.plan.finalized` | Student Records (the case manager, 0158) | Says only that a plan was finalized for a student; never the program or its content |
 | `core.legal_baseline.changed` | Core (Superintendent, with a board reference) | Every stack re-reads rules, settings and retention series from the district's new baseline |
 | `core.legal_config.approved` | Core (legal configuration) | Stacks that use the setting re-read it from its effective date (`legal_value`) |
 | `finance.board_threshold.changed` | Finance (CFO, with a board action) | Approval limits above the new threshold are lowered; open approvals are re-checked |
