@@ -18,7 +18,7 @@ on conflict do nothing;
 insert into sis_setting_defaults (key, value, basis, category, label, value_type, owner) values
   ('sis_registration_open', 'false', 'A district choice. On: parents can start and submit a registration in the family portal.', 'Enrollment', 'Online registration is open', 'boolean', 'department:student_services'),
   ('sis_enroll_with_missing_documents', 'true', 'A district choice. On: a registration can be approved while a required document is still missing, with a note; the gap stays on the watch list. Some students must be enrolled at once without documents: Pause and confirm the rule with counsel.', 'Enrollment', 'Allow enrollment while a document is missing', 'boolean', 'department:student_services'),
-  ('sis_records_request_days', '10', 'Tex. Educ. Code § 25.002(a-1) sets the time to send records to another district, in working days. Confirm the number against the current statute before relying on the due date.', 'Enrollment', 'Working days to answer a records request', 'number', 'department:student_services')
+  ('sis_records_request_days', '10', 'State law sets the time to send records to another district, in working days. The rule is not in the legal baseline yet: Pause and confirm the number before relying on the due date (S-02).', 'Enrollment', 'Working days to answer a records request', 'number', 'department:student_services')
 on conflict (key) do nothing;
 select _sis_setup(id) from organizations;
 select set_config('k12.org', '', false);

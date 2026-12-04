@@ -110,7 +110,7 @@ async function enrollmentPage() {
     card('Records requests', table(reqs, [{ h: 'Student', v: q => q.student }, { h: 'Direction', v: q => q.direction === 'outgoing' ? 'They asked us' : 'We asked them' }, { h: 'School', v: q => q.other_school },
       { h: 'Asked', v: q => day(q.requested_on) }, { h: 'Due', html: q => `${day(q.due_on)}${q.late ? ' ' + pill('Past due', 'bad') : ''}` }, { h: 'Status', html: q => status(q.status) },
       { h: '', html: q => q.status === 'Open' && r.can_manage ? `<button class="ghost sm" data-done="${q.id}">Mark done</button>` : '' }], { empty: 'No records requests.' }) +
-      '<p class="small muted">The due date counts working days from the request (Settings › Enrollment; Tex. Educ. Code § 25.002(a-1)). The transfer file format (TREx) is not built: Pause and confirm, source S-02.</p>',
+      '<p class="small muted">The due date counts working days from the request (Settings › Enrollment). The number comes from the state's records-transfer rule, which is not in the legal baseline yet: Pause and confirm. The transfer file format (TREx) is not built: Pause and confirm, source S-02.</p>',
       r.can_manage ? '<button class="ghost sm" id="newreq">Log a request</button>' : '') +
     card('School year', table(years, [{ h: 'Year', html: y => `<b>${esc(y.name)}</b>` }, { h: 'First day', v: y => day(y.starts_on) }, { h: 'Last day', v: y => day(y.ends_on) },
       { h: 'Instruction days', v: y => y.instruction_days || 'Calendar not built' }, { h: 'Next days off', v: y => list(y.days_off).map(d => `${day(d.day)}${d.note ? ' ' + d.note : ''}`).join('; ') },
@@ -356,7 +356,7 @@ async function disciplinePage() {
       card('Restraint and time-out log', table(list(r.restraints), [{ h: 'When', v: x => when(x.occurred_at) }, { h: 'Student', v: x => x.student }, { h: 'Kind', v: x => x.kind === 'restraint' ? 'Restraint' : 'Time-out' }, { h: 'Minutes', v: x => x.minutes ?? '' },
         { h: 'Parent told', html: x => x.parent_notified_on ? day(x.parent_notified_on) : pill('Not recorded', 'bad') }, { h: 'Written notice', html: x => x.written_notice_on ? day(x.written_notice_on) : pill('Not recorded', 'warn') },
         { h: '', html: x => `<button class="ghost sm" data-rest="${x.id}">Open</button> <button class="ghost sm" data-restnotice="${x.id}">Record notice</button>` }], { empty: 'No entries this year.' }) +
-        '<p class="small muted">What must be documented, and by when the parent must be told, is set by Tex. Educ. Code § 37.0021 and 19 TAC § 89.1053. The deadlines are not built in: Pause and confirm (S-05).</p>',
+        '<p class="small muted">What must be documented, and by when the parent must be told, is set by state law and rule that are not in the legal baseline yet. The deadlines are not built in: Pause and confirm (S-05).</p>',
         '<button class="ghost sm" id="newrest">Add an entry</button>')
       : card('Your referrals', table(list(r.mine), [{ h: 'Filed', v: m => when(m.filed) }, { h: 'Happened', v: m => when(m.occurred_at) }, { h: 'Status', html: m => pill(m.status, m.status === 'Open' ? 'warn' : 'ok') }],
           { search: false, empty: 'You haven\'t filed a referral in the last 90 days.' }) + '<p class="small muted">An administrator decides what happens next. You see the status, not the decision.</p>')) +

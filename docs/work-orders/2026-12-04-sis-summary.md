@@ -43,6 +43,13 @@ State reporting feeds are not registered with the Core reporting service yet (ba
 4. Answer the open questions in decision 0004 (S5 catalog roles, S6 who holds a pilot district's key) and supply the source files.
 5. Before any real student data: the entity, the second reviewer, and counsel's read of the registration and discipline settings.
 
+## Citations
+
+Section-level citations for the SIS rules are not in the legal baseline, so none appear on screen or in settings
+(`scripts/rule-inventory.mjs --check`). Each is added by the knowledge base's GOVERNANCE.md procedure when its source
+file is supplied. The same check still fails on Wave 1 for one Communications citation (47 U.S.C. § 227,
+`app/pages/comms.js`); that is pull request 145's to settle, with your agreement or a baseline entry.
+
 ## Known limits
 
 - The scheduler is greedy. It explains every unfilled request but does not search for a better whole schedule.

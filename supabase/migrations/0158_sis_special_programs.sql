@@ -9,7 +9,7 @@
 -- students in their own classes, and never which program or why. Every text field is encrypted (0152).
 --
 -- NOT here: any state or federal timeline, the required members of a committee, required notices and consents,
--- state forms, and state reporting (IDEA, Section 504, Tex. Educ. Code ch. 29, 19 TAC ch. 89, sources S-04 and
+-- state forms, and state reporting (IDEA, Section 504, and the state's special education law and rules, sources S-04 and
 -- S-06 to S-08). Deadline clocks are district-entered rules. The plan writer is the district's record, not a state form.
 
 insert into capabilities (key, app_id, area, label, description, sensitive, sort) values
