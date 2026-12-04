@@ -110,7 +110,7 @@ async function enrollmentPage() {
     card('Records requests', table(reqs, [{ h: 'Student', v: q => q.student }, { h: 'Direction', v: q => q.direction === 'outgoing' ? 'They asked us' : 'We asked them' }, { h: 'School', v: q => q.other_school },
       { h: 'Asked', v: q => day(q.requested_on) }, { h: 'Due', html: q => `${day(q.due_on)}${q.late ? ' ' + pill('Past due', 'bad') : ''}` }, { h: 'Status', html: q => status(q.status) },
       { h: '', html: q => q.status === 'Open' && r.can_manage ? `<button class="ghost sm" data-done="${q.id}">Mark done</button>` : '' }], { empty: 'No records requests.' }) +
-      '<p class="small muted">The due date counts working days from the request (Settings › Enrollment). The number comes from the state's records-transfer rule, which is not in the legal baseline yet: Pause and confirm. The transfer file format (TREx) is not built: Pause and confirm, source S-02.</p>',
+      '<p class="small muted">The due date counts working days from the request (Settings › Enrollment). The number comes from state law on records transfers, which is not in the legal baseline yet: Pause and confirm. The transfer file format (TREx) is not built: Pause and confirm, source S-02.</p>',
       r.can_manage ? '<button class="ghost sm" id="newreq">Log a request</button>' : '') +
     card('School year', table(years, [{ h: 'Year', html: y => `<b>${esc(y.name)}</b>` }, { h: 'First day', v: y => day(y.starts_on) }, { h: 'Last day', v: y => day(y.ends_on) },
       { h: 'Instruction days', v: y => y.instruction_days || 'Calendar not built' }, { h: 'Next days off', v: y => list(y.days_off).map(d => `${day(d.day)}${d.note ? ' ' + d.note : ''}`).join('; ') },
