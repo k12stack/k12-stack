@@ -143,7 +143,10 @@ select t_ok(not exists (
                            -- change. Read-only to staff; only migrations write them (BF-01, 0090). A district's
                            -- own accounts are records behind the wall; its edition is a settings row.
                            'fasrg_editions', 'fasrg_funds', 'fasrg_functions', 'fasrg_object_classes',
-                           'fasrg_program_intents')
+                           'fasrg_program_intents',
+                           -- Code, not data: the functions stacks registered for Core to call (0144, decision 0003).
+                           -- Written only by migrations through _register_provider; the same for every district.
+                           'core_providers')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

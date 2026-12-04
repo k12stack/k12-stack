@@ -14,7 +14,7 @@ owned by the Employee Stack); HR's `pay_rates`, `pay_dates`, `work_calendars`, `
 `absences`; finance posting rules, `payment_numbers`, `void_payment`; `decide()` in `app/ui.js`;
 `signInWith(provider)` in `app/app.js`.
 
-Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). (2026-12-03)
+Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). Phase C: SR-01 done (0144). (2026-12-03)
 
 ## Rules
 
@@ -161,7 +161,7 @@ A Core service, not a stack. Each stack supplies its own rows through a function
 checks, collects signatures and seals the file. Core never reads a stack's table.
 
 ### SR-01 Provider registry (S)
-- [ ] `Needs` G3.
+- [x] `Needs` G3.
 - `Makes` Global table `core_providers` (kind `report_feed`, `audience` or `sync_import`, module, function name,
   contract version), written only by migrations. `call_provider(p_kind, p_key, p_args)`, which runs a registered
   function and nothing else. A `core/README.md` section naming the contracts: a feed returns

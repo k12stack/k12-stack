@@ -25,6 +25,20 @@ const k12 = core(createClient(SUPABASE_URL, SUPABASE_ANON_KEY));
 const { allowed, reason } = await k12.authorize('procurement.po.approve', { department: 'maintenance', amount: 18250 });
 ```
 
+## Provider registry (`0144`, decision 0003)
+Core sometimes needs rows a stack owns. It never reads the stack's tables: it calls a function the stack registered in
+`core_providers` (global, written only by migrations through `_register_provider`, which refuses the wrong shape).
+`call_provider(kind, key, args)` runs a registered function and nothing else; the browser cannot call it.
+
+| Kind | Signature | Used by |
+|---|---|---|
+| `report_feed` | `f(p_args jsonb) returns table (record_type text, record_key text, source_ref text, data jsonb)` | State reporting (SR-02) |
+| `audience` | `f(p_args jsonb) returns table (person uuid, channel_hints jsonb)` | Communications (CM-02) |
+| `sync_import` | `f(p_args jsonb) returns jsonb` | System-of-record sync (ID-05) |
+
+A provider is SECURITY DEFINER, applies the organization wall and its stack's own rules itself, and its key starts with
+its module (`people.staff`, `student.guardians`). Core's own: `core.staff` (staff: all, a department, a campus).
+
 ## Tests
 `npm test` runs everything. `bash core/tests/run.sh <file>` runs one SQL test file, e.g. only the stack you touched.
 Each SQL test file gets its own throwaway Postgres database: a small stand-in for Supabase's `auth` schema (`core/tests/supabase_stub.sql`), every migration, a synthetic org (`core/tests/seed.sql`), and for stack tests the shared fixture (`stacks/tests/fixture.sql`). It needs `psql`, `createdb` and `dropdb` pointed at a Postgres 16 server you can create databases on.
