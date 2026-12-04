@@ -94,6 +94,8 @@ export default {
         "Job titles",
         "Approval paths",
         "Settings",
+        "Sign-in",
+        "Reporting",
         "Stacks",
         "Access",
         "Integrations",
@@ -109,7 +111,9 @@ export default {
     "tryThis": "Open Approval paths to see who signs off on what, by dollar amount.",
     "pages": [
       "app/pages/core.js",
-      "app/pages/access.js"
+      "app/pages/access.js",
+      "app/pages/core-reporting.js",
+      "app/pages/core-sync.js"
     ],
     "mounts": [
       {
@@ -396,6 +400,7 @@ export default {
         "Inventory",
         "Accounts payable",
         "Payment runs",
+        "Payroll",
         "General ledger"
       ],
       "menus": {
@@ -412,6 +417,9 @@ export default {
           "Inventory",
           "Accounts payable",
           "Payment runs",
+          "Payroll",
+          "Pay runs",
+          "Payroll setup",
           "Cards and travel",
           "Payments by year",
           "Journal",
@@ -453,18 +461,26 @@ export default {
         "open_invoices",
         "opening_balances",
         "history_summaries",
-        "old_trial_balance"
+        "old_trial_balance",
+        "pay_groups",
+        "deduction_codes",
+        "person_deductions",
+        "payroll_ytd",
+        "payroll_register"
       ],
       "settingsCategories": [
-        "Finance"
+        "Finance",
+        "Payroll"
       ],
       "folders": [
         "stacks/procurement",
-        "stacks/finance"
+        "stacks/finance",
+        "stacks/payroll"
       ],
       "dbModules": [
         "procurement",
-        "finance"
+        "finance",
+        "payroll"
       ],
       "pages": [
         "app/pages/money.js",
@@ -473,11 +489,13 @@ export default {
         "app/pages/money-ledger.js",
         "app/pages/money-more.js",
         "app/pages/money-assets.js",
-        "app/pages/money-switch.js"
+        "app/pages/money-switch.js",
+        "app/pages/money-payroll.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo.sql"
+        "demo.sql",
+        "demo_payroll.sql"
       ],
       "demoRoles": [
         "AP Manager",
@@ -911,29 +929,56 @@ export default {
     {
       "id": "communications",
       "name": "Communications Stack",
-      "tag": "Notifications",
-      "blurb": "Templated, multi-channel district communications and notifications.",
+      "tag": "Messages and alerts",
+      "blurb": "Messages to staff and families with approval over a size the district sets, delivery reports, family messages in each family's language once a person approves the translation, and emergency alerts written ahead and sent by named people. Families are reached through Student Records with parent rights applied.",
       "group": "governance",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 50,
       "defaultChief": "cco",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Compose",
+        "Messages",
+        "Alerts",
+        "Audiences"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Overview",
+          "Compose",
+          "Messages",
+          "Alerts",
+          "Audiences",
+          "Settings",
+          "Import"
+        ]
       },
       "menuNeeds": {},
-      "importKinds": [],
-      "settingsCategories": [],
-      "folders": [],
+      "importKinds": [
+        "comm_audiences",
+        "alert_templates"
+      ],
+      "settingsCategories": [
+        "Communications"
+      ],
+      "folders": [
+        "stacks/communications"
+      ],
       "dbModules": [
         "communications"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/comms.js"
+      ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_comms.sql"
+      ],
+      "demoRoles": [
+        "Director of Communications",
+        "Communications Specialist"
+      ],
+      "tryThis": "As the Specialist, send the Riverbend picture day message. It waits for the Director, because you drafted it."
     },
     {
       "id": "assistant",

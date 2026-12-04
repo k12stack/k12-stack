@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-158 functions:
+181 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -28,12 +28,15 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_authority_rule`
 - `add_journal_template_line`
 - `add_opening_balance_line`
+- `add_pay_adjustment`
 - `add_to_deposit`
 - `ai_check`
 - `answer_legal_review`
 - `app_departments`
 - `approve_destruction`
 - `approve_legal_change`
+- `approve_message_version`
+- `approve_pay_adjustment`
 - `assign_legal_review`
 - `assign_legal_role`
 - `assign_role`
@@ -41,6 +44,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `bank_accounts_unreconciled`
 - `blanket_left`
 - `budget_amendment_effect`
+- `calc_federal_withholding`
 - `campus_may`
 - `campus_of`
 - `campus_overview`
@@ -52,6 +56,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `classify_ai_interaction`
 - `classify_record`
 - `co_cap_problem`
+- `compare_pay_run`
 - `complete_assignment`
 - `confirm_lti_deletion`
 - `connection_check`
@@ -74,6 +79,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `end_demo`
 - `end_supplemental_agreement`
 - `enroll_student`
+- `enter_election_for`
 - `er_staff`
 - `execute_destruction`
 - `extend_hold_scope`
@@ -104,8 +110,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `line_uncommitted`
 - `link_job_description`
 - `load_old_trial_balance_line`
+- `load_payroll_register_line`
+- `load_payroll_ytd`
 - `match_bank_lines`
 - `my_budget_orgs`
+- `my_family_messages`
 - `my_pay_stubs`
 - `my_todo`
 - `my_training`
@@ -113,6 +122,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `on_task`
 - `open_age18_reviews`
 - `parent_permissions`
+- `payroll_manager`
+- `payroll_period_totals`
+- `payroll_staff`
 - `place_hold`
 - `portal_view`
 - `project_room`
@@ -128,9 +140,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `record_holds`
 - `record_maybe`
 - `record_training`
+- `record_withholding_order`
 - `recurring_not_posted`
 - `refund_effect`
 - `register_construction_contract`
+- `reissue_paycheck`
 - `reject_legal_change`
 - `release_hold`
 - `remittance_for`
@@ -138,14 +152,19 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `reports_to_me`
 - `request_destruction`
 - `resolve_age18_review`
+- `resolve_sync_conflict`
 - `restrict_contact`
 - `retainage_held`
 - `retire_curriculum_item`
 - `review_court_order`
 - `rollback_legal_change`
+- `save_alert_template`
 - `save_class`
+- `save_comm_audience`
 - `save_course`
 - `save_history_summary`
+- `save_local_report_rule`
+- `save_person_deduction`
 - `save_record`
 - `save_schedule_of_values`
 - `save_session`
@@ -156,9 +175,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_board_threshold`
 - `set_district_jurisdiction`
 - `set_override`
+- `set_payroll_release`
 - `set_primary_caregiver`
 - `set_role_limit`
 - `set_stack_enabled`
+- `set_trs_membership`
+- `sign_payroll_cutover`
 - `start_onboarding`
 - `student_campus_scope`
 - `unsubmit_work`
@@ -166,5 +188,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ups_eval`
 - `vendor_12mo`
 - `verify_guardian`
+- `void_paycheck`
 - `wo_response_hours`
 - `year_end_checklist`

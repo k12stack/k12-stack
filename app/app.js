@@ -1,6 +1,8 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the stacks (as on k12stack.org). Each stack signs in as one of its demo roles; the server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big, loading } from './ui.js';
+import { providerButtons, wireProviders } from './signin.js';
+import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 
 export { esc, table, rangeStart } from './ui.js';
@@ -54,11 +56,6 @@ const later = { get: k => { try { return sessionStorage.getItem(k); } catch { re
                 del: k => { try { sessionStorage.removeItem(k); } catch { /* ignore */ } } };
 const isDistrict = me => !!(me && me.signed_in && me.org && me.org.kind === 'district');
 
-async function signInWith(provider) {
-  later.set('k12.after', '#/start');
-  const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + '/' } });
-  if (error) toast(error.message, 'bad');
-}
 async function signOut() {
   await sb.auth.signOut();
   state.me = null;
@@ -82,6 +79,10 @@ async function boot() {
   const want = route();
   const viaLink = followedLink; followedLink = false;
   try { state.me = await rpc('whoami'); } catch { state.me = {}; }
+  // The district's sign-in rules (ID-02): a staff sign-in outside them is refused on the server; say why and sign out.
+  if (state.me.signed_in) {
+    try { const c = await rpc('check_sign_in'); if (c && c.allowed === false) { await sb.auth.signOut(); state.me = {}; toast(c.reason, 'bad'); return launcher(c.reason); } } catch { /* older database */ }
+  }
   // Back from Google or Microsoft: carry on where the visitor was headed
   const after = later.get('k12.after');
   if (after && state.me.signed_in) { later.del('k12.after'); location.hash = after; return; }
@@ -242,11 +243,10 @@ async function startPage() {
   if (!me.signed_in) {
     $('#app').innerHTML = shell(`<section class="hero start"><div class="eyebrow">Free cloud pilot</div><h1>Start your district.</h1>
       <p>Sign in, name your organization and pick the stacks you want. You'll get Core plus those stacks, empty and ready for your data. Add more stacks any time.</p>
-      <div class="signin-box"><button class="primary big" id="google">Continue with Google</button>
-        <button class="ghost big" disabled title="Coming soon">Continue with Microsoft (coming soon)</button>
+      <div class="signin-box">${await providerButtons()}
         <p class="small">By continuing you agree to the <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a>. The pilot is for operations data; don't load student records.</p></div></section>`);
     bindAccount();
-    $('#google').addEventListener('click', () => signInWith('google'));
+    wireProviders($('#app'), () => later.set('k12.after', '#/start'));
     return;
   }
   let orgs = [], catalog = [];
@@ -306,7 +306,7 @@ function renderShell(stack, menu) {
       ${me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
-        : `<span class="demo">Synthetic demo data</span>`}${themeBtn}</div><main id="main"></main></div>`;
+        : `<span class="demo">Synthetic demo data</span>`}${me.person ? bellButton() : ''}${themeBtn}</div><main id="main"></main></div>`;
   $('#role').addEventListener('change', async e => {
     try {
       if (hats.length) await rpc('switch_hat', { p_person: e.target.value }); else await rpc('start_demo', { p_persona: e.target.value });
@@ -315,6 +315,7 @@ function renderShell(stack, menu) {
     catch (err) { toast(err.message, 'bad'); }
   });
   $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
+  wireBell();   // CM-01
   $('#fsearch')?.addEventListener('submit', async e => {   // UX-05
     e.preventDefault(); const q = $('#fq').value.trim(); if (!q) return;
     (await import('./finance-search.js')).financeSearch(q);

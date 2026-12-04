@@ -17,7 +17,7 @@ begin
     ('student_records', 'Student Records Stack', 'live', 27, 'cao'),
     ('technology', 'Information Technology Stack', 'live', 30, 'cto'),
     ('governance', 'Board and Governance Stack', 'coming_soon', 40, 'cos'),
-    ('communications', 'Communications Stack', 'coming_soon', 50, 'cco');
+    ('communications', 'Communications Stack', 'live', 50, 'cco');
   select string_agg(format('%s (%s, %s, %s, %s)', app_id, name, status, sort, default_chief), '; ') into missing
     from (select * from _manifest except select app_id, name, status, sort, default_chief from stack_catalog) x;
   select string_agg(format('%s (%s, %s, %s, %s)', app_id, name, status, sort, default_chief), '; ') into extra
@@ -29,7 +29,7 @@ begin
   raise notice 'ok - stack_catalog equals stacks/manifest.js (% stacks)', (select count(*) from _manifest);
   -- Every settings category is shown by Core or by exactly one stack (manifest › settingsCategories, task 8)
   select string_agg(distinct category, ', ') into extra from settings
-   where category is not null and category <> all (array['District', 'Portals', 'Security', 'Structure', 'Facilities', 'Facility Rentals', 'Capital', 'Capital Projects', 'Finance', 'Human Resources', 'Teaching and Learning', 'Parent portal', 'Technology']::text[]);
+   where category is not null and category <> all (array['District', 'Portals', 'Security', 'Structure', 'Facilities', 'Facility Rentals', 'Capital', 'Capital Projects', 'Finance', 'Payroll', 'Human Resources', 'Teaching and Learning', 'Parent portal', 'Technology', 'Communications']::text[]);
   if extra is not null then
     raise exception 'Settings categories no stack shows (add them to settingsCategories in stacks/manifest.js): %', extra;
   end if;

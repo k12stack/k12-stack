@@ -19,7 +19,15 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    sources are supplied (see `docs/backlog.md`): the state budget and actual files (V-01), the AFR data feed (V-02),
    the financial rating worksheet (V-13), lease amortization (V-10) and depreciation. Payroll waits for its own order.
 
+6. Wave 1, close the money and people loop (`docs/work-orders/2026-12-03-money-and-people-loop.md`, migrations
+   0142–0150, built 2026-12-03 on branch `w1/wave-1`, not yet applied; summary `docs/work-orders/2026-12-03-wave-1-summary.md`):
+   Microsoft, ClassLink and Clever sign-in with district rules; Core notifications; the Communications Stack (live);
+   the state reporting service; payroll on synthetic data; the sync engine with vendors as its first domain. Waiting
+   for source files: federal and TRS tables (P-01, P-03), withholding-order limits (P-06), period report layouts
+   (P-04, P-05), the first state collection (R-01), texting rules (C-01), the bank's deposit file (V-19).
+
 ## In order from here
+0. **Apply Wave 1** after the owner merges `w1/wave-1`: Apply migrations, Load demo, the owner steps in the summary.
 1. **Finish the realign work order's owner decisions**: apply migrations, which cited laws become baseline rules
    (`docs/audits/rule-coverage.md`), which unused functions to close (`docs/audits/api-unused.md`), which Edge
    Functions to deploy, the branch and project cleanup (`docs/audits/2026-12-cleanup-list.md`), and the GoDaddy

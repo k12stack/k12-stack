@@ -3,7 +3,9 @@
 Work that is worth doing and is not in the current work order. One line each. Nothing here is approved to build: an item moves into a work order first.
 
 ## Core
-- Require a shared secret from pg_net when calling `email-send` and `sms-send`, so only the database can start a send run (docs/security.md › Edge Functions).
+- SR-04 First state collections (finance budget and actual, staff, payroll): need R-01, TEA's data standards. UNVERIFIED — LEGAL REVIEW REQUIRED until supplied.
+- SR-05 Reporting calendar from R-01's submission timeline; until then a district-entered due date per collection, once a collection exists.
+- Retention series for a sealed state submission (report_runs, report_files): UNVERIFIED — LEGAL REVIEW REQUIRED.
 - Owner decision: deploy `wo-intake`, `lti`, `mcp` and `canva` with their secrets, or leave them off; if off, their screens should say "Not connected in this demo" instead of failing.
 
 ## Business and Finance
@@ -12,7 +14,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Chart of accounts: check each object code against the state's list, and load the organization codes and Appendix B matrices, now that FASRG Version 20 is in the source pack (`business-finance-sources/FASRG-20/SOURCE.md`). Today only the first digit of an object is checked, which is how the demo carried rent under 5744.
 - Bank reconciliation: when an unmatched line repeats one already matched on the same statement, say so on its own instead of "nothing in the ledger looks like this" (the demo seeds the reason as a note).
 - ACH and positive pay files (BF-10b): wait for the district's bank file specification and a known-good sample (V-19 in the source pack). Whether any column ever holds a whole account or routing number is decided there, as its own reviewed change, with the owner.
-- Payroll (PY-01 to PY-10): its own work order, after `docs/work-orders/2026-12-01-business-and-finance.md` is done, the entity owns the project and the second reviewer is named.
 
 ## Work Order
 
@@ -39,6 +40,9 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Records: track whether the district has adopted its TSLAC retention schedules (and filed what TSLAC asks for). Owner decision 2026-12-02: districts are expected to have them adopted, it is not a Business and Finance concern, and if it is built it is built here.
 
 ## Communications
+- Texts for messages and alerts: need C-01 (47 U.S.C. 227, the FCC ruling on school texts, the district's directory information policy). UNVERIFIED — LEGAL REVIEW REQUIRED.
+- The family portal card for `my_family_messages()` (CM-05): the function exists; the portal does not show it yet.
+- Owner check: a guardian with a confidential address still receives messages (only the address is withheld). Confirm, or ask for the stricter reading.
 
 ## District AI Assistant
 
@@ -46,13 +50,28 @@ Work that is worth doing and is not in the current work order. One line each. No
 - BF-24 follow-on (PFIA): training register and the renewal-training exception, needs Gov't Code ch. 2256 text (V-05) and TEA's current affidavit guidance.
 - BF-24 follow-on (PFIA): deposit collateral monitoring, needs Gov't Code ch. 2257 text and the district's depository contract.
 - BF-24 follow-on (PFIA): a statutory rule catalogue by section, the independent auditor's annual review rule, and holdings import templates, needs V-05.
-- BF-29 State budget file: not built; needs V-01 (the current year's TEDS finance record layouts and code tables).
-- BF-30 State actual file: not built; needs V-01.
-- UX-04 Always-ready state reporting: not built; depends on BF-29.
 - BF-32 Financial rating indicators (School FIRST): not built; needs V-13 (the current worksheet).
 - BF-31 follow-on: the AFR data feed file, needs V-02.
 - MG-01 follow-on: an import template for another system's export (Skyward, Munis, Ascender and others), only from a real sample file supplied in `MG/`.
 - MG-02 follow-on: compare the old system's budget report by line once a sample is supplied; today the old trial balance template carries an optional budget per account.
+
+## Payroll
+- PY-05, PY-06: load `tax_tables` and `trs_rates` by migration from P-01 and P-03, with P-01's worked examples as tests to the cent. Until then every run says Pause and confirm.
+- PY-03: set each earnings and deduction code's taxable and TRS flags from P-01 and P-03.
+- PY-07: deduct withholding orders by their limits and priority, needs P-06. Today they are recorded and block the run.
+- PY-08: direct deposit file, needs the bank's layout (V-19). Today every paycheck is a numbered check.
+- PY-10: TRS monthly report, the quarterly federal worksheet, W-2 data and file, the state wage report as reporting collections, needs P-03, P-04, P-05. Today a totals worksheet only.
+- PY-11: an import layout for another payroll system's register, only from a real sample (P-07).
+- HR side: an event that says whether a person is a TRS member (today Payroll records it, `set_trs_membership`).
+- Employee Stack: the W-4 and deposit forms that publish `employee.withholding.submitted` and `employee.deposit.submitted` (payroll already listens).
+- Payroll liabilities are tracked in `payroll_liabilities`; paying them to the IRS, TRS and vendors as Accounts Payable invoices is not built.
+
+## Rostering and sync
+- ClassLink's OpenID Connect issuer: confirm from ClassLink's own documentation or the district's partner settings before enabling `custom:classlink`.
+- SFTP file drops for sync (ID-06): not built.
+- More sync domains beyond vendors (staff, positions, students): each needs its owning stack's `sync_import` provider and the read-only guard on its own write functions.
+- Rosters as a sync domain with undo: today a roster pull is applied through `oneroster_import` and cannot be undone.
+- An import layout for a named vendor's export (Skyward, Ascender, Munis and others), only from a real sample in `MG/`.
 - Website screenshots: `public/screens/teaching-and-learning.jpg` and `student-records.jpg` in k12stack/WEB still show one student per class and six students. Recapture both from the demo once the class rosters are loaded.
 - Opening balances and bank reconciliation: the demo statement now opens at the cash brought over. Check the same holds for a district's first imported statement (its opening balance should be asked for when cash was brought over).
 

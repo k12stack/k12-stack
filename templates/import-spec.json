@@ -2565,5 +2565,293 @@
     "example": "150000"
    }
   ]
+ },
+ {
+  "kind": "sign_in_rules",
+  "title": "Sign-in rules",
+  "who": "System Architect",
+  "description": "How staff may sign in to this district: which providers, which email domains and which Microsoft tenants. One row. Candidates, renters and families are not bound by it.",
+  "columns": [
+   {
+    "name": "providers",
+    "required": true,
+    "type": "list: google, azure, email, classlink, clever",
+    "help": "Comma-separated. azure is Microsoft.",
+    "example": "azure, google"
+   },
+   {
+    "name": "email_domains",
+    "required": false,
+    "type": "list of domains",
+    "help": "Comma-separated, without the @. Blank = any.",
+    "example": "district.example"
+   },
+   {
+    "name": "microsoft_tenants",
+    "required": false,
+    "type": "list of tenant ids",
+    "help": "Comma-separated Entra tenant ids. Blank = any.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "comm_audiences",
+  "title": "Message audiences",
+  "who": "Communications (Specialist and above)",
+  "description": "Saved audiences for district messages, so a campus or a department is picked by name. The people in each come from the stack that owns them, with parent rights applied.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "What people pick, e.g. Riverbend families.",
+    "example": "Riverbend families"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "staff_all | staff_department | staff_campus | guardians_campus | guardians_class | guardians_student",
+    "help": "Who it reaches.",
+    "example": "guardians_campus"
+   },
+   {
+    "name": "ref",
+    "required": false,
+    "type": "department id, campus key, class id or student id",
+    "help": "Blank only for staff_all.",
+    "example": "RBE"
+   }
+  ]
+ },
+ {
+  "kind": "alert_templates",
+  "title": "Emergency alert templates",
+  "who": "Communications (Specialist and above)",
+  "description": "Pre-written emergency alerts. Each waits for a second person in Communications to approve it; once approved, the people named in Communications settings can send it with no further approval.",
+  "columns": [
+   {
+    "name": "id",
+    "required": true,
+    "type": "text",
+    "help": "Short id, e.g. LOCKOUT.",
+    "example": "LOCKOUT"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Lockout in effect"
+   },
+   {
+    "name": "body",
+    "required": true,
+    "type": "text",
+    "help": "What people read.",
+    "example": "A lockout is in effect at your campus. Stay inside. More soon."
+   }
+  ]
+ },
+ {
+  "kind": "pay_groups",
+  "title": "Pay groups",
+  "who": "Payroll (Specialist and above)",
+  "description": "The district's pay groups: who is paid together and how often. People are put in a group on the Payroll setup screen.",
+  "columns": [
+   {
+    "name": "id",
+    "required": true,
+    "type": "text",
+    "help": "Capitals, e.g. MONTHLY.",
+    "example": "MONTHLY"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Monthly salaried"
+   },
+   {
+    "name": "frequency",
+    "required": true,
+    "type": "monthly | semimonthly | biweekly | weekly",
+    "help": "",
+    "example": "monthly"
+   },
+   {
+    "name": "pay_type",
+    "required": false,
+    "type": "Salaried | Hourly",
+    "help": "Default Salaried.",
+    "example": "Salaried"
+   }
+  ]
+ },
+ {
+  "kind": "deduction_codes",
+  "title": "Deduction codes",
+  "who": "Payroll (Specialist and above)",
+  "description": "The district's own deductions (insurance, annuities, dues). Whether a code reduces taxable or TRS wages is not set here: it comes only from the IRS and TRS sources (P-01, P-03), and until then any run that uses the code says Pause and confirm.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "Capitals, e.g. DENTAL.",
+    "example": "DENTAL"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Dental plan"
+   },
+   {
+    "name": "side",
+    "required": false,
+    "type": "employee | employer",
+    "help": "Who pays it. Default employee.",
+    "example": "employee"
+   },
+   {
+    "name": "annual_limit",
+    "required": false,
+    "type": "number",
+    "help": "It stops for the year at this amount.",
+    "example": ""
+   },
+   {
+    "name": "payee_vendor",
+    "required": false,
+    "type": "vendor number",
+    "help": "The vendor it is paid to.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "person_deductions",
+  "title": "Employee deductions",
+  "who": "Payroll (Specialist and above)",
+  "description": "Which deductions each employee has. An amount or a percent of gross, not both. Payroll staff never load their own.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "E-1001"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "deduction code",
+    "help": "",
+    "example": "DENTAL"
+   },
+   {
+    "name": "amount",
+    "required": false,
+    "type": "number",
+    "help": "Each check. Or give a percent.",
+    "example": "24.50"
+   },
+   {
+    "name": "percent",
+    "required": false,
+    "type": "decimal, e.g. 0.05",
+    "help": "Of gross, each check.",
+    "example": ""
+   },
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2026-09-01"
+   },
+   {
+    "name": "ends",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "payroll_ytd",
+  "title": "Year-to-date payroll balances",
+  "who": "Payroll (Specialist and above)",
+  "description": "Amounts already paid or withheld this year in the old system, so yearly limits carry on where they left off. One row per employee, year and code.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "E-1001"
+   },
+   {
+    "name": "tax_year",
+    "required": true,
+    "type": "year",
+    "help": "",
+    "example": "2026"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "A deduction code or one of K12 Stack's codes.",
+    "example": "DENTAL"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "220.50"
+   }
+  ]
+ },
+ {
+  "kind": "payroll_register",
+  "title": "Old payroll register (parallel run)",
+  "who": "Payroll (Specialist and above)",
+  "description": "The old system's register for one pay date, in K12 Stack's own layout: one row per employee and code. Payroll compares it line for line with its own run before the cut-over is signed. No other system's layout is built without a real sample.",
+  "columns": [
+   {
+    "name": "pay_date",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2026-09-30"
+   },
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "E-1001"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "Use K12 Stack's codes: REG, OT, DOCK, ADJ, FIT, MED, SS, TRS, or your deduction codes.",
+    "example": "REG"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "5000.00"
+   }
+  ]
  }
 ]

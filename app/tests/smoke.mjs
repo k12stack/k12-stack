@@ -72,8 +72,8 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
-ok(liveN === 10, `The first page shows the Core Stack and nine live stacks (saw ${liveN})`);
-ok(soonN === 5 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
+ok(liveN === 11, `The first page shows the Core Stack and ten live stacks (saw ${liveN})`);
+ok(soonN === 4 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
 {
@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students' };
+  const H1 = { core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -727,15 +727,28 @@ ok(/Who owns what/.test(own) && /Chief of Staff/.test(own) && /Board and Governa
    'Core › Stacks lists each stack with its one chief and its departments');
 ok(/How the stacks work together/.test(own) && /rentals\.reservation\.approved/.test(own), 'Core › Stacks shows the events that connect stacks');
 
+// CM-01: the bell in a stack's top bar, its count, and the list behind it
+await page.goto(base + '/#/business_office'); await settled();
+ok(await page.locator('#bell .bellcount:not([hidden])').textContent() === '2', 'The bell shows the unread count (CM-01)');
+await page.click('#bell'); await page.waitForSelector('#dlg .notes');
+ok(/Board packet posted/.test(await page.textContent('#dlg')), 'and clicks through to the notifications');
+await page.click('#dlg #nprefs'); await page.waitForSelector('#dlg #nform');
+ok(await page.locator('#dlg input[name="payroll.pay_stub"][value=inapp][disabled]').count() === 1, 'A required notification stays in the app whatever the person chooses');
+await page.keyboard.press('Escape');
+
 // Sign up: the start page, the wizard, your organization, and hats
 await page.setViewportSize({ width: 1280, height: 900 });
-await page.goto(base + '/#/start'); await page.waitForSelector('#google');
+await page.goto(base + '/#/start'); await page.waitForSelector('.signin-box [data-provider=google]');
 ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service/.test(await page.textContent('.signin-box')), 'Signed out, the start page offers Google sign-in and links the terms');
+ok(await page.locator('.signin-box [data-provider=azure]').count() === 1 && /Microsoft/.test(await page.textContent('.signin-box [data-provider=azure]')),
+   'and a Microsoft button beside it (ID-01)');
+ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() === 1 && /not connected in this demo/.test(await page.textContent('.signin-box [data-provider=azure]')),
+   'which says "not connected in this demo" while the project has not turned Microsoft on');
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 9 && await page.locator('#wizard input[name=stack][disabled]').count() === 4,
-   'Signed in, the wizard offers the nine live stacks and shows four coming soon');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 10 && await page.locator('#wizard input[name=stack][disabled]').count() === 3,
+   'Signed in, the wizard offers the ten live stacks and shows three coming soon');
 ok(await page.locator('#wizard .pick').count() === 13, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');

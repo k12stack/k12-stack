@@ -37,7 +37,7 @@ select t_ok(authorize('procurement.po.approve', 'maintenance', 30000) ->> 'reaso
 select t_ok(not t_allowed(authorize('procurement.po.approve', 'maintenance', 1000, array[:'MIKE']::uuid[])), 'No one approves their own work');
 select t_ok(not t_allowed(authorize('procurement.po.approve', 'purchasing', 1000)), 'A Maintenance manager can''t approve for Purchasing');
 select t_ok(not t_allowed(authorize('system.role.assign')), 'Department staff can''t change system structure');
-select t_ok(not t_allowed(authorize('payroll.run.approve')), 'An action with no approver list is refused');
+select t_ok(not t_allowed(authorize('lunchroom.menu.approve')), 'An action with no approver list is refused');
 
 select set_config('request.jwt.claim.sub', :'DANA', false);
 select t_ok(t_allowed(authorize('procurement.po.approve', 'maintenance', 49999)), 'Director approves up to the board threshold');
@@ -105,7 +105,7 @@ exception when others then
   raise notice 'ok - Event names must be stack.thing.happened';
 end $$;
 do $$ begin
-  perform publish('payroll.check.cut');
+  perform publish('lunchroom.check.cut');
   raise exception 'FAIL - unknown stack accepted';
 exception when others then
   if sqlerrm like 'FAIL%' then raise; end if;

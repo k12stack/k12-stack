@@ -114,7 +114,7 @@ select set_config('request.jwt.claim.sub', :'PRIN', false);
 select t_ok(exists (select 1 from timesheet_status where id = :'ts'), 'Her supervisor sees her timesheet');
 select t_ok(t_allowed(approve_timesheet(:'ts')), 'Her supervisor approves it');
 reset role;
-select t_ok(exists (select 1 from events e join event_inbox i on i.event_id = e.id and i.stack = 'finance'
+select t_ok(exists (select 1 from events e join event_inbox i on i.event_id = e.id and i.stack = 'payroll'
   where e.name = 'people.timesheet.approved' and (e.payload ->> 'regular_hours')::numeric = 40 and (e.payload ->> 'overtime_hours')::numeric = 5
     and (e.payload ->> 'regular_rate')::numeric = 18 and (e.payload ->> 'overtime_rate')::numeric = 27),
   'Payroll in the CFO''s stack gets 40 regular and 5 overtime hours at $18 and $27');

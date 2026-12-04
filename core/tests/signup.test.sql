@@ -28,8 +28,8 @@ select t_ok((select value #>> '{}' from settings where key = 'district_name') = 
             and (select value #>> '{}' from settings where key = 'demo_mode') = 'false', 'The district''s name is set and demo logins are off');
 select t_ok((select count(*) from roles) >= 5 and exists (select 1 from authority_rules), 'It starts with job titles and approval rules');
 select t_ok((select count(*) from work_orders) = 0 and (select count(*) from people) = 2, 'It starts empty: none of the other districts'' records');
-select t_ok((select count(*) from org_units where kind = 'department') = 3
-            and (select count(*) from role_assignments where role = 'Director') = 3, 'Each stack has its departments, run by her Director hat');
+select t_ok((select count(*) from org_units where kind = 'department') = 4
+            and (select count(*) from role_assignments where role = 'Director') = 4, 'Each stack has its departments (Business and Finance: Purchasing, Accounts Payable, Payroll), run by her Director hat');
 select t_ok((select array_agg(id order by id) from org_units where kind = 'chief') = '{cao,cco,cfo,chro,coo,cos,cto}'
             and not exists (select 1 from org_units where kind = 'chief' and reports_to <> 'supt'),
             'All seven chief offices report to the Superintendent');

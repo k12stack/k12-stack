@@ -11,6 +11,7 @@ insert into iso_calls values
   ('campus', 'campus_fill_board'), ('campus', 'campus_staff_list'), ('campus', 'integrations_state'), ('campus', 'my_day'), ('campus', 'my_sub_home'),
   ('learning', 'lms_connections_state'), ('learning', 'my_classes'), ('learning', 'my_connections'), ('learning', 'my_grading_alerts'), ('learning', 'my_progress_notices'),
   ('student_records', 'family_registration_status'),
+  ('communications', 'comm_overview'),
   ('technology', 'cyber_overview'), ('technology', 'cyber_people_options'), ('technology', 'equipment_search'), ('technology', 'net_discovery_state'),
   ('technology', 'net_overview'), ('technology', 'net_search'), ('technology', 'net_ups_list'), ('technology', 'replacement_forecast');
 create temp table iso_fail (app text, phase text, what text);

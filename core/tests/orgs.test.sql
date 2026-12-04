@@ -143,7 +143,21 @@ select t_ok(not exists (
                            -- change. Read-only to staff; only migrations write them (BF-01, 0090). A district's
                            -- own accounts are records behind the wall; its edition is a settings row.
                            'fasrg_editions', 'fasrg_funds', 'fasrg_functions', 'fasrg_object_classes',
-                           'fasrg_program_intents')
+                           'fasrg_program_intents',
+                           -- Code, not data: the functions stacks registered for Core to call (0144, decision 0003).
+                           -- Written only by migrations through _register_provider; the same for every district.
+                           'core_providers',
+                           -- Universal data: what a state collection is (layout, code tables, rules), loaded only from
+                           -- the agency's published standards by migration (0145). A district's runs are behind the wall.
+                           'report_collections', 'report_collection_feeds', 'report_record_types', 'report_code_tables',
+                           'report_rules',
+                           -- Code: the notification topics stacks raise (0146). A district's wording is behind the wall.
+                           'notification_topics',
+                           -- Universal data: the IRS withholding and FICA tables and the TRS rates, the same for every
+                           -- district, loaded only by migration from P-01 and P-03 (0149). Empty until those are supplied.
+                           'tax_tables', 'trs_rates',
+                           -- Code: which domains the sync engine can sync and which provider imports each (0150).
+                           'sync_domains')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

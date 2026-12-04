@@ -3,6 +3,7 @@
 // the application. Real districts need a verified sign-in (Google, or a code emailed to the candidate); the sample district
 // runs in your private demo sandbox.
 import { sb, $, esc, day, when, money, rpc, toast, pill } from './ui.js';
+import { providerButtons, wireProviders } from './signin.js';
 
 const BOARD = 'https://www.k12stack.org/jobs';
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
@@ -29,12 +30,13 @@ const shell = (inner, me) => {
 };
 const session = async () => (await sb.auth.getSession()).data.session;
 const identity = s => s ? { email: s.user?.email || '', anonymous: !!s.user?.is_anonymous } : null;
-async function google() {
-  try { sessionStorage.setItem('k12.after', location.hash); } catch { /* ignore */ }
-  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/' } });
-  if (error) toast(error.message, 'bad');
+async function fillProviders() {
+  const box = document.querySelector('.signin-box .providers');
+  if (!box) return;
+  box.innerHTML = await providerButtons();
+  wireProviders(box, () => { try { sessionStorage.setItem('k12.after', location.hash); } catch { /* ignore */ } });
 }
-const signInBox = why => `<div class="signin-box"><p>${esc(why)}</p><button class="primary big" id="google">Continue with Google</button>
+const signInBox = why => `<div class="signin-box"><p>${esc(why)}</p><span class="providers"></span>
   <div class="or"><span>or use any email</span></div>
   <form id="otp" class="otp" novalidate><label>Email<input type="email" name="email" autocomplete="email" required placeholder="you@example.com"></label>
     <button class="big" type="submit">Email me a sign-in code</button></form>
@@ -42,7 +44,7 @@ const signInBox = why => `<div class="signin-box"><p>${esc(why)}</p><button clas
 
 // Email sign-in: Supabase sends a one-time code, so the account is verified the moment the code is entered.
 function wireSignIn() {
-  $('#google')?.addEventListener('click', google);
+  fillProviders();
   const f = $('#otp');
   if (!f) return;
   let email = '';
