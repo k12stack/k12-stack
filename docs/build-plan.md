@@ -20,6 +20,10 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    the financial rating worksheet (V-13), lease amortization (V-10) and depreciation. Payroll waits for its own order.
 
 ## In order from here
+0. **Current: Wave 1, close the money and people loop** (`docs/work-orders/2026-12-03-money-and-people-loop.md`,
+   decisions in `docs/decisions/0003-wave-1.md`): Microsoft sign-in and district sign-in rules, the Core notification
+   service and the Communications Stack, a state reporting service in Core, payroll, then ClassLink, Clever and
+   ERP/SIS sync. It goes ahead of the items below (owner, 2026-12-03); the Project Management review waits.
 1. **Finish the realign work order's owner decisions**: apply migrations, which cited laws become baseline rules
    (`docs/audits/rule-coverage.md`), which unused functions to close (`docs/audits/api-unused.md`), which Edge
    Functions to deploy, the branch and project cleanup (`docs/audits/2026-12-cleanup-list.md`), and the GoDaddy
