@@ -14,7 +14,7 @@ owned by the Employee Stack); HR's `pay_rates`, `pay_dates`, `work_calendars`, `
 `absences`; finance posting rules, `payment_numbers`, `void_payment`; `decide()` in `app/ui.js`;
 `signInWith(provider)` in `app/app.js`.
 
-Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). Phase B: CM-01 done (0146, `docs/design/communications.md`). Phase C: SR-01 done (0144); SR-02, SR-03 done (0145, `docs/design/state-reporting.md`); SR-04, SR-05 wait for R-01 (no collection loaded; the screen says so). (2026-12-03)
+Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). Phase B: CM-01 to CM-06 done (0146 to 0148, `docs/design/communications.md`); texts wait for C-01; the Communications Stack is live. Phase C: SR-01 done (0144); SR-02, SR-03 done (0145, `docs/design/state-reporting.md`); SR-04, SR-05 wait for R-01 (no collection loaded; the screen says so). (2026-12-03)
 
 ## Rules
 
@@ -112,7 +112,7 @@ Two layers. CM-01 is a Core service every stack uses. CM-02 to CM-06 are the Com
   preferences for every signed-in person.
 
 ### CM-02 Messages and audiences (S)
-- [ ] `Needs` G3 and SR-01 (do SR-01 first; it has no other dependency).
+- [x] `Needs` G3 and SR-01 (do SR-01 first; it has no other dependency).
 - `Makes` Tables `comm_messages`, `comm_audiences`, `comm_deliveries`. Audience providers registered through SR-01's
   registry, kind `audience`: Core supplies "all staff", "a department", "a campus's staff"; Student Records supplies
   "guardians of a campus", "guardians of a class".
@@ -122,7 +122,7 @@ Two layers. CM-01 is a Core service every stack uses. CM-02 to CM-06 are the Com
   still work.
 
 ### CM-03 Compose, approve, send (L)
-- [ ] `Needs` C-01 for the texting rules.
+- [x] `Needs` C-01 for the texting rules.
 - `Makes` `draft_message`, `submit_message`, `approve_message` (`communications.message.approve`), `schedule_message`,
   `cancel_message`. Events `communications.message.sent`, `communications.delivery.failed`. Settings: who may send
   district-wide, campus-wide, class-wide; approval required above N recipients.
@@ -135,7 +135,7 @@ Two layers. CM-01 is a Core service every stack uses. CM-02 to CM-06 are the Com
 - `No file` Email and in-app only. The text channel shows "Pause and confirm" and cannot send.
 
 ### CM-04 Emergency alerts (M)
-- [ ] `Needs` C-01.
+- [x] `Needs` C-01.
 - `Makes` Pre-approved alert templates; `send_alert(p_template, p_scope)`, action `communications.alert.send`, held
   only by people the district names in a setting.
 - `Rules` No approval step and no quiet hours. Every alert is audited with who sent it and the count reached. A
@@ -144,14 +144,14 @@ Two layers. CM-01 is a Core service every stack uses. CM-02 to CM-06 are the Com
 - `No file` Email and in-app alerts only.
 
 ### CM-05 Family messages (M)
-- [ ] `Makes` Language preference per guardian (a field the Student Records Stack owns, delivered by its audience
+- [x] `Makes` Language preference per guardian (a field the Student Records Stack owns, delivered by its audience
   provider); a template in more than one language; a family's message history in the district portal.
 - `Rules` Machine translation only drafts; a person approves each language before it sends. A message about one
   student goes only to guardians the parent-rights engine allows for that portal area.
 - `Tests` An unapproved language version is not sent; rights respected per student.
 
 ### CM-06 Go live (S)
-- [ ] `Makes` Seed `supabase/seed/demo_comms.sql` with demo personas; import kinds for templates and send rights;
+- [x] `Makes` Seed `supabase/seed/demo_comms.sql` with demo personas; import kinds for templates and send rights;
   `status: 'live'` in the manifest and a migration together.
 - `Tests` Contract and isolation tests pass for `communications`; snapshot rebuilt.
 

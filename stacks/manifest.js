@@ -920,20 +920,40 @@ export default {
     {
       "id": "communications",
       "name": "Communications Stack",
-      "tag": "Notifications",
-      "blurb": "Templated, multi-channel district communications and notifications.",
+      "tag": "Messages and alerts",
+      "blurb": "Messages to staff and families with approval over a size the district sets, delivery reports, family messages in each family's language once a person approves the translation, and emergency alerts written ahead and sent by named people. Families are reached through Student Records with parent rights applied.",
       "group": "governance",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 50,
       "defaultChief": "cco",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Messages",
+        "Approvals",
+        "Delivery reports",
+        "Family languages",
+        "Emergency alerts",
+        "Audiences"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Overview",
+          "Compose",
+          "Messages",
+          "Alerts",
+          "Audiences",
+          "Settings",
+          "Import"
+        ]
       },
       "menuNeeds": {},
-      "importKinds": [],
-      "settingsCategories": [],
+      "importKinds": [
+        "comm_audiences",
+        "alert_templates"
+      ],
+      "settingsCategories": [
+        "Communications"
+      ],
       "folders": [
         "stacks/communications"
       ],
@@ -944,9 +964,14 @@ export default {
         "app/pages/comms.js"
       ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_comms.sql"
+      ],
+      "demoRoles": [
+        "Director of Communications",
+        "Communications Specialist"
+      ],
+      "tryThis": "As the Specialist, send the Riverbend picture day message. It waits for the Director, because you drafted it."
     },
     {
       "id": "assistant",

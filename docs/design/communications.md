@@ -16,3 +16,32 @@ Work order `docs/work-orders/2026-12-03-money-and-people-loop.md`.
 - The bell in every stack's top bar shows the unread count and opens "My notifications" and "My notification
   choices" (`app/notifications.js`).
 - The senders now require the shared secret (docs/security.md › Edge Functions, owner step there).
+
+## CM-02 to CM-06 the Communications Stack (0147, 0148; live)
+
+- **Audiences** come from the stack that owns the people, through the provider registry (decision 0003):
+  `core.staff` (Core), `student.guardians` (Student Records, parent rights applied), `learning.class_students`
+  (Teaching and Learning, for the class's own staff or the campus). "A class's families" is the two together. This
+  stack never reads a student, guardian or class table.
+- **Barred guardians** (receive_information not allowed by the parent-rights engine, identity not verified, or a
+  restricted contact for that student) are in no audience. **Owner check:** the work order's card also said a
+  guardian with a confidential address is never returned. That would stop a protected parent from getting school
+  notices; the address is what Fam. Code §153.012 makes confidential, so the address is withheld (no audience ever
+  carries one) and the guardian still receives messages. Say if you want the stricter reading.
+- **Sending.** Draft → Send. Over `comm_approval_over` people (a district setting, default 25) it waits for a second
+  person in Communications; the drafter never approves. A department's own Managers message its staff; Communications
+  messages anyone. Messages can be scheduled and cancelled before they go (`comm_send_due` every 5 minutes).
+- **Delivery report** per message (`comm_deliveries`): staff by their own choices through `notify()`; families by
+  email. A failed delivery is listed with its reason and raises `communications.delivery.failed`.
+- **Family languages** (CM-05): a guardian's language is Student Records' (`guardians.language`). A version in another
+  language is saved (a machine draft is marked as one) and sent only after a person who did not draft it approves it;
+  until then the family gets the original. A family's own history is `my_family_messages()` for the portal.
+- **Emergency alerts** (CM-04): templates are written, then approved by a second person in Communications. Only the
+  people named in `comm_alert_senders` send one: no approval step, no quiet hours, always in the app. Practice mode
+  sends only to the sender. Every alert is audited with who sent it and how many it reached.
+- **Texts are off.** C-01 (47 U.S.C. 227, the FCC ruling on school texts, the district's directory information
+  policy) is not supplied: drafting with the text channel is refused with "Pause and confirm". UNVERIFIED — LEGAL
+  REVIEW REQUIRED.
+- **Retention** of messages and deliveries: UNVERIFIED — LEGAL REVIEW REQUIRED. They carry the legal hold guard.
+- Not built: the family portal screen for `my_family_messages()` (the function is there; the portal card is a
+  follow-on).

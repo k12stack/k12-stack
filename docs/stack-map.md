@@ -33,7 +33,7 @@ Every department and every database module belongs to one stack. The office show
 | Student Records Stack | Live | `stacks/student` | `student` | CAO |
 | Information Technology Stack | Live | `stacks/technology` | `technology` | CTO |
 | Board and Governance Stack | Coming soon | — | `governance` | Chief of Staff |
-| Communications Stack | Coming soon | `stacks/communications` | `communications` | CCO |
+| Communications Stack | Live | `stacks/communications` | `communications` | CCO |
 | District AI Assistant | Coming soon | — | — | — |
 <!-- /manifest:stacks -->
 
@@ -154,3 +154,5 @@ For each department a chief owns, the workspace shows:
 | `finance.opening_balance.posted` | Finance (0141, MG-01) | Nothing yet. Raised when a second person posts a fund's opening balance brought over from the district's current system |
 | `finance.cutover.signed` | Finance (0141, MG-03) | Nothing yet. Raised when the chief over finance signs off the cut-over checklist; the checklist is filed and hashed |
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
+| `communications.message.sent` / `communications.delivery.failed` | Communications (0147, CM-03) | Nothing yet. Raised when a message or alert goes out, and when a delivery fails |
+| `core.report.sealed` / `core.report.submitted` / `core.report.finding_opened` | Core reporting (0145, SR-02, SR-03) | Nothing yet. A run sealed with its hash, the agency's receipt recorded, new would-fail findings |

@@ -11,14 +11,20 @@ The Communications Stack (`communications`, coming soon until CM-06). Work order
 - Audiences come from the stack that owns the people (Core for staff, Student Records for guardians) through the Core
   provider registry (decision 0003). This stack never reads a student table.
 
-## Data
-Not built yet: CM-02 adds `comm_messages`, `comm_audiences`, `comm_deliveries`.
+## Data (0147, 0148)
+`comm_messages`, `comm_message_versions` (one per language), `comm_deliveries`, `comm_audiences`, `alert_templates`.
+Guardians' language lives in Student Records (`guardians.language`).
+
+## Functions
+`draft_message`, `submit_message`, `approve_message`, `cancel_message`, `save_message_version`,
+`approve_message_version`, `preview_audience`, `save_comm_audience`, `save_alert_template`, `approve_alert_template`,
+`send_alert`, `comm_overview`, `my_family_messages`. Import kinds `comm_audiences`, `alert_templates`.
 
 ## Events
-Publishes `communications.message.sent`, `communications.delivery.failed` (CM-03).
+Publishes `communications.message.sent`, `communications.delivery.failed`.
 
 ## Settings
-Category `Communications` (CM-03).
+Category `Communications`: `comm_approval_over`, `comm_alert_senders`, `comm_languages`.
 
 ## Tests
 `stacks/communications/tests/`.

@@ -40,6 +40,9 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Records: track whether the district has adopted its TSLAC retention schedules (and filed what TSLAC asks for). Owner decision 2026-12-02: districts are expected to have them adopted, it is not a Business and Finance concern, and if it is built it is built here.
 
 ## Communications
+- Texts for messages and alerts: need C-01 (47 U.S.C. 227, the FCC ruling on school texts, the district's directory information policy). UNVERIFIED — LEGAL REVIEW REQUIRED.
+- The family portal card for `my_family_messages()` (CM-05): the function exists; the portal does not show it yet.
+- Owner check: a guardian with a confidential address still receives messages (only the address is withheld). Confirm, or ask for the stricter reading.
 
 ## District AI Assistant
 

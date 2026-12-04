@@ -23,7 +23,7 @@ Shared things (vendors, contracts, items, accounts, assets, locations) are Core 
 | Student Records Stack | Live | `stacks/student` | `student` | CAO |
 | Information Technology Stack | Live | `stacks/technology` | `technology` | CTO |
 | Board and Governance Stack | Coming soon | — | `governance` | Chief of Staff |
-| Communications Stack | Coming soon | `stacks/communications` | `communications` | CCO |
+| Communications Stack | Live | `stacks/communications` | `communications` | CCO |
 | District AI Assistant | Coming soon | — | — | — |
 <!-- /manifest:stacks -->
 

@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-159 functions:
+163 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -34,6 +34,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `app_departments`
 - `approve_destruction`
 - `approve_legal_change`
+- `approve_message_version`
 - `assign_legal_review`
 - `assign_legal_role`
 - `assign_role`
@@ -106,6 +107,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `load_old_trial_balance_line`
 - `match_bank_lines`
 - `my_budget_orgs`
+- `my_family_messages`
 - `my_pay_stubs`
 - `my_todo`
 - `my_training`
@@ -143,7 +145,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `retire_curriculum_item`
 - `review_court_order`
 - `rollback_legal_change`
+- `save_alert_template`
 - `save_class`
+- `save_comm_audience`
 - `save_course`
 - `save_history_summary`
 - `save_local_report_rule`
