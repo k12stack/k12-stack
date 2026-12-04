@@ -29,7 +29,7 @@ begin
   raise notice 'ok - stack_catalog equals stacks/manifest.js (% stacks)', (select count(*) from _manifest);
   -- Every settings category is shown by Core or by exactly one stack (manifest › settingsCategories, task 8)
   select string_agg(distinct category, ', ') into extra from settings
-   where category is not null and category <> all (array['District', 'Portals', 'Security', 'Structure', 'Facilities', 'Facility Rentals', 'Capital', 'Capital Projects', 'Finance', 'Payroll', 'Human Resources', 'Teaching and Learning', 'Parent portal', 'Student data protection', 'Enrollment', 'Technology', 'Communications']::text[]);
+   where category is not null and category <> all (array['District', 'Portals', 'Security', 'Structure', 'Facilities', 'Facility Rentals', 'Capital', 'Capital Projects', 'Finance', 'Payroll', 'Human Resources', 'Teaching and Learning', 'Parent portal', 'Student data protection', 'Enrollment', 'Attendance', 'Technology', 'Communications']::text[]);
   if extra is not null then
     raise exception 'Settings categories no stack shows (add them to settingsCategories in stacks/manifest.js): %', extra;
   end if;

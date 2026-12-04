@@ -576,7 +576,7 @@ legend { font-size: 13px; color: var(--ink-muted); padding: 0 4px; }
 .portalcard, .jobcard { display: block; text-decoration: none; color: inherit; border-top: 4px solid var(--dc, var(--brand)); margin: 0; }
 .portalcard:hover, .jobcard:hover { box-shadow: 0 2px 12px rgba(0,0,0,.08); }
 .portalcard p { color: var(--ink-secondary); font-size: 15px; line-height: 1.5; }
-.stucard { max-width: 760px; }
+.stucard, .famcard { max-width: 760px; }
 .areas { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
 .area { font-size: 15px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
 .area.on { background: color-mix(in srgb, var(--dc, var(--brand)) 12%, transparent); border-color: var(--dc, var(--brand)); }

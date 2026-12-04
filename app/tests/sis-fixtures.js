@@ -16,7 +16,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "9a3e2558-eb9c-474e-94a1-39befce85be8",
+   "campus": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
    "status": "enrolled",
    "local_id": "DEMO-S1087",
    "last_name": "Bennett",
@@ -37,7 +37,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "9a3e2558-eb9c-474e-94a1-39befce85be8",
+   "campus": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
    "status": "enrolled",
    "local_id": "DEMO-S1066",
    "last_name": "Brooks",
@@ -58,7 +58,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "9a3e2558-eb9c-474e-94a1-39befce85be8",
+   "campus": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
    "status": "enrolled",
    "local_id": "DEMO-S1068",
    "last_name": "Ellis",
@@ -79,7 +79,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "9a3e2558-eb9c-474e-94a1-39befce85be8",
+   "campus": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
    "status": "enrolled",
    "local_id": "DEMO-S1088",
    "last_name": "Foster",
@@ -100,7 +100,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "9a3e2558-eb9c-474e-94a1-39befce85be8",
+   "campus": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
    "status": "enrolled",
    "local_id": "DEMO-S1067",
    "last_name": "Harper",
@@ -121,7 +121,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "9a3e2558-eb9c-474e-94a1-39befce85be8",
+   "campus": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
    "status": "enrolled",
    "local_id": "DEMO-S1082",
    "last_name": "Ibarra",
@@ -142,7 +142,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "9a3e2558-eb9c-474e-94a1-39befce85be8",
+   "campus": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
    "status": "enrolled",
    "local_id": "DEMO-S1085",
    "last_name": "Kim",
@@ -163,7 +163,7 @@ export const SIS = {
      "identity_verified": true
     }
    ],
-   "campus": "9a3e2558-eb9c-474e-94a1-39befce85be8",
+   "campus": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
    "status": "enrolled",
    "local_id": "DEMO-S1090",
    "last_name": "Mensah",
@@ -294,24 +294,24 @@ export const SIS = {
   ],
   "campuses": [
    {
-    "id": "581402cf-90ce-447a-b5d6-5753e15d879f",
+    "id": "5424ddb6-2320-4b91-87a1-2cd3f976ca76",
     "name": "Founders High",
     "enrolled": 24
    },
    {
-    "id": "2bfccc6c-2263-476c-85c0-3093f0b28b88",
+    "id": "8dd5596a-17c9-4e00-91ce-823c4abdebcf",
     "name": "Lakeview Middle",
     "enrolled": 24
    },
    {
-    "id": "9a3e2558-eb9c-474e-94a1-39befce85be8",
+    "id": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
     "name": "Riverbend Elementary",
     "enrolled": 22
    }
   ],
   "requests": [
    {
-    "id": "11a246b1-7c6e-4e8a-8082-5252fe11da5b",
+    "id": "293b2776-36a5-4e3d-b6d0-cd991aa34535",
     "late": false,
     "due_on": "2026-12-04",
     "status": "Open",
@@ -321,7 +321,7 @@ export const SIS = {
     "requested_on": "2026-11-22"
    },
    {
-    "id": "46d7aa02-a95c-44a3-8ca3-607c67a614a0",
+    "id": "55af9706-0c29-43ed-9604-d4cbce89afab",
     "late": false,
     "due_on": "2026-12-15",
     "status": "Open",
@@ -424,29 +424,29 @@ export const SIS = {
       "label": "Birth certificate or other proof of identity",
       "status": "Verified",
       "required": true,
-      "requirement": "0d49802c-442c-4856-8e7f-73fddccc9ea9"
+      "requirement": "4d6d2644-cd73-4ff6-a9ee-480fe1d3d12a"
      },
      {
       "label": "Immunization record",
       "status": "Missing",
       "required": true,
-      "requirement": "05b91416-0aa0-4135-ba4e-263f5ed27239"
+      "requirement": "72b7b727-b5f8-455c-a703-a3c94d1be568"
      },
      {
       "label": "Proof of residency",
       "status": "Verified",
       "required": true,
-      "requirement": "c5dcb48c-696f-4d92-a762-512382874e9d"
+      "requirement": "2b9ca6b2-6620-40a7-b194-f0e8cfbf74cb"
      },
      {
       "label": "Records from the previous school",
       "status": "Missing",
       "required": false,
-      "requirement": "6dd8c97d-5acf-430f-ad0d-dc910136b10f"
+      "requirement": "b9669d8f-491a-4d93-b2ef-579b0cb3c9ef"
      }
     ],
     "adult_phone": "•••• 0163",
-    "submitted_at": "2026-12-03T13:49:55.200769+00:00"
+    "submitted_at": "2026-12-03T13:55:54.140086+00:00"
    },
    {
     "id": "db000000-0000-0000-0000-000000000002",
@@ -465,25 +465,25 @@ export const SIS = {
       "label": "Birth certificate or other proof of identity",
       "status": "Missing",
       "required": true,
-      "requirement": "0d49802c-442c-4856-8e7f-73fddccc9ea9"
+      "requirement": "4d6d2644-cd73-4ff6-a9ee-480fe1d3d12a"
      },
      {
       "label": "Immunization record",
       "status": "Missing",
       "required": true,
-      "requirement": "05b91416-0aa0-4135-ba4e-263f5ed27239"
+      "requirement": "72b7b727-b5f8-455c-a703-a3c94d1be568"
      },
      {
       "label": "Proof of residency",
       "status": "Missing",
       "required": true,
-      "requirement": "c5dcb48c-696f-4d92-a762-512382874e9d"
+      "requirement": "2b9ca6b2-6620-40a7-b194-f0e8cfbf74cb"
      },
      {
       "label": "Records from the previous school",
       "status": "Missing",
       "required": false,
-      "requirement": "6dd8c97d-5acf-430f-ad0d-dc910136b10f"
+      "requirement": "b9669d8f-491a-4d93-b2ef-579b0cb3c9ef"
      }
     ],
     "adult_phone": "•••• 0127",
@@ -492,10 +492,129 @@ export const SIS = {
   ],
   "registration_open": false
  },
+ "attendance_overview": {
+  "day": "2026-12-04",
+  "codes": [
+   {
+    "code": "A",
+    "kind": "absent",
+    "label": "Absent, unexcused",
+    "excused": false,
+    "state_code": null
+   },
+   {
+    "code": "E",
+    "kind": "absent",
+    "label": "Absent, excused",
+    "excused": true,
+    "state_code": null
+   },
+   {
+    "code": "F",
+    "kind": "present",
+    "label": "Field trip",
+    "excused": true,
+    "state_code": null
+   },
+   {
+    "code": "T",
+    "kind": "tardy",
+    "label": "Tardy",
+    "excused": false,
+    "state_code": null
+   }
+  ],
+  "notes": [
+   {
+    "by": "Maria Rivera",
+    "id": "da253093-10e3-4251-8fcd-3aeff199aa8c",
+    "to": "2026-12-04",
+    "from": "2026-12-04",
+    "sent": "2026-12-04T13:55:54.157514+00:00",
+    "student": "Mia Rivera"
+   }
+  ],
+  "watch": [],
+  "allowed": true,
+  "changes": [
+   {
+    "at": "2026-11-29T13:55:54.157514+00:00",
+    "by": "Ray Thompson (synthetic)",
+    "day": "2026-11-27",
+    "new": "E",
+    "old": "A",
+    "reason": "Doctor's note brought in",
+    "student": "Mia Rivera"
+   }
+  ],
+  "campuses": [
+   {
+    "id": "add8a3d3-373e-4b7f-9cb2-fee9a734d41d",
+    "name": "Riverbend Elementary",
+    "tardy": 0,
+    "absent": 0,
+    "enrolled": 22,
+    "rolls_due": 1,
+    "school_day": true
+   }
+  ],
+  "students": [
+   {
+    "id": "d5100000-0000-0000-0000-000000000087",
+    "name": "Bennett, Rhys"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000066",
+    "name": "Brooks, Cole"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000068",
+    "name": "Ellis, Tariq"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000088",
+    "name": "Foster, Talia"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000067",
+    "name": "Harper, Esme"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000082",
+    "name": "Ibarra, Lena"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000085",
+    "name": "Kim, Dean"
+   },
+   {
+    "id": "d5100000-0000-0000-0000-000000000090",
+    "name": "Mensah, Mina"
+   }
+  ],
+  "can_codes": false,
+  "not_taken": [
+   {
+    "id": "60cd9440-c52d-46c9-946b-b9ddeb4fbee3",
+    "name": "Math, Grade 3 (period 1)",
+    "campus": "Riverbend Elementary (demo)",
+    "period": "1",
+    "teacher": "Demo Teacher"
+   }
+  ],
+  "can_manage": true,
+  "exceptions": [],
+  "my_classes": [],
+  "watch_rule": {
+   "days": 28,
+   "absences": 3
+  },
+  "official_period": "2"
+ },
  "sis_protection_overview": {
   "log": [
    {
-    "at": "2026-12-03T13:49:55.188631+00:00",
+    "at": "2026-12-03T13:55:54.127853+00:00",
     "who": "Gloria Pham (synthetic)",
     "field": "guardians.phone",
     "action": "reveal",
@@ -503,7 +622,7 @@ export const SIS = {
     "student": "Mia Rivera"
    },
    {
-    "at": "2026-11-30T13:49:55.188631+00:00",
+    "at": "2026-11-30T13:55:54.127853+00:00",
     "who": "Maya Ellison (synthetic)",
     "field": "students.birth_date",
     "action": "reveal",
@@ -512,6 +631,14 @@ export const SIS = {
    }
   ],
   "kinds": [
+   {
+    "kind": "attendance",
+    "label": "Attendance totals by student",
+    "classes": [
+     "directory",
+     "education"
+    ]
+   },
    {
     "kind": "roster",
     "label": "Class or campus roster",
@@ -532,6 +659,41 @@ export const SIS = {
   ],
   "fields": [
    {
+    "col": "reason",
+    "tbl": "absence_notes",
+    "mask": "hidden",
+    "class": "restricted",
+    "label": "Reason a parent gave"
+   },
+   {
+    "col": "code",
+    "tbl": "attendance",
+    "mask": "none",
+    "class": "education",
+    "label": "Attendance code"
+   },
+   {
+    "col": "day",
+    "tbl": "attendance",
+    "mask": "none",
+    "class": "education",
+    "label": "Day"
+   },
+   {
+    "col": "note",
+    "tbl": "attendance",
+    "mask": "hidden",
+    "class": "restricted",
+    "label": "Attendance note"
+   },
+   {
+    "col": "reason",
+    "tbl": "attendance_changes",
+    "mask": "none",
+    "class": "education",
+    "label": "Why attendance was changed"
+   },
+   {
     "col": "campus",
     "tbl": "enrollments",
     "mask": "none",
@@ -551,41 +713,6 @@ export const SIS = {
     "mask": "none",
     "class": "education",
     "label": "Exit date"
-   },
-   {
-    "col": "grade",
-    "tbl": "enrollments",
-    "mask": "none",
-    "class": "education",
-    "label": "Grade"
-   },
-   {
-    "col": "exit_note",
-    "tbl": "enrollments",
-    "mask": "hidden",
-    "class": "restricted",
-    "label": "Why the student left"
-   },
-   {
-    "col": "full_name",
-    "tbl": "guardians",
-    "mask": "none",
-    "class": "education",
-    "label": "Adult's name"
-   },
-   {
-    "col": "language",
-    "tbl": "guardians",
-    "mask": "none",
-    "class": "education",
-    "label": "Home language for messages"
-   },
-   {
-    "col": "address",
-    "tbl": "guardians",
-    "mask": "hidden",
-    "class": "restricted",
-    "label": "Home address"
    }
   ],
   "review": null,
@@ -611,7 +738,7 @@ export const SIS = {
   "allowed": true,
   "exports": [
    {
-    "at": "2026-12-04T11:49:55.188631+00:00",
+    "at": "2026-12-04T11:55:54.127853+00:00",
     "id": "d9000000-0000-0000-0000-000000000001",
     "who": "Gloria Pham (synthetic)",
     "kind": "contacts",
@@ -627,7 +754,7 @@ export const SIS = {
     "destination": "Printed for the trip lead"
    },
    {
-    "at": "2026-12-01T13:49:55.188631+00:00",
+    "at": "2026-12-01T13:55:54.127853+00:00",
     "id": "d9000000-0000-0000-0000-000000000002",
     "who": "Gloria Pham (synthetic)",
     "kind": "roster",
