@@ -177,3 +177,54 @@ begin
   end loop;
   r := run_scheduler(y2, fhs);
 end $p3$;
+
+-- ---------------------------------------------------------------- phase 4: grading periods, posted grades, transcripts
+do $p4$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001'; y uuid := 'da000000-0000-0000-0000-000000000001';
+  couns uuid := 'd2000000-0000-0000-0000-000000000002'; ys date; fhs uuid; p1 uuid; p2 uuid; yname text; prev text;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from grading_periods where org_id = t) then return; end if;
+  select starts_on, name into ys, yname from school_years where id = y;
+  prev := (left(yname, 4)::int - 1) || '-' || right(left(yname, 4), 2);
+  select id into fhs from records where org_id = t and kind = 'location' and name like 'Founders High%';
+  insert into grading_periods (year, seq, name, starts_on, ends_on, status, org_id)
+    select y, n, v.name, ys + (n - 1) * 70, ys + n * 70 - 1, case when ys + n * 70 - 1 < current_date then 'Closed' when ys + (n - 1) * 70 <= current_date then 'Open' else 'Upcoming' end, t
+      from (values (1, 'First nine weeks'), (2, 'Second nine weeks'), (3, 'Third nine weeks'), (4, 'Fourth nine weeks')) v(n, name);
+  select id into p1 from grading_periods where org_id = t and year = y and seq = 1;
+  select id into p2 from grading_periods where org_id = t and year = y and status = 'Open' limit 1;
+  -- the closed period: every class posted, from the gradebook's average where there is one
+  insert into posted_grades (student, period, course, course_title, class_name, teacher, grade, comment, posted_by, posted_at, org_id)
+    select e.student, p1, c.course, k.title, c.name, (select p.full_name from class_staff s join people p on p.id = s.person where s.class = c.id and s.role = 'teacher' limit 1),
+           coalesce(round(_class_average(c.id, e.student, false), 0), 62 + (abs(hashtext(e.student::text || c.id::text)) % 37)),
+           case when abs(hashtext(e.student::text)) % 5 = 0 then 'Works hard and asks good questions.' end,
+           (select person from class_staff s where s.class = c.id and s.role = 'teacher' limit 1), ys + 72, t
+      from classes c join courses k on k.id = c.course join class_enrollments e on e.class = c.id where c.org_id = t and c.status = 'active' and c.source_id is null
+  on conflict do nothing;
+  -- the open period: about half the classes have posted
+  if p2 is not null and p2 <> p1 then
+    insert into posted_grades (student, period, course, course_title, class_name, teacher, grade, posted_by, org_id)
+      select e.student, p2, c.course, k.title, c.name, (select p.full_name from class_staff s join people p on p.id = s.person where s.class = c.id and s.role = 'teacher' limit 1),
+             coalesce(round(_class_average(c.id, e.student, false), 0), 60 + (abs(hashtext(e.student::text || c.id::text || 'b')) % 39)),
+             (select person from class_staff s where s.class = c.id and s.role = 'teacher' limit 1), t
+        from classes c join courses k on k.id = c.course join class_enrollments e on e.class = c.id
+       where c.org_id = t and c.status = 'active' and c.source_id is null and abs(hashtext(c.id::text)) % 2 = 0
+    on conflict do nothing;
+  end if;
+  insert into grade_changes (posted_grade, student, old_grade, new_grade, reason, changed_by, changed_at, org_id)
+    select g.id, g.student, g.grade - 6, g.grade, 'Teacher regraded the unit test; change form on file', couns, now() - interval '9 days', t
+      from posted_grades g where g.org_id = t and g.period = p1 order by g.id limit 1;
+  -- last year's final grades for the high school, a district plan, and one transfer credit
+  insert into transcript_entries (student, year_name, course_code, course_title, subject, grade, credit_attempted, credit_earned, entered_by, org_id)
+    select s.id, prev, v.code, v.title, v.subject, g.grade, 1, case when g.grade >= 70 then 1 else 0 end, couns, t
+      from students s cross join (values ('DEMO-ALG1', 'Algebra I', 'Mathematics'), ('DEMO-ENG1', 'English I', 'English'), ('DEMO-WGEO', 'World Geography', 'Social Studies'), ('DEMO-IPC', 'Integrated Physics and Chemistry', 'Science')) v(code, title, subject)
+      cross join lateral (select 64 + (abs(hashtext(s.id::text || v.code)) % 35) grade) g
+     where s.org_id = t and s.campus = fhs and s.status = 'enrolled';
+  insert into transcript_entries (student, year_name, course_title, subject, grade, credit_attempted, credit_earned, source, school, entered_by, org_id)
+    select s.id, prev, 'Spanish I', 'Languages', 91, 1, 1, 'transfer', 'Cedar Valley ISD (demo)', couns, t from students s where s.org_id = t and s.campus = fhs order by s.local_id limit 1;
+  insert into graduation_requirements (plan, subject, credits, basis, org_id) values
+    ('Demo district plan', 'English', 4, 'Demo entry. The district enters its plan and cites the rule.', t), ('Demo district plan', 'Mathematics', 4, null, t),
+    ('Demo district plan', 'Science', 4, null, t), ('Demo district plan', 'Social Studies', 3, null, t), ('Demo district plan', 'Languages', 2, null, t), ('Demo district plan', 'Fine Arts', 1, null, t);
+  insert into student_grad_plans (student, plan, set_by, org_id) select s.id, 'Demo district plan', couns, t from students s where s.org_id = t and s.campus = fhs and s.status = 'enrolled';
+end $p4$;

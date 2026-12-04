@@ -268,5 +268,70 @@ async function schedulingPage(year) {
     { name: 'reason', label: 'Why', required: true, full: true }], 'Change', f => send('change_schedule', { p_student: f.student, p_from: f.from || null, p_to: f.to || null, p_reason: f.reason }, x => x.note || 'Changed', again)));
 }
 
-const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Data protection': protectionPage };
+// ---------------------------------------------------------------- Report cards and transcripts (0156)
+const gradeCell = (g, pass) => g == null ? '<span class="muted">No grade</span>' : `<b class="${g < pass ? 'bad' : ''}">${esc(Number(g))}</b>`;
+function printable(title, html) { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print.', 'bad');
+  w.document.write(`<title>${esc(title)}</title><style>body{font:14px system-ui;margin:32px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #999;padding:4px 8px;text-align:left}</style>${html}`); w.document.close(); w.print(); }
+const transcriptHtml = t => `<h2>${esc(t.student?.name)} <small>${esc(t.student?.number || '')}</small></h2>
+  <p>${esc(t.student?.campus || '')} · Grade ${esc(t.student?.grade || '')}</p>
+  ${list(t.years).map(y => `<h3>${esc(y.year)}</h3><table class="worktable"><thead><tr><th>Course</th><th>Grade</th><th>Credit</th><th>From</th></tr></thead><tbody>${list(y.entries).map(e =>
+    `<tr><td>${esc(e.title)}</td><td>${e.grade ?? ''}</td><td>${e.earned} of ${e.attempted}</td><td>${e.source === 'transfer' ? esc(e.school || 'Transfer') : ''}</td></tr>`).join('')}</tbody></table>`).join('') || '<p>No final grades yet.</p>'}
+  <p><b>Average:</b> ${t.gpa?.average ?? 'none'}${t.gpa?.weighted != null ? ` · <b>Weighted:</b> ${t.gpa.weighted}` : ''} · <b>Credits:</b> ${t.gpa?.credits_earned ?? 0} earned of ${t.gpa?.credits_attempted ?? 0} attempted${t.rank ? ` · <b>Rank:</b> ${t.rank.rank} of ${t.rank.of}` : ''}</p>
+  ${t.plan ? `<h3>Graduation plan: ${esc(t.plan.plan)}</h3><table class="worktable"><tbody>${list(t.plan.subjects).map(q => `<tr><td>${esc(q.subject)}</td><td>${q.earned} of ${q.required} credits</td></tr>`).join('')}</tbody></table>` : ''}`;
+
+async function gradesPage() {
+  const r = await load('Report cards', 'grades_overview'); if (!r) return;
+  const periods = list(r.periods), mine = list(r.my_classes), again = gradesPage, kids = list(r.students);
+  const student = { name: 'student', label: 'Student', type: 'select', options: pick(kids) };
+  main().innerHTML = head('Report cards', 'Teachers post each grading period from their gradebook. Closing a period sends report cards to families. Final grades, credit and the transcript follow from what was posted.',
+      r.can_manage ? '<button class="ghost" id="transcript">Open a transcript</button>' : '') +
+    (periods.length ? '' : `<div class="notice">No grading periods for ${esc(r.year_name || 'the current year')} yet. ${r.can_setup ? 'Add them below.' : 'Student Services sets them up.'}</div>`) +
+    (mine.length ? card(`My classes${r.open ? ': ' + r.open.name : ''}`, table(mine, [{ h: 'Class', html: c => `<b>${esc(c.name)}</b>` }, { h: 'Students', v: c => c.students },
+        { h: 'Posted', html: c => !r.open ? '<span class="muted">No period is open</span>' : c.posted ? pill(`${c.posted} posted`, 'ok') : pill('Not posted', 'warn') },
+        { h: '', html: c => r.open ? `<button class="${c.posted ? 'ghost' : 'primary'} sm" data-post="${c.id}">${c.posted ? 'Post again' : 'Post grades'}</button>` : '' }], { search: false }) +
+        '<p class="small muted">Posting copies each student\'s current average from your gradebook. You can post again until the period closes.</p>') : '') +
+    card('Grading periods', table(periods, [{ h: 'Period', html: p => `<b>${esc(p.name)}</b>` }, { h: 'Dates', v: p => `${day(p.starts_on)} to ${day(p.ends_on)}` }, { h: 'Grades posted', v: p => p.posted },
+      { h: 'Status', html: p => pill(p.status, p.status === 'Open' ? 'warn' : p.status === 'Closed' ? 'ok' : '') },
+      { h: '', html: p => !r.can_manage ? '' : p.status === 'Upcoming' ? `<button class="ghost sm" data-pstat="${p.id}|Open">Open for posting</button>`
+          : p.status === 'Open' ? `<button class="primary sm" data-pstat="${p.id}|Closed">Close and send report cards</button>` : `<button class="ghost sm" data-pstat="${p.id}|Open">Reopen</button>` }],
+      { search: false, empty: 'None yet.' }), (r.can_setup ? '<button class="ghost sm" id="newperiod">Add a period</button> ' : '') + (r.can_manage ? '<button class="ghost sm" id="finalize">Finalize the year</button>' : '')) +
+    (r.can_manage ? (r.open ? card(`Posting: ${r.open.name}`, table(list(r.classes), [{ h: 'Class', v: c => c.name }, { h: 'Teacher', v: c => c.teacher || '' }, { h: 'Campus', v: c => c.campus },
+        { h: 'Posted', html: c => c.posted >= c.students ? pill('All posted', 'ok') : c.posted ? pill(`${c.posted} of ${c.students}`, 'warn') : pill('Not posted', 'bad') }], { empty: 'No classes.' })) : '') +
+      card(`Below passing${r.last_period ? ': ' + r.last_period : ''}`, table(list(r.failing), [{ h: 'Student', html: x => `<a href="#" data-card="${x.student_id}"><b>${esc(x.student)}</b></a>` }, { h: 'Course', v: x => x.course }, { h: 'Teacher', v: x => x.teacher || '' },
+        { h: 'Grade', html: x => gradeCell(x.grade, r.passing) }, { h: '', html: x => `<button class="ghost sm" data-chg="${x.id}" data-was="${x.grade}">Change</button>` }], { empty: 'Nobody is below passing.' }) +
+        `<p class="small muted">Passing is ${r.passing} (Settings › Grades and transcripts, from the district's grading policy).</p>`) +
+      card('Grade changes', table(list(r.changes), [{ h: 'When', v: c => when(c.at) }, { h: 'Student', v: c => c.student }, { h: 'Course', v: c => c.course || '' }, { h: 'Change', v: c => `${c.old ?? 'none'} to ${c.new}` }, { h: 'Why', v: c => c.reason }, { h: 'By', v: c => c.by || '' }],
+        { empty: 'No grade has been changed after posting.' })) +
+      card('Graduation plans', table(list(r.requirements), [{ h: 'Plan', v: q => q.plan }, { h: 'Subject', v: q => q.subject }, { h: 'Credits', v: q => q.credits }, { h: 'Basis', v: q => q.basis || '' }],
+        { search: false, empty: 'No plan entered. The district enters its own requirements; the state programs are not built in.' }),
+        (r.can_setup ? '<button class="ghost sm" id="newgradreq">Add a requirement</button> ' : '') + '<button class="ghost sm" id="setplan">Put a student on a plan</button> <button class="ghost sm" id="xfer">Enter transfer credit</button>') : '');
+  bind('[data-post]', 'click', (e, b) => send('post_class_grades', { p_class: b.dataset.post, p_period: r.open.id }, x => `${x.posted} posted${x.ungraded ? `, ${x.ungraded} with no grade yet` : ''}.`, again));
+  bind('[data-pstat]', 'click', (e, b) => { const [id, st] = b.dataset.pstat.split('|'); send('set_grading_period_status', { p_id: id, p_status: st }, st === 'Closed' ? 'Closed. Families can see report cards.' : 'Open for posting', again); });
+  bind('#newperiod', 'click', () => formDialog('Add a grading period', [{ name: 'seq', label: 'Order', type: 'number', value: periods.length + 1, min: 1 }, { name: 'name', label: 'Name', required: true }, { name: 's', label: 'First day', type: 'date', required: true },
+    { name: 'e', label: 'Last day', type: 'date', required: true }], 'Add', f => send('save_grading_period', { p_year: r.year, p_seq: +f.seq, p_name: f.name, p_starts: f.s, p_ends: f.e }, 'Added', again)));
+  bind('#finalize', 'click', () => formDialog('Finalize the year', [{ name: 'campus', label: 'Campus', type: 'select', options: pick(list(r.campuses)) }], 'Finalize',
+    f => send('finalize_year_grades', { p_year: r.year, p_campus: f.campus }, x => `${x.entries} final grades written to transcripts.`, again), 'Averages each course\'s period grades and awards credit at or above passing. Every period must be closed.'));
+  bind('[data-chg]', 'click', (e, b) => formDialog('Change a posted grade', [{ name: 'grade', label: `New grade (was ${b.dataset.was})`, type: 'number', required: true, min: 0 }, { name: 'reason', label: 'Why', required: true, full: true }], 'Change',
+    f => send('change_posted_grade', { p_id: b.dataset.chg, p_grade: +f.grade, p_reason: f.reason }, 'Changed', again), 'Whoever posted a grade can\'t change it. The reason is kept.'));
+  bind('#newgradreq', 'click', () => formDialog('Add a graduation requirement', [{ name: 'plan', label: 'Plan', required: true }, { name: 'subject', label: 'Subject', required: true, help: 'Matches the subject on the course.' },
+    { name: 'credits', label: 'Credits', type: 'number', step: '0.5', required: true }, { name: 'basis', label: 'Law or policy behind it', full: true }], 'Add',
+    f => send('save_graduation_requirement', { p_plan: f.plan, p_subject: f.subject, p_credits: +f.credits, p_basis: f.basis }, 'Added', again)));
+  bind('#setplan', 'click', () => formDialog('Put a student on a plan', [student, { name: 'plan', label: 'Plan', type: 'select', options: [...new Set(list(r.requirements).map(q => q.plan))] }], 'Save',
+    f => send('set_student_grad_plan', { p_student: f.student, p_plan: f.plan }, 'Saved', again)));
+  bind('#xfer', 'click', () => formDialog('Enter transfer credit', [student, { name: 'school', label: 'School', required: true }, { name: 'year', label: 'School year', required: true, placeholder: '2025-26' }, { name: 'title', label: 'Course', required: true },
+    { name: 'subject', label: 'Subject' }, { name: 'grade', label: 'Grade', type: 'number' }, { name: 'credit', label: 'Credit', type: 'number', step: '0.5', required: true }], 'Add',
+    f => send('add_transfer_credit', { p_student: f.student, p_year_name: f.year, p_school: f.school, p_course_title: f.title, p_subject: f.subject, p_grade: f.grade ? +f.grade : null, p_credit: +f.credit }, 'Added', again)));
+  const openTranscript = async sid => { const t = await rpc('student_transcript', { p_student: sid }); if (!t) return toast('That transcript isn\'t yours to open.', 'bad');
+    openDialog('Transcript', `${transcriptHtml(t)}<p class="small muted">District transcript. The state's Academic Achievement Record format is not built: Pause and confirm (S-03).</p>
+      <p class="formactions"><button class="ghost" id="tx">Close</button>${t.can_manage ? '<button class="primary" id="tissue">Issue an official copy</button>' : ''}</p>`, dlg => {
+        dlg.querySelector('#tx').addEventListener('click', closeDialog);
+        dlg.querySelector('#tissue')?.addEventListener('click', () => formDialog('Issue an official copy', [{ name: 'dest', label: 'Where is it going?', required: true }, { name: 'purpose', label: 'What is it for?', required: true, full: true }], 'Issue and print', async f => {
+          const x = await rpc('issue_transcript', { p_student: sid, p_purpose: f.purpose, p_destination: f.dest }); if (x.allowed === false) return toast(x.reason, 'bad');
+          closeDialog(); printable('Transcript', `<h1>${esc(x.district || '')}</h1>${transcriptHtml(x)}<p><small>Issued ${new Date(x.issued_at).toLocaleDateString()} for ${esc(f.dest)}. ${esc(x.note)}</small></p>`); }, 'This is logged on the student\'s record.'));
+      }); };
+  bind('#transcript', 'click', () => formDialog('Open a transcript', [student], 'Open', f => { closeDialog(); openTranscript(f.student); }));
+  bind('[data-card]', 'click', (e, a) => { e.preventDefault(); openTranscript(a.dataset.card); });
+}
+
+const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Report cards': gradesPage, 'Data protection': protectionPage };
 export default pages;
