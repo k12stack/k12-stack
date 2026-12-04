@@ -230,5 +230,43 @@ async function attendancePage(dayArg) {
     f => send('save_attendance_code', { p_code: f.code, p_label: f.label, p_kind: f.kind, p_excused: f.excused === 'Yes', p_state_code: f.state }, 'Added', again)));
 }
 
-const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), 'Data protection': protectionPage };
+// ---------------------------------------------------------------- Scheduling (0155)
+async function schedulingPage(year) {
+  const r = await load('Scheduling', 'schedule_overview', { p_year: year || null }); if (!r) return;
+  const secs = list(r.sections), camps = list(r.campuses), demand = list(r.demand), unfilled = list(r.unfilled), again = () => schedulingPage(r.year?.id);
+  const campName = id => camps.find(c => c.id === id)?.name || '';
+  const secOpts = secs.map(x => ({ value: x.id, label: `${x.course} · P${x.period} · sec ${x.section} (${x.filled}/${x.seats})` }));
+  const campusPick = { name: 'campus', label: 'Campus', type: 'select', options: pick(camps) };
+  if (!r.year) { main().innerHTML = head('Scheduling') + '<div class="notice">Set up the school year first, under Enrollment.</div>'; return; }
+  main().innerHTML = head('Scheduling', 'Course requests become a master schedule. The scheduler fills first choices first and keeps sections balanced. Publishing sends classes, teachers and rosters to Teaching and Learning.',
+      `<select id="schedyear">${list(r.years).map(y => `<option value="${y.id}" ${y.id === r.year.id ? 'selected' : ''}>${esc(y.name)}</option>`).join('')}</select>
+       <button class="ghost" id="runsched">Run the scheduler</button> <button class="primary" id="pubsched">Publish</button>`) +
+    kpis([{ label: 'Sections', value: secs.length, sub: `${secs.filter(x => x.status === 'Draft').length} not yet published` },
+          { label: 'Seats filled', value: secs.reduce((a, x) => a + x.filled, 0), sub: `of ${secs.reduce((a, x) => a + x.seats, 0)}` },
+          { label: 'Requests unfilled', value: unfilled.length, tone: unfilled.length ? 'warn' : 'ok' },
+          { label: 'Courses short of seats', value: demand.filter(d => d.short > 0).length, tone: demand.some(d => d.short > 0) ? 'warn' : 'ok' }]) +
+    card('Master schedule', table(secs, [{ h: 'Course', html: x => `<b>${esc(x.course)}</b><div class="small muted">Section ${esc(x.section)} · ${esc(campName(x.campus))}</div>` }, { h: 'Period', v: x => x.period },
+      { h: 'Teacher of record', html: x => x.teacher ? esc(x.teacher) : pill('None yet', 'warn') }, { h: 'Room', v: x => x.room || '' },
+      { h: 'Seats', html: x => `${x.filled} of ${x.seats}${x.filled >= x.seats ? ' ' + pill('Full', 'warn') : ''}` }, { h: 'Status', html: x => status(x.status) }],
+      { empty: 'No sections yet. Add one, or look at demand below to see what is needed.' }), '<button class="ghost sm" id="newsec">Add a section</button>') +
+    `<div class="cols">${card('Demand by course', table(demand, [{ h: 'Course', v: d => d.course }, { h: 'Requests', v: d => d.requests }, { h: 'Sections', v: d => d.sections }, { h: 'Seats', v: d => d.seats },
+        { h: 'Short', html: d => d.short ? pill(d.short, 'bad') : '' }], { search: false, empty: 'No course requests entered.' }), '<button class="ghost sm" id="newreq2">Add a request</button>')}
+      ${card('Conflict report', table(unfilled, [{ h: 'Student', v: u => u.student }, { h: 'Course', v: u => u.course }, { h: 'Why', v: u => u.why }], { empty: 'Every first-choice request is scheduled.' }))}</div>` +
+    card('Schedule changes', table(list(r.changes), [{ h: 'When', v: c => when(c.at) }, { h: 'Student', v: c => c.student }, { h: 'From', v: c => c.from || '' }, { h: 'To', v: c => c.to || '' }, { h: 'Why', v: c => c.reason }, { h: 'By', v: c => c.by || '' }],
+      { empty: 'No changes.' }) + '<p class="small muted">Class-size limits in law, certification for a course and state course codes are not built in: Pause and confirm.</p>', '<button class="ghost sm" id="chgsched">Change a schedule</button>');
+  bind('#schedyear', 'change', (e, el) => schedulingPage(el.value));
+  bind('#runsched', 'click', () => formDialog('Run the scheduler', [campusPick], 'Run', f => send('run_scheduler', { p_year: r.year.id, p_campus: f.campus }, x => `${x.placed} placed, ${x.unfilled} unfilled.`, again), 'It never moves a student who is already seated.'));
+  bind('#pubsched', 'click', () => formDialog('Publish the schedule', [campusPick], 'Publish', f => send('publish_schedule', { p_year: r.year.id, p_campus: f.campus }, x => `${x.sections} sections sent to Teaching and Learning.`, again),
+    'Teachers see their classes and rosters once it is published.'));
+  bind('#newsec', 'click', () => formDialog('Add a section', [campusPick, { name: 'course', label: 'Course', type: 'select', options: pick(list(r.courses)) }, { name: 'section', label: 'Section', required: true, placeholder: '01' },
+    { name: 'period', label: 'Period', required: true }, { name: 'teacher', label: 'Teacher of record', type: 'select', blank: 'Decide later', options: pick(list(r.teachers)) }, { name: 'room', label: 'Room' }, { name: 'seats', label: 'Seats', type: 'number', min: 1 }],
+    'Add', f => send('save_schedule_section', { p_year: r.year.id, p_campus: f.campus, p_course: f.course, p_section: f.section, p_period: f.period, p_teacher: f.teacher || null, p_room: f.room, p_seats: f.seats ? +f.seats : null }, 'Added', again)));
+  const student = { name: 'student', label: 'Student', type: 'select', options: pick(list(r.students)) };
+  bind('#newreq2', 'click', () => formDialog('Add a course request', [student, { name: 'course', label: 'Course', type: 'select', options: pick(list(r.courses)) }, { name: 'priority', label: 'Priority', type: 'number', value: 1, min: 1 },
+    { name: 'alt', label: 'Alternate', type: 'select', options: ['No', 'Yes'] }], 'Add', f => send('save_course_request', { p_student: f.student, p_course: f.course, p_priority: +f.priority || 1, p_alternate: f.alt === 'Yes' }, 'Added', again)));
+  bind('#chgsched', 'click', () => formDialog('Change a schedule', [student, { name: 'from', label: 'Leave', type: 'select', blank: 'Nothing', options: secOpts }, { name: 'to', label: 'Join', type: 'select', blank: 'Nothing', options: secOpts },
+    { name: 'reason', label: 'Why', required: true, full: true }], 'Change', f => send('change_schedule', { p_student: f.student, p_from: f.from || null, p_to: f.to || null, p_reason: f.reason }, x => x.note || 'Changed', again)));
+}
+
+const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Data protection': protectionPage };
 export default pages;

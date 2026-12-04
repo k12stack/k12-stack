@@ -140,3 +140,40 @@ begin
   insert into attendance_changes (student, day, old_code, new_code, reason, changed_by, changed_at, org_id)
     values (s_mia, last_day - 7, 'A', 'E', 'Doctor''s note brought in', att, now() - interval '5 days', t);
 end $p2$;
+
+-- A demo login for the seed itself: later blocks call the real server functions as the Director of Student Services.
+insert into auth.users (id) values ('ee000000-0000-0000-0000-0000000000aa') on conflict do nothing;
+delete from demo_sessions where auth_user_id = 'ee000000-0000-0000-0000-0000000000aa';
+insert into demo_sessions (auth_user_id, persona) values ('ee000000-0000-0000-0000-0000000000aa', 'student_records_director');
+
+-- ---------------------------------------------------------------- phase 3: next year's schedule at the high school (a draft)
+do $p3$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001'; y2 uuid := 'da000000-0000-0000-0000-000000000002';
+  fhs uuid; r jsonb; c record; tch uuid[]; i int := 0;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from schedule_sections where org_id = t) then return; end if;
+  perform set_config('request.jwt.claims', '{"sub":"ee000000-0000-0000-0000-0000000000aa"}', true);
+  perform set_config('request.jwt.claim.sub', 'ee000000-0000-0000-0000-0000000000aa', true);
+  select id into fhs from records where org_id = t and kind = 'location' and name like 'Founders High%';
+  insert into courses (code, title, subject, grade_levels, credit, org_id) values
+    ('DEMO-ALG2', 'Algebra II', 'Mathematics', '{10,11}', 1, t), ('DEMO-CHEM', 'Chemistry', 'Science', '{10,11}', 1, t),
+    ('DEMO-ENG3', 'English III', 'English', '{11}', 1, t), ('DEMO-ART1', 'Art I', 'Fine Arts', '{9,10,11,12}', 1, t), ('DEMO-SPAN2', 'Spanish II', 'Languages', '{10,11}', 1, t)
+  on conflict do nothing;
+  select array_agg(a.person_id order by a.person_id) into tch from role_assignments a join org_units u on u.id = a.department_id and u.org_id = t
+   where a.org_id = t and a.role = 'Teacher' and u.location = fhs;
+  -- every grade 10 student asks for four courses; Art I is everyone's second choice and has one small section
+  insert into course_requests (student, year, course, priority, alternate, org_id)
+    select s.id, y2, k.id, v.p, v.alt, t from students s
+      join (values ('DEMO-ALG2', 1, false), ('DEMO-ART1', 2, false), ('DEMO-CHEM', 3, false), ('DEMO-ENG3', 4, false), ('DEMO-SPAN2', 5, true)) v(code, p, alt) on true
+      join courses k on k.org_id = t and k.code = v.code
+     where s.org_id = t and s.campus = fhs and s.status = 'enrolled' and s.grade = '10';
+  for c in select * from (values ('DEMO-ALG2', '01', '1', 8), ('DEMO-ALG2', '02', '2', 8), ('DEMO-CHEM', '01', '2', 8), ('DEMO-CHEM', '02', '3', 8),
+                                 ('DEMO-ENG3', '01', '4', 14), ('DEMO-ART1', '01', '1', 6), ('DEMO-SPAN2', '01', '3', 10)) v(code, sec, per, seats) loop
+    i := i + 1;
+    r := save_schedule_section(y2, fhs, (select id from courses where org_id = t and code = c.code), c.sec, c.per,
+           case when coalesce(cardinality(tch), 0) > 0 and c.code <> 'DEMO-SPAN2' then tch[1 + (i % cardinality(tch))] end, 'Room ' || (100 + i), c.seats);
+  end loop;
+  r := run_scheduler(y2, fhs);
+end $p3$;
