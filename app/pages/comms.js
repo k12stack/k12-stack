@@ -9,7 +9,7 @@ const KINDS = [
   { value: 'staff_campus', label: 'A campus\'s staff' }, { value: 'guardians_campus', label: 'A campus\'s families' },
   { value: 'guardians_class', label: 'A class\'s families' }, { value: 'guardians_student', label: 'One student\'s family' }];
 const kindLabel = k => KINDS.find(x => x.value === k)?.label || k;
-const TEXTS = { kind: 'Law not yet supplied', cite: 'C-01: 47 U.S.C. 227, the FCC ruling on school texts, and the district\'s directory information policy', verified: null,
+const TEXTS = { kind: 'Law not yet supplied', cite: 'C-01: the federal telephone consumer protection law, the FCC ruling on school texts, and the district\'s directory information policy', verified: null,
   text: 'Texts are off until these are supplied. UNVERIFIED — LEGAL REVIEW REQUIRED.' };
 
 async function compose(prefill = {}) {
