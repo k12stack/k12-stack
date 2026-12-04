@@ -223,9 +223,18 @@ function student(k) {
 // Attendance and the student record (0154 on): each area is asked for by name, so the parent-rights engine decides and logs it.
 function sisFamily(h) {
   const box = $('#sisfamily'); const kids = (h.students || []).filter(k => k.relationship !== 'invited'); if (!box || !kids.length) return;
-  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Attendance</h2></div>
+  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Attendance and report cards</h2></div>
     ${kids.map(k => `<div class="gradeclass"><h3>${esc(k.name)}</h3><p><button class="ghost" data-att="${esc(k.id)}">Show attendance</button>
-      <button class="ghost" data-absent="${esc(k.id)}" data-name="${esc(k.name)}">Report an absence</button></p><div id="att-${esc(k.id)}"></div></div>`).join('')}</section>`;
+      <button class="ghost" data-absent="${esc(k.id)}" data-name="${esc(k.name)}">Report an absence</button>
+      <button class="ghost" data-cards="${esc(k.id)}">Report cards</button></p><div id="att-${esc(k.id)}"></div></div>`).join('')}</section>`;
+  box.querySelectorAll('[data-cards]').forEach(b => b.addEventListener('click', async () => {
+    const out = $('#att-' + b.dataset.cards);
+    try { const r = await rpc('family_report_cards', { p_student: b.dataset.cards });
+      if (r.allowed === false) { out.innerHTML = `<p class="small">${esc(r.reason || 'Not available.')}</p>`; return; }
+      out.innerHTML = (r.cards || []).map(c => `<h3>${esc(c.period)}</h3><table class="worktable"><tbody>${(c.grades || []).map(g => `<tr><td>${esc(g.course)}<div class="small muted">${esc(g.teacher || '')}</div></td>
+        <td><b class="${g.grade != null && g.grade < r.passing ? 'bad' : ''}">${g.grade ?? 'No grade'}</b></td><td class="small">${esc(g.comment || '')}</td></tr>`).join('')}</tbody></table>
+        <p class="small">Absences: ${c.absences} · Tardies: ${c.tardies}</p>`).join('') || '<p class="small">No report card has been sent yet.</p>';
+    } catch (e) { toast(e.message, 'bad'); } }));
   box.querySelectorAll('[data-att]').forEach(b => b.addEventListener('click', async () => {
     const out = $('#att-' + b.dataset.att);
     try { const r = await rpc('family_attendance', { p_student: b.dataset.att });
