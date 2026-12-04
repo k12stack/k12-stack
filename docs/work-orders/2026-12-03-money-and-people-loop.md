@@ -14,7 +14,7 @@ owned by the Employee Stack); HR's `pay_rates`, `pay_dates`, `work_calendars`, `
 `absences`; finance posting rules, `payment_numbers`, `void_payment`; `decide()` in `app/ui.js`;
 `signInWith(provider)` in `app/app.js`.
 
-Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). Phase C: SR-01 done (0144); SR-02, SR-03 done (0145, `docs/design/state-reporting.md`); SR-04, SR-05 wait for R-01 (no collection loaded; the screen says so). (2026-12-03)
+Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). Phase B: CM-01 done (0146, `docs/design/communications.md`). Phase C: SR-01 done (0144); SR-02, SR-03 done (0145, `docs/design/state-reporting.md`); SR-04, SR-05 wait for R-01 (no collection loaded; the screen says so). (2026-12-03)
 
 ## Rules
 
@@ -100,7 +100,7 @@ Two layers. CM-01 is a Core service every stack uses. CM-02 to CM-06 are the Com
 (`communications`), which sends to audiences.
 
 ### CM-01 Core notification service (M)
-- [ ] `Makes` Tables `notification_templates` (per district, seeded from defaults), `notification_prefs` (per person:
+- [x] `Makes` Tables `notification_templates` (per district, seeded from defaults), `notification_prefs` (per person:
   channel per topic, quiet hours), `notifications` (the in-app inbox). `notify(p_person, p_topic, p_data, p_trace)`
   picks the template, honours preferences, and queues through `email_outbox` or `sms_outbox`.
   `mark_notification_read(...)`. A shared secret that `pg_net` sends and `email-send` and `sms-send` require.

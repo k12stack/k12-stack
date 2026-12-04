@@ -717,6 +717,15 @@ ok(/Who owns what/.test(own) && /Chief of Staff/.test(own) && /Board and Governa
    'Core › Stacks lists each stack with its one chief and its departments');
 ok(/How the stacks work together/.test(own) && /rentals\.reservation\.approved/.test(own), 'Core › Stacks shows the events that connect stacks');
 
+// CM-01: the bell in a stack's top bar, its count, and the list behind it
+await page.goto(base + '/#/business_office'); await settled();
+ok(await page.locator('#bell .bellcount:not([hidden])').textContent() === '2', 'The bell shows the unread count (CM-01)');
+await page.click('#bell'); await page.waitForSelector('#dlg .notes');
+ok(/Board packet posted/.test(await page.textContent('#dlg')), 'and clicks through to the notifications');
+await page.click('#dlg #nprefs'); await page.waitForSelector('#dlg #nform');
+ok(await page.locator('#dlg input[name="payroll.pay_stub"][value=inapp][disabled]').count() === 1, 'A required notification stays in the app whatever the person chooses');
+await page.keyboard.press('Escape');
+
 // Sign up: the start page, the wizard, your organization, and hats
 await page.setViewportSize({ width: 1280, height: 900 });
 await page.goto(base + '/#/start'); await page.waitForSelector('.signin-box [data-provider=google]');

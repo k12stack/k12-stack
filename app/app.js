@@ -2,6 +2,7 @@
 // Opens on the stacks (as on k12stack.org). Each stack signs in as one of its demo roles; the server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big, loading } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
+import { bellButton, wireBell } from './notifications.js';
 import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 
 export { esc, table, rangeStart } from './ui.js';
@@ -304,7 +305,7 @@ function renderShell(stack, menu) {
       ${me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
-        : `<span class="demo">Synthetic demo data</span>`}${themeBtn}</div><main id="main"></main></div>`;
+        : `<span class="demo">Synthetic demo data</span>`}${me.person ? bellButton() : ''}${themeBtn}</div><main id="main"></main></div>`;
   $('#role').addEventListener('change', async e => {
     try {
       if (hats.length) await rpc('switch_hat', { p_person: e.target.value }); else await rpc('start_demo', { p_persona: e.target.value });
@@ -313,6 +314,7 @@ function renderShell(stack, menu) {
     catch (err) { toast(err.message, 'bad'); }
   });
   $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
+  wireBell();   // CM-01
   $('#fsearch')?.addEventListener('submit', async e => {   // UX-05
     e.preventDefault(); const q = $('#fq').value.trim(); if (!q) return;
     (await import('./finance-search.js')).financeSearch(q);

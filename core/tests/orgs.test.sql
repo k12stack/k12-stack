@@ -146,7 +146,13 @@ select t_ok(not exists (
                            'fasrg_program_intents',
                            -- Code, not data: the functions stacks registered for Core to call (0144, decision 0003).
                            -- Written only by migrations through _register_provider; the same for every district.
-                           'core_providers')
+                           'core_providers',
+                           -- Universal data: what a state collection is (layout, code tables, rules), loaded only from
+                           -- the agency's published standards by migration (0145). A district's runs are behind the wall.
+                           'report_collections', 'report_collection_feeds', 'report_record_types', 'report_code_tables',
+                           'report_rules',
+                           -- Code: the notification topics stacks raise (0146). A district's wording is behind the wall.
+                           'notification_topics')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

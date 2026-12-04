@@ -4,7 +4,7 @@
 // `email` scope (https://supabase.com/docs/guides/auth/social-sign-in/auth-azure, read 2026-12-03).
 import { sb, esc, toast } from './ui.js';
 
-const cfg = window.K12_CONFIG || {};
+const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 export const PROVIDERS = [
   { id: 'google', label: 'Google' },
   { id: 'azure', label: 'Microsoft', scopes: 'email' },

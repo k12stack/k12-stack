@@ -81,6 +81,11 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: -.02em; font-weight: 700;
 .notice.dark { background: var(--warning-subtle); color: var(--ink); }
 .themebtn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-secondary); cursor: pointer; flex: none; }
 .themebtn:hover { background: var(--hover); color: var(--ink); }
+.bell { position: relative; }
+.bellcount { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--danger); color: var(--surface); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.notes { list-style: none; margin: 0; padding: 0; }
+.notes li { padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.notes li.unread { background: var(--warning-subtle); }
 .themebtn .sun { display: none; }
 [data-theme="dark"] .themebtn .sun { display: block; }
 [data-theme="dark"] .themebtn .moon { display: none; }

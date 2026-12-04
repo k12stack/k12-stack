@@ -2,6 +2,7 @@
 // Anyone may call it (the database calls it on every new email and once a minute); it only sends what the database
 // already queued and authorized, so calling it just sends sooner. Without RESEND_API_KEY it sends nothing.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { kickAllowed } from "../_shared/kick.js";
 
 const FROM_ADDRESS = Deno.env.get("EMAIL_FROM_ADDRESS") ?? "careers@k12stack.org";
 // Sub job offers and confirmations come from their own address, so subs can filter and trust them
@@ -79,7 +80,10 @@ async function sendOne(e: Record<string, string>) {
   return { ok: res.ok, status: res.status, id: out?.id as string | undefined, error: out?.message as string | undefined };
 }
 
-Deno.serve(async () => {
+const KICK_SECRET = Deno.env.get("KICK_SECRET") ?? "";
+
+Deno.serve(async (req: Request) => {
+  if (!kickAllowed(req.headers, KICK_SECRET)) return Response.json({ error: "Only the database starts a send run." }, { status: 401 });
   if (!RESEND_KEY) return Response.json({ configured: false, sent: 0 });
   // put back anything a crashed run left half-sent
   await db.from("email_outbox").update({ status: "Queued" }).eq("status", "Sending")
