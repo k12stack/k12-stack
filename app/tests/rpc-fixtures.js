@@ -23,6 +23,7 @@ const supply = (key, name, used90, onHand, cover, verdict, tone) => ({ key, item
   rec: { tone, verdict, summary: 'Stock and reorder point fit how fast it is used.', reasons: [{ ok: null, text: `Use: ${used90} in the last 90 days.` }, { ok: true, text: `Cover: ${onHand} on hand lasts about ${cover} days.` }] } });
 
 export const RPC = {
+  reporting_overview: { collections: [], would_fail: 0, warnings: 0 },
   period_checklist: { allowed: true, month: '2026-10-01', ended: true, closed: false, draft_runs: 0, ready_unpaid: 1, invoices_open: 4, transfers_waiting: 0, pos_not_received: 2, ledger_entries: 31, expense_total: 196880 },
   'capability_matrix:technology': tech,
   'capability_matrix:campus': campus,

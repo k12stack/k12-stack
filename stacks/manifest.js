@@ -95,6 +95,7 @@ export default {
         "Approval paths",
         "Settings",
         "Sign-in",
+        "Reporting",
         "Stacks",
         "Access",
         "Integrations",

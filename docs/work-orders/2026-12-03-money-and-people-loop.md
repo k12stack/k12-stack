@@ -14,7 +14,7 @@ owned by the Employee Stack); HR's `pay_rates`, `pay_dates`, `work_calendars`, `
 `absences`; finance posting rules, `payment_numbers`, `void_payment`; `decide()` in `app/ui.js`;
 `signInWith(provider)` in `app/app.js`.
 
-Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). Phase C: SR-01 done (0144). (2026-12-03)
+Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). Phase C: SR-01 done (0144); SR-02, SR-03 done (0145, `docs/design/state-reporting.md`); SR-04, SR-05 wait for R-01 (no collection loaded; the screen says so). (2026-12-03)
 
 ## Rules
 
@@ -172,7 +172,7 @@ checks, collects signatures and seals the file. Core never reads a stack's table
 - `Tests` An unregistered function name is refused; a registered function with the wrong return shape fails.
 
 ### SR-02 Collections, runs and sign-off (M)
-- [ ] `Needs` G5.
+- [x] `Needs` G5.
 - `Makes` Global: `report_collections` (name, year, layout version, source id, `verified` date),
   `report_record_types`, `report_code_tables`. Per district: `report_runs` (collection, as-of date, status),
   `report_run_rows`, `report_signoffs`, `report_files`. Functions `build_report_run` (`core.report.build`),
@@ -188,7 +188,7 @@ checks, collects signatures and seals the file. Core never reads a stack's table
   through `decide()`.
 
 ### SR-03 Checks and "would fail today" (M)
-- [ ] `Makes` Global `report_rules` (rule id, record type, severity, message, source id). Per district
+- [x] `Makes` Global `report_rules` (rule id, record type, severity, message, source id). Per district
   `report_findings`, each with a link to the record behind it, and `local_report_rules` for a district's own checks. A
   nightly job on the scheduler the email outbox already uses. Event `core.report.finding_opened`.
 - `Rules` A state rule exists only if it was loaded from R-01. A district's own check is labelled "District check" and
