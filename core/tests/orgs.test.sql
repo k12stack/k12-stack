@@ -157,7 +157,11 @@ select t_ok(not exists (
                            -- district, loaded only by migration from P-01 and P-03 (0149). Empty until those are supplied.
                            'tax_tables', 'trs_rates',
                            -- Code: which domains the sync engine can sync and which provider imports each (0150).
-                           'sync_domains')
+                           'sync_domains',
+                           -- Code: the class of every student field, the export kinds and the named shares to other
+                           -- stacks (0152), written only by migrations. A district's switches, exports and logs are
+                           -- behind the wall. The two defaults tables are suggested starting values, copied per district.
+                           'sis_fields', 'sis_export_kinds', 'sis_shares', 'sis_role_defaults', 'sis_setting_defaults')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

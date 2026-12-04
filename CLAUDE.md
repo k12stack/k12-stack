@@ -20,7 +20,7 @@ supabase/    database migrations (Postgres with row-level security); writes go t
 app/         the web app (no build step): stack launcher, then each stack's page files, loaded when the stack is opened (pagesFor, from the manifest); app/vendor/ holds the libraries it serves itself; app/portal.js is each district's public portals (#/d/<slug>, see docs/design/district-portals.md); app/tests/smoke.mjs drives it against app/tests/snapshot.json
              (when screens read new tables or columns, rebuild it with scripts/app-snapshot.sh against a local database built from the migrations and scripts/load-demo.sh, with PGTZ=America/Chicago so "last week" lands where the screens expect; server-function answers for newer screens live in app/tests/rpc-fixtures.js)
 templates/   bulk-import templates (CSV per kind + Excel workbook), generated from scripts/import_spec.py
-supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus, demo_students, demo_learning (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)
+supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus, demo_students, demo_learning, demo_sis (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)
 prototype/   the original single-file clickable demo (reference only; do not add features here)
 docs/        stack-map.md, deploy.md, security.md; knowledge-base/ (reference material, e.g. texas-records-management/); design/ (approved designs not yet built)
 ```

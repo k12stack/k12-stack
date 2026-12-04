@@ -1,0 +1,26 @@
+// Records the answers the SIS screens read (app/tests/sis-fixtures.js) from a database that has every migration and
+// the demo district, through the real server functions as a demo login. Lists are cut to a few rows.
+// Usage: node scripts/sis-fixtures.mjs <database>     When a function's answer changes shape, run it again.
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const db = process.argv[2]; if (!db) { console.error('database name'); process.exit(1); }
+// [function, demo login, call]
+const CALLS = [
+  ['student_roster', 'student_records_office', 'student_roster()'],
+  ['sis_protection_overview', 'student_records_director', 'sis_protection_overview()'],
+];
+const U = 'ee000000-0000-0000-0000-000000000001';
+const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `
+insert into auth.users (id) values ('${U}') on conflict do nothing;
+delete from demo_sessions where auth_user_id = '${U}';
+insert into demo_sessions (auth_user_id, persona) values ('${U}', '${persona}');
+select set_config('request.jwt.claims', '{"sub":"${U}"}', false) \\g /dev/null
+select set_config('request.jwt.claim.sub', '${U}', false) \\g /dev/null
+set role authenticated;
+select ${call};`, encoding: 'utf8', maxBuffer: 1 << 28 }).trim());
+const cut = v => Array.isArray(v) ? v.slice(0, 8).map(cut) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : v;
+const out = {};
+for (const [fn, persona, call] of CALLS) out[fn] = cut(ask(persona, call));
+writeFileSync(new URL('../app/tests/sis-fixtures.js', import.meta.url),
+  '// Recorded by scripts/sis-fixtures.mjs from the demo district. Do not edit by hand.\nexport const SIS = ' + JSON.stringify(out, null, 1) + ';\n');
+console.log(`Wrote app/tests/sis-fixtures.js (${Object.keys(out).length} functions)`);

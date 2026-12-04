@@ -268,5 +268,5 @@ select t_ok((:'imp'::jsonb ->> 'errors')::int = 0, 'Students load for the import
 select import_rows('student_families', '[{"student_id":"S-3001","full_name":"Kim New","email":"kim.new@example.org","relationship":"parent","primary_caregiver":"yes","pickup":"yes"}]', true) as imp2 \gset
 select t_ok((:'imp2'::jsonb ->> 'errors')::int = 0, 'Verified parents load with the primary caregiver');
 select t_ok((select is_primary from student_guardians sg join students s on s.id = sg.student join guardians g on g.id = sg.guardian
-              where s.local_id = 'S-3001' and g.email = 'kim.new@example.org'), 'and the primary caregiver is set');
+              where s.local_id = 'S-3001' and g.full_name = 'Kim New'), 'and the primary caregiver is set');
 reset role;

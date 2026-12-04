@@ -75,3 +75,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Website screenshots: `public/screens/teaching-and-learning.jpg` and `student-records.jpg` in k12stack/WEB still show one student per class and six students. Recapture both from the demo once the class rosters are loaded.
 - Opening balances and bank reconciliation: the demo statement now opens at the cash brought over. Check the same holds for a district's first imported statement (its opening balance should be asked for when cash was brought over).
 
+- SIS safeguards: decide whether Registrar, Case Manager, Diagnostician and Nurse become catalog roles (decision 0004, S5). Today they are per-person capabilities.
+- SIS safeguards: rotate the student field encryption key (re-encrypt every highly restricted column under a new key, with a dry run).
+- SIS safeguards: second sign-in factor before a reveal, an export approval or emergency access, once Core sign-in offers step-up to staff.
+- SIS safeguards: mask the students import and the family portal's own reads the same way (they go through server functions today, but are not in `sis_fields`).
