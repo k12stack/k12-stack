@@ -476,5 +476,43 @@ KINDS = [
   "columns": [
     col("id", True, "text", "Short id, e.g. LOCKOUT.", "LOCKOUT"),
     col("title", True, "text", "", "Lockout in effect"),
-    col("body", True, "text", "What people read.", "A lockout is in effect at your campus. Stay inside. More soon.")]}
+    col("body", True, "text", "What people read.", "A lockout is in effect at your campus. Stay inside. More soon.")]},
+ {"kind": "pay_groups", "title": "Pay groups", "who": "Payroll (Specialist and above)",
+  "description": "The district's pay groups: who is paid together and how often. People are put in a group on the Payroll setup screen.",
+  "columns": [
+    col("id", True, "text", "Capitals, e.g. MONTHLY.", "MONTHLY"),
+    col("name", True, "text", "", "Monthly salaried"),
+    col("frequency", True, "monthly | semimonthly | biweekly | weekly", "", "monthly"),
+    col("pay_type", False, "Salaried | Hourly", "Default Salaried.", "Salaried")]},
+ {"kind": "deduction_codes", "title": "Deduction codes", "who": "Payroll (Specialist and above)",
+  "description": "The district's own deductions (insurance, annuities, dues). Whether a code reduces taxable or TRS wages is not set here: it comes only from the IRS and TRS sources (P-01, P-03), and until then any run that uses the code says Pause and confirm.",
+  "columns": [
+    col("code", True, "text", "Capitals, e.g. DENTAL.", "DENTAL"),
+    col("name", True, "text", "", "Dental plan"),
+    col("side", False, "employee | employer", "Who pays it. Default employee.", "employee"),
+    col("annual_limit", False, "number", "It stops for the year at this amount.", ""),
+    col("payee_vendor", False, "vendor number", "The vendor it is paid to.", "")]},
+ {"kind": "person_deductions", "title": "Employee deductions", "who": "Payroll (Specialist and above)",
+  "description": "Which deductions each employee has. An amount or a percent of gross, not both. Payroll staff never load their own.",
+  "columns": [
+    col("employee_id", True, "text", "", "E-1001"),
+    col("code", True, "deduction code", "", "DENTAL"),
+    col("amount", False, "number", "Each check. Or give a percent.", "24.50"),
+    col("percent", False, "decimal, e.g. 0.05", "Of gross, each check.", ""),
+    col("starts", True, "date", "", "2026-09-01"),
+    col("ends", False, "date", "", "")]},
+ {"kind": "payroll_ytd", "title": "Year-to-date payroll balances", "who": "Payroll (Specialist and above)",
+  "description": "Amounts already paid or withheld this year in the old system, so yearly limits carry on where they left off. One row per employee, year and code.",
+  "columns": [
+    col("employee_id", True, "text", "", "E-1001"),
+    col("tax_year", True, "year", "", "2026"),
+    col("code", True, "text", "A deduction code or one of K12 Stack's codes.", "DENTAL"),
+    col("amount", True, "number", "", "220.50")]},
+ {"kind": "payroll_register", "title": "Old payroll register (parallel run)", "who": "Payroll (Specialist and above)",
+  "description": "The old system's register for one pay date, in K12 Stack's own layout: one row per employee and code. Payroll compares it line for line with its own run before the cut-over is signed. No other system's layout is built without a real sample.",
+  "columns": [
+    col("pay_date", True, "date", "", "2026-09-30"),
+    col("employee_id", True, "text", "", "E-1001"),
+    col("code", True, "text", "Use K12 Stack's codes: REG, OT, DOCK, ADJ, FIT, MED, SS, TRS, or your deduction codes.", "REG"),
+    col("amount", True, "number", "", "5000.00")]}
 ]

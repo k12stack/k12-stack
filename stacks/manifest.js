@@ -399,6 +399,7 @@ export default {
         "Inventory",
         "Accounts payable",
         "Payment runs",
+        "Payroll",
         "General ledger"
       ],
       "menus": {
@@ -415,6 +416,9 @@ export default {
           "Inventory",
           "Accounts payable",
           "Payment runs",
+          "Payroll",
+          "Pay runs",
+          "Payroll setup",
           "Cards and travel",
           "Payments by year",
           "Journal",
@@ -456,10 +460,16 @@ export default {
         "open_invoices",
         "opening_balances",
         "history_summaries",
-        "old_trial_balance"
+        "old_trial_balance",
+        "pay_groups",
+        "deduction_codes",
+        "person_deductions",
+        "payroll_ytd",
+        "payroll_register"
       ],
       "settingsCategories": [
-        "Finance"
+        "Finance",
+        "Payroll"
       ],
       "folders": [
         "stacks/procurement",
@@ -483,7 +493,8 @@ export default {
       ],
       "mounts": [],
       "seeds": [
-        "demo.sql"
+        "demo.sql",
+        "demo_payroll.sql"
       ],
       "demoRoles": [
         "AP Manager",

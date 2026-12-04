@@ -67,7 +67,7 @@ select t_ok((discipline_next_step(:'AMY', 'Attendance')) ->> 'next_step' = '4' a
 select t_ok(((issue_discipline(:'AMY', 'Attendance', 4, 'No-call absence', 'Absent Nov 20 without calling.', 'Call before 7:00 when absent.', 2)) ->> 'dock_amount')::numeric > 0,
   'A suspension without pay for an at-will employee takes effect');
 reset role;
-select t_ok(exists (select 1 from events e join event_inbox i on i.event_id = e.id and i.stack = 'finance' where e.name = 'people.discipline.suspension'
+select t_ok(exists (select 1 from events e join event_inbox i on i.event_id = e.id and i.stack = 'payroll' where e.name = 'people.discipline.suspension'
   and (e.payload ->> 'days')::numeric = 2 and (e.payload ->> 'dock_amount')::numeric > 0), 'Payroll in the CFO''s stack is told to dock the suspension days');
 set role authenticated;
 select t_ok(not t_allowed(issue_discipline(:'AMY', 'Attendance', 4, 'x', 'x', 'x', 1.5)), 'A suspension is in whole days (29 CFR 541.602(b)(5))');
