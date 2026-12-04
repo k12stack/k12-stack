@@ -14,7 +14,7 @@ owned by the Employee Stack); HR's `pay_rates`, `pay_dates`, `work_calendars`, `
 `absences`; finance posting rules, `payment_numbers`, `void_payment`; `decide()` in `app/ui.js`;
 `signInWith(provider)` in `app/app.js`.
 
-Progress: 0.1, 0.2 done (2026-12-03).
+Progress: 0.1, 0.2, 0.3 done (2026-12-03).
 
 ## Rules
 
@@ -66,7 +66,7 @@ specification · `MG/` sample exports from other systems.
   secret. Rows P-01 to P-07, R-01 and C-01 added to the source pack's `SOURCES.md` as "not supplied".
 
 ### 0.3 Shells (S)
-- [ ] `Makes` Module folders `stacks/payroll/` and `stacks/communications/`, each with a README (Rules, Data, Events,
+- [x] `Makes` Module folders `stacks/payroll/` and `stacks/communications/`, each with a README (Rules, Data, Events,
   Settings, Tests) and a `tests/` folder. Manifest: module `payroll` under stack `business_office`; department
   "Payroll" added for that stack by migration. The four page files from rule 9, listed in the manifest.
 - `Rules` Follow "Adding a stack" in `stacks/README.md`. Communications stays `coming_soon` until CM-06.

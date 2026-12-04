@@ -109,7 +109,9 @@ export default {
     "tryThis": "Open Approval paths to see who signs off on what, by dollar amount.",
     "pages": [
       "app/pages/core.js",
-      "app/pages/access.js"
+      "app/pages/access.js",
+      "app/pages/core-reporting.js",
+      "app/pages/core-sync.js"
     ],
     "mounts": [
       {
@@ -459,11 +461,13 @@ export default {
       ],
       "folders": [
         "stacks/procurement",
-        "stacks/finance"
+        "stacks/finance",
+        "stacks/payroll"
       ],
       "dbModules": [
         "procurement",
-        "finance"
+        "finance",
+        "payroll"
       ],
       "pages": [
         "app/pages/money.js",
@@ -472,7 +476,8 @@ export default {
         "app/pages/money-ledger.js",
         "app/pages/money-more.js",
         "app/pages/money-assets.js",
-        "app/pages/money-switch.js"
+        "app/pages/money-switch.js",
+        "app/pages/money-payroll.js"
       ],
       "mounts": [],
       "seeds": [
@@ -927,11 +932,15 @@ export default {
       "menuNeeds": {},
       "importKinds": [],
       "settingsCategories": [],
-      "folders": [],
+      "folders": [
+        "stacks/communications"
+      ],
       "dbModules": [
         "communications"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/comms.js"
+      ],
       "mounts": [],
       "seeds": [],
       "demoRoles": [],

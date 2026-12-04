@@ -16,14 +16,14 @@ Shared things (vendors, contracts, items, accounts, assets, locations) are Core 
 | Project Management Stack | Live | `stacks/capital` | `capital` | COO |
 | Energy Management Stack | Coming soon | — | `energy` | COO |
 | Transportation Stack | Coming soon | — | `transportation` | COO |
-| Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance` | `procurement`, `finance` | CFO |
+| Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance`, `stacks/payroll` | `procurement`, `finance`, `payroll` | CFO |
 | Human Resource Stack | Live | `stacks/people` | `people` | CHRO |
 | Employee Stack | Live | `stacks/employee` | `employee` | CHRO |
 | Teaching and Learning Stack | Live | `stacks/learning` | `learning` | CAO |
 | Student Records Stack | Live | `stacks/student` | `student` | CAO |
 | Information Technology Stack | Live | `stacks/technology` | `technology` | CTO |
 | Board and Governance Stack | Coming soon | — | `governance` | Chief of Staff |
-| Communications Stack | Coming soon | — | `communications` | CCO |
+| Communications Stack | Coming soon | `stacks/communications` | `communications` | CCO |
 | District AI Assistant | Coming soon | — | — | — |
 <!-- /manifest:stacks -->
 
