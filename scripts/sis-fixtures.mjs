@@ -7,6 +7,7 @@ const db = process.argv[2]; if (!db) { console.error('database name'); process.e
 // [function, demo login, call]
 const CALLS = [
   ['student_roster', 'student_records_office', 'student_roster()'],
+  ['enrollment_overview', 'student_records_director', 'enrollment_overview()'],
   ['sis_protection_overview', 'student_records_director', 'sis_protection_overview()'],
 ];
 const U = 'ee000000-0000-0000-0000-000000000001';

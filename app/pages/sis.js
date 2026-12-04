@@ -75,5 +75,98 @@ async function protectionPage() {
   bind('[data-confirm]', 'click', (e, b) => { const [p, c] = b.dataset.confirm.split('|'); act('confirm_sis_access', { p_review: r.review.id, p_person: p, p_capability: c }, 'Confirmed'); });
 }
 
-const pages = { 'Data protection': protectionPage };
+// ---------------------------------------------------------------- Enrollment (0153)
+const DOC = { Missing: 'bad', Received: 'warn', Verified: 'ok' };
+const pick = (rows, label = x => x.name, value = x => x.id) => rows.map(x => ({ value: value(x), label: label(x) }));
+const send = async (fn, params, ok, again) => { try { const x = await rpc(fn, params); if (x && x.allowed === false) return toast(x.reason, 'bad'); closeDialog(); toast(typeof ok === 'function' ? ok(x) : ok, 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } };
+
+async function enrollmentPage() {
+  const r = await load('Enrollment', 'enrollment_overview'); if (!r) return;
+  const regs = list(r.registrations), years = list(r.years), camps = list(r.campuses), reqs = list(r.requests), kids = list(r.students);
+  const cur = years.find(y => y.status === 'Current'); const waiting = regs.filter(x => x.status === 'Submitted');
+  const again = enrollmentPage;
+  main().innerHTML = head('Enrollment', 'Who is enrolled where, registrations waiting for the campus office, and records moving between schools. Every entry and exit is kept as history.',
+      r.can_manage ? '<button class="primary" id="newreg">Register a student</button>' : '') +
+    (cur ? '' : `<div class="notice">No school year is marked current. ${r.can_calendar ? 'Add one under School year below.' : 'Student Services sets it up.'}</div>`) +
+    kpis([{ label: 'Enrolled', value: camps.reduce((a, c) => a + c.enrolled, 0), sub: cur ? cur.name : 'no current year' },
+          { label: 'Registrations to decide', value: waiting.length, tone: waiting.length ? 'warn' : 'ok' },
+          { label: 'Records requests open', value: reqs.filter(q => q.status === 'Open').length, tone: reqs.some(q => q.late) ? 'bad' : '', sub: reqs.some(q => q.late) ? 'one or more past due' : '' },
+          { label: 'Students with no enrollment row', value: r.not_enrolled, tone: r.not_enrolled ? 'warn' : 'ok', sub: r.not_enrolled && r.can_calendar ? '<a href="#" id="backfill">Give each one a row</a>' : '' }]) +
+    `<div class="cols">${card('By campus', table(camps, [{ h: 'Campus', v: c => c.name }, { h: 'Enrolled', v: c => c.enrolled }], { search: false, empty: 'No campuses in your scope.' }))}
+      ${card('By grade', table(list(r.by_grade), [{ h: 'Grade', v: g => g.grade || 'Not set' }, { h: 'Students', v: g => g.n }], { search: false, empty: 'Nobody enrolled yet.' }))}</div>` +
+    card('Registrations', table(regs, [
+      { h: 'Student', html: x => `<b>${esc(x.name)}</b><div class="small muted">Grade ${esc(x.grade || '?')} · born ${esc(x.born || '')} · ${esc(x.campus || '')}</div>` },
+      { h: 'Kind', html: x => pill(x.kind === 'new' ? 'New' : 'Returning') + (x.by_family ? ' ' + pill('From the family') : '') },
+      { h: 'Adult', html: x => `${esc(x.adult || '')}<div class="small muted">${esc(x.adult_phone || '')} ${x.adult_phone ? `<a href="#" data-rv="registrations|adult_phone|${x.id}|phone number">Show</a>` : ''}</div>` },
+      { h: 'Documents', html: x => list(x.documents).map(d => `<a href="#" data-doc="${x.id}|${d.requirement}|${esc(d.status)}" title="Change">${pill(`${d.label}: ${d.status}`, DOC[d.status])}</a>`).join(' ') || '<span class="muted small">None asked for</span>' },
+      { h: 'Status', html: x => status(x.status) },
+      { h: '', html: x => !r.can_manage ? '' : x.status === 'Draft' ? `<button class="ghost sm" data-submit="${x.id}">Send in</button>`
+          : x.status === 'Submitted' ? (x.mine ? '<span class="small muted">Someone else decides</span>' : `<button class="primary sm" data-decide="${x.id}" data-name="${esc(x.name)}">Decide</button>`) : '' }],
+      { empty: 'No registrations waiting.' }) +
+      `<p class="small muted">Online registration is <b>${r.registration_open ? 'open' : 'closed'}</b> (Settings › Enrollment). Whoever enters a registration can't approve it.</p>`) +
+    card('Entries and exits, last 30 days', table(list(r.moves), [{ h: 'Student', v: m => m.student }, { h: 'Campus', v: m => m.campus }, { h: 'Grade', v: m => m.grade || '' },
+      { h: 'Entered', v: m => day(m.entered_on) }, { h: 'Left', v: m => m.exited_on ? day(m.exited_on) : '' }, { h: 'Code', v: m => m.code || '' }], { empty: 'No one entered or left in the last 30 days.' }),
+      r.can_manage ? '<button class="ghost sm" id="withdraw">Withdraw</button> <button class="ghost sm" id="transfer">Transfer</button>' : '') +
+    card('Records requests', table(reqs, [{ h: 'Student', v: q => q.student }, { h: 'Direction', v: q => q.direction === 'outgoing' ? 'They asked us' : 'We asked them' }, { h: 'School', v: q => q.other_school },
+      { h: 'Asked', v: q => day(q.requested_on) }, { h: 'Due', html: q => `${day(q.due_on)}${q.late ? ' ' + pill('Past due', 'bad') : ''}` }, { h: 'Status', html: q => status(q.status) },
+      { h: '', html: q => q.status === 'Open' && r.can_manage ? `<button class="ghost sm" data-done="${q.id}">Mark done</button>` : '' }], { empty: 'No records requests.' }) +
+      '<p class="small muted">The due date counts working days from the request (Settings › Enrollment; Tex. Educ. Code § 25.002(a-1)). The transfer file format (TREx) is not built: Pause and confirm, source S-02.</p>',
+      r.can_manage ? '<button class="ghost sm" id="newreq">Log a request</button>' : '') +
+    card('School year', table(years, [{ h: 'Year', html: y => `<b>${esc(y.name)}</b>` }, { h: 'First day', v: y => day(y.starts_on) }, { h: 'Last day', v: y => day(y.ends_on) },
+      { h: 'Instruction days', v: y => y.instruction_days || 'Calendar not built' }, { h: 'Next days off', v: y => list(y.days_off).map(d => `${day(d.day)}${d.note ? ' ' + d.note : ''}`).join('; ') },
+      { h: 'Status', html: y => status(y.status) },
+      { h: '', html: y => !r.can_calendar ? '' : `${y.instruction_days ? '' : `<button class="ghost sm" data-build="${y.id}">Build calendar</button> `}<button class="ghost sm" data-dayoff="${y.id}">Mark a day</button>
+          ${y.status === 'Planning' ? ` <button class="ghost sm" data-current="${y.id}">Make current</button> <button class="ghost sm" data-rereg="${y.id}">Open re-registration</button>` : ''}` }],
+      { search: false, empty: 'No school year yet.' }), r.can_calendar ? '<button class="ghost sm" id="newyear">Add a year</button>' : '') +
+    `<div class="cols">${card('What registration asks for', table(list(r.requirements), [{ h: 'Document', html: q => `<b>${esc(q.label)}</b>${q.basis ? `<div class="small muted">${esc(q.basis)}</div>` : ''}` },
+        { h: 'For', v: q => ({ all: 'Everyone', new: 'New students', returning: 'Returning students' })[q.applies_to] }, { h: 'Required', v: q => q.required ? 'Yes' : 'No' }],
+        { search: false, empty: 'Nothing entered. The district enters its own list, with the law or policy behind each item.' }), r.can_calendar ? '<button class="ghost sm" id="newrequirement">Add</button>' : '')}
+      ${card('Entry and exit codes', table(list(r.codes), [{ h: 'Kind', v: c => c.kind }, { h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Pause and confirm</span>' }],
+        { search: false, empty: 'No codes entered yet.' }) + '<p class="small muted">State codes come from the state\'s published list (source R-01), entered by the district. None are built in.</p>', r.can_calendar ? '<button class="ghost sm" id="newcode">Add</button>' : '')}</div>`;
+  bind('[data-rv]', 'click', (e, a) => { e.preventDefault(); const [t, c, row, l] = a.dataset.rv.split('|'); reveal(t, c, row, l); });
+  bind('#backfill', 'click', e => { e.preventDefault(); send('backfill_enrollments', {}, x => `${x.added} students given an enrollment row.`, again); });
+  bind('#newreg', 'click', () => formDialog('Register a student', [
+    { name: 'first_name', label: 'First name', required: true }, { name: 'last_name', label: 'Last name', required: true },
+    { name: 'birth_date', label: 'Date of birth', type: 'date', required: true }, { name: 'grade', label: 'Grade' },
+    { name: 'campus', label: 'Campus', type: 'select', options: pick(camps) }, { name: 'prior_school', label: 'Previous school' },
+    { name: 'adult_name', label: 'Parent or guardian' }, { name: 'relationship', label: 'Relationship', type: 'select', options: [{ value: 'parent', label: 'Parent' }, { value: 'legal_guardian', label: 'Legal guardian' }, { value: 'acting_as_parent', label: 'Acting as a parent' }] },
+    { name: 'adult_phone', label: 'Phone' }, { name: 'adult_email', label: 'Email', type: 'email' }, { name: 'address', label: 'Home address', full: true }],
+    'Save as a draft', f => send('start_registration', { p: f }, 'Draft saved. Check the documents, then send it in.', again), 'Someone else approves it. Approval creates the student and enrolls them.'));
+  bind('[data-submit]', 'click', (e, b) => send('submit_registration', { p_id: b.dataset.submit }, 'Sent in', again));
+  bind('[data-doc]', 'click', (e, a) => { e.preventDefault(); const [reg, req, st] = a.dataset.doc.split('|');
+    formDialog('Document', [{ name: 'status', label: 'Status', type: 'select', options: ['Missing', 'Received', 'Verified'], value: st }, { name: 'note', label: 'Note' }], 'Save',
+      f => send('check_registration_document', { p_registration: reg, p_requirement: req, p_status: f.status, p_note: f.note }, 'Saved', again)); });
+  bind('[data-decide]', 'click', (e, b) => formDialog(`Decide: ${b.dataset.name}`, [
+    { name: 'approve', label: 'Decision', type: 'select', options: [{ value: 'yes', label: 'Approve and enroll' }, { value: 'no', label: 'Deny' }] },
+    { name: 'note', label: 'Note', type: 'textarea', full: true, help: 'Needed to deny, or to enroll while a required document is missing.' }], 'Decide',
+    f => send('decide_registration', { p_id: b.dataset.decide, p_approve: f.approve === 'yes', p_note: f.note }, x => x.status, again)));
+  const student = { name: 'student', label: 'Student', type: 'select', options: pick(kids) };
+  bind('#withdraw', 'click', () => formDialog('Withdraw a student', [student, { name: 'on', label: 'Last day', type: 'date', value: new Date().toISOString().slice(0, 10) },
+    { name: 'code', label: 'Exit code', type: 'select', blank: 'None', options: list(r.codes).filter(c => c.kind === 'exit').map(c => ({ value: c.code, label: `${c.code} ${c.label}` })) }, { name: 'note', label: 'Note', full: true }],
+    'Withdraw', f => send('withdraw_student', { p_student: f.student, p_on: f.on, p_code: f.code || null, p_note: f.note }, 'Withdrawn', again)));
+  bind('#transfer', 'click', () => formDialog('Transfer inside the district', [student, { name: 'campus', label: 'To campus', type: 'select', options: pick(camps) },
+    { name: 'on', label: 'First day there', type: 'date', value: new Date().toISOString().slice(0, 10) }], 'Transfer',
+    f => send('transfer_student', { p_student: f.student, p_campus: f.campus, p_on: f.on }, 'Transferred', again), 'Needs someone who covers both campuses.'));
+  bind('#newreq', 'click', () => formDialog('Log a records request', [student, { name: 'direction', label: 'Who asked', type: 'select', options: [{ value: 'outgoing', label: 'Another school asked us' }, { value: 'incoming', label: 'We asked another school' }] },
+    { name: 'school', label: 'School or district', required: true }, { name: 'on', label: 'Date asked', type: 'date', value: new Date().toISOString().slice(0, 10) }], 'Log it',
+    f => send('open_records_request', { p_student: f.student, p_direction: f.direction, p_other_school: f.school, p_requested_on: f.on }, 'Logged', again)));
+  bind('[data-done]', 'click', (e, b) => send('complete_records_request', { p_id: b.dataset.done }, 'Marked done', again));
+  bind('#newyear', 'click', () => formDialog('Add a school year', [{ name: 'name', label: 'Name', required: true, placeholder: '2027-28' }, { name: 's', label: 'First day', type: 'date', required: true }, { name: 'e', label: 'Last day', type: 'date', required: true }],
+    'Add', f => send('save_school_year', { p_name: f.name, p_starts: f.s, p_ends: f.e }, 'Added', again)));
+  bind('[data-build]', 'click', (e, b) => send('build_school_calendar', { p_year: b.dataset.build }, x => `${x.added} weekdays added. Now mark the holidays.`, again));
+  bind('[data-current]', 'click', (e, b) => send('set_school_year_status', { p_id: b.dataset.current, p_status: 'Current' }, 'This is now the current year', again));
+  bind('[data-rereg]', 'click', (e, b) => send('open_reregistration', { p_year: b.dataset.rereg }, x => `${x.drafts} families have a registration to confirm in the portal.`, again));
+  bind('[data-dayoff]', 'click', (e, b) => formDialog('Mark a day', [{ name: 'day', label: 'Day', type: 'date', required: true },
+    { name: 'kind', label: 'Kind', type: 'select', options: [{ value: 'holiday', label: 'Holiday' }, { value: 'staff_day', label: 'Staff day, no students' }, { value: 'closure', label: 'Closure' }, { value: 'instruction', label: 'Instruction day' }] },
+    { name: 'note', label: 'Note' }], 'Save', f => send('set_school_day', { p_year: b.dataset.dayoff, p_day: f.day, p_kind: f.kind, p_note: f.note }, 'Saved', again)));
+  bind('#newrequirement', 'click', () => formDialog('Add a registration document', [{ name: 'key', label: 'Short key', required: true }, { name: 'label', label: 'What families see', required: true },
+    { name: 'applies', label: 'For', type: 'select', options: [{ value: 'new', label: 'New students' }, { value: 'returning', label: 'Returning students' }, { value: 'all', label: 'Everyone' }] },
+    { name: 'required', label: 'Required', type: 'select', options: ['Yes', 'No'] }, { name: 'basis', label: 'Law or policy behind it', full: true }], 'Add',
+    f => send('save_registration_requirement', { p_key: f.key, p_label: f.label, p_required: f.required === 'Yes', p_applies_to: f.applies, p_basis: f.basis }, 'Added', again)));
+  bind('#newcode', 'click', () => formDialog('Add a code', [{ name: 'kind', label: 'Kind', type: 'select', options: ['entry', 'exit'] }, { name: 'code', label: 'Code', required: true }, { name: 'label', label: 'Label', required: true },
+    { name: 'state', label: 'State code', help: 'From the state\'s published list. Leave blank if not confirmed.' }], 'Add',
+    f => send('save_enrollment_code', { p_kind: f.kind, p_code: f.code, p_label: f.label, p_state_code: f.state }, 'Added', again)));
+}
+
+const pages = { Enrollment: enrollmentPage, 'Data protection': protectionPage };
 export default pages;

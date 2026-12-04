@@ -196,6 +196,7 @@ function render(d, h, s) {
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)} · Family portal</div><h1>Hello, ${esc(String(h.name || '').split(' ')[0])}</h1>
       <p>${kids.length ? 'Your students and what you can see for each.' : 'No students are linked to your account yet. The campus office links them after it verifies you.'}</p></section>
     ${kids.map(k => student(k)).join('')}
+    <div id="regcard"></div><div id="sisfamily"></div>
     <p class="small muted">Grades, attendance and messages appear here as the district turns on its learning system. What you can see follows federal and Texas law
       (FERPA, 34 CFR §99.4; Tex. Educ. Code §26.004) and any court order on file.</p>`, s);
   bindFamily(d, h);
@@ -217,6 +218,37 @@ function student(k) {
   const notices = k.relationship !== 'invited' ? `<p><button class="ghost" data-notices="${esc(k.id)}">Progress notices${k.notices_waiting ? ` (${esc(k.notices_waiting)} to sign)` : ''}</button></p><div class="gradepanel" id="n-${esc(k.id)}"></div>` : '';
   return `<section class="card stucard"><div class="cardhead"><h2>${esc(k.name)}</h2>${pill(`Grade ${k.grade || ''}`)}</div>
     <p class="small">${esc(k.campus || '')} · ${who}</p><div class="areas">${areas}</div>${grades}${notices}${materials}${fam}</section>`;
+}
+
+// Registration (0153): what the campus office is waiting on, yearly re-registration to confirm, and a new child.
+async function registrationCard() {
+  const box = $('#regcard'); if (!box) return;
+  let r; try { r = await rpc('my_registrations'); } catch { return; }
+  if (!r || !r.allowed) return;
+  const regs = r.registrations || [];
+  if (!regs.length && !r.open) return;
+  const TONE = { Draft: 'warn', Submitted: '', Approved: 'ok', Denied: 'bad' };
+  box.innerHTML = `<section class="card stucard"><div class="cardhead"><h2>Registration</h2></div>
+    ${regs.map(x => `<div class="gradeclass"><h3>${esc(x.student)} <span class="small muted">${esc(x.year || '')} · ${esc(x.campus || '')}</span> ${pill(x.status === 'Draft' ? 'Needs you' : x.status, TONE[x.status])}</h3>
+      ${(x.documents || []).length ? `<p class="small">Documents: ${x.documents.map(q => `${esc(q.label)} ${q.status === 'Missing' ? '<span class="bad">missing</span>' : '✓'}`).join(' · ')}. Bring missing ones to the campus office.</p>` : ''}
+      ${x.decision_note && x.status === 'Denied' ? `<p class="small">${esc(x.decision_note)}</p>` : ''}
+      ${x.status === 'Draft' ? `<form class="grid2" data-reg="${esc(x.id)}"><label>Phone<input name="adult_phone" value="${esc(x.adult_phone || '')}"></label>
+        <label>Email<input name="adult_email" type="email" value="${esc(x.adult_email || '')}"></label>
+        <label class="full">Home address<input name="address" value="${esc(x.address || '')}"></label>
+        <div class="full formactions"><button class="primary">These are right. Send it in</button></div></form>` : ''}</div>`).join('')}
+    ${r.open ? `<details><summary>Register another child</summary><form class="grid2" id="newreg">
+        <label>First name<input name="first_name" required></label><label>Last name<input name="last_name" required></label>
+        <label>Date of birth<input name="birth_date" type="date" required></label><label>Grade<input name="grade" placeholder="K, 1, 2 ..."></label>
+        <label class="full">Campus<select name="campus" required>${(r.campuses || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+        <div class="full formactions"><button class="primary">Start registration</button></div></form></details>` : ''}</section>`;
+  box.querySelectorAll('form[data-reg]').forEach(f => f.addEventListener('submit', async e => { e.preventDefault();
+    try { const p = Object.fromEntries(new FormData(f).entries());
+      let x = await rpc('update_registration', { p_id: f.dataset.reg, p }); if (x.allowed === false) return toast(x.reason, 'bad');
+      x = await rpc('submit_registration', { p_id: f.dataset.reg }); if (x.allowed === false) return toast(x.reason, 'bad');
+      toast('Sent to the campus office.', 'ok'); registrationCard(); } catch (err) { toast(err.message, 'bad'); } }));
+  box.querySelector('#newreg')?.addEventListener('submit', async e => { e.preventDefault();
+    try { const x = await rpc('start_registration', { p: Object.fromEntries(new FormData(e.target).entries()) });
+      if (x.allowed === false) return toast(x.reason, 'bad'); toast('Started. Check the details and send it in.', 'ok'); registrationCard(); } catch (err) { toast(err.message, 'bad'); } });
 }
 
 function scopeForm(title, selected, extra, onSave) {
@@ -255,6 +287,7 @@ function classTables(classes, passing) {
 }
 
 function bindFamily(d, h) {
+  registrationCard();
   document.querySelectorAll('[data-grades]').forEach(b => b.addEventListener('click', async () => {
     const box = document.getElementById('g-' + b.dataset.grades);
     if (box.innerHTML) { box.innerHTML = ''; return; }
