@@ -53,3 +53,47 @@ begin
       (maya, s_mia, 'reveal', 'students.birth_date', 'Checking age for a program', now() - interval '4 days', t);
   end if;
 end $p0$;
+
+-- ---------------------------------------------------------------- phase 1: school year, enrollment, registration
+do $p1$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  sec uuid := 'd2000000-0000-0000-0000-000000000003'; dss uuid := 'd0000000-0000-0000-0000-000000000041';
+  y uuid := 'da000000-0000-0000-0000-000000000001'; y2 uuid := 'da000000-0000-0000-0000-000000000002';
+  rbe uuid; ys date; ye date; s_ben uuid := 'd5000000-0000-0000-0000-000000000006'; s_nora uuid := 'd5000000-0000-0000-0000-000000000003';
+  r1 uuid := 'db000000-0000-0000-0000-000000000001'; r2 uuid := 'db000000-0000-0000-0000-000000000002';
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from school_years where org_id = t) then return; end if;
+  select id into rbe from records where org_id = t and kind = 'location' and name like 'Riverbend Elementary%';
+  -- the school year runs from mid-August to late May around today
+  ys := make_date(extract(year from current_date - 225)::int, 8, 13); ye := make_date(extract(year from ys)::int + 1, 5, 27);
+  insert into school_years (id, name, starts_on, ends_on, status, org_id) values
+    (y, extract(year from ys)::int || '-' || right((extract(year from ys)::int + 1)::text, 2), ys, ye, 'Current', t),
+    (y2, (extract(year from ys)::int + 1) || '-' || right((extract(year from ys)::int + 2)::text, 2), ys + 364, ye + 364, 'Planning', t);
+  insert into school_days (year, day, kind, note, org_id)
+    select y, d::date, case when to_char(d, 'MM-DD') between '11-23' and '11-27' or to_char(d, 'MM-DD') between '12-21' and '12-31' or to_char(d, 'MM-DD') between '01-01' and '01-02'
+                              or to_char(d, 'MM-DD') between '03-15' and '03-19' then 'holiday' else 'instruction' end,
+           case when to_char(d, 'MM-DD') between '11-23' and '11-27' then 'Fall break' when to_char(d, 'MM-DD') between '12-21' and '12-31' or to_char(d, 'MM-DD') between '01-01' and '01-02' then 'Winter break'
+                when to_char(d, 'MM-DD') between '03-15' and '03-19' then 'Spring break' end, t
+      from generate_series(ys, ye, interval '1 day') d where extract(isodow from d) < 6;
+  insert into enrollment_codes (kind, code, label, org_id) values ('entry', 'E1', 'New to the district', t), ('entry', 'E2', 'Returning', t),
+    ('exit', 'X1', 'Moved to another Texas district', t), ('exit', 'X2', 'Moved out of state', t), ('exit', 'X3', 'Graduated', t);
+  insert into enrollments (student, year, campus, grade, entered_on, entry_code, created_by, org_id)
+    select s.id, y, s.campus, s.grade, case when s.id = s_nora then current_date - 12 else ys end, case when s.id = s_nora then 'E1' else 'E2' end, sec, t
+      from students s where s.org_id = t and s.status = 'enrolled' and s.campus is not null;
+  insert into registration_requirements (key, label, required, applies_to, basis, org_id) values
+    ('residency', 'Proof of residency', true, 'all', 'Demo entry. The district cites its own policy here.', t),
+    ('birth', 'Birth certificate or other proof of identity', true, 'new', 'Demo entry. The district cites its own policy here.', t),
+    ('immunization', 'Immunization record', true, 'new', 'Demo entry. The district cites its own policy here.', t),
+    ('records', 'Records from the previous school', false, 'new', null, t);
+  insert into registrations (id, year, kind, status, first_name, last_name, birth_date, grade, campus, prior_school, address, adult_name, adult_email, adult_phone, submitted_at, created_by, org_id) values
+    (r1, y, 'new', 'Submitted', 'Theo', 'Marsh', current_date - interval '8 years 2 months', '2', rbe, 'Pine Hollow Elementary (demo)', '48 Heron Way (demo)', 'Dana Marsh (synthetic)', 'dana.marsh@example.org', '512-555-0163', now() - interval '1 day', null, t),
+    (r2, y, 'new', 'Draft', 'Ivy', 'Castell', current_date - interval '5 years 6 months', 'K', rbe, null, '7 Juniper Ct (demo)', 'Rosa Castell (synthetic)', 'rosa.castell@example.org', '512-555-0127', null, sec, t);
+  insert into registration_documents (registration, requirement, status, org_id)
+    select r.id, q.id, case when r.id = r1 and q.key in ('residency', 'birth') then 'Verified' else 'Missing' end, t
+      from registrations r cross join registration_requirements q where r.org_id = t and q.org_id = t and q.applies_to in ('all', 'new');
+  insert into records_requests (student, direction, other_school, requested_on, due_on, status, created_by, org_id) values
+    (s_nora, 'incoming', 'Cedar Valley ISD (demo)', current_date - 12, _add_working_days(current_date - 12, 10), 'Open', sec, t),
+    (s_ben, 'outgoing', 'Lone Prairie ISD (demo)', current_date - 3, _add_working_days(current_date - 3, 10), 'Open', sec, t);
+end $p1$;

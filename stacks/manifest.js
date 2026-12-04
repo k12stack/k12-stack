@@ -787,12 +787,14 @@ export default {
       "modules": [
         "Students",
         "Families",
+        "Enrollment",
         "Data protection"
       ],
       "menus": {
         "default": [
           "Students",
           "Families",
+          "Enrollment",
           "Data protection",
           "Settings",
           "Import"
@@ -801,7 +803,8 @@ export default {
       "menuNeeds": {
         "Students": "campus.students.view",
         "Families": "campus.family.manage",
-        "Data protection": "campus.students.view"
+        "Data protection": "campus.students.view",
+        "Enrollment": "campus.students.view"
       },
       "importKinds": [
         "students",
@@ -809,7 +812,8 @@ export default {
       ],
       "settingsCategories": [
         "Parent portal",
-        "Student data protection"
+        "Student data protection",
+        "Enrollment"
       ],
       "folders": [
         "stacks/student"
