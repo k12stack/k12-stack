@@ -43,6 +43,19 @@ State reporting feeds are not registered with the Core reporting service yet (ba
 4. Answer the open questions in decision 0004 (S5 catalog roles, S6 who holds a pilot district's key) and supply the source files.
 5. Before any real student data: the entity, the second reviewer, and counsel's read of the registration and discipline settings.
 
+## Review before merging (pull request 154, migration 0160)
+
+Two findings, both fixed:
+
+1. Discipline fields classed "restricted" could be shown one at a time by anyone with the reveal permission over the
+   student, such as the campus office. They are now highly restricted, and a highly restricted field is never
+   revealed one at a time.
+2. The Data protection screen listed every export in the district to any campus staff member. It now lists your own,
+   the ones you could approve, and all of them only to Student Services.
+
+The review was done by the same hand that wrote the code. It is not the independent second review the release gate
+asks for (decision 0002).
+
 ## Citations
 
 Section-level citations for the SIS rules are not in the legal baseline, so none appear on screen or in settings

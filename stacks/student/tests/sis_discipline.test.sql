@@ -68,3 +68,24 @@ select set_config('request.jwt.claims', jsonb_build_object('sub', :'TCH')::text,
 select t_ok(report_incident(:'RBE', now() - interval '1 hour', 'B1', 'Something that must not be stored in the clear.', jsonb_build_array(jsonb_build_object('student', :'AVA'))) ->> 'reason' like 'Encryption key not set%',
   'With no key, a referral is refused rather than stored in the clear');
 reset role;
+
+-- Review findings (0160).
+select set_config('k12.sis_key', 'test-key-test-key-test-key-test-key-0001', false);
+select id as act from discipline_actions limit 1 \gset
+set role authenticated;
+select set_config('request.jwt.claims', jsonb_build_object('sub', :'SEC')::text, false);
+select t_ok(not t_allowed(reveal_student_field('discipline_actions', 'days', :'act', 'Parent asked how long')), 'The campus office can''t reveal a discipline field one at a time');
+select t_ok(not t_allowed(reveal_student_field('discipline_actions', 'action_code', :'act', 'Parent asked')), 'nor the action');
+select set_config('request.jwt.claims', jsonb_build_object('sub', :'PRIN')::text, false);
+select t_ok(not t_allowed(reveal_student_field('discipline_actions', 'days', :'act', 'Checking')), 'Even an administrator opens discipline on its own screen, not by reveal');
+select t_ok(t_allowed(request_student_export('roster', 'Sign-in sheet for the assembly', 'Printed', null, array[:'AVA']::uuid[])), 'The principal asks for an export');
+select set_config('request.jwt.claims', jsonb_build_object('sub', :'TCH')::text, false);
+select t_ok(sis_protection_overview() is null, 'A teacher has no Data protection screen');
+select set_config('request.jwt.claims', jsonb_build_object('sub', :'SEC')::text, false);
+select t_ok(jsonb_array_length(sis_protection_overview() -> 'exports') = 0, 'The campus office doesn''t see other people''s exports');
+select set_config('request.jwt.claims', jsonb_build_object('sub', :'PRN2')::text, false);
+select t_ok(jsonb_array_length(sis_protection_overview() -> 'exports') = 0, 'An approver at another campus doesn''t see it either');
+select set_config('request.jwt.claims', jsonb_build_object('sub', :'STUD')::text, false);
+select t_ok(jsonb_array_length(sis_protection_overview() -> 'exports') = 1, 'Student Services sees every export');
+reset role;
+select t_ok(not exists (select 1 from sis_fields where tbl like 'discipline%' and class <> 'high'), 'Every discipline field is highly restricted');
