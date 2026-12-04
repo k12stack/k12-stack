@@ -786,26 +786,30 @@ export default {
       "inCatalog": true,
       "modules": [
         "Students",
-        "Families"
+        "Families",
+        "Data protection"
       ],
       "menus": {
         "default": [
           "Students",
           "Families",
+          "Data protection",
           "Settings",
           "Import"
         ]
       },
       "menuNeeds": {
         "Students": "campus.students.view",
-        "Families": "campus.family.manage"
+        "Families": "campus.family.manage",
+        "Data protection": "campus.students.view"
       },
       "importKinds": [
         "students",
         "student_families"
       ],
       "settingsCategories": [
-        "Parent portal"
+        "Parent portal",
+        "Student data protection"
       ],
       "folders": [
         "stacks/student"
@@ -814,11 +818,13 @@ export default {
         "student"
       ],
       "pages": [
-        "app/pages/student-records.js"
+        "app/pages/student-records.js",
+        "app/pages/sis.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo_students.sql"
+        "demo_students.sql",
+        "demo_sis.sql"
       ],
       "demoRoles": [
         "Campus office",

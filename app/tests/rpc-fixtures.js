@@ -22,7 +22,10 @@ const supply = (key, name, used90, onHand, cover, verdict, tone) => ({ key, item
   reorder_point: 60, suggested_reorder_point: 10, open_req: null, action: tone === 'warn' ? 'adjust' : null,
   rec: { tone, verdict, summary: 'Stock and reorder point fit how fast it is used.', reasons: [{ ok: null, text: `Use: ${used90} in the last 90 days.` }, { ok: true, text: `Cover: ${onHand} on hand lasts about ${cover} days.` }] } });
 
+import { SIS } from './sis-fixtures.js';
+
 export const RPC = {
+  ...SIS,
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },
   my_notifications: { unread: 2, items: [{ id: 'n1', topic: 'core.notice', title: 'Board packet posted', body: 'The December packet is on the portal.', link: '#/core', created_at: '2026-12-03T15:00:00Z', read_at: null, channels: ['inapp', 'email'] }, { id: 'n2', topic: 'payroll.pay_stub', title: 'Your pay stub for Dec 15, 2026', body: 'Your pay stub for Dec 15, 2026 is ready to view.', link: null, created_at: '2026-12-03T14:00:00Z', read_at: null, channels: ['inapp'] }], topics: [{ topic: 'core.notice', label: 'General notices', required: false, default_channels: ['inapp', 'email'] }, { topic: 'payroll.pay_stub', label: 'Your pay stub', required: true, default_channels: ['inapp', 'email'] }], prefs: [] },
   reporting_overview: { collections: [], would_fail: 0, warnings: 0 },

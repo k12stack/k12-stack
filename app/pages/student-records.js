@@ -4,7 +4,8 @@
 // special programs, PEIMS and transcripts are not built. The parent-rights engine (0073) already defines portal
 // areas for several of them and only grades has data behind it, in Teaching and Learning.
 import { $, main, esc, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card,
-         formDialog, closeDialog } from '../ui.js';
+         formDialog, closeDialog, openDialog } from '../ui.js';
+import { reveal } from './sis.js';
 
 const link = (page, html) => `<a href="#/student_records/${page}">${html}</a>`;
 const soft = async (p, d) => { try { return await p; } catch { return d; } };
@@ -13,27 +14,27 @@ const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v |
 
 // Every student the district holds, with who may see what behind each one.
 async function studentsPage() {
-  const [kids, gl] = await Promise.all([
-    soft(sel('students', '*', q => q.order('last_name').order('first_name')), []),
-    soft(sel('student_guardians', 'student,guardian,is_primary,identity_verified,pickup'), [])]);
-  const guardians = Object.fromEntries((await soft(sel('guardians', 'id,full_name,email'), [])).map(g => [g.id, g]));
-  const forStudent = s => gl.filter(x => x.student === s.id);
+  // The roster comes masked from the server (0152): birth year only, phones as the last four.
+  const kids = list(await soft(rpc('student_roster', {}), []));
+  const adults = kids.flatMap(s => list(s.adults));
   main().innerHTML = head('Students',
-      'The district\'s students, and the adults recorded against each one. Who may see what is decided by the parent-rights engine and logged every time it is read, so this screen shows the record rather than deciding anything.') +
+      'The district\'s students, and the adults recorded against each one. Dates of birth, phones and addresses are masked. Showing one needs a reason and is logged.') +
     kpis([{ label: 'Students', value: kids.length },
-          { label: 'Adults on file', value: Object.keys(guardians).length },
-          { label: 'Verified in person', value: gl.filter(x => x.identity_verified).length, tone: 'ok',
+          { label: 'Adults on file', value: new Set(adults.map(a => a.guardian)).size },
+          { label: 'Verified in person', value: adults.filter(x => x.identity_verified).length, tone: 'ok',
             sub: 'identity checked by the campus office' },
-          { label: 'Not cleared for pickup', value: gl.filter(x => !x.pickup).length,
-            tone: gl.some(x => !x.pickup) ? 'warn' : 'ok', sub: 'by court order or district record' }]) +
+          { label: 'Not cleared for pickup', value: adults.filter(x => !x.pickup).length,
+            tone: adults.some(x => !x.pickup) ? 'warn' : 'ok', sub: 'by court order or district record' }]) +
     card('Students', table(kids, [
       { h: 'Student', html: s => `<b>${esc(s.first_name)} ${esc(s.last_name)}</b><div class="small muted">${esc(s.local_id || '')}</div>` },
       { h: 'Grade', k: 'grade' },
-      { h: 'Adults on file', html: s => forStudent(s).map(x =>
-          `${esc(guardians[x.guardian]?.full_name || 'someone')}${x.is_primary ? ' ' + pill('Primary') : ''}${x.pickup ? '' : ' ' + pill('No pickup', 'warn')}`).join('<br>') || '<span class="muted">None recorded</span>' },
+      { h: 'Born', html: s => `${esc(s.born || '')} <a href="#" class="small" data-rv="students|birth_date|${s.id}|date of birth">Show</a>` },
+      { h: 'Adults on file', html: s => list(s.adults).map(x =>
+          `${esc(x.name || 'someone')}${x.is_primary ? ' ' + pill('Primary') : ''}${x.pickup ? '' : ' ' + pill('No pickup', 'warn')}
+           <span class="small muted">${esc(x.phone || '')}</span> ${x.phone ? `<a href="#" class="small" data-rv="guardians|phone|${x.guardian}|phone number">Show</a>` : ''}`).join('<br>') || '<span class="muted">None recorded</span>' },
       { h: 'Portal', html: s => link('families', 'Families') }],
-      { empty: 'No students loaded yet. Bring them in from Import, or the SIS once it is connected.' })) +
-    `<p class="muted small">Attendance, discipline, fees, scheduling and transcripts are not built. What exists today is the student, the adults around them, and what each adult may see.</p>`;
+      { empty: 'No students loaded yet. Bring them in from Import, or the SIS once it is connected.' }));
+  bind('[data-rv]', 'click', (e, a) => { e.preventDefault(); const [t, c, r, l] = a.dataset.rv.split('|'); reveal(t, c, r, l); });
 }
 
 const REG_TONE = { Registered: 'ok', 'Welcome sent': 'warn', 'Link expired': 'bad', 'Not invited yet': '' };
