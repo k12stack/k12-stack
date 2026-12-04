@@ -228,3 +228,31 @@ begin
     ('Demo district plan', 'Science', 4, null, t), ('Demo district plan', 'Social Studies', 3, null, t), ('Demo district plan', 'Languages', 2, null, t), ('Demo district plan', 'Fine Arts', 1, null, t);
   insert into student_grad_plans (student, plan, set_by, org_id) select s.id, 'Demo district plan', couns, t from students s where s.org_id = t and s.campus = fhs and s.status = 'enrolled';
 end $p4$;
+
+-- ---------------------------------------------------------------- phase 5: discipline (encrypted narratives, written by the real functions' helpers)
+do $p5$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  maya uuid := 'd1000000-0000-0000-0000-000000000001'; ap uuid := 'd2000000-0000-0000-0000-000000000001';
+  rbe uuid; tch uuid; k uuid[]; i1 uuid := 'dc000000-0000-0000-0000-000000000001'; i2 uuid := 'dc000000-0000-0000-0000-000000000002'; i3 uuid := 'dc000000-0000-0000-0000-000000000003';
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from discipline_codes where org_id = t) then return; end if;
+  select id into rbe from records where org_id = t and kind = 'location' and name like 'Riverbend Elementary%';
+  select a.person_id into tch from role_assignments a join org_units u on u.id = a.department_id and u.org_id = t where a.org_id = t and a.role = 'Teacher' and u.location = rbe order by a.person_id limit 1;
+  select array_agg(id order by local_id) into k from students where org_id = t and campus = rbe and status = 'enrolled';
+  insert into discipline_codes (kind, code, label, removal, org_id) values
+    ('behavior', 'B01', 'Classroom disruption', false, t), ('behavior', 'B02', 'Fighting', false, t), ('behavior', 'B03', 'Leaving class without permission', false, t),
+    ('action', 'A01', 'Conference with the parent', false, t), ('action', 'A02', 'Lunch detention', false, t), ('action', 'A03', 'In-school suspension', true, t), ('action', 'A04', 'Out-of-school suspension', true, t);
+  insert into discipline_incidents (id, campus, occurred_at, location, behavior_code, narrative_enc, status, reported_by, created_at, closed_by, closed_at, org_id) values
+    (i1, rbe, now() - interval '2 days', 'Cafeteria', 'B02', sis_encrypt('Demo narrative: two students pushed each other in the lunch line. Staff separated them. No one was hurt.'), 'Open', tch, now() - interval '2 days', null, null, t),
+    (i2, rbe, now() - interval '9 days', 'Room 14', 'B01', sis_encrypt('Demo narrative: repeated calling out during a test after two reminders.'), 'Closed', tch, now() - interval '9 days', ap, now() - interval '8 days', t),
+    (i3, rbe, now() - interval '20 days', 'Hallway', 'B03', sis_encrypt('Demo narrative: left class twice without a pass and was found in the gym.'), 'Closed', tch, now() - interval '20 days', maya, now() - interval '19 days', t);
+  insert into discipline_students (incident, student, role, org_id) values (i1, k[3], 'involved', t), (i1, k[4], 'involved', t), (i1, k[5], 'witness', t), (i2, k[3], 'involved', t), (i3, k[3], 'involved', t);
+  insert into discipline_actions (incident, student, action_code, starts_on, days, notes_enc, decided_by, decided_at, parent_notified_on, parent_notified_how, org_id) values
+    (i1, k[3], 'A03', current_date - 1, 2, sis_encrypt('Demo note: third referral this semester.'), ap, now() - interval '1 day', null, null, t),
+    (i2, k[3], 'A03', current_date - 8, 1, null, ap, now() - interval '8 days', current_date - 8, 'Phone call with a parent', t),
+    (i3, k[3], 'A03', current_date - 19, 2, null, maya, now() - interval '19 days', current_date - 19, 'Conference at school', t);
+  insert into restraint_log (student, campus, occurred_at, minutes, kind, staff, description_enc, parent_notified_on, parent_notified_how, written_notice_on, created_by, org_id) values
+    (k[4], rbe, now() - interval '15 days', 2, 'restraint', 'Assistant principal and classroom teacher (demo)', sis_encrypt('Demo description: held by the forearms for about two minutes to stop the student striking a classmate.'), current_date - 15, 'Phone call', current_date - 14, ap, t);
+end $p5$;

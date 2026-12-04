@@ -223,10 +223,17 @@ function student(k) {
 // Attendance and the student record (0154 on): each area is asked for by name, so the parent-rights engine decides and logs it.
 function sisFamily(h) {
   const box = $('#sisfamily'); const kids = (h.students || []).filter(k => k.relationship !== 'invited'); if (!box || !kids.length) return;
-  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Attendance and report cards</h2></div>
+  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Attendance, report cards and discipline</h2></div>
     ${kids.map(k => `<div class="gradeclass"><h3>${esc(k.name)}</h3><p><button class="ghost" data-att="${esc(k.id)}">Show attendance</button>
       <button class="ghost" data-absent="${esc(k.id)}" data-name="${esc(k.name)}">Report an absence</button>
-      <button class="ghost" data-cards="${esc(k.id)}">Report cards</button></p><div id="att-${esc(k.id)}"></div></div>`).join('')}</section>`;
+      <button class="ghost" data-cards="${esc(k.id)}">Report cards</button> <button class="ghost" data-disc="${esc(k.id)}">Discipline</button></p><div id="att-${esc(k.id)}"></div></div>`).join('')}</section>`;
+  box.querySelectorAll('[data-disc]').forEach(b => b.addEventListener('click', async () => {
+    const out = $('#att-' + b.dataset.disc);
+    try { const r = await rpc('family_discipline', { p_student: b.dataset.disc });
+      if (r.allowed === false) { out.innerHTML = `<p class="small">${esc(r.reason || 'Not available.')}</p>`; return; }
+      out.innerHTML = (r.actions || []).length ? `<table class="worktable"><tbody>${r.actions.map(a => `<tr><td>${esc(day(a.date))}</td><td>${esc(a.behavior || '')}</td><td>${esc(a.action || '')}${Number(a.days) ? `, ${esc(a.days)} days` : ''}</td></tr>`).join('')}</tbody></table>
+        <p class="small muted">For the full record, ask the campus office.</p>` : '<p class="small">Nothing in the last year.</p>';
+    } catch (e) { toast(e.message, 'bad'); } }));
   box.querySelectorAll('[data-cards]').forEach(b => b.addEventListener('click', async () => {
     const out = $('#att-' + b.dataset.cards);
     try { const r = await rpc('family_report_cards', { p_student: b.dataset.cards });

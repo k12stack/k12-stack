@@ -791,6 +791,7 @@ export default {
         "Attendance",
         "Scheduling",
         "Report cards",
+        "Discipline",
         "Data protection"
       ],
       "menus": {
@@ -801,6 +802,7 @@ export default {
           "Attendance",
           "Scheduling",
           "Report cards",
+          "Discipline",
           "Data protection",
           "Settings",
           "Import"
@@ -813,7 +815,8 @@ export default {
         "Enrollment": "campus.students.view",
         "Attendance": "sis.attendance.take",
         "Scheduling": "sis.schedule.manage",
-        "Report cards": "sis.grades.post"
+        "Report cards": "sis.grades.post",
+        "Discipline": "sis.discipline.report"
       },
       "importKinds": [
         "students",
@@ -825,7 +828,8 @@ export default {
         "Enrollment",
         "Attendance",
         "Scheduling",
-        "Grades and transcripts"
+        "Grades and transcripts",
+        "Discipline"
       ],
       "folders": [
         "stacks/student"
