@@ -54,3 +54,22 @@ Work that is worth doing and is not in the current work order. One line each. No
 - BF-31 follow-on: the AFR data feed file, needs V-02.
 - MG-01 follow-on: an import template for another system's export (Skyward, Munis, Ascender and others), only from a real sample file supplied in `MG/`.
 - MG-02 follow-on: compare the old system's budget report by line once a sample is supplied; today the old trial balance template carries an optional budget per account.
+
+## Payroll
+- PY-05, PY-06: load `tax_tables` and `trs_rates` by migration from P-01 and P-03, with P-01's worked examples as tests to the cent. Until then every run says Pause and confirm.
+- PY-03: set each earnings and deduction code's taxable and TRS flags from P-01 and P-03.
+- PY-07: deduct withholding orders by their limits and priority, needs P-06. Today they are recorded and block the run.
+- PY-08: direct deposit file, needs the bank's layout (V-19). Today every paycheck is a numbered check.
+- PY-10: TRS monthly report, the quarterly federal worksheet, W-2 data and file, the state wage report as reporting collections, needs P-03, P-04, P-05. Today a totals worksheet only.
+- PY-11: an import layout for another payroll system's register, only from a real sample (P-07).
+- HR side: an event that says whether a person is a TRS member (today Payroll records it, `set_trs_membership`).
+- Employee Stack: the W-4 and deposit forms that publish `employee.withholding.submitted` and `employee.deposit.submitted` (payroll already listens).
+- Payroll liabilities are tracked in `payroll_liabilities`; paying them to the IRS, TRS and vendors as Accounts Payable invoices is not built.
+
+## Rostering and sync
+- ClassLink's OpenID Connect issuer: confirm from ClassLink's own documentation or the district's partner settings before enabling `custom:classlink`.
+- SFTP file drops for sync (ID-06): not built.
+- More sync domains beyond vendors (staff, positions, students): each needs its owning stack's `sync_import` provider and the read-only guard on its own write functions.
+- Rosters as a sync domain with undo: today a roster pull is applied through `oneroster_import` and cannot be undone.
+- An import layout for a named vendor's export (Skyward, Ascender, Munis and others), only from a real sample in `MG/`.
+

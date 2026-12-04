@@ -152,7 +152,12 @@ select t_ok(not exists (
                            'report_collections', 'report_collection_feeds', 'report_record_types', 'report_code_tables',
                            'report_rules',
                            -- Code: the notification topics stacks raise (0146). A district's wording is behind the wall.
-                           'notification_topics')
+                           'notification_topics',
+                           -- Universal data: the IRS withholding and FICA tables and the TRS rates, the same for every
+                           -- district, loaded only by migration from P-01 and P-03 (0149). Empty until those are supplied.
+                           'tax_tables', 'trs_rates',
+                           -- Code: which domains the sync engine can sync and which provider imports each (0150).
+                           'sync_domains')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

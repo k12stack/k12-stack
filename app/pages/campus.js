@@ -5,6 +5,7 @@
 // Every write is a server function that checks the person; this file only shows and asks.
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, money, day, when, bind, formDialog, openDialog, closeDialog, toast } from '../ui.js';
 import { accessPanel } from './access.js';
+import { callFunction } from '../cloud.js';
 
 const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : []);
 const strip = s => String(s || '').replace(/ \(synthetic\)/g, '');
@@ -508,7 +509,9 @@ export async function integrationsPage() {
     card('Sync log', table(runs, [{ h: 'Started', v: r => when(r.started_at) }, { h: 'Data', v: r => r.domain }, { h: 'System', v: r => cname(r.connector) },
       { h: 'Direction', v: r => r.direction === 'in' ? 'In' : 'Out' }, { h: 'Rows', num: true, v: r => r.direction === 'in' ? r.rows_in : r.rows_out },
       { h: 'Problems', num: true, v: r => r.errors || '' }, { h: '', html: r => pill(r.status, r.status === 'Done' ? 'ok' : r.status === 'Failed' ? 'bad' : 'warn') }],
-      { empty: 'No syncs yet. Until a connector runs, load files from Import; every row goes through the same rules as the screens.' }));
+      { empty: 'No syncs yet. Until a connector runs, load files from Import; every row goes through the same rules as the screens.' })) +
+    await syncPanel(s.architect);
+  wireSync();
   bind('[data-dom]', 'click', (e, b) => {
     const dom = doms.find(x => x.id === b.dataset.dom), cur = of(dom.id) || {};
     const fits = cons.filter(c => list(c.domains).includes(dom.id));
@@ -521,4 +524,45 @@ export async function integrationsPage() {
       'Save', f => act('set_integration', { p_domain: dom.id, p_connector: f.c || null, p_mode: f.m, p_schedule: f.s, p_config: f.u ? { base_url: f.u } : {}, p_secret_name: f.k || null }, 'Saved'),
       'Only the System Architect connects outside systems. Every sync is logged here; every row goes through the same rules as the screens.');
   });
+}
+
+// ---------------------------------------------------------------- Core › Integrations: the sync engine (Wave 1, ID-04 to ID-06)
+// A domain kept in another system is read-only on its own screens. A run is previewed, then a person applies it; the
+// latest run can be undone. A feed in K12 Stack's own layout is a CSV with the columns key and name.
+let syncState = null;
+const csvRows = text => { const [h, ...lines] = text.trim().split(/\r?\n/); const cols = h.split(',').map(x => x.trim());
+  return lines.filter(Boolean).map(l => Object.fromEntries(l.split(',').map((v, i) => [cols[i], v.trim()]))); };
+async function syncPanel(architect) {
+  try { syncState = await rpc('sync_overview'); } catch { syncState = null; }
+  const doms = list(syncState?.domains);
+  if (!doms.length) return '';
+  syncState.architect = architect;
+  return card('Syncs you can review', table(doms, [{ h: 'Data', html: d => `<b>${esc(d.label)}</b><div class="small muted">${esc(d.kept_in || 'Kept in K12 Stack.')}</div>` },
+    { h: 'Applies on its own', html: d => d.auto_apply ? pill(`Yes, up to ${d.end_limit_percent}% ended`, 'warn') : pill('No, a person reviews') },
+    { h: 'Waiting', num: true, v: d => d.waiting }, { h: 'Conflicts', num: true, html: d => d.conflicts ? pill(String(d.conflicts), 'bad') : '0' },
+    { h: '', html: d => architect && d.mode !== 'native' ? `<button class="sm" data-feed="${esc(d.domain)}">Load a feed</button> <button class="ghost sm" data-rules="${esc(d.domain)}">Rules</button>` : '' }], { search: false }) +
+    table(doms.flatMap(d => list(d.runs).map(r => ({ ...r, label: d.label }))), [{ h: 'Run', v: r => `${r.label} · ${when(r.started_at)}` }, { h: 'Rows', num: true, v: r => r.rows_in ?? '' },
+      { h: 'What it does', v: r => Object.entries(r.counts || {}).map(([k, n]) => `${n} ${k}`).join(', ') }, { h: '', html: r => pill(r.status, r.status === 'Applied' ? 'ok' : r.status === 'Failed' ? 'bad' : 'warn') + (r.over_limit ? ' ' + pill('Over the end limit', 'bad') : '') },
+      { h: '', html: r => !architect ? '' : r.status === 'Preview' ? `<button class="sm primary" data-apply="${r.id}" data-over="${r.over_limit ? 1 : 0}">Apply</button>` : r.status === 'Applied' ? `<button class="ghost sm" data-undo="${r.id}">Undo</button>` : '' }],
+      { search: false, empty: 'No runs yet.' }) +
+    (architect ? '<p class="small"><button class="sm" id="pullroster">Pull rosters now (ClassLink or Clever)</button> Rosters are previewed with the same check as a OneRoster file, and applied by a person.</p>' : ''));
+}
+function wireSync() {
+  bind('[data-feed]', 'click', (e, b) => formDialog('Load a feed', [{ name: 'f', label: 'CSV with columns key and name', type: 'file', required: true },
+    { name: 'full', label: 'This is the whole list (anything missing is marked ended)', type: 'checkbox', value: true }], 'Preview',
+    async f => { const text = await (f.f instanceof File ? f.f.text() : Promise.resolve(String(f.f || '')));
+      const r = await act('preview_sync', { p_domain: b.dataset.feed, p_rows: csvRows(text), p_full: !!f.full }, x => `Preview: ${Object.entries(x.counts || {}).map(([k, n]) => `${n} ${k}`).join(', ')}`);
+      if (r?.allowed) integrationsPage(); }));
+  bind('[data-rules]', 'click', (e, b) => { const d = list(syncState.domains).find(x => x.domain === b.dataset.rules);
+    formDialog('Sync rules', [{ name: 'auto', label: 'A scheduled run may apply without review', type: 'checkbox', value: d.auto_apply },
+      { name: 'lim', label: 'But never if it would end more than this percent', type: 'number', value: d.end_limit_percent }], 'Save',
+      f => act('save_sync_rules', { p_domain: d.domain, p_auto_apply: !!f.auto, p_end_limit: +f.lim }, 'Saved')); });
+  bind('[data-apply]', 'click', async (e, b) => { const over = b.dataset.over === '1';
+    if (over && !confirm('This run would end more records than the limit allows. Apply it anyway?')) return;
+    await act('apply_sync', { p_run: b.dataset.apply, p_confirm_ends: over }, x => `Applied${x.conflicts ? `; ${x.conflicts} conflict(s) wait for you` : ''}`); integrationsPage(); });
+  bind('[data-undo]', 'click', async (e, b) => { await act('undo_sync_run', { p_run: b.dataset.undo }, 'Undone'); integrationsPage(); });
+  bind('#pullroster', 'click', () => formDialog('Pull rosters', [{ name: 'c', label: 'From', type: 'select', options: [{ value: 'classlink', label: 'ClassLink' }, { value: 'clever', label: 'Clever' }] }], 'Preview',
+    async f => { try { const r = await callFunction('oneroster-pull', '/rosters', { connector: f.c });
+      if (r.run && confirm(`Preview ready (${Object.entries(r.counts || {}).map(([k, n]) => `${n} ${k}`).join(', ')}). Apply it now?`)) await act('apply_roster_pull', { p_run: r.run }, 'Rosters applied');
+    } catch (err) { toast(/Not connected|database/.test(err.message) ? 'Not connected in this demo.' : err.message, 'bad'); } }));
 }

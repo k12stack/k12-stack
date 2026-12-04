@@ -14,7 +14,7 @@ owned by the Employee Stack); HR's `pay_rates`, `pay_dates`, `work_calendars`, `
 `absences`; finance posting rules, `payment_numbers`, `void_payment`; `decide()` in `app/ui.js`;
 `signInWith(provider)` in `app/app.js`.
 
-Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). Phase B: CM-01 to CM-06 done (0146 to 0148, `docs/design/communications.md`); texts wait for C-01; the Communications Stack is live. Phase C: SR-01 done (0144); SR-02, SR-03 done (0145, `docs/design/state-reporting.md`); SR-04, SR-05 wait for R-01 (no collection loaded; the screen says so). (2026-12-03)
+Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). Phase B: CM-01 to CM-06 done (0146 to 0148, `docs/design/communications.md`); texts wait for C-01; the Communications Stack is live. Phase C: SR-01 done (0144); SR-02, SR-03 done (0145, `docs/design/state-reporting.md`); SR-04, SR-05 wait for R-01 (no collection loaded; the screen says so). Phase D: PY-01 to PY-11 built (0149, `docs/design/payroll.md`); taxes, TRS, orders, direct deposit and period files wait for P-01, P-03 to P-07 and V-19, and every run says Pause and confirm until then. Phase E: ID-03 to ID-06 built (0150, Edge Function `oneroster-pull`, `docs/design/rostering-sync.md`); ClassLink and Clever sign in as Supabase custom OIDC providers (no owner gate needed), vendors are the first synced domain. Z-01 done: `docs/work-orders/2026-12-03-wave-1-summary.md`, build plan updated. Open: SR-04, SR-05 (R-01). (2026-12-03)
 
 ## Rules
 
@@ -220,7 +220,7 @@ Payroll learns everything about a person's pay from HR's events (`stacks/people/
 ledger by event. `Needs` for the whole phase: G1, G4, CM-01, SR-01 to SR-03.
 
 ### PY-01 Foundation (S)
-- [ ] `Makes` Tables `pay_groups` and `payroll_people` (pay facts keyed to Core's `people(id)`, each row with the
+- [x] `Makes` Tables `pay_groups` and `payroll_people` (pay facts keyed to Core's `people(id)`, each row with the
   `trace` of the HR event that set it). Handlers for HR's hire, pay rate, position, timesheet, absence and separation
   events. Settings `payroll_release_enabled` (default off, CFO office) and `payroll_variance_percent`.
 - `Rules` Never copy a name, address or position into payroll. Reuse the existing Social Security participation
@@ -229,7 +229,7 @@ ledger by event. `Needs` for the whole phase: G1, G4, CM-01, SR-01 to SR-03.
   missing.
 
 ### PY-02 Tax and deposit elections (M)
-- [ ] `Needs` P-01.
+- [x] `Needs` P-01.
 - `Makes` `tax_elections` and `deposit_elections`, both effective-dated. The Employee Stack collects them and
   publishes `employee.w4.submitted` and `employee.deposit.submitted`; payroll subscribes. `enter_election_for(...)` for
   a paper form, with the form attached.
@@ -239,7 +239,7 @@ ledger by event. `Needs` for the whole phase: G1, G4, CM-01, SR-01 to SR-03.
 - `No file` Build the tables and events. The form screen says "Pause and confirm" and saves nothing.
 
 ### PY-03 Earnings, deductions and benefits (M)
-- [ ] `Needs` P-02; P-01 and P-03 for the flags.
+- [x] `Needs` P-02; P-01 and P-03 for the flags.
 - `Makes` `earning_codes`, `deduction_codes` (employee or employer share, limit, payee vendor, ledger account),
   `person_deductions` (effective-dated). Posting rules for payroll as data. Import kinds for all three.
 - `Rules` Whether a code reduces taxable wages or TRS wages is a flag set only from P-01 or P-03. A code with an unset
@@ -247,7 +247,7 @@ ledger by event. `Needs` for the whole phase: G1, G4, CM-01, SR-01 to SR-03.
 - `Tests` A deduction stops at its limit; an unset flag blocks approval and names the code.
 
 ### PY-04 Gross pay and the draft run (L)
-- [ ] `Makes` `pay_runs`, `pay_run_lines`, `pay_run_exceptions`, `pay_adjustments`. `draft_pay_run(p_group,
+- [x] `Makes` `pay_runs`, `pay_run_lines`, `pay_run_exceptions`, `pay_adjustments`. `draft_pay_run(p_group,
   p_pay_date)`: salaried pay per check from HR's approved rate; hourly pay from approved timesheets; docks from approved
   absences; one-time adjustments. `add_pay_adjustment` needs a second person.
 - `Rules` A draft can be rebuilt any number of times and gives the same answer from the same inputs. Every line stores
@@ -258,25 +258,25 @@ ledger by event. `Needs` for the whole phase: G1, G4, CM-01, SR-01 to SR-03.
 - `Screen` Payroll › Runs. Every amount clicks through to its lines, and each line to its explanation.
 
 ### PY-05 Federal taxes (M)
-- [ ] `Needs` P-01.
+- [x] `Needs` P-01.
 - `Makes` Global, year-versioned `tax_tables` loaded from P-01 by migration. `calc_federal_withholding`, `calc_fica`.
 - `Tests` The worked examples printed in P-01, to the cent.
 - `No file` Tax lines read "Pause and confirm" and the run cannot be approved.
 
 ### PY-06 TRS (M)
-- [ ] `Needs` P-03.
+- [x] `Needs` P-03.
 - `Makes` Global, year-versioned `trs_rates` from P-03. Member and each employer contribution as its own line.
 - `No file` Same block as PY-05.
 
 ### PY-07 Withholding orders (M)
-- [ ] `Needs` P-06.
+- [x] `Needs` P-06.
 - `Makes` `withholding_orders` (kind, amount or percent, priority, payee, start, end), with the order document
   attached.
 - `Rules` Only named payroll roles can see an order. Classified for retention.
 - `No file` Orders are recorded and not deducted. The run shows the exception "Order on file. Pause and confirm."
 
 ### PY-08 Approve, release and post (L, MONEY)
-- [ ] `Makes` `submit_pay_run`; `approve_pay_run` (`payroll.run.approve`, Manager or above, never the drafter);
+- [x] `Makes` `submit_pay_run`; `approve_pay_run` (`payroll.run.approve`, Manager or above, never the drafter);
   `release_pay_run` (`payroll.run.release`); `void_paycheck` and `reissue_paycheck`; an off-cycle run. Event
   `payroll.run.released`: finance posts one balanced entry per fund and opens a payable for each liability. Checks are
   numbered from `payment_numbers`.
@@ -289,19 +289,19 @@ ledger by event. `Needs` for the whole phase: G1, G4, CM-01, SR-01 to SR-03.
 - `No file` Without V-19: checks only. Direct deposit says "Pause and confirm".
 
 ### PY-09 Pay stubs (S)
-- [ ] `Makes` Event `payroll.stub.issued`. The Employee Stack's handler writes `pay_stubs` with source `K12 Stack`.
+- [x] `Makes` Event `payroll.stub.issued`. The Employee Stack's handler writes `pay_stubs` with source `K12 Stack`.
   `notify()` on topic `pay_stub`, marked required.
 - `Tests` One stub per paycheck; a voided paycheck's stub is marked void, not deleted.
 
 ### PY-10 Period reports (L, MONEY)
-- [ ] `Needs` P-03, P-04, P-05; SR-02.
+- [x] `Needs` P-03, P-04, P-05; SR-02.
 - `Makes` Each as a collection in the reporting service, with its feed from `payroll`: the TRS monthly report, the
   quarterly federal return worksheet, annual W-2 data and its electronic file, the state wage report.
 - `Rules` Sign-off and sealing are SR-02's. Rule 6 for every file.
 - `No file` For a missing source, a totals worksheet only, labelled unverified, with no file output.
 
 ### PY-11 History and parallel run (L)
-- [ ] `Needs` P-07.
+- [x] `Needs` P-07.
 - `Makes` Import kinds for year-to-date balances. `compare_pay_run(p_run, p_register)`, listing every difference by
   person and line. A cut-over checklist signed by the chief over finance; event `payroll.cutover.signed`.
 - `Rules` `payroll_release_enabled` cannot be turned on for a district until its cut-over is signed. Build an import
@@ -315,7 +315,7 @@ A Core service. It reuses `integration_connectors`, `org_integrations`, `sync_ru
 `connection_oauth_states`. Each stack receives synced data through its own registered import function.
 
 ### ID-03 Sign in with ClassLink and Clever (M)
-- [ ] `Needs` G6. Read each vendor's sign-in documentation and Supabase's documentation on outside identity providers
+- [x] `Needs` G6. Read each vendor's sign-in documentation and Supabase's documentation on outside identity providers
   first (rule 4).
 - `Makes` Both as sign-in choices a district can allow in `org_sign_in`. If Supabase supports the provider directly,
   use that. If it does not, **OWNER GATE**: propose an Edge Function `sso` in the design note and wait.
@@ -324,12 +324,12 @@ A Core service. It reuses `integration_connectors`, `org_integrations`, `sync_ru
 - `Screen` Without live credentials, the buttons say "Not connected in this demo".
 
 ### ID-04 Rosters over the network (M)
-- [ ] `Makes` A connector method that pulls OneRoster data from ClassLink or Clever and hands it to the existing
+- [x] `Makes` A connector method that pulls OneRoster data from ClassLink or Clever and hands it to the existing
   `oneroster_import`, preview first. A `sync_runs` row per pull.
 - `Rules` Preview is the default; a person applies it. Tokens live only in `connection_tokens`.
 
 ### ID-05 System of record and the sync engine (L)
-- [ ] `Makes` Per district `record_sources`: for each domain, either `K12 Stack` or a connector. `sync_mappings`.
+- [x] `Makes` Per district `record_sources`: for each domain, either `K12 Stack` or a connector. `sync_mappings`.
   `preview_sync`, `apply_sync`, `undo_sync_run`. `sync_conflicts`. Each stack registers one import function per
   domain it owns, kind `sync_import`.
 - `Rules` When a connector is the source for a domain, K12 Stack's screens for that domain are read-only and say "Kept
@@ -341,7 +341,7 @@ A Core service. It reuses `integration_connectors`, `org_integrations`, `sync_ru
 - `No file` Ship K12 Stack's own CSV templates and the OneRoster method only.
 
 ### ID-06 Scheduled sync and Ed-Fi (L)
-- [ ] `Makes` A schedule per connection. An Ed-Fi client as a connector method. `notify()` to the connection's owner
+- [x] `Makes` A schedule per connection. An Ed-Fi client as a connector method. `notify()` to the connection's owner
   when a run fails or finds conflicts.
 - `Rules` A scheduled run may apply on its own only for a domain set to "apply without review", and never when it
   would end more than a set share of records (default 5 percent). SFTP is not built (backlog).
@@ -350,7 +350,7 @@ A Core service. It reuses `integration_connectors`, `org_integrations`, `sync_ru
 ## Close-out
 
 ### Z-01 Align and report (S)
-- [ ] `Makes` Every task's progress recorded here. `docs/build-plan.md` updated. A one-page summary for the owner:
+- [x] `Makes` Every task's progress recorded here. `docs/build-plan.md` updated. A one-page summary for the owner:
   what is live, what is labelled "Pause and confirm" and which file would clear it.
 - `Rules` No screen, document or web page says the stack replaces a district's ERP until a district has signed a
   payroll cut-over (PY-11). Run all tests. Apply nothing to production.

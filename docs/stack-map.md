@@ -156,3 +156,8 @@ For each department a chief owns, the workspace shows:
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
 | `communications.message.sent` / `communications.delivery.failed` | Communications (0147, CM-03) | Nothing yet. Raised when a message or alert goes out, and when a delivery fails |
 | `core.report.sealed` / `core.report.submitted` / `core.report.finding_opened` | Core reporting (0145, SR-02, SR-03) | Nothing yet. A run sealed with its hash, the agency's receipt recorded, new would-fail findings |
+| `payroll.run.released` | Payroll (0149, PY-08) | Finance posts one balanced entry: pay and the district's share to the positions' accounts, net pay to cash, withholdings to payables |
+| `payroll.check.voided` | Payroll (0149, PY-08) | Finance reverses that paycheck's lines; the Employee Stack marks the stub void |
+| `payroll.stub.issued` | Payroll (0149, PY-09) | The Employee Stack files the pay stub and notifies the employee (topic `payroll.pay_stub`, required) |
+| `payroll.cutover.signed` | Payroll (0149, PY-11) | Nothing yet. Raised when the chief over Payroll signs a parallel run with no differences |
+| `employee.withholding.submitted` / `employee.deposit.submitted` | Employee Stack (not yet published) | Payroll keeps the W-4 as written (no Social Security number) and the deposit's bank name and last four |

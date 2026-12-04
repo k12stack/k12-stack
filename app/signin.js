@@ -1,4 +1,8 @@
 // One set of "Continue with ..." buttons for every sign-in screen (Wave 1, ID-01 and ID-03).
+// ClassLink and Clever are OpenID Connect providers added to Supabase Auth as custom providers, `custom:classlink` and
+// `custom:clever` (https://supabase.com/docs/guides/auth/custom-oauth-providers, read 2026-12-03). Supabase's settings
+// endpoint is not documented to list custom providers, so the deployment names the ones it turned on in
+// window.K12_CONFIG.customProviders (e.g. ["classlink"]); otherwise their buttons say "not connected in this demo".
 // A provider the project has not turned on says "Not connected in this demo" instead of failing at the provider.
 // Supabase reports which providers are on at /auth/v1/settings (external.<id>). Microsoft is `azure` and needs the
 // `email` scope (https://supabase.com/docs/guides/auth/social-sign-in/auth-azure, read 2026-12-03).
@@ -8,18 +12,22 @@ const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 export const PROVIDERS = [
   { id: 'google', label: 'Google' },
   { id: 'azure', label: 'Microsoft', scopes: 'email' },
+  { id: 'classlink', label: 'ClassLink', provider: 'custom:classlink', custom: true },
+  { id: 'clever', label: 'Clever', provider: 'custom:clever', custom: true },
 ];
+const customOn = id => Array.isArray(cfg.customProviders) && cfg.customProviders.includes(id);
 
 let enabled;
 export async function enabledProviders() {
   if (enabled) return enabled;
   enabled = {};
   if (!/^https:\/\//.test(cfg.supabaseUrl || '')) { for (const p of PROVIDERS) enabled[p.id] = p.id === 'google'; return enabled; }
+  for (const p of PROVIDERS) if (p.custom) enabled[p.id] = customOn(p.id);
   try {
     const r = await fetch(`${cfg.supabaseUrl}/auth/v1/settings`, { headers: { apikey: cfg.supabaseKey } });
     const ext = (await r.json()).external || {};
-    for (const p of PROVIDERS) enabled[p.id] = !!ext[p.id];
-  } catch { for (const p of PROVIDERS) enabled[p.id] = p.id === 'google'; }   // offline: what worked before
+    for (const p of PROVIDERS) if (!p.custom) enabled[p.id] = !!ext[p.id];
+  } catch { for (const p of PROVIDERS) if (!p.custom) enabled[p.id] = p.id === 'google'; }   // offline: what worked before
   return enabled;
 }
 
@@ -39,7 +47,7 @@ export function wireProviders(root, before) {
   root.querySelectorAll('button[data-provider]:not([disabled])').forEach(b => b.addEventListener('click', async () => {
     const p = PROVIDERS.find(x => x.id === b.dataset.provider);
     before?.();
-    const { error } = await sb.auth.signInWithOAuth({ provider: p.id,
+    const { error } = await sb.auth.signInWithOAuth({ provider: p.provider || p.id,
       options: { redirectTo: location.origin + '/', ...(p.scopes ? { scopes: p.scopes } : {}) } });
     if (error) toast(error.message, 'bad');
   }));
