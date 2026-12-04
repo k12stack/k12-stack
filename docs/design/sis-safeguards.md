@@ -51,6 +51,13 @@ default; keep history out of reach; no support back door.
 Exports over N students need a second person (50); allow exports with restricted fields; ask for a reason before a
 reveal; allow emergency access, and for how many minutes (60); days between access reviews (180).
 
+## The vault grant (0161)
+
+On Supabase the key is a vault secret, and `_sis_key()` runs as `k12_app`, the role that owns every server function.
+0161 lets that role read vault secrets (select on `vault.secrets` and the vault's decrypt function). The browser roles
+have no rights on the vault. The same grant is what lets `_kick_headers()` (0146) read its secret; before 0161 it
+could not, and quietly sent no secret.
+
 ## Owner steps before real data
 
 1. As System Architect run `select sis_key_ready();` once per database. It creates the vault secret if there is none.
