@@ -83,7 +83,7 @@ export default {
       "Org chart",
       "Approval paths",
       "Settings",
-      "Bulk import",
+      "Import",
       "Audit"
     ],
     "menus": {
@@ -213,7 +213,8 @@ export default {
         "Payments",
         "Organizations",
         "Venues",
-        "Renter portal"
+        "Book a venue",
+        "My bookings"
       ],
       "menus": {
         "default": [
@@ -272,13 +273,12 @@ export default {
       "defaultChief": "coo",
       "inCatalog": true,
       "modules": [
-        "Bond program",
         "Projects",
         "Change orders",
         "Pay applications",
         "RFIs and submittals",
         "Board report",
-        "Public dashboard"
+        "Funding"
       ],
       "menus": {
         "default": [
@@ -389,7 +389,8 @@ export default {
       "inCatalog": true,
       "modules": [
         "Budget",
-        "Requisitions and POs",
+        "Requisitions",
+        "Purchase orders",
         "Contracts",
         "Vendors",
         "Inventory",
@@ -501,14 +502,15 @@ export default {
       "modules": [
         "People",
         "Positions",
+        "Hiring",
         "Credentials",
         "Clearances",
         "Calendars",
         "Pay rates",
         "Leave",
-        "Time and kiosk",
-        "Employee relations",
-        "Hiring and job board",
+        "Time",
+        "Kiosk",
+        "Relations",
         "Onboarding",
         "My HR"
       ],
@@ -597,11 +599,13 @@ export default {
       "inCatalog": true,
       "modules": [
         "My day",
-        "Absences and leave",
-        "Sub jobs and fill board",
-        "Substitute calendar",
-        "Campus staff",
-        "Campus access"
+        "My HR",
+        "Absences",
+        "Subs",
+        "Staff",
+        "Access",
+        "Sub jobs",
+        "My schedule"
       ],
       "menus": {
         "default": [
@@ -670,18 +674,15 @@ export default {
       "modules": [
         "My classes",
         "Gradebook",
-        "TEKS mastery",
         "Grading alerts",
-        "Progress notices (TEC 28.022)",
-        "Eligibility (TEC 33.081)",
-        "Curriculum library (HB 1605)",
-        "LTI 1.3 tools",
-        "OneRoster",
-        "Google, Microsoft 365, Canva and Claude",
-        "Campus timeliness",
-        "Student portal",
-        "Teacher portal",
-        "Family grades"
+        "Progress notices",
+        "Eligibility",
+        "Library",
+        "TEKS coverage",
+        "Class tools",
+        "Rosters",
+        "Connections",
+        "Campus"
       ],
       "menus": {
         "default": [
@@ -767,10 +768,7 @@ export default {
       "inCatalog": true,
       "modules": [
         "Students",
-        "Families",
-        "Custody and court orders",
-        "Family invitations",
-        "Disclosure log"
+        "Families"
       ],
       "menus": {
         "default": [
@@ -824,10 +822,10 @@ export default {
         "Tickets",
         "Equipment",
         "Supplies",
-        "Replacement plans",
+        "Replacement plan",
         "Purchasing",
-        "Network command center",
-        "Cybersecurity compliance",
+        "Network",
+        "Cybersecurity",
         "Team"
       ],
       "menus": {

@@ -53,3 +53,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - BF-31 follow-on: the AFR data feed file, needs V-02.
 - MG-01 follow-on: an import template for another system's export (Skyward, Munis, Ascender and others), only from a real sample file supplied in `MG/`.
 - MG-02 follow-on: compare the old system's budget report by line once a sample is supplied; today the old trial balance template carries an optional budget per account.
+- Website screenshots: `public/screens/teaching-and-learning.jpg` and `student-records.jpg` in k12stack/WEB still show one student per class and six students. Recapture both from the demo once the class rosters are loaded.
+- Opening balances and bank reconciliation: the demo statement now opens at the cash brought over. Check the same holds for a district's first imported statement (its opening balance should be asked for when cash was brought over).
+

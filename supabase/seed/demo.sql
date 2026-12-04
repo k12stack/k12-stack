@@ -1433,6 +1433,57 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 
+-- The setup checklist's last three steps (UX-09), so the demo opens as a district that has finished setting up:
+--   1. the board threshold carries the board action that adopted it
+--   2. the district's investment policy is uploaded and attested by the chief over finance
+--   3. the general fund's opening balance is brought over: the AP Manager loads it, the Finance Chief posts it
+-- All synthetic. The policy document is a stand-in with no real text behind it; its allowed types are the demo
+-- district's own words, not a statement of what state law allows.
+do $$
+declare uid uuid := 'd0000000-0000-0000-0000-0000000000f8'; doc uuid; r jsonb;
+begin
+  if not exists (select 1 from records where kind = 'bank_account' and key = 'OPER' and org_id = current_org()) then return; end if;
+
+  update settings set board_action = 'Board action 2026-08-17, item 9: CH(LOCAL) adopted (demo)',
+         set_by = 'd0000000-0000-0000-0000-000000000002', set_at = now()
+   where key = 'board_threshold' and org_id = current_org() and set_by is null;
+
+  insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  insert into demo_sessions (auth_user_id, persona) values (uid, 'bo_finance_chief')
+    on conflict (auth_user_id) do update set persona = 'bo_finance_chief';
+
+  if not exists (select 1 from investment_policies where org_id = current_org()) then
+    insert into documents (title, kind, sha256, created_by)
+      values ('Investment policy CDA(LOCAL), adopted 2026-08-17 (demo, synthetic)', 'policy',
+              encode(sha256('Demo ISD investment policy CDA(LOCAL) (synthetic stand-in)'::bytea), 'hex'), 'd0000000-0000-0000-0000-000000000002')
+      returning id into doc;
+    r := attest_investment_policy('CDA(LOCAL) 2026 (demo)', date '2026-08-17', 'Board action 2026-08-17, item 10 (demo)', doc,
+                                  (current_date + interval '9 months')::date,
+                                  array['Certificates of deposit', 'Local government investment pool', 'U.S. Treasury obligations'], 365);
+    if not (r ->> 'allowed')::boolean then raise exception 'Demo investment policy: %', r ->> 'reason'; end if;
+  end if;
+
+  if not exists (select 1 from opening_balances where org_id = current_org()) then
+    insert into records (kind, key, name, data, owner_stack, created_by)
+      values ('account_code', '199-3600', '199-00-3600.00-999 Unassigned fund balance (demo)',
+              '{"fasrg":{"fund":"199","function":"00","object":"3600","sub":"00","org":"999","pic":"99"}}', 'finance', 'd0000000-0000-0000-0000-000000000004')
+      on conflict do nothing;
+    update demo_sessions set persona = 'bo_ap_manager' where auth_user_id = uid;
+    r := add_opening_balance_line(date '2026-09-01', '199-1110', 250000, null, 'Cash brought over from the old system (demo)');
+    if not (r ->> 'allowed')::boolean then raise exception 'Demo opening balance: %', r ->> 'reason'; end if;
+    r := add_opening_balance_line(date '2026-09-01', '199-3600', null, 250000, 'Unassigned fund balance at the start of the year (demo)');
+    if not (r ->> 'allowed')::boolean then raise exception 'Demo opening balance: %', r ->> 'reason'; end if;
+    update demo_sessions set persona = 'bo_finance_chief' where auth_user_id = uid;
+    r := post_opening_balance('199');
+    if not (r ->> 'allowed')::boolean then raise exception 'Demo opening balance: %', r ->> 'reason'; end if;
+  end if;
+
+  delete from demo_sessions where auth_user_id = uid;
+  delete from auth.users where id = uid;
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
 -- A bank statement to reconcile (BF-06). Three things on it need a person, and nothing else does:
 --   1. a service charge the ledger has never heard of                       -> an unmatched line
 --   2. the bank has taken one vendor payment twice                          -> an unmatched line beside its twin
@@ -1444,7 +1495,7 @@ end $$;
 -- Unsigned demo statements from an earlier load are rebuilt, so a district loaded before the receipts existed
 -- gets the same statements as a fresh one. Once anything is signed or matched by hand they are left alone.
 do $$
-declare acct uuid; st text; book numeric; held text; twice text; b record;
+declare acct uuid; st text; book numeric; opened numeric; held text; twice text; b record;
 begin
   if not exists (select 1 from records where kind = 'bank_account' and key = 'OPER' and org_id = current_org()) then return; end if;
   if exists (select 1 from reconciliations where org_id = current_org())
@@ -1474,6 +1525,7 @@ begin
       join journal_entries e on e.id = l.entry and e.org_id = l.org_id
       join bank_cash_accounts m on m.account = l.account and m.org_id = l.org_id
      where l.org_id = current_org() and journal_in_books(e.status) and m.bank_account = acct
+       and e.source is distinct from 'opening_balance'     -- brought over, not a movement: it is the statement's opening balance
      group by e.id, e.entry_date, e.source;
     continue when not exists (select 1 from _moved);
 
@@ -1481,10 +1533,14 @@ begin
     held := null; twice := null;
     if b.messy then select max(source), min(source) into held, twice from _moved where amount < 0; end if;
     select coalesce(sum(amount), 0) into book from _moved;
+    select coalesce(sum(l.debit) - sum(l.credit), 0) into opened
+      from journal_lines l join journal_entries e on e.id = l.entry and e.org_id = l.org_id
+      join bank_cash_accounts m on m.account = l.account and m.org_id = l.org_id
+     where l.org_id = current_org() and journal_in_books(e.status) and m.bank_account = acct and e.source = 'opening_balance';
 
     insert into bank_statements (bank_account, statement_date, opening_balance, closing_balance, filename)
-      values (acct, current_date, 0,
-              book - case when b.messy then 35 else 0 end
+      values (acct, current_date, opened,
+              opened + book - case when b.messy then 35 else 0 end
                 - coalesce((select amount from _moved where source = held), 0)
                 + coalesce((select amount from _moved where source = twice and held <> twice), 0),
               b.filename)
