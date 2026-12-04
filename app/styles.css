@@ -55,6 +55,8 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: -.02em; font-weight: 700;
 .layerhead { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
 .layerhead h2 { font-size: 28px; margin: 0; color: var(--ink); }
 .layerhead p { color: var(--ink-muted); margin: 0; max-width: 680px; }
+.stackgroup + .stackgroup { margin-top: 28px; }
+.grouphead { font-size: 18px; font-weight: 600; margin: 0 0 10px; color: var(--ink); }
 .stackgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
 .stack { text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
   border-radius: 10px; padding: 20px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: border-color .12s; }

@@ -239,7 +239,9 @@ function scopeForm(title, selected, extra, onSave) {
 const WORK = { missing: ['Missing', 'bad'], submitted: ['Turned in, not graded yet', 'warn'], submitted_late: ['Turned in late, not graded yet', 'warn'],
   not_graded: ['Not graded yet', 'warn'], excused: ['Excused', ''], returned: ['Returned', ''], draft: ['Started', ''], not_started: ['Not started', ''] };
 function workLabel(w) {
-  if (w.state === 'graded' && w.score != null) return `<b>${esc(Number(w.score))}</b> / ${esc(Number(w.points))}`;
+  if (w.state === 'graded' && w.score != null) return Number(w.points) > 0
+    ? `<b>${Math.round(Number(w.score) / Number(w.points) * 1000) / 10}%</b> <span class="small muted">${esc(Number(w.score))} of ${esc(Number(w.points))}</span>`
+    : `<b>${esc(Number(w.score))}</b>`;
   if (w.state === 'graded') return 'Graded';
   const [t, tone] = WORK[w.state] || [w.state, ''];
   return `${pill(t, tone)}${w.grading_overdue ? ` <span class="small bad">waiting ${w.days_waiting} days for the teacher</span>` : ''}`;
