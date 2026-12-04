@@ -788,6 +788,7 @@ export default {
         "Students",
         "Families",
         "Enrollment",
+        "Attendance",
         "Data protection"
       ],
       "menus": {
@@ -795,6 +796,7 @@ export default {
           "Students",
           "Families",
           "Enrollment",
+          "Attendance",
           "Data protection",
           "Settings",
           "Import"
@@ -804,7 +806,8 @@ export default {
         "Students": "campus.students.view",
         "Families": "campus.family.manage",
         "Data protection": "campus.students.view",
-        "Enrollment": "campus.students.view"
+        "Enrollment": "campus.students.view",
+        "Attendance": "sis.attendance.take"
       },
       "importKinds": [
         "students",
@@ -813,7 +816,8 @@ export default {
       "settingsCategories": [
         "Parent portal",
         "Student data protection",
-        "Enrollment"
+        "Enrollment",
+        "Attendance"
       ],
       "folders": [
         "stacks/student"

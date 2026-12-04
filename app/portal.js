@@ -220,6 +220,35 @@ function student(k) {
     <p class="small">${esc(k.campus || '')} · ${who}</p><div class="areas">${areas}</div>${grades}${notices}${materials}${fam}</section>`;
 }
 
+// Attendance and the student record (0154 on): each area is asked for by name, so the parent-rights engine decides and logs it.
+function sisFamily(h) {
+  const box = $('#sisfamily'); const kids = (h.students || []).filter(k => k.relationship !== 'invited'); if (!box || !kids.length) return;
+  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Attendance</h2></div>
+    ${kids.map(k => `<div class="gradeclass"><h3>${esc(k.name)}</h3><p><button class="ghost" data-att="${esc(k.id)}">Show attendance</button>
+      <button class="ghost" data-absent="${esc(k.id)}" data-name="${esc(k.name)}">Report an absence</button></p><div id="att-${esc(k.id)}"></div></div>`).join('')}</section>`;
+  box.querySelectorAll('[data-att]').forEach(b => b.addEventListener('click', async () => {
+    const out = $('#att-' + b.dataset.att);
+    try { const r = await rpc('family_attendance', { p_student: b.dataset.att });
+      if (r.allowed === false) { out.innerHTML = `<p class="small">${esc(r.reason || 'Not available.')}</p>`; return; }
+      out.innerHTML = (r.days || []).length ? `<table class="worktable"><tbody>${r.days.map(d => `<tr><td>${esc(day(d.day))}</td><td>${pill(d.label, d.kind === 'absent' && !d.excused ? 'bad' : d.kind === 'tardy' ? 'warn' : '')}</td></tr>`).join('')}</tbody></table>`
+        : '<p class="small">No absences or tardies in the last four months.</p>';
+      if ((r.notes || []).length) out.innerHTML += `<p class="small">Notes you sent: ${r.notes.map(n => `${esc(day(n.from))} (${esc(n.status.toLowerCase())})`).join(', ')}</p>`;
+    } catch (e) { toast(e.message, 'bad'); } }));
+  box.querySelectorAll('[data-absent]').forEach(b => b.addEventListener('click', () => {
+    const dlg = $('#dlg');
+    dlg.innerHTML = `<div class="dlghead"><h2>Report an absence: ${esc(b.dataset.name)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">
+      <form id="af" class="grid2"><label>First day<input name="f" type="date" required></label><label>Last day<input name="t" type="date"></label>
+      <label class="full">Reason<textarea name="r" rows="3" required></textarea></label>
+      <p class="full small muted">The campus office reads the note and decides whether the absence is excused.</p>
+      <div class="full formactions"><button class="primary">Send</button></div></form></div>`;
+    dlg.querySelector('.x').addEventListener('click', () => dlg.close());
+    dlg.querySelector('#af').addEventListener('submit', async e => { e.preventDefault(); const f = e.target;
+      try { const r = await rpc('report_absence', { p_student: b.dataset.absent, p_from: f.f.value, p_to: f.t.value || f.f.value, p_reason: f.r.value });
+        if (r.allowed === false) return toast(r.reason, 'bad'); dlg.close(); toast('Sent to the campus office.', 'ok'); } catch (err) { toast(err.message, 'bad'); } });
+    if (!dlg.open) dlg.showModal();
+  }));
+}
+
 // Registration (0153): what the campus office is waiting on, yearly re-registration to confirm, and a new child.
 async function registrationCard() {
   const box = $('#regcard'); if (!box) return;
@@ -228,7 +257,7 @@ async function registrationCard() {
   const regs = r.registrations || [];
   if (!regs.length && !r.open) return;
   const TONE = { Draft: 'warn', Submitted: '', Approved: 'ok', Denied: 'bad' };
-  box.innerHTML = `<section class="card stucard"><div class="cardhead"><h2>Registration</h2></div>
+  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Registration</h2></div>
     ${regs.map(x => `<div class="gradeclass"><h3>${esc(x.student)} <span class="small muted">${esc(x.year || '')} · ${esc(x.campus || '')}</span> ${pill(x.status === 'Draft' ? 'Needs you' : x.status, TONE[x.status])}</h3>
       ${(x.documents || []).length ? `<p class="small">Documents: ${x.documents.map(q => `${esc(q.label)} ${q.status === 'Missing' ? '<span class="bad">missing</span>' : '✓'}`).join(' · ')}. Bring missing ones to the campus office.</p>` : ''}
       ${x.decision_note && x.status === 'Denied' ? `<p class="small">${esc(x.decision_note)}</p>` : ''}
@@ -288,6 +317,7 @@ function classTables(classes, passing) {
 
 function bindFamily(d, h) {
   registrationCard();
+  sisFamily(h);
   document.querySelectorAll('[data-grades]').forEach(b => b.addEventListener('click', async () => {
     const box = document.getElementById('g-' + b.dataset.grades);
     if (box.innerHTML) { box.innerHTML = ''; return; }

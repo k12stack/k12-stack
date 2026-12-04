@@ -97,3 +97,46 @@ begin
     (s_nora, 'incoming', 'Cedar Valley ISD (demo)', current_date - 12, _add_working_days(current_date - 12, 10), 'Open', sec, t),
     (s_ben, 'outgoing', 'Lone Prairie ISD (demo)', current_date - 3, _add_working_days(current_date - 3, 10), 'Open', sec, t);
 end $p1$;
+
+-- ---------------------------------------------------------------- phase 2: attendance
+do $p2$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  sec uuid := 'd2000000-0000-0000-0000-000000000003'; att uuid := 'd2000000-0000-0000-0000-000000000004';
+  s_mia uuid := 'd5000000-0000-0000-0000-000000000001'; g_mom uuid := 'd6000000-0000-0000-0000-000000000001';
+  last_day date; c record; k record; i int := 0;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from attendance_codes where org_id = t) then return; end if;
+  insert into attendance_codes (code, label, kind, excused, org_id) values ('A', 'Absent, unexcused', 'absent', false, t), ('E', 'Absent, excused', 'absent', true, t),
+    ('T', 'Tardy', 'tardy', false, t), ('F', 'Field trip', 'present', true, t);
+  update settings set value = '"2"' where org_id = t and key = 'sis_attendance_official_period';
+  update settings set value = '"E"' where org_id = t and key = 'sis_attendance_excused_code';
+  select max(day) into last_day from school_days where org_id = t and kind = 'instruction' and day <= current_date;
+  -- the last fifteen school days: a scatter of daily absences and tardies entered by the attendance office
+  for k in select s.id, row_number() over (order by s.local_id) n from students s where s.org_id = t and s.status = 'enrolled' loop
+    insert into attendance (student, day, class, code, source, taken_by, org_id)
+      select k.id, d.day, null, case when (k.n + d.rn) % 9 = 0 then 'E' when (k.n * 3 + d.rn) % 11 = 0 then 'A' else 'T' end, 'office', att, t
+        from (select day, row_number() over (order by day desc) rn from school_days where org_id = t and kind = 'instruction' and campus is null and day < last_day order by day desc limit 15) d
+       where (k.n + d.rn) % 9 = 0 or (k.n * 3 + d.rn) % 11 = 0 or (k.n * 5 + d.rn * 2) % 23 = 0
+    on conflict do nothing;
+  end loop;
+  -- one student the watch list should catch
+  insert into attendance (student, day, class, code, source, taken_by, org_id)
+    select (select id from students where org_id = t and local_id = 'DEMO-S0202'), day, null, 'A', 'office', att, t
+      from (select day from school_days where org_id = t and kind = 'instruction' and campus is null and day < last_day order by day desc limit 4) d on conflict do nothing;
+  -- the latest school day: most rolls are in, a few are not
+  for c in select cl.id, cl.campus from classes cl where cl.org_id = t and cl.status = 'active' order by cl.name loop
+    i := i + 1;
+    if i % 4 <> 0 then
+      insert into attendance_rolls (class, day, taken_by, taken_at, org_id)
+        values (c.id, last_day, (select person from class_staff where class = c.id and role = 'teacher' limit 1), last_day + time '08:20', t) on conflict do nothing;
+      insert into attendance (student, day, class, code, source, org_id)
+        select e.student, last_day, c.id, case when row_number() over (order by e.student) = 2 then 'A' else 'T' end, 'teacher', t
+          from class_enrollments e where e.class = c.id and e.org_id = t order by e.student limit (i % 3) on conflict do nothing;
+    end if;
+  end loop;
+  insert into absence_notes (student, guardian, day_from, day_to, reason, org_id) values (s_mia, g_mom, last_day, last_day, 'Dentist appointment in the morning (demo)', t);
+  insert into attendance_changes (student, day, old_code, new_code, reason, changed_by, changed_at, org_id)
+    values (s_mia, last_day - 7, 'A', 'E', 'Doctor''s note brought in', att, now() - interval '5 days', t);
+end $p2$;

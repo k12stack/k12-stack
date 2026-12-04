@@ -168,5 +168,67 @@ async function enrollmentPage() {
     f => send('save_enrollment_code', { p_kind: f.kind, p_code: f.code, p_label: f.label, p_state_code: f.state }, 'Added', again)));
 }
 
-const pages = { Enrollment: enrollmentPage, 'Data protection': protectionPage };
+// ---------------------------------------------------------------- Attendance (0154)
+const ATT = k => String(k || '').startsWith('absent') ? (String(k).endsWith('excused') ? '' : 'bad') : String(k || '').startsWith('tardy') ? 'warn' : '';
+const today = () => new Date().toLocaleDateString('en-CA');
+async function attendancePage(dayArg) {
+  const d = dayArg || today();
+  const r = await load('Attendance', 'attendance_overview', { p_day: d }); if (!r) return;
+  const camps = list(r.campuses), mine = list(r.my_classes), codes = list(r.codes), again = () => attendancePage(d);
+  const tot = k => camps.reduce((a, c) => a + (c[k] || 0), 0);
+  const codeOpts = [{ value: '', label: 'Present' }, ...codes.map(c => ({ value: c.code, label: `${c.code} ${c.label}` }))];
+  main().innerHTML = head('Attendance', 'Teachers take roll for their classes. The office enters daily attendance and corrects any entry with a reason. Every change is kept.',
+      `<input type="date" id="attday" value="${esc(d)}" max="${today()}">`) +
+    (codes.length ? '' : '<div class="notice">No attendance codes yet. Student Services enters the district\'s list below, or loads it from Import.</div>') +
+    (mine.length ? card('My classes', table(mine, [{ h: 'Period', v: c => c.period || '' }, { h: 'Class', html: c => `<b>${esc(c.name)}</b>` }, { h: 'Students', v: c => c.students },
+        { h: 'Roll', html: c => c.taken ? pill(`Taken, ${c.marked} marked`, 'ok') : pill('Not taken', 'warn') },
+        { h: '', html: c => `<button class="${c.taken ? 'ghost' : 'primary'} sm" data-roll="${c.id}">${c.taken ? 'Open' : 'Take roll'}</button>` }], { search: false })) : '') +
+    (r.can_manage ? kpis([{ label: 'Enrolled', value: tot('enrolled') }, { label: 'Absent', value: tot('absent'), tone: tot('absent') ? 'warn' : 'ok', sub: tot('enrolled') ? `${Math.round((1 - tot('absent') / tot('enrolled')) * 1000) / 10}% present` : '' },
+          { label: 'Tardy', value: tot('tardy') }, { label: 'Rolls not taken', value: tot('rolls_due'), tone: tot('rolls_due') ? 'warn' : 'ok' }]) +
+      (camps.some(c => !c.school_day) ? `<p class="small muted">Not a school day on the calendar for: ${camps.filter(c => !c.school_day).map(c => esc(c.name)).join(', ')}.</p>` : '') +
+      card('Absent or tardy', table(list(r.exceptions), [{ h: 'Student', html: x => `<b>${esc(x.name)}</b>` }, { h: 'Grade', v: x => x.grade || '' }, { h: 'Official record', html: x => pill(x.label || x.code, ATT(x.kind)) },
+        { h: '', html: x => `<button class="ghost sm" data-fix="${x.student}" data-name="${esc(x.name)}">Correct</button>` }], { empty: 'Everyone is marked present.' }) +
+        `<p class="small muted">The official record is the office's entry, or else the mark from ${r.official_period ? `period ${esc(r.official_period)}` : 'the official period (not set: only office entries count)'}. The state's snapshot rule is not built in: Pause and confirm, source S-01.</p>`,
+        '<button class="ghost sm" id="daily">Enter daily attendance</button>') +
+      card('Absence notes from parents', table(list(r.notes), [{ h: 'Student', v: n => n.student }, { h: 'Days', v: n => n.from === n.to ? day(n.from) : `${day(n.from)} to ${day(n.to)}` }, { h: 'From', v: n => n.by || '' },
+        { h: 'Reason', html: n => `<a href="#" data-rv="absence_notes|reason|${n.id}|the reason">Show</a>` },
+        { h: '', html: n => `<button class="ghost sm" data-note="${n.id}" data-ok="1">Accept</button> <button class="ghost sm" data-note="${n.id}">Don't accept</button>` }], { search: false, empty: 'No notes waiting.' })) +
+      card('Rolls not taken', table(list(r.not_taken), [{ h: 'Period', v: c => c.period || '' }, { h: 'Class', v: c => c.name }, { h: 'Teacher', v: c => c.teacher || '' }, { h: 'Campus', v: c => c.campus },
+        { h: '', html: c => `<button class="ghost sm" data-roll="${c.id}">Take it</button>` }], { empty: 'Every roll is in.' })) +
+      card('Watch list', table(list(r.watch), [{ h: 'Student', html: w => `<b>${esc(w.name)}</b>` }, { h: 'Grade', v: w => w.grade || '' }, { h: 'Unexcused absences', v: w => w.unexcused }, { h: 'Last', v: w => day(w.last) }],
+        { empty: 'No one is on the watch list.' }) + `<p class="small muted">${r.watch_rule.absences} or more unexcused absences in ${r.watch_rule.days} days (Settings › Attendance). This is the district's own early warning. The compulsory-attendance thresholds and notices in Tex. Educ. Code ch. 25 are not built: Pause and confirm.</p>`) +
+      card('Corrections', table(list(r.changes), [{ h: 'When', v: c => when(c.at) }, { h: 'Student', v: c => c.student }, { h: 'Day', v: c => day(c.day) }, { h: 'Change', v: c => `${c.old} to ${c.new}` }, { h: 'Why', v: c => c.reason }, { h: 'By', v: c => c.by || '' }],
+        { empty: 'No corrections.' })) : '') +
+    card('Attendance codes', table(codes, [{ h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'Kind', v: c => c.kind + (c.excused ? ', excused' : '') },
+      { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Pause and confirm</span>' }], { search: false, empty: 'None entered.' }), r.can_codes ? '<button class="ghost sm" id="newattcode">Add</button>' : '');
+  bind('#attday', 'change', (e, el) => attendancePage(el.value));
+  bind('[data-rv]', 'click', (e, a) => { e.preventDefault(); const [t, c, row, l] = a.dataset.rv.split('|'); reveal(t, c, row, l); });
+  bind('[data-roll]', 'click', async (e, b) => {
+    const x = await rpc('attendance_roll', { p_class: b.dataset.roll, p_day: d });
+    if (!x) return toast('That roll isn\'t yours to take.', 'bad');
+    openDialog(`${x.class} · ${day(x.day)}`, `${x.school_day ? '' : '<p class="notice">This isn\'t a school day on the calendar.</p>'}
+      <p class="small muted">Mark only who is absent or late. Everyone else is present.${x.taken ? ` Taken ${when(x.taken.at)} by ${esc(x.taken.by || '')}.` : ''}</p>
+      <form id="rollform"><table class="worktable"><tbody>${list(x.students).map(s => `<tr><td>${esc(s.name)}${s.office ? ` <span class="small muted">office: ${esc(s.office)}</span>` : ''}</td>
+        <td><select name="${s.id}">${codeOpts.map(o => `<option value="${esc(o.value)}" ${o.value === (s.code || '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
+      <p class="formactions"><button type="button" class="ghost" id="rollx">Cancel</button><button class="primary">Save roll</button></p></form>`, dlg => {
+        dlg.querySelector('#rollx').addEventListener('click', closeDialog);
+        dlg.querySelector('#rollform').addEventListener('submit', ev => { ev.preventDefault();
+          const marks = [...new FormData(ev.target).entries()].filter(([, v]) => v).map(([student, code]) => ({ student, code }));
+          send('take_attendance', { p_class: b.dataset.roll, p_day: d, p_marks: marks }, y => `Roll saved. ${y.marked} marked.`, again); });
+      });
+  });
+  const fix = (sid, name) => formDialog(name ? `Correct: ${name}` : 'Enter daily attendance', [
+    ...(sid ? [] : [{ name: 'student', label: 'Student', type: 'select', options: pick(list(r.students)) }]),
+    { name: 'code', label: 'Official record', type: 'select', options: codeOpts }, { name: 'reason', label: 'Why', required: true, full: true, help: 'Kept with the change.' }], 'Save',
+    f => send('correct_attendance', { p_student: sid || f.student, p_day: d, p_code: f.code, p_reason: f.reason }, 'Saved', again));
+  bind('[data-fix]', 'click', (e, b) => fix(b.dataset.fix, b.dataset.name));
+  bind('#daily', 'click', () => fix(null));
+  bind('[data-note]', 'click', (e, b) => send('decide_absence_note', { p_id: b.dataset.note, p_accept: !!b.dataset.ok }, 'Decided', again));
+  bind('#newattcode', 'click', () => formDialog('Add an attendance code', [{ name: 'code', label: 'Code', required: true }, { name: 'label', label: 'Label', required: true },
+    { name: 'kind', label: 'Kind', type: 'select', options: [{ value: 'absent', label: 'Absent' }, { value: 'tardy', label: 'Tardy' }, { value: 'present', label: 'Present, not in class' }] },
+    { name: 'excused', label: 'Excused', type: 'select', options: ['No', 'Yes'] }, { name: 'state', label: 'State code', help: 'Leave blank if not confirmed.' }], 'Add',
+    f => send('save_attendance_code', { p_code: f.code, p_label: f.label, p_kind: f.kind, p_excused: f.excused === 'Yes', p_state_code: f.state }, 'Added', again)));
+}
+
+const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), 'Data protection': protectionPage };
 export default pages;

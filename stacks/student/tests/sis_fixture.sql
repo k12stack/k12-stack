@@ -45,3 +45,13 @@ insert into enrollments (student, year, campus, grade, entered_on) values (:'AVA
   (:'CAL', :'YEAR', :'RBE', '4', current_date - 100);
 -- act as a staff member / a parent
 \set as_person 'select set_config(''request.jwt.claims'', jsonb_build_object(''sub'', :''WHO'')::text, false) \\g /dev/null'
+-- one class at Riverbend (period 2, taught by Tia) with Ava and Cal in it, and one at Oak
+\set CRS  'f4000000-0000-0000-0000-000000000001'
+\set SESS 'f4100000-0000-0000-0000-000000000001'
+\set CLS  'f4200000-0000-0000-0000-000000000001'
+\set CLS2 'f4200000-0000-0000-0000-000000000002'
+insert into courses (id, code, title, subject, credit) values (:'CRS', 'MATH4', 'Math 4', 'Math', 1);
+insert into academic_sessions (id, name, kind, starts_on, ends_on) values (:'SESS', 'This year', 'school_year', current_date - 100, current_date + 200);
+insert into classes (id, course, campus, session, section, period, name) values (:'CLS', :'CRS', :'RBE', :'SESS', '01', '2', 'Math 4 - P2'), (:'CLS2', :'CRS', :'OAK', :'SESS', '02', '2', 'Math 7 - P2');
+insert into class_staff (class, person, role, starts_on) values (:'CLS', :'TCH', 'teacher', current_date - 100);
+insert into class_enrollments (class, student, starts_on) values (:'CLS', :'AVA', current_date - 100), (:'CLS', :'CAL', current_date - 100), (:'CLS2', :'BEN', current_date - 100);
