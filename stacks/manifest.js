@@ -94,6 +94,7 @@ export default {
         "Job titles",
         "Approval paths",
         "Settings",
+        "Sign-in",
         "Stacks",
         "Access",
         "Integrations",

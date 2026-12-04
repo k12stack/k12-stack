@@ -458,5 +458,11 @@ KINDS = [
     col("month", True, "date YYYY-MM-DD", "Any day in the month.", "2026-06-30"),
     col("account_key", True, "account key", "", "SUP"),
     col("balance", True, "number", "Debits positive, credits negative.", "142310.55"),
-    col("budget", False, "number", "", "150000")]}
+    col("budget", False, "number", "", "150000")]},
+ {"kind": "sign_in_rules", "title": "Sign-in rules", "who": "System Architect",
+  "description": "How staff may sign in to this district: which providers, which email domains and which Microsoft tenants. One row. Candidates, renters and families are not bound by it.",
+  "columns": [
+    col("providers", True, "list: google, azure, email, classlink, clever", "Comma-separated. azure is Microsoft.", "azure, google"),
+    col("email_domains", False, "list of domains", "Comma-separated, without the @. Blank = any.", "district.example"),
+    col("microsoft_tenants", False, "list of tenant ids", "Comma-separated Entra tenant ids. Blank = any.", "")]}
 ]

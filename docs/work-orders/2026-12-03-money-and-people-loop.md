@@ -14,7 +14,7 @@ owned by the Employee Stack); HR's `pay_rates`, `pay_dates`, `work_calendars`, `
 `absences`; finance posting rules, `payment_numbers`, `void_payment`; `decide()` in `app/ui.js`;
 `signInWith(provider)` in `app/app.js`.
 
-Progress: 0.1, 0.2, 0.3 done (2026-12-03).
+Progress: 0.1, 0.2, 0.3 done. Phase A: ID-01, ID-02 done (0143; design note `docs/design/sign-in.md`). (2026-12-03)
 
 ## Rules
 
@@ -75,7 +75,7 @@ specification · `MG/` sample exports from other systems.
 ## Phase A — Sign-in
 
 ### ID-01 Sign in with Microsoft (S)
-- [ ] `Needs` G6. The owner registers the Entra application and turns on the provider in the Supabase dashboard; you
+- [x] `Needs` G6. The owner registers the Entra application and turns on the provider in the Supabase dashboard; you
   do neither.
 - `Makes` A "Sign in with Microsoft" button beside Google on every sign-in screen: `app/app.js`, `app/careers.js`,
   `app/portal.js` (the last two hard-code `google`). Supabase's provider id is `azure`; confirm in Supabase's
@@ -86,7 +86,7 @@ specification · `MG/` sample exports from other systems.
 - `Screen` If the provider is off in this project, the button says "Not connected in this demo".
 
 ### ID-02 District sign-in rules (M)
-- [ ] `Makes` Table `org_sign_in` (per district): allowed providers, allowed email domains, allowed Microsoft tenant
+- [x] `Makes` Table `org_sign_in` (per district): allowed providers, allowed email domains, allowed Microsoft tenant
   ids. `save_org_sign_in(...)`, action `core.sign_in.configure`, System Architect only. A check at session start that
   refuses a sign-in outside the district's rules through `refuse(...)`.
 - `Rules` A district cannot lock itself out: refuse a save that would exclude the person saving. Candidates, renters

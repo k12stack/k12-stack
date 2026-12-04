@@ -23,7 +23,8 @@ select t_ok(not t_allowed(save_person('ava.architect@district.example', 'Ava Arc
 select set_config('request.jwt.claim.sub', :'MIKE', false);
 select t_ok(not t_allowed(save_person('x@district.example', 'X', 2)), 'Staff can''t create accounts');
 reset role;
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c1', 'LEE.NGUYEN@district.example');
+-- A provider-verified email (0143: an unverified one never links)
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000c1', 'LEE.NGUYEN@district.example', now());
 select t_ok((select auth_user_id = '00000000-0000-0000-0000-0000000000c1' from people where email = 'lee.nguyen@district.example'), 'A first sign-in with a staff email links to the staff record');
 set role authenticated;
 
@@ -131,7 +132,7 @@ select t_ok((import_rows('settings', '[{"key":"pm_lead_days","value":"12"}]', tr
 select t_ok((select count(*) from import_batches) = 1, 'People see their own import history');
 select set_config('request.jwt.claim.sub', :'ARCH', false);
 select t_ok((select count(*) from import_batches) >= 8, 'The Architect sees every import');
-select t_ok((select count(*) from import_kinds) = 47, 'Forty-seven kinds of data can be bulk loaded');
+select t_ok((select count(*) from import_kinds) = 48, 'Forty-eight kinds of data can be bulk loaded');
 select t_ok(not t_allowed(import_rows('spaceships', '[{"a":1}]')), 'Unknown kinds are refused');
 reset role;
 set role anon;

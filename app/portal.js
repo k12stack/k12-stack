@@ -10,6 +10,7 @@
 // Every decision is made by a server function; this file only shows and asks.
 import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
 import { openTool, linkList } from './cloud.js';
+import { providerButtons, wireProviders } from './signin.js';
 
 let H = { logo: () => 'K12 Stack', themeBtn: '' };
 const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -34,17 +35,14 @@ const notFound = () => shell(null, `<section class="hero"><h1>We couldn't find t
 
 // Google, or a code emailed to any address. Either way the email is verified before anything links.
 function signInBox(why) {
-  return `<div class="signin-box"><p>${why}</p><button class="primary big" id="google">Continue with Google</button>
+  return `<div class="signin-box"><p>${why}</p><span class="providers"></span>
     <div class="or"><span>or use any email</span></div>
     <form id="otp" class="otp" novalidate><label>Email<input type="email" name="email" autocomplete="email" required placeholder="you@example.com"></label>
       <button class="big" type="submit">Email me a sign-in code</button></form></div>`;
 }
 function wireSignIn(again) {
-  $('#google')?.addEventListener('click', async () => {
-    later.set('k12.after', location.hash);
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/' } });
-    if (error) toast(error.message, 'bad');
-  });
+  const box = document.querySelector('.signin-box .providers');
+  if (box) providerButtons().then(h => { box.innerHTML = h; wireProviders(box, () => later.set('k12.after', location.hash)); });
   const f = $('#otp');
   if (!f) return;
   let email = '';

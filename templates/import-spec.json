@@ -2565,5 +2565,34 @@
     "example": "150000"
    }
   ]
+ },
+ {
+  "kind": "sign_in_rules",
+  "title": "Sign-in rules",
+  "who": "System Architect",
+  "description": "How staff may sign in to this district: which providers, which email domains and which Microsoft tenants. One row. Candidates, renters and families are not bound by it.",
+  "columns": [
+   {
+    "name": "providers",
+    "required": true,
+    "type": "list: google, azure, email, classlink, clever",
+    "help": "Comma-separated. azure is Microsoft.",
+    "example": "azure, google"
+   },
+   {
+    "name": "email_domains",
+    "required": false,
+    "type": "list of domains",
+    "help": "Comma-separated, without the @. Blank = any.",
+    "example": "district.example"
+   },
+   {
+    "name": "microsoft_tenants",
+    "required": false,
+    "type": "list of tenant ids",
+    "help": "Comma-separated Entra tenant ids. Blank = any.",
+    "example": ""
+   }
+  ]
  }
 ]

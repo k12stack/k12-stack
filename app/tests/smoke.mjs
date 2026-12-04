@@ -719,8 +719,12 @@ ok(/How the stacks work together/.test(own) && /rentals\.reservation\.approved/.
 
 // Sign up: the start page, the wizard, your organization, and hats
 await page.setViewportSize({ width: 1280, height: 900 });
-await page.goto(base + '/#/start'); await page.waitForSelector('#google');
+await page.goto(base + '/#/start'); await page.waitForSelector('.signin-box [data-provider=google]');
 ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service/.test(await page.textContent('.signin-box')), 'Signed out, the start page offers Google sign-in and links the terms');
+ok(await page.locator('.signin-box [data-provider=azure]').count() === 1 && /Microsoft/.test(await page.textContent('.signin-box [data-provider=azure]')),
+   'and a Microsoft button beside it (ID-01)');
+ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() === 1 && /not connected in this demo/.test(await page.textContent('.signin-box [data-provider=azure]')),
+   'which says "not connected in this demo" while the project has not turned Microsoft on');
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');

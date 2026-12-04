@@ -105,7 +105,7 @@ exception when others then
   raise notice 'ok - Event names must be stack.thing.happened';
 end $$;
 do $$ begin
-  perform publish('payroll.check.cut');
+  perform publish('lunchroom.check.cut');
   raise exception 'FAIL - unknown stack accepted';
 exception when others then
   if sqlerrm like 'FAIL%' then raise; end if;
