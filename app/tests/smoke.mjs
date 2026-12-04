@@ -76,6 +76,15 @@ ok(liveN === 11, `The first page shows the Core Stack and ten live stacks (saw $
 ok(soonN === 4 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
+{
+  const { GROUPS, OPERATIONS } = await import('file://' + join(root, 'app/stacks.js'));
+  const want = GROUPS.filter(g => OPERATIONS.some(s => s.group === g.id)).map(g => g.name);
+  const got = await page.locator('.stackgroup .grouphead').allTextContents();
+  ok(JSON.stringify(got) === JSON.stringify(want), `Layer 2 groups the stacks the way k12stack.org does (${got.join(', ')})`);
+  ok(await page.locator('.stackgroup[data-group="business"] .stack[data-s="business_office"]').count() === 1
+     && await page.locator('.stackgroup[data-group="operations"] .stack').count() === OPERATIONS.filter(s => s.group === 'operations').length,
+     'Each stack sits under its own group, not all under Operations');
+}
 ok(await page.locator('.stack[data-s="business_office"]').count() === 1
    && await page.locator('.stack[data-s="purchasing"]').count() === 0, 'Purchasing is inside the Business and Finance Stack');
 const text = await page.textContent('#app');
@@ -305,7 +314,8 @@ ok(await page.locator('#bill').count() === 1 && /Over 90 days/.test(await page.l
 await page.goto(base + '/#/business_office/activity-funds'); await settled();
 ok(await page.locator('#count').count() === 1 && /Unverified/.test(await page.locator('main').innerText()), 'Activity funds counts cash and labels the fund treatment unverified (BF-23)');
 await page.goto(base + '/#/business_office/investments'); await settled();
-ok(/No policy loaded/.test(await page.locator('main').innerText()) && await page.locator('#policy').count() === 1, 'Investments says nothing is invested until the district\'s policy is loaded (BF-24)');
+ok(/Policy loaded/.test(await page.locator('main').innerText()) && /\(demo\)/.test(await page.locator('main').innerText()) && await page.locator('#policy').count() === 1,
+   'Investments shows the demo district\'s attested policy, and the button to load a new one (BF-24)');
 await page.goto(base + '/#/business_office/grants'); await settled();
 ok(await page.locator('#newg').count() === 1 && /never enforced/.test(await page.locator('main').innerText()), 'Grants shows dates of availability without enforcing them (BF-25)');
 await page.goto(base + '/#/business_office/capital-assets'); await settled();

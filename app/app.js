@@ -3,7 +3,7 @@
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big, loading } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
 import { bellButton, wireBell } from './notifications.js';
-import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
+import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 
 export { esc, table, rangeStart } from './ui.js';
 // A stack's screens load when it is opened, not before (work order task 7). stacks/manifest.js lists each stack's
@@ -182,8 +182,9 @@ function launcher(problem = null) {
         <div class="stacktop"><span class="no">00</span><span class="badge live">System administrator</span></div>
         <h3>${esc(CORE.name)}</h3><div class="tag">${esc(CORE.tag)}</div><p>${esc(CORE.blurb)}</p>
         <ul class="mods">${CORE.modules.map(m => `<li>${esc(m)}</li>`).join('')}</ul><span class="open">Open Core</span></button></section>
-    <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 2</span><h2>Operations Stack</h2><p>The day-to-day engine. Your district decides who runs each stack, and every stack works through Core's people, records and events.</p></div>
-      <div class="stackgrid">${[...OPERATIONS].sort((a, b) => !!(b.live && has(b.id)) - !!(a.live && has(a.id))).map(tile).join('')}</div></section>
+    <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 2</span><h2>The stacks</h2><p>The day-to-day engine. Your district decides who runs each stack, and every stack works through Core's people, records and events.</p></div>
+      ${GROUPS.map(g => ({ g, list: OPERATIONS.filter(s => s.group === g.id).sort((a, b) => !!(b.live && has(b.id)) - !!(a.live && has(a.id))) })).filter(x => x.list.length)
+        .map(x => `<div class="stackgroup" data-group="${x.g.id}"><h3 class="grouphead">${esc(x.g.name)}</h3><div class="stackgrid">${x.list.map(tile).join('')}</div></div>`).join('')}</section>
     <footer class="lfoot">District-owned. K12 Stack will be released as open source. <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="/prototype/">Original prototype</a></footer>
   </div>`;
   bind('.stack.live', 'click', (e, el) => go(el.dataset.s));

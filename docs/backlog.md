@@ -72,4 +72,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - More sync domains beyond vendors (staff, positions, students): each needs its owning stack's `sync_import` provider and the read-only guard on its own write functions.
 - Rosters as a sync domain with undo: today a roster pull is applied through `oneroster_import` and cannot be undone.
 - An import layout for a named vendor's export (Skyward, Ascender, Munis and others), only from a real sample in `MG/`.
+- Website screenshots: `public/screens/teaching-and-learning.jpg` and `student-records.jpg` in k12stack/WEB still show one student per class and six students. Recapture both from the demo once the class rosters are loaded.
+- Opening balances and bank reconciliation: the demo statement now opens at the cash brought over. Check the same holds for a district's first imported statement (its opening balance should be asked for when cash was brought over).
 
