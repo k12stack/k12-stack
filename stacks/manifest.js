@@ -330,29 +330,56 @@ export default {
     {
       "id": "energy",
       "name": "Energy Management Stack",
-      "tag": "Utilities",
-      "blurb": "Utility usage, demand monitoring and savings opportunity flagging.",
+      "tag": "Utilities and energy",
+      "blurb": "Utility accounts, meters, bills and interval data in one place, with a command center that ranks what needs attention: overnight and weekend use, silent meters and bills above their usual cost, each with its evidence and an estimated cost. It monitors and recommends; it does not control building equipment.",
       "group": "operations",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 4,
       "defaultChief": "coo",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Command center",
+        "Accounts and meters",
+        "Bills"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Command center",
+          "Accounts and meters",
+          "Bills",
+          "Settings",
+          "Import"
+        ]
       },
       "menuNeeds": {},
-      "importKinds": [],
-      "settingsCategories": [],
-      "folders": [],
+      "importKinds": [
+        "utility_providers",
+        "energy_sites",
+        "utility_accounts",
+        "utility_meters",
+        "utility_bills"
+      ],
+      "settingsCategories": [
+        "Energy"
+      ],
+      "folders": [
+        "stacks/energy"
+      ],
       "dbModules": [
         "energy"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/energy.js"
+      ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_energy.sql"
+      ],
+      "demoRoles": [
+        "Energy Manager",
+        "Energy Specialist"
+      ],
+      "tryThis": "As the Energy Manager, open the first item on the command center and press Evidence. The chart shows the nights that changed. Everything in the demo is sample data and says so."
     },
     {
       "id": "transportation",

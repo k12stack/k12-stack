@@ -24,7 +24,7 @@ Every department and every database module belongs to one stack. The office show
 | Work Order Stack | Live | `stacks/facilities` | `facilities` | COO |
 | Facility Rental Stack | Live | `stacks/rentals` | `rentals` | COO |
 | Project Management Stack | Live | `stacks/capital` | `capital` | COO |
-| Energy Management Stack | Coming soon | — | `energy` | COO |
+| Energy Management Stack | Live | `stacks/energy` | `energy` | COO |
 | Transportation Stack | Coming soon | — | `transportation` | COO |
 | Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance`, `stacks/payroll` | `procurement`, `finance`, `payroll` | CFO |
 | Human Resource Stack | Live | `stacks/people` | `people` | CHRO |
@@ -163,6 +163,7 @@ For each department a chief owns, the workspace shows:
 | `finance.cutover.signed` | Finance (0141, MG-03) | Nothing yet. Raised when the chief over finance signs off the cut-over checklist; the checklist is filed and hashed |
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
 | `communications.message.sent` / `communications.delivery.failed` | Communications (0147, CM-03) | Nothing yet. Raised when a message or alert goes out, and when a delivery fails |
+| `energy.exception.raised` / `energy.bill.received` | Energy Management (0163) | Nothing yet. Raised when a detector opens a new exception, and when a utility bill is entered |
 | `core.report.sealed` / `core.report.submitted` / `core.report.finding_opened` | Core reporting (0145, SR-02, SR-03) | Nothing yet. A run sealed with its hash, the agency's receipt recorded, new would-fail findings |
 | `payroll.run.released` | Payroll (0149, PY-08) | Finance posts one balanced entry: pay and the district's share to the positions' accounts, net pay to cash, withholdings to payables |
 | `payroll.check.voided` | Payroll (0149, PY-08) | Finance reverses that paycheck's lines; the Employee Stack marks the stub void |

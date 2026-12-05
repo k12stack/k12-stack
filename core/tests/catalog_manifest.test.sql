@@ -8,7 +8,7 @@ begin
     ('work_orders', 'Work Order Stack', 'live', 1, 'coo'),
     ('facility_rentals', 'Facility Rental Stack', 'live', 2, 'coo'),
     ('projects', 'Project Management Stack', 'live', 3, 'coo'),
-    ('energy', 'Energy Management Stack', 'coming_soon', 4, 'coo'),
+    ('energy', 'Energy Management Stack', 'live', 4, 'coo'),
     ('transportation', 'Transportation Stack', 'coming_soon', 5, 'coo'),
     ('business_office', 'Business and Finance Stack', 'live', 10, 'cfo'),
     ('hr', 'Human Resource Stack', 'live', 20, 'chro'),
@@ -29,7 +29,7 @@ begin
   raise notice 'ok - stack_catalog equals stacks/manifest.js (% stacks)', (select count(*) from _manifest);
   -- Every settings category is shown by Core or by exactly one stack (manifest › settingsCategories, task 8)
   select string_agg(distinct category, ', ') into extra from settings
-   where category is not null and category <> all (array['District', 'Portals', 'Security', 'Structure', 'Facilities', 'Facility Rentals', 'Capital', 'Capital Projects', 'Finance', 'Payroll', 'Human Resources', 'Teaching and Learning', 'Parent portal', 'Student data protection', 'Enrollment', 'Attendance', 'Scheduling', 'Grades and transcripts', 'Discipline', 'Technology', 'Communications']::text[]);
+   where category is not null and category <> all (array['District', 'Portals', 'Security', 'Structure', 'Facilities', 'Facility Rentals', 'Capital', 'Capital Projects', 'Energy', 'Finance', 'Payroll', 'Human Resources', 'Teaching and Learning', 'Parent portal', 'Student data protection', 'Enrollment', 'Attendance', 'Scheduling', 'Grades and transcripts', 'Discipline', 'Technology', 'Communications']::text[]);
   if extra is not null then
     raise exception 'Settings categories no stack shows (add them to settingsCategories in stacks/manifest.js): %', extra;
   end if;

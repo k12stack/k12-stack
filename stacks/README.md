@@ -14,7 +14,7 @@ Shared things (vendors, contracts, items, accounts, assets, locations) are Core 
 | Work Order Stack | Live | `stacks/facilities` | `facilities` | COO |
 | Facility Rental Stack | Live | `stacks/rentals` | `rentals` | COO |
 | Project Management Stack | Live | `stacks/capital` | `capital` | COO |
-| Energy Management Stack | Coming soon | — | `energy` | COO |
+| Energy Management Stack | Live | `stacks/energy` | `energy` | COO |
 | Transportation Stack | Coming soon | — | `transportation` | COO |
 | Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance`, `stacks/payroll` | `procurement`, `finance`, `payroll` | CFO |
 | Human Resource Stack | Live | `stacks/people` | `people` | CHRO |

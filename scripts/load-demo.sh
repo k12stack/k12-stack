@@ -5,7 +5,7 @@
 set -euo pipefail
 db="${1:?database name or connection string}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
-for f in demo.sql demo_it.sql demo_it_network.sql demo_it_cyber.sql demo_hiring.sql demo_campus.sql demo_students.sql demo_learning.sql demo_sis.sql demo_comms.sql demo_payroll.sql; do
+for f in demo.sql demo_it.sql demo_it_network.sql demo_it_cyber.sql demo_hiring.sql demo_campus.sql demo_students.sql demo_learning.sql demo_sis.sql demo_comms.sql demo_payroll.sql demo_energy.sql; do
   echo "== $f"
   psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$root/supabase/seed/$f" >/dev/null
 done

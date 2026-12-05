@@ -652,3 +652,14 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: var(--danger); }
 .loadline.in { animation: loadin .35s ease-out; }
 @keyframes loadin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .loadline.in { animation: none; } }
+
+/* Energy: the ranked exception list and the campus tiles. Colour repeats what the words already say. */
+.exc { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.exc:first-of-type { border-top: 0; }
+.excscore { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); }
+.excscore.bad { background: var(--danger-subtle); color: var(--danger); border-color: transparent; } .excscore.warn { background: var(--warning-subtle); color: var(--warning); border-color: transparent; }
+.excbody > div { margin-bottom: 4px; } .excact { white-space: nowrap; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; box-shadow: inset 3px 0 0 var(--success); }
+.tile.topen { box-shadow: inset 3px 0 0 var(--warning); } .tile.thigh { box-shadow: inset 3px 0 0 var(--danger); } .tile:hover { background: var(--surface); }
+@media (max-width: 640px) { .exc { grid-template-columns: 44px 1fr; } .excact { grid-column: 2; } }
