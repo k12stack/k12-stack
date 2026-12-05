@@ -172,3 +172,9 @@ select t_ok(close_sis_access_reviews() > 0, 'Past its due date the review closes
 select t_ok(has_capability(:'PRIN', 'sis.export') and not has_capability(:'PRIN', 'sis.reveal'), 'Confirmed access stays; unconfirmed access lapses');
 
 select t_ok(not has_capability(:'STUD', 'sis.protect.manage'), 'Even the reviewer''s own access lapses unless someone else confirms it');
+
+-- 0162: whoever manages an area holds the permission its menu item asks for.
+select t_ok(not exists (select 1 from sis_role_defaults d join (values ('sis.attendance.manage', 'sis.attendance.take'), ('sis.grades.manage', 'sis.grades.post'),
+    ('sis.discipline.manage', 'sis.discipline.report'), ('sis.programs.manage', 'sis.programs.refer')) v(manage, menu) on v.manage = d.capability
+  where not exists (select 1 from sis_role_defaults x where x.base = d.base and x.capability = v.menu)), 'Every role that manages an SIS area can open its screen');
+select t_ok(has_capability('00000000-0000-0000-0000-000000000032', 'sis.grades.post') and has_capability('00000000-0000-0000-0000-000000000032', 'sis.discipline.report'), 'so the Director of Student Services sees Report cards and Discipline');

@@ -304,3 +304,7 @@ begin
 end $p6$;
 
 delete from demo_sessions where auth_user_id = 'ee000000-0000-0000-0000-0000000000aa';
+
+-- A visitor opening Student Records lands as the principal, who sees every SIS screen (the campus office sees about half).
+update demo_personas set is_default = false where stack = 'student_records' and key <> 'student_records_principal' and is_default;
+update demo_personas set is_default = true where key = 'student_records_principal';
