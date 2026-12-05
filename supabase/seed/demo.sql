@@ -1378,15 +1378,17 @@ begin
   -- has rather than a number below zero (work order 2026-12-01, Task 0.3). It is coded to an account this seed
   -- already has: no state object code is added here. The capital projects fund is left as it is: its cash only
   -- turns positive when bond proceeds are recorded, and that needs an object code read from the state's guide.
+  -- Both wires are dated no later than the last day of last month, whatever day the demo is loaded: the demo's story
+  -- is that last month can't close until both bank accounts are reconciled, and that needs cash in each that month.
   if grant_load then
     update demo_sessions set persona = 'bo_ap_clerk' where auth_user_id = uid;
-    r := save_receipt(current_date - 4, 'Riverbend Education Foundation', 'Wire', 28500.00,
+    r := save_receipt(least(current_date - 4, (date_trunc('month', current_date) - interval '1 day')::date), 'Riverbend Education Foundation', 'Wire', 28500.00,
            (select key from records where kind = 'account_code' and key = 'GIFTS' and org_id = current_org()),
            'Annual grant for campus libraries', 'REF-2026-11');
     if coalesce(r ->> 'allowed', 'false') <> 'true' then
       raise notice 'Demo: the foundation receipt was refused: %', r ->> 'reason';
     else
-      r := open_deposit('OPER', current_date - 4, 'WIRE-REF-2026-11');
+      r := open_deposit('OPER', least(current_date - 4, (date_trunc('month', current_date) - interval '1 day')::date), 'WIRE-REF-2026-11');
       dep := r ->> 'id';
       if dep is null then
         raise notice 'Demo: the foundation deposit could not be opened: %', r ->> 'reason';
@@ -1406,13 +1408,13 @@ begin
   -- amount of bonds issued (FASRG Version 20, Module 1 FAR Appendices, A.4.7; read 2026-12-01).
   if bond_load then
     update demo_sessions set persona = 'bo_ap_clerk' where auth_user_id = uid;
-    r := save_receipt(current_date - 20, 'Series 2023 bond sale (demo)', 'Wire', 12000000.00,
+    r := save_receipt(least(current_date - 20, (date_trunc('month', current_date) - interval '1 day')::date), 'Series 2023 bond sale (demo)', 'Wire', 12000000.00,
            (select key from records where kind = 'account_code' and key = 'BONDP' and org_id = current_org()),
            'Face amount of the Series 2023 bonds, received from the paying agent', 'BOND-2023-CLOSE');
     if coalesce(r ->> 'allowed', 'false') <> 'true' then
       raise notice 'Demo: the bond proceeds receipt was refused: %', r ->> 'reason';
     else
-      r := open_deposit('BOND2023', current_date - 20, 'WIRE-BOND-2023');
+      r := open_deposit('BOND2023', least(current_date - 20, (date_trunc('month', current_date) - interval '1 day')::date), 'WIRE-BOND-2023');
       dep := r ->> 'id';
       if dep is null then
         raise notice 'Demo: the bond proceeds deposit could not be opened: %', r ->> 'reason';
