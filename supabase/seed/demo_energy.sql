@@ -42,7 +42,7 @@ begin
             where r.org_id = t and r.kind = 'location' order by r.key loop
     n := n + 1;
     insert into energy_sites (location, name, floor_area_sqft, year_built, students, org_id) values (c.id, 'Main building', c.sqft, c.yr, c.kids, t) returning id into s;
-    insert into utility_accounts (provider, account_number, commodity, service_address, rate_name, ledger_account, org_id)
+    insert into utility_accounts (provider, account_no, commodity, service_address, rate_name, ledger_account, org_id)
       values (pw, 'TGE-10' || n, 'electricity', c.key || ' campus (demo)', 'Large general service (demo)', null, t) returning id into a;
     insert into meters (account, meter_number, name, unit, interval_minutes, source, installed_on, org_id)
       values (a, 'E-' || c.key, 'Main electric service', 'kWh', 60, 'simulated', current_date - 2000, t) returning id into m;
@@ -72,7 +72,7 @@ begin
 
   -- Pecan Grove's water meter: a steady flow all night for the last week, where it used to drop to almost nothing.
   select e.id into s from energy_sites e join records r on r.id = e.location where e.org_id = t and r.key = 'PGE';
-  insert into utility_accounts (provider, account_number, commodity, service_address, org_id) values (wa, 'DCW-2207', 'water', 'PGE campus (demo)', t) returning id into a;
+  insert into utility_accounts (provider, account_no, commodity, service_address, org_id) values (wa, 'DCW-2207', 'water', 'PGE campus (demo)', t) returning id into a;
   insert into meters (account, meter_number, name, unit, interval_minutes, source, org_id) values (a, 'W-PGE', 'Domestic water', 'gal', 60, 'simulated', t) returning id into m;
   insert into meter_sites (meter, site, share, org_id) values (m, s, 1, t);
   insert into meter_readings (meter, at, value, quality, org_id)

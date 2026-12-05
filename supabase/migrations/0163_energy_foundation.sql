@@ -54,7 +54,7 @@ create table energy_sites (
 );
 create table utility_accounts (
   id uuid primary key default gen_random_uuid(),
-  provider uuid not null references utility_providers(id), account_number text not null,
+  provider uuid not null references utility_providers(id), account_no text not null,
   commodity text not null check (commodity in ('electricity', 'natural_gas', 'water', 'propane', 'steam', 'chilled_water', 'other')), other_label text,
   service_address text, rate_name text, expected_cycle_days int not null default 30 check (expected_cycle_days between 7 and 400),
   ledger_account text, status text not null default 'Active' check (status in ('Active', 'Closed')), notes text
@@ -108,7 +108,7 @@ select _org_table(t) from unnest(array['utility_providers', 'energy_sites', 'uti
 select _legal_hold_guard_on(t) from unnest(array['utility_bills', 'utility_accounts', 'energy_exceptions']::regclass[]) t;
 create unique index utility_providers_name on utility_providers (org_id, lower(name));
 create unique index energy_sites_one on energy_sites (org_id, location, lower(name));
-create unique index utility_accounts_one on utility_accounts (org_id, provider, account_number);
+create unique index utility_accounts_one on utility_accounts (org_id, provider, account_no);
 create unique index meters_one on meters (org_id, account, meter_number);
 create unique index meter_sites_one on meter_sites (org_id, meter, site);
 create unique index utility_bills_one on utility_bills (org_id, account, period_start, period_end, coalesce(invoice_number, ''));
@@ -227,9 +227,9 @@ begin
     return refuse('energy.setup', 'An account needs its number and what it is for: electricity, natural_gas, water, propane, steam, chilled_water or other.'); end if;
   if nullif(trim(p_ledger_account), '') is not null and not exists (select 1 from records where kind = 'account_code' and key = trim(p_ledger_account)) then
     return refuse('energy.setup', 'That account code isn''t in the chart of accounts.'); end if;
-  insert into utility_accounts (provider, account_number, commodity, other_label, service_address, rate_name, expected_cycle_days, ledger_account)
+  insert into utility_accounts (provider, account_no, commodity, other_label, service_address, rate_name, expected_cycle_days, ledger_account)
     values (prov, trim(p_account_number), p_commodity, nullif(trim(p_other_label), ''), nullif(trim(p_service_address), ''), nullif(trim(p_rate_name), ''), coalesce(p_cycle_days, 30), nullif(trim(p_ledger_account), ''))
-  on conflict (org_id, provider, account_number) do update set commodity = excluded.commodity, other_label = excluded.other_label, service_address = coalesce(excluded.service_address, utility_accounts.service_address),
+  on conflict (org_id, provider, account_no) do update set commodity = excluded.commodity, other_label = excluded.other_label, service_address = coalesce(excluded.service_address, utility_accounts.service_address),
     rate_name = coalesce(excluded.rate_name, utility_accounts.rate_name), expected_cycle_days = excluded.expected_cycle_days, ledger_account = coalesce(excluded.ledger_account, utility_accounts.ledger_account)
   returning id into id_;
   return a || jsonb_build_object('id', id_);
@@ -242,7 +242,7 @@ language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('energy.setup', 'energy'); acct uuid; id_ uuid; par uuid; x jsonb; s uuid;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  select id into acct from utility_accounts where account_number = trim(p_account_number);
+  select id into acct from utility_accounts where account_no = trim(p_account_number);
   if acct is null then return refuse('energy.setup', 'Add the utility account first.'); end if;
   if coalesce(trim(p_meter_number), '') = '' or coalesce(trim(p_unit), '') = '' or coalesce(p_multiplier, 1) <= 0 then return refuse('energy.setup', 'A meter needs its number, its unit, and a multiplier above zero.'); end if;
   if p_source = 'simulated' and not demo_mode() then return refuse('energy.setup', 'Simulated meters are for the demo district only.'); end if;
@@ -278,7 +278,7 @@ language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('energy.data.enter', 'energy'); acct uuid; m uuid; id_ uuid;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  select id into acct from utility_accounts where account_number = trim(p_account_number);
+  select id into acct from utility_accounts where account_no = trim(p_account_number);
   if acct is null then return refuse('energy.data.enter', 'That account number isn''t on file. Check the number, or add the account.'); end if;
   if p_period_start is null or p_period_end is null or p_period_end < p_period_start or p_amount is null or p_amount < 0 or coalesce(p_usage, 0) < 0 then
     return refuse('energy.data.enter', 'A bill needs its service period and an amount; use can''t be below zero.'); end if;
@@ -379,7 +379,7 @@ begin
   end loop;
 
   -- 4. A bill well above the account's own average cost per day over the year before it.
-  for r in select b.*, a.account_number, a.commodity, (b.amount / greatest(b.period_end - b.period_start + 1, 1)) per_day
+  for r in select b.*, a.account_no, a.commodity, (b.amount / greatest(b.period_end - b.period_start + 1, 1)) per_day
              from utility_bills b join utility_accounts a on a.id = b.account where b.entered_at > now() - interval '45 days' loop
     declare prior numeric; k int;
     begin
@@ -387,7 +387,7 @@ begin
       if k >= 3 and prior > 0 and r.per_day > prior * (1 + jump / 100.0) then
         select ms.site into site_ from meters m join meter_sites ms on ms.meter = m.id where m.account = r.account order by ms.share desc limit 1;
         id_ := _energy_raise('bill_jump', site_, r.meter, r.account, r.id,
-          format('Bill for account %s is %s%% above its usual cost', r.account_number, round((r.per_day / prior - 1) * 100)),
+          format('Bill for account %s is %s%% above its usual cost', r.account_no, round((r.per_day / prior - 1) * 100)),
           format('The bill for %s to %s is $%s, or $%s a day. Over the %s bills before it this account averaged $%s a day.', to_char(r.period_start, 'Mon FMDD'), to_char(r.period_end, 'Mon FMDD'), to_char(r.amount, 'FM999,999,990.00'), round(r.per_day, 2), k, round(prior, 2)),
           case when r.estimated_read then 'The bill is based on an estimated reading.' else 'More use, a higher rate, a demand charge, or a billing error. The bill audit (next phase) will say which.' end,
           'Review the bill before it is paid.', case when r.per_day > prior * 2 then 'High' else 'Medium' end,
@@ -499,16 +499,16 @@ create or replace function energy_accounts_overview() returns jsonb language sql
     'sites', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'campus', r.name, 'location_key', r.key, 'floor_area', s.floor_area_sqft, 'year_built', s.year_built, 'students', s.students) order by r.name, s.name), '[]')
                 from energy_sites s join records r on r.id = s.location),
     'locations', (select coalesce(jsonb_agg(jsonb_build_object('key', key, 'name', name) order by name), '[]') from records where kind = 'location'),
-    'accounts', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'provider', p.name, 'account_number', a.account_number, 'commodity', a.commodity, 'service_address', a.service_address, 'rate_name', a.rate_name,
+    'accounts', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'provider', p.name, 'account_number', a.account_no, 'commodity', a.commodity, 'service_address', a.service_address, 'rate_name', a.rate_name,
                     'cycle_days', a.expected_cycle_days, 'ledger_account', a.ledger_account, 'status', a.status,
                     'last_bill', (select max(period_end) from utility_bills b where b.account = a.id), 'rate', round(_energy_rate(a.id), 4),
                     'meters', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'meter_number', m.meter_number, 'name', m.name, 'unit', m.unit, 'multiplier', m.multiplier, 'interval_minutes', m.interval_minutes, 'source', m.source,
                                  'under', (select meter_number from meters x where x.id = m.parent), 'last_reading', (select max(at) from meter_readings r where r.meter = m.id),
                                  'serves', (select coalesce(jsonb_agg(jsonb_build_object('site', e.name, 'share', ms.share) order by ms.share desc), '[]') from meter_sites ms join energy_sites e on e.id = ms.site where ms.meter = m.id)) order by m.meter_number), '[]')
-                                 from meters m where m.account = a.id)) order by p.name, a.account_number), '[]')
+                                 from meters m where m.account = a.id)) order by p.name, a.account_no), '[]')
                    from utility_accounts a join utility_providers p on p.id = a.provider),
-    'bills', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'account_number', a.account_number, 'provider', p.name, 'commodity', a.commodity, 'invoice_number', b.invoice_number, 'period_start', b.period_start, 'period_end', b.period_end,
-                 'usage', b.usage, 'demand', b.demand, 'amount', b.amount, 'due_on', b.due_on, 'estimated_read', b.estimated_read, 'source', b.source, 'status', b.status) order by b.period_end desc, a.account_number), '[]')
+    'bills', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'account_number', a.account_no, 'provider', p.name, 'commodity', a.commodity, 'invoice_number', b.invoice_number, 'period_start', b.period_start, 'period_end', b.period_end,
+                 'usage', b.usage, 'demand', b.demand, 'amount', b.amount, 'due_on', b.due_on, 'estimated_read', b.estimated_read, 'source', b.source, 'status', b.status) order by b.period_end desc, a.account_no), '[]')
                 from (select * from utility_bills order by period_end desc limit 300) b join utility_accounts a on a.id = b.account join utility_providers p on p.id = a.provider))
    where _energy_can('energy.view')
 $$;
