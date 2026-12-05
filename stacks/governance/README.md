@@ -65,9 +65,29 @@ above, or the counsel a district names; executive: a chief or the superintendent
 `publish_agenda`, `reopen_agenda`. Setup: `save_non_business_day`. Reads: `governance_command_center`,
 `governance_agendas`, `governance_calendar`.
 
+## Votes, minutes, decisions and directives (0168)
+- **A person records.** `hold_meeting` (who was present), `record_motion` (the motion, mover, seconder, each present
+  trustee's vote, and the outcome the presiding officer declared), `note_item_outcome` for items not voted on. Every
+  trustee present must have a vote entered; none is filled in. An absent trustee is recorded as absent.
+- **The system does not decide an outcome.** If the declared outcome disagrees with the tally it is recorded as entered,
+  with a prompt to check. What majority an action needs is not answered here.
+- **No motion on a closed-section item** (§551.102). A closed section appears in minutes as held, under its section.
+- **Nothing is deleted.** `strike_motion` strikes an entry made in error, with the reason; it stays on the record, out
+  of the minutes and tallies.
+- **Minutes are assembled from the record** (`draft_minutes`) and say DRAFT. They cannot go to review while an
+  open-session item has no outcome (§551.021). They are approved only by `record_minutes_approval`: a carried motion at
+  a later meeting, recorded by someone other than the person who drafted them. An approved record is closed.
+- **Directives** (`save_directive`) carry the meeting, the item, an owner, a due date and a report-back meeting. Late
+  and unowned ones are on the command center.
+- **The loop closes.** A carried motion on an item that came from another stack announces `governance.item.approved`
+  with the source and its reference.
+- Tables `board_members`, `meeting_attendance`, `board_motions`, `board_votes`, `board_directives`, `meeting_minutes`.
+  Reads `governance_meeting_record`, `governance_directives`. Import kind `board_members`.
+
 ## Events
-Publishes `governance.item.proposed`, `governance.agenda.published`, `governance.agenda.reopened`.
-`governance.item.approved`, which Business and Finance already listens for, arrives with votes in phase 2.
+Publishes `governance.item.proposed`, `governance.agenda.published`, `governance.agenda.reopened`,
+`governance.motion.recorded`, `governance.minutes.approved`, and `governance.item.approved`, which Business and Finance
+already listens for.
 
 ## Settings
 Category `Governance`: `governance_exec_review_required`, `governance_prep_days`, `governance_default_place`.

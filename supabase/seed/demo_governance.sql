@@ -80,4 +80,34 @@ begin
     (null, 'Annual report on facility use fees: not yet submitted (demo)', 'Plans and reports', current_date - 6, spec, 'Facility Rentals', nxt, 'Planned', 12, null, true, spec, t),
     ('tx.unread.trustee_training', 'Trustee training hours reported (demo)', 'Board training', current_date + 75, sec, 'Board Services', null, 'Planned', 12, null, true, spec, t),
     ('tx.unread.supt_evaluation', 'Superintendent evaluation (demo)', 'Superintendent evaluation', current_date + 120, sec, 'Board Services', null, 'Planned', 12, null, true, spec, t);
+
+  -- Phase 2. Seven trustees, the record of the previous meeting, its draft minutes, and three open directives:
+  -- one overdue, one nobody owns, one due to report back at the next meeting.
+  if to_regclass('board_members') is not null then
+    declare tr uuid[]; mo uuid; i1 uuid; i2 uuid; i3 uuid; pa uuid; pi uuid;
+    begin
+      insert into board_members (name, office, seat, sample, org_id)
+      select v.n || ' (demo)', v.o, 'Position ' || v.k, true, t from (values (1, 'Elena Whitfield', 'President'), (2, 'Marcus Oyelaran', 'Vice President'), (3, 'Priya Nandakumar', 'Secretary'), (4, 'Thomas Bergstrom', 'Trustee'),
+        (5, 'Renata Solis', 'Trustee'), (6, 'Calvin Ashworth', 'Trustee'), (7, 'Imani Delacroix', 'Trustee')) v(k, n, o);
+      select array_agg(id order by seat) into tr from board_members where org_id = t;
+      select id into pa from agenda_sections where meeting = prev and kind = 'action'; select id into pi from agenda_sections where meeting = prev and kind = 'information';
+      insert into agenda_items (title, action_type, department, summary, recommendation, amount, meeting, section, position, status, sample, created_by, org_id) values
+        ('Food service equipment replacement (demo)', 'approval', 'Child Nutrition', 'Sample item.', 'Approve the purchase as presented.', 318000, prev, pa, 1, 'Ready', true, spec, t) returning id into i1;
+      insert into agenda_items (title, action_type, department, summary, recommendation, meeting, section, position, status, sample, created_by, org_id) values
+        ('Transportation routing software contract (demo)', 'approval', 'Transportation', 'Sample item.', 'Approve the contract as presented.', prev, pa, 2, 'Ready', true, spec, t) returning id into i2;
+      insert into agenda_items (title, action_type, department, summary, meeting, section, position, status, outcome, outcome_note, sample, created_by, org_id) values
+        ('Bond program update (demo)', 'information', 'Construction and Capital Projects', 'Sample item.', prev, pi, 1, 'Ready', 'Presented', 'The Board received the update and asked for a schedule of remaining projects.', true, spec, t) returning id into i3;
+      insert into meeting_attendance (meeting, member, present, org_id) select prev, x, x <> tr[7], t from unnest(tr) x;
+      insert into board_motions (meeting, item, motion, moved_by, seconded_by, outcome, sample, recorded_by, recorded_at, org_id) values (prev, i1, 'Approve the food service equipment purchase as presented.', tr[2], tr[5], 'Carried', true, spec, now() - interval '23 days', t) returning id into mo;
+      insert into board_votes (motion, member, vote, org_id) select mo, x, case when x = tr[7] then 'Absent' else 'Aye' end, t from unnest(tr) x;
+      insert into board_motions (meeting, item, motion, moved_by, seconded_by, outcome, note, sample, recorded_by, recorded_at, org_id) values (prev, i2, 'Table the routing software contract until administration returns with a cost comparison.', tr[4], tr[6], 'Carried',
+        'Trustees asked how the proposed contract compares with the current one over five years.', true, spec, now() - interval '23 days' + interval '10 minutes', t) returning id into mo;
+      insert into board_votes (motion, member, vote, org_id) select mo, x, case when x = tr[7] then 'Absent' when x = tr[1] then 'No' else 'Aye' end, t from unnest(tr) x;
+      insert into meeting_minutes (meeting, body, drafted_by, org_id) values (prev, _gov_minutes_text(prev), spec, t);
+      insert into board_directives (meeting, item, motion, description, department, responsible, due_on, report_meeting, status, sample, created_by, org_id) values
+        (prev, i2, mo, 'Administration to return with a five-year cost comparison of the routing software contract (demo)', 'Transportation', spec, current_date + 9, nxt, 'In progress', true, spec, t),
+        (prev, i3, null, 'Provide a schedule of the remaining bond projects (demo)', 'Construction and Capital Projects', null, current_date + 20, null, 'Open', true, spec, t),
+        (prev, null, null, 'Report on after-school program enrollment by campus (demo)', 'Student Services', sec, current_date - 4, nxt, 'Open', true, spec, t);
+    end;
+  end if;
 end $seed$;

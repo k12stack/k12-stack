@@ -10,7 +10,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | | Count |
 |---|---|
 | Cited and in the baseline | 17 |
-| Cited and **not** in the baseline | 78 |
+| Cited and **not** in the baseline | 80 |
 | In the baseline and cited nowhere in the app or migrations | 17 |
 
 ## Cited and not in the baseline
@@ -81,7 +81,9 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 45.206 | `app/pages/money-ledger.js:231`, `app/sources.js:37`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:106` and 2 more |
 | Educ. Code § 45.208 | `app/sources.js:39`, `app/sources.js:46`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
 | Gov't Code § 437.202 | `supabase/migrations/0019_hr_leave.sql:11`, `supabase/migrations/0019_hr_leave.sql:19` |
-| Gov't Code § 551.043 | `app/pages/governance.js:79`, `app/pages/governance.js:112` |
+| Gov't Code § 551.021 | `supabase/migrations/0168_governance_decisions.sql:11` |
+| Gov't Code § 551.043 | `app/pages/governance.js:79`, `app/pages/governance.js:113` |
+| Gov't Code § 551.102 | `app/pages/governance.js:206` |
 | Gov't Code § 620.003 | `supabase/migrations/0038_it_cyber_catalog.sql:23` |
 | Gov't Code § 2054.5191 | `supabase/migrations/0038_it_cyber_catalog.sql:12`, `supabase/migrations/0038_it_cyber_catalog.sql:15`, `supabase/migrations/0062_staff_subs_tables.sql:27` |
 | Gov't Code § 2063.103 | `supabase/migrations/0038_it_cyber_catalog.sql:11`, `supabase/migrations/0038_it_cyber_catalog.sql:13`, `supabase/migrations/0038_it_cyber_catalog.sql:15` |
