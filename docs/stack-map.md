@@ -164,6 +164,7 @@ For each department a chief owns, the workspace shows:
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
 | `communications.message.sent` / `communications.delivery.failed` | Communications (0147, CM-03) | Nothing yet. Raised when a message or alert goes out, and when a delivery fails |
 | `governance.item.proposed` | Board and Governance (0167) | Nothing yet. Raised when a rule proposes a Board item from another stack's event; the item is on no agenda |
+| `governance.policy.adopted` | Board and Governance (0169) | Nothing yet. Raised when a person records the carried motion that adopted a policy revision |
 | `governance.motion.recorded` / `governance.minutes.approved` | Board and Governance (0168) | Nothing yet. Raised when a person records a motion and its votes, and when the Board's approval of minutes is recorded |
 | `governance.agenda.published` / `governance.agenda.reopened` | Board and Governance (0167) | Nothing yet. Raised when a person publishes an agenda, and when a published agenda is reopened to change it |
 | `energy.exception.raised` / `energy.bill.received` | Energy Management (0163) | Nothing yet. Raised when a detector opens a new exception, and when a utility bill is entered |

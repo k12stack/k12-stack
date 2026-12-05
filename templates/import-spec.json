@@ -3633,5 +3633,69 @@
     "example": "2028-05-31"
    }
   ]
+ },
+ {
+  "kind": "board_policies",
+  "title": "Board policies",
+  "who": "Board Services (Specialist and above)",
+  "description": "Policies the Board has already adopted, as they read today. A policy already on file is not replaced: a change is proposed as a revision.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "The policy code.",
+    "example": "CH"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Legal | Local | Regulation | Exhibit",
+    "help": "Default Local.",
+    "example": "Local"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Purchasing and acquisition"
+   },
+   {
+    "name": "adopted_on",
+    "required": false,
+    "type": "date",
+    "help": "The date on the adopted policy.",
+    "example": "2024-08-19"
+   },
+   {
+    "name": "review_months",
+    "required": false,
+    "type": "number",
+    "help": "Months between reviews. Blank uses the district setting.",
+    "example": "36"
+   },
+   {
+    "name": "department",
+    "required": false,
+    "type": "text",
+    "help": "The department that owns it.",
+    "example": "Purchasing"
+   },
+   {
+    "name": "text",
+    "required": false,
+    "type": "text",
+    "help": "The adopted text. Blank is allowed; the policy then shows as having no text on file.",
+    "example": ""
+   },
+   {
+    "name": "source_note",
+    "required": false,
+    "type": "text",
+    "help": "Where this copy came from.",
+    "example": "Policy manual, August 2024"
+   }
+  ]
  }
 ]

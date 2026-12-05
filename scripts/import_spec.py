@@ -657,5 +657,16 @@ KINDS = [
     col("name", True, "text", "", "Ana Ruiz"),
     col("office", False, "President | Vice President | Secretary | Trustee", "Default Trustee.", "President"),
     col("seat", False, "text", "Position or single-member district.", "Position 3"),
-    col("term_ends", False, "date", "", "2028-05-31")]}
+    col("term_ends", False, "date", "", "2028-05-31")]},
+ {"kind": "board_policies", "title": "Board policies", "who": "Board Services (Specialist and above)",
+  "description": "Policies the Board has already adopted, as they read today. A policy already on file is not replaced: a change is proposed as a revision.",
+  "columns": [
+    col("code", True, "text", "The policy code.", "CH"),
+    col("kind", False, "Legal | Local | Regulation | Exhibit", "Default Local.", "Local"),
+    col("title", True, "text", "", "Purchasing and acquisition"),
+    col("adopted_on", False, "date", "The date on the adopted policy.", "2024-08-19"),
+    col("review_months", False, "number", "Months between reviews. Blank uses the district setting.", "36"),
+    col("department", False, "text", "The department that owns it.", "Purchasing"),
+    col("text", False, "text", "The adopted text. Blank is allowed; the policy then shows as having no text on file.", ""),
+    col("source_note", False, "text", "Where this copy came from.", "Policy manual, August 2024")]}
 ]
