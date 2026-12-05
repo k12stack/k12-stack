@@ -37,7 +37,7 @@ In a given district every stack sits under exactly one chief, every department b
 
 | Chief | Stacks (app id) | Departments |
 |---|---|---|
-| COO, Chief Operations Officer | Work Order (`work_orders`), Facility Rental (`facility_rentals`), Project Management (`projects`), Energy Management (`energy`)*, Transportation (`transportation`)* | Maintenance, Facility Rentals, Construction and Capital Projects, Energy Management, Transportation |
+| COO, Chief Operations Officer | Work Order (`work_orders`), Facility Rental (`facility_rentals`), Project Management (`projects`), Energy Management (`energy`) (0163, docs/design/energy.md), Transportation (`transportation`)* | Maintenance, Facility Rentals, Construction and Capital Projects, Energy Management, Transportation |
 | CFO, Chief Financial Officer | Business and Finance (`business_office`) | Purchasing, Accounts Payable |
 | CHRO, Chief Human Resources Officer | Human Resource (`hr`), Employee (`campus`) (renamed and moved from the CAO in 0096; app id and module keep their old names) | Human Resources, Campus Services |
 | CTO, Chief Technology Officer | Information Technology (`technology`) | Information Technology |

@@ -1,0 +1,2 @@
+account_number,meter_number,unit,name,multiplier,interval_minutes,parent_meter,location_key,site,share
+100-2231-07,M-44817,kWh,Main electric service,1,15,,RBE,Main building,1
