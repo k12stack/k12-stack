@@ -610,5 +610,15 @@ KINDS = [
     col("demand", False, "number", "Billed demand, if any.", "212"),
     col("invoice_number", False, "text", "", ""),
     col("due_on", False, "date", "", ""),
-    col("estimated_read", False, "yes | no", "Yes when the utility estimated the reading.", "no")]}
+    col("estimated_read", False, "yes | no", "Yes when the utility estimated the reading.", "no")]},
+ {"kind": "energy_equipment", "title": "Building equipment", "who": "Energy Management (Manager and above)",
+  "description": "Air handlers, rooftop units, chillers, boilers and other equipment the district wants watched. Load buildings first. Points are mapped to equipment on the Equipment screen once a gateway has found them.",
+  "columns": [
+    col("location_key", True, "location key", "", "RBE"),
+    col("site", True, "building name", "", "Main building"),
+    col("name", True, "text", "", "RTU-3"),
+    col("type", True, "ahu | rtu | vav | chiller | boiler | pump | cooling_tower | heat_pump | exhaust_fan | lighting | meter | other", "", "rtu"),
+    col("asset_key", False, "asset key", "The asset record Work Order keeps, if there is one.", ""),
+    col("serves", False, "text", "", "Rooms 101 to 118"),
+    col("parent", False, "equipment name", "The equipment this one sits under, at the same building.", "")]}
 ]

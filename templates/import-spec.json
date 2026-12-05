@@ -3382,5 +3382,62 @@
     "example": "no"
    }
   ]
+ },
+ {
+  "kind": "energy_equipment",
+  "title": "Building equipment",
+  "who": "Energy Management (Manager and above)",
+  "description": "Air handlers, rooftop units, chillers, boilers and other equipment the district wants watched. Load buildings first. Points are mapped to equipment on the Equipment screen once a gateway has found them.",
+  "columns": [
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "site",
+    "required": true,
+    "type": "building name",
+    "help": "",
+    "example": "Main building"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "RTU-3"
+   },
+   {
+    "name": "type",
+    "required": true,
+    "type": "ahu | rtu | vav | chiller | boiler | pump | cooling_tower | heat_pump | exhaust_fan | lighting | meter | other",
+    "help": "",
+    "example": "rtu"
+   },
+   {
+    "name": "asset_key",
+    "required": false,
+    "type": "asset key",
+    "help": "The asset record Work Order keeps, if there is one.",
+    "example": ""
+   },
+   {
+    "name": "serves",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Rooms 101 to 118"
+   },
+   {
+    "name": "parent",
+    "required": false,
+    "type": "equipment name",
+    "help": "The equipment this one sits under, at the same building.",
+    "example": ""
+   }
+  ]
  }
 ]

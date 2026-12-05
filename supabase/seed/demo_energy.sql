@@ -112,5 +112,40 @@ begin
       values ('de000000-0000-0000-0000-0000000000d1', 'Texas Gridline bill, Oak Park Middle (demo).pdf', 'upload', spec, now() - interval '1 day', t);
   end if;
 
+  -- Phase 3. A simulated connection (no gateway, no building) with three pieces of equipment: a rooftop unit at Founders
+  -- High that never stops overnight, an air handler at Cypress Creek that heats and cools at once, and a healthy unit at
+  -- Riverbend. Two more points wait to be named. All of it is sample data and is labelled so.
+  if to_regclass('energy_points') is not null then
+    declare cn uuid; q uuid; pt uuid; x record;
+    begin
+      insert into energy_connections (name, protocol, status, last_ok, org_id) values ('Demo simulator', 'simulator', 'Connected', now(), t) returning id into cn;
+      for x in select * from (values
+          ('FHS', 'RTU-1 (demo)', 'rtu', 'Gym', 'run_status', 'on/off', 'always'), ('FHS', 'RTU-1 (demo)', 'rtu', 'Gym', 'power_kw', 'kW', 'kw_always'),
+          ('FHS', 'RTU-1 (demo)', 'rtu', 'Gym', 'zone_temp', 'degF', 'zone_ok'), ('FHS', 'RTU-1 (demo)', 'rtu', 'Gym', 'zone_setpoint', 'degF', 'sp'),
+          ('CCE', 'AHU-1 (demo)', 'ahu', 'Classroom wing', 'run_status', 'on/off', 'sched'), ('CCE', 'AHU-1 (demo)', 'ahu', 'Classroom wing', 'heating_valve', '%', 'heat_stuck'),
+          ('CCE', 'AHU-1 (demo)', 'ahu', 'Classroom wing', 'cooling_valve', '%', 'cool'), ('CCE', 'AHU-1 (demo)', 'ahu', 'Classroom wing', 'supply_air_temp', 'degF', 'sat'),
+          ('RBE', 'RTU-3 (demo)', 'rtu', 'Rooms 101 to 118', 'run_status', 'on/off', 'sched'), ('RBE', 'RTU-3 (demo)', 'rtu', 'Rooms 101 to 118', 'zone_temp', 'degF', 'zone_ok'),
+          ('RBE', 'RTU-3 (demo)', 'rtu', 'Rooms 101 to 118', 'zone_setpoint', 'degF', 'sp'), ('RBE', 'RTU-3 (demo)', 'rtu', 'Rooms 101 to 118', 'power_kw', 'kW', 'kw_sched'))
+          v(loc, eq, typ, serves, role, unit, shape) loop
+        select e.id into s from energy_sites e join records r on r.id = e.location where e.org_id = t and r.key = x.loc;
+        insert into energy_equipment (site, type, name, serves, org_id) values (s, x.typ, x.eq, x.serves, t) on conflict (org_id, site, lower(name)) do update set serves = excluded.serves returning id into q;
+        insert into energy_points (connection, address, name, unit, equipment, role, mapped_by, org_id)
+          values (cn, 'sim/' || lower(x.loc) || '/' || x.role, x.eq || ' ' || replace(x.role, '_', ' '), x.unit, q, x.role, mgr, t) returning id into pt;
+        insert into point_readings (point, at, value, org_id)
+        select pt, h at time zone tz, round((case x.shape
+                 when 'always' then 1 when 'kw_always' then 14 + (abs(hashtext(h::text)) % 20) / 10.0
+                 when 'sched' then case when occ then 1 else 0 end when 'kw_sched' then case when occ then 9.5 else 0.3 end
+                 when 'zone_ok' then case when occ then 72 else 76 end + (abs(hashtext(x.loc || h::text)) % 10) / 10.0 when 'sp' then 72
+                 when 'heat_stuck' then 35 when 'cool' then case when occ then 60 else 15 end
+                 when 'sat' then 58 + (abs(hashtext(h::text)) % 30) / 10.0 end)::numeric, 1), t
+          from (select h, extract(isodow from h) < 6 and extract(hour from h) between 7 and 16 occ
+                  from generate_series(date_trunc('hour', now() at time zone tz) - interval '3 days', date_trunc('hour', now() at time zone tz), interval '15 minutes') h) g;
+        update energy_points set last_value = l.value, last_at = l.at from (select value, at from point_readings where point = pt order by at desc limit 1) l where id = pt;
+      end loop;
+      insert into energy_points (connection, address, name, unit, last_value, last_at, org_id) values
+        (cn, 'sim/lms/ahu2/run', 'Lakeview AHU-2 fan status (demo)', 'on/off', 1, now(), t), (cn, 'sim/lms/ahu2/sat', 'Lakeview AHU-2 supply air (demo)', 'degF', 56.4, now(), t);
+    end;
+  end if;
+
   perform _energy_detect();
 end $seed$;

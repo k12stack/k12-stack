@@ -95,3 +95,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Energy: bills by email (a district mailbox that files each attachment and calls `receive_bill_document`); today a person uploads.
 - Energy: when Business and Finance pays or denies the requisition, show that on the bill (listen for the procurement and finance events).
 - Energy: a tariff register (rate schedules with their charges), so a demand finding can carry a dollar figure and a bill can be recomputed.
+- Energy gateway: prove the BACnet/IP adapter on a real controller at a pilot; add segmentation, BBMD foreign-device registration and change-of-value subscriptions.
+- Energy gateway: Modbus RTU and BACnet MS/TP over serial, OPC UA, TLS to an MQTT broker, and adapters for vendor cloud APIs a pilot district actually has.
+- Energy gateway: publish the container image from CI (as netscan-image.yml does for the network collector); the owner decides when.
+- Energy: deploy the `energy-gateway` edge function to the dev project; it is in the repository and not deployed.
+- Energy: thin out `point_readings` and `meter_readings` after a district-set period (roll 15-minute data up to hourly); needs a retention decision first.

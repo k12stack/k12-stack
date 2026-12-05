@@ -331,7 +331,7 @@ export default {
       "id": "energy",
       "name": "Energy Management Stack",
       "tag": "Utilities and energy",
-      "blurb": "Utility accounts, meters, bills and interval data in one place, with a command center that ranks what needs attention: overnight and weekend use, silent meters and bills above their usual cost, each with its evidence and an estimated cost. It monitors and recommends; it does not control building equipment.",
+      "blurb": "Utility accounts, meters, bills and building equipment in one place, with a command center that ranks what needs attention: overnight and weekend use, bills that are missing or wrong, equipment left running or fighting itself. Each item has its evidence and an estimated cost. Bills go to Business and Finance as requisitions when a person sends them. It monitors and recommends; it cannot control building equipment.",
       "group": "operations",
       "status": "live",
       "sort": 4,
@@ -339,12 +339,14 @@ export default {
       "inCatalog": true,
       "modules": [
         "Command center",
+        "Equipment",
         "Accounts and meters",
         "Bills"
       ],
       "menus": {
         "default": [
           "Command center",
+          "Equipment",
           "Accounts and meters",
           "Bills",
           "Settings",
@@ -357,7 +359,8 @@ export default {
         "energy_sites",
         "utility_accounts",
         "utility_meters",
-        "utility_bills"
+        "utility_bills",
+        "energy_equipment"
       ],
       "settingsCategories": [
         "Energy"

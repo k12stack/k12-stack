@@ -9,7 +9,8 @@ const COMMODITIES = [{ value: 'electricity', label: 'Electricity' }, { value: 'n
   { value: 'steam', label: 'Steam' }, { value: 'chilled_water', label: 'Chilled water' }, { value: 'other', label: 'Other' }];
 const commodity = c => COMMODITIES.find(x => x.value === c)?.label || c;
 const KIND = { overnight: 'Overnight use', weekend: 'Weekend use', missing_data: 'Silent meter', bill_jump: 'Bill above usual', missing_bill: 'Bill not received', bill_duplicate: 'Possible duplicate',
-  bill_overlap: 'Days billed twice', bill_gap: 'Days not billed', bill_estimated: 'Estimated reading', bill_math: 'Lines do not add up', bill_late_fee: 'Late fee', bill_rate: 'Cost per unit', bill_demand: 'Demand', bill_meter: 'Bill against meter' };
+  bill_overlap: 'Days billed twice', bill_gap: 'Days not billed', bill_estimated: 'Estimated reading', bill_math: 'Lines do not add up', bill_late_fee: 'Late fee', bill_rate: 'Cost per unit', bill_demand: 'Demand', bill_meter: 'Bill against meter',
+  equip_no_data: 'Equipment silent', equip_after_hours: 'Running overnight', simultaneous_heat_cool: 'Heating and cooling', zone_off_setpoint: 'Off setpoint', sensor_stuck: 'Stuck sensor' };
 const SEV = { Critical: 'bad', High: 'bad', Medium: 'warn', Low: '' };
 const SAMPLE = pill('Sample data', 'warn');
 const sampleNote = 'These meters and bills come from a simulator, not from a utility or a building. They are sample data.';
@@ -73,7 +74,7 @@ const pages = {
           <div class="excbody"><div><b>${esc(x.title)}</b> ${pill(x.severity, SEV[x.severity])} ${pill(KIND[x.kind] || x.kind)} ${x.status !== 'Open' ? status(x.status) : ''} ${x.sample ? SAMPLE : ''}</div>
             <div class="small">${esc(x.description)}</div>
             <div class="small"><b>Likely cause:</b> ${esc(x.likely_cause || 'Not known')} <b>Next step:</b> ${esc(x.recommended_action || '')}</div>
-            <div class="small muted">${esc(x.site || 'District')}${x.meter ? ' · meter ' + esc(x.meter) : ''} · ${x.est_monthly_cost != null ? (x.evidence?.actual ? esc(money(x.est_monthly_cost)) + ' billed' : 'about ' + esc(money(x.est_monthly_cost)) + ' a month (estimate)') : 'cost not estimated'} · confidence ${Math.round(x.confidence * 100)}%${x.assigned_to ? ' · with ' + esc(x.assigned_to) : ''}</div></div>
+            <div class="small muted">${esc(x.site || 'District')}${x.meter ? ' · meter ' + esc(x.meter) : ''}${x.equipment ? ' · ' + esc(x.equipment) : ''} · ${x.est_monthly_cost != null ? (x.evidence?.actual ? esc(money(x.est_monthly_cost)) + ' billed' : 'about ' + esc(money(x.est_monthly_cost)) + ' a month (estimate)') : 'cost not estimated'} · confidence ${Math.round(x.confidence * 100)}%${x.assigned_to ? ' · with ' + esc(x.assigned_to) : ''}</div></div>
           <div class="excact"><button class="sm" data-ev="${esc(x.id)}">Evidence</button>${o.can_work ? `${x.status === 'Open' ? ` <button class="sm" data-ack="${esc(x.id)}">Acknowledge</button>` : ''} <button class="sm primary" data-close="${esc(x.id)}">Close</button>` : ''}</div></div>`).join('')
           : '<p class="muted">Nothing needs attention. The checks run every hour.</p>')) +
       card('Campuses', `<div class="tiles">${(o.sites || []).map(s => `<a class="tile ${s.worst >= 60 ? 'thigh' : s.open ? 'topen' : ''}" href="#/energy/command-center?site=${encodeURIComponent(s.label)}">
@@ -206,6 +207,62 @@ const pages = {
             return { at: isNaN(d) ? '' : d.toISOString(), value: value ?? '', demand: demand ?? '' }; });
           if (!rows.length) return toast('Nothing to load.', 'bad');
           return act('load_meter_readings', { p_meter_number: f.meter, p_rows: rows }, r => `${r.loaded} reading${r.loaded === 1 ? '' : 's'} loaded`); }); });
+  },
+
+  async 'Equipment'() {
+    const o = await soft(rpc('energy_equipment_overview'), null);
+    if (!o) { main().innerHTML = head('Equipment', 'Your role does not include Energy Management.'); return; }
+    const eq = o.equipment || [], conns = o.connections || [], gws = o.gateways || [], un = o.unmapped || [];
+    const endpoint = ((typeof window !== 'undefined' && window.K12_CONFIG?.supabaseUrl) || '') + '/functions/v1/energy-gateway';
+    const val = p => p.value == null ? 'No reading yet' : `${esc(num(p.value))}${p.unit && p.unit !== 'on/off' ? ' ' + esc(p.unit) : p.unit === 'on/off' ? (+p.value ? ' (on)' : ' (off)') : ''}`;
+    main().innerHTML = head('Equipment', `Building equipment read through a gateway inside the district. ${pill('Read only', 'ok')} Nothing on this screen, or anywhere in K12 Stack, can change a setpoint, a schedule or a switch in a building. ${conns.some(c => c.sample) ? SAMPLE : ''}`,
+      [o.can_manage ? '<button id="ng">Add a gateway</button> <button id="nc">Add a connection</button>' : '', o.can_setup ? '<button class="primary" id="ne">Add equipment</button>' : ''].join(' ')) +
+      kpis([{ label: 'Equipment', value: `<a href="#/energy/equipment" data-jump="eq">${eq.length}</a>` },
+        { label: 'With an open fault', value: `<a href="#/energy/command-center">${eq.filter(e => +e.open).length}</a>`, tone: eq.some(e => +e.open) ? 'warn' : 'ok' },
+        { label: 'Connections', value: `<a href="#/energy/equipment" data-jump="conn">${conns.length}</a>`, tone: conns.some(c => c.status === 'Error') ? 'bad' : '', sub: conns.filter(c => c.status === 'Error').length + ' with an error' },
+        { label: 'Points waiting to be named', value: `<a href="#/energy/equipment" data-jump="un">${un.length}</a>`, tone: un.length ? 'warn' : 'ok' },
+        { label: 'Gateways online', value: `<a href="#/energy/equipment" data-jump="gw">${gws.filter(g => g.online).length} of ${gws.filter(g => !g.revoked).length}</a>` }]) +
+      `<div id="eq">${card('Equipment', table(eq, [{ h: 'Equipment', html: e => `<b>${esc(e.name)}</b> ${e.sample ? SAMPLE : ''}<div class="small muted">${esc(e.type)}${e.serves ? ' · ' + esc(e.serves) : ''}${e.asset ? ' · asset ' + esc(e.asset) : ''}</div>` },
+        { h: 'Building', k: 'site' },
+        { h: 'Now', html: e => (e.points || []).length ? e.points.map(p => `<div class="small"><a href="#" data-hist="${esc(p.id)}">${esc(p.role)}</a>: ${val(p)}</div>`).join('') : '<span class="small muted">No points mapped</span>' },
+        { h: 'Faults', html: e => +e.open ? go('command-center', pill(`${e.open} open`, 'warn')) : '<span class="small muted">None</span>' }], { empty: 'No equipment yet. Add it here or on Import, then map its points.' }))}</div>` +
+      (un.length ? `<div id="un">${card('Points waiting to be named', '<p class="small">A connection found these. Say which equipment each belongs to and what it measures; until then no check uses it.</p>' + table(un, [
+        { h: 'Point', html: p => `<b>${esc(p.name || p.address)}</b> ${p.sample ? SAMPLE : ''}<div class="small muted">${esc(p.connection)} · ${esc(p.address)}</div>` },
+        { h: 'Last value', v: p => p.value == null ? '' : `${num(p.value)}${p.unit ? ' ' + p.unit : ''}` }, { h: 'Seen', v: p => p.at ? when(p.at) : '' },
+        { h: '', html: p => o.can_setup ? `<button class="sm primary" data-map="${esc(p.id)}">Name it</button>` : '' }]))}</div>` : '') +
+      `<div id="conn">${card('Connections', table(conns, [{ h: 'Connection', html: c => `<b>${esc(c.name)}</b> ${c.sample ? SAMPLE : ''}<div class="small muted">${esc({ bacnet_ip: 'BACnet/IP', modbus_tcp: 'Modbus TCP', mqtt: 'MQTT', simulator: 'Simulator' }[c.protocol])}${c.address ? ' · ' + esc(c.address) : ''}</div>` },
+        { h: 'Gateway', v: c => c.gateway || (c.sample ? 'None needed' : '') }, { h: 'Read every', v: c => c.poll_seconds >= 60 ? `${Math.round(c.poll_seconds / 60)} min` : `${c.poll_seconds} s` },
+        { h: 'Status', html: c => (c.sample ? pill('Simulated', 'warn') : status(c.status)) + (c.last_error ? `<div class="small">${esc(c.last_error)}</div>` : '') + (c.last_ok ? `<div class="small muted">Last read ${esc(when(c.last_ok))}</div>` : '') },
+        { h: 'Points', num: true, v: c => `${c.points}${+c.unmapped ? ` (${c.unmapped} to name)` : ''}` }], { empty: 'No connections yet.', search: false }))}</div>` +
+      `<div id="gw">${card('Gateways', table(gws, [{ h: 'Gateway', html: g => `<b>${esc(g.name)}</b><div class="small muted">${esc(g.host || '')}${g.version ? ' · version ' + esc(g.version) : ''}</div>` },
+        { h: 'Status', html: g => g.revoked ? pill('Removed') : g.online ? pill('Online', 'ok') : pill('Not heard from', 'bad') }, { h: 'Last heard', v: g => g.last_seen ? when(g.last_seen) : '' },
+        { h: '', html: g => o.can_manage && !g.revoked ? `<button class="sm" data-revoke="${esc(g.id)}">Remove</button>` : '' }],
+        { empty: 'No gateway yet. A gateway is a small program the district runs on its own network; see gateway/README.md in the repository.', search: false }))}</div>`;
+    bind('[data-jump]', 'click', (e, a) => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: 'smooth' }); });
+    bind('[data-hist]', 'click', async (e, a) => { e.preventDefault(); const p = await soft(rpc('point_history', { p_point: a.dataset.hist, p_hours: 72 }), null);
+      openDialog(`${p?.meter || 'Point'}: the last three days`, (p?.sample ? `<p>${SAMPLE} This point is on a simulated connection.</p>` : '') + profileChart(p)); });
+    bind('#ng', 'click', () => formDialog('Add a gateway', [{ name: 'name', label: 'Where it runs', required: true, full: true, placeholder: 'Founders High mechanical room' }], 'Get a setup code', async f => {
+      const r = await rpc('create_gateway_enrollment', { p_name: f.name }).catch(e => (toast(e.message, 'bad'), null)); if (!r) return;
+      openDialog('Setup code', `<p>Run the gateway inside the district with this code. It is shown once, works one time, and expires in an hour.</p>
+        <dl class="facts"><dt>Code</dt><dd><b>${esc(r.code)}</b></dd><dt>Address</dt><dd>${esc(endpoint)}</dd></dl>
+        <p class="small muted">The gateway only reads equipment and only makes outbound calls. Device passwords stay on it and never come here.</p>`); },
+      'A gateway is a small program the district runs on its own network. The cloud never reaches into a building.'));
+    bind('[data-revoke]', 'click', (e, b) => formDialog('Remove this gateway', [], 'Remove', () => act('revoke_energy_gateway', { p_id: b.dataset.revoke }, 'Removed. Its connections are switched off.'), 'It will be refused from now on. Readings already received are kept.'));
+    bind('#nc', 'click', () => formDialog('Add a connection', [{ name: 'name', label: 'Name', required: true, placeholder: 'Founders High BACnet' },
+      { name: 'protocol', label: 'Protocol', type: 'select', options: [{ value: 'bacnet_ip', label: 'BACnet/IP' }, { value: 'modbus_tcp', label: 'Modbus TCP' }, { value: 'mqtt', label: 'MQTT' }, { value: 'simulator', label: 'Simulator (sample data)' }] },
+      { name: 'gateway', label: 'Gateway', type: 'select', blank: 'None (simulator only)', options: gws.filter(g => !g.revoked).map(g => ({ value: g.id, label: g.name })) },
+      { name: 'address', label: 'Address', full: true, help: 'BACnet: 10.20.0.5:47808/1201. Modbus: 10.20.0.9:502/1;i:0,h:100. MQTT: 10.20.0.12:1883;bldg/#. No passwords: they stay on the gateway.' },
+      { name: 'poll', label: 'Read every (seconds)', type: 'number', value: 300, min: 30 }], 'Save',
+      f => act('save_energy_connection', { p_name: f.name, p_protocol: f.protocol, p_gateway: f.gateway || null, p_address: f.address || null, p_poll_seconds: +f.poll || 300 }, 'Connection saved'),
+      'A simulator connection makes sample data and is labelled that way everywhere.'));
+    bind('#ne', 'click', () => formDialog('Add equipment', [{ name: 'site', label: 'Building', type: 'select', options: (o.sites || []).map(s => ({ value: s.name + '|' + s.location_key, label: s.label })) },
+      { name: 'name', label: 'Name', required: true, placeholder: 'RTU-3' }, { name: 'type', label: 'Kind', type: 'select', options: o.types || [] },
+      { name: 'serves', label: 'What it serves', placeholder: 'Rooms 101 to 118' }, { name: 'asset', label: 'Asset key', help: 'Optional. The asset record Work Order keeps for it.' }], 'Save',
+      f => { const [sn, lk] = f.site.split('|'); return act('save_equipment', { p_location_key: lk, p_site: sn, p_name: f.name, p_type: f.type, p_asset_key: f.asset || null, p_serves: f.serves || null }, 'Equipment saved'); }));
+    bind('[data-map]', 'click', (e, b) => { const p = un.find(x => x.id === b.dataset.map);
+      formDialog(`Name this point: ${p.name || p.address}`, [{ name: 'eq', label: 'Equipment', type: 'select', options: eq.map(x => ({ value: x.id, label: `${x.name} · ${x.site}` })) },
+        { name: 'role', label: 'What it measures', type: 'select', options: o.roles || [] }, { name: 'unit', label: 'Unit', value: p.unit || '' }], 'Save',
+        f => act('map_energy_point', { p_point: p.id, p_equipment: f.eq, p_role: f.role, p_unit: f.unit || null }, 'Point named'), eq.length ? '' : 'Add the equipment first.'); });
   },
 };
 export default pages;

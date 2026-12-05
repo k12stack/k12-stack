@@ -141,6 +141,12 @@ await page.goto(base + '/#/energy/bills'); await settled();
   await page.click('main [data-pay]');
   ok(/Someone else approves it there/.test(await page.locator('#dlg').innerText()), 'Energy: sending for payment says it files a requisition someone else approves');
   await page.click('#dlgcancel'); }
+await page.goto(base + '/#/energy/equipment'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Read only/.test(t) && /can change a setpoint, a schedule or a switch/.test(t), 'Energy: Equipment says plainly that it is read only');
+  ok(await page.locator('main #eq tbody tr').count() === 3 && await page.locator('main #un tbody tr').count() === 2 && await page.locator('main #conn .pill:text-is("Simulated")').count() === 1,
+     'Energy: three pieces of equipment, two points waiting to be named, and the simulator connection marked simulated');
+  ok(!(await page.locator('main button').allTextContents()).some(b => /set|write|override|command|turn (on|off)/i.test(b)), 'Energy: no button on the Equipment screen changes anything in a building'); }
 
 // Business Office: enter an invoice through the dialog
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();

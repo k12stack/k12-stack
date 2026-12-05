@@ -161,7 +161,10 @@ select t_ok(not exists (
                            -- Code: the class of every student field, the export kinds and the named shares to other
                            -- stacks (0152), written only by migrations. A district's switches, exports and logs are
                            -- behind the wall. The two defaults tables are suggested starting values, copied per district.
-                           'sis_fields', 'sis_export_kinds', 'sis_shares', 'sis_role_defaults', 'sis_setting_defaults')
+                           'sis_fields', 'sis_export_kinds', 'sis_shares', 'sis_role_defaults', 'sis_setting_defaults',
+                           -- Universal data: kinds of building equipment and what a point on one measures (0165), named
+                           -- after Project Haystack's tags, written only by migrations. A district's equipment is behind the wall.
+                           'energy_equipment_types', 'energy_point_roles')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');
