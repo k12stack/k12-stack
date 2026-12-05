@@ -64,11 +64,12 @@ begin
      where not (c.key = 'LMS' and h > (now() at time zone tz) - interval '20 hours');
     update meter_readings set demand = round(value * 1.15) where meter = m;
 
-    -- Twelve months of bills at about eleven cents a unit. Riverbend's latest is well above its usual.
+    -- Eighteen months of bills at about eleven cents a unit. Riverbend's latest is well above its usual. Pecan Grove
+    -- used about 14% less until six months ago, so its use has crept up on last year (phase 4).
     insert into utility_bills (account, meter, invoice_number, period_start, period_end, usage, demand, amount, due_on, source, status, entered_by, entered_at, org_id)
-    select a, m, 'TGE-' || c.key || '-' || lpad((13 - k)::text, 2, '0'), pe - 29, pe, u, round(c.base * 4.6),
+    select a, m, 'TGE-' || c.key || '-' || lpad((19 - k)::text, 2, '0'), pe - 29, pe, u, round(c.base * 4.6),
            round((u * 0.11 * case when c.key = 'RBE' and k = 1 then 1.42 else 1 end)::numeric, 2), pe + 21, 'simulated', 'Received', spec, pe + interval '4 days', t
-      from (select k, (current_date - 5 - 30 * (k - 1)) pe, round(c.base * 24 * 30 * 1.75 * (1 + 0.18 * sin(k * 0.52))) u from generate_series(1, 12) k) q;
+      from (select k, (current_date - 5 - 30 * (k - 1)) pe, round(c.base * 24 * 30 * 1.75 * (1 + 0.18 * sin(k * 0.52)) * case when c.key = 'PGE' and k >= 7 then 0.86 else 1 end) u from generate_series(1, 18) k) q;
     -- The latest bill's use is what the meter recorded for the same days, so the bill and the meter agree.
     update utility_bills b set usage = q.u, amount = round((q.u * 0.11 * case when c.key = 'RBE' then 1.42 else 1 end)::numeric, 2)
       from (select round(sum(value)) u from meter_readings r where r.meter = m and r.at >= ((current_date - 34)::timestamp at time zone tz) and r.at < ((current_date - 4)::timestamp at time zone tz)) q
@@ -145,6 +146,20 @@ begin
       insert into energy_points (connection, address, name, unit, last_value, last_at, org_id) values
         (cn, 'sim/lms/ahu2/run', 'Lakeview AHU-2 fan status (demo)', 'on/off', 1, now(), t), (cn, 'sim/lms/ahu2/sat', 'Lakeview AHU-2 supply air (demo)', 'degF', 56.4, now(), t);
     end;
+  end if;
+
+  -- Phase 4. A utility budget for each building for this fiscal year, at about its usual cost, and simulated daily
+  -- temperatures for one station, used by Pecan Grove so its year-over-year comparison is made per degree day.
+  if to_regclass('energy_budgets') is not null then
+    insert into energy_budgets (site, commodity, month, amount, set_by, org_id)
+    select e.id, 'electricity', (_energy_fy_start(current_date) + make_interval(months => g))::date, round(x.base * 158, -2), mgr, t
+      from energy_sites e join records r on r.id = e.location
+      join (values ('RBE', 55), ('LMS', 95), ('FHS', 210), ('CCE', 50), ('OPM', 90), ('PGE', 48)) x(key, base) on x.key = r.key cross join generate_series(0, 11) g
+     where e.org_id = t on conflict do nothing;
+    insert into weather_days (station, day, avg_temp_f, source, org_id)
+    select 'DEMO-SIM', d::date, round((70 + 16 * sin((extract(doy from d) - 110) / 365.0 * 2 * pi()) + (abs(hashtext(d::text)) % 60) / 10.0 - 3)::numeric, 1), 'simulated', t
+      from generate_series(current_date - 560, current_date, interval '1 day') d on conflict do nothing;
+    update energy_sites e set weather_station = 'DEMO-SIM' from records r where r.id = e.location and e.org_id = t and r.key = 'PGE';
   end if;
 
   perform _energy_detect();

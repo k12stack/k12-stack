@@ -620,5 +620,19 @@ KINDS = [
     col("type", True, "ahu | rtu | vav | chiller | boiler | pump | cooling_tower | heat_pump | exhaust_fan | lighting | meter | other", "", "rtu"),
     col("asset_key", False, "asset key", "The asset record Work Order keeps, if there is one.", ""),
     col("serves", False, "text", "", "Rooms 101 to 118"),
-    col("parent", False, "equipment name", "The equipment this one sits under, at the same building.", "")]}
+    col("parent", False, "equipment name", "The equipment this one sits under, at the same building.", "")]},
+ {"kind": "energy_budgets", "title": "Utility budgets by building", "who": "Energy Management (Manager and above)",
+  "description": "The utility budget for each building, by utility and month. Actual cost from bills is compared with it for the fiscal year so far.",
+  "columns": [
+    col("location_key", True, "location key", "", "RBE"),
+    col("site", True, "building name", "", "Main building"),
+    col("commodity", True, "electricity | natural_gas | water | propane | steam | chilled_water | other", "", "electricity"),
+    col("month", True, "date", "Any day in the month.", "2026-09-01"),
+    col("amount", True, "number", "Dollars for that month.", "8200")]},
+ {"kind": "weather_days", "title": "Daily temperatures", "who": "Energy Management (Clerk and above)",
+  "description": "The average outdoor temperature for each day at a weather station, in degrees Fahrenheit. With these loaded, a year-over-year comparison is made per degree day. Set each building's station on the Budget and forecast screen.",
+  "columns": [
+    col("station", True, "text", "The station's name or identifier. Use the same one for every day.", "KSGR"),
+    col("day", True, "date", "", "2026-11-01"),
+    col("avg_temp_f", True, "number", "Daily average, °F.", "68.5")]}
 ]
