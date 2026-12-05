@@ -634,5 +634,21 @@ KINDS = [
   "columns": [
     col("station", True, "text", "The station's name or identifier. Use the same one for every day.", "KSGR"),
     col("day", True, "date", "", "2026-11-01"),
-    col("avg_temp_f", True, "number", "Daily average, °F.", "68.5")]}
+    col("avg_temp_f", True, "number", "Daily average, °F.", "68.5")]},
+ {"kind": "board_meetings", "title": "Board meeting schedule", "who": "Board Services (Specialist and above)",
+  "description": "The year's Board meetings. Each one opens with the usual agenda sections; items are placed later. A meeting brought in this way is not published.",
+  "columns": [
+    col("date", True, "date", "", "2027-01-21"),
+    col("kind", False, "Regular | Special | Workshop | Public hearing", "Default Regular.", "Regular"),
+    col("starts_at", False, "time", "24-hour, HH:MM.", "18:00"),
+    col("place", False, "text", "Blank uses the district's usual place.", "")]},
+ {"kind": "governance_obligations", "title": "Governance calendar", "who": "Board Services (Clerk and above)",
+  "description": "What the district must bring to the Board and when: budget milestones, annual reports, reviews, renewals. The dates are the district's own. Owners are assigned on the Calendar screen.",
+  "columns": [
+    col("title", True, "text", "", "Annual financial audit presented to the Board"),
+    col("category", False, "text", "For example Finance and audit, Policy, Board training.", "Finance and audit"),
+    col("due_on", False, "date", "", "2027-01-21"),
+    col("department", False, "text", "", "Finance"),
+    col("repeats_months", False, "number", "12 for a yearly obligation.", "12"),
+    col("note", False, "text", "", "")]}
 ]

@@ -3511,5 +3511,91 @@
     "example": "68.5"
    }
   ]
+ },
+ {
+  "kind": "board_meetings",
+  "title": "Board meeting schedule",
+  "who": "Board Services (Specialist and above)",
+  "description": "The year's Board meetings. Each one opens with the usual agenda sections; items are placed later. A meeting brought in this way is not published.",
+  "columns": [
+   {
+    "name": "date",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2027-01-21"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Regular | Special | Workshop | Public hearing",
+    "help": "Default Regular.",
+    "example": "Regular"
+   },
+   {
+    "name": "starts_at",
+    "required": false,
+    "type": "time",
+    "help": "24-hour, HH:MM.",
+    "example": "18:00"
+   },
+   {
+    "name": "place",
+    "required": false,
+    "type": "text",
+    "help": "Blank uses the district's usual place.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "governance_obligations",
+  "title": "Governance calendar",
+  "who": "Board Services (Clerk and above)",
+  "description": "What the district must bring to the Board and when: budget milestones, annual reports, reviews, renewals. The dates are the district's own. Owners are assigned on the Calendar screen.",
+  "columns": [
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Annual financial audit presented to the Board"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "text",
+    "help": "For example Finance and audit, Policy, Board training.",
+    "example": "Finance and audit"
+   },
+   {
+    "name": "due_on",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-01-21"
+   },
+   {
+    "name": "department",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Finance"
+   },
+   {
+    "name": "repeats_months",
+    "required": false,
+    "type": "number",
+    "help": "12 for a yearly obligation.",
+    "example": "12"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
  }
 ]

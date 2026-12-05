@@ -1,0 +1,30 @@
+# Work order: the Board and Governance Stack
+
+Opened 2026-12-05 from the owner's Governance Intelligence and Board Operations directive. Research, the comparison with
+commercial board products, the legal ground and the full architecture are in the owner's document "Governance Stack:
+Research, Architecture and Work Order"; `docs/design/governance.md` is the part that binds the code.
+
+**The Energy work order (`2026-12-05-energy.md`) is paused after its phase 4 while this one is open** (one work order at a
+time). That is the owner's to reverse (decision G1).
+
+One pull request per phase, stacked. Nothing merges or reaches a database without the owner's word.
+
+| # | Phase | What ships | State |
+|---|---|---|---|
+| 1 | Foundation and command center | The requirements register with fourteen verified Open Meetings rules and twelve listed for legal review; governance calendar and obligations; meetings; agenda items with a readiness check; the pipeline from purchasing, finance and construction events; the agenda builder with versions; the posting deadline; publishing by a person; the command center. The stack goes live. | Built (0167) |
+| 2 | Votes, minutes, directives | Motions and votes recorded by a person; draft minutes from that record; approval steps; decisions; directives; `governance.item.approved` back to the owning stack | Not started |
+| 3 | Policy library | Codes and types, versions, review cycle, redline revisions that never overwrite an adopted policy | Not started |
+| 4 | Meeting intelligence | Recordings, transcription behind a provider setting, timestamps, search, closed-session safeguards | Not started |
+| 5 | Board portal and public pages | Packets, questions, training tracker; published agendas, minutes, notices | Not started |
+| 6 | Legislative monitoring and policy audit | Named sources, change records, impact assessments routed to legal review | Not started |
+| 7 | Agent and Chief of Staff workspace | Daily and pre-meeting briefings, risk radar with evidence, packet quality checks, workload forecast | Not started |
+
+## Done means
+Each phase: SQL tests in `stacks/governance/tests/`, the smoke test, `npm run test:js`, `npm run test:kb`, the isolation
+test's read list, and the manifest and catalog in step.
+
+## The directive's Monday-morning test, against phase 1
+Covered: upcoming requirements on the calendar; purchasing items in the pipeline; an item missing documents; items
+awaiting legal review; a report not submitted; agenda readiness; missing materials named per item. Not yet: policy
+intelligence (3, 6), directives from the last meeting (2), the transcribed meeting and draft minutes (2, 4), the
+Superintendent's briefing (7).
