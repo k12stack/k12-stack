@@ -72,8 +72,8 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
-ok(liveN === 12, `The first page shows the Core Stack and eleven live stacks (saw ${liveN})`);
-ok(soonN === 3 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
+ok(liveN === 13, `The first page shows the Core Stack and twelve live stacks (saw ${liveN})`);
+ok(soonN === 2 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
 {
@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center' };
+  const H1 = { core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -152,6 +152,26 @@ await page.goto(base + '/#/energy/budget-and-forecast'); await settled();
   ok(/A forecast, not a bill/.test(t) && /Likely between/.test(t) && await page.locator('main #bud tbody tr').count() === 6 && await page.locator('main #bud .pill.bad, main #bud .pill.warn').count() >= 1,
      'Energy: each building against its budget, and a forecast that carries its range and says it is a forecast');
   ok(/How it was worked out/.test(t) && /times how the last three bills compare/.test(t), 'Energy: every forecast shows how it was worked out'); }
+
+// Governance: the command center, the agenda builder and the calendar
+await page.goto(base + '/#/governance/command-center'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Next meeting/.test(t) && /551\.043/.test(t) && await page.locator('main .govnext svg').count() === 1, 'Governance: the command center opens on the next meeting, its readiness and its posting deadline with the law behind it');
+  ok(await page.locator('main .govattn').count() === 8 && /has no owner/.test(t) && /was due/.test(t), 'Governance: the attention list names the overdue report, the obligation nobody owns, and the items that are not ready');
+  ok(await page.locator('main .govitem').count() === 5 && /Purchase REQ-1005/.test(t) && /Why it is here/.test(t) && /on no agenda/i.test(t), 'Governance: the pipeline holds four seeded purchasing items and one the handler proposed from the demo\'s own $52,000 requisition, each with why, on no agenda');
+  ok(/not legal advice/i.test(t) && /Sample data/.test(t), 'Governance: it says it is not legal advice, and the demo is labelled sample data'); }
+await page.goto(base + '/#/governance/agendas'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Before this can be published/.test(t) && await page.locator('main #pub[disabled]').count() === 1, 'Governance: the agenda cannot be published while items are not ready, and it says which');
+  ok(/Awaiting legal review/.test(t) && /Attach the supporting documents/.test(t) && /Name the funding source/.test(t), 'Governance: each item that is not ready says what it is missing');
+  await page.click('main #pv');
+  ok(/A draft\. It is not published/.test(await page.locator('#dlg').innerText()) && /Consent agenda/.test(await page.locator('#dlg').innerText()), 'Governance: the preview shows the agenda and says it is a draft');
+  await page.click('#dlg .x'); }
+await page.goto(base + '/#/governance/calendar'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Requirements register/.test(t) && await page.locator('main .pill:text-is("Verified")').count() === 14 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 14,
+     'Governance: fourteen verified requirements, each linked to its source');
+  ok(await page.locator('main .pill:text-is("Needs legal review")').count() >= 12 && /three-business-day/.test(t), 'Governance: unread requirements say they need legal review; the calendar carries the district\'s obligations'); }
 
 // Business Office: enter an invoice through the dialog
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
@@ -778,8 +798,8 @@ ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() ===
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 11 && await page.locator('#wizard input[name=stack][disabled]').count() === 2,
-   'Signed in, the wizard offers the eleven live stacks and shows two coming soon');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 12 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
+   'Signed in, the wizard offers the twelve live stacks and shows one coming soon');
 ok(await page.locator('#wizard .pick').count() === 13, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');

@@ -4,93 +4,93 @@ export const ENERGY = {
   "use": [
    {
     "unit": "kWh",
-    "last_30": 812497,
-    "prior_30": 130102,
+    "last_30": 806613,
+    "prior_30": 136975,
     "commodity": "electricity",
     "change_pct": null
    },
    {
     "unit": "gal",
-    "last_30": 136784,
-    "prior_30": 14953,
+    "last_30": 136074,
+    "prior_30": 17001,
     "commodity": "water",
     "change_pct": null
    }
   ],
   "sites": [
    {
-    "id": "e9dfebb3-551c-4edb-b0e0-9caa1aaa6d8b",
-    "eui": 41.5,
+    "id": "67288ae6-7a1c-4529-a63c-4a80a6351528",
+    "eui": 41.1,
     "name": "Main building",
     "open": 3,
     "label": "Founders High (demo)",
     "worst": 67,
-    "kwh_30": 309706,
+    "kwh_30": 306563,
     "at_risk": 4914,
     "cost_12m": 350149,
     "floor_area": 310000,
     "cost_per_sqft": 1.13
    },
    {
-    "id": "21dd61b2-8e5f-4de0-8fa7-98d56e36dabc",
-    "eui": 41.6,
+    "id": "8a4375d9-53c7-4ab2-8cd2-8078f73a29b7",
+    "eui": 41.1,
     "name": "Main building",
     "open": 3,
     "label": "Riverbend Elementary (demo)",
     "worst": 62,
-    "kwh_30": 78105,
+    "kwh_30": 77250,
     "at_risk": 5567,
     "cost_12m": 95168,
     "floor_area": 78000,
     "cost_per_sqft": 1.22
    },
    {
-    "id": "b9246331-9152-4db3-81b7-36f3f987085b",
+    "id": "e1e5634a-56cd-4da4-9b9e-a31da02fc85f",
     "eui": 45.9,
     "name": "Main building",
     "open": 3,
     "label": "Oak Park Middle (demo)",
     "worst": 56,
-    "kwh_30": 150307,
+    "kwh_30": 150354,
     "at_risk": 6370,
     "cost_12m": 152617,
     "floor_area": 136000,
     "cost_per_sqft": 1.12
    },
    {
-    "id": "ca7e4735-dd2a-4b57-9ebc-4f10b1a19d0c",
-    "eui": 41.4,
+    "id": "a662e6f1-c950-4774-b513-c7aa2da9ceda",
+    "eui": 41,
     "name": "Main building",
     "open": 2,
     "label": "Cypress Creek Elementary (demo)",
     "worst": 45,
-    "kwh_30": 73777,
+    "kwh_30": 73057,
     "at_risk": 1038,
     "cost_12m": 83368,
     "floor_area": 74000,
     "cost_per_sqft": 1.13
    },
    {
-    "id": "f9350937-7747-4095-a8d3-39576d9a8fd8",
-    "eui": 35,
+    "id": "1df55271-ab0c-401c-a3a4-d0e2e5efa147",
+    "eui": 34.7,
     "name": "Main building",
     "open": 2,
     "label": "Pecan Grove Elementary (demo)",
     "worst": 27,
-    "kwh_30": 68338,
+    "kwh_30": 67625,
     "at_risk": 920,
     "cost_12m": 81382,
     "floor_area": 81000,
     "cost_per_sqft": 1
    },
    {
-    "id": "abb2d609-1966-48d7-a0f8-fe5b1e29d5a7",
-    "eui": 38.7,
+    "id": "e237966e-dc7b-4272-b0a1-2fc867da52e8",
+    "eui": 38.5,
     "name": "Main building",
     "open": 1,
     "label": "Lakeview Middle (demo)",
     "worst": 4,
-    "kwh_30": 132263,
+    "kwh_30": 131764,
     "at_risk": 0,
     "cost_12m": 158254,
     "floor_area": 142000,
@@ -118,7 +118,7 @@ export const ENERGY = {
   },
   "exceptions": [
    {
-    "id": "10d98b59-71c7-4173-a498-e700a77b8c39",
+    "id": "0cff44ab-1809-4b2e-a105-741f5e9588a8",
     "kind": "overnight",
     "site": "Founders High (demo)",
     "meter": "E-FHS",
@@ -133,12 +133,12 @@ export const ENERGY = {
      "normal_nightly": 837.9,
      "recent_nightly": 2179.3
     },
-    "meter_id": "08298ee0-af65-4f27-8055-33a9feabf20a",
+    "meter_id": "a9730fd5-e711-4661-8bdf-2ea824742156",
     "priority": 67,
     "severity": "High",
     "equipment": null,
     "confidence": 0.9,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "Between midnight and 4 a.m. this meter averaged 2179.3 kWh a night over the last week. Its normal over the four weeks before was 837.9.",
     "equipment_id": null,
@@ -149,7 +149,7 @@ export const ENERGY = {
     "recommended_action": "Check the building's overnight schedule and any overrides set in the last two weeks."
    },
    {
-    "id": "5eaa9f45-7c39-41b7-b682-09f08492fa0e",
+    "id": "ae53925d-3609-49a6-9536-42c5e718ba74",
     "kind": "bill_rate",
     "site": "Riverbend Elementary (demo)",
     "meter": "E-RBE",
@@ -162,12 +162,12 @@ export const ENERGY = {
      "bills_compared": 14,
      "usual_per_unit": 0.11
     },
-    "meter_id": "f30ba2f7-df7f-497e-b22e-34832d4b16da",
+    "meter_id": "23ce023d-1e14-4067-969c-d9eb09589e39",
     "priority": 62,
     "severity": "High",
     "equipment": null,
     "confidence": 0.75,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "This bill works out to $0.1562 a unit. Over the 14 bills before it the account averaged $0.1100.",
     "equipment_id": null,
@@ -178,37 +178,7 @@ export const ENERGY = {
     "recommended_action": "Compare the rate lines with the last bill. Check the account's rate name and any contract end date."
    },
    {
-    "id": "05d80bb9-ee21-4380-89d7-132079eea4c7",
-    "kind": "bill_jump",
-    "site": "Oak Park Middle (demo)",
-    "meter": "E-OPM",
-    "title": "Bill for account TGE-104 is 30% above its usual cost",
-    "sample": true,
-    "status": "Open",
-    "evidence": {
-     "amount": 16563.36,
-     "per_day": 552.11,
-     "usual_per_day": 425.32,
-     "bills_compared": 14,
-     "estimated_read": false
-    },
-    "meter_id": "8ffeaa5b-1fd3-41d5-ad2e-b2cd1a1e20e3",
-    "priority": 56,
-    "severity": "Medium",
-    "equipment": null,
-    "confidence": 0.8,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
-    "assigned_to": null,
-    "description": "The bill for Nov 1 to Nov 30 is $16,563.36, or $552.11 a day. Over the 14 bills before it this account averaged $425.32 a day.",
-    "equipment_id": null,
-    "likely_cause": "More use, a higher rate, a demand charge, or a billing error. The bill audit (next phase) will say which.",
-    "needs_approval": true,
-    "est_monthly_cost": 3804,
-    "agent_can_resolve": false,
-    "recommended_action": "Review the bill before it is paid."
-   },
-   {
-    "id": "9d76e38b-fe8b-4f45-bea5-4576a24bf3dc",
+    "id": "c0cd1171-c7b9-4b18-9796-4ce72ea9ca93",
     "kind": "bill_jump",
     "site": "Riverbend Elementary (demo)",
     "meter": "E-RBE",
@@ -222,12 +192,12 @@ export const ENERGY = {
      "bills_compared": 14,
      "estimated_read": false
     },
-    "meter_id": "f30ba2f7-df7f-497e-b22e-34832d4b16da",
+    "meter_id": "23ce023d-1e14-4067-969c-d9eb09589e39",
     "priority": 56,
     "severity": "Medium",
     "equipment": null,
     "confidence": 0.8,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "The bill for Nov 1 to Nov 30 is $12,024.12, or $400.80 a day. Over the 14 bills before it this account averaged $259.92 a day.",
     "equipment_id": null,
@@ -238,7 +208,37 @@ export const ENERGY = {
     "recommended_action": "Review the bill before it is paid."
    },
    {
-    "id": "13dfa0be-c658-4577-ab97-bb229061be02",
+    "id": "731415ac-bd1f-4230-9232-684acc37938b",
+    "kind": "bill_jump",
+    "site": "Oak Park Middle (demo)",
+    "meter": "E-OPM",
+    "title": "Bill for account TGE-104 is 30% above its usual cost",
+    "sample": true,
+    "status": "Open",
+    "evidence": {
+     "amount": 16563.36,
+     "per_day": 552.11,
+     "usual_per_day": 425.32,
+     "bills_compared": 14,
+     "estimated_read": false
+    },
+    "meter_id": "19493107-c5f6-42d8-8727-98061a25782b",
+    "priority": 56,
+    "severity": "Medium",
+    "equipment": null,
+    "confidence": 0.8,
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
+    "assigned_to": null,
+    "description": "The bill for Nov 1 to Nov 30 is $16,563.36, or $552.11 a day. Over the 14 bills before it this account averaged $425.32 a day.",
+    "equipment_id": null,
+    "likely_cause": "More use, a higher rate, a demand charge, or a billing error. The bill audit (next phase) will say which.",
+    "needs_approval": true,
+    "est_monthly_cost": 3804,
+    "agent_can_resolve": false,
+    "recommended_action": "Review the bill before it is paid."
+   },
+   {
+    "id": "e5383166-5522-411a-92a2-c854c97b36d7",
     "kind": "over_budget",
     "site": "Riverbend Elementary (demo)",
     "meter": null,
@@ -258,7 +258,7 @@ export const ENERGY = {
     "severity": "High",
     "equipment": null,
     "confidence": 0.9,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "Over the 3 months of this fiscal year that are fully billed, the utilities that have a budget cost $30,120 against a budget of $26,100.",
     "equipment_id": null,
@@ -269,7 +269,7 @@ export const ENERGY = {
     "recommended_action": "Work the open items for this building first; then decide whether the budget needs a transfer."
    },
    {
-    "id": "be0d06cd-8df8-4b7a-8c7d-f4b9982330e1",
+    "id": "19b75812-341b-4e12-8db9-9d38757dd53e",
     "kind": "overnight",
     "site": "Cypress Creek Elementary (demo)",
     "meter": "E-CCE",
@@ -284,12 +284,12 @@ export const ENERGY = {
      "normal_nightly": 199,
      "recent_nightly": 513.5
     },
-    "meter_id": "ea8fc565-ded7-4eda-a4f2-54492a4fadf6",
+    "meter_id": "aff9f4dd-7637-4572-8f7b-6856f22b971f",
     "priority": 45,
     "severity": "High",
     "equipment": null,
     "confidence": 0.9,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "Between midnight and 4 a.m. this meter averaged 513.5 kWh a night over the last week. Its normal over the four weeks before was 199.0.",
     "equipment_id": null,
@@ -300,7 +300,7 @@ export const ENERGY = {
     "recommended_action": "Check the building's overnight schedule and any overrides set in the last two weeks."
    },
    {
-    "id": "8342993f-73fe-459b-bf59-32d6d3122cfc",
+    "id": "6cafa59d-13d1-4335-a71d-e0f380e10b49",
     "kind": "over_budget",
     "site": "Oak Park Middle (demo)",
     "meter": null,
@@ -320,7 +320,7 @@ export const ENERGY = {
     "severity": "Medium",
     "equipment": null,
     "confidence": 0.9,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "Over the 3 months of this fiscal year that are fully billed, the utilities that have a budget cost $46,174 against a budget of $42,600.",
     "equipment_id": null,
@@ -331,7 +331,7 @@ export const ENERGY = {
     "recommended_action": "Work the open items for this building first; then decide whether the budget needs a transfer."
    },
    {
-    "id": "df96d7eb-9615-49b9-89c2-d136f41b52cf",
+    "id": "46b6758e-2146-4f66-948b-c04575530a64",
     "kind": "weekend",
     "site": "Oak Park Middle (demo)",
     "meter": "E-OPM",
@@ -345,12 +345,12 @@ export const ENERGY = {
      "weekday_daily": 5082,
      "weekend_daily": 4866
     },
-    "meter_id": "8ffeaa5b-1fd3-41d5-ad2e-b2cd1a1e20e3",
+    "meter_id": "19493107-c5f6-42d8-8727-98061a25782b",
     "priority": 39,
     "severity": "Medium",
     "equipment": null,
     "confidence": 0.7,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "On 6 weekend days in the last three weeks this meter averaged 4866 kWh a day, against 5082 on weekdays.",
     "equipment_id": null,
@@ -361,7 +361,7 @@ export const ENERGY = {
     "recommended_action": "Compare the building's weekend schedule with what was actually booked there."
    },
    {
-    "id": "c37fd5c7-1dc6-4e97-85ae-1e4d4ed2867a",
+    "id": "bca93035-3d72-4116-891d-8dfe8c80b747",
     "kind": "overnight",
     "site": "Pecan Grove Elementary (demo)",
     "meter": "W-PGE",
@@ -376,12 +376,12 @@ export const ENERGY = {
      "normal_nightly": 48,
      "recent_nightly": 1078.4
     },
-    "meter_id": "793382eb-0f64-4421-89b9-3c41caaa7fff",
+    "meter_id": "410cc67a-7e48-49f5-98b2-204e26398fbd",
     "priority": 27,
     "severity": "High",
     "equipment": null,
     "confidence": 0.9,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "Between midnight and 4 a.m. this meter averaged 1078.4 gal a night over the last week. Its normal over the four weeks before was 48.0.",
     "equipment_id": null,
@@ -392,7 +392,7 @@ export const ENERGY = {
     "recommended_action": "Send maintenance to check for running water after hours."
    },
    {
-    "id": "3222fd33-235c-4f71-b39c-b448c2e7c6c3",
+    "id": "1c177cf8-a08a-42bb-8c95-4049f36f5d23",
     "kind": "equip_after_hours",
     "site": "Founders High (demo)",
     "meter": null,
@@ -410,10 +410,10 @@ export const ENERGY = {
     "severity": "High",
     "equipment": "RTU-1 (demo)",
     "confidence": 0.85,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "Between 22:00 and 4:00 over the last three nights this rooftop unit was running in 72 of 72 readings. It drew about 15.1 kW.",
-    "equipment_id": "c0de1a27-7224-4c73-a334-4270df22f62b",
+    "equipment_id": "43fca04c-ddd8-4466-a1bb-bdaa35a756d2",
     "likely_cause": "An override left in hand, a schedule that was never set, or a failed occupancy sensor.",
     "needs_approval": true,
     "est_monthly_cost": 300,
@@ -421,7 +421,7 @@ export const ENERGY = {
     "recommended_action": "Check the unit's schedule and overrides at the controller. Releasing an override is done there, by a person."
    },
    {
-    "id": "ae446827-cc6d-4b87-a00d-ad2d8a4adefc",
+    "id": "5015f1b1-ab28-4d11-b6b0-5225d571ac15",
     "kind": "drift",
     "site": "Pecan Grove Elementary (demo)",
     "meter": null,
@@ -439,7 +439,7 @@ export const ENERGY = {
     "severity": "Medium",
     "equipment": null,
     "confidence": 0.8,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "Each of the last three bills is above the same bill a year earlier. Together they are 9% higher, compared per degree day so weather is taken out.",
     "equipment_id": null,
@@ -450,7 +450,7 @@ export const ENERGY = {
     "recommended_action": "Compare this building's schedules and setpoints with a year ago. Check for added space or equipment."
    },
    {
-    "id": "0a9e4a23-2431-40ee-8ab5-aae1d6904ac8",
+    "id": "13e1e991-be2f-4c78-898a-4785350c5a28",
     "kind": "simultaneous_heat_cool",
     "site": "Cypress Creek Elementary (demo)",
     "meter": null,
@@ -467,10 +467,10 @@ export const ENERGY = {
     "severity": "High",
     "equipment": "AHU-1 (demo)",
     "confidence": 0.8,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "In 93 of the last 93 readings both the heating and the cooling were more than 10% open.",
-    "equipment_id": "981e2a51-fb08-4dbd-9ce6-384cc1eeefcb",
+    "equipment_id": "19f64963-f3b2-40a3-9199-7d7ad2e2e7e2",
     "likely_cause": "A leaking or stuck valve, sensors that disagree, or control loops fighting each other.",
     "needs_approval": true,
     "est_monthly_cost": null,
@@ -478,7 +478,7 @@ export const ENERGY = {
     "recommended_action": "Send a controls technician. This usually needs a valve or a tuning fix, not a schedule change."
    },
    {
-    "id": "b5ee5210-36c2-4015-8712-83dffad7c406",
+    "id": "3f60cff4-73be-42ec-9c93-21cd077f7579",
     "kind": "bill_late_fee",
     "site": "Founders High (demo)",
     "meter": "E-FHS",
@@ -490,12 +490,12 @@ export const ENERGY = {
      "cost_is": "the fee as billed, not an estimate",
      "late_fee": 187.4
     },
-    "meter_id": "08298ee0-af65-4f27-8055-33a9feabf20a",
+    "meter_id": "a9730fd5-e711-4661-8bdf-2ea824742156",
     "priority": 17,
     "severity": "Medium",
     "equipment": null,
     "confidence": 1,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "This bill carries a late fee of $187.40.",
     "equipment_id": null,
@@ -506,7 +506,7 @@ export const ENERGY = {
     "recommended_action": "Find which bill was late and why. Ask the provider whether the fee can be waived."
    },
    {
-    "id": "7b727ff7-73d5-4a54-9329-352ada4df93d",
+    "id": "47b5a851-496f-4200-b5ad-129db26bc699",
     "kind": "missing_bill",
     "site": null,
     "meter": null,
@@ -524,7 +524,7 @@ export const ENERGY = {
     "severity": "Medium",
     "equipment": null,
     "confidence": 0.85,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "The last bill on file ends Oct 10. This account is billed about every 30 days, so the next one was expected by Nov 19. It is 16 days past that.",
     "equipment_id": null,
@@ -535,36 +535,7 @@ export const ENERGY = {
     "recommended_action": "Check the provider's portal or call the provider. A bill paid late can carry a fee."
    },
    {
-    "id": "d7a30da9-61f3-4aa3-8d01-45a2fcb93439",
-    "kind": "missing_bill",
-    "site": null,
-    "meter": null,
-    "title": "No bill yet from Lone Star Gas (demo) for account LSG-402",
-    "sample": true,
-    "status": "Open",
-    "evidence": {
-     "days_late": 12,
-     "grace_days": 10,
-     "last_bill_ends": "2026-10-14",
-     "usual_cycle_days": 30
-    },
-    "meter_id": null,
-    "priority": 11,
-    "severity": "Medium",
-    "equipment": null,
-    "confidence": 0.85,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
-    "assigned_to": null,
-    "description": "The last bill on file ends Oct 14. This account is billed about every 30 days, so the next one was expected by Nov 23. It is 12 days past that.",
-    "equipment_id": null,
-    "likely_cause": "The bill went to another address or inbox, was not sent, or arrived and was not entered.",
-    "needs_approval": true,
-    "est_monthly_cost": null,
-    "agent_can_resolve": false,
-    "recommended_action": "Check the provider's portal or call the provider. A bill paid late can carry a fee."
-   },
-   {
-    "id": "e6a5667b-95c4-49f8-93cd-afc5dd799e29",
+    "id": "5cfafbde-e5c2-4f63-afef-0efcaab77493",
     "kind": "missing_bill",
     "site": null,
     "meter": null,
@@ -582,7 +553,7 @@ export const ENERGY = {
     "severity": "Medium",
     "equipment": null,
     "confidence": 0.85,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "The last bill on file ends Oct 6. This account is billed about every 30 days, so the next one was expected by Nov 15. It is 20 days past that.",
     "equipment_id": null,
@@ -593,7 +564,7 @@ export const ENERGY = {
     "recommended_action": "Check the provider's portal or call the provider. A bill paid late can carry a fee."
    },
    {
-    "id": "de386c7b-a169-42a4-9c22-155c0b96e701",
+    "id": "b0113dea-29b4-4e8f-b319-237e825486f4",
     "kind": "missing_bill",
     "site": null,
     "meter": null,
@@ -611,7 +582,7 @@ export const ENERGY = {
     "severity": "Medium",
     "equipment": null,
     "confidence": 0.85,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
     "description": "The last bill on file ends Oct 18. This account is billed about every 30 days, so the next one was expected by Nov 27. It is 8 days past that.",
     "equipment_id": null,
@@ -622,7 +593,36 @@ export const ENERGY = {
     "recommended_action": "Check the provider's portal or call the provider. A bill paid late can carry a fee."
    },
    {
-    "id": "ed6a662a-bb44-4697-baf3-5d4347875def",
+    "id": "9e682188-cf3f-43f3-9619-c66c1e1231ea",
+    "kind": "missing_bill",
+    "site": null,
+    "meter": null,
+    "title": "No bill yet from Lone Star Gas (demo) for account LSG-402",
+    "sample": true,
+    "status": "Open",
+    "evidence": {
+     "days_late": 12,
+     "grace_days": 10,
+     "last_bill_ends": "2026-10-14",
+     "usual_cycle_days": 30
+    },
+    "meter_id": null,
+    "priority": 11,
+    "severity": "Medium",
+    "equipment": null,
+    "confidence": 0.85,
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
+    "assigned_to": null,
+    "description": "The last bill on file ends Oct 14. This account is billed about every 30 days, so the next one was expected by Nov 23. It is 12 days past that.",
+    "equipment_id": null,
+    "likely_cause": "The bill went to another address or inbox, was not sent, or arrived and was not entered.",
+    "needs_approval": true,
+    "est_monthly_cost": null,
+    "agent_can_resolve": false,
+    "recommended_action": "Check the provider's portal or call the provider. A bill paid late can carry a fee."
+   },
+   {
+    "id": "0b1fabd0-11a3-4090-b6ec-a82df99ffd57",
     "kind": "missing_data",
     "site": "Lakeview Middle (demo)",
     "meter": "E-LMS",
@@ -631,16 +631,16 @@ export const ENERGY = {
     "status": "Open",
     "evidence": {
      "hours_silent": 21,
-     "last_reading": "2026-12-04T13:00:00-06:00"
+     "last_reading": "2026-12-04T18:00:00-06:00"
     },
-    "meter_id": "12bdc2f2-3edf-4707-a358-8fd7a3bd12b3",
+    "meter_id": "4193fe3d-66fb-4c9a-b457-1f8f12634038",
     "priority": 4,
     "severity": "Low",
     "equipment": null,
     "confidence": 0.95,
-    "first_seen": "2026-12-05T15:56:34.22466+00:00",
+    "first_seen": "2026-12-05T20:48:04.550976+00:00",
     "assigned_to": null,
-    "description": "The last reading from meter E-LMS (Main electric service) arrived Dec 4 at 01:00 PM. Everything after that is missing, and nothing has been filled in.",
+    "description": "The last reading from meter E-LMS (Main electric service) arrived Dec 4 at 06:00 PM. Everything after that is missing, and nothing has been filled in.",
     "equipment_id": null,
     "likely_cause": "The meter, its communication link, or the feed that delivers its data has stopped.",
     "needs_approval": true,
@@ -651,7 +651,7 @@ export const ENERGY = {
   ],
   "floor_area": 821000,
   "peak_demand": {
-   "at": "2026-11-12T16:00:00+00:00",
+   "at": "2026-11-10T14:00:00+00:00",
    "value": 1024
   },
   "cost_prior_12m": 501542.47,
@@ -674,7 +674,7 @@ export const ENERGY = {
  "energy_accounts_overview": {
   "bills": [
    {
-    "id": "ad315514-164d-4b66-b1cc-f6b1349385d9",
+    "id": "729215c8-c44b-4636-b624-71ca8ab2bd7a",
     "usage": 70750,
     "amount": 7782.5,
     "demand": 230,
@@ -690,7 +690,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-18"
    },
    {
-    "id": "ac94513b-e0ce-40da-a12e-57ed377a5e78",
+    "id": "9f1b43da-0b96-4825-abc8-ba826f957956",
     "usage": 297185,
     "amount": 32690.35,
     "demand": 966,
@@ -706,7 +706,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-18"
    },
    {
-    "id": "a3826cd2-3ac9-46ef-85f5-3c18b1c32fd1",
+    "id": "517e9c6d-1a3e-4d90-9589-eb9d34f4967f",
     "usage": 133103,
     "amount": 14641.33,
     "demand": 437,
@@ -722,7 +722,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-18"
    },
    {
-    "id": "9bede82e-eb2d-4ecc-9cea-0b21d386174d",
+    "id": "d0af76ec-8ba3-4204-81ef-1cdd8aaac6fe",
     "usage": 150576,
     "amount": 16563.36,
     "demand": 414,
@@ -738,7 +738,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-18"
    },
    {
-    "id": "a17b0589-70e3-4a8c-961d-7f7999705a09",
+    "id": "a772875d-c900-4d99-aaf0-6a9debf85857",
     "usage": 67286,
     "amount": 7401.46,
     "demand": 221,
@@ -754,7 +754,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-18"
    },
    {
-    "id": "d9ca5994-e83a-4478-882b-09851e17bc07",
+    "id": "65389d08-f057-4bc6-b411-139d6db6b8f7",
     "usage": 76979,
     "amount": 12024.12,
     "demand": 253,
@@ -770,7 +770,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-18"
    },
    {
-    "id": "2f12e959-ea1d-4c6d-997c-1c3b3d1b658b",
+    "id": "0b171be2-2b8f-48be-af16-2b2480c855aa",
     "usage": 118000,
     "amount": 1062,
     "demand": null,
@@ -786,7 +786,7 @@ export const ENERGY = {
     "invoice_number": "DCW-261127"
    },
    {
-    "id": "9c598ecb-2544-4bf3-ac54-9d559ba59e22",
+    "id": "0b730d06-761f-43aa-90b8-2b1172347b6b",
     "usage": 72780,
     "amount": 8005.8,
     "demand": 230,
@@ -802,7 +802,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-17"
    },
    {
-    "id": "40a88900-411b-411b-a22c-d8aeca84f6f2",
+    "id": "14139ec1-e17d-4456-ba49-7e22d24d4248",
     "usage": 305675,
     "amount": 33624.25,
     "demand": 966,
@@ -818,7 +818,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-17"
    },
    {
-    "id": "91f44f5c-c391-4acf-ace1-332f89c3a3c7",
+    "id": "eca52056-c0ec-4d2b-be00-a86018eb4b32",
     "usage": 138281,
     "amount": 15210.91,
     "demand": 437,
@@ -834,7 +834,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-17"
    },
    {
-    "id": "c2c6530e-0f58-41d4-98f6-cef9ceffd239",
+    "id": "517d46e7-1ab5-4ee9-93fd-6929a735016a",
     "usage": 131003,
     "amount": 14410.33,
     "demand": 414,
@@ -850,7 +850,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-17"
    },
    {
-    "id": "40d92604-5a28-46f7-876c-724a5359f92c",
+    "id": "37674dfa-ae7e-4d9d-be2d-b29e1aaf4940",
     "usage": 69868,
     "amount": 7685.48,
     "demand": 221,
@@ -866,7 +866,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-17"
    },
    {
-    "id": "03668aca-efa8-455c-8305-9f3c7e2aff39",
+    "id": "347e6c69-ca2f-45a2-b3ce-815d03e1cb5d",
     "usage": 80058,
     "amount": 8806.38,
     "demand": 253,
@@ -882,7 +882,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-17"
    },
    {
-    "id": "84786c4d-7877-45db-82ab-afe363bc9004",
+    "id": "36222606-63b2-4788-9aa8-360801f9057c",
     "usage": 118000,
     "amount": 1062,
     "demand": null,
@@ -898,7 +898,7 @@ export const ENERGY = {
     "invoice_number": "DCW-261028"
    },
    {
-    "id": "ad2e7c2b-cb93-4053-8bee-29a560fcac71",
+    "id": "ff22385a-74a2-4c7d-8693-21b5d9bc99e4",
     "usage": 960,
     "amount": 883.2,
     "demand": null,
@@ -914,7 +914,7 @@ export const ENERGY = {
     "invoice_number": "LSG-CCE-1"
    },
    {
-    "id": "7fbbab0f-d854-422f-abce-5b6ac0bd9697",
+    "id": "bf2e1746-ef80-4974-a51e-52c55a74946b",
     "usage": 960,
     "amount": 883.2,
     "demand": null,
@@ -930,7 +930,7 @@ export const ENERGY = {
     "invoice_number": "LSG-LMS-1"
    },
    {
-    "id": "5d3e0e04-0017-41b6-844e-043a4c5afad7",
+    "id": "5ffa12bd-69ac-4a94-84fd-d7289c59e298",
     "usage": 960,
     "amount": 883.2,
     "demand": null,
@@ -946,7 +946,7 @@ export const ENERGY = {
     "invoice_number": "LSG-OPM-1"
    },
    {
-    "id": "fc622500-1c43-42a9-ac60-276bb62834ff",
+    "id": "b75f6dae-0162-4452-96cb-b23e159c72f8",
     "usage": 960,
     "amount": 883.2,
     "demand": null,
@@ -962,7 +962,7 @@ export const ENERGY = {
     "invoice_number": "LSG-PGE-1"
    },
    {
-    "id": "e851d1f9-6943-4d04-b030-4878f8a83f7b",
+    "id": "67bfd406-8ad3-4f47-977f-7c2cd7262b09",
     "usage": 74339,
     "amount": 8177.29,
     "demand": 230,
@@ -978,7 +978,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-16"
    },
    {
-    "id": "4519f5fa-b5b3-4177-8c30-34b561255b74",
+    "id": "d17b3620-e8bd-4a3f-a45f-65ae6a19be73",
     "usage": 312225,
     "amount": 34344.75,
     "demand": 966,
@@ -994,7 +994,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-16"
    },
    {
-    "id": "a37a251f-e140-4e7f-a350-1734399d8e63",
+    "id": "5968399e-ed9d-4f00-a8e4-dba869e36e06",
     "usage": 141245,
     "amount": 15536.95,
     "demand": 437,
@@ -1010,7 +1010,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-16"
    },
    {
-    "id": "04a114b2-e2c7-400d-a656-cb3169feae03",
+    "id": "a70f1a69-fdc8-44cb-8a8b-4471cfd30f51",
     "usage": 133811,
     "amount": 14719.21,
     "demand": 414,
@@ -1026,7 +1026,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-16"
    },
    {
-    "id": "725a5536-5f06-4339-8c13-7b88206e78f7",
+    "id": "710577b3-5fce-4113-b9ce-3bc7b8682fcb",
     "usage": 71366,
     "amount": 7850.26,
     "demand": 221,
@@ -1042,7 +1042,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-16"
    },
    {
-    "id": "dc698a37-149b-4072-a57b-744fd9a4afbd",
+    "id": "54813cc2-b323-48b1-80c0-575ad3ff92df",
     "usage": 81773,
     "amount": 8995.03,
     "demand": 253,
@@ -1058,7 +1058,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-16"
    },
    {
-    "id": "20a343e7-1f2f-45ec-b17c-7dee02ac9e80",
+    "id": "bc88e727-e2b4-49c6-9646-b6e31174e25f",
     "usage": 118000,
     "amount": 1062,
     "demand": null,
@@ -1074,7 +1074,7 @@ export const ENERGY = {
     "invoice_number": "DCW-260928"
    },
    {
-    "id": "6d64be05-2a41-44af-8ce9-c91713555531",
+    "id": "5f4fe9d5-3f6a-4e64-9fff-ffc32a051a04",
     "usage": 1020,
     "amount": 938.4,
     "demand": null,
@@ -1090,7 +1090,7 @@ export const ENERGY = {
     "invoice_number": "LSG-CCE-2"
    },
    {
-    "id": "a381f28d-6af6-4448-9fb1-e6f8eb3399fa",
+    "id": "0cf07ee4-8f8f-48a5-ab76-56e9cc3b1938",
     "usage": 1020,
     "amount": 938.4,
     "demand": null,
@@ -1106,7 +1106,7 @@ export const ENERGY = {
     "invoice_number": "LSG-LMS-2"
    },
    {
-    "id": "1eafc41d-86fe-46ca-b9da-b3ad556bc015",
+    "id": "6cd24afa-1ec4-4096-a477-91f956c61bc3",
     "usage": 1020,
     "amount": 938.4,
     "demand": null,
@@ -1122,7 +1122,7 @@ export const ENERGY = {
     "invoice_number": "LSG-OPM-2"
    },
    {
-    "id": "e4166b26-1c61-4630-bc6c-40b8d984823d",
+    "id": "9df1c0fa-7aae-45b0-8589-ddf34719622e",
     "usage": 1020,
     "amount": 938.4,
     "demand": null,
@@ -1138,7 +1138,7 @@ export const ENERGY = {
     "invoice_number": "LSG-PGE-2"
    },
    {
-    "id": "4e60522c-bdfa-486f-833b-fdbcc2a15da9",
+    "id": "dff74f3a-3d94-481d-a407-6f042b36db2c",
     "usage": 72901,
     "amount": 8019.11,
     "demand": 230,
@@ -1154,7 +1154,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-15"
    },
    {
-    "id": "48a543f5-39c9-4520-8ce4-186056b49816",
+    "id": "06e5ef5f-4ddc-43ed-b948-017b345c5d48",
     "usage": 306186,
     "amount": 33680.46,
     "demand": 966,
@@ -1170,7 +1170,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-15"
    },
    {
-    "id": "67ccd7c5-e47a-4136-a327-c8ec28708037",
+    "id": "6da5df18-92b5-49fa-a386-c11d2d97d481",
     "usage": 138513,
     "amount": 15236.43,
     "demand": 437,
@@ -1186,7 +1186,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-15"
    },
    {
-    "id": "dac9803a-371f-4f5e-9afe-97208b01a32b",
+    "id": "00dda2cf-0fec-4373-9d3e-cf2cfab107d0",
     "usage": 131222,
     "amount": 14434.42,
     "demand": 414,
@@ -1202,7 +1202,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-15"
    },
    {
-    "id": "465c6c72-8995-4253-a516-b1b2832a4771",
+    "id": "1d6535c6-5e62-4c75-bca6-6a62e2d59b1c",
     "usage": 69985,
     "amount": 7698.35,
     "demand": 221,
@@ -1218,7 +1218,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-15"
    },
    {
-    "id": "df25bef9-02ea-406a-9787-2739d97db656",
+    "id": "f86aad89-d025-44ca-a7e3-85795ce7b0b1",
     "usage": 80191,
     "amount": 8821.01,
     "demand": 253,
@@ -1234,7 +1234,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-15"
    },
    {
-    "id": "c3c5320c-0074-442a-b42e-d6c72e8c2b25",
+    "id": "77b5acab-27ea-40df-81ba-a0fcfa4c9981",
     "usage": 118000,
     "amount": 1062,
     "demand": null,
@@ -1250,7 +1250,7 @@ export const ENERGY = {
     "invoice_number": "DCW-260829"
    },
    {
-    "id": "68352e07-c38f-4dae-99da-a5e312798502",
+    "id": "38e9cfba-bbdf-41df-8f3c-058b98d29fef",
     "usage": 1080,
     "amount": 993.6,
     "demand": null,
@@ -1266,7 +1266,7 @@ export const ENERGY = {
     "invoice_number": "LSG-CCE-3"
    },
    {
-    "id": "2dfab03e-7a34-46aa-bc8f-c7761134aa2c",
+    "id": "bd6c870f-89a9-4fcf-a1c1-10411c6738fc",
     "usage": 1080,
     "amount": 993.6,
     "demand": null,
@@ -1282,7 +1282,7 @@ export const ENERGY = {
     "invoice_number": "LSG-LMS-3"
    },
    {
-    "id": "ab07e453-aca6-454c-9007-55b95bdbd487",
+    "id": "1810998a-fe73-4326-a37f-65de635eaec7",
     "usage": 1080,
     "amount": 993.6,
     "demand": null,
@@ -1298,7 +1298,7 @@ export const ENERGY = {
     "invoice_number": "LSG-OPM-3"
    },
    {
-    "id": "8c647b99-53a5-4ebd-b30a-7eea5014bc17",
+    "id": "d67211f9-6ac6-49c8-a431-3232f0b72716",
     "usage": 1080,
     "amount": 993.6,
     "demand": null,
@@ -1314,7 +1314,7 @@ export const ENERGY = {
     "invoice_number": "LSG-PGE-3"
    },
    {
-    "id": "22da40ae-4e0f-4900-8ccf-a4620f331f93",
+    "id": "f5a95ca0-bf65-40c5-8aa0-14b76e19aa93",
     "usage": 68846,
     "amount": 7573.06,
     "demand": 230,
@@ -1330,7 +1330,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-14"
    },
    {
-    "id": "1e3d77a5-964b-4089-8690-2960b4865603",
+    "id": "d8468338-a5a0-4f90-9733-0b6e001ecbc0",
     "usage": 289152,
     "amount": 31806.72,
     "demand": 966,
@@ -1346,7 +1346,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-14"
    },
    {
-    "id": "2c261e12-a6ff-43e7-a95d-b70ffb7a398e",
+    "id": "8ce3724f-b7a9-41e1-a5a5-4a6e699bcd37",
     "usage": 130807,
     "amount": 14388.77,
     "demand": 437,
@@ -1362,7 +1362,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-14"
    },
    {
-    "id": "dd8e626e-72e9-42d7-a1a9-eb6d1c55a1dd",
+    "id": "723fca60-7ba0-42d0-8224-cab48c74a162",
     "usage": 123922,
     "amount": 13631.42,
     "demand": 414,
@@ -1378,7 +1378,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-14"
    },
    {
-    "id": "1150eece-1bc8-4a0a-b72f-06baab23823a",
+    "id": "8907376e-ca36-48be-8349-5bdc59240fe0",
     "usage": 66092,
     "amount": 7270.12,
     "demand": 221,
@@ -1394,7 +1394,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-14"
    },
    {
-    "id": "af0bea21-814c-4a4f-868e-d58db99be9ad",
+    "id": "3b895bbe-e50a-429a-92f2-bc903303df3b",
     "usage": 75730,
     "amount": 8330.3,
     "demand": 253,
@@ -1410,7 +1410,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-14"
    },
    {
-    "id": "2997775a-0fd8-4801-b8e7-895da646c23e",
+    "id": "81d317dc-0478-4309-aa8f-7eeeaf9a8731",
     "usage": 118000,
     "amount": 1062,
     "demand": null,
@@ -1426,7 +1426,7 @@ export const ENERGY = {
     "invoice_number": "DCW-260730"
    },
    {
-    "id": "f489b1a5-cd66-46fa-8b1c-839f26b239ae",
+    "id": "7b8a67bc-61b8-4ee4-bad1-973f1ab3a670",
     "usage": 1140,
     "amount": 1048.8,
     "demand": null,
@@ -1444,7 +1444,7 @@ export const ENERGY = {
   ],
   "sites": [
    {
-    "id": "ca7e4735-dd2a-4b57-9ebc-4f10b1a19d0c",
+    "id": "a662e6f1-c950-4774-b513-c7aa2da9ceda",
     "name": "Main building",
     "campus": "Cypress Creek Elementary (demo)",
     "students": 540,
@@ -1453,7 +1453,7 @@ export const ENERGY = {
     "location_key": "CCE"
    },
    {
-    "id": "e9dfebb3-551c-4edb-b0e0-9caa1aaa6d8b",
+    "id": "67288ae6-7a1c-4529-a63c-4a80a6351528",
     "name": "Main building",
     "campus": "Founders High (demo)",
     "students": 2400,
@@ -1462,7 +1462,7 @@ export const ENERGY = {
     "location_key": "FHS"
    },
    {
-    "id": "abb2d609-1966-48d7-a0f8-fe5b1e29d5a7",
+    "id": "e237966e-dc7b-4272-b0a1-2fc867da52e8",
     "name": "Main building",
     "campus": "Lakeview Middle (demo)",
     "students": 980,
@@ -1471,7 +1471,7 @@ export const ENERGY = {
     "location_key": "LMS"
    },
    {
-    "id": "b9246331-9152-4db3-81b7-36f3f987085b",
+    "id": "e1e5634a-56cd-4da4-9b9e-a31da02fc85f",
     "name": "Main building",
     "campus": "Oak Park Middle (demo)",
     "students": 890,
@@ -1480,7 +1480,7 @@ export const ENERGY = {
     "location_key": "OPM"
    },
    {
-    "id": "f9350937-7747-4095-a8d3-39576d9a8fd8",
+    "id": "1df55271-ab0c-401c-a3a4-d0e2e5efa147",
     "name": "Main building",
     "campus": "Pecan Grove Elementary (demo)",
     "students": 650,
@@ -1489,7 +1489,7 @@ export const ENERGY = {
     "location_key": "PGE"
    },
    {
-    "id": "21dd61b2-8e5f-4de0-8fa7-98d56e36dabc",
+    "id": "8a4375d9-53c7-4ab2-8cd2-8078f73a29b7",
     "name": "Main building",
     "campus": "Riverbend Elementary (demo)",
     "students": 610,
@@ -1501,11 +1501,11 @@ export const ENERGY = {
   "allowed": true,
   "accounts": [
    {
-    "id": "01f6ebf6-56a8-439a-9de4-e2353194dae1",
+    "id": "4c135559-d990-4efd-8c2c-2ba29196df02",
     "rate": 0.009,
     "meters": [
      {
-      "id": "793382eb-0f64-4421-89b9-3c41caaa7fff",
+      "id": "410cc67a-7e48-49f5-98b2-204e26398fbd",
       "name": "Domestic water",
       "unit": "gal",
       "under": null,
@@ -1517,7 +1517,7 @@ export const ENERGY = {
       ],
       "source": "simulated",
       "multiplier": 1,
-      "last_reading": "2026-12-05T14:00:00+00:00",
+      "last_reading": "2026-12-05T19:00:00+00:00",
       "meter_number": "W-PGE",
       "interval_minutes": 60
      }
@@ -1533,7 +1533,7 @@ export const ENERGY = {
     "service_address": "PGE campus (demo)"
    },
    {
-    "id": "be4ff63c-00a2-401a-84eb-4be2c2281778",
+    "id": "f2641f4f-9f8e-4d75-b2f9-ba05955d52b7",
     "rate": 0.92,
     "meters": [],
     "status": "Active",
@@ -1547,7 +1547,7 @@ export const ENERGY = {
     "service_address": "CCE campus (demo)"
    },
    {
-    "id": "6371e00b-8cb4-433b-a7f7-cb6f689ace97",
+    "id": "dbbfdc39-338d-41ab-9d7c-6b983bbad4e6",
     "rate": 0.92,
     "meters": [],
     "status": "Active",
@@ -1561,7 +1561,7 @@ export const ENERGY = {
     "service_address": "LMS campus (demo)"
    },
    {
-    "id": "3dd732bf-af42-4260-94c0-8d2c071d4919",
+    "id": "25348967-964e-444a-9be2-5ddf7a903fb7",
     "rate": 0.92,
     "meters": [],
     "status": "Active",
@@ -1575,7 +1575,7 @@ export const ENERGY = {
     "service_address": "OPM campus (demo)"
    },
    {
-    "id": "d94d0ce6-0b06-4001-8ba8-4fb8022fdc47",
+    "id": "6ceaa07a-7714-4a09-9f72-37cdbda6aa99",
     "rate": 0.92,
     "meters": [],
     "status": "Active",
@@ -1589,11 +1589,11 @@ export const ENERGY = {
     "service_address": "PGE campus (demo)"
    },
    {
-    "id": "13554a51-972c-4389-9bfc-3ba58e52f069",
+    "id": "257b1bce-4751-4477-9523-0bc63e09d593",
     "rate": 0.11,
     "meters": [
      {
-      "id": "ea8fc565-ded7-4eda-a4f2-54492a4fadf6",
+      "id": "aff9f4dd-7637-4572-8f7b-6856f22b971f",
       "name": "Main electric service",
       "unit": "kWh",
       "under": null,
@@ -1605,7 +1605,7 @@ export const ENERGY = {
       ],
       "source": "simulated",
       "multiplier": 1,
-      "last_reading": "2026-12-05T14:00:00+00:00",
+      "last_reading": "2026-12-05T19:00:00+00:00",
       "meter_number": "E-CCE",
       "interval_minutes": 60
      }
@@ -1621,11 +1621,11 @@ export const ENERGY = {
     "service_address": "CCE campus (demo)"
    },
    {
-    "id": "fada04b7-5218-48f1-a15c-047a60e2028e",
+    "id": "931f9d31-e4ef-4f75-9dc1-1413b3fbb402",
     "rate": 0.11,
     "meters": [
      {
-      "id": "08298ee0-af65-4f27-8055-33a9feabf20a",
+      "id": "a9730fd5-e711-4661-8bdf-2ea824742156",
       "name": "Main electric service",
       "unit": "kWh",
       "under": null,
@@ -1637,7 +1637,7 @@ export const ENERGY = {
       ],
       "source": "simulated",
       "multiplier": 1,
-      "last_reading": "2026-12-05T14:00:00+00:00",
+      "last_reading": "2026-12-05T19:00:00+00:00",
       "meter_number": "E-FHS",
       "interval_minutes": 60
      }
@@ -1653,11 +1653,11 @@ export const ENERGY = {
     "service_address": "FHS campus (demo)"
    },
    {
-    "id": "dac59831-e4e0-4875-b680-1e90f2c250d4",
+    "id": "78a614e9-ef29-4848-ad97-b80a9f058558",
     "rate": 0.11,
     "meters": [
      {
-      "id": "12bdc2f2-3edf-4707-a358-8fd7a3bd12b3",
+      "id": "4193fe3d-66fb-4c9a-b457-1f8f12634038",
       "name": "Main electric service",
       "unit": "kWh",
       "under": null,
@@ -1669,7 +1669,7 @@ export const ENERGY = {
       ],
       "source": "simulated",
       "multiplier": 1,
-      "last_reading": "2026-12-04T19:00:00+00:00",
+      "last_reading": "2026-12-05T00:00:00+00:00",
       "meter_number": "E-LMS",
       "interval_minutes": 60
      }
@@ -1685,11 +1685,11 @@ export const ENERGY = {
     "service_address": "LMS campus (demo)"
    },
    {
-    "id": "abcda12b-d27d-48c0-b4cb-fa8adee1a680",
+    "id": "a3076755-c482-4a78-99f7-5cd69a091d46",
     "rate": 0.11,
     "meters": [
      {
-      "id": "8ffeaa5b-1fd3-41d5-ad2e-b2cd1a1e20e3",
+      "id": "19493107-c5f6-42d8-8727-98061a25782b",
       "name": "Main electric service",
       "unit": "kWh",
       "under": null,
@@ -1701,7 +1701,7 @@ export const ENERGY = {
       ],
       "source": "simulated",
       "multiplier": 1,
-      "last_reading": "2026-12-05T14:00:00+00:00",
+      "last_reading": "2026-12-05T19:00:00+00:00",
       "meter_number": "E-OPM",
       "interval_minutes": 60
      }
@@ -1717,11 +1717,11 @@ export const ENERGY = {
     "service_address": "OPM campus (demo)"
    },
    {
-    "id": "25bf0cce-57ec-40cb-bbfc-ed67cfd3c340",
+    "id": "25cb6214-ad6c-4dbd-ace9-55b59c7ab899",
     "rate": 0.11,
     "meters": [
      {
-      "id": "4e122db0-cb60-4504-9e73-47725e580229",
+      "id": "3be768c2-1fad-4a37-b9db-356c44deb8d0",
       "name": "Main electric service",
       "unit": "kWh",
       "under": null,
@@ -1733,7 +1733,7 @@ export const ENERGY = {
       ],
       "source": "simulated",
       "multiplier": 1,
-      "last_reading": "2026-12-05T14:00:00+00:00",
+      "last_reading": "2026-12-05T19:00:00+00:00",
       "meter_number": "E-PGE",
       "interval_minutes": 60
      }
@@ -1749,11 +1749,11 @@ export const ENERGY = {
     "service_address": "PGE campus (demo)"
    },
    {
-    "id": "75cbcae0-508b-456a-bce7-d18b5f0f8cad",
+    "id": "b6ffb683-305b-4bf0-9d0a-f0e4613125b8",
     "rate": 0.1136,
     "meters": [
      {
-      "id": "f30ba2f7-df7f-497e-b22e-34832d4b16da",
+      "id": "23ce023d-1e14-4067-969c-d9eb09589e39",
       "name": "Main electric service",
       "unit": "kWh",
       "under": null,
@@ -1765,7 +1765,7 @@ export const ENERGY = {
       ],
       "source": "simulated",
       "multiplier": 1,
-      "last_reading": "2026-12-05T14:00:00+00:00",
+      "last_reading": "2026-12-05T19:00:00+00:00",
       "meter_number": "E-RBE",
       "interval_minutes": 60
      }
@@ -1819,7 +1819,7 @@ export const ENERGY = {
   ],
   "providers": [
    {
-    "id": "caebe253-c168-4d94-9492-2843e4058daa",
+    "id": "2ebca8dc-4ee1-4e1c-b8d0-8293b5478ac3",
     "name": "Demo City Water (demo)",
     "phone": null,
     "vendor_key": null,
@@ -1828,7 +1828,7 @@ export const ENERGY = {
     ]
    },
    {
-    "id": "37aeb34f-5b16-4eb6-8136-a0141b22d545",
+    "id": "c7aa5397-0d82-407d-bd0d-2ec6a02f08b4",
     "name": "Lone Star Gas (demo)",
     "phone": null,
     "vendor_key": null,
@@ -1837,7 +1837,7 @@ export const ENERGY = {
     ]
    },
    {
-    "id": "def0dcb7-54cc-4c11-9bff-e308d651f96f",
+    "id": "f258fc44-2352-421d-ad12-17b2e426b83b",
     "name": "Texas Gridline Energy (demo)",
     "phone": null,
     "vendor_key": "V-POWER",
@@ -1851,7 +1851,7 @@ export const ENERGY = {
   "me": "de000000-0000-0000-0000-000000000001",
   "bills": [
    {
-    "id": "ad315514-164d-4b66-b1cc-f6b1349385d9",
+    "id": "729215c8-c44b-4636-b624-71ca8ab2bd7a",
     "lines": [],
     "ready": true,
     "usage": 70750,
@@ -1874,7 +1874,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-18"
    },
    {
-    "id": "ac94513b-e0ce-40da-a12e-57ed377a5e78",
+    "id": "9f1b43da-0b96-4825-abc8-ba826f957956",
     "lines": [
      {
       "kind": "energy",
@@ -1921,7 +1921,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-18"
    },
    {
-    "id": "a3826cd2-3ac9-46ef-85f5-3c18b1c32fd1",
+    "id": "517e9c6d-1a3e-4d90-9589-eb9d34f4967f",
     "lines": [],
     "ready": true,
     "usage": 133103,
@@ -1944,7 +1944,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-18"
    },
    {
-    "id": "9bede82e-eb2d-4ecc-9cea-0b21d386174d",
+    "id": "d0af76ec-8ba3-4204-81ef-1cdd8aaac6fe",
     "lines": [],
     "ready": true,
     "usage": 150576,
@@ -1975,7 +1975,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-18"
    },
    {
-    "id": "a17b0589-70e3-4a8c-961d-7f7999705a09",
+    "id": "a772875d-c900-4d99-aaf0-6a9debf85857",
     "lines": [],
     "ready": true,
     "usage": 67286,
@@ -1998,7 +1998,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-18"
    },
    {
-    "id": "d9ca5994-e83a-4478-882b-09851e17bc07",
+    "id": "65389d08-f057-4bc6-b411-139d6db6b8f7",
     "lines": [],
     "ready": true,
     "usage": 76979,
@@ -2036,7 +2036,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-18"
    },
    {
-    "id": "2f12e959-ea1d-4c6d-997c-1c3b3d1b658b",
+    "id": "0b171be2-2b8f-48be-af16-2b2480c855aa",
     "lines": [],
     "ready": false,
     "usage": 118000,
@@ -2059,7 +2059,7 @@ export const ENERGY = {
     "invoice_number": "DCW-261127"
    },
    {
-    "id": "9c598ecb-2544-4bf3-ac54-9d559ba59e22",
+    "id": "0b730d06-761f-43aa-90b8-2b1172347b6b",
     "lines": [],
     "ready": true,
     "usage": 72780,
@@ -2082,7 +2082,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-17"
    },
    {
-    "id": "40a88900-411b-411b-a22c-d8aeca84f6f2",
+    "id": "14139ec1-e17d-4456-ba49-7e22d24d4248",
     "lines": [],
     "ready": true,
     "usage": 305675,
@@ -2105,7 +2105,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-17"
    },
    {
-    "id": "91f44f5c-c391-4acf-ace1-332f89c3a3c7",
+    "id": "eca52056-c0ec-4d2b-be00-a86018eb4b32",
     "lines": [],
     "ready": true,
     "usage": 138281,
@@ -2128,7 +2128,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-17"
    },
    {
-    "id": "c2c6530e-0f58-41d4-98f6-cef9ceffd239",
+    "id": "517d46e7-1ab5-4ee9-93fd-6929a735016a",
     "lines": [],
     "ready": true,
     "usage": 131003,
@@ -2151,7 +2151,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-17"
    },
    {
-    "id": "40d92604-5a28-46f7-876c-724a5359f92c",
+    "id": "37674dfa-ae7e-4d9d-be2d-b29e1aaf4940",
     "lines": [],
     "ready": true,
     "usage": 69868,
@@ -2174,7 +2174,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-17"
    },
    {
-    "id": "03668aca-efa8-455c-8305-9f3c7e2aff39",
+    "id": "347e6c69-ca2f-45a2-b3ce-815d03e1cb5d",
     "lines": [],
     "ready": true,
     "usage": 80058,
@@ -2197,7 +2197,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-17"
    },
    {
-    "id": "84786c4d-7877-45db-82ab-afe363bc9004",
+    "id": "36222606-63b2-4788-9aa8-360801f9057c",
     "lines": [],
     "ready": false,
     "usage": 118000,
@@ -2220,7 +2220,7 @@ export const ENERGY = {
     "invoice_number": "DCW-261028"
    },
    {
-    "id": "ad2e7c2b-cb93-4053-8bee-29a560fcac71",
+    "id": "ff22385a-74a2-4c7d-8693-21b5d9bc99e4",
     "lines": [],
     "ready": false,
     "usage": 960,
@@ -2243,7 +2243,7 @@ export const ENERGY = {
     "invoice_number": "LSG-CCE-1"
    },
    {
-    "id": "7fbbab0f-d854-422f-abce-5b6ac0bd9697",
+    "id": "bf2e1746-ef80-4974-a51e-52c55a74946b",
     "lines": [],
     "ready": false,
     "usage": 960,
@@ -2266,7 +2266,7 @@ export const ENERGY = {
     "invoice_number": "LSG-LMS-1"
    },
    {
-    "id": "5d3e0e04-0017-41b6-844e-043a4c5afad7",
+    "id": "5ffa12bd-69ac-4a94-84fd-d7289c59e298",
     "lines": [],
     "ready": false,
     "usage": 960,
@@ -2289,7 +2289,7 @@ export const ENERGY = {
     "invoice_number": "LSG-OPM-1"
    },
    {
-    "id": "fc622500-1c43-42a9-ac60-276bb62834ff",
+    "id": "b75f6dae-0162-4452-96cb-b23e159c72f8",
     "lines": [],
     "ready": false,
     "usage": 960,
@@ -2312,7 +2312,7 @@ export const ENERGY = {
     "invoice_number": "LSG-PGE-1"
    },
    {
-    "id": "e851d1f9-6943-4d04-b030-4878f8a83f7b",
+    "id": "67bfd406-8ad3-4f47-977f-7c2cd7262b09",
     "lines": [],
     "ready": true,
     "usage": 74339,
@@ -2335,7 +2335,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-16"
    },
    {
-    "id": "4519f5fa-b5b3-4177-8c30-34b561255b74",
+    "id": "d17b3620-e8bd-4a3f-a45f-65ae6a19be73",
     "lines": [],
     "ready": true,
     "usage": 312225,
@@ -2358,7 +2358,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-16"
    },
    {
-    "id": "a37a251f-e140-4e7f-a350-1734399d8e63",
+    "id": "5968399e-ed9d-4f00-a8e4-dba869e36e06",
     "lines": [],
     "ready": true,
     "usage": 141245,
@@ -2381,7 +2381,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-16"
    },
    {
-    "id": "04a114b2-e2c7-400d-a656-cb3169feae03",
+    "id": "a70f1a69-fdc8-44cb-8a8b-4471cfd30f51",
     "lines": [],
     "ready": true,
     "usage": 133811,
@@ -2404,7 +2404,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-16"
    },
    {
-    "id": "725a5536-5f06-4339-8c13-7b88206e78f7",
+    "id": "710577b3-5fce-4113-b9ce-3bc7b8682fcb",
     "lines": [],
     "ready": true,
     "usage": 71366,
@@ -2427,7 +2427,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-16"
    },
    {
-    "id": "dc698a37-149b-4072-a57b-744fd9a4afbd",
+    "id": "54813cc2-b323-48b1-80c0-575ad3ff92df",
     "lines": [],
     "ready": true,
     "usage": 81773,
@@ -2450,7 +2450,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-16"
    },
    {
-    "id": "20a343e7-1f2f-45ec-b17c-7dee02ac9e80",
+    "id": "bc88e727-e2b4-49c6-9646-b6e31174e25f",
     "lines": [],
     "ready": false,
     "usage": 118000,
@@ -2473,7 +2473,7 @@ export const ENERGY = {
     "invoice_number": "DCW-260928"
    },
    {
-    "id": "6d64be05-2a41-44af-8ce9-c91713555531",
+    "id": "5f4fe9d5-3f6a-4e64-9fff-ffc32a051a04",
     "lines": [],
     "ready": false,
     "usage": 1020,
@@ -2496,7 +2496,7 @@ export const ENERGY = {
     "invoice_number": "LSG-CCE-2"
    },
    {
-    "id": "a381f28d-6af6-4448-9fb1-e6f8eb3399fa",
+    "id": "0cf07ee4-8f8f-48a5-ab76-56e9cc3b1938",
     "lines": [],
     "ready": false,
     "usage": 1020,
@@ -2519,7 +2519,7 @@ export const ENERGY = {
     "invoice_number": "LSG-LMS-2"
    },
    {
-    "id": "1eafc41d-86fe-46ca-b9da-b3ad556bc015",
+    "id": "6cd24afa-1ec4-4096-a477-91f956c61bc3",
     "lines": [],
     "ready": false,
     "usage": 1020,
@@ -2542,7 +2542,7 @@ export const ENERGY = {
     "invoice_number": "LSG-OPM-2"
    },
    {
-    "id": "e4166b26-1c61-4630-bc6c-40b8d984823d",
+    "id": "9df1c0fa-7aae-45b0-8589-ddf34719622e",
     "lines": [],
     "ready": false,
     "usage": 1020,
@@ -2565,7 +2565,7 @@ export const ENERGY = {
     "invoice_number": "LSG-PGE-2"
    },
    {
-    "id": "4e60522c-bdfa-486f-833b-fdbcc2a15da9",
+    "id": "dff74f3a-3d94-481d-a407-6f042b36db2c",
     "lines": [],
     "ready": true,
     "usage": 72901,
@@ -2588,7 +2588,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-15"
    },
    {
-    "id": "48a543f5-39c9-4520-8ce4-186056b49816",
+    "id": "06e5ef5f-4ddc-43ed-b948-017b345c5d48",
     "lines": [],
     "ready": true,
     "usage": 306186,
@@ -2611,7 +2611,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-15"
    },
    {
-    "id": "67ccd7c5-e47a-4136-a327-c8ec28708037",
+    "id": "6da5df18-92b5-49fa-a386-c11d2d97d481",
     "lines": [],
     "ready": true,
     "usage": 138513,
@@ -2634,7 +2634,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-15"
    },
    {
-    "id": "dac9803a-371f-4f5e-9afe-97208b01a32b",
+    "id": "00dda2cf-0fec-4373-9d3e-cf2cfab107d0",
     "lines": [],
     "ready": true,
     "usage": 131222,
@@ -2657,7 +2657,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-15"
    },
    {
-    "id": "465c6c72-8995-4253-a516-b1b2832a4771",
+    "id": "1d6535c6-5e62-4c75-bca6-6a62e2d59b1c",
     "lines": [],
     "ready": true,
     "usage": 69985,
@@ -2680,7 +2680,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-15"
    },
    {
-    "id": "df25bef9-02ea-406a-9787-2739d97db656",
+    "id": "f86aad89-d025-44ca-a7e3-85795ce7b0b1",
     "lines": [],
     "ready": true,
     "usage": 80191,
@@ -2703,7 +2703,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-15"
    },
    {
-    "id": "c3c5320c-0074-442a-b42e-d6c72e8c2b25",
+    "id": "77b5acab-27ea-40df-81ba-a0fcfa4c9981",
     "lines": [],
     "ready": false,
     "usage": 118000,
@@ -2726,7 +2726,7 @@ export const ENERGY = {
     "invoice_number": "DCW-260829"
    },
    {
-    "id": "68352e07-c38f-4dae-99da-a5e312798502",
+    "id": "38e9cfba-bbdf-41df-8f3c-058b98d29fef",
     "lines": [],
     "ready": false,
     "usage": 1080,
@@ -2749,7 +2749,7 @@ export const ENERGY = {
     "invoice_number": "LSG-CCE-3"
    },
    {
-    "id": "2dfab03e-7a34-46aa-bc8f-c7761134aa2c",
+    "id": "bd6c870f-89a9-4fcf-a1c1-10411c6738fc",
     "lines": [],
     "ready": false,
     "usage": 1080,
@@ -2772,7 +2772,7 @@ export const ENERGY = {
     "invoice_number": "LSG-LMS-3"
    },
    {
-    "id": "ab07e453-aca6-454c-9007-55b95bdbd487",
+    "id": "1810998a-fe73-4326-a37f-65de635eaec7",
     "lines": [],
     "ready": false,
     "usage": 1080,
@@ -2795,7 +2795,7 @@ export const ENERGY = {
     "invoice_number": "LSG-OPM-3"
    },
    {
-    "id": "8c647b99-53a5-4ebd-b30a-7eea5014bc17",
+    "id": "d67211f9-6ac6-49c8-a431-3232f0b72716",
     "lines": [],
     "ready": false,
     "usage": 1080,
@@ -2818,7 +2818,7 @@ export const ENERGY = {
     "invoice_number": "LSG-PGE-3"
    },
    {
-    "id": "22da40ae-4e0f-4900-8ccf-a4620f331f93",
+    "id": "f5a95ca0-bf65-40c5-8aa0-14b76e19aa93",
     "lines": [],
     "ready": true,
     "usage": 68846,
@@ -2841,7 +2841,7 @@ export const ENERGY = {
     "invoice_number": "TGE-CCE-14"
    },
    {
-    "id": "1e3d77a5-964b-4089-8690-2960b4865603",
+    "id": "d8468338-a5a0-4f90-9733-0b6e001ecbc0",
     "lines": [],
     "ready": true,
     "usage": 289152,
@@ -2864,7 +2864,7 @@ export const ENERGY = {
     "invoice_number": "TGE-FHS-14"
    },
    {
-    "id": "2c261e12-a6ff-43e7-a95d-b70ffb7a398e",
+    "id": "8ce3724f-b7a9-41e1-a5a5-4a6e699bcd37",
     "lines": [],
     "ready": true,
     "usage": 130807,
@@ -2887,7 +2887,7 @@ export const ENERGY = {
     "invoice_number": "TGE-LMS-14"
    },
    {
-    "id": "dd8e626e-72e9-42d7-a1a9-eb6d1c55a1dd",
+    "id": "723fca60-7ba0-42d0-8224-cab48c74a162",
     "lines": [],
     "ready": true,
     "usage": 123922,
@@ -2910,7 +2910,7 @@ export const ENERGY = {
     "invoice_number": "TGE-OPM-14"
    },
    {
-    "id": "1150eece-1bc8-4a0a-b72f-06baab23823a",
+    "id": "8907376e-ca36-48be-8349-5bdc59240fe0",
     "lines": [],
     "ready": true,
     "usage": 66092,
@@ -2933,7 +2933,7 @@ export const ENERGY = {
     "invoice_number": "TGE-PGE-14"
    },
    {
-    "id": "af0bea21-814c-4a4f-868e-d58db99be9ad",
+    "id": "3b895bbe-e50a-429a-92f2-bc903303df3b",
     "lines": [],
     "ready": true,
     "usage": 75730,
@@ -2956,7 +2956,7 @@ export const ENERGY = {
     "invoice_number": "TGE-RBE-14"
    },
    {
-    "id": "2997775a-0fd8-4801-b8e7-895da646c23e",
+    "id": "81d317dc-0478-4309-aa8f-7eeeaf9a8731",
     "lines": [],
     "ready": false,
     "usage": 118000,
@@ -2979,7 +2979,7 @@ export const ENERGY = {
     "invoice_number": "DCW-260730"
    },
    {
-    "id": "f489b1a5-cd66-46fa-8b1c-839f26b239ae",
+    "id": "7b8a67bc-61b8-4ee4-bad1-973f1ab3a670",
     "lines": [],
     "ready": false,
     "usage": 1140,
@@ -3010,13 +3010,13 @@ export const ENERGY = {
   },
   "intake": [
    {
-    "id": "64cc7281-dbb5-4a41-aefe-d897cf447e99",
+    "id": "e770c980-acad-40d4-bd60-31201fb72406",
     "source": "upload",
     "document": "Texas Gridline bill, Oak Park Middle (demo).pdf",
     "proposed": {},
     "file_name": "Texas Gridline bill, Oak Park Middle (demo).pdf",
     "proposed_by": null,
-    "received_at": "2026-12-04T15:56:34.22466+00:00",
+    "received_at": "2026-12-04T20:48:04.550976+00:00",
     "received_by": "Jordan Vale",
     "storage_path": null
    }
@@ -3275,37 +3275,37 @@ export const ENERGY = {
   ],
   "sites": [
    {
-    "id": "ca7e4735-dd2a-4b57-9ebc-4f10b1a19d0c",
+    "id": "a662e6f1-c950-4774-b513-c7aa2da9ceda",
     "name": "Main building",
     "label": "Cypress Creek Elementary (demo)",
     "location_key": "CCE"
    },
    {
-    "id": "e9dfebb3-551c-4edb-b0e0-9caa1aaa6d8b",
+    "id": "67288ae6-7a1c-4529-a63c-4a80a6351528",
     "name": "Main building",
     "label": "Founders High (demo)",
     "location_key": "FHS"
    },
    {
-    "id": "abb2d609-1966-48d7-a0f8-fe5b1e29d5a7",
+    "id": "e237966e-dc7b-4272-b0a1-2fc867da52e8",
     "name": "Main building",
     "label": "Lakeview Middle (demo)",
     "location_key": "LMS"
    },
    {
-    "id": "b9246331-9152-4db3-81b7-36f3f987085b",
+    "id": "e1e5634a-56cd-4da4-9b9e-a31da02fc85f",
     "name": "Main building",
     "label": "Oak Park Middle (demo)",
     "location_key": "OPM"
    },
    {
-    "id": "f9350937-7747-4095-a8d3-39576d9a8fd8",
+    "id": "1df55271-ab0c-401c-a3a4-d0e2e5efa147",
     "name": "Main building",
     "label": "Pecan Grove Elementary (demo)",
     "location_key": "PGE"
    },
    {
-    "id": "21dd61b2-8e5f-4de0-8fa7-98d56e36dabc",
+    "id": "8a4375d9-53c7-4ab2-8cd2-8078f73a29b7",
     "name": "Main building",
     "label": "Riverbend Elementary (demo)",
     "location_key": "RBE"
@@ -3365,8 +3365,8 @@ export const ENERGY = {
   "gateways": [],
   "unmapped": [
    {
-    "at": "2026-12-05T15:56:34.22466+00:00",
-    "id": "61ee00c9-39ca-4e83-b300-bcc28f07a04d",
+    "at": "2026-12-05T20:48:04.550976+00:00",
+    "id": "c6568e00-a515-47f2-b722-6364b364b424",
     "name": "Lakeview AHU-2 fan status (demo)",
     "unit": "on/off",
     "value": 1,
@@ -3375,8 +3375,8 @@ export const ENERGY = {
     "connection": "Demo simulator"
    },
    {
-    "at": "2026-12-05T15:56:34.22466+00:00",
-    "id": "e80e6987-c793-4852-b613-c4e3f34a12a0",
+    "at": "2026-12-05T20:48:04.550976+00:00",
+    "id": "b670e3b6-589a-4d84-b3cb-c6d9eb58d609",
     "name": "Lakeview AHU-2 supply air (demo)",
     "unit": "degF",
     "value": 56.4,
@@ -3388,7 +3388,7 @@ export const ENERGY = {
   "can_setup": true,
   "equipment": [
    {
-    "id": "981e2a51-fb08-4dbd-9ce6-384cc1eeefcb",
+    "id": "19f64963-f3b2-40a3-9199-7d7ad2e2e7e2",
     "name": "AHU-1 (demo)",
     "open": 1,
     "site": "Cypress Creek Elementary (demo)",
@@ -3397,8 +3397,8 @@ export const ENERGY = {
     "under": null,
     "points": [
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "ca3bd319-417c-4a64-960e-618fcaf2fe53",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "e8510493-3ab4-4881-8b20-cb5bf2e520d0",
       "name": "AHU-1 (demo) run status",
       "role": "Running (on or off)",
       "unit": "on/off",
@@ -3406,8 +3406,8 @@ export const ENERGY = {
       "writable_at_source": false
      },
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "4fb55afc-6d5c-43b2-ad9d-e1a12ff04a41",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "4610ea27-9820-41de-bf1b-856239466ce5",
       "name": "AHU-1 (demo) supply air temp",
       "role": "Supply air temperature",
       "unit": "degF",
@@ -3415,8 +3415,8 @@ export const ENERGY = {
       "writable_at_source": false
      },
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "05701599-1176-4f53-a0ee-f056e52c16b0",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "5c0c9671-fe97-4cd8-8cd7-b9a391a660ef",
       "name": "AHU-1 (demo) heating valve",
       "role": "Heating valve or stage (%)",
       "unit": "%",
@@ -3424,8 +3424,8 @@ export const ENERGY = {
       "writable_at_source": false
      },
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "ca50324a-a676-4493-a085-4f5abca722c4",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "cbd6e204-f4a2-4f1d-a69c-cf5caf69853c",
       "name": "AHU-1 (demo) cooling valve",
       "role": "Cooling valve or stage (%)",
       "unit": "%",
@@ -3437,7 +3437,7 @@ export const ENERGY = {
     "serves": "Classroom wing"
    },
    {
-    "id": "c0de1a27-7224-4c73-a334-4270df22f62b",
+    "id": "43fca04c-ddd8-4466-a1bb-bdaa35a756d2",
     "name": "RTU-1 (demo)",
     "open": 1,
     "site": "Founders High (demo)",
@@ -3446,8 +3446,8 @@ export const ENERGY = {
     "under": null,
     "points": [
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "8c7ea993-b493-4381-b280-744bae606e79",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "2cb99435-702d-42f2-ba0e-35e59632987e",
       "name": "RTU-1 (demo) run status",
       "role": "Running (on or off)",
       "unit": "on/off",
@@ -3455,17 +3455,17 @@ export const ENERGY = {
       "writable_at_source": false
      },
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "ebe94841-da9a-490f-8065-e9d480c5065a",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "6ea06ef2-80ff-4b56-b585-626c0fe3ccf9",
       "name": "RTU-1 (demo) zone temp",
       "role": "Room temperature",
       "unit": "degF",
-      "value": 76.5,
+      "value": 76.3,
       "writable_at_source": false
      },
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "039e8721-ef04-43d4-b2c9-4469821357b6",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "a33c01cd-8cd4-4668-9781-eca76ff9e789",
       "name": "RTU-1 (demo) zone setpoint",
       "role": "Room temperature setpoint",
       "unit": "degF",
@@ -3473,12 +3473,12 @@ export const ENERGY = {
       "writable_at_source": false
      },
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "41f0f41f-caab-4db0-ae16-678f7c5fce59",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "6817db4b-5712-4dff-b157-9ad0dd26e01e",
       "name": "RTU-1 (demo) power kw",
       "role": "Power (kW)",
       "unit": "kW",
-      "value": 15.3,
+      "value": 14.3,
       "writable_at_source": false
      }
     ],
@@ -3486,7 +3486,7 @@ export const ENERGY = {
     "serves": "Gym"
    },
    {
-    "id": "c0dd1766-6400-44b0-9762-e21f32378424",
+    "id": "e7427d66-8efa-430a-a24c-72704e9f0f72",
     "name": "RTU-3 (demo)",
     "open": 0,
     "site": "Riverbend Elementary (demo)",
@@ -3495,8 +3495,8 @@ export const ENERGY = {
     "under": null,
     "points": [
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "f6ca5fcd-5ad7-47d0-a5b9-47865f2b5f49",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "96db145a-fe8a-44e8-850b-aebaed2e14d8",
       "name": "RTU-3 (demo) run status",
       "role": "Running (on or off)",
       "unit": "on/off",
@@ -3504,17 +3504,17 @@ export const ENERGY = {
       "writable_at_source": false
      },
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "617a1b31-8ef9-44a5-973d-e2b8bd876ed6",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "2e4163d7-0bea-451b-8822-9c725acc48ac",
       "name": "RTU-3 (demo) zone temp",
       "role": "Room temperature",
       "unit": "degF",
-      "value": 76.6,
+      "value": 76.3,
       "writable_at_source": false
      },
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "1a45088b-4878-4846-b32c-1093c715c7ee",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "8ab9aefb-d173-41c6-85ba-c131daafc71a",
       "name": "RTU-3 (demo) zone setpoint",
       "role": "Room temperature setpoint",
       "unit": "degF",
@@ -3522,8 +3522,8 @@ export const ENERGY = {
       "writable_at_source": false
      },
      {
-      "at": "2026-12-05T15:00:00+00:00",
-      "id": "c6e3277b-d2e5-48e2-9161-a50ef0abafdb",
+      "at": "2026-12-05T20:00:00+00:00",
+      "id": "aecaa5a8-9c5a-44b7-bb35-142008b336cb",
       "name": "RTU-3 (demo) power kw",
       "role": "Power (kW)",
       "unit": "kW",
@@ -3539,7 +3539,7 @@ export const ENERGY = {
   "can_manage": true,
   "connections": [
    {
-    "id": "7834c65b-f778-4c23-8358-2efceef74f12",
+    "id": "3ac2f7f5-d43e-4bd8-aba2-2bef80223e62",
     "name": "Demo simulator",
     "points": 14,
     "sample": true,
@@ -3547,7 +3547,7 @@ export const ENERGY = {
     "address": null,
     "enabled": true,
     "gateway": null,
-    "last_ok": "2026-12-05T15:56:34.22466+00:00",
+    "last_ok": "2026-12-05T20:48:04.550976+00:00",
     "protocol": "simulator",
     "unmapped": 2,
     "last_error": null,
@@ -3559,26 +3559,6 @@ export const ENERGY = {
  "point_history": {
   "unit": "on/off",
   "hours": [
-   {
-    "t": "2026-12-04T15:00:00+00:00",
-    "v": 1
-   },
-   {
-    "t": "2026-12-04T16:00:00+00:00",
-    "v": 1
-   },
-   {
-    "t": "2026-12-04T17:00:00+00:00",
-    "v": 1
-   },
-   {
-    "t": "2026-12-04T18:00:00+00:00",
-    "v": 1
-   },
-   {
-    "t": "2026-12-04T19:00:00+00:00",
-    "v": 1
-   },
    {
     "t": "2026-12-04T20:00:00+00:00",
     "v": 1
@@ -3658,6 +3638,26 @@ export const ENERGY = {
    {
     "t": "2026-12-05T15:00:00+00:00",
     "v": 0
+   },
+   {
+    "t": "2026-12-05T16:00:00+00:00",
+    "v": 0
+   },
+   {
+    "t": "2026-12-05T17:00:00+00:00",
+    "v": 0
+   },
+   {
+    "t": "2026-12-05T18:00:00+00:00",
+    "v": 0
+   },
+   {
+    "t": "2026-12-05T19:00:00+00:00",
+    "v": 0
+   },
+   {
+    "t": "2026-12-05T20:00:00+00:00",
+    "v": 0
    }
   ],
   "meter": "AHU-1 (demo) run status",
@@ -3667,7 +3667,7 @@ export const ENERGY = {
  "energy_budget_overview": {
   "sites": [
    {
-    "id": "21dd61b2-8e5f-4de0-8fa7-98d56e36dabc",
+    "id": "8a4375d9-53c7-4ab2-8cd2-8078f73a29b7",
     "name": "Main building",
     "label": "Riverbend Elementary (demo)",
     "actual": 30120,
@@ -3680,7 +3680,7 @@ export const ENERGY = {
     "weather_station": null
    },
    {
-    "id": "b9246331-9152-4db3-81b7-36f3f987085b",
+    "id": "e1e5634a-56cd-4da4-9b9e-a31da02fc85f",
     "name": "Main building",
     "label": "Oak Park Middle (demo)",
     "actual": 46174,
@@ -3693,7 +3693,7 @@ export const ENERGY = {
     "weather_station": null
    },
    {
-    "id": "ca7e4735-dd2a-4b57-9ebc-4f10b1a19d0c",
+    "id": "a662e6f1-c950-4774-b513-c7aa2da9ceda",
     "name": "Main building",
     "label": "Cypress Creek Elementary (demo)",
     "actual": 24233,
@@ -3706,7 +3706,7 @@ export const ENERGY = {
     "weather_station": null
    },
    {
-    "id": "e9dfebb3-551c-4edb-b0e0-9caa1aaa6d8b",
+    "id": "67288ae6-7a1c-4529-a63c-4a80a6351528",
     "name": "Main building",
     "label": "Founders High (demo)",
     "actual": 101782,
@@ -3719,7 +3719,7 @@ export const ENERGY = {
     "weather_station": null
    },
    {
-    "id": "abb2d609-1966-48d7-a0f8-fe5b1e29d5a7",
+    "id": "e237966e-dc7b-4272-b0a1-2fc867da52e8",
     "name": "Main building",
     "label": "Lakeview Middle (demo)",
     "actual": 45897,
@@ -3732,7 +3732,7 @@ export const ENERGY = {
     "weather_station": null
    },
    {
-    "id": "f9350937-7747-4095-a8d3-39576d9a8fd8",
+    "id": "1df55271-ab0c-401c-a3a4-d0e2e5efa147",
     "name": "Main building",
     "label": "Pecan Grove Elementary (demo)",
     "actual": 23194,
@@ -3882,26 +3882,6 @@ export const ENERGY = {
  "meter_profile": {
   "unit": "kWh",
   "hours": [
-   {
-    "t": "2026-12-03T15:00:00+00:00",
-    "v": 865.2
-   },
-   {
-    "t": "2026-12-03T16:00:00+00:00",
-    "v": 840
-   },
-   {
-    "t": "2026-12-03T17:00:00+00:00",
-    "v": 865.2
-   },
-   {
-    "t": "2026-12-03T18:00:00+00:00",
-    "v": 806.4
-   },
-   {
-    "t": "2026-12-03T19:00:00+00:00",
-    "v": 831.6
-   },
    {
     "t": "2026-12-03T20:00:00+00:00",
     "v": 789.6
@@ -4073,6 +4053,26 @@ export const ENERGY = {
    {
     "t": "2026-12-05T14:00:00+00:00",
     "v": 212.1
+   },
+   {
+    "t": "2026-12-05T15:00:00+00:00",
+    "v": 210
+   },
+   {
+    "t": "2026-12-05T16:00:00+00:00",
+    "v": 205.8
+   },
+   {
+    "t": "2026-12-05T17:00:00+00:00",
+    "v": 218.4
+   },
+   {
+    "t": "2026-12-05T18:00:00+00:00",
+    "v": 207.9
+   },
+   {
+    "t": "2026-12-05T19:00:00+00:00",
+    "v": 197.4
    }
   ],
   "meter": "E-FHS",

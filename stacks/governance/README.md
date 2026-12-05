@@ -1,0 +1,79 @@
+# Board and Governance
+
+The Board and Governance Stack (`governance`, module `governance`, department Board Services and Governance). Work
+order `docs/work-orders/2026-12-05-governance.md`; design `docs/design/governance.md`; decisions
+`docs/decisions/0006-governance.md`. Phase 1 (0167) is the foundation and the command center.
+
+## Rules
+- **A legal requirement is enforced only when it is VERIFIED**: read from a primary source, with the citation, the
+  source address and the date it was read. `governance_requirements` refuses a verified row without all three.
+  Everything else is listed as LEGAL REVIEW REQUIRED, with no citation and no period, and the district dates it itself.
+- **A person publishes an agenda.** `publish_agenda` is called by a person with the authority to. No event handler and
+  no scheduled job calls it, and a test checks that.
+- **Rules, not a model.** Readiness, the posting deadline and what enters the pipeline are computed by rules that say
+  why. The stack works with no model connected.
+- **A proposed item is on no agenda** until a person places it. Not every event needs the Board.
+- **This is not legal advice.** The system flags; counsel decides. Which section allows a closed session is a legal
+  judgment: a person names it, and the system never chooses one.
+- The browser reads server functions, never a governance table.
+- Sample data is marked `sample` and labelled on screen.
+
+## The Open Meetings rules in the engine
+Tex. Gov't Code ch. 551, read at statutes.capitol.texas.gov on 2026-12-05 (the site states it is current through the
+89th Legislature, 2nd Called Session, 2025). Fourteen rules are verified; each row's `note` says which parts of its
+section were not read. The ones the code enforces:
+
+| Rule | Where it is enforced |
+|---|---|
+| Notice states date, hour, place and subject (§551.041) | `publish_agenda` refuses without an hour, a place and at least one item |
+| Notice up for three business days before the meeting (§551.043) | `_gov_post_by`; `publish_agenda` refuses after that day unless the meeting is an emergency meeting |
+| Emergency notice (§551.045) | An emergency meeting needs the emergency stated |
+| Public may address the Board on agenda items (§551.007) | An agenda needs a public comment section |
+| Announce a closed meeting and name its section (§551.101) | A closed section must carry the section a person named |
+| Final action in open meeting (§551.102) | An approval or consent item cannot be placed in a closed section |
+
+**How the three business days are counted is an interpretation, and it is conservative.** Monday to Friday, less the
+days in `governance_non_business_days`, with the notice up before the first of the three days begins: a Thursday
+meeting is posted by the Friday before. Whether a district holiday is a business day is for the district's counsel.
+
+## Data (0167)
+`governance_requirements` (global), `board_meetings`, `agenda_sections`, `agenda_items`, `agenda_item_documents`,
+`agenda_versions` (each published agenda kept as it read), `governance_obligations`, `governance_non_business_days`.
+
+## Readiness
+`_gov_readiness(item)` runs up to ten checks, by kind of item: a title, a summary, the requested action, the funding
+source and procurement method when money is involved, supporting documents, legal review when flagged, executive
+review (setting `governance_exec_review_required`), a meeting, a department. It returns what is met and what is
+missing. An item is marked ready only at 100. Changing the summary, recommendation or amount clears recorded reviews.
+No one records a review of an item they drafted.
+
+## The pipeline
+Handlers read only the event they are given and propose at most one item per source record.
+
+| Event | Proposes an item when |
+|---|---|
+| `capital.change_order.submitted` | Capital Projects marked it "Needs board approval" |
+| `procurement.solicitation.awarded` | The amount is at or above the district's `board_threshold` |
+| `procurement.requisition.submitted` | The amount is at or above the district's `board_threshold` |
+| `finance.budget.amended` | `amendment_needs_board` is on and no board action was recorded |
+
+## Functions
+Meetings and agenda (Specialist and above): `save_board_meeting`, `save_agenda_section`, `place_agenda_item`,
+`withdraw_agenda_item`, `confirm_posting`. Items and obligations (Clerk and above): `save_agenda_item`,
+`attach_item_document`, `mark_item_ready`, `save_obligation`. Reviews: `record_item_review` (legal: Manager and
+above, or the counsel a district names; executive: a chief or the superintendent). Publishing (Manager and above):
+`publish_agenda`, `reopen_agenda`. Setup: `save_non_business_day`. Reads: `governance_command_center`,
+`governance_agendas`, `governance_calendar`.
+
+## Events
+Publishes `governance.item.proposed`, `governance.agenda.published`, `governance.agenda.reopened`.
+`governance.item.approved`, which Business and Finance already listens for, arrives with votes in phase 2.
+
+## Settings
+Category `Governance`: `governance_exec_review_required`, `governance_prep_days`, `governance_default_place`.
+
+## Import kinds
+`board_meetings`, `governance_obligations`.
+
+## Tests
+`stacks/governance/tests/`.

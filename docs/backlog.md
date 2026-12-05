@@ -103,3 +103,10 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Energy: fetch daily temperatures from a public source on a schedule (the owner picks the source; the National Weather Service publishes one free of charge) instead of loading them by file.
 - Energy: regression baselines (use against heating and cooling degree days with a change point) for savings verification; the year-over-year comparison is the stand-in.
 - Energy: a year-end cost forecast by building (actual to date plus each remaining month's forecast) beside the full-year budget.
+
+- Governance: let a Manager in any department draft an agenda item for their own department (today Board Services drafts; other stacks reach the Board by event).
+- Governance: richer event payloads from Capital Projects and Purchasing (title, vendor name, funding source), so a proposed item starts with more than an id and an amount.
+- Governance: `procurement.contract.limit_reached` is in the stack map but nothing publishes it yet; when Purchasing does, add its handler.
+- Governance: read and verify the remaining requirements (budget hearing, tax rate, investment policy, trustee training, minutes online, the rest of §551.043 and §551.056, the closed-meeting exceptions) and move each from legal review to verified.
+- Governance: contract renewals as obligations by event, when Business and Finance announces a contract nearing its end date.
+- Governance: a drag handle to reorder items within a section (today drag moves between sections; order within a section follows placement).

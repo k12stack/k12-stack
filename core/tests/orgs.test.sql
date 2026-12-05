@@ -164,7 +164,10 @@ select t_ok(not exists (
                            'sis_fields', 'sis_export_kinds', 'sis_shares', 'sis_role_defaults', 'sis_setting_defaults',
                            -- Universal data: kinds of building equipment and what a point on one measures (0165), named
                            -- after Project Haystack's tags, written only by migrations. A district's equipment is behind the wall.
-                           'energy_equipment_types', 'energy_point_roles')
+                           'energy_equipment_types', 'energy_point_roles',
+                           -- Universal data: what state law requires of a school board (0167), each rule with its source
+                           -- and the date it was read, written only by migrations. A district's obligations are behind the wall.
+                           'governance_requirements')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

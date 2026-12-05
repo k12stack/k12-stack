@@ -974,28 +974,52 @@ export default {
       "id": "governance",
       "name": "Board and Governance Stack",
       "tag": "Board and policy",
-      "blurb": "Board agendas, meetings and votes, policy library, public information requests and records retention.",
+      "blurb": "The district's Board business in one place: a command center that says what needs attention before the next meeting, a governance calendar of obligations, and an agenda builder that proposes items from purchasing, finance and construction, checks each for what is missing, and counts the posting deadline. A person publishes every agenda. Legal requirements carry their source and the date they were read.",
       "group": "governance",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 40,
       "defaultChief": "cos",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Command center",
+        "Agendas",
+        "Calendar"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Command center",
+          "Agendas",
+          "Calendar",
+          "Settings",
+          "Import"
+        ]
       },
       "menuNeeds": {},
-      "importKinds": [],
-      "settingsCategories": [],
-      "folders": [],
+      "importKinds": [
+        "board_meetings",
+        "governance_obligations"
+      ],
+      "settingsCategories": [
+        "Governance"
+      ],
+      "folders": [
+        "stacks/governance"
+      ],
       "dbModules": [
         "governance"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/governance.js"
+      ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_governance.sql"
+      ],
+      "demoRoles": [
+        "Board Secretary",
+        "Board Services Specialist"
+      ],
+      "tryThis": "As the Board Secretary, open the command center. The next meeting shows how many items are ready and what each of the others is missing. Open Agendas and try to publish: it tells you what stands in the way, with the law behind each rule."
     },
     {
       "id": "communications",
