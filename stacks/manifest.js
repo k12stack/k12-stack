@@ -341,7 +341,8 @@ export default {
         "Command center",
         "Equipment",
         "Accounts and meters",
-        "Bills"
+        "Bills",
+        "Budget and forecast"
       ],
       "menus": {
         "default": [
@@ -349,6 +350,7 @@ export default {
           "Equipment",
           "Accounts and meters",
           "Bills",
+          "Budget and forecast",
           "Settings",
           "Import"
         ]
@@ -360,7 +362,9 @@ export default {
         "utility_accounts",
         "utility_meters",
         "utility_bills",
-        "energy_equipment"
+        "energy_equipment",
+        "energy_budgets",
+        "weather_days"
       ],
       "settingsCategories": [
         "Energy"

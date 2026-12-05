@@ -10,7 +10,7 @@ const COMMODITIES = [{ value: 'electricity', label: 'Electricity' }, { value: 'n
 const commodity = c => COMMODITIES.find(x => x.value === c)?.label || c;
 const KIND = { overnight: 'Overnight use', weekend: 'Weekend use', missing_data: 'Silent meter', bill_jump: 'Bill above usual', missing_bill: 'Bill not received', bill_duplicate: 'Possible duplicate',
   bill_overlap: 'Days billed twice', bill_gap: 'Days not billed', bill_estimated: 'Estimated reading', bill_math: 'Lines do not add up', bill_late_fee: 'Late fee', bill_rate: 'Cost per unit', bill_demand: 'Demand', bill_meter: 'Bill against meter',
-  equip_no_data: 'Equipment silent', equip_after_hours: 'Running overnight', simultaneous_heat_cool: 'Heating and cooling', zone_off_setpoint: 'Off setpoint', sensor_stuck: 'Stuck sensor' };
+  equip_no_data: 'Equipment silent', equip_after_hours: 'Running overnight', simultaneous_heat_cool: 'Heating and cooling', zone_off_setpoint: 'Off setpoint', sensor_stuck: 'Stuck sensor', over_budget: 'Over budget', drift: 'Creeping up' };
 const SEV = { Critical: 'bad', High: 'bad', Medium: 'warn', Low: '' };
 const SAMPLE = pill('Sample data', 'warn');
 const sampleNote = 'These meters and bills come from a simulator, not from a utility or a building. They are sample data.';
@@ -263,6 +263,38 @@ const pages = {
       formDialog(`Name this point: ${p.name || p.address}`, [{ name: 'eq', label: 'Equipment', type: 'select', options: eq.map(x => ({ value: x.id, label: `${x.name} · ${x.site}` })) },
         { name: 'role', label: 'What it measures', type: 'select', options: o.roles || [] }, { name: 'unit', label: 'Unit', value: p.unit || '' }], 'Save',
         f => act('map_energy_point', { p_point: p.id, p_equipment: f.eq, p_role: f.role, p_unit: f.unit || null }, 'Point named'), eq.length ? '' : 'Add the equipment first.'); });
+  },
+
+  async 'Budget and forecast'() {
+    const o = await soft(rpc('energy_budget_overview'), null);
+    if (!o) { main().innerHTML = head('Budget and forecast', 'Your role does not include Energy Management.'); return; }
+    const sites = o.sites || [], fc = o.forecast || [], T = o.totals || {}, F = o.forecast_total || {}, W = o.weather || {};
+    const over = sites.filter(s => +s.variance_pct > 0);
+    main().innerHTML = head('Budget and forecast', `Utility cost against budget for the fiscal year that began ${esc(day(o.fiscal_year_starts))}, and what next month's bills are likely to be. ${sites.some(s => s.sample) ? SAMPLE : ''}`,
+      o.can_set ? '<button id="ws">Set a weather station</button> <button class="primary" id="nb">Set a budget</button>' : '') +
+      kpis([{ label: 'Spent against a budget', value: go('bills', esc(money(T.actual))), sub: 'this fiscal year, in months that are fully billed' },
+        { label: 'Budget to date', value: T.budget_to_date != null ? `<a href="#/energy/budget-and-forecast" data-jump="bud">${esc(money(T.budget_to_date))}</a>` : 'No budget set', tone: +T.actual > +T.budget_to_date ? 'bad' : 'ok',
+          sub: T.budget_to_date ? `${+T.actual > +T.budget_to_date ? 'Over' : 'Under'} by ${esc(money(Math.abs(T.actual - T.budget_to_date)))}` : '' },
+        { label: 'Buildings over budget', value: `<a href="#/energy/budget-and-forecast" data-jump="bud">${over.length}</a>`, tone: over.length ? 'warn' : 'ok' },
+        { label: 'Next month, forecast', value: F.expected != null ? `<a href="#/energy/budget-and-forecast" data-jump="fc">${esc(money(F.expected))}</a>` : 'Not enough history', sub: F.expected != null ? `Likely between ${esc(money(F.low))} and ${esc(money(F.high))}. A forecast, not a bill.` : '' },
+        { label: 'Daily temperatures loaded', value: go('import', num(W.days || 0)), sub: W.days ? `through ${esc(day(W.latest))}${W.sample ? ' · simulated' : ''}` : 'Comparisons are not adjusted for weather' }]) +
+      `<div id="bud">${card('Each building against its budget, year to date', table(sites, [{ h: 'Building', html: s => `<b>${esc(s.label)}</b> ${s.sample ? SAMPLE : ''}` },
+        { h: 'Budget to date', num: true, v: s => s.budget_to_date != null ? money(s.budget_to_date) : 'Not set' }, { h: 'Spent', num: true, html: s => s.actual != null ? go('bills', esc(money(s.actual))) : '' },
+        { h: 'Against budget', html: s => s.variance_pct == null ? '' : pill(`${+s.variance_pct > 0 ? 'Over' : 'Under'} by ${Math.abs(s.variance_pct)}%`, +s.variance_pct > 5 ? 'bad' : +s.variance_pct > 0 ? 'warn' : 'ok') },
+        { h: 'Full-year budget', num: true, v: s => s.budget_year != null ? money(s.budget_year) : '' }, { h: 'Weather station', v: s => s.weather_station || 'None' }],
+        { empty: 'No buildings yet.' }) + '<p class="small muted">Each bill is spread evenly over the days it covers. Only utilities with a budget and months that are fully billed are compared, and only against those months\' budget, so a month still waiting for its bill is left out, not counted as zero.</p>')}</div>` +
+      `<div id="fc">${card('Next month\'s bills', table(fc, [{ h: 'Account', html: f => `<b>${esc(f.account_number)}</b><div class="small muted">${esc(f.provider)} · ${esc(commodity(f.commodity))}</div>` },
+        { h: 'Forecast', num: true, v: f => f.expected != null ? money(f.expected) : 'No forecast' }, { h: 'Likely range', v: f => f.expected != null ? `${money(f.low)} to ${money(f.high)}` : '' },
+        { h: 'How it was worked out', html: f => `<span class="small">${esc(f.basis || 'Fewer than 15 months of bills on this account. A forecast needs last year to compare with.')}</span>` }], { empty: 'No accounts yet.' }) +
+        `<p class="small muted">${+F.without ? `${F.without} account${+F.without === 1 ? ' has' : 's have'} too little history and ${+F.without === 1 ? 'is' : 'are'} left out of the total. ` : ''}A forecast is arithmetic on past bills. It does not know about rate changes, new buildings or unusual weather ahead.</p>`)}</div>`;
+    bind('[data-jump]', 'click', (e, a) => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: 'smooth' }); });
+    const siteOpts = sites.map(s => ({ value: s.name + '|' + s.location_key, label: s.label }));
+    bind('#nb', 'click', () => formDialog('Set a budget', [{ name: 'site', label: 'Building', type: 'select', options: siteOpts }, { name: 'com', label: 'Utility', type: 'select', options: COMMODITIES, value: 'electricity' },
+      { name: 'month', label: 'Month', type: 'month', required: true }, { name: 'amount', label: 'Budget for that month ($)', type: 'number', min: 0, step: '0.01', required: true }], 'Save',
+      f => { const [sn, lk] = f.site.split('|'); return act('save_energy_budget', { p_location_key: lk, p_site: sn, p_commodity: f.com, p_month: f.month + '-01', p_amount: +f.amount }, 'Budget saved'); },
+      'A whole year at once is quicker on Import.'));
+    bind('#ws', 'click', () => formDialog('Set a weather station', [{ name: 'site', label: 'Building', type: 'select', options: siteOpts }, { name: 'station', label: 'Station', help: 'The same name used when daily temperatures were loaded. Blank removes it.' }], 'Save',
+      f => { const [sn, lk] = f.site.split('|'); return act('set_site_weather_station', { p_location_key: lk, p_site: sn, p_station: f.station || '' }, 'Saved'); }));
   },
 };
 export default pages;

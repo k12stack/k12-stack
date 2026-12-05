@@ -3439,5 +3439,77 @@
     "example": ""
    }
   ]
+ },
+ {
+  "kind": "energy_budgets",
+  "title": "Utility budgets by building",
+  "who": "Energy Management (Manager and above)",
+  "description": "The utility budget for each building, by utility and month. Actual cost from bills is compared with it for the fiscal year so far.",
+  "columns": [
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "site",
+    "required": true,
+    "type": "building name",
+    "help": "",
+    "example": "Main building"
+   },
+   {
+    "name": "commodity",
+    "required": true,
+    "type": "electricity | natural_gas | water | propane | steam | chilled_water | other",
+    "help": "",
+    "example": "electricity"
+   },
+   {
+    "name": "month",
+    "required": true,
+    "type": "date",
+    "help": "Any day in the month.",
+    "example": "2026-09-01"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "Dollars for that month.",
+    "example": "8200"
+   }
+  ]
+ },
+ {
+  "kind": "weather_days",
+  "title": "Daily temperatures",
+  "who": "Energy Management (Clerk and above)",
+  "description": "The average outdoor temperature for each day at a weather station, in degrees Fahrenheit. With these loaded, a year-over-year comparison is made per degree day. Set each building's station on the Budget and forecast screen.",
+  "columns": [
+   {
+    "name": "station",
+    "required": true,
+    "type": "text",
+    "help": "The station's name or identifier. Use the same one for every day.",
+    "example": "KSGR"
+   },
+   {
+    "name": "day",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2026-11-01"
+   },
+   {
+    "name": "avg_temp_f",
+    "required": true,
+    "type": "number",
+    "help": "Daily average, \u00b0F.",
+    "example": "68.5"
+   }
+  ]
  }
 ]

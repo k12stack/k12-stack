@@ -127,9 +127,9 @@ await page.goto(base + '/#/energy/command-center'); await settled();
 { const scores = (await page.locator('main .excscore').allTextContents()).map(Number);
   ok(scores.length >= 4 && scores.every((v, i) => i === 0 || scores[i - 1] >= v), 'Energy: the command center lists what needs attention, highest priority first');
   ok(/Sample data/.test(await page.textContent('main .pagehead')) && await page.locator('main .exc .pill:text-is("Sample data")').count() === scores.length, 'Energy: simulated data is labelled as sample data, on the page and on every item');
-  ok(/\(estimate\)/.test(await page.textContent('main .exc')), 'Energy: a dollar figure on an item says it is an estimate');
+  ok((await page.locator('main .exc').allTextContents()).filter(t => /\$/.test(t)).every(t => /\(estimate\)| billed/.test(t)), 'Energy: every dollar figure on an item says whether it is an estimate or was billed');
   ok(await page.locator('main .tiles .tile').count() === 6 && await page.locator('main .kpi a').count() >= 6, 'Energy: one tile per campus, and every number on the strip opens its records');
-  await page.click('main [data-ev]');
+  await page.locator('main .exc', { hasText: 'Overnight electricity' }).first().locator('[data-ev]').click();
   await page.waitForSelector('#dlg svg path');
   ok(/Likely cause/.test(await page.locator('#dlg').innerText()) && /nothing is changed at the building/.test(await page.locator('#dlg').innerText()), 'Energy: the evidence shows the load chart, the likely cause, and that nothing is controlled from here');
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/energy-evidence.png' });
@@ -147,6 +147,11 @@ await page.goto(base + '/#/energy/equipment'); await settled();
   ok(await page.locator('main #eq tbody tr').count() === 3 && await page.locator('main #un tbody tr').count() === 2 && await page.locator('main #conn .pill:text-is("Simulated")').count() === 1,
      'Energy: three pieces of equipment, two points waiting to be named, and the simulator connection marked simulated');
   ok(!(await page.locator('main button').allTextContents()).some(b => /set|write|override|command|turn (on|off)/i.test(b)), 'Energy: no button on the Equipment screen changes anything in a building'); }
+await page.goto(base + '/#/energy/budget-and-forecast'); await settled();
+{ const t = await page.textContent('main');
+  ok(/A forecast, not a bill/.test(t) && /Likely between/.test(t) && await page.locator('main #bud tbody tr').count() === 6 && await page.locator('main #bud .pill.bad, main #bud .pill.warn').count() >= 1,
+     'Energy: each building against its budget, and a forecast that carries its range and says it is a forecast');
+  ok(/How it was worked out/.test(t) && /times how the last three bills compare/.test(t), 'Energy: every forecast shows how it was worked out'); }
 
 // Business Office: enter an invoice through the dialog
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();

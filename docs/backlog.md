@@ -100,3 +100,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Energy gateway: publish the container image from CI (as netscan-image.yml does for the network collector); the owner decides when.
 - Energy: deploy the `energy-gateway` edge function to the dev project; it is in the repository and not deployed.
 - Energy: thin out `point_readings` and `meter_readings` after a district-set period (roll 15-minute data up to hourly); needs a retention decision first.
+- Energy: fetch daily temperatures from a public source on a schedule (the owner picks the source; the National Weather Service publishes one free of charge) instead of loading them by file.
+- Energy: regression baselines (use against heating and cooling degree days with a change point) for savings verification; the year-over-year comparison is the stand-in.
+- Energy: a year-end cost forecast by building (actual to date plus each remaining month's forecast) beside the full-year budget.

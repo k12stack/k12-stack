@@ -82,6 +82,20 @@ Tables `utility_bill_lines`, `utility_bill_intake`. Settings `energy_bill_grace_
 - Field status: Modbus, MQTT and the simulator are tested against local test servers. BACnet/IP is not yet proven on a
   real controller (see `gateway/README.md`). Serial protocols, OPC UA and vendor cloud APIs are not built.
 
+## Budgets, drift and forecasts (0166)
+- **Budget** by building, utility and month (`save_energy_budget`, import kind `energy_budgets`). Each bill is spread
+  evenly over the days it covers; a month is compared only when it is fully billed, and only for utilities that have a
+  budget. `over_budget` is raised per building for the fiscal year so far (`energy_fiscal_start_month`,
+  `energy_over_budget_pct`). Its dollar figure comes from bills, not an estimate.
+- **Drift**: each of the last three electricity or gas bills above the same bill a year earlier
+  (`energy_drift_pct`). With daily temperatures for both periods (`weather_days`, a building's `weather_station`) the
+  comparison is per degree day (`energy_degree_day_base`, 65 °F by convention) and says so; without them it says it is
+  not adjusted for weather, at lower confidence.
+- **Forecast** per account: last year's same month times how the last three bills compare with a year earlier, with the
+  lowest and highest of those three as the range and the method in words. Fewer than 15 months of bills: no forecast.
+- No weather is fetched. Temperatures are loaded by the district (`load_weather_day`, import kind `weather_days`).
+- Read: `energy_budget_overview`.
+
 ## Events
 Publishes `energy.exception.raised`, `energy.bill.received`, `energy.bill.payment_requested`. Listens for nothing yet. The school calendar belongs to
 Student Records, so holidays reach this stack by event in the schedules phase; phase 1 knows weekends only.
