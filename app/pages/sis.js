@@ -271,7 +271,7 @@ async function schedulingPage(year) {
 // ---------------------------------------------------------------- Report cards and transcripts (0156)
 const gradeCell = (g, pass) => g == null ? '<span class="muted">No grade</span>' : `<b class="${g < pass ? 'bad' : ''}">${esc(Number(g))}</b>`;
 function printable(title, html) { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print.', 'bad');
-  w.document.write(`<title>${esc(title)}</title><style>body{font:14px system-ui;margin:32px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #999;padding:4px 8px;text-align:left}</style>${html}`); w.document.close(); w.print(); }
+  w.document.write(`<title>${esc(title)}</title><style>body{font:14px system-ui;margin:32px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid gray;padding:4px 8px;text-align:left}</style>${html}`); w.document.close(); w.print(); }
 const transcriptHtml = t => `<h2>${esc(t.student?.name)} <small>${esc(t.student?.number || '')}</small></h2>
   <p>${esc(t.student?.campus || '')} · Grade ${esc(t.student?.grade || '')}</p>
   ${list(t.years).map(y => `<h3>${esc(y.year)}</h3><table class="worktable"><thead><tr><th>Course</th><th>Grade</th><th>Credit</th><th>From</th></tr></thead><tbody>${list(y.entries).map(e =>
