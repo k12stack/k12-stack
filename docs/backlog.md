@@ -92,3 +92,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Energy: natural gas and water interval detectors beyond overnight use (flow that never reaches zero, a sudden step).
 - Energy: a meter replacement screen (close one meter, open the next, keep the history joined); today the columns exist and only Import fills them.
 - Energy: the "Run the checks now" button for a visitor's sandbox is the only sweep there; the hourly job skips sandboxes on purpose.
+- Energy: bills by email (a district mailbox that files each attachment and calls `receive_bill_document`); today a person uploads.
+- Energy: when Business and Finance pays or denies the requisition, show that on the bill (listen for the procurement and finance events).
+- Energy: a tariff register (rate schedules with their charges), so a demand finding can carry a dollar figure and a bill can be recomputed.

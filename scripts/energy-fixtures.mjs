@@ -8,6 +8,7 @@ const db = process.argv[2]; if (!db) { console.error('database name'); process.e
 const CALLS = [
   ['energy_command_center', 'energy_manager', 'energy_command_center()'],
   ['energy_accounts_overview', 'energy_manager', 'energy_accounts_overview()'],
+  ['energy_bills_overview', 'energy_manager', 'energy_bills_overview()'],
   ['meter_profile', 'energy_manager', "meter_profile((select (x ->> 'meter_id')::uuid from jsonb_array_elements(energy_command_center() -> 'exceptions') x where x ->> 'kind' = 'overnight' limit 1), 2)"],
 ];
 const U = 'ee000000-0000-0000-0000-000000000001';

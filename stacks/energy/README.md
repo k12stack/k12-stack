@@ -44,8 +44,27 @@ Priority, 0 to 100: half money (an estimated $2,000 a month scores full), three 
 at 14 days), the whole scaled by confidence. Problems estimated under `energy_min_exception_dollars` are not raised.
 An item a person closed is not raised again for 7 days.
 
+## Bills to requisitions (0164)
+- **Watch.** Each active account with a bill on file is expected to bill again within its cycle plus
+  `energy_bill_grace_days`. Past that, `missing_bill` is raised; it closes itself when the bill is entered.
+- **Intake.** `receive_bill_document` puts a filed document in the queue (the same file twice is refused).
+  `propose_bill_fields` stores proposed values, from a person or the agent. `confirm_bill_intake` is a person entering
+  the bill; `reject_bill_intake` says why a document is not a bill. A proposal is never a bill.
+- **Audit**, on entry and on every sweep, against the account's own history, the bill's own lines and the district's
+  meter data: `bill_duplicate`, `bill_overlap`, `bill_gap`, `bill_estimated`, `bill_math`, `bill_late_fee`,
+  `bill_rate`, `bill_demand`, `bill_meter`, plus `bill_jump` from phase 1. No tariff is on file, so a demand finding
+  carries no dollar figure. A late fee is the fee as billed and is raised whatever its size.
+- **Review.** A flagged bill is cleared by `review_utility_bill`, by someone other than the person who entered it.
+- **Payment request.** `request_bill_payment` files a requisition through Business and Finance's `submit_requisition`,
+  as the person asking, for a bill that is not flagged, whose provider has a vendor and whose account has an account
+  code. Budget, contract, approval and payment are Business and Finance's from there. Nothing is paid here.
+- Totals count each bill once, at its largest finding, so two findings on one bill are not added together.
+
+Tables `utility_bill_lines`, `utility_bill_intake`. Settings `energy_bill_grace_days`, `energy_rate_change_pct`,
+`energy_demand_jump_pct`, `energy_meter_bill_gap_pct`. Read: `energy_bills_overview`.
+
 ## Events
-Publishes `energy.exception.raised`, `energy.bill.received`. Listens for nothing yet. The school calendar belongs to
+Publishes `energy.exception.raised`, `energy.bill.received`, `energy.bill.payment_requested`. Listens for nothing yet. The school calendar belongs to
 Student Records, so holidays reach this stack by event in the schedules phase; phase 1 knows weekends only.
 
 ## Settings

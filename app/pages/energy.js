@@ -1,14 +1,15 @@
 // Energy Management Stack, phase 1 (0163). The command center shows what needs attention, most important first, with the
 // evidence behind each item. Every screen reads a server function; the browser never reads an energy table.
 // This stack monitors and recommends. Nothing here writes to building equipment.
-import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, bar, openDialog, formDialog, toast } from '../ui.js';
+import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, bar, openDialog, formDialog, fileDocument, toast } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/energy/${v}">${n}</a>`;
 const COMMODITIES = [{ value: 'electricity', label: 'Electricity' }, { value: 'natural_gas', label: 'Natural gas' }, { value: 'water', label: 'Water' }, { value: 'propane', label: 'Propane' },
   { value: 'steam', label: 'Steam' }, { value: 'chilled_water', label: 'Chilled water' }, { value: 'other', label: 'Other' }];
 const commodity = c => COMMODITIES.find(x => x.value === c)?.label || c;
-const KIND = { overnight: 'Overnight use', weekend: 'Weekend use', missing_data: 'Silent meter', bill_jump: 'Bill above usual' };
+const KIND = { overnight: 'Overnight use', weekend: 'Weekend use', missing_data: 'Silent meter', bill_jump: 'Bill above usual', missing_bill: 'Bill not received', bill_duplicate: 'Possible duplicate',
+  bill_overlap: 'Days billed twice', bill_gap: 'Days not billed', bill_estimated: 'Estimated reading', bill_math: 'Lines do not add up', bill_late_fee: 'Late fee', bill_rate: 'Cost per unit', bill_demand: 'Demand', bill_meter: 'Bill against meter' };
 const SEV = { Critical: 'bad', High: 'bad', Medium: 'warn', Low: '' };
 const SAMPLE = pill('Sample data', 'warn');
 const sampleNote = 'These meters and bills come from a simulator, not from a utility or a building. They are sample data.';
@@ -44,7 +45,7 @@ async function showEvidence(x) {
     <p>${esc(x.description)}</p>
     ${p ? profileChart(p) : ''}
     <dl class="facts"><dt>Likely cause</dt><dd>${esc(x.likely_cause || 'Not known')}</dd><dt>Recommended next step</dt><dd>${esc(x.recommended_action || '')}</dd>
-      <dt>Estimated cost a month</dt><dd>${x.est_monthly_cost != null ? esc(money(x.est_monthly_cost)) + ' (an estimate, not a saving)' : 'Not estimated: this account has no bills to take a rate from'}</dd>
+      <dt>Estimated cost a month</dt><dd>${x.est_monthly_cost != null ? esc(money(x.est_monthly_cost)) + (x.evidence?.actual ? ' (as billed)' : ' (an estimate, not a saving)') : 'Not estimated: this account has no bills to take a rate from'}</dd>
       <dt>Confidence</dt><dd>${Math.round(x.confidence * 100)}%</dd><dt>First seen</dt><dd>${esc(when(x.first_seen))}</dd>${evidenceRows(x.evidence)}</dl>
     <p class="small muted">Found by a rule on this meter's own history. A person decides what to do; nothing is changed at the building from here.</p>`);
 }
@@ -72,7 +73,7 @@ const pages = {
           <div class="excbody"><div><b>${esc(x.title)}</b> ${pill(x.severity, SEV[x.severity])} ${pill(KIND[x.kind] || x.kind)} ${x.status !== 'Open' ? status(x.status) : ''} ${x.sample ? SAMPLE : ''}</div>
             <div class="small">${esc(x.description)}</div>
             <div class="small"><b>Likely cause:</b> ${esc(x.likely_cause || 'Not known')} <b>Next step:</b> ${esc(x.recommended_action || '')}</div>
-            <div class="small muted">${esc(x.site || 'District')}${x.meter ? ' · meter ' + esc(x.meter) : ''} · ${x.est_monthly_cost != null ? 'about ' + esc(money(x.est_monthly_cost)) + ' a month (estimate)' : 'cost not estimated'} · confidence ${Math.round(x.confidence * 100)}%${x.assigned_to ? ' · with ' + esc(x.assigned_to) : ''}</div></div>
+            <div class="small muted">${esc(x.site || 'District')}${x.meter ? ' · meter ' + esc(x.meter) : ''} · ${x.est_monthly_cost != null ? (x.evidence?.actual ? esc(money(x.est_monthly_cost)) + ' billed' : 'about ' + esc(money(x.est_monthly_cost)) + ' a month (estimate)') : 'cost not estimated'} · confidence ${Math.round(x.confidence * 100)}%${x.assigned_to ? ' · with ' + esc(x.assigned_to) : ''}</div></div>
           <div class="excact"><button class="sm" data-ev="${esc(x.id)}">Evidence</button>${o.can_work ? `${x.status === 'Open' ? ` <button class="sm" data-ack="${esc(x.id)}">Acknowledge</button>` : ''} <button class="sm primary" data-close="${esc(x.id)}">Close</button>` : ''}</div></div>`).join('')
           : '<p class="muted">Nothing needs attention. The checks run every hour.</p>')) +
       card('Campuses', `<div class="tiles">${(o.sites || []).map(s => `<a class="tile ${s.worst >= 60 ? 'thigh' : s.open ? 'topen' : ''}" href="#/energy/command-center?site=${encodeURIComponent(s.label)}">
@@ -133,28 +134,78 @@ const pages = {
   },
 
   async 'Bills'() {
-    const o = await soft(rpc('energy_accounts_overview'), null);
+    const o = await soft(rpc('energy_bills_overview'), null);
     if (!o) { main().innerHTML = head('Utility bills', 'Your role does not include Energy Management.'); return; }
-    const bills = o.bills || [], meters = (o.accounts || []).flatMap(a => a.meters || []).filter(m => m.interval_minutes);
-    main().innerHTML = head('Utility bills', `Every bill entered, newest first. A bill well above its account's usual cost is flagged for review before it is paid. ${bills.some(b => b.source === 'simulated') ? SAMPLE : ''}`,
-      o.can_enter ? '<button id="nr">Load meter readings</button> <button class="primary" id="nb">Enter a bill</button>' : '') +
-      card('', table(bills, [{ h: 'Account', html: b => `<b>${esc(b.account_number)}</b><div class="small muted">${esc(b.provider)}</div>` }, { h: 'Utility', v: b => commodity(b.commodity) },
+    const bills = o.bills || [], intake = o.intake || [], expected = o.expected || [], late = expected.filter(e => +e.days_late > 0);
+    const acctOpts = (o.accounts || []).map(a => ({ value: a.account_number, label: `${a.account_number} · ${a.provider}` }));
+    const want = decodeURIComponent(location.hash.split('?s=')[1] || '');
+    const rows = want ? bills.filter(b => b.status === want) : bills;
+    const openF = b => (b.findings || []).filter(f => f.status !== 'Resolved' && f.status !== 'Dismissed');
+    main().innerHTML = head('Utility bills', `Bills come in, are checked against the account's own history, and go to Business and Finance as a requisition when a person sends them. Nothing is paid from here. ${bills.some(b => b.source === 'simulated') ? SAMPLE : ''}`,
+      o.can_enter ? '<button id="nr">Load meter readings</button> <button id="up">Upload a bill</button> <button class="primary" id="nb">Enter a bill</button>' : '') +
+      kpis([{ label: 'Documents waiting to be keyed', value: `<a href="#/energy/bills" data-jump="intake">${intake.length}</a>`, tone: intake.length ? 'warn' : 'ok' },
+        { label: 'Bills not yet received', value: `<a href="#/energy/bills" data-jump="expected">${late.length}</a>`, tone: late.length ? 'bad' : 'ok', sub: 'past their usual cycle' },
+        { label: 'Flagged for review', value: go('bills?s=Flagged', bills.filter(b => b.status === 'Flagged').length), tone: bills.some(b => b.status === 'Flagged') ? 'warn' : 'ok' },
+        { label: 'Sent for payment', value: go('bills?s=Payment requested', bills.filter(b => b.status === 'Payment requested').length) },
+        { label: 'Entered in 30 days', value: go('bills', esc(money(o.month?.amount))), sub: `${o.month?.received ?? 0} bills` }]) +
+      (intake.length ? `<div id="intake">${card('Documents waiting to be keyed', table(intake, [{ h: 'Document', html: i => `<b>${esc(i.file_name || i.document)}</b><div class="small muted">Received ${esc(day(i.received_at))}${i.received_by ? ' by ' + esc(i.received_by) : ''}</div>` },
+        { h: 'Fields', html: i => i.proposed_by === 'agent' ? pill('Proposed by the agent', 'warn') + ' <span class="small">Check every field against the document.</span>' : i.proposed_by ? 'Started by a person' : 'Not started' },
+        { h: '', html: i => o.can_enter ? `<button class="sm primary" data-key="${esc(i.id)}">Check and enter</button> <button class="sm" data-rej="${esc(i.id)}">Not a bill</button>` : '' }], { search: false }))}</div>` : '') +
+      `<div id="expected">${card('When each bill is expected', table(expected, [{ h: 'Account', html: e => `<b>${esc(e.account_number)}</b><div class="small muted">${esc(e.provider)}</div>` }, { h: 'Utility', v: e => commodity(e.commodity) },
+        { h: 'Last bill ends', v: e => day(e.last_bill_ends) }, { h: 'Billed about every', v: e => `${e.cycle_days} days` }, { h: 'Next expected by', v: e => day(e.expected_by) },
+        { h: 'Status', html: e => (+e.days_late > 0 ? pill(`${e.days_late} days late`, 'bad') : pill('On time', 'ok')) + (e.sample ? ' ' + SAMPLE : '') }], { empty: 'Enter one bill for an account and its next one is watched for.' }))}</div>` +
+      card(want ? `Bills: ${want}` : 'Bills', (want ? '<p class="small"><a href="#/energy/bills">Show all</a></p>' : '') + table(rows, [
+        { h: 'Account', html: b => `<b>${esc(b.account_number)}</b><div class="small muted">${esc(b.provider)}${b.invoice_number ? ' · ' + esc(b.invoice_number) : ''}</div>` },
         { h: 'Service period', v: b => `${day(b.period_start)} to ${day(b.period_end)}` }, { h: 'Use', num: true, v: b => b.usage != null ? num(b.usage) : '' }, { h: 'Demand', num: true, v: b => b.demand != null ? num(b.demand) : '' },
-        { h: 'Amount', num: true, v: b => money(b.amount, true) }, { h: 'Due', v: b => b.due_on ? day(b.due_on) : '' },
-        { h: 'Status', html: b => status(b.status) + (b.estimated_read ? ' ' + pill('Estimated read', 'warn') : '') + (b.source === 'simulated' ? ' ' + SAMPLE : '') }], { empty: 'No bills yet. Enter one, or load a year of history on Import.' }));
-    bind('#nb', 'click', () => formDialog('Enter a bill', [{ name: 'acct', label: 'Utility account', type: 'select', options: (o.accounts || []).map(a => ({ value: a.account_number, label: `${a.account_number} · ${a.provider}` })) },
-      { name: 'inv', label: 'Invoice number' }, { name: 'from', label: 'Service from', type: 'date', required: true }, { name: 'to', label: 'Service to', type: 'date', required: true },
-      { name: 'amount', label: 'Amount due ($)', type: 'number', step: '0.01', min: 0, required: true }, { name: 'usage', label: 'Use', type: 'number', step: 'any', min: 0 }, { name: 'demand', label: 'Billed demand', type: 'number', step: 'any', min: 0 },
-      { name: 'due', label: 'Due date', type: 'date' }, { name: 'est', label: 'Reading', type: 'select', options: [{ value: '', label: 'Actual reading' }, { value: 'y', label: 'Estimated by the utility' }] }],
-      'Save', f => act('enter_utility_bill', { p_account_number: f.acct, p_period_start: f.from, p_period_end: f.to, p_amount: +f.amount, p_usage: f.usage === '' ? null : +f.usage, p_demand: f.demand === '' ? null : +f.demand,
-        p_invoice_number: f.inv || null, p_due_on: f.due || null, p_estimated_read: !!f.est }, 'Bill entered'),
-      'Entering a bill here does not pay it. Payment stays with Business and Finance.'));
-    bind('#nr', 'click', () => formDialog('Load meter readings', [{ name: 'meter', label: 'Meter', type: 'select', options: meters.map(m => m.meter_number) },
-      { name: 'rows', label: 'Readings, one a line: time, value', type: 'textarea', required: true, full: true, help: 'For example: 2026-12-01 14:00, 182.5. A line with no value stops the load; nothing is filled in.' }],
-      'Load', f => { const rows = f.rows.split(/\n/).map(l => l.trim()).filter(Boolean).map(l => { const [at, value, demand] = l.split(',').map(s => s.trim()); const d = new Date(at);
-          return { at: isNaN(d) ? '' : d.toISOString(), value: value ?? '', demand: demand ?? '' }; });
-        if (!rows.length) return toast('Nothing to load.', 'bad');
-        return act('load_meter_readings', { p_meter_number: f.meter, p_rows: rows }, r => `${r.loaded} reading${r.loaded === 1 ? '' : 's'} loaded`); }));
+        { h: 'Amount', num: true, v: b => money(b.amount, true) },
+        { h: 'Status', html: b => status(b.status) + (b.requisition ? ` <span class="small">${esc(b.requisition)}</span>` : '') + (b.estimated_read ? ' ' + pill('Estimated read', 'warn') : '') + (b.source === 'simulated' ? ' ' + SAMPLE : '') },
+        { h: 'Checks', html: b => (b.findings || []).length ? `<button class="sm" data-find="${esc(b.id)}">${openF(b).length ? openF(b).length + ' to look at' : 'Reviewed'}</button>` : '<span class="small muted">Nothing found</span>' },
+        { h: '', html: b => b.status === 'Payment requested' ? '' : [o.can_enter ? `<button class="sm" data-lines="${esc(b.id)}">Lines</button>` : '',
+            b.status === 'Flagged' && o.can_review && b.entered_by !== o.me ? `<button class="sm" data-review="${esc(b.id)}">Review</button>` : '',
+            b.status !== 'Flagged' && o.can_request ? (b.ready ? `<button class="sm primary" data-pay="${esc(b.id)}">Send for payment</button>` : '<span class="small muted">Needs a vendor and an account code</span>') : ''].filter(Boolean).join(' ') }],
+        { empty: 'No bills yet. Enter one, upload one, or load a year of history on Import.' }));
+    const bill = id => bills.find(b => b.id === id);
+    bind('[data-jump]', 'click', (e, a) => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: 'smooth' }); });
+    const billFields = (v = {}) => [{ name: 'account_number', label: 'Utility account', type: 'select', options: acctOpts, value: v.account_number },
+      { name: 'invoice_number', label: 'Invoice number', value: v.invoice_number }, { name: 'period_start', label: 'Service from', type: 'date', required: true, value: v.period_start }, { name: 'period_end', label: 'Service to', type: 'date', required: true, value: v.period_end },
+      { name: 'amount', label: 'Amount due ($)', type: 'number', step: '0.01', min: 0, required: true, value: v.amount }, { name: 'usage', label: 'Use', type: 'number', step: 'any', min: 0, value: v.usage },
+      { name: 'demand', label: 'Billed demand', type: 'number', step: 'any', min: 0, value: v.demand }, { name: 'due_on', label: 'Due date', type: 'date', value: v.due_on },
+      { name: 'est', label: 'Reading', type: 'select', options: [{ value: '', label: 'Actual reading' }, { value: 'y', label: 'Estimated by the utility' }], value: v.estimated_read ? 'y' : '' }];
+    bind('#nb', 'click', () => formDialog('Enter a bill', billFields(), 'Save',
+      f => act('enter_utility_bill', { p_account_number: f.account_number, p_period_start: f.period_start, p_period_end: f.period_end, p_amount: +f.amount, p_usage: f.usage === '' ? null : +f.usage, p_demand: f.demand === '' ? null : +f.demand,
+        p_invoice_number: f.invoice_number || null, p_due_on: f.due_on || null, p_estimated_read: !!f.est }, r => r.findings ? `Bill entered. ${r.findings} thing${r.findings === 1 ? '' : 's'} to look at.` : 'Bill entered. Nothing unusual found.'),
+      'Entering a bill does not pay it. It is checked at once against this account\'s earlier bills.'));
+    bind('#up', 'click', () => formDialog('Upload a bill', [{ name: 'file', label: 'The bill (PDF or image)', type: 'file', accept: 'application/pdf,image/*', required: true, full: true }], 'Upload',
+      async f => { try { const d = await fileDocument(f.file, { title: f.file.name, kind: 'utility_bill' }); await act('receive_bill_document', { p_document: d.id, p_file_name: f.file.name }, 'Received. It is waiting to be keyed.'); } catch (e) { toast(e.message, 'bad'); } },
+      'The document is filed once. The same file a second time is refused, so a bill is not entered twice.'));
+    bind('[data-key]', 'click', (e, b) => { const i = intake.find(x => x.id === b.dataset.key);
+      formDialog(`Check and enter: ${i.file_name || i.document}`, billFields(i.proposed || {}), 'Confirm and enter',
+        f => act('confirm_bill_intake', { p_intake: i.id, p_fields: { account_number: f.account_number, invoice_number: f.invoice_number, period_start: f.period_start, period_end: f.period_end, amount: f.amount, usage: f.usage, demand: f.demand,
+          due_on: f.due_on, estimated_read: !!f.est, lines: i.proposed?.lines || [] } }, r => +r.findings ? `Bill entered. ${r.findings} thing${+r.findings === 1 ? '' : 's'} to look at.` : 'Bill entered. Nothing unusual found.'),
+        i.proposed_by === 'agent' ? 'These values were proposed by the agent from the document. You are confirming them: check each one.' : 'Key the values from the document.'); });
+    bind('[data-rej]', 'click', (e, b) => formDialog('Not a bill', [{ name: 'note', label: 'Why', type: 'textarea', required: true, full: true }], 'Reject', f => act('reject_bill_intake', { p_intake: b.dataset.rej, p_note: f.note }, 'Rejected')));
+    bind('[data-find]', 'click', (e, x) => { const b = bill(x.dataset.find);
+      openDialog(`Checks on ${b.account_number}, ${day(b.period_start)} to ${day(b.period_end)}`, table(b.findings, [{ h: 'Finding', html: f => `<b>${esc(f.title)}</b><div class="small">${esc(f.description)}</div>` },
+        { h: 'Cost', num: true, v: f => f.est != null ? money(f.est) : '' }, { h: 'Status', html: f => status(f.status) }], { search: false }) +
+        (b.lines?.length ? `<h3>Lines</h3>` + table(b.lines, [{ h: 'Kind', v: l => l.kind.replace('_', ' ') }, { h: 'Description', v: l => l.description || '' }, { h: 'Amount', num: true, v: l => money(l.amount, true) }], { search: false }) : '') +
+        (b.review_note ? `<p><b>Review:</b> ${esc(b.review_note)}</p>` : '') + '<p class="small muted">Each check compares the bill with this account\'s earlier bills, its own lines, or the district\'s meter data. A cost is an estimate unless it says it was billed.</p>'); });
+    bind('[data-lines]', 'click', (e, x) => { const b = bill(x.dataset.lines);
+      formDialog('Bill lines', [{ name: 'lines', label: 'One a line: kind, description, amount', type: 'textarea', full: true, value: (b.lines || []).map(l => `${l.kind}, ${l.description || ''}, ${l.amount}`).join('\n'),
+        help: 'Kinds: energy, demand, delivery, fuel, tax, fee, late_fee, credit, other. For example: late_fee, Late payment charge, 45.00' }], 'Save',
+        f => act('set_bill_lines', { p_bill: b.id, p_lines: f.lines.split(/\n/).map(l => l.trim()).filter(Boolean).map(l => { const p = l.split(',').map(s => s.trim()); return { kind: p[0], description: p.slice(1, -1).join(', '), amount: p.at(-1) }; }) },
+          r => r.findings ? `Saved. ${r.findings} thing${r.findings === 1 ? '' : 's'} to look at.` : 'Saved'), `Amount due: ${esc(money(b.amount, true))}. Lines that do not add up to it are flagged.`); });
+    bind('[data-review]', 'click', (e, x) => formDialog('Review this bill', [{ name: 'note', label: 'What you checked and what you found', type: 'textarea', required: true, full: true }], 'Mark reviewed',
+      f => act('review_utility_bill', { p_bill: x.dataset.review, p_note: f.note }, 'Reviewed. It can now be sent for payment.'), 'The person who entered a bill cannot review it.'));
+    bind('[data-pay]', 'click', (e, x) => { const b = bill(x.dataset.pay);
+      formDialog('Send for payment', [], 'Send the requisition', () => act('request_bill_payment', { p_bill: b.id }, r => `${r.requisition}: ${r.status}`),
+        `This files a requisition in Business and Finance for ${esc(money(b.amount, true))} to ${esc(b.provider)}, in your name. Someone else approves it there. Nothing is paid from here.`); });
+    bind('#nr', 'click', async () => { const ao = await soft(rpc('energy_accounts_overview'), {}); const meters = (ao.accounts || []).flatMap(a => a.meters || []).filter(m => m.interval_minutes);
+      formDialog('Load meter readings', [{ name: 'meter', label: 'Meter', type: 'select', options: meters.map(m => m.meter_number) },
+        { name: 'rows', label: 'Readings, one a line: time, value', type: 'textarea', required: true, full: true, help: 'For example: 2026-12-01 14:00, 182.5. A line with no value stops the load; nothing is filled in.' }],
+        'Load', f => { const rows = f.rows.split(/\n/).map(l => l.trim()).filter(Boolean).map(l => { const [at, value, demand] = l.split(',').map(s => s.trim()); const d = new Date(at);
+            return { at: isNaN(d) ? '' : d.toISOString(), value: value ?? '', demand: demand ?? '' }; });
+          if (!rows.length) return toast('Nothing to load.', 'bad');
+          return act('load_meter_readings', { p_meter_number: f.meter, p_rows: rows }, r => `${r.loaded} reading${r.loaded === 1 ? '' : 's'} loaded`); }); });
   },
 };
 export default pages;

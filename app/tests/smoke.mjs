@@ -134,6 +134,13 @@ await page.goto(base + '/#/energy/command-center'); await settled();
   ok(/Likely cause/.test(await page.locator('#dlg').innerText()) && /nothing is changed at the building/.test(await page.locator('#dlg').innerText()), 'Energy: the evidence shows the load chart, the likely cause, and that nothing is controlled from here');
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/energy-evidence.png' });
   await page.click('#dlg .x'); }
+await page.goto(base + '/#/energy/bills'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Nothing is paid from here/.test(t) && await page.locator('main #intake tbody tr').count() === 1 && await page.locator('main #expected .pill.bad').count() === 4, 'Energy: Bills shows the document waiting to be keyed and the four bills that have not come');
+  ok(await page.locator('main [data-find]').count() >= 1 && await page.locator('main [data-pay]').count() >= 1, 'Energy: a checked bill shows its findings, and a clean one can be sent for payment by a person');
+  await page.click('main [data-pay]');
+  ok(/Someone else approves it there/.test(await page.locator('#dlg').innerText()), 'Energy: sending for payment says it files a requisition someone else approves');
+  await page.click('#dlgcancel'); }
 
 // Business Office: enter an invoice through the dialog
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
