@@ -985,6 +985,7 @@ export default {
         "Agendas",
         "Meetings",
         "Directives",
+        "Policies",
         "Calendar"
       ],
       "menus": {
@@ -993,6 +994,7 @@ export default {
           "Agendas",
           "Meetings",
           "Directives",
+          "Policies",
           "Calendar",
           "Settings",
           "Import"
@@ -1002,7 +1004,8 @@ export default {
       "importKinds": [
         "board_meetings",
         "governance_obligations",
-        "board_members"
+        "board_members",
+        "board_policies"
       ],
       "settingsCategories": [
         "Governance"

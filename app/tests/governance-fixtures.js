@@ -13,21 +13,21 @@ export const GOVERNANCE = {
   },
   "meetings": [
    {
-    "id": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "id": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "date": "2026-11-11",
     "kind": "Regular",
     "items": 3,
     "status": "Held"
    },
    {
-    "id": "08685921-9cf1-477c-9c64-a007d873b8f3",
+    "id": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "date": "2026-12-14",
     "kind": "Regular",
     "items": 11,
     "status": "Planned"
    },
    {
-    "id": "ac7d8b3c-1fc2-40dc-9b69-b6c5c1065e9d",
+    "id": "92e8fcf6-3dfc-4fd3-9046-0354ffa0634d",
     "date": "2027-01-11",
     "kind": "Regular",
     "items": 0,
@@ -36,7 +36,7 @@ export const GOVERNANCE = {
   ],
   "pipeline": [
    {
-    "id": "c898099b-e930-44b8-839f-14666e1748bf",
+    "id": "430e9f0f-5e9c-4baf-a092-25fe23704287",
     "mine": null,
     "basis": "The award is $212,000, at or above the district's Board approval threshold of $50,000.",
     "title": "Contract award: solicitation DEMO-SOL-21, district-wide copier lease (demo)",
@@ -82,7 +82,7 @@ export const GOVERNANCE = {
     "procurement_method": null
    },
    {
-    "id": "05390ad9-fdcf-4e08-8062-7b6afab7d439",
+    "id": "65adca15-5a39-4aea-a0c2-71587ea3c63d",
     "mine": null,
     "basis": "The award is $148,500, at or above the district's Board approval threshold of $50,000.",
     "title": "Contract award: solicitation DEMO-SOL-22, HVAC controls service (demo)",
@@ -128,7 +128,7 @@ export const GOVERNANCE = {
     "procurement_method": null
    },
    {
-    "id": "9a4e14a0-7beb-4f09-8001-8b1f33d3d4a5",
+    "id": "c1bd0e43-d7b2-465e-aee8-bab90388c1f3",
     "mine": null,
     "basis": "The purchase is $87,400, at or above the district's Board approval threshold of $50,000.",
     "title": "Purchase DEMO-REQ-880, school bus tires (demo)",
@@ -174,7 +174,7 @@ export const GOVERNANCE = {
     "procurement_method": null
    },
    {
-    "id": "9206375d-24e6-4adc-afb0-2f561d41a9a4",
+    "id": "2f81cd42-4ff9-43ab-83df-552efed7b614",
     "mine": null,
     "basis": "The purchase is $126,000, at or above the district's Board approval threshold of $50,000.",
     "title": "Purchase DEMO-REQ-893, classroom furniture (demo)",
@@ -220,7 +220,7 @@ export const GOVERNANCE = {
     "procurement_method": null
    },
    {
-    "id": "88ca8ec6-2a1f-4449-80be-66aa68ae5c0d",
+    "id": "946e0ff4-860c-43c1-a9fe-e9c60a0e2f9d",
     "mine": null,
     "basis": "The purchase is $52,000, at or above the district's Board approval threshold of $50,000.",
     "title": "Purchase REQ-1005",
@@ -266,11 +266,16 @@ export const GOVERNANCE = {
     "procurement_method": null
    }
   ],
+  "policies": {
+   "in_force": 7,
+   "revisions": 1,
+   "review_due": 2
+  },
   "attention": [
    {
     "why": "The notice must be up for three business days before the meeting (Tex. Gov't Code §551.043).",
     "kind": "Notice",
-    "link": "agendas?m=08685921-9cf1-477c-9c64-a007d873b8f3",
+    "link": "agendas?m=5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "rank": 1,
     "title": "The agenda for December 14 is not published, and Tuesday, December 8 is the last day to post it"
    },
@@ -305,35 +310,35 @@ export const GOVERNANCE = {
    {
     "why": "Name the funding source.",
     "kind": "Not ready",
-    "link": "agendas?m=08685921-9cf1-477c-9c64-a007d873b8f3",
+    "link": "agendas?m=5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "rank": 4,
     "title": "Athletic turf replacement, Lakeview Middle (demo)"
    },
    {
     "why": "Attach the supporting documents.",
     "kind": "Not ready",
-    "link": "agendas?m=08685921-9cf1-477c-9c64-a007d873b8f3",
+    "link": "agendas?m=5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "rank": 4,
     "title": "Change order 4, Founders High science wing (demo)"
    },
    {
     "why": "Awaiting legal review.",
     "kind": "Not ready",
-    "link": "agendas?m=08685921-9cf1-477c-9c64-a007d873b8f3",
+    "link": "agendas?m=5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "rank": 4,
     "title": "Interlocal agreement for shared transportation services (demo)"
    },
    {
     "why": "Minutes are a draft until the Board approves them.",
     "kind": "Minutes",
-    "link": "meetings?m=3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "link": "meetings?m=d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "rank": 4,
     "title": "Minutes of the November 11 meeting are draft"
    },
    {
     "why": "Awaiting legal review.",
     "kind": "Not ready",
-    "link": "agendas?m=08685921-9cf1-477c-9c64-a007d873b8f3",
+    "link": "agendas?m=5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "rank": 4,
     "title": "Revision to local policy on facility use (demo)"
    },
@@ -343,6 +348,27 @@ export const GOVERNANCE = {
     "link": "agendas",
     "rank": 5,
     "title": "5 proposed items are on no agenda yet"
+   },
+   {
+    "why": "It waits for a person to record the legal review.",
+    "kind": "Policy",
+    "link": "policies?p=d9100000-0000-0000-0000-000000000001",
+    "rank": 5,
+    "title": "A revision to policy CH (LOCAL) is legal review"
+   },
+   {
+    "why": "The district reviews this policy every 24 months. Last reviewed June 18, 2024.",
+    "kind": "Policy",
+    "link": "policies?p=358cfa80-c718-4b54-adf2-1c579de41dcc",
+    "rank": 5,
+    "title": "Policy BBD (LOCAL) was due for review June 18, 2026"
+   },
+   {
+    "why": "The district reviews this policy every 36 months. Last reviewed May 15, 2023.",
+    "kind": "Policy",
+    "link": "policies?p=24e62728-ef41-4a91-b07a-266b4add99bd",
+    "rank": 5,
+    "title": "Policy CV (LOCAL) was due for review May 15, 2026"
    }
   ],
   "can_build": true,
@@ -355,7 +381,7 @@ export const GOVERNANCE = {
   "can_prepare": true,
   "obligations": [
    {
-    "id": "ab8ed9af-4997-4b46-97a7-db43358ec340",
+    "id": "0e3a3667-2261-4a63-be84-9c268edded63",
     "days": -6,
     "title": "Annual report on facility use fees: not yet submitted (demo)",
     "due_on": "2026-11-29",
@@ -369,7 +395,7 @@ export const GOVERNANCE = {
     "requirement_status": null
    },
    {
-    "id": "79ebd5f8-ea40-442e-a5a9-5fb8c9c36165",
+    "id": "1cbce421-2896-4987-9a07-362d052c5ce5",
     "days": 9,
     "title": "Annual financial report presented to the Board (demo)",
     "due_on": "2026-12-14",
@@ -383,7 +409,7 @@ export const GOVERNANCE = {
     "requirement_status": "LEGAL REVIEW REQUIRED"
    },
    {
-    "id": "4595affa-fbf6-4db8-a24a-7ac0fccd5074",
+    "id": "d99a977c-7e60-466e-9ae0-f19e7086a956",
     "days": 18,
     "title": "Budget development: department requests due (demo)",
     "due_on": "2026-12-23",
@@ -397,7 +423,7 @@ export const GOVERNANCE = {
     "requirement_status": null
    },
    {
-    "id": "3edc3978-31bc-4618-b401-6625011f7cae",
+    "id": "23d0d0e7-6acb-4572-8fa2-63584359bfed",
     "days": 30,
     "title": "Review Board operating procedures against the three-business-day notice rule (demo)",
     "due_on": "2027-01-04",
@@ -411,7 +437,7 @@ export const GOVERNANCE = {
     "requirement_status": "VERIFIED"
    },
    {
-    "id": "d22e567a-8974-4c6a-8494-ae9e83e769a9",
+    "id": "86082d50-c625-41c3-b396-ffaf185b5b22",
     "days": 37,
     "title": "Investment policy review (demo)",
     "due_on": "2027-01-11",
@@ -425,7 +451,7 @@ export const GOVERNANCE = {
     "requirement_status": "LEGAL REVIEW REQUIRED"
    },
    {
-    "id": "0da38d14-185e-4def-8909-915563eca1f2",
+    "id": "83b2bc3e-72bf-4251-a3df-6f3c361d2709",
     "days": 52,
     "title": "Custodial services contract ends: renew or rebid (demo)",
     "due_on": "2027-01-26",
@@ -439,7 +465,7 @@ export const GOVERNANCE = {
     "requirement_status": null
    },
    {
-    "id": "17c70ab2-e393-4065-85a0-6d3024142df7",
+    "id": "5f41a176-5260-4bbd-ad07-9d8e578e5c26",
     "days": 75,
     "title": "Trustee training hours reported (demo)",
     "due_on": "2027-02-18",
@@ -453,7 +479,7 @@ export const GOVERNANCE = {
     "requirement_status": "LEGAL REVIEW REQUIRED"
    },
    {
-    "id": "2eb484b9-8688-4560-a355-948adc709c23",
+    "id": "a1461dd1-39f6-4757-9e03-82b793eb0d3d",
     "days": 120,
     "title": "Superintendent evaluation (demo)",
     "due_on": "2027-04-04",
@@ -468,7 +494,7 @@ export const GOVERNANCE = {
    }
   ],
   "next_meeting": {
-   "id": "08685921-9cf1-477c-9c64-a007d873b8f3",
+   "id": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
    "date": "2026-12-14",
    "kind": "Regular",
    "items": 11,
@@ -500,7 +526,7 @@ export const GOVERNANCE = {
  "governance_agendas": {
   "allowed": true,
   "meeting": {
-   "id": "08685921-9cf1-477c-9c64-a007d873b8f3",
+   "id": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
    "date": "2026-12-14",
    "kind": "Regular",
    "place": "Board room, central administration building (demo)",
@@ -517,33 +543,33 @@ export const GOVERNANCE = {
    ],
    "sections": [
     {
-     "id": "a55eef6d-2b08-46c7-b9e3-7f21263a9add",
+     "id": "39a20cda-a1fc-4f85-b7f0-5be76a621427",
      "kind": "opening",
      "items": [],
      "title": "Call to order",
      "closed_under": null
     },
     {
-     "id": "41161856-a01a-4186-9c60-c6f76c4ba971",
+     "id": "2796639f-f0a1-4b06-ad2e-555f6eea71d8",
      "kind": "public comment",
      "items": [],
      "title": "Public comment",
      "closed_under": null
     },
     {
-     "id": "b00aee25-d0c7-472e-b0ec-2cfec8ced8f8",
+     "id": "0605ea48-f710-44ce-b7e5-3693d74ba0ed",
      "kind": "consent",
      "items": [
       {
-       "id": "d54d536f-3298-4d8d-b2ca-6a7b9e1d4346",
+       "id": "6e042ee9-5fe9-4477-9fbf-7c4eb7bcbc22",
        "mine": false,
        "basis": null,
        "title": "Minutes of the previous regular meeting (demo)",
        "amount": null,
        "sample": true,
        "status": "Ready",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "b00aee25-d0c7-472e-b0ec-2cfec8ced8f8",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "0605ea48-f710-44ce-b7e5-3693d74ba0ed",
        "summary": "Sample item for the demonstration district.",
        "position": 1,
        "documents": [
@@ -582,15 +608,15 @@ export const GOVERNANCE = {
        "procurement_method": null
       },
       {
-       "id": "2b49030f-9454-4678-a758-29d7fca296de",
+       "id": "fdbeaff9-ec65-4f8c-9e98-fce50ecc91f2",
        "mine": false,
        "basis": null,
        "title": "Monthly financial report (demo)",
        "amount": null,
        "sample": true,
        "status": "Ready",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "b00aee25-d0c7-472e-b0ec-2cfec8ced8f8",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "0605ea48-f710-44ce-b7e5-3693d74ba0ed",
        "summary": "Sample item for the demonstration district.",
        "position": 2,
        "documents": [
@@ -629,15 +655,15 @@ export const GOVERNANCE = {
        "procurement_method": null
       },
       {
-       "id": "65f6ca7d-db80-41ef-9b0f-9a9496a4e588",
+       "id": "85f14750-4233-4c7f-83ad-55219b4c9b57",
        "mine": false,
        "basis": null,
        "title": "Custodial supplies contract renewal (demo)",
        "amount": 182000,
        "sample": true,
        "status": "Ready",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "b00aee25-d0c7-472e-b0ec-2cfec8ced8f8",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "0605ea48-f710-44ce-b7e5-3693d74ba0ed",
        "summary": "Sample item for the demonstration district.",
        "position": 3,
        "documents": [
@@ -682,19 +708,19 @@ export const GOVERNANCE = {
      "closed_under": null
     },
     {
-     "id": "1462b377-d82c-43bb-9453-9961e4658978",
+     "id": "db1fcb04-7729-45bc-b711-483b75d7f581",
      "kind": "action",
      "items": [
       {
-       "id": "0e34c3d6-ba9f-4c2e-a75c-370ab9ec3700",
+       "id": "3857a3ab-47ac-414c-8f4b-611da8a24bd1",
        "mine": false,
        "basis": null,
        "title": "Chromebook refresh, grades 6 to 8 (demo)",
        "amount": 640000,
        "sample": true,
        "status": "Ready",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "1462b377-d82c-43bb-9453-9961e4658978",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "db1fcb04-7729-45bc-b711-483b75d7f581",
        "summary": "Sample item for the demonstration district.",
        "position": 4,
        "documents": [
@@ -735,15 +761,15 @@ export const GOVERNANCE = {
        "procurement_method": "Cooperative contract (demo)"
       },
       {
-       "id": "4d12ac18-bbe8-4e9d-812f-ae52ceadc281",
+       "id": "9008d906-b9b5-419a-996d-8c874cff4898",
        "mine": false,
        "basis": null,
        "title": "Change order 4, Founders High science wing (demo)",
        "amount": 96500,
        "sample": true,
        "status": "In preparation",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "1462b377-d82c-43bb-9453-9961e4658978",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "db1fcb04-7729-45bc-b711-483b75d7f581",
        "summary": "Sample item for the demonstration district.",
        "position": 7,
        "documents": [],
@@ -781,15 +807,15 @@ export const GOVERNANCE = {
        "procurement_method": "Cooperative contract (demo)"
       },
       {
-       "id": "b3bc6064-16d8-4a2f-8ff7-53e8257bd0a9",
+       "id": "971d500c-09e3-4fe9-9e3a-a9440be31ad6",
        "mine": false,
        "basis": null,
        "title": "Interlocal agreement for shared transportation services (demo)",
        "amount": null,
        "sample": true,
        "status": "In preparation",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "1462b377-d82c-43bb-9453-9961e4658978",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "db1fcb04-7729-45bc-b711-483b75d7f581",
        "summary": "Sample item for the demonstration district.",
        "position": 8,
        "documents": [
@@ -830,15 +856,15 @@ export const GOVERNANCE = {
        "procurement_method": null
       },
       {
-       "id": "445c5df4-b782-419c-a885-217c5ec1c1ef",
+       "id": "66d94c8c-5412-4e42-9ff7-ef25c28c4abe",
        "mine": false,
        "basis": null,
        "title": "Revision to local policy on facility use (demo)",
        "amount": null,
        "sample": true,
        "status": "In preparation",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "1462b377-d82c-43bb-9453-9961e4658978",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "db1fcb04-7729-45bc-b711-483b75d7f581",
        "summary": "Sample item for the demonstration district.",
        "position": 9,
        "documents": [
@@ -879,15 +905,15 @@ export const GOVERNANCE = {
        "procurement_method": null
       },
       {
-       "id": "159960d5-ea96-43e4-b005-3649ceaf0bca",
+       "id": "1f43a6d2-00f3-45f8-9072-0f0c74188ef1",
        "mine": false,
        "basis": null,
        "title": "Athletic turf replacement, Lakeview Middle (demo)",
        "amount": 410000,
        "sample": true,
        "status": "In preparation",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "1462b377-d82c-43bb-9453-9961e4658978",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "db1fcb04-7729-45bc-b711-483b75d7f581",
        "summary": "Sample item for the demonstration district.",
        "position": 10,
        "documents": [
@@ -933,19 +959,19 @@ export const GOVERNANCE = {
      "closed_under": null
     },
     {
-     "id": "4bb9a5cf-55ee-4cab-ae9c-3d0dba3ac5db",
+     "id": "896820ce-370e-4b3b-b204-2848acb90bce",
      "kind": "discussion",
      "items": [
       {
-       "id": "e5294bd9-f2e4-40aa-be9d-7f842f740115",
+       "id": "5d393506-c71d-4963-a5dd-a992cfe6b000",
        "mine": false,
        "basis": null,
        "title": "Attendance boundary study (demo)",
        "amount": null,
        "sample": true,
        "status": "Ready",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "4bb9a5cf-55ee-4cab-ae9c-3d0dba3ac5db",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "896820ce-370e-4b3b-b204-2848acb90bce",
        "summary": "Sample item for the demonstration district.",
        "position": 11,
        "documents": [],
@@ -981,19 +1007,19 @@ export const GOVERNANCE = {
      "closed_under": null
     },
     {
-     "id": "9304c0e5-0827-4f70-b3b5-0e0b24d7b105",
+     "id": "c114eb3e-139a-49fa-a4b5-c0422db61d3e",
      "kind": "information",
      "items": [
       {
-       "id": "d956e95a-7b2f-45d3-b348-fac118bae902",
+       "id": "6bdea751-26ba-4fca-8c1f-6a64f9cc5ccc",
        "mine": false,
        "basis": null,
        "title": "Quarterly investment report (demo)",
        "amount": null,
        "sample": true,
        "status": "Ready",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "9304c0e5-0827-4f70-b3b5-0e0b24d7b105",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "c114eb3e-139a-49fa-a4b5-c0422db61d3e",
        "summary": "Sample item for the demonstration district.",
        "position": 5,
        "documents": [],
@@ -1025,15 +1051,15 @@ export const GOVERNANCE = {
        "procurement_method": null
       },
       {
-       "id": "8e6d5421-719e-4cc7-9223-4452246ea6c5",
+       "id": "cd38cb49-75d9-4384-9729-da1847c2b280",
        "mine": false,
        "basis": null,
        "title": "Bond program update (demo)",
        "amount": null,
        "sample": true,
        "status": "Ready",
-       "meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
-       "section": "9304c0e5-0827-4f70-b3b5-0e0b24d7b105",
+       "meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
+       "section": "c114eb3e-139a-49fa-a4b5-c0422db61d3e",
        "summary": "Sample item for the demonstration district.",
        "position": 6,
        "documents": [],
@@ -1069,7 +1095,7 @@ export const GOVERNANCE = {
      "closed_under": null
     },
     {
-     "id": "6785678f-78e0-41d7-a7a4-1516bc308b75",
+     "id": "cbea9e0f-8f7f-4656-a327-ec71540f72fa",
      "kind": "closing",
      "items": [],
      "title": "Adjournment",
@@ -1088,19 +1114,19 @@ export const GOVERNANCE = {
   "can_exec": false,
   "meetings": [
    {
-    "id": "ac7d8b3c-1fc2-40dc-9b69-b6c5c1065e9d",
+    "id": "92e8fcf6-3dfc-4fd3-9046-0354ffa0634d",
     "date": "2027-01-11",
     "kind": "Regular",
     "status": "Planned"
    },
    {
-    "id": "08685921-9cf1-477c-9c64-a007d873b8f3",
+    "id": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "date": "2026-12-14",
     "kind": "Regular",
     "status": "Planned"
    },
    {
-    "id": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "id": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "date": "2026-11-11",
     "kind": "Regular",
     "status": "Held"
@@ -1108,7 +1134,7 @@ export const GOVERNANCE = {
   ],
   "unplaced": [
    {
-    "id": "c898099b-e930-44b8-839f-14666e1748bf",
+    "id": "430e9f0f-5e9c-4baf-a092-25fe23704287",
     "mine": null,
     "basis": "The award is $212,000, at or above the district's Board approval threshold of $50,000.",
     "title": "Contract award: solicitation DEMO-SOL-21, district-wide copier lease (demo)",
@@ -1154,7 +1180,7 @@ export const GOVERNANCE = {
     "procurement_method": null
    },
    {
-    "id": "05390ad9-fdcf-4e08-8062-7b6afab7d439",
+    "id": "65adca15-5a39-4aea-a0c2-71587ea3c63d",
     "mine": null,
     "basis": "The award is $148,500, at or above the district's Board approval threshold of $50,000.",
     "title": "Contract award: solicitation DEMO-SOL-22, HVAC controls service (demo)",
@@ -1200,7 +1226,7 @@ export const GOVERNANCE = {
     "procurement_method": null
    },
    {
-    "id": "9a4e14a0-7beb-4f09-8001-8b1f33d3d4a5",
+    "id": "c1bd0e43-d7b2-465e-aee8-bab90388c1f3",
     "mine": null,
     "basis": "The purchase is $87,400, at or above the district's Board approval threshold of $50,000.",
     "title": "Purchase DEMO-REQ-880, school bus tires (demo)",
@@ -1246,7 +1272,7 @@ export const GOVERNANCE = {
     "procurement_method": null
    },
    {
-    "id": "9206375d-24e6-4adc-afb0-2f561d41a9a4",
+    "id": "2f81cd42-4ff9-43ab-83df-552efed7b614",
     "mine": null,
     "basis": "The purchase is $126,000, at or above the district's Board approval threshold of $50,000.",
     "title": "Purchase DEMO-REQ-893, classroom furniture (demo)",
@@ -1292,7 +1318,7 @@ export const GOVERNANCE = {
     "procurement_method": null
    },
    {
-    "id": "88ca8ec6-2a1f-4449-80be-66aa68ae5c0d",
+    "id": "946e0ff4-860c-43c1-a9fe-e9c60a0e2f9d",
     "mine": null,
     "basis": "The purchase is $52,000, at or above the district's Board approval threshold of $50,000.",
     "title": "Purchase REQ-1005",
@@ -1541,7 +1567,7 @@ export const GOVERNANCE = {
   "allowed": true,
   "meetings": [
    {
-    "id": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "id": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "date": "2026-11-11",
     "kind": "Regular",
     "items": 3,
@@ -1549,7 +1575,7 @@ export const GOVERNANCE = {
     "post_by": "2026-11-05"
    },
    {
-    "id": "08685921-9cf1-477c-9c64-a007d873b8f3",
+    "id": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "date": "2026-12-14",
     "kind": "Regular",
     "items": 11,
@@ -1557,7 +1583,7 @@ export const GOVERNANCE = {
     "post_by": "2026-12-08"
    },
    {
-    "id": "ac7d8b3c-1fc2-40dc-9b69-b6c5c1065e9d",
+    "id": "92e8fcf6-3dfc-4fd3-9046-0354ffa0634d",
     "date": "2027-01-11",
     "kind": "Regular",
     "items": 0,
@@ -1570,7 +1596,7 @@ export const GOVERNANCE = {
   "can_prepare": true,
   "obligations": [
    {
-    "id": "ab8ed9af-4997-4b46-97a7-db43358ec340",
+    "id": "0e3a3667-2261-4a63-be84-9c268edded63",
     "note": null,
     "title": "Annual report on facility use fees: not yet submitted (demo)",
     "due_on": "2026-11-29",
@@ -1584,11 +1610,11 @@ export const GOVERNANCE = {
     "target_date": "2026-12-14",
     "repeats_months": 12,
     "responsible_id": "d9000000-0000-0000-0000-000000000002",
-    "target_meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
+    "target_meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "requirement_status": null
    },
    {
-    "id": "79ebd5f8-ea40-442e-a5a9-5fb8c9c36165",
+    "id": "1cbce421-2896-4987-9a07-362d052c5ce5",
     "note": null,
     "title": "Annual financial report presented to the Board (demo)",
     "due_on": "2026-12-14",
@@ -1602,11 +1628,11 @@ export const GOVERNANCE = {
     "target_date": "2026-12-14",
     "repeats_months": 12,
     "responsible_id": "d9000000-0000-0000-0000-000000000001",
-    "target_meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
+    "target_meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "requirement_status": "LEGAL REVIEW REQUIRED"
    },
    {
-    "id": "4595affa-fbf6-4db8-a24a-7ac0fccd5074",
+    "id": "d99a977c-7e60-466e-9ae0-f19e7086a956",
     "note": null,
     "title": "Budget development: department requests due (demo)",
     "due_on": "2026-12-23",
@@ -1624,7 +1650,7 @@ export const GOVERNANCE = {
     "requirement_status": null
    },
    {
-    "id": "3edc3978-31bc-4618-b401-6625011f7cae",
+    "id": "23d0d0e7-6acb-4572-8fa2-63584359bfed",
     "note": "The notice requirement reads \"at least three business days before the scheduled date of the meeting\". Check local procedures that state a different period.",
     "title": "Review Board operating procedures against the three-business-day notice rule (demo)",
     "due_on": "2027-01-04",
@@ -1642,7 +1668,7 @@ export const GOVERNANCE = {
     "requirement_status": "VERIFIED"
    },
    {
-    "id": "d22e567a-8974-4c6a-8494-ae9e83e769a9",
+    "id": "86082d50-c625-41c3-b396-ffaf185b5b22",
     "note": null,
     "title": "Investment policy review (demo)",
     "due_on": "2027-01-11",
@@ -1656,11 +1682,11 @@ export const GOVERNANCE = {
     "target_date": "2027-01-11",
     "repeats_months": 12,
     "responsible_id": "d9000000-0000-0000-0000-000000000001",
-    "target_meeting": "ac7d8b3c-1fc2-40dc-9b69-b6c5c1065e9d",
+    "target_meeting": "92e8fcf6-3dfc-4fd3-9046-0354ffa0634d",
     "requirement_status": "LEGAL REVIEW REQUIRED"
    },
    {
-    "id": "0da38d14-185e-4def-8909-915563eca1f2",
+    "id": "83b2bc3e-72bf-4251-a3df-6f3c361d2709",
     "note": null,
     "title": "Custodial services contract ends: renew or rebid (demo)",
     "due_on": "2027-01-26",
@@ -1678,7 +1704,7 @@ export const GOVERNANCE = {
     "requirement_status": null
    },
    {
-    "id": "17c70ab2-e393-4065-85a0-6d3024142df7",
+    "id": "5f41a176-5260-4bbd-ad07-9d8e578e5c26",
     "note": null,
     "title": "Trustee training hours reported (demo)",
     "due_on": "2027-02-18",
@@ -1696,7 +1722,7 @@ export const GOVERNANCE = {
     "requirement_status": "LEGAL REVIEW REQUIRED"
    },
    {
-    "id": "2eb484b9-8688-4560-a355-948adc709c23",
+    "id": "a1461dd1-39f6-4757-9e03-82b793eb0d3d",
     "note": null,
     "title": "Superintendent evaluation (demo)",
     "due_on": "2027-04-04",
@@ -2331,7 +2357,7 @@ export const GOVERNANCE = {
   ],
   "allowed": true,
   "meeting": {
-   "id": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+   "id": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
    "date": "2026-11-11",
    "kind": "Regular",
    "sample": true,
@@ -2341,49 +2367,49 @@ export const GOVERNANCE = {
     "mine": false,
     "edited": false,
     "status": "Draft",
-    "drafted_at": "2026-12-05T21:06:39.033182+00:00",
+    "drafted_at": "2026-12-05T22:54:54.917417+00:00",
     "approved_at": null
    },
    "present": [
-    "20685d1c-adfc-4ce0-bf2e-40385600414c",
-    "2b1af050-5777-470e-a32c-37fe139a7890",
-    "7db1b710-1b88-4436-88b3-1a6e5518b6c0",
-    "c08774d8-569c-41cc-abdf-f17748a6b9e4",
-    "cfc81c20-ba06-4922-b12a-90d5a5e8c66e",
-    "f5a5c4e8-b151-4255-9974-169949a11d00"
+    "21654c9f-d4cc-47ab-8075-e51f8b254a73",
+    "3ce52660-79f7-4b39-a56e-95a140ac96f5",
+    "458b405c-ccb4-45f0-99c6-a4a75050f147",
+    "5ae07a26-5d2c-451f-89f2-e6749a2cf93f",
+    "91bf833c-ef05-4ad7-a866-94007b40a0b0",
+    "fac580da-11f3-40ba-a5f1-d6887b07886e"
    ],
    "sections": [
     {
-     "id": "bc82a76c-d523-46ee-9a39-cddc138e9abb",
+     "id": "266364f3-7062-4b20-b35f-08db44b77032",
      "kind": "opening",
      "items": [],
      "title": "Call to order",
      "closed_under": null
     },
     {
-     "id": "887eb406-c79c-44f6-aa11-50e8166b294d",
+     "id": "ca9fd229-0255-46c9-a5c0-81732286aec1",
      "kind": "public comment",
      "items": [],
      "title": "Public comment",
      "closed_under": null
     },
     {
-     "id": "3240741b-cf2c-4abe-a4fb-46896ed6dada",
+     "id": "823ddadf-d419-478a-984d-1bbb02111ed7",
      "kind": "consent",
      "items": [],
      "title": "Consent agenda",
      "closed_under": null
     },
     {
-     "id": "d074c262-ac2f-4061-9657-cc981929a7a1",
+     "id": "382f0399-9400-47aa-b5f5-8394ab7228de",
      "kind": "action",
      "items": [
       {
-       "id": "904979c3-7124-44e2-a241-29a12c06aa9d",
+       "id": "8ef67985-6cfa-431b-a6a6-4744add71277",
        "title": "Food service equipment replacement (demo)",
        "motions": [
         {
-         "id": "3539d80d-165d-4606-b2d7-41cc28d01dad",
+         "id": "ce011b5c-a26c-4816-adc5-0459bf0f0d23",
          "ayes": 6,
          "noes": 0,
          "motion": "Approve the food service equipment purchase as presented.",
@@ -2400,11 +2426,11 @@ export const GOVERNANCE = {
        "recommendation": "Approve the purchase as presented."
       },
       {
-       "id": "faead839-9251-49bf-b484-e286950473b4",
+       "id": "cb747589-6a37-4d25-96e5-0d7b0665b30f",
        "title": "Transportation routing software contract (demo)",
        "motions": [
         {
-         "id": "033d0c4f-70dd-406c-b584-3513b52cc7e5",
+         "id": "36773677-ec88-4947-8629-ff0f0515adac",
          "ayes": 5,
          "noes": 1,
          "motion": "Table the routing software contract until administration returns with a cost comparison.",
@@ -2425,18 +2451,18 @@ export const GOVERNANCE = {
      "closed_under": null
     },
     {
-     "id": "dc736db5-d1a4-4357-a8fa-76db65e57764",
+     "id": "ec6cc81c-471d-4b27-a5b9-a2107116d41f",
      "kind": "discussion",
      "items": [],
      "title": "Discussion items",
      "closed_under": null
     },
     {
-     "id": "f218f9ae-2431-4ff3-bd85-4dd2ab9ea484",
+     "id": "2c69cfdd-40ef-4cc2-a061-442eb2966966",
      "kind": "information",
      "items": [
       {
-       "id": "9314d841-69e9-42e9-bf78-5b88cac25f8c",
+       "id": "f7133223-8a40-43c0-9212-94ba7c55e6d7",
        "title": "Bond program update (demo)",
        "motions": [],
        "outcome": "Presented",
@@ -2450,7 +2476,7 @@ export const GOVERNANCE = {
      "closed_under": null
     },
     {
-     "id": "8f1e4a24-1ddb-4887-91b3-89900cfee994",
+     "id": "009ea65c-e0af-499b-b9c6-97083ab427e5",
      "kind": "closing",
      "items": [],
      "title": "Adjournment",
@@ -2459,21 +2485,21 @@ export const GOVERNANCE = {
    ],
    "directives": [
     {
-     "id": "8be46bf3-a0be-44a0-b09c-eaa84fa7dfbc",
+     "id": "c6bcb3eb-fadb-4eaa-9358-91561487318d",
      "due_on": "2026-12-14",
      "status": "In progress",
      "description": "Administration to return with a five-year cost comparison of the routing software contract (demo)",
      "responsible": "Devon Abara"
     },
     {
-     "id": "d09e95a4-bb79-4a58-9836-65f187a5cc63",
+     "id": "fdd875b5-32a4-4d4c-ad56-9df58a199092",
      "due_on": "2026-12-25",
      "status": "Open",
      "description": "Provide a schedule of the remaining bond projects (demo)",
      "responsible": null
     },
     {
-     "id": "3edfec1e-1aef-4844-8512-885ba8da4dc4",
+     "id": "81375683-5518-4493-ad66-d1e22b7f37c1",
      "due_on": "2026-12-01",
      "status": "Open",
      "description": "Report on after-school program enrollment by campus (demo)",
@@ -2485,7 +2511,7 @@ export const GOVERNANCE = {
   },
   "members": [
    {
-    "id": "7db1b710-1b88-4436-88b3-1a6e5518b6c0",
+    "id": "21654c9f-d4cc-47ab-8075-e51f8b254a73",
     "name": "Elena Whitfield (demo)",
     "seat": "Position 1",
     "office": "President",
@@ -2493,7 +2519,7 @@ export const GOVERNANCE = {
     "term_ends": null
    },
    {
-    "id": "c08774d8-569c-41cc-abdf-f17748a6b9e4",
+    "id": "458b405c-ccb4-45f0-99c6-a4a75050f147",
     "name": "Marcus Oyelaran (demo)",
     "seat": "Position 2",
     "office": "Vice President",
@@ -2501,7 +2527,7 @@ export const GOVERNANCE = {
     "term_ends": null
    },
    {
-    "id": "20685d1c-adfc-4ce0-bf2e-40385600414c",
+    "id": "3ce52660-79f7-4b39-a56e-95a140ac96f5",
     "name": "Priya Nandakumar (demo)",
     "seat": "Position 3",
     "office": "Secretary",
@@ -2509,7 +2535,7 @@ export const GOVERNANCE = {
     "term_ends": null
    },
    {
-    "id": "f5a5c4e8-b151-4255-9974-169949a11d00",
+    "id": "fac580da-11f3-40ba-a5f1-d6887b07886e",
     "name": "Calvin Ashworth (demo)",
     "seat": "Position 6",
     "office": "Trustee",
@@ -2517,7 +2543,7 @@ export const GOVERNANCE = {
     "term_ends": null
    },
    {
-    "id": "78a12dbe-e70e-4400-a72e-af1cbe7f5b66",
+    "id": "36fa5568-b4e8-4f37-a15f-95fb1659430a",
     "name": "Imani Delacroix (demo)",
     "seat": "Position 7",
     "office": "Trustee",
@@ -2525,7 +2551,7 @@ export const GOVERNANCE = {
     "term_ends": null
    },
    {
-    "id": "2b1af050-5777-470e-a32c-37fe139a7890",
+    "id": "5ae07a26-5d2c-451f-89f2-e6749a2cf93f",
     "name": "Renata Solis (demo)",
     "seat": "Position 5",
     "office": "Trustee",
@@ -2533,7 +2559,7 @@ export const GOVERNANCE = {
     "term_ends": null
    },
    {
-    "id": "cfc81c20-ba06-4922-b12a-90d5a5e8c66e",
+    "id": "91bf833c-ef05-4ad7-a866-94007b40a0b0",
     "name": "Thomas Bergstrom (demo)",
     "seat": "Position 4",
     "office": "Trustee",
@@ -2543,7 +2569,7 @@ export const GOVERNANCE = {
   ],
   "meetings": [
    {
-    "id": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "id": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "date": "2026-11-11",
     "kind": "Regular",
     "status": "Held"
@@ -2752,19 +2778,19 @@ export const GOVERNANCE = {
   "allowed": true,
   "meetings": [
    {
-    "id": "ac7d8b3c-1fc2-40dc-9b69-b6c5c1065e9d",
+    "id": "92e8fcf6-3dfc-4fd3-9046-0354ffa0634d",
     "date": "2027-01-11",
     "kind": "Regular",
     "status": "Planned"
    },
    {
-    "id": "08685921-9cf1-477c-9c64-a007d873b8f3",
+    "id": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "date": "2026-12-14",
     "kind": "Regular",
     "status": "Planned"
    },
    {
-    "id": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "id": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "date": "2026-11-11",
     "kind": "Regular",
     "status": "Held"
@@ -2778,7 +2804,7 @@ export const GOVERNANCE = {
     "noes": 0,
     "motion": "Approve the food service equipment purchase as presented.",
     "sample": true,
-    "meeting": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "meeting": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "outcome": "Carried"
    },
    {
@@ -2788,56 +2814,56 @@ export const GOVERNANCE = {
     "noes": 1,
     "motion": "Table the routing software contract until administration returns with a cost comparison.",
     "sample": true,
-    "meeting": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "meeting": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "outcome": "Carried"
    }
   ],
   "directives": [
    {
-    "id": "3edfec1e-1aef-4844-8512-885ba8da4dc4",
+    "id": "81375683-5518-4493-ad66-d1e22b7f37c1",
     "days": -4,
     "item": null,
     "note": null,
     "due_on": "2026-12-01",
     "sample": true,
     "status": "Open",
-    "meeting": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "meeting": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "age_days": 24,
     "department": "Student Services",
     "description": "Report on after-school program enrollment by campus (demo)",
     "report_date": "2026-12-14",
     "responsible": "Marisol Reyes",
     "meeting_date": "2026-11-11",
-    "report_meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
+    "report_meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "responsible_id": "d9000000-0000-0000-0000-000000000001"
    },
    {
-    "id": "8be46bf3-a0be-44a0-b09c-eaa84fa7dfbc",
+    "id": "c6bcb3eb-fadb-4eaa-9358-91561487318d",
     "days": 9,
     "item": "Transportation routing software contract (demo)",
     "note": null,
     "due_on": "2026-12-14",
     "sample": true,
     "status": "In progress",
-    "meeting": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "meeting": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "age_days": 24,
     "department": "Transportation",
     "description": "Administration to return with a five-year cost comparison of the routing software contract (demo)",
     "report_date": "2026-12-14",
     "responsible": "Devon Abara",
     "meeting_date": "2026-11-11",
-    "report_meeting": "08685921-9cf1-477c-9c64-a007d873b8f3",
+    "report_meeting": "5a9f9435-2776-4076-8118-cf76e1c70bbb",
     "responsible_id": "d9000000-0000-0000-0000-000000000002"
    },
    {
-    "id": "d09e95a4-bb79-4a58-9836-65f187a5cc63",
+    "id": "fdd875b5-32a4-4d4c-ad56-9df58a199092",
     "days": 20,
     "item": "Bond program update (demo)",
     "note": null,
     "due_on": "2026-12-25",
     "sample": true,
     "status": "Open",
-    "meeting": "3038b8f0-42e0-49f2-abd0-6f0285e254f8",
+    "meeting": "d9a7e8e8-789b-4c0f-bf5c-cf02ca67a4b8",
     "age_days": 24,
     "department": "Construction and Capital Projects",
     "description": "Provide a schedule of the remaining bond projects (demo)",
@@ -2849,5 +2875,395 @@ export const GOVERNANCE = {
    }
   ],
   "can_prepare": true
+ },
+ "governance_policies": {
+  "q": null,
+  "counts": {
+   "no_text": 1,
+   "in_force": 7,
+   "revisions": 1,
+   "review_due": 2,
+   "review_soon": 0
+  },
+  "allowed": true,
+  "policies": [
+   {
+    "id": "358cfa80-c718-4b54-adf2-1c579de41dcc",
+    "code": "BBD",
+    "kind": "Local",
+    "title": "Trustee training and orientation (demo)",
+    "sample": true,
+    "status": "In force",
+    "section": "B",
+    "version": 1,
+    "found_in": null,
+    "has_text": true,
+    "revision": null,
+    "adopted_on": "2024-06-18",
+    "department": "Board Services and Governance",
+    "review_days": -170,
+    "next_review_on": "2026-06-18"
+   },
+   {
+    "id": "04d18b20-7724-4934-b6d1-6051e7382dbe",
+    "code": "BE",
+    "kind": "Local",
+    "title": "Board meetings (demo)",
+    "sample": true,
+    "status": "In force",
+    "section": "B",
+    "version": 1,
+    "found_in": null,
+    "has_text": true,
+    "revision": null,
+    "adopted_on": "2025-10-31",
+    "department": "Board Services and Governance",
+    "review_days": 696,
+    "next_review_on": "2028-10-31"
+   },
+   {
+    "id": "d9100000-0000-0000-0000-000000000001",
+    "code": "CH",
+    "kind": "Local",
+    "title": "Purchasing and acquisition (demo)",
+    "sample": true,
+    "status": "In force",
+    "section": "C",
+    "version": 1,
+    "found_in": null,
+    "has_text": true,
+    "revision": "Legal review",
+    "adopted_on": "2025-04-04",
+    "department": "Purchasing",
+    "review_days": 486,
+    "next_review_on": "2028-04-04"
+   },
+   {
+    "id": "24e62728-ef41-4a91-b07a-266b4add99bd",
+    "code": "CV",
+    "kind": "Local",
+    "title": "Facilities construction (demo)",
+    "sample": true,
+    "status": "In force",
+    "section": "C",
+    "version": 1,
+    "found_in": null,
+    "has_text": true,
+    "revision": null,
+    "adopted_on": "2023-05-15",
+    "department": "Construction and Capital Projects",
+    "review_days": -204,
+    "next_review_on": "2026-05-15"
+   },
+   {
+    "id": "ffa96790-84cc-40a1-bde3-4f9dde7b5c16",
+    "code": "DEC",
+    "kind": "Local",
+    "title": "Leaves and absences (demo)",
+    "sample": true,
+    "status": "In force",
+    "section": "D",
+    "version": 1,
+    "found_in": null,
+    "has_text": false,
+    "revision": null,
+    "adopted_on": "2026-05-19",
+    "department": "Human Resources",
+    "review_days": 896,
+    "next_review_on": "2029-05-19"
+   },
+   {
+    "id": "54d02311-f3c1-43a5-84b3-fb586e6c9c8a",
+    "code": "FFA",
+    "kind": "Local",
+    "title": "Student wellness (demo)",
+    "sample": true,
+    "status": "In force",
+    "section": "F",
+    "version": 1,
+    "found_in": null,
+    "has_text": true,
+    "revision": null,
+    "adopted_on": "2024-03-10",
+    "department": "Student Services",
+    "review_days": 95,
+    "next_review_on": "2027-03-10"
+   },
+   {
+    "id": "08aeaaa1-7e71-4cbf-bdbf-5dd7641d267d",
+    "code": "GF",
+    "kind": "Local",
+    "title": "Public complaints (demo)",
+    "sample": true,
+    "status": "In force",
+    "section": "G",
+    "version": 1,
+    "found_in": null,
+    "has_text": true,
+    "revision": null,
+    "adopted_on": "2025-07-23",
+    "department": "Communications",
+    "review_days": 596,
+    "next_review_on": "2028-07-23"
+   }
+  ],
+  "can_manage": true,
+  "can_prepare": true
+ },
+ "governance_policy": {
+  "people": [
+   {
+    "label": "Aaron Fisher (synthetic), Teacher, Chemistry",
+    "value": "d1000000-0000-0000-0000-000000000014"
+   },
+   {
+    "label": "Ana Delgado (synthetic), Substitute",
+    "value": "d2000000-0000-0000-0000-000000000018"
+   },
+   {
+    "label": "Avery Brooks, Director of Payroll",
+    "value": "db000000-0000-0000-0000-000000000001"
+   },
+   {
+    "label": "Avery Nolan, Energy Manager",
+    "value": "de000000-0000-0000-0000-000000000001"
+   },
+   {
+    "label": "Ben Alvarez (synthetic), Substitute",
+    "value": "d2000000-0000-0000-0000-000000000015"
+   },
+   {
+    "label": "Bettye Morales (synthetic), Cafeteria Worker, Riverbend Elementary",
+    "value": "d2000000-0000-0000-0000-000000000005"
+   },
+   {
+    "label": "Carla Reyes (synthetic), Substitute",
+    "value": "d2000000-0000-0000-0000-000000000016"
+   },
+   {
+    "label": "Carmen Ruiz (synthetic), Assistant Principal, Riverbend Elementary",
+    "value": "d2000000-0000-0000-0000-000000000001"
+   },
+   {
+    "label": "Dana Whitfield (synthetic), Counselor, Riverbend Elementary",
+    "value": "d2000000-0000-0000-0000-000000000002"
+   },
+   {
+    "label": "David Chen (synthetic), Teacher, U.S. History",
+    "value": "d1000000-0000-0000-0000-000000000013"
+   },
+   {
+    "label": "Demo AP Clerk, AP Clerk",
+    "value": "d0000000-0000-0000-0000-00000000000a"
+   },
+   {
+    "label": "Demo AP Manager, Accounts Payable Manager",
+    "value": "d0000000-0000-0000-0000-000000000004"
+   },
+   {
+    "label": "Demo Buyer, Buyer",
+    "value": "d0000000-0000-0000-0000-00000000000b"
+   },
+   {
+    "label": "Demo Construction Director, Director of Construction",
+    "value": "d0000000-0000-0000-0000-000000000008"
+   },
+   {
+    "label": "Demo Director of Student Services, Director of Student Services",
+    "value": "d0000000-0000-0000-0000-000000000041"
+   },
+   {
+    "label": "Demo District Counsel, General Counsel",
+    "value": "d0000000-0000-0000-0000-000000000040"
+   },
+   {
+    "label": "Demo Field Technician, Field Technician",
+    "value": "d0000000-0000-0000-0000-000000000016"
+   },
+   {
+    "label": "Demo Finance Chief, Chief Financial Officer",
+    "value": "d0000000-0000-0000-0000-000000000002"
+   },
+   {
+    "label": "Demo HR Chief, Chief Human Resources Officer",
+    "value": "d0000000-0000-0000-0000-00000000000e"
+   },
+   {
+    "label": "Demo HR Clerk, HR Clerk",
+    "value": "d0000000-0000-0000-0000-000000000011"
+   },
+   {
+    "label": "Demo HR Director, Director of Human Resources",
+    "value": "d0000000-0000-0000-0000-00000000000f"
+   },
+   {
+    "label": "Demo HR Specialist, HR Specialist",
+    "value": "d0000000-0000-0000-0000-000000000010"
+   },
+   {
+    "label": "Demo HVAC Technician, HVAC Technician",
+    "value": "d0000000-0000-0000-0000-000000000009"
+   },
+   {
+    "label": "Demo Help Desk Clerk, Help Desk Clerk",
+    "value": "d0000000-0000-0000-0000-000000000018"
+   },
+   {
+    "label": "Demo IT Director, Director of Technology",
+    "value": "d0000000-0000-0000-0000-000000000014"
+   },
+   {
+    "label": "Demo IT Purchaser, Technology Purchasing Specialist",
+    "value": "d0000000-0000-0000-0000-000000000017"
+   },
+   {
+    "label": "Demo Instructional Aide, Instructional Aide",
+    "value": "d0000000-0000-0000-0000-000000000013"
+   },
+   {
+    "label": "Demo Maintenance Director, Director of Maintenance",
+    "value": "d0000000-0000-0000-0000-000000000006"
+   },
+   {
+    "label": "Demo Network Administrator, Network Administrator",
+    "value": "d0000000-0000-0000-0000-000000000015"
+   },
+   {
+    "label": "Demo Operations Chief, Chief Operations Officer",
+    "value": "d0000000-0000-0000-0000-000000000003"
+   },
+   {
+    "label": "Demo Project Manager, Project Manager",
+    "value": "d0000000-0000-0000-0000-00000000000d"
+   },
+   {
+    "label": "Demo Purchasing Manager, Purchasing Manager",
+    "value": "d0000000-0000-0000-0000-000000000005"
+   },
+   {
+    "label": "Demo Rentals Coordinator, Rentals Coordinator",
+    "value": "d0000000-0000-0000-0000-00000000000c"
+   },
+   {
+    "label": "Demo Rentals Director, Director of Facility Rentals",
+    "value": "d0000000-0000-0000-0000-000000000007"
+   },
+   {
+    "label": "Demo Teacher, Teacher, Grade 3",
+    "value": "d0000000-0000-0000-0000-000000000012"
+   },
+   {
+    "label": "Demo Technology Chief, Chief Technology Officer",
+    "value": "d0000000-0000-0000-0000-000000000019"
+   },
+   {
+    "label": "Devon Abara, Board Services Specialist",
+    "value": "d9000000-0000-0000-0000-000000000002"
+   },
+   {
+    "label": "Dr. Alicia Grant (synthetic), Chief Academic Officer",
+    "value": "d2000000-0000-0000-0000-000000000030"
+   },
+   {
+    "label": "Elena Vasquez (synthetic), Teacher, Math 8",
+    "value": "d1000000-0000-0000-0000-000000000011"
+   },
+   {
+    "label": "Gary Stone (synthetic), Substitute",
+    "value": "d2000000-0000-0000-0000-000000000019"
+   },
+   {
+    "label": "Gloria Pham (synthetic), Administrative Assistant, Riverbend Elementary",
+    "value": "d2000000-0000-0000-0000-000000000003"
+   },
+   {
+    "label": "Grace Kim (synthetic), Teacher, Math 7",
+    "value": "d1000000-0000-0000-0000-000000000007"
+   },
+   {
+    "label": "Hannah Lee (synthetic), Teacher, Biology",
+    "value": "d1000000-0000-0000-0000-000000000012"
+   },
+   {
+    "label": "Jamie Park, Communications Specialist",
+    "value": "da000000-0000-0000-0000-000000000002"
+   },
+   {
+    "label": "Jordan Patel (synthetic), Teacher, Grade 4",
+    "value": "d1000000-0000-0000-0000-000000000004"
+   },
+   {
+    "label": "Jordan Vale, Energy Specialist",
+    "value": "de000000-0000-0000-0000-000000000002"
+   },
+   {
+    "label": "Joy Nguyen (synthetic), Substitute",
+    "value": "d2000000-0000-0000-0000-000000000014"
+   },
+   {
+    "label": "Lena Ortiz (synthetic), Teacher, Kindergarten",
+    "value": "d1000000-0000-0000-0000-000000000005"
+   }
+  ],
+  "policy": {
+   "id": "d9100000-0000-0000-0000-000000000001",
+   "code": "CH",
+   "kind": "Local",
+   "owner": null,
+   "title": "Purchasing and acquisition (demo)",
+   "sample": true,
+   "status": "In force",
+   "owner_id": null,
+   "department": "Purchasing",
+   "review_days": 486,
+   "review_months": 36,
+   "next_review_on": "2028-04-04",
+   "last_reviewed_on": "2025-04-04",
+   "review_months_used": 36
+  },
+  "allowed": true,
+  "versions": [
+   {
+    "id": "263cf85c-5b1f-451c-aa28-ec138a146787",
+    "no": 1,
+    "body": "The Board delegates to the Superintendent the authority to make budgeted purchases below the amount the Board sets.\n\nA purchase above that amount comes to the Board for approval before the district commits to it.\n\nThe Superintendent reports purchases made under this delegation to the Board each quarter.\n\nSample text written for this demonstration. It is not a real policy.",
+    "motion": null,
+    "status": "In force",
+    "meeting": null,
+    "adopted_on": "2025-04-04",
+    "source_note": "Demo policy manual",
+    "has_document": false
+   }
+  ],
+  "can_build": true,
+  "can_legal": true,
+  "revisions": [
+   {
+    "id": "a3692a64-6652-4f56-9e81-e0bed50a5e51",
+    "item": null,
+    "mine": false,
+    "origin": "Audit or review",
+    "reason": "Say plainly what happens at the threshold itself, and report monthly instead of quarterly.",
+    "sample": true,
+    "status": "Legal review",
+    "base_no": 1,
+    "motions": [],
+    "legal_at": null,
+    "legal_by": null,
+    "base_body": "The Board delegates to the Superintendent the authority to make budgeted purchases below the amount the Board sets.\n\nA purchase above that amount comes to the Board for approval before the district commits to it.\n\nThe Superintendent reports purchases made under this delegation to the Board each quarter.\n\nSample text written for this demonstration. It is not a real policy.",
+    "item_date": null,
+    "created_at": "2026-12-05T22:54:54.917417+00:00",
+    "drafted_by": "Devon Abara",
+    "legal_note": null,
+    "closed_note": null,
+    "origin_note": "Internal purchasing review (demo)",
+    "item_meeting": null,
+    "proposed_body": "The Board delegates to the Superintendent the authority to make budgeted purchases below the amount the Board sets.\n\nA purchase at or above that amount comes to the Board for approval before the district commits to it.\n\nThe Superintendent reports purchases made under this delegation to the Board each month.\n\nSample text written for this demonstration. It is not a real policy."
+   }
+  ],
+  "can_manage": true,
+  "can_record": true,
+  "can_prepare": true,
+  "legal_required": true
  }
 };

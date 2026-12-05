@@ -675,6 +675,6 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: var(--danger); }
 .govitem[draggable=true] { cursor: grab; } .govitem.dragging { opacity: .5; } .govitem > div { margin-bottom: 4px; } .govact { margin-top: 6px; }
 .govdrop { min-height: 36px; border-radius: 10px; transition: outline-color .15s; outline: 2px dashed transparent; outline-offset: 3px; } .govdrop.over { outline-color: var(--brand); }
 .govblock { border-left: 3px solid var(--warning); padding: 6px 12px; margin: 8px 0; } .govblock ul { margin: 4px 0 0 18px; }
-.govpre { font: inherit; white-space: pre-wrap; margin: 0; } .govmeet { padding: 6px 0 10px; }
+.govpre { font: inherit; white-space: pre-wrap; margin: 0; } .govins { color: var(--success); text-decoration: underline; text-decoration-thickness: 2px; } .govdel { color: var(--danger); text-decoration: line-through; } .govred { line-height: 1.7; } .govfixed table { table-layout: fixed; width: 100%; } .govfixed th:first-child { width: 36%; } .govfixed th:nth-child(4) { width: 9%; } .govmeet { padding: 6px 0 10px; }
 @media (max-width: 720px) { .govnext { grid-template-columns: 84px 1fr; } .govcounts { grid-column: 1 / -1; } .govattn { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ringfill, .govdrop { transition: none; } }

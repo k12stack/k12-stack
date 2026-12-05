@@ -12,7 +12,7 @@ insert into iso_calls values
   ('learning', 'lms_connections_state'), ('learning', 'my_classes'), ('learning', 'my_connections'), ('learning', 'my_grading_alerts'), ('learning', 'my_progress_notices'),
   ('student_records', 'family_registration_status'), ('student_records', 'student_roster'), ('student_records', 'sis_protection_overview'), ('student_records', 'enrollment_overview'), ('student_records', 'attendance_overview'), ('student_records', 'schedule_overview'), ('student_records', 'grades_overview'), ('student_records', 'discipline_overview'), ('student_records', 'programs_overview'), ('student_records', 'my_accommodations'),
   ('communications', 'comm_overview'),
-  ('governance', 'governance_command_center'), ('governance', 'governance_agendas'), ('governance', 'governance_calendar'), ('governance', 'governance_meeting_record'), ('governance', 'governance_directives'),
+  ('governance', 'governance_command_center'), ('governance', 'governance_agendas'), ('governance', 'governance_calendar'), ('governance', 'governance_meeting_record'), ('governance', 'governance_directives'), ('governance', 'governance_policies'), ('governance', 'governance_policy'),
   ('energy', 'energy_command_center'), ('energy', 'energy_accounts_overview'), ('energy', 'energy_bills_overview'), ('energy', 'energy_equipment_overview'), ('energy', 'energy_budget_overview'),
   ('technology', 'cyber_overview'), ('technology', 'cyber_people_options'), ('technology', 'equipment_search'), ('technology', 'net_discovery_state'),
   ('technology', 'net_overview'), ('technology', 'net_search'), ('technology', 'net_ups_list'), ('technology', 'replacement_forecast');

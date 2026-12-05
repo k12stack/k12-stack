@@ -176,6 +176,16 @@ await page.goto(base + '/#/governance/directives'); await settled();
 { const t = await page.textContent('main');
   ok(await page.locator('main table').first().locator('tbody tr').count() === 3 && /days late/.test(t) && await page.locator('main .pill:text-is("No owner")').count() === 1, 'Governance: three open directives, one late and one nobody owns');
   ok(/Table the routing software contract/.test(t) && /5 aye, 1 no/.test(t), 'Governance: the decisions list shows each motion and its vote'); }
+await page.goto(base + '/#/governance/policies'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table tbody tr').count() === 7 && /Section B/.test(t) && /Section G/.test(t) && /No text on file/.test(t) && /Revision: legal review/.test(t), 'Governance: seven policies by section, one with no text, one with a revision in legal review');
+  ok(/An adopted text is never edited/.test(t) && await page.locator('main input[type=search]').count() === 1 && await page.locator('main #pf').count() === 1, 'Governance: the library says adopted text is not edited, and can be searched'); }
+await page.goto(base + '/#/governance/policies?p=d9100000-0000-0000-0000-000000000001'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Not adopted\./.test(t) && /The policy in force is the adopted text/.test(t) && await page.locator('main ins.govins').count() >= 1 && await page.locator('main del.govdel').count() >= 1, 'Governance: a proposed revision is shown against the adopted text and says it is not adopted');
+  ok(await page.locator('main [data-legal]').count() === 1 && await page.locator('main #pr').count() === 0 && /does not make it binding/.test(t), 'Governance: a person records the legal review; a second revision cannot start; an origin is not binding');
+  ok(/Filed as already adopted/.test(t) && /Version 1 in force/.test(t), 'Governance: the versions list says how each version came to be'); 
+  await shot('governance-policy'); }
 await page.goto(base + '/#/governance/calendar'); await settled();
 { const t = await page.textContent('main');
   ok(/Requirements register/.test(t) && await page.locator('main .pill:text-is("Verified")').count() === 14 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 14,

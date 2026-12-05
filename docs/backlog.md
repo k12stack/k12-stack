@@ -113,3 +113,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: Business and Finance's handler for `governance.item.approved` (raise the contract limit, release the held PO, stamp the board action on the award or change order); the event is now published with its source.
 - Governance: retention class for minutes, recordings and certified agendas through `classify_record`, from the records knowledge base, before any of them can be disposed of.
 - Governance: amendments to a motion as their own linked entries (today a note on the motion).
+- Governance: policy section titles (a district-entered list), cross-references between policies, and linking an agenda item to the policies it cites (today a text field).
+- Governance: first and second readings of a policy revision as steps (today the item is placed on each meeting by hand).
+- Governance: adopting a brand-new policy through the Board (today a new policy is filed after adoption); retiring a policy by a recorded motion.
+- Governance: other stacks reading the adopted policy behind a district rule (principle 5) from `governance.policy.adopted` instead of their own attested copy.

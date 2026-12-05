@@ -110,4 +110,36 @@ begin
         (prev, null, null, 'Report on after-school program enrollment by campus (demo)', 'Student Services', sec, current_date - 4, nxt, 'Open', true, spec, t);
     end;
   end if;
+
+  -- Phase 3. A small policy library in invented text: one overdue for review, one with no text on file, one with a
+  -- revision waiting for its legal review.
+  if to_regclass('board_policies') is not null then
+    declare ch uuid := 'd9100000-0000-0000-0000-000000000001'; v1 uuid; pid uuid; x record;
+    begin
+      for x in select * from (values
+        ('BE', 'Local', 'Board meetings (demo)', 'Board Services and Governance', 400, 36,
+          E'The Board holds its regular meeting each month at a place and time it sets by resolution.\n\nThe Board President and the Superintendent prepare the agenda together. A trustee may ask for an item by writing to the President ten days before the meeting.\n\nSample text written for this demonstration. It is not a real policy.'),
+        ('BBD', 'Local', 'Trustee training and orientation (demo)', 'Board Services and Governance', 900, 24,
+          E'Each trustee completes the training the law requires and reports it to the Board Secretary.\n\nThe Board Secretary keeps a record of each trustee''s training and reports on it to the Board once a year.\n\nSample text written for this demonstration. It is not a real policy.'),
+        ('CH', 'Local', 'Purchasing and acquisition (demo)', 'Purchasing', 610, 36,
+          E'The Board delegates to the Superintendent the authority to make budgeted purchases below the amount the Board sets.\n\nA purchase above that amount comes to the Board for approval before the district commits to it.\n\nThe Superintendent reports purchases made under this delegation to the Board each quarter.\n\nSample text written for this demonstration. It is not a real policy.'),
+        ('CV', 'Local', 'Facilities construction (demo)', 'Construction and Capital Projects', 1300, 36,
+          E'A change order that raises a project''s Board-approved budget comes to the Board before the work proceeds.\n\nThe administration reports on each bond project to the Board twice a year.\n\nSample text written for this demonstration. It is not a real policy.'),
+        ('DEC', 'Local', 'Leaves and absences (demo)', 'Human Resources', 200, 36, null),
+        ('FFA', 'Local', 'Student wellness (demo)', 'Student Services', 1000, 36,
+          E'The district''s wellness plan is reviewed with the health advisory council each year.\n\nSample text written for this demonstration. It is not a real policy.'),
+        ('GF', 'Local', 'Public complaints (demo)', 'Communications', 500, 36,
+          E'A member of the public brings a complaint first to the administrator closest to the matter.\n\nA complaint not resolved there may be appealed in writing within fifteen days.\n\nSample text written for this demonstration. It is not a real policy.')
+        ) v(code, kind, title, dept, age, cycle, body)
+      loop
+        insert into board_policies (id, code, kind, title, department, review_months, last_reviewed_on, next_review_on, sample, created_by, org_id)
+          values (case when x.code = 'CH' then ch else gen_random_uuid() end, x.code, x.kind, x.title, x.dept, x.cycle, current_date - x.age, (current_date - x.age + make_interval(months => x.cycle))::date, true, spec, t) returning id into pid;
+        insert into policy_versions (policy, version_no, body, adopted_on, source_note, filed_by, org_id) values (pid, 1, x.body, current_date - x.age, 'Demo policy manual', spec, t);
+      end loop;
+      select id into v1 from policy_versions where policy = ch;
+      insert into policy_revisions (policy, base_version, proposed_body, reason, origin, origin_note, status, sample, drafted_by, org_id) values (ch, v1,
+        E'The Board delegates to the Superintendent the authority to make budgeted purchases below the amount the Board sets.\n\nA purchase at or above that amount comes to the Board for approval before the district commits to it.\n\nThe Superintendent reports purchases made under this delegation to the Board each month.\n\nSample text written for this demonstration. It is not a real policy.',
+        'Say plainly what happens at the threshold itself, and report monthly instead of quarterly.', 'Audit or review', 'Internal purchasing review (demo)', 'Legal review', true, spec, t);
+    end;
+  end if;
 end $seed$;

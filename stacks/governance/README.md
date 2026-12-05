@@ -84,9 +84,29 @@ above, or the counsel a district names; executive: a chief or the superintendent
 - Tables `board_members`, `meeting_attendance`, `board_motions`, `board_votes`, `board_directives`, `meeting_minutes`.
   Reads `governance_meeting_record`, `governance_directives`. Import kind `board_members`.
 
+## The policy library (0169)
+- **Adopted text is never overwritten.** `file_policy` files a policy the Board already adopted, once. Filing the same
+  code and type again is refused. `save_policy` changes the owner and the review cycle, never the text. A trigger on
+  `policy_versions` refuses any change to a filed version's text, date or motion.
+- **A change is a revision** (`save_policy_revision`): a separate proposed text, shown word by word against the adopted
+  text. One revision per policy at a time. Its origin (district, model policy update, change in law, audit, Board
+  directive) is recorded; no origin makes it binding.
+- **The path:** Draft, Legal review (a person other than the drafter records it, `move_policy_revision`; whether it is
+  required is the setting `governance_policy_legal_review_required`), Ready for the Board, then `send_revision_to_board`
+  makes it an agenda item that a person places.
+- **Only the Board's recorded action adopts it.** `record_policy_action` takes the motion recorded on that item, by
+  someone other than the drafter. Carried: the proposed text becomes the next version, dated the meeting; the earlier
+  version stays, superseded. Tabled: nothing changes. Failed or withdrawn: the revision closes, the policy is unchanged.
+- **Reviews.** Each policy has a cycle (its own, or `governance_policy_review_months`; a district choice, no law cited).
+  `record_policy_review` records a review that found no change. Overdue reviews are on the command center.
+- **Search** reads codes, titles and the adopted text in force. Not revisions, not superseded versions.
+- Nothing here writes policy text or says whether a policy is lawful.
+- Tables `board_policies`, `policy_versions`, `policy_revisions`. Reads `governance_policies`, `governance_policy`.
+  Import kind `board_policies`.
+
 ## Events
 Publishes `governance.item.proposed`, `governance.agenda.published`, `governance.agenda.reopened`,
-`governance.motion.recorded`, `governance.minutes.approved`, and `governance.item.approved`, which Business and Finance
+`governance.motion.recorded`, `governance.minutes.approved`, `governance.policy.adopted`, and `governance.item.approved`, which Business and Finance
 already listens for.
 
 ## Settings

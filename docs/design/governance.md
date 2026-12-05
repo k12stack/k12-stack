@@ -24,6 +24,11 @@ the Board acts (phase 2), `governance.item.approved` tells the owning stack, whi
 | Compute the posting deadline | Publish the agenda; confirm it is on the bulletin board |
 | Refuse a vote item in a closed section | Name the section a closed session is held under |
 
+## Policy (phase 3)
+A policy is a code, a type and a sequence of versions. A version is what the Board adopted and does not change. A
+revision is a proposal against one version. It becomes the next version only when a person records the carried motion on
+the revision's own agenda item. Where a revision came from is recorded and gives it no force.
+
 ## Closed sessions (phases 2 and 4)
 Closed-session records get their own table, their own capability, an access log and a kept-until date. They are never
 joined into public minutes, packets or search, and are not sent to a model unless the district enables a local one.
