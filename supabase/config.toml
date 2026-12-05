@@ -15,6 +15,9 @@ verify_jwt = false    # same as email-send
 [functions.net-collector]
 verify_jwt = false    # network collectors prove themselves with their own one-time setup code, then id.secret
 
+[functions.energy-gateway]
+verify_jwt = false    # energy gateways prove themselves like network collectors: a one-time setup code, then id.secret
+
 [functions.lti]
 verify_jwt = false    # LTI tools have no Supabase session; launches and tokens are signed and checked in the function
 

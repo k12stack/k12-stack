@@ -63,6 +63,25 @@ An item a person closed is not raised again for 7 days.
 Tables `utility_bill_lines`, `utility_bill_intake`. Settings `energy_bill_grace_days`, `energy_rate_change_pct`,
 `energy_demand_jump_pct`, `energy_meter_bill_gap_pct`. Read: `energy_bills_overview`.
 
+## Site gateway, equipment and fault rules (0165)
+- **Gateway** (`gateway/`): a program the district runs on its own network. It reads BACnet/IP, Modbus TCP and MQTT and
+  calls the `energy-gateway` edge function, outbound only. It enrolls with a one-time code (`create_gateway_enrollment`),
+  then signs each call; `revoke_energy_gateway` shuts it out. Device passwords never leave it.
+- **Read only by construction.** The gateway has no code that writes. The edge function has no route that returns a
+  value to write. No energy table has a column to hold one. `writable_at_source` is information for a person.
+- **Connections** (`save_energy_connection`): a real one needs a gateway; an address that carries a password is refused.
+  Protocol `simulator` needs no gateway and is sample data everywhere.
+- **Points** arrive unmapped. `map_energy_point` says which equipment a point belongs to and what it measures
+  (`energy_point_roles`); no rule uses a point until a person has named it. `save_equipment` links equipment to the
+  asset record Work Order keeps. Catalogues `energy_equipment_types` and `energy_point_roles` are global, named after
+  Project Haystack's tags; a starter list, not the full ontology.
+- **Fault rules** on mapped points: `equip_no_data`, `equip_after_hours` (between the two night-hour settings, costed
+  only when the unit has a power point and the district has electricity bills), `simultaneous_heat_cool`,
+  `zone_off_setpoint` (`energy_zone_drift_deg`), `sensor_stuck`. Equipment without the roles a rule needs is skipped.
+- Reads: `energy_equipment_overview`, `point_history`. Import kind `energy_equipment`.
+- Field status: Modbus, MQTT and the simulator are tested against local test servers. BACnet/IP is not yet proven on a
+  real controller (see `gateway/README.md`). Serial protocols, OPC UA and vendor cloud APIs are not built.
+
 ## Events
 Publishes `energy.exception.raised`, `energy.bill.received`, `energy.bill.payment_requested`. Listens for nothing yet. The school calendar belongs to
 Student Records, so holidays reach this stack by event in the schedules phase; phase 1 knows weekends only.
