@@ -91,7 +91,7 @@ select receive_bill_document('d0000000-0000-0000-0000-0000000000d1', 'water-dec.
 select t_ok(not t_allowed(receive_bill_document('d0000000-0000-0000-0000-0000000000d1', 'water-dec-copy.pdf')), 'The same file a second time is refused');
 select t_ok(t_allowed(propose_bill_fields(:'i1', '{"account_number":"W-1","amount":"415.10"}', 'agent')) and not t_allowed(propose_bill_fields(:'i1', '{}', 'robot')), 'Fields can be proposed by a person or the agent, and by nothing else');
 reset role;
-select t_ok((select count(*) from utility_bills b join utility_accounts a on a.id = b.account where a.account_number = 'W-1') = 2, 'A proposal is not a bill');
+select t_ok((select count(*) from utility_bills b join utility_accounts a on a.id = b.account where a.account_no = 'W-1') = 2, 'A proposal is not a bill');
 set role authenticated;
 select t_ok(not t_allowed(confirm_bill_intake(:'i1', '{"account_number":"W-1","period_start":"not a date","period_end":"2026-01-01","amount":"415.10"}')), 'A date that can''t be read is refused');
 select t_ok(not t_allowed(confirm_bill_intake(:'i1', '{"account_number":"W-9","amount":"415.10"}')), 'So is an account that is not on file');

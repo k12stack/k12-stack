@@ -79,7 +79,7 @@ begin
   select * into a from utility_accounts where id = b.account;
   select ms.site into site_ from meters mm join meter_sites ms on ms.meter = mm.id where mm.account = b.account order by ms.share desc limit 1;
   days := b.period_end - b.period_start + 1; per_day := b.amount / days; sim := b.source = 'simulated';
-  label := format('account %s, %s to %s', a.account_number, to_char(b.period_start, 'Mon FMDD'), to_char(b.period_end, 'Mon FMDD'));
+  label := format('account %s, %s to %s', a.account_no, to_char(b.period_start, 'Mon FMDD'), to_char(b.period_end, 'Mon FMDD'));
   select * into prev from utility_bills where account = b.account and id <> b.id and period_end < b.period_end order by period_end desc limit 1;
 
   -- the same invoice twice, or the same charge for overlapping days
@@ -104,7 +104,7 @@ begin
         per_day * (prev.period_end - b.period_start + 1), 0.7, jsonb_build_object('days_billed_twice', prev.period_end - b.period_start + 1, 'cost_is', 'an estimate: this bill''s cost per day times the days billed twice'), sim);
       if id_ is not null then n := n + 1; end if;
     elsif b.period_start > prev.period_end + 3 then
-      id_ := _energy_raise('bill_gap', site_, b.meter, b.account, b.id, format('Days not covered by any bill: account %s', a.account_number),
+      id_ := _energy_raise('bill_gap', site_, b.meter, b.account, b.id, format('Days not covered by any bill: account %s', a.account_no),
         format('The bill before this one ends %s and this one starts %s. No bill on file covers the %s days between.', to_char(prev.period_end, 'Mon FMDD'), to_char(b.period_start, 'Mon FMDD'), b.period_start - prev.period_end - 1),
         'A bill was never received or never entered.', 'Find the missing bill. A bill paid late can carry a fee.', 'Medium', null, 0.8,
         jsonb_build_object('days_not_covered', b.period_start - prev.period_end - 1), sim);
@@ -199,7 +199,7 @@ begin
     late := today - (r.last_end + r.expected_cycle_days + grace);
     if late > 0 then
       select ms.site into site_ from meters m join meter_sites ms on ms.meter = m.id where m.account = r.id order by ms.share desc limit 1;
-      id_ := _energy_raise('missing_bill', site_, null, r.id, null, format('No bill yet from %s for account %s', r.provider_name, r.account_number),
+      id_ := _energy_raise('missing_bill', site_, null, r.id, null, format('No bill yet from %s for account %s', r.provider_name, r.account_no),
         format('The last bill on file ends %s. This account is billed about every %s days, so the next one was expected by %s. It is %s days past that.',
                to_char(r.last_end, 'Mon FMDD'), r.expected_cycle_days, to_char(r.last_end + r.expected_cycle_days + grace, 'Mon FMDD'), late),
         'The bill went to another address or inbox, was not sent, or arrived and was not entered.', 'Check the provider''s portal or call the provider. A bill paid late can carry a fee.',
@@ -268,7 +268,7 @@ begin
 end $$;
 
 -- Proposed field values for a waiting document. A proposal is never a bill: a person confirms it.
--- Fields: account_number, invoice_number, period_start, period_end, amount, usage, demand, due_on, estimated_read, lines.
+-- Fields: account_no, invoice_number, period_start, period_end, amount, usage, demand, due_on, estimated_read, lines.
 create or replace function propose_bill_fields(p_intake uuid, p_fields jsonb, p_by text default 'person') returns jsonb language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('energy.data.enter', 'energy');
 begin
@@ -337,9 +337,9 @@ begin
   if b.status = 'Flagged' then return refuse('energy.bill.request_payment', 'This bill is flagged. Someone other than the person who entered it reviews it first.'); end if;
   if b.source = 'simulated' and not demo_mode() then return refuse('energy.bill.request_payment', 'A simulated bill can''t be sent for payment.'); end if;
   if p.vendor_key is null then return refuse('energy.bill.request_payment', format('%s is not linked to a vendor in Business and Finance. Set the vendor on the provider first.', p.name)); end if;
-  if ac.ledger_account is null then return refuse('energy.bill.request_payment', format('Account %s has no account code. Set the budget line these bills are paid from.', ac.account_number)); end if;
+  if ac.ledger_account is null then return refuse('energy.bill.request_payment', format('Account %s has no account code. Set the budget line these bills are paid from.', ac.account_no)); end if;
   if b.amount <= 0 then return refuse('energy.bill.request_payment', 'Nothing is due on this bill.'); end if;
-  r := submit_requisition(format('Utility bill: %s, account %s, %s to %s%s', p.name, ac.account_number, to_char(b.period_start, 'Mon FMDD'), to_char(b.period_end, 'Mon FMDD, YYYY'), coalesce(', invoice ' || b.invoice_number, '')),
+  r := submit_requisition(format('Utility bill: %s, account %s, %s to %s%s', p.name, ac.account_no, to_char(b.period_start, 'Mon FMDD'), to_char(b.period_end, 'Mon FMDD, YYYY'), coalesce(', invoice ' || b.invoice_number, '')),
                           'energy', ac.ledger_account, p.vendor_key, b.amount);
   if r ? 'id' then
     update utility_bills set requisition = r ->> 'id', status = 'Payment requested' where id = p_bill;
@@ -367,19 +367,19 @@ create or replace function energy_bills_overview() returns jsonb language sql st
   with today as (select (now() at time zone _energy_tz())::date d, _energy_num('energy_bill_grace_days', 10)::int g)
   select jsonb_build_object('allowed', true, 'can_enter', _energy_can('energy.data.enter'), 'can_review', _energy_can('energy.bill.review'), 'can_request', _energy_can('energy.bill.request_payment'),
     'me', current_person_id(),
-    'accounts', (select coalesce(jsonb_agg(jsonb_build_object('account_number', a.account_number, 'provider', p.name, 'commodity', a.commodity) order by a.account_number), '[]')
+    'accounts', (select coalesce(jsonb_agg(jsonb_build_object('account_number', a.account_no, 'provider', p.name, 'commodity', a.commodity) order by a.account_no), '[]')
                    from utility_accounts a join utility_providers p on p.id = a.provider where a.status = 'Active'),
     'intake', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'file_name', i.file_name, 'document', d.title, 'storage_path', d.storage_path, 'source', i.source, 'received_at', i.received_at,
                   'received_by', (select full_name from people where id = i.received_by), 'proposed', i.proposed, 'proposed_by', i.proposed_by) order by i.received_at), '[]')
                  from utility_bill_intake i join documents d on d.id = i.document where i.status = 'Needs review'),
-    'expected', (select coalesce(jsonb_agg(jsonb_build_object('account_number', a.account_number, 'provider', p.name, 'commodity', a.commodity, 'last_bill_ends', l.last_end, 'cycle_days', a.expected_cycle_days,
+    'expected', (select coalesce(jsonb_agg(jsonb_build_object('account_number', a.account_no, 'provider', p.name, 'commodity', a.commodity, 'last_bill_ends', l.last_end, 'cycle_days', a.expected_cycle_days,
                     'expected_by', l.last_end + a.expected_cycle_days + t.g, 'days_late', greatest(t.d - (l.last_end + a.expected_cycle_days + t.g), 0), 'sample', l.sim)
                     order by (l.last_end + a.expected_cycle_days)), '[]')
                    from utility_accounts a join utility_providers p on p.id = a.provider cross join today t
                    join lateral (select max(period_end) last_end, bool_or(source = 'simulated') sim from utility_bills b where b.account = a.id) l on l.last_end is not null
                   where a.status = 'Active'),
     'bills', (select coalesce(jsonb_agg(x order by (x ->> 'period_end') desc, x ->> 'account_number'), '[]') from (
-                select jsonb_build_object('id', b.id, 'account_number', a.account_number, 'provider', p.name, 'commodity', a.commodity, 'invoice_number', b.invoice_number,
+                select jsonb_build_object('id', b.id, 'account_number', a.account_no, 'provider', p.name, 'commodity', a.commodity, 'invoice_number', b.invoice_number,
                   'period_start', b.period_start, 'period_end', b.period_end, 'usage', b.usage, 'demand', b.demand, 'amount', b.amount, 'due_on', b.due_on, 'estimated_read', b.estimated_read,
                   'source', b.source, 'status', b.status, 'entered_by', b.entered_by, 'has_document', b.document is not null, 'requisition', b.requisition, 'review_note', b.review_note,
                   'ready', p.vendor_key is not null and a.ledger_account is not null,
