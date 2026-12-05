@@ -83,7 +83,8 @@ const pages = {
         : card('', `<p class="muted">No Board meeting is planned. ${o.can_build ? go('agendas', 'Plan one') + '.' : ''}</p>`)) +
       kpis([{ label: 'Overdue', value: go('calendar', w.overdue ?? 0), tone: w.overdue ? 'bad' : 'ok' }, { label: 'Next 30 days', value: go('calendar', w.d30 ?? 0) }, { label: '31 to 60 days', value: go('calendar', w.d60 ?? 0) },
         { label: '61 to 90 days', value: go('calendar', w.d90 ?? 0) }, { label: '91 to 180 days', value: go('calendar', w.d180 ?? 0) },
-        { label: 'In the pipeline', value: go('agendas', (o.pipeline || []).length), tone: (o.pipeline || []).length ? 'warn' : 'ok', sub: 'proposed, on no agenda yet' }]) +
+        { label: 'In the pipeline', value: go('agendas', (o.pipeline || []).length), tone: (o.pipeline || []).length ? 'warn' : 'ok', sub: 'proposed, on no agenda yet' },
+        ...(o.directives ? [{ label: 'Open directives', value: go('directives', o.directives.open), tone: +o.directives.overdue ? 'bad' : '', sub: `${o.directives.overdue} overdue · ${o.directives.no_owner} with no owner` }] : [])]) +
       card('The next 180 days', horizon(o.meetings || [], o.obligations || [])) +
       card('Needs attention', att.length ? att.map(a => `<a class="govattn" href="#/governance/${esc(a.link)}"><span>${pill(a.kind, a.rank <= 2 ? 'bad' : a.rank <= 4 ? 'warn' : '')}</span>
           <span><b>${esc(a.title)}</b><span class="small">${esc(a.why)}</span></span></a>`).join('') + '<p class="small muted">Each line is a rule that fired on a record. Open it to see the record.</p>'
@@ -186,6 +187,91 @@ const pages = {
     bind('#nb', 'click', () => formDialog('Non-business days', [{ name: 'day', label: 'Day', type: 'date', required: true }, { name: 'label', label: 'What it is', required: true, placeholder: 'Winter break' }], 'Add',
       f => act('save_non_business_day', { p_day: f.day, p_label: f.label }, 'Added'),
       `Days the district is closed are not counted when the posting deadline is worked out. On file: ${(o.non_business_days || []).map(d => `${esc(day(d.day))} (${esc(d.label)})`).join(', ') || 'none'}. Whether a given day counts as a business day is for the district's counsel.`));
+  },
+
+  async 'Meetings'() {
+    const want = decodeURIComponent(location.hash.split('?m=')[1] || '') || null;
+    const o = await soft(rpc('governance_meeting_record', { p_meeting: want }), null);
+    if (!o) { main().innerHTML = head('Meetings', 'Your role does not include Board Services.'); return; }
+    const m = o.meeting, mem = o.members || [], mn = m?.minutes, closedRec = mn?.status === 'Approved', present = new Set(m?.present || []);
+    const items = (m?.sections || []).flatMap(s => s.items.map(i => ({ ...i, sectionKind: s.kind })));
+    main().innerHTML = head('Meetings', 'What the Board did. A person records who was present, each motion and how each trustee voted. Minutes are assembled from that record and stay a draft until the Board approves them.',
+      o.can_setup ? '<button id="nt">Add a trustee</button>' : '') +
+      card('', (o.meetings || []).length ? `<label class="small">Meeting <select id="pick">${o.meetings.map(x => `<option value="${esc(x.id)}" ${m && x.id === m.id ? 'selected' : ''}>${esc(day(x.date))} · ${esc(x.kind)} · ${esc(x.status)}</option>`).join('')}</select></label>`
+        : '<p class="muted">No meeting has been held yet. A meeting appears here on its date, once its agenda is published.</p>') +
+      (m ? card(`${esc(m.kind)} meeting, ${esc(day(m.date))} ${m.sample ? SAMPLE : ''}`, `<p><b>Present:</b> ${m.attendance_recorded ? esc(mem.filter(b => present.has(b.id)).map(b => b.name).join(', ') || 'no one') : 'not recorded yet'}
+          ${m.attendance_recorded ? ` · <b>Absent:</b> ${esc(mem.filter(b => !present.has(b.id)).map(b => b.name).join(', ') || 'none')}` : ''}</p>
+          ${o.can_record && !closedRec ? `<button id="att">${m.attendance_recorded ? 'Correct who was present' : 'Record who was present'}</button>` : ''}`) +
+        m.sections.filter(s => s.items.length || s.kind === 'closed').map(s => card(esc(s.title), s.kind === 'closed'
+          ? `<p class="small">Held in closed session${s.closed_under ? ' under Tex. Gov\'t Code §' + esc(s.closed_under) : ''}. No motion is recorded here: a final action, decision or vote is made in open meeting (Tex. Gov't Code §551.102). Nothing discussed in closed session is kept on this screen.</p>`
+          : s.items.map(i => `<div class="govitem"><div><b>${esc(i.title)}</b> ${pill(typeName(i.action_type))} ${i.motions.length ? '' : i.outcome ? pill(i.outcome, 'ok') : pill('No outcome recorded', 'warn')}</div>
+              ${i.recommendation ? `<div class="small muted">Asked: ${esc(i.recommendation)}</div>` : ''}
+              ${i.motions.map(x => `<div class="small"><b>Motion:</b> ${esc(x.motion)} Moved by ${esc(x.moved_by)}${x.seconded_by ? ', seconded by ' + esc(x.seconded_by) : ''}. ${pill(x.outcome, x.outcome === 'Carried' ? 'ok' : 'warn')} ${x.ayes} aye, ${x.noes} no ${x.sample ? SAMPLE : ''}
+                ${o.can_record && !closedRec ? `<button class="sm" data-strike="${esc(x.id)}">Strike this entry</button>` : ''}</div>`).join('')}
+              ${i.outcome_note ? `<div class="small">${esc(i.outcome_note)}</div>` : ''}
+              ${o.can_record && !closedRec && m.status === 'Held' ? `<div class="govact"><button class="sm primary" data-motion="${esc(i.id)}">Record a motion</button> <button class="sm" data-out="${esc(i.id)}">No vote: record what happened</button>
+                ${o.can_prepare ? `<button class="sm" data-dir="${esc(i.id)}">Add a directive</button>` : ''}</div>` : ''}</div>`).join(''))).join('') +
+        card('Minutes', mn ? `<p>${mn.status === 'Approved' ? pill('Approved by the Board', 'ok') + ' ' + esc(day(mn.approved_at)) : pill(mn.status === 'Draft' ? 'DRAFT' : 'In review, not yet approved', 'warn') + ' These are not official minutes until the Board approves them.'}
+              ${mn.edited ? '<span class="small muted">Edited by hand after they were assembled.</span>' : '<span class="small muted">Assembled from the record. Nothing was added.</span>'}</p><pre class="govpre">${esc(mn.body)}</pre>
+            <div>${o.can_record && mn.status === 'Draft' ? '<button id="md">Rebuild from the record</button> <button id="me">Edit</button> <button class="primary" id="mr">Send for review</button>' : ''}
+              ${o.can_review && mn.status === 'In review' ? `<button id="mb">Back to draft</button> ${mn.mine ? '<span class="small muted">You drafted these, so someone else records the approval.</span>' : '<button class="primary" id="ma">Record the Board\'s approval</button>'}` : ''}</div>`
+          : `<p class="muted">No minutes yet.</p>${o.can_record && m.status === 'Held' ? '<button class="primary" id="md">Assemble draft minutes</button>' : ''}`) +
+        card('Directives from this meeting', table(m.directives, [{ h: 'What the Board asked for', k: 'description' }, { h: 'Owner', html: d => d.responsible ? esc(d.responsible) : pill('No owner', 'warn') }, { h: 'Due', v: d => d.due_on ? day(d.due_on) : '' },
+          { h: 'Status', html: d => status(d.status) }], { empty: 'None recorded.', search: false }) + (o.can_prepare && m.status === 'Held' ? '<button id="nd">Add a directive</button> ' : '') + go('directives', 'All directives'))
+        : '');
+    bind('#pick', 'change', (e, s) => { location.hash = '#/governance/meetings?m=' + s.value; });
+    bind('#nt', 'click', () => formDialog('Add a trustee', [{ name: 'name', label: 'Name', required: true }, { name: 'office', label: 'Office', type: 'select', options: ['Trustee', 'President', 'Vice President', 'Secretary'] },
+      { name: 'seat', label: 'Seat or position' }, { name: 'term', label: 'Term ends', type: 'date' }], 'Save', f => act('save_board_member', { p_name: f.name, p_office: f.office, p_seat: f.seat || null, p_term_ends: f.term || null }, 'Saved')));
+    const memberChecks = (name, on) => mem.map(b => `<label class="check"><input type="checkbox" name="${name}" value="${esc(b.id)}" ${on(b) ? 'checked' : ''}> ${esc(b.name)}${b.office !== 'Trustee' ? ', ' + esc(b.office) : ''}</label>`).join('');
+    bind('#att', 'click', () => { openDialog('Who was present', `<form id="af">${memberChecks('p', b => !m.attendance_recorded || present.has(b.id))}<p class="small muted">Untick anyone who was absent.</p><button class="primary">Save</button></form>`);
+      document.getElementById('af').addEventListener('submit', e => { e.preventDefault(); act('hold_meeting', { p_meeting: m.id, p_present: [...e.target.querySelectorAll('input:checked')].map(x => x.value) }, 'Recorded'); }); });
+    bind('[data-motion]', 'click', (e, b) => { const i = items.find(x => x.id === b.dataset.motion), here = mem.filter(x => present.has(x.id)), opt = here.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+      openDialog(`Record a motion: ${i.title}`, `<form id="mf"><label>The motion, as it was made<textarea name="motion" required>${esc(i.recommendation || '')}</textarea></label>
+        <label>Moved by<select name="by" required>${opt}</select></label><label>Seconded by<select name="sec"><option value="">No second recorded</option>${opt}</select></label>
+        <fieldset><legend>How each trustee present voted</legend>${here.map(x => `<label class="row">${esc(x.name)} <select name="v_${esc(x.id)}" required><option value="">Choose</option><option>Aye</option><option>No</option><option>Abstain</option><option>Recused</option></select></label>`).join('')}</fieldset>
+        <label>Outcome the presiding officer declared<select name="out" required><option value="">Choose</option><option>Carried</option><option>Failed</option><option>Tabled</option><option>Withdrawn</option></select></label>
+        <p class="small muted">Enter what happened. Nothing is filled in for you: no vote, no second and no outcome.</p><button class="primary">Record</button></form>`);
+      document.getElementById('mf').addEventListener('submit', async ev => { ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target));
+        const votes = here.filter(x => f['v_' + x.id]).map(x => ({ member: x.id, vote: f['v_' + x.id] }));
+        await act('record_motion', { p_meeting: m.id, p_item: i.id, p_motion: f.motion, p_moved_by: f.by, p_seconded_by: f.sec || null, p_votes: votes, p_outcome: f.out }, r => r.check || `Recorded: ${r.ayes} aye, ${r.noes} no.`); }); });
+    bind('[data-out]', 'click', (e, b) => formDialog('What happened to this item', [{ name: 'o', label: 'Outcome', type: 'select', options: ['Presented', 'Discussed', 'Tabled', 'Not reached'] }, { name: 'n', label: 'Note for the minutes', type: 'textarea', full: true }], 'Record',
+      f => act('note_item_outcome', { p_item: b.dataset.out, p_outcome: f.o, p_note: f.n || null }, 'Recorded')));
+    bind('[data-strike]', 'click', (e, b) => formDialog('Strike this entry', [{ name: 'why', label: 'What was wrong with it', type: 'textarea', required: true, full: true }], 'Strike',
+      f => act('strike_motion', { p_motion: b.dataset.strike, p_reason: f.why }, 'Struck. It stays on the record, out of the minutes.'), 'For an entry made in error. It is not deleted.'));
+    const dirForm = item => formDialog('Add a directive', [{ name: 'd', label: 'What the Board asked for', type: 'textarea', required: true, full: true }, { name: 'dept', label: 'Department' },
+      { name: 'who', label: 'Owner', type: 'select', blank: 'No one yet', options: o.people || [] }, { name: 'due', label: 'Due', type: 'date' }], 'Save',
+      f => act('save_directive', { p_id: null, p_fields: { description: f.d, meeting: m.id, item: item || '', department: f.dept, responsible: f.who || '', due_on: f.due || '' } }, 'Directive added'),
+      'Record what the Board actually asked for. A directive is not a vote.');
+    bind('[data-dir]', 'click', (e, b) => dirForm(b.dataset.dir)); bind('#nd', 'click', () => dirForm(null));
+    bind('#md', 'click', () => act('draft_minutes', { p_meeting: m.id }, r => r.note));
+    bind('#me', 'click', () => formDialog('Edit the draft minutes', [{ name: 'b', label: 'Minutes', type: 'textarea', required: true, full: true, value: mn.body }], 'Save', f => act('edit_minutes', { p_meeting: m.id, p_body: f.b }, 'Saved'),
+      'Rebuilding from the record replaces your edits. Do not add a motion, a second or a vote that is not on the record.'));
+    bind('#mr', 'click', () => act('set_minutes_status', { p_meeting: m.id, p_status: 'In review' }, 'Sent for review'));
+    bind('#mb', 'click', () => act('set_minutes_status', { p_meeting: m.id, p_status: 'Draft' }, 'Back to draft'));
+    bind('#ma', 'click', () => formDialog('Record the Board\'s approval', [{ name: 'mo', label: 'The motion that approved these minutes', type: 'select', options: m.later_motions || [] }], 'Record',
+      f => act('record_minutes_approval', { p_meeting: m.id, p_motion: f.mo }, 'Approved'), (m.later_motions || []).length ? 'Minutes become official when the Board approves them at a later meeting.' : 'No carried motion at a later meeting is on record yet. Record that meeting first.'));
+  },
+
+  async 'Directives'() {
+    const o = await soft(rpc('governance_directives'), null);
+    if (!o) { main().innerHTML = head('Directives and decisions', 'Your role does not include Board Services.'); return; }
+    const ds = o.directives || [], open = ds.filter(d => ['Open', 'In progress', 'Reported back'].includes(d.status));
+    main().innerHTML = head('Directives and decisions', `What the Board asked for and what it decided. A directive stays here until it is done. ${ds.some(d => d.sample) ? SAMPLE : ''}`) +
+      kpis([{ label: 'Open', value: go('directives', open.length) }, { label: 'Overdue', value: go('directives', open.filter(d => d.days < 0).length), tone: open.some(d => d.days < 0) ? 'bad' : 'ok' },
+        { label: 'No owner', value: go('directives', open.filter(d => !d.responsible).length), tone: open.some(d => !d.responsible) ? 'warn' : 'ok' },
+        { label: 'Due in 14 days', value: go('directives', open.filter(d => d.days >= 0 && d.days <= 14).length) }, { label: 'Decisions on record', value: go('directives', (o.decisions || []).length) }]) +
+      card('Directives', table(ds, [{ h: 'What the Board asked for', html: d => `<b>${esc(d.description)}</b> ${d.sample ? SAMPLE : ''}<div class="small muted">${go('meetings?m=' + d.meeting, 'Meeting of ' + esc(day(d.meeting_date)))}${d.item ? ' · ' + esc(d.item) : ''}${d.note ? ' · ' + esc(d.note) : ''}</div>` },
+        { h: 'Owner', html: d => d.responsible ? esc(d.responsible) + (d.department ? `<div class="small muted">${esc(d.department)}</div>` : '') : pill('No owner', 'warn') },
+        { h: 'Due', html: d => d.due_on ? esc(day(d.due_on)) + (d.days < 0 && open.includes(d) ? ' ' + pill(`${-d.days} days late`, 'bad') : '') : '' }, { h: 'Report back', v: d => d.report_date ? day(d.report_date) : '' },
+        { h: 'Status', html: d => status(d.status) }, { h: '', html: d => o.can_prepare && open.includes(d) ? `<button class="sm" data-d="${esc(d.id)}">Update</button>` : '' }], { empty: 'No directives yet. Add one from the meeting it came from.' })) +
+      card('Decisions', table(o.decisions || [], [{ h: 'Meeting', html: d => go('meetings?m=' + d.meeting, esc(day(d.date))) }, { h: 'Motion', html: d => `${esc(d.motion)} ${d.sample ? SAMPLE : ''}${d.item ? `<div class="small muted">${esc(d.item)}</div>` : ''}` },
+        { h: 'Outcome', html: d => pill(d.outcome, d.outcome === 'Carried' ? 'ok' : 'warn') }, { h: 'Vote', v: d => `${d.ayes} aye, ${d.noes} no` }], { empty: 'No motions recorded yet.' }));
+    bind('[data-d]', 'click', (e, b) => { const d = ds.find(x => x.id === b.dataset.d);
+      formDialog('Update the directive', [{ name: 'status', label: 'Status', type: 'select', options: ['Open', 'In progress', 'Reported back', 'Done', 'Dropped'], value: d.status }, { name: 'who', label: 'Owner', type: 'select', blank: 'No one yet', options: o.people || [], value: d.responsible_id },
+        { name: 'dept', label: 'Department', value: d.department }, { name: 'due', label: 'Due', type: 'date', value: d.due_on },
+        { name: 'rep', label: 'Report back at', type: 'select', blank: 'Not decided', options: (o.meetings || []).filter(x => x.status !== 'Held').map(x => ({ value: x.id, label: `${day(x.date)} · ${x.kind}` })), value: d.report_meeting },
+        { name: 'note', label: 'Note', type: 'textarea', full: true, value: d.note, help: 'Needed to mark it done or dropped: how it was completed, or why it was dropped.' }], 'Save',
+        f => act('save_directive', { p_id: d.id, p_fields: { status: f.status, responsible: f.who || '', department: f.dept, due_on: f.due || '', report_meeting: f.rep || '', note: f.note } }, 'Saved')); });
   },
 };
 

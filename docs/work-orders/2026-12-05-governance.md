@@ -12,7 +12,7 @@ One pull request per phase, stacked. Nothing merges or reaches a database withou
 | # | Phase | What ships | State |
 |---|---|---|---|
 | 1 | Foundation and command center | The requirements register with fourteen verified Open Meetings rules and twelve listed for legal review; governance calendar and obligations; meetings; agenda items with a readiness check; the pipeline from purchasing, finance and construction events; the agenda builder with versions; the posting deadline; publishing by a person; the command center. The stack goes live. | Built (0167) |
-| 2 | Votes, minutes, directives | Motions and votes recorded by a person; draft minutes from that record; approval steps; decisions; directives; `governance.item.approved` back to the owning stack | Not started |
+| 2 | Votes, minutes, directives | Trustees; attendance, motions and votes recorded by a person; draft minutes assembled from that record; review, and approval by a Board motion at a later meeting; decisions; directives with owners, due dates and report-back meetings; `governance.item.approved` back to the owning stack. Nothing is deleted: an entry made in error is struck. | Built (0168) |
 | 3 | Policy library | Codes and types, versions, review cycle, redline revisions that never overwrite an adopted policy | Not started |
 | 4 | Meeting intelligence | Recordings, transcription behind a provider setting, timestamps, search, closed-session safeguards | Not started |
 | 5 | Board portal and public pages | Packets, questions, training tracker; published agendas, minutes, notices | Not started |
@@ -26,5 +26,5 @@ test's read list, and the manifest and catalog in step.
 ## The directive's Monday-morning test, against phase 1
 Covered: upcoming requirements on the calendar; purchasing items in the pipeline; an item missing documents; items
 awaiting legal review; a report not submitted; agenda readiness; missing materials named per item. Not yet: policy
-intelligence (3, 6), directives from the last meeting (2), the transcribed meeting and draft minutes (2, 4), the
-Superintendent's briefing (7).
+intelligence (3, 6), the transcribed meeting with video timestamps (4), the Superintendent's briefing (7). Phase 2
+adds the open directives, the department that has not reported, and draft minutes from the record.

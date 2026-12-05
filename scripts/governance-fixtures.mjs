@@ -9,6 +9,8 @@ const CALLS = [
   ['governance_command_center', 'board_secretary', 'governance_command_center()'],
   ['governance_agendas', 'board_secretary', 'governance_agendas(null)'],
   ['governance_calendar', 'board_secretary', 'governance_calendar()'],
+  ['governance_meeting_record', 'board_secretary', 'governance_meeting_record(null)'],
+  ['governance_directives', 'board_secretary', 'governance_directives()'],
 ];
 const U = 'ee000000-0000-0000-0000-000000000001';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

@@ -650,5 +650,12 @@ KINDS = [
     col("due_on", False, "date", "", "2027-01-21"),
     col("department", False, "text", "", "Finance"),
     col("repeats_months", False, "number", "12 for a yearly obligation.", "12"),
-    col("note", False, "text", "", "")]}
+    col("note", False, "text", "", "")]},
+ {"kind": "board_members", "title": "Board of Trustees", "who": "Board Services (Manager and above)",
+  "description": "The trustees, for recording attendance and votes. This does not give anyone a sign-in.",
+  "columns": [
+    col("name", True, "text", "", "Ana Ruiz"),
+    col("office", False, "President | Vice President | Secretary | Trustee", "Default Trustee.", "President"),
+    col("seat", False, "text", "Position or single-member district.", "Position 3"),
+    col("term_ends", False, "date", "", "2028-05-31")]}
 ]

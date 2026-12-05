@@ -110,3 +110,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: read and verify the remaining requirements (budget hearing, tax rate, investment policy, trustee training, minutes online, the rest of §551.043 and §551.056, the closed-meeting exceptions) and move each from legal review to verified.
 - Governance: contract renewals as obligations by event, when Business and Finance announces a contract nearing its end date.
 - Governance: a drag handle to reorder items within a section (today drag moves between sections; order within a section follows placement).
+- Governance: Business and Finance's handler for `governance.item.approved` (raise the contract limit, release the held PO, stamp the board action on the award or change order); the event is now published with its source.
+- Governance: retention class for minutes, recordings and certified agendas through `classify_record`, from the records knowledge base, before any of them can be disposed of.
+- Governance: amendments to a motion as their own linked entries (today a note on the motion).

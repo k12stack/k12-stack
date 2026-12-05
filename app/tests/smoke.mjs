@@ -157,7 +157,7 @@ await page.goto(base + '/#/energy/budget-and-forecast'); await settled();
 await page.goto(base + '/#/governance/command-center'); await settled();
 { const t = await page.textContent('main');
   ok(/Next meeting/.test(t) && /551\.043/.test(t) && await page.locator('main .govnext svg').count() === 1, 'Governance: the command center opens on the next meeting, its readiness and its posting deadline with the law behind it');
-  ok(await page.locator('main .govattn').count() === 8 && /has no owner/.test(t) && /was due/.test(t), 'Governance: the attention list names the overdue report, the obligation nobody owns, and the items that are not ready');
+  ok(await page.locator('main .govattn').count() >= 10 && /Directive/.test(t) && /has no owner/.test(t) && /was due/.test(t), 'Governance: the attention list names the overdue report, the obligation nobody owns, and the items that are not ready');
   ok(await page.locator('main .govitem').count() === 5 && /Purchase REQ-1005/.test(t) && /Why it is here/.test(t) && /on no agenda/i.test(t), 'Governance: the pipeline holds four seeded purchasing items and one the handler proposed from the demo\'s own $52,000 requisition, each with why, on no agenda');
   ok(/not legal advice/i.test(t) && /Sample data/.test(t), 'Governance: it says it is not legal advice, and the demo is labelled sample data'); }
 await page.goto(base + '/#/governance/agendas'); await settled();
@@ -167,6 +167,15 @@ await page.goto(base + '/#/governance/agendas'); await settled();
   await page.click('main #pv');
   ok(/A draft\. It is not published/.test(await page.locator('#dlg').innerText()) && /Consent agenda/.test(await page.locator('#dlg').innerText()), 'Governance: the preview shows the agenda and says it is a draft');
   await page.click('#dlg .x'); }
+await page.goto(base + '/#/governance/meetings'); await settled();
+{ const t = await page.textContent('main');
+  ok(/DRAFT/.test(t) && /not official minutes until the Board approves them/.test(t) && /Assembled from the record\. Nothing was added/.test(t), 'Governance: draft minutes say they are a draft, assembled from the record');
+  ok(/Moved by Marcus Oyelaran \(demo\); seconded by Renata Solis \(demo\)/.test(t) && /Absent: Imani Delacroix/.test(t) && /No: Elena Whitfield/.test(t), 'Governance: the minutes name who moved, who seconded, who was absent and who voted no');
+  ok(await page.locator('main [data-motion]').count() >= 1 && await page.locator('main #mr').count() === 1, 'Governance: a person records motions and sends the minutes for review'); }
+await page.goto(base + '/#/governance/directives'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table').first().locator('tbody tr').count() === 3 && /days late/.test(t) && await page.locator('main .pill:text-is("No owner")').count() === 1, 'Governance: three open directives, one late and one nobody owns');
+  ok(/Table the routing software contract/.test(t) && /5 aye, 1 no/.test(t), 'Governance: the decisions list shows each motion and its vote'); }
 await page.goto(base + '/#/governance/calendar'); await settled();
 { const t = await page.textContent('main');
   ok(/Requirements register/.test(t) && await page.locator('main .pill:text-is("Verified")').count() === 14 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 14,

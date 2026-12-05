@@ -3597,5 +3597,41 @@
     "example": ""
    }
   ]
+ },
+ {
+  "kind": "board_members",
+  "title": "Board of Trustees",
+  "who": "Board Services (Manager and above)",
+  "description": "The trustees, for recording attendance and votes. This does not give anyone a sign-in.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Ana Ruiz"
+   },
+   {
+    "name": "office",
+    "required": false,
+    "type": "President | Vice President | Secretary | Trustee",
+    "help": "Default Trustee.",
+    "example": "President"
+   },
+   {
+    "name": "seat",
+    "required": false,
+    "type": "text",
+    "help": "Position or single-member district.",
+    "example": "Position 3"
+   },
+   {
+    "name": "term_ends",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2028-05-31"
+   }
+  ]
  }
 ]

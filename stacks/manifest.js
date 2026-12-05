@@ -983,12 +983,16 @@ export default {
       "modules": [
         "Command center",
         "Agendas",
+        "Meetings",
+        "Directives",
         "Calendar"
       ],
       "menus": {
         "default": [
           "Command center",
           "Agendas",
+          "Meetings",
+          "Directives",
           "Calendar",
           "Settings",
           "Import"
@@ -997,7 +1001,8 @@ export default {
       "menuNeeds": {},
       "importKinds": [
         "board_meetings",
-        "governance_obligations"
+        "governance_obligations",
+        "board_members"
       ],
       "settingsCategories": [
         "Governance"
