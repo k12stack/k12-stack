@@ -164,6 +164,7 @@ For each department a chief owns, the workspace shows:
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
 | `communications.message.sent` / `communications.delivery.failed` | Communications (0147, CM-03) | Nothing yet. Raised when a message or alert goes out, and when a delivery fails |
 | `energy.exception.raised` / `energy.bill.received` | Energy Management (0163) | Nothing yet. Raised when a detector opens a new exception, and when a utility bill is entered |
+| `energy.bill.payment_requested` | Energy Management (0164) | Nothing yet. Raised when a person sends a utility bill to Business and Finance as a requisition (through `submit_requisition`, which announces `procurement.requisition.submitted`) |
 | `core.report.sealed` / `core.report.submitted` / `core.report.finding_opened` | Core reporting (0145, SR-02, SR-03) | Nothing yet. A run sealed with its hash, the agency's receipt recorded, new would-fail findings |
 | `payroll.run.released` | Payroll (0149, PY-08) | Finance posts one balanced entry: pay and the district's share to the positions' accounts, net pay to cash, withholdings to payables |
 | `payroll.check.voided` | Payroll (0149, PY-08) | Finance reverses that paycheck's lines; the Employee Stack marks the stub void |

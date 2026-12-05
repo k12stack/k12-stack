@@ -79,10 +79,10 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', :'CLK', false);
 select t_ok(not t_allowed(run_energy_detectors()), 'A Clerk cannot run the detectors');
 select set_config('request.jwt.claim.sub', :'MAX', false);
-select t_ok((run_energy_detectors() ->> 'raised_or_refreshed')::int = 4, 'The detectors raise four exceptions');
+select t_ok((run_energy_detectors() ->> 'raised_or_refreshed')::int = 6, 'The detectors raise six exceptions');
 create temp table ex as select x.* from jsonb_to_recordset(energy_command_center() -> 'exceptions')
   as x(id uuid, kind text, title text, severity text, est_monthly_cost numeric, priority int, status text, site text, meter text, evidence jsonb, sample boolean, confidence numeric);
-select t_ok((select count(*) from ex) = 4 and (select array_agg(kind order by kind) from ex) = '{bill_jump,missing_data,overnight,weekend}', 'One each: overnight, weekend, silent meter, bill jump');
+select t_ok((select count(*) from ex) = 6 and (select array_agg(kind order by kind) from ex) = '{bill_demand,bill_jump,bill_rate,missing_data,overnight,weekend}', 'Overnight, weekend, silent meter, and three findings on the high bill (0164 added two)');
 select t_ok((select meter = 'M-A' and site = 'Riverbend Elementary, Main building' and est_monthly_cost between 400 and 600 and (evidence ->> 'normal_nightly')::numeric = 80 and (evidence ->> 'recent_nightly')::numeric = 240 from ex where kind = 'overnight'),
             'Overnight: Main service, 240 a night against a normal 80, costed at the account''s own billed rate');
 select t_ok((select evidence ->> 'cost_is' like 'an estimate%' from ex where kind = 'overnight'), 'The dollar figure says it is an estimate, and how it was worked out');
@@ -90,14 +90,14 @@ select t_ok((select meter = 'M-B' and est_monthly_cost is null from ex where kin
 select t_ok((select meter = 'M-C' and (evidence ->> 'hours_silent')::int between 29 and 32 and severity = 'Medium' from ex where kind = 'missing_data'), 'Silent meter: the kitchen, about 30 hours');
 select t_ok((select est_monthly_cost > 2000 and severity = 'Medium' from ex where kind = 'bill_jump'), 'Bill jump: the $5,200 bill against $100 a day');
 select t_ok((select array_agg(kind order by priority desc) from ex) = (select array_agg(kind order by priority desc, kind) from ex)
-        and (select kind from ex order by priority desc limit 1) = 'bill_jump', 'The list is ranked: the most money first');
+        and (select kind from ex order by priority desc limit 1) = 'bill_rate', 'The list is ranked: the most money first');
 select t_ok(not (select bool_or(sample) from ex) and (energy_command_center() ->> 'sample')::boolean = false, 'None of it is marked sample data, because none of it is simulated');
-select t_ok((run_energy_detectors() ->> 'raised_or_refreshed')::int = 4 and jsonb_array_length(energy_command_center() -> 'exceptions') = 4, 'Running again refreshes the same four; no duplicates');
+select t_ok((run_energy_detectors() ->> 'raised_or_refreshed')::int = 6 and jsonb_array_length(energy_command_center() -> 'exceptions') = 6, 'Running again refreshes the same six; no duplicates');
 
 -- ===== the command center =====
 select t_ok((energy_command_center() -> 'meters' ->> 'interval')::int = 4 and (energy_command_center() -> 'meters' ->> 'reporting')::int = 2, 'Two of four interval meters are reporting');
 select t_ok((energy_command_center() ->> 'cost_12m')::numeric = 17200 and (energy_command_center() -> 'peak_demand' ->> 'value')::numeric = 100, 'Cost and peak demand come from the bills and readings');
-select t_ok((select (s ->> 'open')::int = 3 and (s ->> 'eui')::numeric > 0 from jsonb_array_elements(energy_command_center() -> 'sites') s where s ->> 'name' = 'Main building'), 'Main building carries three open exceptions and an energy use intensity');
+select t_ok((select (s ->> 'open')::int = 5 and (s ->> 'eui')::numeric > 0 from jsonb_array_elements(energy_command_center() -> 'sites') s where s ->> 'name' = 'Main building'), 'Main building carries five open exceptions and an energy use intensity');
 select t_ok((select count(*) filter (where h ->> 'v' is null) between 29 and 31 from jsonb_array_elements(meter_profile((select meter_id from jsonb_to_recordset(energy_command_center() -> 'exceptions') x(kind text, meter_id uuid) where kind = 'missing_data'), 3) -> 'hours') h),
             'The silent meter''s chart shows its missing hours as missing, not as zero');
 
@@ -108,7 +108,7 @@ select set_config('request.jwt.claim.sub', :'MAX', false);
 select t_ok(t_allowed(work_energy_exception((select id from ex where kind = 'weekend'), 'Acknowledged', null, :'MAX')), 'The Specialist acknowledges one and takes it');
 select t_ok(not t_allowed(work_energy_exception((select id from ex where kind = 'weekend'), 'Resolved')), 'Resolving needs a note');
 select t_ok(t_allowed(work_energy_exception((select id from ex where kind = 'weekend'), 'Dismissed', 'Weekend league uses the gym; this is expected.')), 'Dismissed with the reason');
-select t_ok((run_energy_detectors() ->> 'raised_or_refreshed')::int = 3 and jsonb_array_length(energy_command_center() -> 'exceptions') = 3, 'A dismissed exception is not raised again the next hour');
+select t_ok((run_energy_detectors() ->> 'raised_or_refreshed')::int = 5 and jsonb_array_length(energy_command_center() -> 'exceptions') = 5, 'A dismissed exception is not raised again the next hour');
 select t_ok((energy_command_center() -> 'closed_30' ->> 'dismissed')::int = 1, 'and it is counted as closed');
 
 -- ===== bulk load =====
