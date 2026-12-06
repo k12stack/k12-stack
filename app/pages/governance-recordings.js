@@ -5,6 +5,7 @@
 // record and the place the original is kept are filed here, and every look at it is logged.
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast } from '../ui.js';
 import { parseCaptions, clock, seconds, linkAt } from '../captions.js';
+import '../gov-style.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
