@@ -167,7 +167,10 @@ select t_ok(not exists (
                            'energy_equipment_types', 'energy_point_roles',
                            -- Universal data: what state law requires of a school board (0167), each rule with its source
                            -- and the date it was read, written only by migrations. A district's obligations are behind the wall.
-                           'governance_requirements')
+                           'governance_requirements',
+                           -- Universal data: where law, rules and guidance for a Texas district are published (0172), the
+                           -- same for every district, written only by migrations. A district's recorded changes are behind the wall.
+                           'governance_sources')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

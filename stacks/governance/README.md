@@ -175,8 +175,32 @@ above, or the counsel a district names; executive: a chief or the superintendent
 - **Not built:** the conflict-of-interest affidavit and the public forum for trustees, trustee training under the Education Code,
   and printing a packet.
 
+## Changes in law and the policy audit (0172)
+- **Nothing watches the internet.** A person records a change after reading it at its source, with the address and the day
+  (`save_law_change`, Specialist). A second person verifies it at the same source (`verify_law_change`, Manager and above,
+  never the recorder). `governance_sources` is the global list of named sources; a change read anywhere else, or at the
+  association's site, can be recorded and assessed and is never verified.
+- **What it is stays visible.** Six kinds: proposed legislation, enacted law, adopted rule, agency guidance, court decision,
+  model policy update. Only a verified enacted law or adopted rule reaches the command center or puts a date on the
+  governance calendar. A model policy update is an association's suggestion, not law.
+- **Impact assessment.** A person writes it (`save_impact`): what changes, what is recommended, whether the Board must act,
+  departments, and the policies it may touch. `move_impact` sends it to legal review, which makes a `legal_review` task
+  for the district's counsel (the head of Board Services if none is named). The review is recorded by someone other than the
+  author, with who reviewed it and what they concluded. The system never says what a law requires.
+- **Policy audit.** A word search, and it says so. For each verified change (never a proposed bill) it finds adopted policies
+  whose text contains the words a person gave, quotes the passage, and raises a finding once, as "Possible". A person sends it
+  to legal review; someone other than whoever raised it records counsel's answer: confirmed with a risk, or dismissed. A
+  dismissed finding is kept and not raised again. A confirmed one is tied to a revision a person drafts in the policy library.
+  Nothing here changes an adopted policy. A search that finds nothing does not mean a policy is lawful, and the screen says so.
+- No model is used in this phase.
+- Tables `governance_sources` (global), `governance_changes`, `governance_impacts`, `governance_impact_policies`,
+  `governance_policy_findings`. Reads `governance_law_changes`, `governance_law_change`, `governance_policy_audit`. Screens
+  Law changes and Policy audit. No import kind and no setting.
+- **Not built:** automatic monitoring of any source; AI drafts of assessments or revisions; checking policies against each
+  other, against the org chart or against how work is actually done; other states.
+
 ## Events
-Publishes `governance.packet.published`, `governance.question.asked`, `governance.question.answered` (0171),
+Publishes `governance.change.verified`, `governance.impact.reviewed` (0172), `governance.packet.published`, `governance.question.asked`, `governance.question.answered` (0171),
 `governance.item.proposed`, `governance.agenda.published`, `governance.agenda.reopened`,
 `governance.motion.recorded`, `governance.minutes.approved`, `governance.policy.adopted`, and `governance.item.approved`, which Business and Finance
 already listens for.
