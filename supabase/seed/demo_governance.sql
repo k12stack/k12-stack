@@ -143,3 +143,87 @@ begin
     end;
   end if;
 end $seed$;
+
+-- Phase 4 (0170): the held meeting gets a video, timestamps, a closed range, captions loaded from a file, and three closed sections:
+-- a private consultation with the attorney (no record required), a section with its certified agenda filed (fingerprint and place
+-- only), and a section with no record, which the command center flags. The captions are invented. Three captions that fall inside
+-- the closed range are left out by the same rule the server applies to a real file. A separate block so a district that loaded
+-- the earlier demo can run it too.
+do $seed4$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  sec uuid := 'd9000000-0000-0000-0000-000000000001'; spec uuid := 'd9000000-0000-0000-0000-000000000002';
+  prev uuid; rec uuid; tid uuid; sa uuid; sb uuid; sc uuid; cr uuid; m1 uuid; m2 uuid; i1 uuid; i2 uuid; i3 uuid; kept int; total int;
+begin
+  perform set_config('k12.org', t::text, true);
+  select id into prev from board_meetings where org_id = t and status = 'Held' and sample order by meeting_date desc limit 1;
+  if prev is null or exists (select 1 from meeting_recordings where meeting = prev) then return; end if;
+  update settings set value = '"yes"'::jsonb where org_id = t and key = 'governance_broadcast_applies';
+
+  insert into agenda_sections (meeting, kind, title, position, closed_under, org_id) values
+    (prev, 'closed', 'Consultation with the attorney (demo)', 7, 'Tex. Gov''t Code 551.071', t) returning id into sa;
+  insert into agenda_sections (meeting, kind, title, position, closed_under, org_id) values
+    (prev, 'closed', 'Real property (demo)', 8, 'Tex. Gov''t Code 551.072', t) returning id into sb;
+  insert into agenda_sections (meeting, kind, title, position, closed_under, org_id) values
+    (prev, 'closed', 'Personnel matter (demo)', 8, 'Tex. Gov''t Code 551.074', t) returning id into sc;
+  -- the minutes are drafted from the record, so the draft is rebuilt to say the Board met in closed session
+  update meeting_minutes set body = _gov_minutes_text(prev) where meeting = prev and status = 'Draft' and not edited;
+
+  insert into meeting_recordings (meeting, kind, title, source_url, recorded_on, duration_seconds, online_on, note, sample, filed_by, org_id)
+    values (prev, 'Video', 'Regular meeting, full video (demo)', 'https://example.com/demo/board-meeting-video', current_date - 24, 7500, current_date - 22,
+            'Sample recording. The link is a placeholder; no real video is attached.', true, spec, t) returning id into rec;
+
+  select id into i1 from agenda_items where meeting = prev and title like 'Food service%'; select id into i2 from agenda_items where meeting = prev and title like 'Transportation routing%';
+  select id into i3 from agenda_items where meeting = prev and title like 'Bond program%';
+  select id into m1 from board_motions where meeting = prev and item = i1; select id into m2 from board_motions where meeting = prev and item = i2;
+  insert into recording_marks (recording, kind, at_s, to_s, label, item, motion, created_by, org_id) values
+    (rec, 'Item', 1260, null, 'Food service equipment replacement (demo)', i1, null, spec, t),
+    (rec, 'Motion', 1980, null, 'Approve the food service equipment purchase as presented.', null, m1, spec, t),
+    (rec, 'Item', 2400, null, 'Transportation routing software contract (demo)', i2, null, spec, t),
+    (rec, 'Motion', 3300, null, 'Table the routing software contract until administration returns with a cost comparison.', null, m2, spec, t),
+    (rec, 'Item', 4200, null, 'Bond program update (demo)', i3, null, spec, t),
+    (rec, 'Closed session', 5400, 6900, 'Closed session', null, null, spec, t);
+
+  insert into meeting_transcripts (recording, format, cues, left_out, open_only, note, sample, loaded_by, org_id)
+    values (rec, 'WebVTT', 0, 0, false, 'Sample captions, invented for the demo. Not from a real meeting.', true, spec, t) returning id into tid;
+  with c(s, en, sp, tx) as (values
+    (5, 14, 'Elena Whitfield (demo)', 'The regular meeting of the Board is called to order. A quorum is present.'),
+    (14, 32, 'Elena Whitfield (demo)', 'Before we begin, a reminder that the public may address the Board on any agenda item.'),
+    (150, 185, 'Public speaker (demo)', 'Thank you for extending the crossing guard program near the elementary campus. Families notice the difference every morning.'),
+    (600, 640, 'Superintendent (demo)', 'The consent agenda includes routine budget transfers and the monthly financial report.'),
+    (1260, 1300, 'Superintendent (demo)', 'The first action item is the food service equipment replacement. Several walk-in coolers have reached the end of their service life.'),
+    (1300, 1350, 'Child Nutrition director (demo)', 'Replacing them before summer avoids the risk of losing refrigerated stock and keeps every campus kitchen compliant.'),
+    (1350, 1400, 'Renata Solis (demo)', 'How does the cost compare with the quotes we reviewed last spring?'),
+    (1400, 1450, 'Child Nutrition director (demo)', 'The total is within the budget the Board adopted, and the vendor was selected through a competitive process.'),
+    (1980, 2010, 'Marcus Oyelaran (demo)', 'I move that we approve the food service equipment purchase as presented.'),
+    (2010, 2020, 'Renata Solis (demo)', 'Second.'),
+    (2020, 2060, 'Elena Whitfield (demo)', 'Is there any discussion? Hearing none, we will vote.'),
+    (2400, 2450, 'Superintendent (demo)', 'The next item is the routing software contract for Transportation.'),
+    (2450, 2520, 'Thomas Bergstrom (demo)', 'I would like to understand how the proposed contract compares with our current one over five years, including training and support.'),
+    (2520, 2580, 'Transportation director (demo)', 'We can prepare a five-year cost comparison. The pricing in front of you covers the first term only.'),
+    (3300, 3340, 'Thomas Bergstrom (demo)', 'I move that we table the routing software contract until administration returns with a cost comparison.'),
+    (3340, 3350, 'Calvin Ashworth (demo)', 'Second.'),
+    (3350, 3400, 'Elena Whitfield (demo)', 'The motion is to table. All in favor, please say aye.'),
+    (4200, 4260, 'Superintendent (demo)', 'Next is an update on the bond program. Three projects are in construction and two are in design.'),
+    (4260, 4330, 'Construction director (demo)', 'The schedule for the remaining bond projects will be ready next month. We are tracking cost against the approved budget.'),
+    (4330, 4400, 'Priya Nandakumar (demo)', 'Please include the calendar of remaining projects and the contingency balance in the next report.'),
+    (4400, 4460, 'Calvin Ashworth (demo)', 'Will the tax rate discussion later this year change how we sequence the bond projects?'),
+    (4460, 4520, 'Superintendent (demo)', 'Not at this time. We will bring any change to the Board before the tax rate is set.'),
+    (5400, 5460, null, 'A sample caption inside the closed range.'),
+    (5600, 5650, null, 'A sample caption inside the closed range.'),
+    (6800, 6850, null, 'A sample caption inside the closed range.'),
+    (6900, 6930, 'Elena Whitfield (demo)', 'The Board has returned to open session.'),
+    (7100, 7140, 'Elena Whitfield (demo)', 'Seeing no further business, the meeting is adjourned.'))
+  insert into transcript_segments (transcript, start_s, end_s, speaker, body, original_body)
+    select tid, s, en, sp, tx, tx from c where not _gov_in_closed(rec, s, en);
+  select count(*) into kept from transcript_segments where transcript = tid;
+  total := 27;
+  update meeting_transcripts set cues = kept, left_out = total - kept where id = tid;
+
+  -- the certified agenda of the real-property section is filed as a fingerprint and a place; the file itself is not in K12 Stack
+  insert into closed_session_records (meeting, section, record_kind, sha256, kept_at, kept_until, note, sample, filed_by, org_id)
+    values (prev, sb, 'Certified agenda', encode(sha256(convert_to('demo certified agenda, not a real file', 'UTF8')), 'hex'), 'Board Services vault, shelf 3 (demo)',
+            (select meeting_date + interval '2 years' from board_meetings where id = prev)::date, 'Sample record. The fingerprint is of an invented text; there is no file.', true, sec, t) returning id into cr;
+  insert into closed_session_log (record, person, action, purpose, logged_at, org_id) values
+    (cr, sec, 'Filed', null, now() - interval '20 days', t), (cr, sec, 'Opened', 'Confirm the kept-until date with counsel (demo)', now() - interval '6 days', t);
+end $seed4$;

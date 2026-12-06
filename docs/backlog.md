@@ -117,3 +117,9 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: first and second readings of a policy revision as steps (today the item is placed on each meeting by hand).
 - Governance: adopting a brand-new policy through the Board (today a new policy is filed after adoption); retiring a policy by a recorded motion.
 - Governance: other stacks reading the adopted policy behind a district rule (principle 5) from `governance.policy.adopted` instead of their own attested copy.
+- Governance: the worker that sends open-meeting audio to a transcription provider through `governance_transcription_gate` (decision G4 first), and a restricted store, separate from the document store, for closed-session files if counsel wants them held here rather than in the district's own vault.
+- Governance: uploading a recording as a document (today a recording is a link) with a size limit; and fingerprinting very large closed-session files in the browser (today the person pastes the fingerprint).
+- Governance: read §551.103(b) and §551.104(c) (who may open a closed record, and when) and the item list in §551.128(b-1), then decide what to enforce; today only the two-year minimum, the purpose and the log are built.
+- Governance: public pages for recordings and approved minutes (phase 5), and a retention class for recordings and closed records through `classify_record`.
+- Core: the first-load files (styles.css and the manifest) are within a few bytes of the 150 KB budget. Move each stack's CSS out of styles.css so it loads with the stack, before phase 5 adds screens.
+- Energy: `stacks/energy/tests/bills.test.sql` builds its meter readings from `current_date` (the database's UTC date) and then reads them as Chicago time, so between 6 pm and midnight Central the last reading is in the future and the test fails. Use the Chicago date in the test.

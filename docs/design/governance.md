@@ -30,8 +30,18 @@ revision is a proposal against one version. It becomes the next version only whe
 the revision's own agenda item. Where a revision came from is recorded and gives it no force.
 
 ## Closed sessions (phases 2 and 4)
-Closed-session records get their own table, their own capability, an access log and a kept-until date. They are never
-joined into public minutes, packets or search, and are not sent to a model unless the district enables a local one.
+K12 Stack never holds a closed-session recording or certified agenda. It holds a fingerprint (SHA-256) of the file, the place the
+original is kept, and a kept-until date of at least two years after the meeting (§551.103, §551.104). The file is not put in the
+document store, which every staff role can read. Each filing, change and look is logged, and the log cannot be edited.
+Captions inside a marked closed range are never stored, searched or shown, and no closed-session material is ever sent to a
+transcription provider: the gate refuses it before any provider is asked. Closed-session records are never joined into public
+minutes, packets or search, and are not sent to a model unless the district enables a local one. Who else may see a record, and
+when, is for counsel and is not enforced here.
+
+## Recordings and captions (phase 4)
+A recording is a link to where the district keeps it. Timestamps tie it to agenda items and motions. Captions come from a
+file a person chooses and are shown as a convenience beside the recording; the approved minutes are the record. The archive
+deadline is counted only after the district confirms the rule applies to it.
 
 ## Design
 The command center opens on the next meeting: a ring for the share of items ready, the posting deadline with its

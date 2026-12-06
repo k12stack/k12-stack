@@ -986,6 +986,8 @@ export default {
         "Meetings",
         "Directives",
         "Policies",
+        "Recordings",
+        "Closed sessions",
         "Calendar"
       ],
       "menus": {
@@ -995,6 +997,8 @@ export default {
           "Meetings",
           "Directives",
           "Policies",
+          "Recordings",
+          "Closed sessions",
           "Calendar",
           "Settings",
           "Import"
@@ -1017,7 +1021,8 @@ export default {
         "governance"
       ],
       "pages": [
-        "app/pages/governance.js"
+        "app/pages/governance.js",
+        "app/pages/governance-recordings.js"
       ],
       "mounts": [],
       "seeds": [
@@ -1027,7 +1032,7 @@ export default {
         "Board Secretary",
         "Board Services Specialist"
       ],
-      "tryThis": "As the Board Secretary, open the command center. The next meeting shows how many items are ready and what each of the others is missing. Open Agendas and try to publish: it tells you what stands in the way, with the law behind each rule."
+      "tryThis": "As the Board Secretary, open the command center. The next meeting shows how many items are ready and what each of the others is missing. Open Agendas and try to publish: it tells you what stands in the way, with the law behind each rule. Then open Recordings and search the captions for bond."
     },
     {
       "id": "communications",

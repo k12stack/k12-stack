@@ -104,13 +104,44 @@ above, or the counsel a district names; executive: a chief or the superintendent
 - Tables `board_policies`, `policy_versions`, `policy_revisions`. Reads `governance_policies`, `governance_policy`.
   Import kind `board_policies`.
 
+## Recordings, captions and closed sessions (0170)
+- **A transcript is a convenience.** The minutes the Board approves are the official record. Every screen that shows a caption says so.
+- **Nothing needs a provider.** `load_transcript` takes captions a person parsed from a caption file (WebVTT, SubRip or a list of
+  timestamps; `app/captions.js` reads them in the browser). `governance_transcription_gate` is the one place a provider would be asked:
+  it refuses anything that is not open-meeting audio, says so when no provider is connected (the setting
+  `governance_transcription_provider` is `none` until the district chooses), and otherwise defers to the connection checks
+  (`ai.connectors`). No provider code exists yet; decision G4 is open.
+- **Closed ranges.** A person marks where the Board went into and came out of closed session on the recording (`save_mark`, kind
+  Closed session). Captions inside a range are never stored: `load_transcript` leaves them out and counts them, and a range marked
+  after captions are loaded blanks them in every transcript of that recording. A meeting with a closed section cannot have captions
+  loaded until a range is marked, or a person says the recording stops where the closed session begins. Withheld captions are not
+  in the search index. A mark entered in error is struck with a reason; striking a closed range needs the closed-session authority.
+- **Corrections keep the original.** `correct_segment` stores the caption as loaded beside the correction.
+- **Search** (`search_transcripts`) reads current transcripts of open meetings only, with the agenda item each hit was said under.
+  Replaced transcripts are kept and never shown or searched.
+- **The archive deadline.** Seven days after the recording was made (§551.128(b-4)), counted from the recording date or, with none
+  filed, the meeting date. Whether the rule applies to the district (an elected board of a district with 10,000 or more students) is
+  a district fact: the setting `governance_broadcast_applies` is `unconfirmed` until counsel says yes or no, and no deadline is
+  counted until then; the command center asks for the confirmation instead.
+- **A closed meeting's record is a fingerprint and a place.** `file_closed_record` files a certified agenda or a recording as the
+  SHA-256 of the file and where the original is kept; the file never enters K12 Stack and never reaches the staff-readable document
+  store. Kept at least two years after the meeting, and longer while an action is pending (§551.104(a)); a trigger refuses deletion
+  of a record and the access log cannot be edited. A private consultation with the attorney (a section named under §551.071 alone)
+  needs no record (§551.103(a)); this reads how a person named the section and is not a legal determination. The Manager files and
+  changes (`governance.closed.manage`) and does not see the place or the fingerprint; the Director opens a record with a stated
+  purpose, and each look is logged (`governance.closed.read`).
+- **Not read, not enforced:** who else may see a closed record or when (§551.103(b), §551.104(c)); that is for counsel.
+- Tables `meeting_recordings`, `recording_marks`, `meeting_transcripts`, `transcript_segments`, `closed_session_records`,
+  `closed_session_log`. Reads `governance_recordings`, `governance_recording`, `search_transcripts`, `governance_closed_records`.
+  Screens Recordings and Closed sessions. No import kind.
+
 ## Events
 Publishes `governance.item.proposed`, `governance.agenda.published`, `governance.agenda.reopened`,
 `governance.motion.recorded`, `governance.minutes.approved`, `governance.policy.adopted`, and `governance.item.approved`, which Business and Finance
 already listens for.
 
 ## Settings
-Category `Governance`: `governance_exec_review_required`, `governance_prep_days`, `governance_default_place`.
+Category `Governance`: `governance_exec_review_required`, `governance_prep_days`, `governance_default_place`, `governance_transcription_provider`, `governance_broadcast_applies`.
 
 ## Import kinds
 `board_meetings`, `governance_obligations`.

@@ -158,6 +158,7 @@ await page.goto(base + '/#/governance/command-center'); await settled();
 { const t = await page.textContent('main');
   ok(/Next meeting/.test(t) && /551\.043/.test(t) && await page.locator('main .govnext svg').count() === 1, 'Governance: the command center opens on the next meeting, its readiness and its posting deadline with the law behind it');
   ok(await page.locator('main .govattn').count() >= 10 && /Directive/.test(t) && /has no owner/.test(t) && /was due/.test(t), 'Governance: the attention list names the overdue report, the obligation nobody owns, and the items that are not ready');
+  ok(/No record is on file for the closed section/.test(t) && await page.locator('main .govattn[href$="closed-sessions"]').count() >= 1 && await page.locator('main .kpi:has-text("Closed meetings, no record")').count() === 1, 'Governance: a closed section with no record is on the attention list and counted, with the law behind it');
   ok(await page.locator('main .govitem').count() === 5 && /Purchase REQ-1005/.test(t) && /Why it is here/.test(t) && /on no agenda/i.test(t), 'Governance: the pipeline holds four seeded purchasing items and one the handler proposed from the demo\'s own $52,000 requisition, each with why, on no agenda');
   ok(/not legal advice/i.test(t) && /Sample data/.test(t), 'Governance: it says it is not legal advice, and the demo is labelled sample data'); }
 await page.goto(base + '/#/governance/agendas'); await settled();
@@ -186,6 +187,40 @@ await page.goto(base + '/#/governance/policies?p=d9100000-0000-0000-0000-0000000
   ok(await page.locator('main [data-legal]').count() === 1 && await page.locator('main #pr').count() === 0 && /does not make it binding/.test(t), 'Governance: a person records the legal review; a second revision cannot start; an origin is not binding');
   ok(/Filed as already adopted/.test(t) && /Version 1 in force/.test(t), 'Governance: the versions list says how each version came to be'); 
   await shot('governance-policy'); }
+await page.goto(base + '/#/governance/recordings'); await settled();
+{ const t = await page.textContent('main');
+  ok(/not the official record/.test(t) && /No provider connected/.test(t) && /Closed-session material is never sent to a provider/.test(t) && await page.locator('main button:text-is("Transcribe")').count() === 0,
+     'Governance: recordings say a transcript is not the official record, that no provider is connected, and offer no transcribe button');
+  ok(/Online archive rule/.test(t) && /Applies/.test(t) && /seven days/.test(t) && /Online [A-Z][a-z]{2} \d/.test(t) && await page.locator('main a[href*="recordings?r="]').count() >= 1, 'Governance: the archive rule says it applies, and the held meeting shows the day its recording went online');
+  ok(await page.locator('main input[type=search][name=q]').count() === 1 && await page.locator('main #nr').count() === 1, 'Governance: the captions can be searched, and a person files a recording'); }
+await page.goto(base + '/#/governance/recordings?q=bond'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .govhit').count() === 3 && await page.locator('main .govhit mark').count() >= 3 && /Item: Bond program update/.test(t), 'Governance: a search finds the three captions that say bond, each marked, with the agenda item it was said under');
+  ok(await page.locator('main .govhit a[href*="&t="]').count() === 3 && /Closed sessions are not searched/.test(t) === false, 'Governance: each hit opens the recording at that moment'); }
+await page.goto(base + '/#/governance/recordings?r=d9300000-0000-0000-0000-000000000001&t=4260'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .govcue').count() === 24 && await page.locator('main .govcue.on').count() === 1 && /3 captions left out inside a closed session/.test(t), 'Governance: a transcript shows 24 captions, marks the one the link points at, and says 3 inside a closed session were left out');
+  ok(await page.locator('main table tbody tr').count() === 6 && /1:30:00 to 1:55:00/.test(t) && /Closed session/.test(t), 'Governance: the timestamps show each item, each motion and the closed range');
+  ok(/It is not the official record: the minutes, approved by the Board, are\./.test(t) && /Not the official record/.test(t), 'Governance: the transcript says again it is not the official record');
+  ok(await page.locator('main #lc').count() === 1 && await page.locator('main #am').count() === 1 && await page.locator('main [data-fix]').count() === 24 && await page.locator('main [data-strike]').count() === 6, 'Governance: a person loads captions, adds timestamps, corrects a caption and strikes a mark');
+  await page.fill('main #tf', 'tax rate');
+  ok(await page.locator('main .govcue:visible').count() === 2 && /2 captions match/.test(await page.textContent('main')), 'Governance: the transcript can be filtered by words, and says how many captions match');
+  await page.click('main #lc');
+  ok(/read in your browser/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg #lgo[disabled]').count() === 1, 'Governance: loading a caption file reads it in the browser, and waits for a file with captions in it');
+  await page.click('#dlg .x'); }
+await page.goto(base + '/#/governance/closed-sessions'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table').first().locator('tbody tr').count() === 3 && /Held under Tex\. Gov't Code 551\.074/.test(t) && await page.locator('main .pill:text-is("No record on file")').count() === 1 && await page.locator('main .pill:text-is("No record required")').count() === 1 && await page.locator('main .pill:text-is("Certified agenda")').count() === 1,
+     'Governance: three closed sections: the attorney consultation needs no record, one has its certified agenda, one has none');
+  ok(/never holds a closed-session recording or certified agenda/.test(t) && /question this screen does not answer: ask counsel/.test(t) && /551\.103/.test(t) && /551\.104/.test(t), 'Governance: closed sessions say K12 Stack holds only a fingerprint, leave who may see a record to counsel, and cite the law');
+  ok(await page.locator('main [data-file]').count() === 3 && await page.locator('main [data-open]').count() === 1 && /Confirm the kept-until date with counsel/.test(t), 'Governance: a person files and changes records, opens one with a reason, and the log shows who looked and why');
+  await page.click('main [data-open]');
+  ok(/The reason is logged with your name/.test(await page.locator('#dlg').innerText()), 'Governance: opening a closed-session record asks for the reason first');
+  await page.click('#dlg .x');
+  await page.click('main [data-file] >> nth=2');
+  ok(/Its fingerprint is worked out in your browser\. The file is not uploaded/.test(await page.locator('#dlg').innerText()) && /two years after the meeting/.test(await page.locator('#dlg').innerText()), 'Governance: filing a record works out the fingerprint in the browser and says the file is not uploaded');
+  await page.click('#dlg .x');
+  await shot('governance-closed-sessions'); }
 await page.goto(base + '/#/governance/calendar'); await settled();
 { const t = await page.textContent('main');
   ok(/Requirements register/.test(t) && await page.locator('main .pill:text-is("Verified")').count() === 14 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 14,
