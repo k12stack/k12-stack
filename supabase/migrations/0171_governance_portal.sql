@@ -4,7 +4,8 @@
 -- Trustees get a portal of their own. Board Services gets the screens behind it. The public gets one page.
 --
 --   * A trustee is NOT a staff account. A trustee signs in with the email Board Services has on file, and that account is linked
---     to the board member by a server function (the way a parent's account is linked to a guardian). The account has no staff
+--     to the board member by a server function, only when the sign-in provider has confirmed the address (email_confirmed_at,
+--     as staff accounts are linked since 0143; the token's own word for the address is not enough). The account has no staff
 --     row and no district membership, so nothing in the district is readable to it except through the functions below, each of
 --     which names the district and returns only what a trustee is meant to see.
 --   * A packet is built from the agenda a person published. It holds the open-session items only; items in a closed section
@@ -110,6 +111,11 @@ $$;
 create or replace function _gov_public_mode() returns text language sql stable security definer set search_path = public as $$
   select case coalesce(_setting('governance_public_mode') #>> '{}', '') when 'portal' then 'portal' when 'link' then 'link' else 'unconfirmed' end
 $$;
+-- Is there a public page to send a visitor to? portal: yes. link: only when the district's address is https.
+create or replace function _gov_public_open() returns boolean language sql stable security definer set search_path = public as $$
+  select case _gov_public_mode() when 'portal' then true
+    when 'link' then coalesce(_setting('governance_public_url') #>> '{}', '') ~ '^https://[^[:space:]]+$' else false end
+$$;
 -- The board member behind the signed-in account, in the named district, or null. It also puts the call inside that district.
 -- It says nothing about why it returned null.
 create or replace function _gov_trustee_for(p_district text) returns uuid language plpgsql security definer set search_path = public as $$
@@ -129,7 +135,7 @@ create or replace function _gov_oma_due(p_member uuid) returns date language sql
    and exists (select 1 from governance_requirements r where r.key = 'tx.oma.training' and r.status = 'VERIFIED')
 $$;
 create or replace function _gov_oma_done(p_member uuid) returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from trustee_training t where t.member = p_member and t.requirement_key = 'tx.oma.training' and t.struck_at is null and t.hours >= 1)
+  select coalesce((select sum(t.hours) from trustee_training t where t.member = p_member and t.requirement_key = 'tx.oma.training' and t.struck_at is null), 0) >= 1
 $$;
 -- One trustee's training, rule by rule. A due date is computed only from the verified rule or from a district requirement's own days.
 create or replace function _gov_training_status(p_member uuid) returns jsonb language sql stable security definer set search_path = public as $$
@@ -230,6 +236,12 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ packets
+-- A packet is a copy of the agenda as it stood. If the agenda is reopened or published again afterwards, the packet is out of
+-- date: trustees and staff are told, and Board Services withdraws it or publishes a new one. Software does neither.
+create or replace function _gov_packet_stale(p_packet uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select m.status not in ('Posted', 'Held') or p.agenda_version is distinct from (select max(v.version) from agenda_versions v where v.meeting = m.id)
+    from board_packets p join board_meetings m on m.id = p.meeting where p.id = p_packet
+$$;
 create or replace function build_board_packet(p_meeting uuid, p_note text default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('governance.packet.build', 'board_services'); m board_meetings; av agenda_versions; pk uuid; v int; closed_n int; open_n int; txt text;
 begin
@@ -291,10 +303,13 @@ end $$;
 
 -- ------------------------------------------------------------------ questions
 -- A trustee asks. The question becomes a task in the core engine for Board Services, and is shown to every trustee with its answer.
+-- An account that is not a trustee of the named district is told so and nothing is written: anyone on the internet can call
+-- these with a district's name, and a refusal logged for each call would let a stranger fill that district's audit log.
+-- (The family and student portals answer the same way.) A trustee's own refusals are logged.
 create or replace function ask_trustee_question(p_district text, p_meeting uuid, p_item uuid, p_question text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := _gov_trustee_for(p_district); b board_members; m board_meetings; it agenda_items; qid uuid; tid uuid; owner uuid; ctx text;
 begin
-  if me is null then return refuse('governance.trustee', 'Sign in as a trustee.'); end if;
+  if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in as a trustee.'); end if;
   select * into b from board_members where id = me;
   if length(trim(coalesce(p_question, ''))) < 5 then return refuse('governance.trustee', 'Write your question.'); end if;
   if length(p_question) > 2000 then return refuse('governance.trustee', 'Keep the question under 2,000 characters.'); end if;
@@ -305,7 +320,10 @@ begin
   end if;
   if p_item is not null then
     select * into it from agenda_items where id = p_item;
-    if not found or it.meeting is distinct from p_meeting then return refuse('governance.trustee', 'That item is not on this meeting''s agenda.'); end if;
+    if not found or it.meeting is distinct from p_meeting or it.status = 'Withdrawn' then return refuse('governance.trustee', 'That item is not on this meeting''s agenda.'); end if;
+    if it.action_type = 'closed' or exists (select 1 from agenda_sections s where s.id = it.section and s.kind = 'closed') then
+      return refuse('governance.trustee', 'Questions about a closed-session item are not asked here. Ask the Board''s presiding officer or counsel.');
+    end if;
   end if;
   ctx := concat_ws(' · ', case when m.id is not null then to_char(m.meeting_date, 'FMMonth FMDD, YYYY') || ' meeting' end, it.title);
   select a.person_id into owner from role_assignments a
@@ -325,7 +343,7 @@ end $$;
 create or replace function withdraw_trustee_question(p_district text, p_question uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := _gov_trustee_for(p_district); q trustee_questions;
 begin
-  if me is null then return refuse('governance.trustee', 'Sign in as a trustee.'); end if;
+  if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in as a trustee.'); end if;
   select * into q from trustee_questions where id = p_question and asked_by = me;
   if not found then return refuse('governance.trustee', 'You can withdraw only your own question.'); end if;
   if q.status <> 'Asked' then return refuse('governance.trustee', 'That question has been answered or withdrawn.'); end if;
@@ -369,6 +387,7 @@ begin
         'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'title', i.title) order by coalesce(s.position, 9999), i.position), '[]')
                     from agenda_items i left join agenda_sections s on s.id = i.section where i.meeting = b.id and i.status <> 'Withdrawn' and coalesce(s.kind, '') <> 'closed' and i.action_type <> 'closed'),
         'packet', (select jsonb_build_object('id', p.id, 'version', p.version, 'published_at', p.published_at, 'closed_left_out', p.closed_left_out,
+                          'agenda_changed', _gov_packet_stale(p.id),
                           'items', (select count(*) from board_packet_items x where x.packet = p.id),
                           'opened', exists (select 1 from board_packet_reads r where r.packet = p.id and r.member = me))
                      from board_packets p where p.meeting = b.id and p.status = 'Published')) order by b.meeting_date, b.starts_at), '[]')
@@ -384,19 +403,23 @@ end $$;
 create or replace function trustee_packet(p_district text, p_packet uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := _gov_trustee_for(p_district); p board_packets; m board_meetings;
 begin
-  if me is null then return refuse('governance.trustee', 'Sign in as a trustee.'); end if;
+  if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in as a trustee.'); end if;
   select * into p from board_packets where id = p_packet and status = 'Published';
   if not found then return jsonb_build_object('allowed', false, 'reason', 'That packet is not available. Ask Board Services.'); end if;
   select * into m from board_meetings where id = p.meeting;
   insert into board_packet_reads (packet, member) values (p.id, me) on conflict (org_id, packet, member) do nothing;
   return jsonb_build_object('allowed', true, 'id', p.id, 'version', p.version, 'published_at', p.published_at, 'fingerprint', p.fingerprint, 'closed_left_out', p.closed_left_out,
+    'agenda_changed', _gov_packet_stale(p.id), 'note', p.note,
     'meeting', jsonb_build_object('id', m.id, 'kind', m.kind, 'date', m.meeting_date, 'time', m.starts_at, 'place', m.place),
     'items', (select coalesce(jsonb_agg(jsonb_build_object('item', i.item, 'position', i.position, 'section', i.section_title, 'title', i.title, 'action_type', i.action_type, 'summary', i.summary,
         'background', i.background, 'recommendation', i.recommendation, 'amount', i.amount, 'funding_source', i.funding_source, 'documents', i.documents) order by i.position), '[]')
        from board_packet_items i where i.packet = p.id));
 end $$;
 
--- A parent's account is linked to a guardian record the same way: only when the sign-in provider has verified the address.
+-- Links the signed-in account to the board member whose email Board Services entered, only when the sign-in provider has
+-- confirmed that address for this very account (auth.users.email_confirmed_at, read through auth_user_for_email, 0054). The
+-- email in the token alone is not proof: where a provider lets an account exist before its address is confirmed, it would let
+-- anyone who typed a trustee's address read the Board's packets.
 create or replace function link_trustee_account(p_district text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare o record; b board_members; em text := lower(coalesce(auth.jwt() ->> 'email', ''));
 begin
@@ -408,8 +431,8 @@ begin
   select * into b from board_members where auth_user_id = auth.uid() and active;
   if b.id is not null then return jsonb_build_object('allowed', true, 'linked', true); end if;
   select * into b from board_members where lower(email) = em and auth_user_id is null and active;
-  -- Never says whether the address is on file
-  if b.id is null then return jsonb_build_object('allowed', true, 'linked', false); end if;
+  -- Never says whether the address is on file, or that it is on file but not confirmed
+  if b.id is null or auth_user_for_email(em) is distinct from auth.uid() then return jsonb_build_object('allowed', true, 'linked', false); end if;
   update board_members set auth_user_id = auth.uid() where id = b.id;
   perform write_audit('governance.trustee.register', 'Allowed', format('%s signed in for the first time', b.name));
   return jsonb_build_object('allowed', true, 'linked', true);
@@ -427,7 +450,7 @@ create or replace function _gov_public_board() returns jsonb language sql stable
                            from meeting_recordings r where r.meeting = b.id and r.online_on is not null and r.source_url is not null)) order by b.meeting_date desc), '[]')
          from (select * from board_meetings where status in ('Posted', 'Held') and meeting_date between _gov_today() - 730 and _gov_today() + 90
                   and exists (select 1 from agenda_versions v where v.meeting = board_meetings.id) order by meeting_date desc limit 60) b))
-    when 'link' then jsonb_build_object('open', coalesce(_setting('governance_public_url') #>> '{}', '') ~ '^https://[^[:space:]]+$', 'mode', 'link', 'url', nullif(_setting('governance_public_url') #>> '{}', ''))
+    when 'link' then jsonb_build_object('open', _gov_public_open(), 'mode', 'link', 'url', case when _gov_public_open() then _setting('governance_public_url') #>> '{}' end)
     else jsonb_build_object('open', false, 'mode', 'unconfirmed') end
 $$;
 create or replace function public_board(p_district text) returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -445,7 +468,7 @@ do $$ declare d text; begin
   if position('''trustee''' in d) = 0 then
     d := replace(d, $x$      jsonb_build_object('key', 'bond',$x$,
       $x$      jsonb_build_object('key', 'board', 'name', 'Board meetings',
-        'open', _gov_public_mode() <> 'unconfirmed' and exists (select 1 from org_stacks where stack_id = 'governance'),
+        'open', _gov_public_open() and exists (select 1 from org_stacks where stack_id = 'governance'),
         'blurb', 'Agendas, approved minutes and recordings of the Board of Trustees.'),
       jsonb_build_object('key', 'trustee', 'name', 'Trustee portal',
         'open', exists (select 1 from org_stacks where stack_id = 'governance') and exists (select 1 from board_members where active and email is not null),
@@ -457,6 +480,8 @@ do $$ declare d text; begin
 end $$;
 
 -- ------------------------------------------------------------------ the staff screens
+-- Each answers only to someone who may see Governance (governance.view: Board Services, chiefs and the superintendent), like every
+-- other read in the stack. Without the gate a parent's, a student's or any other staff account in the district could read them.
 create or replace function governance_packets() returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('allowed', true, 'can_build', _gov_can('governance.packet.build'), 'can_publish', _gov_can('governance.packet.publish'),
     'trustees', (select count(*) from board_members where active),
@@ -464,16 +489,21 @@ create or replace function governance_packets() returns jsonb language sql stabl
         'agenda_version', (select max(v.version) from agenda_versions v where v.meeting = b.id),
         'packets', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'version', p.version, 'status', p.status, 'built_at', p.built_at, 'published_at', p.published_at, 'fingerprint', p.fingerprint,
               'closed_left_out', p.closed_left_out, 'withdrawn_reason', p.withdrawn_reason, 'items', (select count(*) from board_packet_items i where i.packet = p.id),
+              'agenda_changed', p.status in ('Draft', 'Published') and _gov_packet_stale(p.id),
               'opened', (select count(*) from board_packet_reads r where r.packet = p.id)) order by p.version desc), '[]') from board_packets p where p.meeting = b.id)) order by b.meeting_date desc), '[]')
-      from board_meetings b where b.status in ('Posted', 'Held') and b.meeting_date >= _gov_today() - 120 and exists (select 1 from agenda_versions v where v.meeting = b.id)));
+      from board_meetings b where b.meeting_date >= _gov_today() - 120 and exists (select 1 from agenda_versions v where v.meeting = b.id)
+       and (b.status in ('Posted', 'Held') or exists (select 1 from board_packets p where p.meeting = b.id and p.status in ('Draft', 'Published')))))
+   where _gov_can('governance.view')
 $$;
 create or replace function governance_packet(p_packet uuid) returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce((select jsonb_build_object('allowed', true, 'id', p.id, 'version', p.version, 'status', p.status, 'agenda_version', p.agenda_version, 'fingerprint', p.fingerprint,
+      'agenda_changed', p.status in ('Draft', 'Published') and _gov_packet_stale(p.id),
       'closed_left_out', p.closed_left_out, 'note', p.note, 'built_at', p.built_at, 'published_at', p.published_at,
       'meeting', jsonb_build_object('id', m.id, 'kind', m.kind, 'date', m.meeting_date),
       'items', (select coalesce(jsonb_agg(jsonb_build_object('position', i.position, 'section', i.section_title, 'title', i.title, 'action_type', i.action_type, 'summary', i.summary,
           'recommendation', i.recommendation, 'amount', i.amount, 'documents', i.documents) order by i.position), '[]') from board_packet_items i where i.packet = p.id))
     from board_packets p join board_meetings m on m.id = p.meeting where p.id = p_packet), jsonb_build_object('allowed', false, 'reason', 'No such packet.'))
+   where _gov_can('governance.view')
 $$;
 create or replace function governance_trustee_questions() returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('allowed', true, 'can_answer', _gov_can('governance.question.answer'),
@@ -483,6 +513,7 @@ create or replace function governance_trustee_questions() returns jsonb language
         order by (q.status = 'Asked') desc, q.asked_at desc), '[]')
       from trustee_questions q join board_members bm on bm.id = q.asked_by left join board_meetings mt on mt.id = q.meeting left join agenda_items it on it.id = q.item
       left join people ap on ap.id = q.answered_by where q.status <> 'Withdrawn' and q.asked_at > now() - interval '400 days'))
+   where _gov_can('governance.view')
 $$;
 create or replace function governance_training() returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('allowed', true, 'can_record', _gov_can('governance.training.record'), 'can_manage', _gov_can('governance.trustee.manage'),
@@ -496,10 +527,12 @@ create or replace function governance_training() returns jsonb language sql stab
         'records', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'key', t.requirement_key, 'completed_on', t.completed_on, 'hours', t.hours, 'provider', t.provider, 'struck', t.struck_at is not null,
               'struck_reason', t.struck_reason) order by t.completed_on desc), '[]') from trustee_training t where t.member = m.id)) order by m.active desc, m.name), '[]')
                   from board_members m where m.active))
+   where _gov_can('governance.view')
 $$;
 create or replace function governance_public_preview() returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('allowed', true, 'mode', _gov_public_mode(), 'url', nullif(_setting('governance_public_url') #>> '{}', ''), 'portal_open', exists (select 1 from board_members where active and email is not null),
     'page', _gov_public_board(), 'slug', (select slug from organizations where id = current_org()))
+   where _gov_can('governance.view')
 $$;
 
 -- ------------------------------------------------------------------ the command center: what is waiting, and a setup line
@@ -514,7 +547,7 @@ begin
                  'why', 'Each member completes the course not later than the 90th day after taking the oath of office (Tex. Gov''t Code §551.005).', 'link', 'training')
           from board_members tb where tb.active and _gov_oma_due(tb.id) is not null and _gov_oma_due(tb.id) <= _gov_today() + 14 and not _gov_oma_done(tb.id)
         union all select jsonb_build_object('rank', 7, 'kind', 'Public page', 'title', 'Choose where the public finds agendas and minutes',
-                 'why', 'Show them on the district''s K12 Stack page, or link to the district''s own site. Until you choose, the public page is closed. Set it in Core › Settings.', 'link', 'public-page')
+                 'why', 'Show them on the district''s K12 Stack page, or link to the district''s own site. Until you choose, the public page is closed. Set it in Settings.', 'link', 'public-page')
           where _gov_public_mode() = 'unconfirmed' and exists (select 1 from board_meetings where status in ('Posted', 'Held'))
         union all select jsonb_build_object('rank', 6, 'kind', 'Due soon',$x$);
   d := replace(d, $x$    'requirements', (select jsonb_build_object('verified',$x$,

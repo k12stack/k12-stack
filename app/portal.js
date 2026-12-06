@@ -8,6 +8,7 @@
 //   #/d/<district>/bond       the public bond dashboard
 //   #/d/<district>/board      agendas, approved minutes and recordings of the Board (or a link to the district's own page)
 //   #/d/<district>/trustee    the trustee portal: packets, questions for staff, the trustee's own training record
+//   #/d/<district>/trustee/packet/<id>   one published packet
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
 import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
@@ -77,7 +78,7 @@ function wireSignIn(again) {
 // ---------------------------------------------------------------- router
 export async function portalRoute(helpers) {
   H = { ...H, ...helpers };
-  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite)\/([0-9a-f.-]+))?/);
+  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet)\/([0-9a-f.-]+))?/);
   if (!m) return notFound();
   const [, slug, portal, action, token] = m;
   // Visitors get an anonymous session, as everywhere else in the app; signing in later replaces it
@@ -97,7 +98,7 @@ export async function portalRoute(helpers) {
   if (portal === 'rentals') return rentals(d);
   if (portal === 'finance') return spending(d);
   if (portal === 'board') return board(d);
-  if (portal === 'trustee') return trustee(d);
+  if (portal === 'trustee') return trustee(d, action === 'packet' ? token : null);
   return directory(d);
 }
 
@@ -156,7 +157,7 @@ async function trustee(d, packet) {
     shell(d, `<section class="hero">${top}<p>Packets, questions for staff, and your own training record.</p>${signInBox('Sign in with the email address Board Services has on file for you.')}</section>`);
     return wireSignIn(() => trustee(d));
   }
-  const slug = d.slug, again = () => trustee(d);
+  const slug = d.slug, again = () => trustee(d, packet);
   const fail = e => shell(d, `<section class="hero">${top}<div class="govnote">${esc(e.message || 'Something went wrong.')}</div></section>`, s);
   let h;
   try {
@@ -167,9 +168,11 @@ async function trustee(d, packet) {
 
   if (packet) {
     let k; try { k = await rpc('trustee_packet', { p_district: slug, p_packet: packet }); } catch (e) { return fail(e); }
+    if (!k?.allowed) return shell(d, `<section class="hero">${top}<div class="govnote">${esc(k?.reason || 'That packet is not available.')} <a href="#/d/${esc(slug)}/trustee">Back to the trustee portal</a></div></section>`, s);
     return shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Packet for the ${esc(day(k.meeting.date))} ${esc(k.meeting.kind)} meeting</h1>
       <p><a href="#/d/${esc(slug)}/trustee">Back to the trustee portal</a></p></section>
-      <div class="govnote">Version ${esc(k.version)}, published ${esc(day(k.published_at))}. Opening a packet is counted, not named: staff see how many times it was opened, never who opened it.${k.closed_left_out ? ` ${k.closed_left_out} closed-session item${k.closed_left_out === 1 ? ' is' : 's are'} not in the packet.` : ''}</div>` +
+      ${k.agenda_changed ? '<div class="govnote">The agenda has changed since this packet was published. Board Services will publish a new one.</div>' : ''}${k.note ? `<p>${esc(k.note)}</p>` : ''}
+      <div class="govnote">Version ${esc(k.version)}, published ${esc(day(k.published_at))}. Opening a packet is counted, not named: staff see how many trustees have opened it, never which ones.${k.closed_left_out ? ` ${k.closed_left_out} closed-session item${k.closed_left_out === 1 ? ' is' : 's are'} not in the packet.` : ''}</div>` +
       (k.items || []).map(i => `<section class="card"><h2>${esc(i.position)}. ${esc(i.title)}</h2>
         <p class="small">${[i.section, i.action_type, i.amount != null ? usd(i.amount) : null, i.funding_source].filter(Boolean).map(esc).join(' · ')}</p>
         ${i.summary ? `<p>${esc(i.summary)}</p>` : ''}${i.background ? `<p>${esc(i.background)}</p>` : ''}${i.recommendation ? `<p><b>Staff recommendation.</b> ${esc(i.recommendation)}</p>` : ''}
@@ -180,8 +183,8 @@ async function trustee(d, packet) {
   const m = h.member, meetings = h.meetings || [], qs = h.questions || [], tr = h.training || [];
   shell(d, `<section class="hero">${top}<p>${esc(m.name)}${m.office ? `, ${esc(m.office)}` : ''}.</p></section>` +
     `<section class="card"><h2>Upcoming meetings</h2>${meetings.length ? meetings.map(x => `<div class="govitem"><div><b>${esc(day(x.date))}</b>, ${esc(x.kind)} meeting <span class="small">${[clock(x.time), x.place].filter(Boolean).map(esc).join(' · ')}</span></div>
-        <div class="small">${x.agenda_published ? 'Agenda published.' : 'No agenda yet.'} ${x.packet ? `Packet version ${esc(x.packet.version)}, ${x.packet.items} item${x.packet.items === 1 ? '' : 's'}${x.packet.closed_left_out ? `, ${x.packet.closed_left_out} closed-session left out` : ''}. ${x.packet.opened ? pill('You opened it', 'ok') : ''}` : 'No packet yet.'}</div>
-        <div>${x.packet ? `<a class="primary" href="#/d/${esc(slug)}/trustee" data-pk="${esc(x.packet.id)}">Open the packet</a> ` : ''}
+        <div class="small">${x.agenda_published ? 'Agenda published.' : 'No agenda yet.'} ${x.packet ? `Packet version ${esc(x.packet.version)}, ${x.packet.items} item${x.packet.items === 1 ? '' : 's'}${x.packet.closed_left_out ? `, ${x.packet.closed_left_out} closed-session left out` : ''}. ${x.packet.opened ? pill('You opened it', 'ok') : ''}${x.packet.agenda_changed ? ' ' + pill('The agenda has changed since', 'warn') : ''}` : 'No packet yet.'}</div>
+        <div>${x.packet ? `<a class="primary" href="#/d/${esc(slug)}/trustee/packet/${esc(x.packet.id)}">Open the packet</a> ` : ''}
           <details><summary>Ask staff a question</summary><form class="ask" data-m="${esc(x.id)}"><label>About<select name="item"><option value="">The meeting in general</option>${(x.items || []).map(i => `<option value="${esc(i.id)}">${esc(i.title)}</option>`).join('')}</select></label>
           <label>Your question<textarea name="q" rows="3" maxlength="2000" required></textarea></label><button class="primary" type="submit">Send to Board Services</button></form></details></div></div>`).join('')
       : '<p>No upcoming meeting is scheduled.</p>'}</section>` +
@@ -199,7 +202,6 @@ async function trustee(d, packet) {
   document.querySelectorAll('[data-wd]').forEach(b => b.addEventListener('click', async () => {
     try { await rpc('withdraw_trustee_question', { p_district: slug, p_question: b.dataset.wd }); toast('Withdrawn.', 'ok'); again(); } catch (err) { toast(err.message, 'bad'); }
   }));
-  document.querySelectorAll('[data-pk]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); trustee(d, a.dataset.pk); }));
 }
 
 // ---------------------------------------------------------------- jobs

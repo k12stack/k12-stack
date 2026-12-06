@@ -8,13 +8,18 @@
 \set ANA '00000000-0000-0000-0000-0000000000d1'
 \set BEN '00000000-0000-0000-0000-0000000000d2'
 \set STR '00000000-0000-0000-0000-0000000000d3'
+\set OUT '00000000-0000-0000-0000-0000000000c5'
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 -- "Today" is the district's date, the one the functions use, not the database's UTC date
 select _gov_today() as today \gset
-insert into auth.users (id) values (:'DIR'), (:'SAM'), (:'CLK'), (:'MGR'), (:'ANA'), (:'BEN'), (:'STR');
+insert into auth.users (id) values (:'DIR'), (:'SAM'), (:'CLK'), (:'MGR'), (:'OUT');
+-- The sign-in provider has confirmed Ana's address. Ben's is not confirmed yet. The stranger's account claims Ana's address
+-- in its token but the provider never confirmed it for that account.
+insert into auth.users (id, email, email_confirmed_at) values (:'ANA', 'ana@board.example', now()), (:'BEN', 'ben@board.example', null), (:'STR', 'stranger@elsewhere.example', now());
 insert into people (id, auth_user_id, full_name, title, level, email) values
   (:'DIR', :'DIR', 'Bea Marsh', 'Board Secretary', 3, 'bea@district.example'), (:'SAM', :'SAM', 'Sam Poole', 'Board Services Specialist', 2, 'sam@district.example'),
-  (:'CLK', :'CLK', 'Cleo Park', 'Board Services Clerk', 1, 'cleo@district.example'), (:'MGR', :'MGR', 'Max Reed', 'Board Services Manager', 2, 'max@district.example');
+  (:'CLK', :'CLK', 'Cleo Park', 'Board Services Clerk', 1, 'cleo@district.example'), (:'MGR', :'MGR', 'Max Reed', 'Board Services Manager', 2, 'max@district.example'),
+  (:'OUT', :'OUT', 'Otis Vane', 'Bus driver', 1, 'otis@district.example');
 insert into org_units (id, name, kind, reports_to, head_person) values ('board_services', 'Board Services and Governance', 'department', 'supt', :'DIR');
 insert into role_assignments (person_id, department_id, role) values (:'DIR', 'board_services', 'Director'), (:'SAM', 'board_services', 'Specialist'), (:'CLK', 'board_services', 'Clerk'), (:'MGR', 'board_services', 'Manager');
 update authority_rules set department = 'board_services' where action like 'governance.%' and action not like 'governance.hold%' and action not like 'governance.disposition%' and role_min is not null;
@@ -88,12 +93,18 @@ select pg_temp.as_user(:'MGR');
 select t_ok(t_allowed(publish_board_packet(:'p2')), 'Publishing the second supersedes the first');
 select t_ok((select string_agg(status, ',' order by version) from jsonb_to_recordset((governance_packets() -> 'meetings' -> 0 -> 'packets')) as x(status text, version int)) = 'Superseded,Published', 'One packet is current; the older one is kept');
 select t_ok(not t_allowed(withdraw_board_packet(:'p2', '')), 'A packet is withdrawn only with a reason');
+-- The staff screens answer only to someone who may see Governance. Otis is district staff with no part in Board Services.
+select pg_temp.as_user(:'OUT');
+select t_ok(current_org() is not null and governance_packets() is null and governance_packet(:'p2') is null and governance_trustee_questions() is null and governance_training() is null and governance_public_preview() is null,
+            'Staff outside Board Services read no packet, question, training record or preview');
+select pg_temp.as_user(:'CLK');
+select t_ok(governance_packets() is not null and governance_training() is not null, 'A Board Services Clerk can see them');
 
 -- ===== a trustee is not staff =====
 select pg_temp.as_user(:'ANA', 'ana@board.example');
 -- a trustee's account has no district of its own: with none set, the staff functions return nothing
 select set_config('k12.org', '', false);
-select t_ok(current_org() is null and jsonb_array_length(governance_packets() -> 'meetings') = 0 and (governance_trustee_questions() ->> 'waiting')::int = 0, 'A trustee''s account reads nothing through the staff functions');
+select t_ok(current_org() is null and governance_packets() is null and governance_trustee_questions() is null and governance_training() is null, 'A trustee''s account reads nothing through the staff functions');
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 select t_ok(not (trustee_home('district') ->> 'trustee')::boolean, 'It is not a trustee until Board Services links it');
 select t_ok(not (link_trustee_account('district') ->> 'linked')::boolean, 'No email is on file for Ana, and the answer does not say so');
@@ -104,11 +115,18 @@ select t_ok(not t_allowed(set_trustee_access('bb000000-0000-0000-0000-0000000000
 select t_ok(t_allowed(set_trustee_access('bb000000-0000-0000-0000-000000000001', 'Ana@Board.example', null)) and t_allowed(set_trustee_access('bb000000-0000-0000-0000-000000000002', 'ben@board.example', null)), 'A Manager enters the two trustees'' sign-in emails');
 select t_ok(not t_allowed(set_trustee_access('bb000000-0000-0000-0000-000000000002', 'ana@board.example', null)), 'Two members cannot share an email');
 select pg_temp.as_user(:'ANA', 'ana@board.example');
-select t_ok((link_trustee_account('district') ->> 'linked')::boolean, 'Ana signs in with the verified email on file and her account links');
+select t_ok((link_trustee_account('district') ->> 'linked')::boolean, 'Ana signs in with the email on file, which the provider confirmed, and her account links');
 select pg_temp.as_user(:'STR', 'ana@board.example');
 select t_ok(not (link_trustee_account('district') ->> 'linked')::boolean and not (trustee_home('district') ->> 'trustee')::boolean, 'A second account with the same email cannot take her place');
+-- An address in the token is not enough: the provider must have confirmed it for this account
+select pg_temp.as_user(:'STR', 'ben@board.example');
+select t_ok(not (link_trustee_account('district') ->> 'linked')::boolean and not (trustee_home('district') ->> 'trustee')::boolean, 'An account whose token claims Ben''s address, without the provider''s confirmation, does not link');
 select pg_temp.as_user(:'BEN', 'ben@board.example');
-select t_ok((link_trustee_account('district') ->> 'linked')::boolean, 'Ben links his account');
+select t_ok(not (link_trustee_account('district') ->> 'linked')::boolean, 'Ben''s own account does not link while his address is unconfirmed, and the answer does not say why');
+reset role;
+update auth.users set email_confirmed_at = now() where id = :'BEN';
+set role authenticated;
+select t_ok((link_trustee_account('district') ->> 'linked')::boolean, 'Once the provider confirms it, Ben links his account');
 select t_ok(not (select (c ->> 'allowed')::boolean from (select link_trustee_account('nowhere') c) x), 'An unknown district links nothing');
 
 -- ===== what a trustee sees =====
@@ -132,6 +150,8 @@ select t_ok(not exists (select 1 from jsonb_array_elements(governance_packets() 
 select pg_temp.as_user(:'ANA', 'ana@board.example');
 select t_ok(not t_allowed(ask_trustee_question('district', 'aa000000-0000-0000-0000-000000000001', null, 'hi')), 'A question needs words');
 select t_ok(not t_allowed(ask_trustee_question('district', 'aa000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000005', 'Why is this item here?')), 'An item has to be on the meeting asked about');
+select t_ok(ask_trustee_question('district', 'aa000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000003', 'What will be said about the evaluation?') ->> 'reason' like '%closed-session item%'
+        and not t_allowed(ask_trustee_question('district', 'aa000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000004', 'Why was this taken off?')), 'A question cannot be attached to a closed-session item or a withdrawn one');
 select ask_trustee_question('district', 'aa000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000001', 'Was the second bidder''s price checked against the state contract?') ->> 'id' as q1 \gset
 select t_ok(:'q1' is not null, 'Ana asks about the contract award');
 select pg_temp.as_user(:'SAM');
@@ -159,8 +179,26 @@ select ask_trustee_question('district', 'aa000000-0000-0000-0000-000000000001', 
 select t_ok(t_allowed(withdraw_trustee_question('district', :'q2')) and not t_allowed(withdraw_trustee_question('district', :'q2')), 'Ana can withdraw her own unanswered question once');
 select t_ok((select bool_and(t_allowed(ask_trustee_question('district', null, null, 'Question number ' || n || ' about anything.'))) from generate_series(1, 20) n)
         and not t_allowed(ask_trustee_question('district', null, null, 'One more than twenty waiting.')), 'Twenty questions can wait at once; the next is refused');
+reset role;
+select count(*) as audit_n from audit_log \gset
+set role authenticated;
 select pg_temp.as_user(:'STR');
-select t_ok(not t_allowed(ask_trustee_question('district', null, null, 'Can anyone ask a question?')) and not t_allowed(trustee_packet('district', :'tp')), 'An account that is not a trustee can neither ask nor read');
+select t_ok(not t_allowed(ask_trustee_question('district', null, null, 'Can anyone ask a question?')) and not t_allowed(trustee_packet('district', :'tp')) and not t_allowed(withdraw_trustee_question('district', :'q1')), 'An account that is not a trustee can neither ask nor read');
+reset role;
+select t_ok((select count(*) from audit_log) = :audit_n, 'and its calls write nothing to the district''s audit log');
+-- The agenda is reopened after the packet went out: the packet stays what it was, and everyone is told it is out of date
+update board_meetings set status = 'Planned' where id = 'aa000000-0000-0000-0000-000000000001';
+set role authenticated;
+select pg_temp.as_user(:'ANA', 'ana@board.example');
+select t_ok((trustee_home('district') -> 'meetings' -> 0 -> 'packet' ->> 'agenda_changed')::boolean and (trustee_packet('district', :'tp') ->> 'agenda_changed')::boolean, 'When the agenda is reopened, the trustee is told the packet is out of date');
+select pg_temp.as_user(:'MGR');
+select t_ok((select (x ->> 'agenda_changed')::boolean from jsonb_array_elements(governance_packets() -> 'meetings' -> 0 -> 'packets') x where x ->> 'status' = 'Published')
+        and not t_allowed(build_board_packet('aa000000-0000-0000-0000-000000000001')), 'Staff still see the meeting and its packet, flagged, and no new packet is built until the agenda is published again');
+reset role;
+update board_meetings set status = 'Posted' where id = 'aa000000-0000-0000-0000-000000000001';
+set role authenticated;
+select pg_temp.as_user(:'ANA', 'ana@board.example');
+select t_ok(not (trustee_home('district') -> 'meetings' -> 0 -> 'packet' ->> 'agenda_changed')::boolean, 'With the same agenda posted again the packet is current');
 
 -- ===== training =====
 select pg_temp.as_user(:'ANA', 'ana@board.example');
@@ -226,7 +264,12 @@ reset role;
 update settings set value = '"link"' where key = 'governance_public_mode';
 update settings set value = '"http://district.example/board"' where key = 'governance_public_url';
 set role anon;
-select t_ok(not (public_board('district') ->> 'open')::boolean and not (public_board('district') ? 'meetings'), 'Set to link with an address that is not https, the page stays closed');
+select t_ok(not (public_board('district') ->> 'open')::boolean and not (public_board('district') ? 'meetings') and public_board('district') ->> 'url' is null, 'Set to link with an address that is not https, the page stays closed and the address is not handed out');
+reset role;
+set role authenticated;
+select t_ok(not exists (select 1 from jsonb_array_elements(district_portals('district') -> 'portals') p where p ->> 'key' = 'board' and (p ->> 'open')::boolean), 'and the directory does not list it');
+reset role;
+set role anon;
 reset role;
 update settings set value = '"https://district.example/board"' where key = 'governance_public_url';
 set role anon;

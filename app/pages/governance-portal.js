@@ -21,6 +21,7 @@ async function packetPage(id) {
   const items = o.items || [];
   main().innerHTML = head(`Packet ${o.version}, ${day(o.meeting.date)} ${o.meeting.kind} meeting`,
     `${pill(o.status, STATE[o.status] || '')} Built from agenda version ${esc(o.agenda_version)} on ${esc(day(o.built_at))}. <a href="${here('packets')}">All packets</a>`) +
+    (o.agenda_changed ? `<div class="govnote">The agenda has been reopened or published again since this packet was built. Trustees are told it is out of date. Withdraw it, or build and publish a new one.</div>` : '') +
     (o.closed_left_out ? `<div class="govnote">${plural(o.closed_left_out, 'closed-session item is', 'closed-session items are')} left out. Its title and papers are not in this packet.</div>` : '') +
     card('What is in it', table(items, [
       { h: '#', v: i => i.position }, { h: 'Section', v: i => i.section },
@@ -42,22 +43,22 @@ const pages = {
     const ms = o.meetings || [], all = ms.flatMap(m => m.packets || []);
     const out = ms.filter(m => !(m.packets || []).some(k => k.status === 'Published'));
     main().innerHTML = head('Board packets', 'The packet is what trustees read before a meeting: the published agenda and the papers for the open items. A person builds it and a person publishes it. Closed-session items are never in it.') +
-      kpis([{ label: 'Meetings with an agenda', value: num(ms.length), sub: 'posted or held, last 120 days and ahead' },
+      kpis([{ label: 'Meetings with an agenda', value: num(ms.length), sub: 'published, last 120 days and ahead' },
         { label: 'Published packets', value: num(all.filter(k => k.status === 'Published').length), sub: 'one per meeting at most' },
         { label: 'Meetings with no published packet', value: num(out.length), tone: out.length ? 'warn' : '', sub: 'trustees have nothing to open' },
         { label: 'Trustees', value: num(o.trustees), sub: 'on the Board now' }]) +
       (ms.length ? ms.map(m => card(`${day(m.date)} ${m.kind}`, `${m.sample ? SAMPLE + ' ' : ''}<p class="small muted">Agenda version ${esc(m.agenda_version ?? 'none')}${o.can_build ? ` · <button class="sm primary" data-build="${esc(m.id)}">Build a packet</button>` : ''}</p>` +
         table(m.packets || [], [
           { h: 'Packet', html: k => `<a href="${here('packets', { p: k.id })}">Version ${esc(k.version)}</a>` },
-          { h: 'Status', html: k => pill(k.status, STATE[k.status] || '') + (k.withdrawn_reason ? `<div class="small muted">${esc(k.withdrawn_reason)}</div>` : '') },
+          { h: 'Status', html: k => pill(k.status, STATE[k.status] || '') + (k.agenda_changed ? ' ' + pill('Agenda changed since', 'warn') : '') + (k.withdrawn_reason ? `<div class="small muted">${esc(k.withdrawn_reason)}</div>` : '') },
           { h: 'Items', v: k => k.items }, { h: 'Closed items left out', v: k => k.closed_left_out },
           { h: 'Built', v: k => when(k.built_at) }, { h: 'Published', v: k => k.published_at ? when(k.published_at) : '' },
-          { h: 'Opened', html: k => k.status === 'Published' ? `${plural(k.opened, 'time', 'times')}` : '' },
+          { h: 'Opened by', html: k => k.status === 'Published' ? `${num(k.opened)} of ${plural(o.trustees, 'trustee', 'trustees')}` : '' },
           { h: '', html: k => !o.can_publish ? '' : (k.status === 'Draft' ? `<button class="sm primary" data-pub="${esc(k.id)}">Publish</button> ` : '') +
               (k.status === 'Draft' || k.status === 'Published' ? `<button class="sm" data-wd="${esc(k.id)}">Withdraw</button>` : '') }],
           { empty: 'No packet has been built for this meeting.', search: false }))).join('')
         : card('', '<div class="empty">No meeting has a published agenda yet. Publish an agenda first; a packet is built from it.</div>')) +
-      `<p class="small muted">Opening a packet is counted, not named: staff see how many times it was opened, never which trustee opened it.</p>`;
+      `<p class="small muted">Opening a packet is counted, not named: staff see how many trustees have opened it, never which ones.</p>`;
 
     bind('[data-build]', 'click', (e, b) => formDialog('Build a packet', [
       { name: 'note', label: 'Note for the trustees (optional)', type: 'textarea', full: true, help: 'It shows at the top of the packet. Do not write anything from a closed session.' }], 'Build',
@@ -159,7 +160,7 @@ const pages = {
     main().innerHTML = head('Public page', 'Where the public finds agendas, approved minutes and recordings. The district chooses; until it does, the page is closed.') +
       card('Where it lives', `<p>${mode}</p>` +
         (o.mode === 'portal' ? `<p>Visitors see the Board page on the district's K12 Stack portal.${base ? ` <a href="${esc(base)}/board">Open it</a>` : ''}</p>` : '') +
-        (o.mode === 'link' ? `<p>Visitors are sent to the district's own page: ${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.url)}</a>` : 'no address set'}. ${pg.open ? '' : pill('Address is not https, so the page stays closed', 'warn')}</p>` : '') +
+        (o.mode === 'link' ? `<p>Visitors are sent to the district's own page: ${!o.url ? 'no address set' : /^https:\/\/\S+$/.test(o.url) ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.url)}</a>` : esc(o.url)}. ${pg.open ? '' : pill('The address must start with https://, so the page stays closed', 'warn')}</p>` : '') +
         (o.mode === 'unconfirmed' ? '<p>Choose in <a href="#/governance/settings">Settings</a>: show agendas and minutes on the K12 Stack portal, or link to the district\'s own website. Nothing is public until you choose.</p>' : '') +
         `<p class="small muted">Settings: “Where the public finds agendas and minutes”, and the address when you link out.</p>`) +
       card('What visitors never see', '<p class="small">A closed-session item or its papers, draft minutes, a board packet, a trustee\'s question or a staff answer, or a recording the district has not filed as online. The public page reads only what is published, approved or filed as online.</p>') +

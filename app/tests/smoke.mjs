@@ -1072,7 +1072,12 @@ await page.goto(base + '/#/d/demo/trustee'); await page.waitForSelector('form.as
   await page.waitForFunction(() => window.__calls.some(c => c.fn === 'ask_trustee_question'));
   const ask = (await calls('ask_trustee_question'))[0].params;
   ok(ask.p_district === 'demo' && ask.p_item === null && /bid tabulation/.test(ask.p_question) && !!ask.p_meeting, 'Asking sends the district, the meeting and the question');
-  await shot('trustee-portal'); }
+  await shot('trustee-portal');
+  // A packet has its own address, so the back link and the browser's back button both work
+  await page.goto(base + '/#/d/demo/trustee/packet/00000000-0000-0000-0000-000000000001'); await page.waitForSelector('.hero h1:has-text("Packet for the")');
+  ok(/counted, not named/.test(await page.textContent('#app')) && (await calls('trustee_packet')).some(c => c.params.p_packet === '00000000-0000-0000-0000-000000000001'), 'A packet opens at its own address and says opening is counted, not named');
+  await page.click('#app a:has-text("Back to the trustee portal")'); await page.waitForSelector('form.ask', { state: 'attached' });
+  ok(/Trustee portal/.test(await page.textContent('.hero h1')), 'and the back link returns to the trustee portal'); }
 
 // UX-07: on a phone (380 by 800): the list of what needs you, one approval and one receipt with a photo of the slip.
 await page.setViewportSize({ width: 380, height: 800 });

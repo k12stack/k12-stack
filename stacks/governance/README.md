@@ -138,7 +138,8 @@ above, or the counsel a district names; executive: a chief or the superintendent
 ## Board portal and public pages (0171)
 - **A trustee is not a staff account.** A trustee signs in at the portal (`#/d/<slug>/trustee`) with the email Board Services has on
   file (`set_trustee_access`, Manager and above). `link_trustee_account` links that account to the board member only when the
-  sign-in provider verified the address, and never says whether an address is on file. The account has no staff row and no
+  sign-in provider has confirmed the address for that account (`auth.users.email_confirmed_at`, as staff accounts are linked
+  since 0143; the address in the token alone is not enough), and never says whether an address is on file. The account has no staff row and no
   district membership, so nothing in the district is readable to it except through the trustee functions, each of which names the
   district and returns only what a trustee is meant to see.
 - **Packets.** `build_board_packet` (Specialist) copies the open-session items of the agenda a person published, with the title,
@@ -146,7 +147,7 @@ above, or the counsel a district names; executive: a chief or the superintendent
   left out on the server and the packet says how many. The packet is sealed with a fingerprint. `publish_board_packet` (Manager and
   above) is the only way a trustee sees it; a person publishes every packet, a newer one marks the earlier one superseded, and a
   withdrawal needs a reason. A packet whose agenda has been published again since cannot be published.
-- **Opening is counted, not named.** Staff see how many times a packet was opened and never which trustee opened it; the portal
+- **Opening is counted, not named.** Staff see how many trustees have opened a packet and never which ones; the portal
   tells trustees so.
 - **Questions.** A trustee asks about a meeting or one of its items; `ask_trustee_question` makes a task for Board Services (core
   task engine, the trustee as requestor) and caps a trustee at twenty waiting. `answer_trustee_question` sends the answer to every
@@ -160,6 +161,12 @@ above, or the counsel a district names; executive: a chief or the superintendent
   person filed as online. Never a draft, a packet, a question, a closed record or a caption. The district chooses where it lives with
   `governance_public_mode`: `portal` (here), `link` (to the address in `governance_public_url`, https only), or `unconfirmed` (the
   default: closed, and the command center asks for the choice). Decision G6 is the owner's; the default makes no choice for the district.
+- **An agenda that changes after the packet went out.** The packet stays what it was. Trustees and staff are told it is out of
+  date (`agenda_changed`); a person withdraws it or publishes a new one.
+- **Who can read the staff screens.** The five staff reads answer only to `governance.view` (Board Services, chiefs and the
+  superintendent), like every other read in the stack. An account that is not a trustee of the named district gets a plain
+  refusal from the trustee functions and nothing is written to the district's audit log; a trustee's own refusals are logged.
+  A question cannot be attached to a closed-session item.
 - **Dates** use the district's date (`_gov_today()`), not the database's UTC date.
 - Tables `board_packets`, `board_packet_items`, `board_packet_reads`, `trustee_questions`, `board_training_requirements`,
   `trustee_training`; `board_members` gains `email`, `auth_user_id`, `oath_on`. Reads `governance_packets`, `governance_packet`,
