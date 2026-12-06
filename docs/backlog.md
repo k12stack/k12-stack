@@ -122,4 +122,3 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: read §551.103(b) and §551.104(c) (who may open a closed record, and when) and the item list in §551.128(b-1), then decide what to enforce; today only the two-year minimum, the purpose and the log are built.
 - Governance: public pages for recordings and approved minutes (phase 5), and a retention class for recordings and closed records through `classify_record`.
 - Core: the first-load files (styles.css and the manifest) are within a few bytes of the 150 KB budget. Move each stack's CSS out of styles.css so it loads with the stack, before phase 5 adds screens.
-- Energy: `stacks/energy/tests/bills.test.sql` builds its meter readings from `current_date` (the database's UTC date) and then reads them as Chicago time, so between 6 pm and midnight Central the last reading is in the future and the test fails. Use the Chicago date in the test.
