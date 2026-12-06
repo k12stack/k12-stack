@@ -40,7 +40,7 @@ select set_config('request.jwt.claim.sub', :'UX', false);   -- a visitor's anony
 select t_ok(not (district_portals('no-such-district') ->> 'found')::boolean, 'An unknown district isn''t found');
 select district_portals(:'dslug') as dir \gset
 select t_ok((:'dir'::jsonb ->> 'found')::boolean, 'Any visitor can open a district''s portal directory');
-select t_ok((select count(*) from jsonb_array_elements(:'dir'::jsonb -> 'portals')) = 8, 'It lists family, students, teachers, staff, jobs, rentals, the spending page and the bond dashboard');
+select t_ok((select count(*) from jsonb_array_elements(:'dir'::jsonb -> 'portals')) = 10, 'It lists family, students, teachers, staff, jobs, rentals, the spending page, board meetings, the trustee portal and the bond dashboard');
 select t_ok((select p ->> 'open' from jsonb_array_elements(:'dir'::jsonb -> 'portals') p where p ->> 'key' = 'teacher') = 'true',
   'The teacher portal is open where Teaching and Learning is on (0097)');
 -- 0097: the family portal opens with EITHER the classroom or student records. Gating it on `learning` alone would

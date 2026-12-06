@@ -135,13 +135,47 @@ above, or the counsel a district names; executive: a chief or the superintendent
   `closed_session_log`. Reads `governance_recordings`, `governance_recording`, `search_transcripts`, `governance_closed_records`.
   Screens Recordings and Closed sessions. No import kind.
 
+## Board portal and public pages (0171)
+- **A trustee is not a staff account.** A trustee signs in at the portal (`#/d/<slug>/trustee`) with the email Board Services has on
+  file (`set_trustee_access`, Manager and above). `link_trustee_account` links that account to the board member only when the
+  sign-in provider verified the address, and never says whether an address is on file. The account has no staff row and no
+  district membership, so nothing in the district is readable to it except through the trustee functions, each of which names the
+  district and returns only what a trustee is meant to see.
+- **Packets.** `build_board_packet` (Specialist) copies the open-session items of the agenda a person published, with the title,
+  summary, background, recommendation, amount and the fingerprint of each paper. Items in a closed section, and their papers, are
+  left out on the server and the packet says how many. The packet is sealed with a fingerprint. `publish_board_packet` (Manager and
+  above) is the only way a trustee sees it; a person publishes every packet, a newer one marks the earlier one superseded, and a
+  withdrawal needs a reason. A packet whose agenda has been published again since cannot be published.
+- **Opening is counted, not named.** Staff see how many times a packet was opened and never which trustee opened it; the portal
+  tells trustees so.
+- **Questions.** A trustee asks about a meeting or one of its items; `ask_trustee_question` makes a task for Board Services (core
+  task engine, the trustee as requestor) and caps a trustee at twenty waiting. `answer_trustee_question` sends the answer to every
+  trustee, so none has information the others do not. Trustees cannot write to one another.
+- **Training.** The one rule read and verified is the open meetings course within 90 days after the oath (Tex. Gov't Code §551.005),
+  counted only while the register holds it as VERIFIED, and only from an oath date a person entered. The Education Code training was
+  not read: it is UNVERIFIED — LEGAL REVIEW REQUIRED and is not counted. A district can add its own requirements (hours, days after
+  the oath, its own basis); they are labelled as the district's. A person records each completion; a wrong record is struck with a
+  reason, never deleted. A trustee sees only their own record.
+- **The public page** (`#/d/<slug>/board`, `public_board`) shows published agendas, minutes the Board approved, and recordings a
+  person filed as online. Never a draft, a packet, a question, a closed record or a caption. The district chooses where it lives with
+  `governance_public_mode`: `portal` (here), `link` (to the address in `governance_public_url`, https only), or `unconfirmed` (the
+  default: closed, and the command center asks for the choice). Decision G6 is the owner's; the default makes no choice for the district.
+- **Dates** use the district's date (`_gov_today()`), not the database's UTC date.
+- Tables `board_packets`, `board_packet_items`, `board_packet_reads`, `trustee_questions`, `board_training_requirements`,
+  `trustee_training`; `board_members` gains `email`, `auth_user_id`, `oath_on`. Reads `governance_packets`, `governance_packet`,
+  `governance_trustee_questions`, `governance_training`, `governance_public_preview`; portal functions `trustee_home`,
+  `trustee_packet`, `public_board`. Screens Packets, Trustee questions, Training and Public page. No import kind.
+- **Not built:** the conflict-of-interest affidavit and the public forum for trustees, trustee training under the Education Code,
+  and printing a packet.
+
 ## Events
-Publishes `governance.item.proposed`, `governance.agenda.published`, `governance.agenda.reopened`,
+Publishes `governance.packet.published`, `governance.question.asked`, `governance.question.answered` (0171),
+`governance.item.proposed`, `governance.agenda.published`, `governance.agenda.reopened`,
 `governance.motion.recorded`, `governance.minutes.approved`, `governance.policy.adopted`, and `governance.item.approved`, which Business and Finance
 already listens for.
 
 ## Settings
-Category `Governance`: `governance_exec_review_required`, `governance_prep_days`, `governance_default_place`, `governance_transcription_provider`, `governance_broadcast_applies`.
+Category `Governance`: `governance_exec_review_required`, `governance_prep_days`, `governance_default_place`, `governance_transcription_provider`, `governance_broadcast_applies`, `governance_public_mode`, `governance_public_url`.
 
 ## Import kinds
 `board_meetings`, `governance_obligations`.

@@ -6,6 +6,8 @@
 //   #/d/<district>/jobs       the district's open jobs (applications use the K12 Stack careers pages)
 //   #/d/<district>/rentals    facility rentals for community groups
 //   #/d/<district>/bond       the public bond dashboard
+//   #/d/<district>/board      agendas, approved minutes and recordings of the Board (or a link to the district's own page)
+//   #/d/<district>/trustee    the trustee portal: packets, questions for staff, the trustee's own training record
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
 import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
@@ -94,6 +96,8 @@ export async function portalRoute(helpers) {
   if (portal === 'jobs') return jobs(d);
   if (portal === 'rentals') return rentals(d);
   if (portal === 'finance') return spending(d);
+  if (portal === 'board') return board(d);
+  if (portal === 'trustee') return trustee(d);
   return directory(d);
 }
 
@@ -116,6 +120,86 @@ async function spending(d) {
       ${f.budget.map(b => `<tr><td>${esc(b.function)}</td><td class="num">${usd(b.budget)}</td><td class="num">${usd(b.actual)}</td></tr>`).join('')}</tbody></table></section>
     <section class="card"><h2>Payments, the last 12 months</h2><table class="tbl"><thead><tr><th>Paid</th><th>To</th><th class="num">Amount</th></tr></thead><tbody>
       ${f.register.map(p => `<tr><td>${esc(p.paid_on)}</td><td>${esc(p.payee)}</td><td class="num">${usd(p.amount)}</td></tr>`).join('') || '<tr><td colspan="3">No payments to show.</td></tr>'}</tbody></table></section>`);
+}
+
+// ---------------------------------------------------------------- the Board's public page (Governance phase 5)
+// Only what a person published, the Board approved, or the district filed as online. A closed section, draft minutes,
+// a packet and a trustee's question are never on it. Where the district links to its own site, this page is a signpost.
+const usd = n => (+n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const clock = t => String(t || '').slice(0, 5);
+const https = u => /^https:\/\/\S+$/.test(u || '') ? u : null;
+async function board(d) {
+  await import('./gov-style.js');
+  let b; try { b = await rpc('public_board', { p_district: d.slug }); } catch { b = null; }
+  if (!b?.open) return shell(d, `<section class="hero"><h1>This page isn't open</h1><p>${esc(d.district)} hasn't chosen where to publish Board agendas and minutes. <a href="#/d/${esc(d.slug)}">See every portal</a>.</p></section>`);
+  if (b.mode === 'link') return shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Board meetings</h1>
+    <p>${esc(d.district)} keeps its agendas, minutes and recordings on its own website.</p><p><a class="primary big" href="${esc(https(b.url) || '#')}" rel="noopener">Go to the Board page</a></p></section>`);
+  const ms = b.meetings || [];
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Board meetings</h1>
+    <p>Agendas as the district published them, minutes once the Board has approved them, and recordings once the district has put them online.</p></section>` +
+    (ms.length ? ms.map(m => `<section class="card"><h2>${esc(day(m.date))}, ${esc(m.kind)} meeting</h2>
+      <p class="small">${[clock(m.time), m.place].filter(Boolean).map(esc).join(' · ')}</p>
+      ${m.agenda ? `<details><summary>Agenda, version ${esc(m.agenda.version)}</summary><pre class="govpre">${esc(m.agenda.body)}</pre></details>` : ''}
+      ${m.minutes ? `<details><summary>Minutes, approved ${esc(day(m.minutes.approved_at))}</summary><pre class="govpre">${esc(m.minutes.body)}</pre></details>` : '<p class="small">Minutes are posted after the Board approves them.</p>'}
+      ${(m.recordings || []).length ? `<p>${m.recordings.map(r => https(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a> <span class="small">(${esc(r.kind.toLowerCase())})</span>` : '').filter(Boolean).join(' · ')}</p>` : ''}</section>`).join('')
+      : '<section class="card"><p>No agenda has been published yet.</p></section>'));
+}
+
+// ---------------------------------------------------------------- the trustee portal
+// A trustee signs in with the email Board Services has on file. Staff see how many times a packet was opened, never who opened it,
+// and the portal says so. A question becomes a task for Board Services and the answer goes to every trustee.
+async function trustee(d, packet) {
+  await import('./gov-style.js');
+  const s = await realSession();
+  const top = '<div class="eyebrow">' + esc(d.district) + '</div><h1>Trustee portal</h1>';
+  if (!s) {
+    shell(d, `<section class="hero">${top}<p>Packets, questions for staff, and your own training record.</p>${signInBox('Sign in with the email address Board Services has on file for you.')}</section>`);
+    return wireSignIn(() => trustee(d));
+  }
+  const slug = d.slug, again = () => trustee(d);
+  const fail = e => shell(d, `<section class="hero">${top}<div class="govnote">${esc(e.message || 'Something went wrong.')}</div></section>`, s);
+  let h;
+  try {
+    h = await rpc('trustee_home', { p_district: slug });
+    if (!h.trustee) { const l = await rpc('link_trustee_account', { p_district: slug }); if (l.linked) h = await rpc('trustee_home', { p_district: slug }); }
+  } catch (e) { return fail(e); }
+  if (!h.trustee) return shell(d, `<section class="hero">${top}<div class="govnote">The trustee portal did not open for ${esc(s.user?.email || 'this account')}. It opens only for the email Board Services has on file. Ask Board Services to check it.</div></section>`, s);
+
+  if (packet) {
+    let k; try { k = await rpc('trustee_packet', { p_district: slug, p_packet: packet }); } catch (e) { return fail(e); }
+    return shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Packet for the ${esc(day(k.meeting.date))} ${esc(k.meeting.kind)} meeting</h1>
+      <p><a href="#/d/${esc(slug)}/trustee">Back to the trustee portal</a></p></section>
+      <div class="govnote">Version ${esc(k.version)}, published ${esc(day(k.published_at))}. Opening a packet is counted, not named: staff see how many times it was opened, never who opened it.${k.closed_left_out ? ` ${k.closed_left_out} closed-session item${k.closed_left_out === 1 ? ' is' : 's are'} not in the packet.` : ''}</div>` +
+      (k.items || []).map(i => `<section class="card"><h2>${esc(i.position)}. ${esc(i.title)}</h2>
+        <p class="small">${[i.section, i.action_type, i.amount != null ? usd(i.amount) : null, i.funding_source].filter(Boolean).map(esc).join(' · ')}</p>
+        ${i.summary ? `<p>${esc(i.summary)}</p>` : ''}${i.background ? `<p>${esc(i.background)}</p>` : ''}${i.recommendation ? `<p><b>Staff recommendation.</b> ${esc(i.recommendation)}</p>` : ''}
+        ${(i.documents || []).length ? `<p class="small">Papers: ${i.documents.map(x => esc(x.title)).join(', ')}</p>` : ''}</section>`).join('') +
+      `<p class="small">Fingerprint (SHA-256) of this packet: <code>${esc(k.fingerprint || '')}</code></p>`, s);
+  }
+
+  const m = h.member, meetings = h.meetings || [], qs = h.questions || [], tr = h.training || [];
+  shell(d, `<section class="hero">${top}<p>${esc(m.name)}${m.office ? `, ${esc(m.office)}` : ''}.</p></section>` +
+    `<section class="card"><h2>Upcoming meetings</h2>${meetings.length ? meetings.map(x => `<div class="govitem"><div><b>${esc(day(x.date))}</b>, ${esc(x.kind)} meeting <span class="small">${[clock(x.time), x.place].filter(Boolean).map(esc).join(' · ')}</span></div>
+        <div class="small">${x.agenda_published ? 'Agenda published.' : 'No agenda yet.'} ${x.packet ? `Packet version ${esc(x.packet.version)}, ${x.packet.items} item${x.packet.items === 1 ? '' : 's'}${x.packet.closed_left_out ? `, ${x.packet.closed_left_out} closed-session left out` : ''}. ${x.packet.opened ? pill('You opened it', 'ok') : ''}` : 'No packet yet.'}</div>
+        <div>${x.packet ? `<a class="primary" href="#/d/${esc(slug)}/trustee" data-pk="${esc(x.packet.id)}">Open the packet</a> ` : ''}
+          <details><summary>Ask staff a question</summary><form class="ask" data-m="${esc(x.id)}"><label>About<select name="item"><option value="">The meeting in general</option>${(x.items || []).map(i => `<option value="${esc(i.id)}">${esc(i.title)}</option>`).join('')}</select></label>
+          <label>Your question<textarea name="q" rows="3" maxlength="2000" required></textarea></label><button class="primary" type="submit">Send to Board Services</button></form></details></div></div>`).join('')
+      : '<p>No upcoming meeting is scheduled.</p>'}</section>` +
+    `<section class="card"><h2>Questions</h2><p class="small">Board Services answers every question, and the answer goes to every trustee, so no trustee has information the others do not. Do not put anything from a closed session in a question.</p>${qs.length ? qs.map(q => `<div class="govitem"><div><b>${esc(q.asked_by)}</b> <span class="small">${esc(when(q.asked_at))}${q.item ? ` · about ${esc(q.item)}` : ''}</span></div>
+        <div>${esc(q.question)}</div>${q.answer ? `<div class="govnote">${esc(q.answer)} <span class="small">Answered ${esc(when(q.answered_at))}</span></div>` : `<div class="small">${pill('Waiting for an answer', 'warn')} ${q.mine ? `<button class="linkbtn" data-wd="${esc(q.id)}">Withdraw</button>` : ''}</div>`}</div>`).join('') : '<p>No questions yet.</p>'}</section>` +
+    `<section class="card"><h2>Your training</h2>${tr.length ? `<table class="tbl"><thead><tr><th>Requirement</th><th>Where it comes from</th><th class="num">Hours</th><th>Due</th><th>Status</th></tr></thead><tbody>${tr.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.basis || '')}</td><td class="num">${esc(t.hours_done)} of ${esc(t.hours_needed)}</td><td>${t.due_on ? esc(day(t.due_on)) : ''}</td><td>${pill(t.status, t.status === 'Complete' ? 'ok' : t.status === 'Overdue' ? 'bad' : t.status === 'Due soon' ? 'warn' : '')}${t.note ? `<div class="small">${esc(t.note)}</div>` : ''}</td></tr>`).join('')}</tbody></table>`
+      : '<p>No training is being tracked for you yet.</p>'}<p class="small">Board Services records each completion. Ask them if something here is wrong.</p></section>`, s);
+
+  document.querySelectorAll('form.ask').forEach(f => f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try { await rpc('ask_trustee_question', { p_district: slug, p_meeting: f.dataset.m, p_item: f.item.value || null, p_question: f.q.value }); toast('Sent to Board Services.', 'ok'); again(); }
+    catch (err) { toast(err.message, 'bad'); btn.disabled = false; }
+  }));
+  document.querySelectorAll('[data-wd]').forEach(b => b.addEventListener('click', async () => {
+    try { await rpc('withdraw_trustee_question', { p_district: slug, p_question: b.dataset.wd }); toast('Withdrawn.', 'ok'); again(); } catch (err) { toast(err.message, 'bad'); }
+  }));
+  document.querySelectorAll('[data-pk]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); trustee(d, a.dataset.pk); }));
 }
 
 // ---------------------------------------------------------------- jobs

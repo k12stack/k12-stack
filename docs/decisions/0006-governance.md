@@ -38,3 +38,5 @@
 - **G4.** Transcription: which provider may receive open-meeting audio, or must it be a local model?
 - **G5.** Is executive review required before an approval item is ready (the default), or optional?
 - **G6.** Publish agendas and minutes on the district's K12 Stack portal, or link to the district's current site?
+  Phase 5 builds both and makes neither the default: `governance_public_mode` starts `unconfirmed`, the public page stays
+  closed, and the command center asks the district to choose. Your answer sets the demo district only.

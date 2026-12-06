@@ -16,6 +16,8 @@ Every district gets stable links under its slug. They stay the same as long as t
 | `/#/d/<slug>/jobs` | The district's open jobs; applications use the K12 Stack careers pages | At least one job is posted externally |
 | `/#/d/<slug>/rentals` | Facility rentals: a community group signs in, registers once, then books | Facility Rentals is on |
 | `/#/d/<slug>/bond` | The public bond dashboard | The district has published it |
+| `/#/d/<slug>/board` | Board agendas, approved minutes and recordings, or a signpost to the district's own page | Board and Governance is on and the district has chosen where the page lives (`governance_public_mode`); closed until then |
+| `/#/d/<slug>/trustee` | The trustee portal: packets, questions for staff, the trustee's own training | Board and Governance is on and a trustee has an email on file; a trustee is not a staff account |
 
 The student, teacher and family portals are the LMS's three, and the directory lists them first as one set.
 
@@ -47,4 +49,3 @@ Each email names the student and carries a one-time link to `/#/d/<slug>/family/
 
 - Grades, attendance, fees and messages show which areas a person may see (from the permission engine). Their contents arrive with the LMS.
 - Demo logins for parents. The demo district has families, but its guardians have no sign-in.
-- A trustee portal link, once Board and Governance is live.

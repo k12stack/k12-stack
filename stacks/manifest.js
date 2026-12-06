@@ -988,6 +988,10 @@ export default {
         "Policies",
         "Recordings",
         "Closed sessions",
+        "Packets",
+        "Trustee questions",
+        "Training",
+        "Public page",
         "Calendar"
       ],
       "menus": {
@@ -999,6 +1003,10 @@ export default {
           "Policies",
           "Recordings",
           "Closed sessions",
+          "Packets",
+          "Trustee questions",
+          "Training",
+          "Public page",
           "Calendar",
           "Settings",
           "Import"
@@ -1022,7 +1030,8 @@ export default {
       ],
       "pages": [
         "app/pages/governance.js",
-        "app/pages/governance-recordings.js"
+        "app/pages/governance-recordings.js",
+        "app/pages/governance-portal.js"
       ],
       "mounts": [],
       "seeds": [

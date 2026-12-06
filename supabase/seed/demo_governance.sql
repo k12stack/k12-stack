@@ -227,3 +227,66 @@ begin
   insert into closed_session_log (record, person, action, purpose, logged_at, org_id) values
     (cr, sec, 'Filed', null, now() - interval '20 days', t), (cr, sec, 'Opened', 'Confirm the kept-until date with counsel (demo)', now() - interval '6 days', t);
 end $seed4$;
+
+-- Phase 5 (0171): the previous meeting's agenda went out before it was held and a packet was published to the trustees; the
+-- trustees have sign-in emails and oath dates; two of them asked questions; training is partly recorded. Sample data throughout:
+-- the emails end in .example and nobody can sign in with them. A separate block so a district that loaded the earlier demo can run it.
+do $seed5$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  spec uuid := 'd9000000-0000-0000-0000-000000000002';
+  prev uuid; nxt uuid; av int; pk uuid; txt text; req uuid; tr uuid[]; closed_n int; open_n int;
+begin
+  if to_regclass('board_packets') is null then return; end if;
+  perform set_config('k12.org', t::text, true);
+  select id into prev from board_meetings where org_id = t and status = 'Held' and sample order by meeting_date desc limit 1;
+  if prev is null or exists (select 1 from board_packets where meeting = prev) then return; end if;
+  select id into nxt from board_meetings where org_id = t and status <> 'Held' and meeting_date >= current_date order by meeting_date limit 1;
+
+  -- the agenda a person published three days before the meeting, then the packet built from it and published to the trustees
+  if not exists (select 1 from agenda_versions where meeting = prev) then
+    insert into agenda_versions (meeting, version, body, note, published_by, published_at, org_id)
+      select prev, 1, _gov_agenda_text(prev), 'Sample agenda for the demo.', spec, (meeting_date - 3)::timestamptz + interval '10 hours', t from board_meetings where id = prev;
+  end if;
+  select max(version) into av from agenda_versions where meeting = prev;
+  select count(*) filter (where s.kind = 'closed' or i.action_type = 'closed'), count(*) filter (where coalesce(s.kind, '') <> 'closed' and i.action_type <> 'closed') into closed_n, open_n
+    from agenda_items i left join agenda_sections s on s.id = i.section where i.meeting = prev and i.status <> 'Withdrawn';
+  if open_n > 0 then
+    insert into board_packets (meeting, version, agenda_version, status, closed_left_out, note, built_by, built_at, published_by, published_at, sample, org_id)
+      select prev, 1, av, 'Published', closed_n, 'Sample packet for the demo.', spec, (meeting_date - 3)::timestamptz + interval '11 hours', spec, (meeting_date - 3)::timestamptz + interval '12 hours', true, t
+        from board_meetings where id = prev returning id into pk;
+    insert into board_packet_items (packet, position, item, section_title, title, action_type, summary, background, recommendation, amount, funding_source, documents, org_id)
+      select pk, row_number() over (order by coalesce(s.position, 9999), i.position, i.created_at), i.id, s.title, i.title, i.action_type, i.summary, i.background, i.recommendation, i.amount, i.funding_source, '[]'::jsonb, t
+        from agenda_items i left join agenda_sections s on s.id = i.section
+       where i.meeting = prev and i.status <> 'Withdrawn' and coalesce(s.kind, '') <> 'closed' and i.action_type <> 'closed';
+    select string_agg(concat_ws('|', position, title, coalesce(summary, ''), coalesce(background, ''), coalesce(recommendation, ''), coalesce(amount::text, ''), coalesce(funding_source, ''), documents::text), E'\n' order by position)
+      into txt from board_packet_items where packet = pk;
+    update board_packets set fingerprint = encode(sha256(convert_to(concat(prev::text, ':', av, ':', coalesce(txt, '')), 'UTF8')), 'hex') where id = pk;
+  end if;
+
+  -- trustees: a sign-in email each (.example, so nobody can use it), and oath dates that show each state of the 90-day course
+  select array_agg(id order by seat) into tr from board_members where org_id = t and sample;
+  if coalesce(array_length(tr, 1), 0) >= 7 then
+    update board_members m set email = lower(regexp_replace(split_part(m.name, ' (demo)', 1), '[^A-Za-z]+', '.', 'g')) || '@trustees.example',
+      oath_on = case m.id when tr[1] then current_date - 400 when tr[2] then current_date - 400 when tr[3] then current_date - 300 when tr[4] then current_date - 100
+                          when tr[5] then current_date - 60 when tr[6] then current_date - 20 else null end
+     where m.id = any (tr);
+    insert into trustee_training (member, requirement_key, completed_on, hours, provider, sample, recorded_by, org_id)
+      select x, 'tx.oma.training', (select oath_on + 20 from board_members where id = x), 1.5, 'Regional education service center (demo)', true, spec, t from unnest(tr[1:3]) x;
+    insert into board_training_requirements (name, hours, due_days_after_oath, basis, created_by, org_id)
+      values ('Annual board ethics briefing (demo)', 1, 365, 'The district''s own board policy, invented for the demo.', spec, t) returning id into req;
+    insert into trustee_training (member, requirement_key, completed_on, hours, provider, sample, recorded_by, org_id)
+      values (tr[1], 'district.' || req, current_date - 120, 1, 'District counsel (demo)', true, spec, t);
+    if pk is not null then insert into board_packet_reads (packet, member, org_id) select pk, x, t from unnest(tr[1:3]) x; end if;
+
+    -- one question waiting for an answer, one answered. The answer goes to every trustee.
+    insert into trustee_questions (meeting, asked_by, question, asked_at, status, sample, org_id)
+      values (nxt, tr[4], 'Can staff show the five-year cost of the routing software contract beside the current contract? (demo)', now() - interval '9 days', 'Asked', true, t);
+    insert into trustee_questions (meeting, asked_by, question, asked_at, status, answer, answered_by, answered_at, sample, org_id)
+      values (nxt, tr[6], 'Will the tax rate discussion change how the remaining bond projects are sequenced? (demo)', now() - interval '12 days', 'Answered',
+              'Not at this time. Staff will bring any change to the Board before the tax rate is set. (demo)', spec, now() - interval '10 days', true, t);
+  end if;
+
+  -- the demo district shows its public page: this is the demo's choice, not a default. A real district starts with it closed.
+  update settings set value = '"portal"'::jsonb where org_id = t and key = 'governance_public_mode';
+end $seed5$;
