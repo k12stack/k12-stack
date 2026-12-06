@@ -199,6 +199,31 @@ above, or the counsel a district names; executive: a chief or the superintendent
 - **Not built:** automatic monitoring of any source; AI drafts of assessments or revisions; checking policies against each
   other, against the org chart or against how work is actually done; other states.
 
+## The Chief of Staff workspace (0173)
+- **Assembled, not written.** The workspace, the meeting briefing and the packet checks are built from the district's records
+  by fixed rules. No model writes any of it, nothing predicts, and nothing scores, ranks or profiles a trustee.
+- **Risk radar** (`_gov_risks`). Eleven rules: a meeting whose notice is due, items not ready on the next agenda, directives
+  past due, calendar entries due, minutes not approved after the Board met again, trustee questions over a week old, a
+  verified law near its effective date with no reviewed assessment, confirmed policy findings with no revision, trustee
+  training past its date, a published packet out of date, and a priority past its date. Each risk shows its rule in words
+  and the records behind it. A citation comes from the requirements register and only while the rule is verified there.
+- **Morning briefing** (`governance_workspace`): the radar, the next meeting and what is not ready, every date in the next 14
+  days, what changed in the last 24 hours, commitments outstanding, and the departments that still owe something.
+- **Priorities** (`save_priority`): the head of Board Services, a chief or the superintendent keeps the list.
+- **Work already scheduled:** items and money on each coming agenda beside what the last six meetings carried, and what
+  falls due in each of the next four months. A count of scheduled work, labelled as not a prediction.
+- **Meeting briefing** (`governance_meeting_briefing`): decisions expected, money and items with no funding source, policy
+  revisions on the agenda, items that deserve a second look (each a rule and a fact), items with no executive review, the
+  questions trustees actually asked (without who asked), open directives, and what the Board did before on the same item.
+  A closed-session item is counted and never named, here or in the workspace.
+- **Packet checks** (`governance_packet_checks`): seven fixed checks shown on the packet before it is published. They warn;
+  a person decides.
+- **One notice a morning** (`governance.morning`, weekdays): to the head of Board Services and the chief over it, only when
+  something is on the radar. Counts and a link, nothing from the records. It is an ordinary notice a person can turn off.
+- Table `governance_priorities`. Screens Workspace and Meeting briefing. No import kind and no setting.
+- **Not built:** the AI agent, its autonomy levels and provider settings; drafted briefings or agenda text; reminders or
+  escalations sent to departments; a printable briefing.
+
 ## Events
 Publishes `governance.change.verified`, `governance.impact.reviewed` (0172), `governance.packet.published`, `governance.question.asked`, `governance.question.answered` (0171),
 `governance.item.proposed`, `governance.agenda.published`, `governance.agenda.reopened`,

@@ -234,7 +234,7 @@ await page.goto(base + '/#/governance/packets'); await settled();
   ok(/Why it is withdrawn/.test(await page.locator('#dlg').innerText()), 'Governance: withdrawing a packet asks why');
   await page.click('#dlg .x');
   await page.click('main a:has-text("Version 1")'); await page.waitForSelector('main h1:has-text("Packet 1")'); await settled();
-  ok(await page.locator('main table tbody tr').count() === 3 && /Fingerprint/.test(await page.textContent('main')) && /Sample packet|Built from agenda version/.test(await page.textContent('main')), 'Governance: a packet shows its items and its fingerprint');
+  ok(await page.locator('main table').first().locator('tbody tr').count() === 3 && /Fingerprint/.test(await page.textContent('main')) && /Sample packet|Built from agenda version/.test(await page.textContent('main')), 'Governance: a packet shows its items and its fingerprint');
   await shot('governance-packets'); }
 await page.goto(base + '/#/governance/trustee-questions'); await settled();
 { const t = await page.textContent('main');
@@ -287,6 +287,29 @@ await page.goto(base + '/#/governance/policy-audit'); await settled();
   ok(/records the answer; it does not give one/.test(await page.locator('#dlg').innerText()), 'Governance: recording counsel\'s answer says the system does not give one');
   await page.click('#dlg .x');
   await shot('governance-policy-audit'); }
+// Board and Governance phase 7 (0173): the Chief of Staff workspace, the briefing before a meeting, and packet checks.
+await page.goto(base + '/#/governance/workspace'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Workspace/.test(await page.textContent('main h1')) && /No model wrote any of it/.test(t) && /not a prediction/.test(t), 'Governance: the workspace says it is assembled from records, by no model, and predicts nothing');
+  ok(await page.locator('main .govitem details').count() === 8 && await page.locator('main .govitem .pill.bad:text-is("High")').count() === 2 && (await page.locator('main .govitem details').first().innerHTML()).includes('Rule:'),
+     'Governance: eight risks on the radar, two high, each opening to the records and the rule behind it');
+  ok(/The next meeting/.test(t) && /Dates in the next two weeks/.test(t) && /Since this time yesterday/.test(t) && /Departments that still owe something/.test(t) && /Work already scheduled/.test(t),
+     'Governance: the morning briefing has the next meeting, the dates, what changed, the departments and the scheduled work');
+  ok(await page.locator('main [data-pr]').count() === 3 && await page.locator('#npr').count() === 1, 'Governance: three priorities, each changeable, and a way to add one');
+  await page.click('#npr');
+  ok(/Strategic plan commitment/.test(await page.locator('#dlg').innerHTML()) && /Board meeting it is headed for/.test(await page.locator('#dlg').innerText()), 'Governance: a priority has a kind, an owner, a date and the meeting it is headed for');
+  await page.click('#dlg .x');
+  await shot('governance-workspace'); }
+await page.goto(base + '/#/governance/meeting-briefing'); await settled();
+{ const t = await page.textContent('main');
+  ok(/^Briefing: /.test(await page.textContent('main h1')) && /counted, never described here/.test(t) && /Decisions expected/.test(t) && await page.locator('#pick option').count() === 2,
+     'Governance: the meeting briefing opens on the next meeting, counts closed items without describing them, and can switch meetings');
+  ok(/Nothing here guesses what anyone will ask or how anyone will vote/.test(t) && /Each line is a fixed rule and a fact from the record/.test(t), 'Governance: it says the questions are the ones asked, and that each flag is a rule and a fact');
+  await shot('governance-meeting-briefing'); }
+await page.goto(base + '/#/governance/packets'); await settled();
+await page.click('main a:has-text("Version 1")'); await page.waitForSelector('main h1:has-text("Packet 1")'); await settled();
+ok(/Checks: 5 of 7 pass/.test(await page.textContent('main')) && /A person decides whether to publish/.test(await page.textContent('main')) && await page.locator('main .pill:text-is("Look again")').count() === 2,
+   'Governance: a packet shows its seven checks, the two to look at again, and says a person decides');
 await page.goto(base + '/#/governance/calendar'); await settled();
 { const t = await page.textContent('main');
   ok(/Requirements register/.test(t) && await page.locator('main .pill:text-is("Verified")').count() === 14 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 14,

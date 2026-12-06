@@ -38,6 +38,14 @@
   guidance are recorded and assessed, and their weight is left to counsel. A model policy update is never verified.
 - **D16 (phase 6). No model.** Assessments and revisions are written by people. AI drafts are phase 7's question.
 
+- **D17 (phase 7). No agent yet.** The directive's Governance Agent, its five autonomy levels and its provider settings are
+  not built. Every briefing here is assembled by fixed rules, so the stack is complete with no provider connected. An agent
+  that drafts text needs decision G4's kind of answer first: which provider may see which governance data.
+- **D18 (phase 7). Workload is a count, not a forecast.** It shows what is scheduled beside what recent meetings carried.
+  Nothing estimates future volume.
+- **D19 (phase 7). No trustee is profiled.** The briefing lists questions without who asked, and no table holds a score,
+  rank or leaning for anyone.
+
 ## Open, for the owner
 - **G1.** Pause Energy while this work order is open, or finish Energy first?
 - **G2.** Add the chapter 551 rules to the legal baseline as VERIFIED (the knowledge base's procedure makes that the
