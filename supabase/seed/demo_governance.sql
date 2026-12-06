@@ -324,3 +324,18 @@ begin
   insert into governance_impacts (change, board_action, assessment, status, sample, drafted_by, org_id)
     values (c3, 'Not known', 'Sample assessment: compare the association''s suggested wording with CV (Local). It is a suggestion, not law.', 'Draft', true, spec, t);
 end $seed6$;
+
+-- Phase 7 (0173): a few priorities for the workspace. Sample data; the briefings and the risk radar need no seed of their
+-- own, they are assembled from everything above.
+do $seed7$
+declare t uuid := 'a0000000-0000-0000-0000-000000000001'; sec uuid := 'd9000000-0000-0000-0000-000000000001'; nxt uuid;
+begin
+  if to_regclass('governance_priorities') is null then return; end if;
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from governance_priorities where org_id = t) then return; end if;
+  select id into nxt from board_meetings where org_id = t and status in ('Planned', 'Posted') and meeting_date >= current_date order by meeting_date limit 1;
+  insert into governance_priorities (kind, title, department, owner, due_on, target_meeting, note, sample, created_by, org_id) values
+    ('Board priority', 'Third-grade reading (demo)', 'Curriculum and Instruction', sec, current_date + 40, null, 'Sample: report progress to the Board each quarter.', true, sec, t),
+    ('Major project', 'Bond program: the new elementary school (demo)', 'Construction and Capital Projects', sec, current_date + 12, nxt, 'Sample: guaranteed maximum price comes to the Board.', true, sec, t),
+    ('Upcoming decision', 'Adopt next year''s instructional calendar (demo)', 'Curriculum and Instruction', sec, current_date - 3, nxt, 'Sample: the date has passed, so it shows on the radar.', true, sec, t);
+end $seed7$;

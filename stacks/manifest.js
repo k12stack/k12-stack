@@ -994,11 +994,15 @@ export default {
         "Public page",
         "Law changes",
         "Policy audit",
+        "Workspace",
+        "Meeting briefing",
         "Calendar"
       ],
       "menus": {
         "default": [
           "Command center",
+          "Workspace",
+          "Meeting briefing",
           "Agendas",
           "Meetings",
           "Directives",
@@ -1036,7 +1040,8 @@ export default {
         "app/pages/governance.js",
         "app/pages/governance-recordings.js",
         "app/pages/governance-portal.js",
-        "app/pages/governance-watch.js"
+        "app/pages/governance-watch.js",
+        "app/pages/governance-workspace.js"
       ],
       "mounts": [],
       "seeds": [
