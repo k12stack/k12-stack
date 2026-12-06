@@ -15,6 +15,19 @@
 - **D7. No model is needed.** Phase 1 has no AI in it at all.
 - **D8. Citations.** The chapter 551 sections the code cites are added to `core/tests/rule_coverage.baseline.json` as
   used and awaiting the owner's decision on the legal baseline, which is how that file is meant to be used.
+  Phase 4 adds §551.103, §551.104 and §551.128 the same way (three more known gaps, 83 in all).
+- **D9 (phase 4). Closed-session files are not stored here.** A closed meeting's certified agenda or recording is filed as a
+  SHA-256 fingerprint and the place the original is kept, never as the file. The document store is readable by every staff
+  role, and no rule read so far says who may see a closed record; the cheaper way to keep it out of the wrong hands is not to
+  hold it. A restricted store is on the backlog if counsel wants one.
+- **D10 (phase 4). No transcribe button.** Captions come from a file a person loads. `governance_transcription_gate` is the
+  single check any provider must pass: open-meeting audio only, a provider chosen by the district, closed-session material
+  never. Until G4 is decided nothing is sent anywhere, and the screens work with no provider.
+- **D11 (phase 4). The archive deadline waits for the district.** §551.128 binds an elected board of a district with 10,000 or
+  more students. The code does not assume that: `governance_broadcast_applies` starts `unconfirmed` and no deadline is counted
+  until counsel says yes or no.
+- **D12 (phase 4). A transcript is never the record.** Every caption screen says the approved minutes are. A correction keeps the
+  original wording, and a replaced transcript is kept but never shown or searched.
 
 ## Open, for the owner
 - **G1.** Pause Energy while this work order is open, or finish Energy first?
