@@ -49,6 +49,17 @@ published for each, questions for staff, and the trustee's own training. The pub
 approved or filed as online, and is closed until the district chooses where it lives. Staff never see which trustee read a
 packet. Nothing on either surface scores, ranks or predicts a trustee's vote.
 
+## Changes in law and the policy audit (phase 6)
+The system does not monitor anything and does not read the law. A person records what they read at a named source; a
+second person verifies it there; a person writes what it means; counsel's review is recorded by someone else. The audit
+is a word search whose every result is "possible". Proposed bills, guidance and model policy updates are never shown as
+something the district must do.
+
+## The workspace (phase 7)
+Briefings and the risk radar are assembled from records by fixed rules, and say so. A risk is a rule and the records behind
+it, never a score. Workload is what is scheduled, never a forecast. Questions are the ones trustees asked. A closed-session
+item is counted and not named. The system sends one notice a morning and takes no other action.
+
 ## Design
 The command center opens on the next meeting: a ring for the share of items ready, the posting deadline with its
 source, and what the other items are waiting on. Below it, the next 180 days on one line, then the attention list,

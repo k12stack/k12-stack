@@ -290,3 +290,52 @@ begin
   -- the demo district shows its public page: this is the demo's choice, not a default. A real district starts with it closed.
   update settings set value = '"portal"'::jsonb where org_id = t and key = 'governance_public_mode';
 end $seed5$;
+
+-- Phase 6 (0172): three recorded changes, all invented and labelled as samples. None is a real bill, rule or update:
+-- a verified enacted law whose assessment is with legal review and whose words appear in two adopted policies, a proposed
+-- bill nobody has verified, and a model policy update from the association, which can never be verified.
+do $seed6$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  sec uuid := 'd9000000-0000-0000-0000-000000000001'; spec uuid := 'd9000000-0000-0000-0000-000000000002';
+  c1 uuid; c3 uuid; i1 uuid;
+begin
+  if to_regclass('governance_changes') is null then return; end if;
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from governance_changes where org_id = t) then return; end if;
+  insert into governance_changes (kind, source, reference, title, summary, source_url, read_on, effective_on, match_terms, topics, status, verified_by, verified_at, sample, recorded_by, org_id)
+    values ('Enacted law', 'tx.legislature', 'SB 0000 (sample)', 'A sample act on purchasing authority (demo, not a real bill)',
+            'Invented for the demo: changes how a board delegates purchasing authority. Not a real law.', 'https://capitol.texas.gov', current_date - 6, current_date + 45,
+            '{budgeted purchases,regular meeting}', '{Purchasing,Board responsibilities}', 'Verified', sec, now() - interval '5 days', true, spec, t) returning id into c1;
+  insert into governance_changes (kind, source, reference, title, summary, source_url, read_on, match_terms, topics, sample, recorded_by, org_id)
+    values ('Proposed legislation', 'tx.legislature', 'HB 0000 (sample)', 'A sample bill on meeting notice (demo, not a real bill)', 'Invented for the demo. As filed; it may change or fail.',
+            'https://capitol.texas.gov', current_date - 2, '{regular meeting}', '{Open meetings}', true, spec, t);
+  insert into governance_changes (kind, source, reference, title, summary, source_url, read_on, match_terms, topics, sample, recorded_by, org_id)
+    values ('Model policy update', 'tx.tasb', 'Update 000 (sample)', 'A sample model policy update (demo, not a real update)', 'Invented for the demo. An association''s suggestion, not law.',
+            'https://www.tasb.org', current_date - 9, '{change order}', '{Construction}', true, spec, t) returning id into c3;
+  insert into governance_policy_findings (policy, policy_version, kind, change, matched, passage, sample, org_id)
+    select m.policy, m.version, 'Cites a changed law', c1, m.term, m.passage, true, t from _gov_policy_matches(c1) m;
+  insert into governance_impacts (change, departments, workflows, board_action, assessment, recommended, status, sample, drafted_by, org_id)
+    values (c1, '{Purchasing,Board Services}', 'Purchase approvals above the Board''s amount', 'Yes',
+            'Sample assessment: the Board''s delegation of purchasing authority in CH (Local) would need to be restated before the effective date.',
+            'Draft a revision of CH (Local) and bring it to the Board.', 'Legal review', true, spec, t) returning id into i1;
+  insert into governance_impact_policies (impact, policy, how, matched, passage, org_id)
+    select i1, m.policy, 'Matched on words', m.term, m.passage, t from _gov_policy_matches(c1) m;
+  insert into governance_impacts (change, board_action, assessment, status, sample, drafted_by, org_id)
+    values (c3, 'Not known', 'Sample assessment: compare the association''s suggested wording with CV (Local). It is a suggestion, not law.', 'Draft', true, spec, t);
+end $seed6$;
+
+-- Phase 7 (0173): a few priorities for the workspace. Sample data; the briefings and the risk radar need no seed of their
+-- own, they are assembled from everything above.
+do $seed7$
+declare t uuid := 'a0000000-0000-0000-0000-000000000001'; sec uuid := 'd9000000-0000-0000-0000-000000000001'; nxt uuid;
+begin
+  if to_regclass('governance_priorities') is null then return; end if;
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from governance_priorities where org_id = t) then return; end if;
+  select id into nxt from board_meetings where org_id = t and status in ('Planned', 'Posted') and meeting_date >= current_date order by meeting_date limit 1;
+  insert into governance_priorities (kind, title, department, owner, due_on, target_meeting, note, sample, created_by, org_id) values
+    ('Board priority', 'Third-grade reading (demo)', 'Curriculum and Instruction', sec, current_date + 40, null, 'Sample: report progress to the Board each quarter.', true, sec, t),
+    ('Major project', 'Bond program: the new elementary school (demo)', 'Construction and Capital Projects', sec, current_date + 12, nxt, 'Sample: guaranteed maximum price comes to the Board.', true, sec, t),
+    ('Upcoming decision', 'Adopt next year''s instructional calendar (demo)', 'Curriculum and Instruction', sec, current_date - 3, nxt, 'Sample: the date has passed, so it shows on the radar.', true, sec, t);
+end $seed7$;
