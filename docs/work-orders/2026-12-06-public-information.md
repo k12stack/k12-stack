@@ -1,0 +1,26 @@
+# Work order: the Public Information Stack
+
+Opened 2026-12-06 from the owner's "PIR Intelligence System" directive. The design that binds the code is
+`docs/design/public-information.md`; decisions are in `docs/decisions/0007-public-information.md`.
+
+**Opening this pauses the Governance work order after its phase 5** (one work order at a time). That is the owner's
+call (decision P0); until the owner says so, only phase 1 below is done.
+
+One pull request per phase, stacked. Nothing merges or reaches a database without the owner's word. Each phase ships
+its tests, its demo data (labelled sample) and a list of what is not built.
+
+| # | Phase | What ships | State |
+|---|---|---|---|
+| 1 | Assessment and design | What the platform already has, the design, the decisions, this plan | Done |
+| 2 | Requests and workflow | The stack and its department; the request record with the original sealed; intake by staff for mail, email and in person; tracking numbers; the event history; the request's task and hold; status; the Requests and Overview screens | Not started |
+| 3 | Texas rules and deadlines | Chapter 552 read section by section into the legal baseline, with the 2025 changes; the PIA business-day calendar; deadlines as rules; clarification, cost estimate, ruling, withdrawal and section 552.231 events; the Legal screen and the legal administrator's workspace; deadline tests | Not started |
+| 4 | Departments | Assignments with what is asked and where to look; internal due dates; search certification; reminders, escalation and overdue alerts as notification topics; the Department work screen | Not started |
+| 5 | Discovery and connectors | Search of records inside K12 Stack; the connector framework with health; Microsoft 365 against a simulator; the coverage report; duplicates; the Discovery and Connectors screens | Not started |
+| 6 | AI drafting and review | The provider-neutral interface; request reading and search plans; responsiveness and sensitivity suggestions with reasons; the review queue; works with no provider | Not started |
+| 7 | Redaction and legal approval | The document worker; side-by-side review; redaction with the exception named; the export check; the ruling file; approvals for student, personnel, litigation and security records | Not started |
+| 8 | Public portal and library | Filing online with a tracking number; status and messages; expiring delivery links; the release library with search before filing; a trustee's special right of access as its own path | Not started |
+| 9 | Memory and analytics | Similar past requests; the dashboard with every number clicking through; workload and deadline risk from the district's own history | Not started |
+| 10 | Security review and release | Isolation, access and original-never-changed tests across the stack; retention classes; the stack set live | Not started |
+
+Not in these ten phases: video and audio redaction, PST extraction, OCR at volume, online payment, and any connector
+proven against a live tenant. Each is a line in `docs/backlog.md` when its phase is reached.
