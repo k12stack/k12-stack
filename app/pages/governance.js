@@ -84,6 +84,8 @@ const pages = {
       kpis([{ label: 'Overdue', value: go('calendar', w.overdue ?? 0), tone: w.overdue ? 'bad' : 'ok' }, { label: 'Next 30 days', value: go('calendar', w.d30 ?? 0) }, { label: '31 to 60 days', value: go('calendar', w.d60 ?? 0) },
         { label: '61 to 90 days', value: go('calendar', w.d90 ?? 0) }, { label: '91 to 180 days', value: go('calendar', w.d180 ?? 0) },
         { label: 'In the pipeline', value: go('agendas', (o.pipeline || []).length), tone: (o.pipeline || []).length ? 'warn' : 'ok', sub: 'proposed, on no agenda yet' },
+        ...(o.recordings ? [{ label: 'Closed meetings, no record', value: go('closed-sessions?f=missing', o.recordings.closed_missing), tone: +o.recordings.closed_missing ? 'bad' : 'ok', sub: 'a record is required by law' }] : []),
+        ...(o.recordings && +o.recordings.archive_late ? [{ label: 'Recordings late online', value: go('recordings?f=late', o.recordings.archive_late), tone: 'bad', sub: 'not within seven days' }] : []),
         ...(o.directives ? [{ label: 'Open directives', value: go('directives', o.directives.open), tone: +o.directives.overdue ? 'bad' : '', sub: `${o.directives.overdue} overdue · ${o.directives.no_owner} with no owner` }] : [])]) +
       card('The next 180 days', horizon(o.meetings || [], o.obligations || [])) +
       card('Needs attention', att.length ? att.map(a => `<a class="govattn" href="#/governance/${esc(a.link)}"><span>${pill(a.kind, a.rank <= 2 ? 'bad' : a.rank <= 4 ? 'warn' : '')}</span>
