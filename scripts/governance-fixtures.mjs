@@ -25,6 +25,9 @@ const CALLS = [
   ['governance_law_changes', 'board_secretary', 'governance_law_changes()'],
   ['governance_law_change', 'board_secretary', "governance_law_change('@CHG@')"],
   ['governance_policy_audit', 'board_secretary', 'governance_policy_audit()'],
+  ['governance_workspace', 'board_secretary', 'governance_workspace()'],
+  ['governance_meeting_briefing', 'board_secretary', 'governance_meeting_briefing()'],
+  ['governance_packet_checks', 'board_secretary', "governance_packet_checks('@PKT@')"],
 ];
 // The recording's id is random and the tables are closed to a login, so it is looked up here, before the calls.
 const REC = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', 'select id from meeting_recordings order by filed_at limit 1'], { encoding: 'utf8' }).trim();

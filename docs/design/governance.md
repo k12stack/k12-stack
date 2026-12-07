@@ -55,6 +55,11 @@ second person verifies it there; a person writes what it means; counsel's review
 is a word search whose every result is "possible". Proposed bills, guidance and model policy updates are never shown as
 something the district must do.
 
+## The workspace (phase 7)
+Briefings and the risk radar are assembled from records by fixed rules, and say so. A risk is a rule and the records behind
+it, never a score. Workload is what is scheduled, never a forecast. Questions are the ones trustees asked. A closed-session
+item is counted and not named. The system sends one notice a morning and takes no other action.
+
 ## Design
 The command center opens on the next meeting: a ring for the share of items ready, the posting deadline with its
 source, and what the other items are waiting on. Below it, the next 180 days on one line, then the attention list,

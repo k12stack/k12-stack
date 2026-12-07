@@ -19,6 +19,7 @@ async function packetPage(id) {
   const o = await soft(rpc('governance_packet', { p_packet: id }), null);
   if (!o || o.allowed === false) { main().innerHTML = head('Packet', `That packet is not available. <a href="${here('packets')}">All packets</a>`); return; }
   const items = o.items || [];
+  const ck = await soft(rpc('governance_packet_checks', { p_packet: id }), null);
   main().innerHTML = head(`Packet ${o.version}, ${day(o.meeting.date)} ${o.meeting.kind} meeting`,
     `${pill(o.status, STATE[o.status] || '')} Built from agenda version ${esc(o.agenda_version)} on ${esc(day(o.built_at))}. <a href="${here('packets')}">All packets</a>`) +
     (o.agenda_changed ? `<div class="govnote">The agenda has been reopened or published again since this packet was built. Trustees are told it is out of date. Withdraw it, or build and publish a new one.</div>` : '') +
@@ -30,6 +31,10 @@ async function packetPage(id) {
       { h: 'Amount', v: i => i.amount != null ? money(i.amount) : '', html: i => i.amount != null ? esc(money(i.amount)) : '' },
       { h: 'Papers', html: i => (i.documents || []).length ? (i.documents || []).map(d => `${esc(d.title)} <span class="small muted">${esc(short(d.sha256))}</span>`).join('<br>') : '<span class="muted">None</span>' }],
       { empty: 'This packet has no items.', search: false })) +
+    (ck && ck.allowed !== false ? card(`Checks: ${ck.passed} of ${ck.checks} pass`, table(ck.list || [], [
+        { h: 'Check', html: c => `<b>${esc(c.name)}</b><div class="small muted">${esc(c.why)}</div>` },
+        { h: '', html: c => c.ok ? pill('Pass', 'ok') : pill('Look again', 'warn') }, { h: 'Where', html: c => (c.failing || []).map(esc).join('<br>') }], { search: false }) +
+      `<p class="small muted">${esc(ck.note)}</p>`) : '') +
     card('Fingerprint', `<p class="small">A packet is sealed when it is built. Its fingerprint (SHA-256) is <code>${esc(o.fingerprint || '')}</code>.${o.note ? ` Note: ${esc(o.note)}` : ''}</p>`);
 }
 
