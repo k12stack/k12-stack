@@ -129,3 +129,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: the AI agent from the directive (drafted briefings and agenda text behind `ai_check`, autonomy levels, provider settings); reminders and escalation to departments for items not ready; a printable meeting briefing; a district-set time for the morning notice.
 - Governance: the trustee's conflict-of-interest affidavit and the public forum (Gov't Code §551.006) in the trustee portal; trustee training required by the Education Code (read and verify first); printing a packet.
 - Governance: other stacks' first-load CSS. Governance's styles now load with the stack (`app/gov.css`, `app/gov-style.js`); move the next stack's out before the first-load files reach the 150 KB budget again.
+- Public Information: Core's "New public information request" task form still creates a bare task; send it to the stack's intake so every request gets a number and a sealed original.
+- Public Information: an import kind for past requests (a district's log from before the stack), each marked as entered late.
+- Public Information: `demo_public_information.sql` writes sample requests directly; when intake can carry a past received time without a late-entry reason for seeds, load them through `pir_intake`.

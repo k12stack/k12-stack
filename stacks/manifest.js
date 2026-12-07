@@ -1054,6 +1054,51 @@ export default {
       "tryThis": "As the Board Secretary, open the Workspace: each risk opens to the rule and the records behind it. Open Agendas and try to publish: it tells you what stands in the way, with the law behind each rule. Open Packets to see the checks on a packet, Law changes to see a change recorded from its source, and Recordings to search the captions for bond."
     },
     {
+      "id": "public_information",
+      "name": "Public Information Stack",
+      "tag": "Public records",
+      "blurb": "The district's file on each public information request. A request is entered exactly as it arrived, with when and how it arrived, sealed with a fingerprint, and given a tracking number. It owns a task in the core engine and the core's legal hold. Staff keep a working summary beside the original, which no one can edit, and everything done is a dated entry in a history that only grows. Statutory dates are not counted yet: they arrive with the rules, read from the law.",
+      "group": "governance",
+      "status": "live",
+      "sort": 41,
+      "defaultChief": "cos",
+      "inCatalog": true,
+      "modules": [
+        "Overview",
+        "Requests"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Requests",
+          "Settings"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [],
+      "settingsCategories": [
+        "Public Information"
+      ],
+      "folders": [
+        "stacks/public_information"
+      ],
+      "dbModules": [
+        "public_information"
+      ],
+      "pages": [
+        "app/pages/public-information.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_public_information.sql"
+      ],
+      "demoRoles": [
+        "Public Information Officer",
+        "Records Specialist"
+      ],
+      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history."
+    },
+    {
       "id": "communications",
       "name": "Communications Stack",
       "tag": "Messages and alerts",
