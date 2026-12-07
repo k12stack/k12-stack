@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
-"""Generate supabase/migrations/0068_legal_baseline_data.sql from the knowledge base.
+"""Generate the legal baseline's migrations from the knowledge base.
 
-Sources:
-  docs/knowledge-base/legal-governance/data/*.json and sources/source-library.json
-  docs/knowledge-base/texas-records-management/data/published/retention-series.TX-2026.11.0.json (frozen)
+Each published baseline version has a frozen copy of the registries it was built from:
+  docs/knowledge-base/legal-governance/data/published/<version>/   (rules, settings, dependencies, modules,
+                                                                    parent permissions, safeguards, source library)
+and one migration, built only from that copy, so a later change to the knowledge base cannot alter a migration that
+has already run:
+  TX-2026.11.0  supabase/migrations/0068_legal_baseline_data.sql        the first baseline, with the retention series
+                (docs/knowledge-base/texas-records-management/data/published/retention-series.TX-2026.11.0.json)
+  TX-2026.12.0  supabase/migrations/0176_legal_baseline_tx_2026_12_0.sql  supersedes it: every rule and setting carried
+                forward, chapter 552's procedures added
 
-    python3 scripts/build_legal_baseline.py          # write the migration
-    python3 scripts/build_legal_baseline.py --check  # fail if it is out of date (CI)
+    python3 scripts/build_legal_baseline.py            # write the migrations from their published copies
+    python3 scripts/build_legal_baseline.py --check    # fail if a migration is out of date, or if the live registries
+                                                       # differ from the newest published copy (CI)
+    python3 scripts/build_legal_baseline.py --publish  # freeze the live registries as the version they name
 
-When the baseline changes after this migration has run anywhere, don't edit 0068: publish a new
-baseline version in a new numbered migration (the old version becomes 'superseded').
+To change the baseline after a version has run anywhere: change the knowledge base, give it a new version in
+build_registries.py, --publish, and add that version and a new numbered migration to VERSIONS below. Never edit a
+published copy or its migration.
 """
 import json
 import sys
@@ -18,7 +27,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LG = ROOT / "docs/knowledge-base/legal-governance"
 RM = ROOT / "docs/knowledge-base/texas-records-management"
-OUT = ROOT / "supabase/migrations/0068_legal_baseline_data.sql"
+PUB = LG / "data/published"
+REGISTRIES = ["texas-baseline-rules.json", "settings-registry.json", "dependency-registry.json", "modules.json", "parent-permissions.json", "platform-safeguards.json"]
+# version -> (migration, published on, the version it supersedes)
+VERSIONS = {
+    "TX-2026.11.0": ("0068_legal_baseline_data.sql", "2026-11-29", None),
+    "TX-2026.12.0": ("0176_legal_baseline_tx_2026_12_0.sql", "2026-12-07", "TX-2026.11.0"),
+}
+MIG = ROOT / "supabase/migrations"
 TAG = "$k12json$"
 
 load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
@@ -30,14 +46,17 @@ def lit(obj):
     return f"{TAG}{s}{TAG}::jsonb"
 
 
-def build():
-    rules = load(LG / "data/texas-baseline-rules.json")
-    settings = load(LG / "data/settings-registry.json")
-    deps = load(LG / "data/dependency-registry.json")["dependencies"]
-    modules = load(LG / "data/modules.json")["modules"]
-    perms = load(LG / "data/parent-permissions.json")["categories"]
-    guards = load(LG / "data/platform-safeguards.json")["safeguards"]
-    sources = load(LG / "sources/source-library.json")["sources"]
+def published(ver):
+    d = PUB / ver
+    return {"rules": load(d / "texas-baseline-rules.json"), "settings": load(d / "settings-registry.json"),
+            "deps": load(d / "dependency-registry.json")["dependencies"], "modules": load(d / "modules.json")["modules"],
+            "perms": load(d / "parent-permissions.json")["categories"], "guards": load(d / "platform-safeguards.json")["safeguards"],
+            "sources": load(d / "source-library.json")["sources"]}
+
+
+def build_first():
+    p = published("TX-2026.11.0")
+    rules, settings, deps, modules, perms, guards, sources = p["rules"], p["settings"], p["deps"], p["modules"], p["perms"], p["guards"], p["sources"]
     # 0068 has run in production, so it is built from the retention series as they stood when it was published,
     # not from today's. Later changes to the series go out in their own migration: scripts/build_retention_update.py.
     series = load(RM / "data/published/retention-series.TX-2026.11.0.json")["series"]
@@ -107,14 +126,101 @@ select x->>'schedule_code', x->>'schedule_version', x->>'record_series_number', 
     return "".join(parts)
 
 
+RULE_INSERT = """insert into legal_rules (baseline_version, rule_id, rule_name, jurisdiction, legal_domain, authority_type, authority_level,
+                         citation, source_ids, source_url, verification_status, configuration_type, enforcement_behavior,
+                         legal_review_required, applicable_modules, record_series, setting_keys, superseded_date, data)
+select '{ver}', x->>'rule_id', x->>'rule_name', x->>'jurisdiction', x->>'legal_domain', x->>'authority_type',
+       (x->>'authority_level')::int, x->>'citation', array(select jsonb_array_elements_text(x->'source_ids')), x->>'source_url',
+       x->>'verification_status', x->>'configuration_type', x->>'enforcement_behavior', (x->>'legal_review_required')::boolean,
+       array(select jsonb_array_elements_text(x->'applicable_modules')), array(select jsonb_array_elements_text(x->'record_series')),
+       array(select jsonb_array_elements_text(x->'setting_keys')), (x->>'superseded_date')::date, x
+  from jsonb_array_elements({rules}) x;"""
+
+
+def build_next(ver):
+    """A later version: supersede the one before, then load every rule, conflict and setting under the new version.
+    Sources and modules are not versioned, so the ones that are new or changed are written over. Parent permission
+    categories and safeguards are not versioned either; this build stops if they changed, because that needs its own design."""
+    out, on, prev = VERSIONS[ver]
+    p, q = published(ver), published(prev)
+    assert p["rules"]["baseline_version"] == ver and p["settings"]["baseline_version"] == ver
+    assert p["perms"] == q["perms"] and p["guards"] == q["guards"], "parent permissions or safeguards changed: not handled by a version bump"
+    old = {r["rule_id"]: r for r in q["rules"]["rules"]}
+    rules = p["rules"]["rules"]
+    added = [r["rule_id"] for r in rules if r["rule_id"] not in old]
+    changed = [r["rule_id"] for r in rules if r["rule_id"] in old and r != old[r["rule_id"]]]
+    dropped = sorted(set(old) - {r["rule_id"] for r in rules})
+    assert not dropped, f"a rule was dropped, not superseded: {dropped}"
+    sources = [s for s in p["sources"] if s not in q["sources"]]
+    modules = [m for m in p["modules"] if m not in q["modules"]]
+    return f"""-- GENERATED by scripts/build_legal_baseline.py from docs/knowledge-base/legal-governance/data/published/{ver}/. Do not edit by hand.
+-- Texas legal baseline {ver}, published {on}. It supersedes {prev}, whose rows stay as they were.
+-- {len(rules)} rules: {len(added)} added, {len(changed)} changed ({", ".join(changed)}), {len(rules) - len(added) - len(changed)} carried forward unchanged.
+-- {len(p["settings"]["settings"])} settings, carried forward{"" if p["settings"]["settings"] == q["settings"]["settings"] else " (affected modules updated)"}; a district's approved values are keyed by setting and are untouched.
+-- The added rules are the procedures of Gov't Code chapter 552 (docs/knowledge-base/legal-governance/data/pia_procedures.py),
+-- read at the Legislature's site on 2026-12-07. Not legal advice; no attorney has reviewed the readings.
+
+update legal_baselines set status = 'superseded' where version = '{prev}' and status = 'current';
+insert into legal_baselines (version, jurisdiction, status, published_on, notes)
+values ('{ver}', 'US-TX', 'current', date '{on}', 'Supersedes {prev}. Adds the procedures of Gov''t Code chapter 552, read {on}. Not legal advice; see docs/knowledge-base/legal-governance.');
+
+insert into legal_sources (id, tier, authority_type, title, url, revision, last_checked, read, status, note)
+select x->>'id', (x->>'tier')::int, x->>'authority_type', x->>'title', x->>'url', x->>'revision',
+       (x->>'last_checked')::date, coalesce(x->'read', '[]'), x->>'status', x->>'note'
+  from jsonb_array_elements({lit(sources)}) x
+on conflict (id) do update set tier = excluded.tier, authority_type = excluded.authority_type, title = excluded.title, url = excluded.url,
+  revision = excluded.revision, last_checked = excluded.last_checked, read = excluded.read, status = excluded.status, note = excluded.note;
+
+insert into legal_modules (id, name, status, description)
+select x->>'id', x->>'name', x->>'status', x->>'description' from jsonb_array_elements({lit(modules)}) x
+on conflict (id) do update set name = excluded.name, status = excluded.status, description = excluded.description;
+
+{RULE_INSERT.format(ver=ver, rules=lit(rules))}
+
+insert into legal_conflicts (baseline_version, conflict_id, rule_ids, resolution, data)
+select '{ver}', x->>'conflict_id', array(select jsonb_array_elements_text(x->'rules')), x->>'resolution', x
+  from jsonb_array_elements({lit(p["rules"]["known_conflicts"])}) x;
+
+insert into legal_setting_defs (baseline_version, key, name, category, ui_section, value_type, owner, district_modifiable,
+                                legal_review, significant_change, data)
+select '{ver}', x->>'key', x->>'name', x->>'category', x->>'ui_section', x->>'value_type', x->>'owner',
+       (x->>'district_modifiable')::boolean, x->>'legal_review', (x->>'significant_change')::boolean, x
+  from jsonb_array_elements({lit(p["settings"]["settings"])}) x;
+
+insert into legal_setting_deps (baseline_version, key, data)
+select '{ver}', x->>'setting', x from jsonb_array_elements({lit(p["deps"])}) x;
+"""
+
+
+def live():
+    return {**{f: (LG / "data" / f).read_text(encoding="utf-8") for f in REGISTRIES}, "source-library.json": (LG / "sources/source-library.json").read_text(encoding="utf-8")}
+
+
 def main():
-    sql = build()
+    newest = list(VERSIONS)[-1]
+    if "--publish" in sys.argv:
+        ver = load(LG / "data/texas-baseline-rules.json")["baseline_version"]
+        if (PUB / ver).exists():
+            sys.exit(f"{ver} is already published. A published version is never changed: give the change a new version.")
+        (PUB / ver).mkdir(parents=True)
+        for f, text in live().items():
+            (PUB / ver / f).write_text(text, encoding="utf-8")
+        print(f"published {ver}; add it to VERSIONS with a new numbered migration")
+        return
+    built = {VERSIONS[v][0]: (build_first() if VERSIONS[v][2] is None else build_next(v)) for v in VERSIONS}
     if "--check" in sys.argv:
-        ok = OUT.exists() and OUT.read_text(encoding="utf-8") == sql
-        print("up to date" if ok else "OUT OF DATE: run scripts/build_legal_baseline.py")
-        sys.exit(0 if ok else 1)
-    OUT.write_text(sql, encoding="utf-8")
-    print(f"wrote {OUT.relative_to(ROOT)} ({len(sql)//1024} KB)")
+        stale = [f for f, sql in built.items() if not (MIG / f).exists() or (MIG / f).read_text(encoding="utf-8") != sql]
+        drift = [f for f, text in live().items() if (PUB / newest / f).read_text(encoding="utf-8") != text]
+        if stale:
+            print(f"OUT OF DATE: {stale}; run scripts/build_legal_baseline.py")
+        if drift:
+            print(f"The knowledge base differs from the published {newest} in {drift}. A change to the baseline needs a new version: see this script's header.")
+        if not stale and not drift:
+            print("up to date")
+        sys.exit(1 if stale or drift else 0)
+    for f, sql in built.items():
+        (MIG / f).write_text(sql, encoding="utf-8")
+        print(f"wrote supabase/migrations/{f} ({len(sql)//1024} KB)")
 
 
 if __name__ == "__main__":

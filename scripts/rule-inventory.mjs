@@ -12,7 +12,7 @@ const root = new URL('..', import.meta.url).pathname;
 const BASELINE = 'docs/knowledge-base/legal-governance/data/texas-baseline-rules.json';
 const KNOWN = 'core/tests/rule_coverage.baseline.json';
 const OUT = 'docs/audits/rule-coverage.md';
-const SKIP = /(0068_legal_baseline_data|\d{4}_retention_series_[a-z_]+)\.sql$/;   // the baseline's own load and the retention schedules' own text, not uses of a rule
+const SKIP = /(0068_legal_baseline_data|\d{4}_legal_baseline_tx_[0-9_]+|\d{4}_retention_series_[a-z_]+)\.sql$/;   // each baseline version's own load and the retention schedules' own text, not uses of a rule
 
 const CODES = [
   ['Loc. Gov\'t Code', String.raw`(?:Tex\.?\s*)?(?:Loc(?:al|\.)\s*Gov(?:'t|’t|ernment|\.)\s*Code|LGC)`],

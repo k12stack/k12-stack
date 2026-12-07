@@ -53,6 +53,14 @@ been read from the statute is shown as "Pause and confirm" and counts nothing. O
 administrator role changes a district's reading; no model can add or change a rule. The 2025 changes (HB 4214,
 HB 4219, HB 4310) are entered the same way, each from its enrolled text.
 
+*As built (0175, 0176).* The rules are in the legal baseline: the owner chose on 2026-12-07 to publish them as a new
+version, `TX-2026.12.0`, which supersedes `TX-2026.11.0` and carries every earlier rule forward. A rule that states a
+procedure carries a `procedure` object with its count and unit, and the stack reads those rules through a view,
+`pir_rules`; nothing is copied. Each rule carries the effective date of its section's last amendment rather than an
+effective date per subsection, and the 2025 acts are recorded from the codified sections' history lines; the bills'
+enrolled text was not read. A request older than a section's last amendment gets no date. The legal administrator
+confirms or pauses a reading and cannot change what a rule says.
+
 **The calendar.** A PIA business day is its own thing: weekends, the holidays the Act names, and the days a district
 designates, are not counted. The holidays are a global list; the district's days are the district's. Deadline tests
 cover every edge the statute gives.

@@ -132,3 +132,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Public Information: Core's "New public information request" task form still creates a bare task; send it to the stack's intake so every request gets a number and a sealed original.
 - Public Information: an import kind for past requests (a district's log from before the stack), each marked as entered late.
 - Public Information: `demo_public_information.sql` writes sample requests directly; when intake can carry a past received time without a late-entry reason for seeds, load them through `pir_intake`.
+- Public Information: read the enrolled text of H.B. 4219, H.B. 4214 and H.B. 4310 (89th Leg.) and give each rule an effective date per subsection; read the Attorney General's cost rules and the 2026 handbook; have a Texas school attorney review every reading (decision P8).
+- Public Information: count the dates for contracting information held by a contractor (§552.371), a catastrophe suspension (§552.2325), records returned by a temporary custodian (§552.233(d)) and personnel-time limits (§552.275); track the yearly notice of addresses to the Attorney General (§552.234(e)).
+- Public Information: offer the postmark date (`pir_postmark_received`, §552.301(a-1)) on the intake form; reminders before a date through notification topics; attach the letter sent to each recorded step.
+- Governance: a trustee's own right of access (Gov't Code §§552.401–552.407, added 2025) is not a public information request; give it a place in the trustee portal.

@@ -2,16 +2,28 @@
 -- Spec: docs/knowledge-base/legal-governance/15-implementation-plan.md
 
 -- ===== The baseline is loaded and complete =====
-select t_ok(current_legal_baseline() = 'TX-2026.11.0', 'The Texas baseline TX-2026.11.0 is current');
-select t_ok((select count(*) from legal_rules) = 40, '40 baseline rules are loaded');
-select t_ok((select count(*) from legal_setting_defs) = 56, '56 setting definitions are loaded');
-select t_ok((select count(*) from legal_setting_deps) = 56, 'Every setting has a dependency entry');
+select t_ok(current_legal_baseline() = 'TX-2026.12.0' and (select status from legal_baselines where version = 'TX-2026.11.0') = 'superseded'
+        and (select count(*) = 1 from legal_baselines where jurisdiction = 'US-TX' and status = 'current'),
+            'The Texas baseline TX-2026.12.0 (0176) is current, and the first baseline, TX-2026.11.0, is superseded');
+select t_ok((select count(*) from legal_rules where baseline_version = 'TX-2026.11.0') = 40 and (select count(*) from legal_rules where baseline_version = current_legal_baseline()) = 86,
+            'The first baseline keeps its 40 rules; the current one has 86');
+select t_ok(not exists (select 1 from legal_rules o where o.baseline_version = 'TX-2026.11.0'
+                          and not exists (select 1 from legal_rules n where n.baseline_version = 'TX-2026.12.0' and n.rule_id = o.rule_id)),
+            'Every rule of the first baseline is carried into the current one: none was dropped');
+select t_ok((select array_agg(n.rule_id order by n.rule_id) from legal_rules n join legal_rules o on o.rule_id = n.rule_id and o.baseline_version = 'TX-2026.11.0'
+              where n.baseline_version = 'TX-2026.12.0' and (n.data - 'applicable_modules' - 'downstream_impacts') is distinct from (o.data - 'applicable_modules' - 'downstream_impacts'))
+            = array['R-TX-PIA-004'], 'Apart from the modules a rule applies to, one carried rule changed: R-TX-PIA-004, whose section was read in full');
+select t_ok((select count(*) from legal_rules where baseline_version = current_legal_baseline() and data ? 'procedure') = 47
+        and (select count(*) from legal_rules where baseline_version = current_legal_baseline() and rule_id ~ '^R-TX-PIA-1' and verification_status = 'UNVERIFIED' and cardinality(source_ids) = 0 and citation = 'Not read') = 4,
+            'The 46 added rules and R-TX-PIA-004 are the procedures of Gov''t Code chapter 552; the four that were not read cite nothing');
+select t_ok((select count(*) from legal_setting_defs where baseline_version = current_legal_baseline()) = 56 and (select count(*) from legal_setting_defs) = 112, '56 setting definitions are loaded for each version');
+select t_ok((select count(*) from legal_setting_deps where baseline_version = current_legal_baseline()) = 56, 'Every setting has a dependency entry');
 select t_ok((select count(*) from retention_series) = 464,
   '464 retention series rows (SD and GR) are loaded: 461 in the first baseline, and three withdrawn GR series added in 0115');
 select t_ok((select count(*) from retention_schedules) = 2, 'Schedules SD and GR are recorded');
 select t_ok((select count(*) from parent_permission_categories) = 14, '14 independent parent permission categories');
 select t_ok((select count(*) from platform_safeguards) = 15, '15 platform safeguards');
-select t_ok((select count(*) from legal_conflicts) = 3, '3 known conflicts');
+select t_ok((select count(*) from legal_conflicts where baseline_version = current_legal_baseline()) = 3, '3 known conflicts');
 
 -- ===== Integrity =====
 select t_ok(not exists (select 1 from legal_rules r, unnest(r.source_ids) s where not exists (select 1 from legal_sources x where x.id = s)),
@@ -27,9 +39,9 @@ select t_ok(not exists (select 1 from legal_rules r, unnest(r.setting_keys) k
 select t_ok(not exists (select 1 from legal_conflicts c, unnest(c.rule_ids) id
                          where not exists (select 1 from legal_rules r where r.baseline_version = c.baseline_version and r.rule_id = id)),
   'Every conflict names real rules');
-select t_ok((select record_series from legal_rules where rule_id = 'R-TX-REC-017') @> array['SD3575-11', 'SD3350-03'],
+select t_ok((select record_series from legal_rules where rule_id = 'R-TX-REC-017' and baseline_version = current_legal_baseline()) @> array['SD3575-11', 'SD3350-03'],
   'Destroy-by series are marked (criminal history, law enforcement notifications)');
-select t_ok((select resolution from legal_conflicts where conflict_id = 'CF-001') = 'escalate',
+select t_ok((select resolution from legal_conflicts where conflict_id = 'CF-001' and baseline_version = current_legal_baseline()) = 'escalate',
   'The FERPA / Texas parent-definition conflict escalates to a person');
 
 -- ===== Retention periods stay verbatim =====
@@ -64,7 +76,7 @@ select t_ok((select r ->> 'retention_period' from retention_series_lookup('SD330
 
 -- ===== Read-only to everyone but migrations =====
 set role authenticated;
-select t_ok((select count(*) from legal_rules) = 40, 'Signed-in staff can read the baseline');
+select t_ok((select count(*) from legal_rules where baseline_version = current_legal_baseline()) = 86, 'Signed-in staff can read the baseline');
 do $$ begin
   begin
     update legal_rules set citation = 'changed';

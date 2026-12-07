@@ -1,0 +1,2297 @@
+{
+  "about": "Every legal and governance setting a district configures.",
+  "baseline_version": "TX-2026.12.0",
+  "categories": [
+    "mandatory_legal_requirement",
+    "regulatory_requirement",
+    "district_policy_decision",
+    "configurable_operational_practice",
+    "recommended_safeguard",
+    "unresolved_legal_interpretation"
+  ],
+  "settings": [
+    {
+      "key": "records.schedule_sd.adopted",
+      "name": "Schedule SD adopted",
+      "category": "regulatory_requirement",
+      "ui_section": "Records Retention Schedules",
+      "value_type": "enum",
+      "default_value": "needs_verification",
+      "allowed_values": [
+        "yes",
+        "no",
+        "needs_verification"
+      ],
+      "governing_rules": [
+        "R-TX-REC-004"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Whether the board has adopted TSLAC Local Schedule SD.",
+      "legal_significance": "TSLAC periods can't be used for destruction until adopted.",
+      "operational_consequence": "While not 'yes', no SD series can be destroyed.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "dependent_settings": [
+        "records.schedule_editions",
+        "records.rmo"
+      ],
+      "affected_workflows": [
+        "disposition",
+        "retention_calculation"
+      ],
+      "required_validation": [
+        "adoption_date and board_reference required when 'yes'"
+      ],
+      "potential_conflicts": [
+        "Series mapped to an unadopted schedule"
+      ],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "records.schedule_gr.adopted",
+      "name": "Schedule GR adopted",
+      "category": "regulatory_requirement",
+      "ui_section": "Records Retention Schedules",
+      "value_type": "enum",
+      "default_value": "needs_verification",
+      "allowed_values": [
+        "yes",
+        "no",
+        "needs_verification"
+      ],
+      "governing_rules": [
+        "R-TX-REC-004"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Whether the board has adopted TSLAC Local Schedule GR.",
+      "legal_significance": "TSLAC periods can't be used for destruction until adopted.",
+      "operational_consequence": "While not 'yes', no GR series can be destroyed.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "dependent_settings": [
+        "records.schedule_editions",
+        "records.rmo"
+      ],
+      "affected_workflows": [
+        "disposition",
+        "retention_calculation"
+      ],
+      "required_validation": [
+        "adoption_date and board_reference required when 'yes'"
+      ],
+      "potential_conflicts": [
+        "Series mapped to an unadopted schedule"
+      ],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "records.schedule_tx.adopted",
+      "name": "Schedule TX adopted",
+      "category": "regulatory_requirement",
+      "ui_section": "Records Retention Schedules",
+      "value_type": "enum",
+      "default_value": "needs_verification",
+      "allowed_values": [
+        "yes",
+        "no",
+        "needs_verification"
+      ],
+      "governing_rules": [
+        "R-TX-REC-004"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Whether the board has adopted TSLAC Local Schedule TX.",
+      "legal_significance": "TSLAC periods can't be used for destruction until adopted.",
+      "operational_consequence": "While not 'yes', no TX series can be destroyed.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "dependent_settings": [
+        "records.schedule_editions",
+        "records.rmo"
+      ],
+      "affected_workflows": [
+        "disposition",
+        "retention_calculation"
+      ],
+      "required_validation": [
+        "adoption_date and board_reference required when 'yes'"
+      ],
+      "potential_conflicts": [
+        "Series mapped to an unadopted schedule"
+      ],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "records.schedules.other",
+      "name": "Other adopted schedules",
+      "category": "regulatory_requirement",
+      "ui_section": "Records Retention Schedules",
+      "value_type": "list",
+      "default_value": [],
+      "allowed_values": [
+        "PS",
+        "EL",
+        "PW",
+        "HR",
+        "UT",
+        "CC",
+        "DC",
+        "LC",
+        "JC"
+      ],
+      "governing_rules": [
+        "R-TX-REC-004"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Other TSLAC schedules the district follows (for example PS for a district police department).",
+      "legal_significance": "Each must be adopted to be used.",
+      "operational_consequence": "Series from listed schedules become available for classification.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "records.schedule_editions",
+      "name": "Schedule editions in use",
+      "category": "regulatory_requirement",
+      "ui_section": "Records Retention Schedules",
+      "value_type": "object",
+      "default_value": {
+        "SD": "Third Edition",
+        "GR": "Revised Fifth Edition",
+        "TX": "Third Edition"
+      },
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-004",
+        "R-TX-REC-003"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Edition of each adopted schedule, with adoption date, board approval reference, local amendments, effective date and last compliance check.",
+      "legal_significance": "A district stays on the edition it adopted until it adopts a new one.",
+      "operational_consequence": "Changing edition re-maps series and can change periods.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "dependent_settings": [
+        "records.series_classification_map"
+      ],
+      "affected_workflows": [
+        "retention_calculation",
+        "disposition"
+      ],
+      "required_validation": [
+        "edition must exist in the baseline"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Requires an approved migration plan; impact preview lists every series whose period changes and every scheduled disposition affected.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "records.rmo",
+      "name": "Records Management Officer",
+      "category": "mandatory_legal_requirement",
+      "ui_section": "Legal Framework",
+      "value_type": "person",
+      "default_value": null,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-012"
+      ],
+      "owner": "board",
+      "district_modifiable": true,
+      "legal_review": "none",
+      "explanation": "The person or position the board designated as RMO, with the minutes reference and TSLAC filing date.",
+      "legal_significance": "Required by LGC §203.025.",
+      "operational_consequence": "No disposition can run without an RMO.",
+      "affected_modules": [
+        "governance",
+        "core"
+      ],
+      "dependent_settings": [
+        "disposition.approval_matrix"
+      ],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "board_action"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "records.local_extensions",
+      "name": "Local retention extensions",
+      "category": "district_policy_decision",
+      "ui_section": "Record Series",
+      "value_type": "object",
+      "default_value": {},
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-002",
+        "R-TX-REC-017"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Longer periods the district keeps for particular series, by department if needed.",
+      "legal_significance": "Allowed only to lengthen (LGC §203.042).",
+      "operational_consequence": "Extends eligibility dates for affected records.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [
+        "never shorter than baseline",
+        "not allowed on maximum-period series"
+      ],
+      "potential_conflicts": [
+        "R-TX-REC-017 destroy-by series"
+      ],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "records.av_interpretations",
+      "name": "AV interpretations",
+      "category": "district_policy_decision",
+      "ui_section": "AV Rules",
+      "value_type": "object",
+      "default_value": {},
+      "allowed_values": [
+        "fixed_period",
+        "department_period_within_limits",
+        "event_based",
+        "purpose_completed",
+        "until_superseded",
+        "permanent",
+        "legal_review_before_disposition"
+      ],
+      "governing_rules": [
+        "R-TX-REC-014"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "For each AV series: interpretation (fixed period, department period within limits, event-based, purpose completed, until superseded, permanent, legal review before disposition), responsible authority, rationale, departments, approval date, next review date.",
+      "legal_significance": "AV is discretion, not authority to destroy now.",
+      "operational_consequence": "Unconfigured AV series are never auto-destroyed.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "work_orders",
+        "projects",
+        "messaging",
+        "hr",
+        "sis"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "required_validation": [
+        "all six documentation fields required",
+        "department period must fall inside district limits"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "records.series_classification_map",
+      "name": "Record kind to series map",
+      "category": "configurable_operational_practice",
+      "ui_section": "Record Series",
+      "value_type": "object",
+      "default_value": {},
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-001",
+        "R-TX-REC-005"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Which series each kind of record in each module belongs to. One project, incident or transaction can hold several series.",
+      "legal_significance": "Classification is the first destruction gate.",
+      "operational_consequence": "Unmapped kinds can't be destroyed.",
+      "affected_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "classification",
+        "disposition",
+        "holds"
+      ],
+      "required_validation": [
+        "series must exist in an adopted schedule"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "records.retroactive_change_policy",
+      "name": "Retroactive change policy",
+      "category": "recommended_safeguard",
+      "ui_section": "Records Retention Schedules",
+      "value_type": "enum",
+      "default_value": "prospective_only",
+      "allowed_values": [
+        "prospective_only",
+        "lengthen_existing_with_approval"
+      ],
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether a retention change applies to existing records.",
+      "legal_significance": "Shortening is never allowed; lengthening existing records is usually safe.",
+      "operational_consequence": "Controls migration after a retention change.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "disposition.approval_matrix",
+      "name": "Destruction approval matrix",
+      "category": "district_policy_decision",
+      "ui_section": "Approval Authority",
+      "value_type": "object",
+      "default_value": {
+        "routine_administrative": {
+          "initiator": "department_custodian",
+          "reviewer": "records_management_officer",
+          "final": "district_authority"
+        },
+        "student_records": {
+          "initiator": "authorized_custodian",
+          "reviewer": "records_management_officer",
+          "final": "district_authority"
+        },
+        "financial_records": {
+          "initiator": "finance_custodian",
+          "reviewer": "records_management_officer",
+          "final": "district_authority"
+        },
+        "legal_investigation": {
+          "initiator": "department_or_legal",
+          "reviewer": "legal_counsel",
+          "final": "legal_or_district_authority"
+        },
+        "under_hold": {
+          "initiator": null,
+          "reviewer": "legal_counsel",
+          "final": "hold_release_then_normal_authorization"
+        }
+      },
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-005",
+        "R-TX-REC-012"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Who identifies, initiates, verifies series, verifies expiration, confirms no hold, and approves, by record category. These are examples, not legal requirements.",
+      "legal_significance": "Destruction is an official action.",
+      "operational_consequence": "Requests route to these roles; missing roles block the request.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "required_validation": [
+        "no one approves their own request",
+        "each category has a final authority"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "disposition.require_rmo",
+      "name": "RMO approval required",
+      "category": "district_policy_decision",
+      "ui_section": "Destruction & Disposition",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether the RMO must approve every destruction.",
+      "legal_significance": "The RMO administers the program (LGC §203.023).",
+      "operational_consequence": "Adds the RMO to every approval.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "disposition.require_department_head",
+      "name": "Department head approval required",
+      "category": "district_policy_decision",
+      "ui_section": "Destruction & Disposition",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether the owning department's director approves.",
+      "legal_significance": "District choice.",
+      "operational_consequence": "Adds a step.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "disposition.require_superintendent",
+      "name": "Superintendent or designee approval required",
+      "category": "district_policy_decision",
+      "ui_section": "Destruction & Disposition",
+      "value_type": "boolean",
+      "default_value": false,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether the superintendent or a designee approves.",
+      "legal_significance": "District choice.",
+      "operational_consequence": "Adds a step.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "disposition.dual_approval",
+      "name": "Two approvers required",
+      "category": "district_policy_decision",
+      "ui_section": "Destruction & Disposition",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Two different people must approve.",
+      "legal_significance": "Safeguard.",
+      "operational_consequence": "Blocks single-person destruction.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "disposition.certificate_required",
+      "name": "Destruction certificate required",
+      "category": "district_policy_decision",
+      "ui_section": "Destruction & Disposition",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "A certificate or log entry is produced for each batch.",
+      "legal_significance": "Disposition records are PERMANENT (GR1000-40b).",
+      "operational_consequence": "Certificates stored permanently.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "disposition.require_legal_categories",
+      "name": "Categories requiring legal approval",
+      "category": "district_policy_decision",
+      "ui_section": "Destruction & Disposition",
+      "value_type": "list",
+      "default_value": [
+        "legal_investigation",
+        "special_education",
+        "personnel_discipline"
+      ],
+      "allowed_values": null,
+      "governing_rules": [
+        "R-US-IDEA-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Record categories that need counsel's approval to destroy.",
+      "legal_significance": "Counsel review lowers risk for sensitive records.",
+      "operational_consequence": "Adds counsel to those requests.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "sis",
+        "hr"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "disposition.automation_allowed",
+      "name": "Automated destruction allowed",
+      "category": "recommended_safeguard",
+      "ui_section": "Destruction & Disposition",
+      "value_type": "enum",
+      "default_value": "never",
+      "allowed_values": [
+        "never",
+        "after_batch_approval"
+      ],
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Whether destruction may run without a person approving each batch.",
+      "legal_significance": "AI can never authorize destruction; scheduled jobs may only prepare lists.",
+      "operational_consequence": "With 'never', the system prepares eligibility lists and waits for approval.",
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "ai_assistant"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [
+        "Any value that lets AI or a job approve"
+      ],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "holds.triggers",
+      "name": "Hold triggers",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "Legal Holds",
+      "value_type": "object",
+      "default_value": {
+        "filed_litigation": "automatic",
+        "public_information_request": "automatic",
+        "audit": "automatic",
+        "subpoena": "automatic",
+        "anticipated_litigation": "legal_review",
+        "threatened_claim": "legal_review",
+        "tort_claim": "legal_review",
+        "administrative_investigation": "legal_review",
+        "tea_proceeding": "legal_review",
+        "ocr_investigation": "legal_review",
+        "employee_investigation": "legal_review",
+        "student_discipline_investigation": "legal_review",
+        "special_education_dispute": "legal_review",
+        "complaint_grievance": "legal_review",
+        "workplace_incident": "legal_review",
+        "transportation_accident": "legal_review",
+        "construction_dispute": "legal_review",
+        "contract_dispute": "legal_review",
+        "insurance_claim": "legal_review"
+      },
+      "allowed_values": [
+        "automatic",
+        "legal_review",
+        "none"
+      ],
+      "governing_rules": [
+        "R-TX-REC-007",
+        "R-TX-REC-008",
+        "R-TX-REC-009",
+        "R-TX-REC-016"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "For each preservation event: automatic hold, hold after legal review, or no hold. Each has its own responsible authority and scope template.",
+      "legal_significance": "Litigation, PIA requests and audits are mandatory holds; the rest depend on facts and counsel.",
+      "operational_consequence": "Automatic triggers suspend destruction in scope immediately.",
+      "affected_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "holds",
+        "disposition",
+        "auto_delete"
+      ],
+      "required_validation": [
+        "filed_litigation, public_information_request and audit cannot be 'none'"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "holds.release_authority",
+      "name": "Who may release a hold",
+      "category": "district_policy_decision",
+      "ui_section": "Legal Holds",
+      "value_type": "list",
+      "default_value": [
+        "legal_counsel"
+      ],
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-009"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Roles that may release a hold.",
+      "legal_significance": "Release ends suspension; it never destroys anything.",
+      "operational_consequence": "After release, eligibility is recalculated.",
+      "affected_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [
+        "holds"
+      ],
+      "required_validation": [
+        "AI and System Architect never allowed"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "holds.review_interval_days",
+      "name": "Hold review interval (days)",
+      "category": "configurable_operational_practice",
+      "ui_section": "Legal Holds",
+      "value_type": "number",
+      "default_value": 90,
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "none",
+      "explanation": "How often holds are re-reviewed.",
+      "legal_significance": "Good practice.",
+      "operational_consequence": "Creates review tasks.",
+      "affected_modules": [
+        "governance"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": false
+    },
+    {
+      "key": "edisposal.methods_by_class",
+      "name": "Disposition methods by confidentiality class",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "Electronic Records",
+      "value_type": "object",
+      "default_value": {
+        "public": [
+          "approved_logical_deletion"
+        ],
+        "confidential": [
+          "cryptographic_erasure",
+          "media_sanitization",
+          "physical_destruction",
+          "vendor_certified_destruction"
+        ],
+        "paper_confidential": [
+          "shred",
+          "pulp",
+          "burn"
+        ]
+      },
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-010",
+        "R-TECH-NIST-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Methods allowed for each class.",
+      "legal_significance": "Paper methods for restricted records are fixed by LGC §202.003(b); electronic equivalence needs counsel.",
+      "operational_consequence": "A normal delete, recycle-bin removal or loss of access is never accepted as secure destruction.",
+      "affected_modules": [
+        "document_management",
+        "backups",
+        "technology",
+        "integrations"
+      ],
+      "dependent_settings": [
+        "edisposal.backup_expiry_days"
+      ],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "edisposal.sanitization_standard",
+      "name": "Sanitization standard",
+      "category": "recommended_safeguard",
+      "ui_section": "Electronic Records",
+      "value_type": "text",
+      "default_value": "NIST SP 800-88 Rev. 2",
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TECH-NIST-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Technical standard for media sanitization.",
+      "legal_significance": "Technical guidance, not law.",
+      "operational_consequence": "Vendors and IT follow it.",
+      "affected_modules": [
+        "technology",
+        "backups"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "edisposal.backup_expiry_days",
+      "name": "Backup expiry (days)",
+      "category": "configurable_operational_practice",
+      "ui_section": "Electronic Records",
+      "value_type": "number",
+      "default_value": 35,
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "How long backups keep copies of destroyed records before they age out.",
+      "legal_significance": "Copies in backups are still copies.",
+      "operational_consequence": "Disposition is complete only when backups expire; the log records the expected date.",
+      "affected_modules": [
+        "backups",
+        "document_management"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "edisposal.immutable_backup_exception",
+      "name": "Immutable backup exception",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "Electronic Records",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Whether immutable backups may keep copies until natural expiry after destruction.",
+      "legal_significance": "Needs counsel.",
+      "operational_consequence": "Documented in the disposition log.",
+      "affected_modules": [
+        "backups"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "edisposal.scan_then_destroy",
+      "name": "Destroy paper after scanning",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "Electronic Records",
+      "value_type": "boolean",
+      "default_value": false,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-REC-013"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Whether source paper may be destroyed after scanning.",
+      "legal_significance": "Lawful only under TSLAC's electronic storage rules (LGC §205.008).",
+      "operational_consequence": "Off until the district attests compliance.",
+      "affected_modules": [
+        "document_management"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.personal_devices_allowed",
+      "name": "Personal devices allowed for district business",
+      "category": "district_policy_decision",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether staff may use their own devices.",
+      "legal_significance": "Prohibiting a practice doesn't end the duty to preserve records created through it (Gov't Code §§552.002, 552.004).",
+      "operational_consequence": "If yes, transfer procedure applies.",
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.personal_email_allowed",
+      "name": "Personal email allowed",
+      "category": "district_policy_decision",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "boolean",
+      "default_value": false,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether personal email may be used for district business.",
+      "legal_significance": "Prohibiting a practice doesn't end the duty to preserve records created through it (Gov't Code §§552.002, 552.004).",
+      "operational_consequence": "Violations create a remediation task, not deletion.",
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.personal_messaging_allowed",
+      "name": "Personal messaging apps allowed",
+      "category": "district_policy_decision",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "boolean",
+      "default_value": false,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether personal messaging apps may be used.",
+      "legal_significance": "Prohibiting a practice doesn't end the duty to preserve records created through it (Gov't Code §§552.002, 552.004).",
+      "operational_consequence": "Same.",
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.personal_cloud_prohibited",
+      "name": "Personal cloud storage prohibited",
+      "category": "district_policy_decision",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether personal OneDrive, Google Drive or Dropbox is prohibited.",
+      "legal_significance": "Prohibiting a practice doesn't end the duty to preserve records created through it (Gov't Code §§552.002, 552.004).",
+      "operational_consequence": "Same.",
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.managed_device_required",
+      "name": "Managed device required for district apps",
+      "category": "district_policy_decision",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "boolean",
+      "default_value": false,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether K12 Stack requires a managed device.",
+      "legal_significance": "Prohibiting a practice doesn't end the duty to preserve records created through it (Gov't Code §§552.002, 552.004).",
+      "operational_consequence": "Blocks sign-in from unmanaged devices.",
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.local_download_allowed",
+      "name": "Local downloads allowed",
+      "category": "district_policy_decision",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether data may be downloaded to a device.",
+      "legal_significance": "Prohibiting a practice doesn't end the duty to preserve records created through it (Gov't Code §§552.002, 552.004).",
+      "operational_consequence": "Affects exports.",
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.local_encryption_required",
+      "name": "Local encryption required",
+      "category": "district_policy_decision",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether devices must encrypt local data.",
+      "legal_significance": "Prohibiting a practice doesn't end the duty to preserve records created through it (Gov't Code §§552.002, 552.004).",
+      "operational_consequence": "Checked at sign-in where possible.",
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.remote_wipe",
+      "name": "Remote wipe",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "enum",
+      "default_value": "district_data_only_after_records_check",
+      "allowed_values": [
+        "never",
+        "district_data_only_after_records_check",
+        "full_device_with_consent"
+      ],
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Whether and when a device may be wiped.",
+      "legal_significance": "Wiping can destroy records under hold.",
+      "operational_consequence": "A wipe needs a hold check first.",
+      "affected_modules": [
+        "identity_devices",
+        "technology"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.record_transfer_procedure",
+      "name": "Record transfer procedure",
+      "category": "mandatory_legal_requirement",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "text",
+      "default_value": "forward_to_district_within_business_days",
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-002"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "How staff move official records from personal devices or accounts to the district.",
+      "legal_significance": "Required by §552.004(b).",
+      "operational_consequence": "Drives reminders and departure checklists.",
+      "affected_modules": [
+        "identity_devices",
+        "hr",
+        "messaging"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "devices.departure_procedure",
+      "name": "Departure procedure",
+      "category": "mandatory_legal_requirement",
+      "ui_section": "Personal Devices & Accounts",
+      "value_type": "text",
+      "default_value": "records_return_checklist",
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-002",
+        "R-TX-PIA-003"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Steps when staff leave or replace a device: records return, hold check, account removal.",
+      "legal_significance": "§§552.004(b), 552.233.",
+      "operational_consequence": "HR separation event starts the checklist.",
+      "affected_modules": [
+        "hr",
+        "identity_devices"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.approved_vendors",
+      "name": "Approved AI vendors",
+      "category": "district_policy_decision",
+      "ui_section": "AI Governance",
+      "value_type": "list",
+      "default_value": [],
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Vendors the district has approved, with data-processing terms on file.",
+      "legal_significance": "Contracts govern use of district data.",
+      "operational_consequence": "Unlisted vendors are blocked.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.approved_models",
+      "name": "Approved models",
+      "category": "district_policy_decision",
+      "ui_section": "AI Governance",
+      "value_type": "list",
+      "default_value": [],
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "none",
+      "explanation": "Models allowed per vendor.",
+      "legal_significance": "District choice.",
+      "operational_consequence": "Others blocked.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.approved_use_cases",
+      "name": "Approved use cases",
+      "category": "district_policy_decision",
+      "ui_section": "AI Governance",
+      "value_type": "list",
+      "default_value": [
+        "drafting",
+        "classification_suggestions",
+        "policy_explanation"
+      ],
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "none",
+      "explanation": "What staff may use AI for.",
+      "legal_significance": "District choice.",
+      "operational_consequence": "Other uses blocked.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.prohibited_data",
+      "name": "Prohibited data categories",
+      "category": "district_policy_decision",
+      "ui_section": "AI Governance",
+      "value_type": "list",
+      "default_value": [
+        "special_education",
+        "court_orders",
+        "student_health",
+        "legal_privileged",
+        "social_security_numbers"
+      ],
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PRIV-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Data that may never be sent to an AI model.",
+      "legal_significance": "Privacy and privilege.",
+      "operational_consequence": "Requests containing these are blocked.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.student_data",
+      "name": "Student information in AI",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "AI Governance",
+      "value_type": "enum",
+      "default_value": "district_hosted_only",
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-005",
+        "R-TX-PRIV-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Whether student PII may be processed and where.",
+      "legal_significance": "FERPA and Texas law (not fully verified).",
+      "operational_consequence": "Off for external vendors by default.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.vendor_retention",
+      "name": "Vendor data retention allowed",
+      "category": "district_policy_decision",
+      "ui_section": "AI Governance",
+      "value_type": "enum",
+      "default_value": "none",
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether vendors may keep prompts or outputs.",
+      "legal_significance": "Contract term.",
+      "operational_consequence": "Vendors without zero retention are blocked for confidential data.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.training_permitted",
+      "name": "Model training on district data",
+      "category": "district_policy_decision",
+      "ui_section": "AI Governance",
+      "value_type": "boolean",
+      "default_value": false,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PRIV-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Whether vendors may train on district data.",
+      "legal_significance": "Contract term.",
+      "operational_consequence": "Must be false for student data.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.data_residency",
+      "name": "Data residency",
+      "category": "district_policy_decision",
+      "ui_section": "AI Governance",
+      "value_type": "enum",
+      "default_value": "us_only",
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "none",
+      "explanation": "Where AI processing may occur.",
+      "legal_significance": "Contract term.",
+      "operational_consequence": "Non-compliant vendors blocked.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.prompt_retention",
+      "name": "Prompt retention",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "AI Governance",
+      "value_type": "enum",
+      "default_value": "classify_by_content",
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-AI-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "How long prompts are kept.",
+      "legal_significance": "Prompts may be records (R-TX-AI-001).",
+      "operational_consequence": "Unclassified prompts are kept until classified.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.output_retention",
+      "name": "Output retention",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "AI Governance",
+      "value_type": "enum",
+      "default_value": "classify_by_content",
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-AI-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "How long outputs are kept.",
+      "legal_significance": "Same.",
+      "operational_consequence": "Same.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.human_review",
+      "name": "Human review required",
+      "category": "recommended_safeguard",
+      "ui_section": "AI Governance",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "none",
+      "explanation": "Whether a person reviews AI output before it becomes official.",
+      "legal_significance": "AI drafts; people decide.",
+      "operational_consequence": "Always true for official actions.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.record_classification_policy",
+      "name": "AI record classification factors",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "AI Governance",
+      "value_type": "list",
+      "default_value": [
+        "purpose",
+        "content",
+        "official_function",
+        "documents_decision",
+        "adopted_or_distributed",
+        "supports_transaction",
+        "contains_protected_info"
+      ],
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-AI-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Factors used to decide if AI content is a record.",
+      "legal_significance": "No blanket rule is supportable.",
+      "operational_consequence": "Classification suggestions cite these factors.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "ai.connectors",
+      "name": "External connector permissions",
+      "category": "district_policy_decision",
+      "ui_section": "AI Governance",
+      "value_type": "object",
+      "default_value": {},
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Which AI connectors (for example Microsoft 365, Google, Canva, Claude) may read which data.",
+      "legal_significance": "Data sharing.",
+      "operational_consequence": "Unlisted connectors blocked.",
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "privacy.confidentiality_classes",
+      "name": "Confidentiality classes",
+      "category": "district_policy_decision",
+      "ui_section": "Confidentiality & Privacy",
+      "value_type": "object",
+      "default_value": {
+        "public": 0,
+        "internal": 1,
+        "confidential": 2,
+        "ferpa": 3,
+        "special_education": 4,
+        "legal_privileged": 4,
+        "court_order": 4
+      },
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-PIA-005",
+        "R-TX-REC-010"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "Classes and their order. Higher classes restrict search, exports, AI and integrations.",
+      "legal_significance": "Student and confidential records have legal protections.",
+      "operational_consequence": "Changing a class re-filters search, exports, AI and integrations.",
+      "affected_modules": [
+        "core",
+        "search_analytics",
+        "ai_assistant",
+        "integrations",
+        "document_management",
+        "parent_portal",
+        "sis"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "parents.default_record_access",
+      "name": "Default education-record access for a verified parent",
+      "category": "regulatory_requirement",
+      "ui_section": "Parent & Guardian Rights",
+      "value_type": "enum",
+      "default_value": "grant_unless_specifically_revoked",
+      "allowed_values": [
+        "grant_unless_specifically_revoked"
+      ],
+      "governing_rules": [
+        "R-US-FERPA-002"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": false,
+      "legal_review": "none",
+      "explanation": "What a verified parent can see before any order is reviewed.",
+      "legal_significance": "34 CFR §99.4.",
+      "operational_consequence": "Changing this away from the default conflicts with federal law.",
+      "affected_modules": [
+        "parent_portal",
+        "sis",
+        "lms"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "parents.order_review_required",
+      "name": "Court orders require legal review",
+      "category": "recommended_safeguard",
+      "ui_section": "Court Orders",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-EDC-001",
+        "R-TX-FAM-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether every uploaded order is reviewed by counsel or a trained administrator before permissions change.",
+      "legal_significance": "AI never interprets orders.",
+      "operational_consequence": "Permissions stay as they are, flagged LEGAL REVIEW REQUIRED, until a person reviews.",
+      "affected_modules": [
+        "parent_portal",
+        "sis",
+        "campus",
+        "transportation"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "parents.address_redaction",
+      "name": "Address redaction when ordered",
+      "category": "mandatory_legal_requirement",
+      "ui_section": "Court Orders",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-TX-FAM-004"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": false,
+      "legal_review": "none",
+      "explanation": "Hide a conservator's residence from the other conservator when an order requires it.",
+      "legal_significance": "Tex. Fam. Code §153.012.",
+      "operational_consequence": "Applies to portal, exports, messages and transportation.",
+      "affected_modules": [
+        "parent_portal",
+        "sis",
+        "transportation",
+        "messaging"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "parents.age18_transfer",
+      "name": "Rights transfer at 18",
+      "category": "unresolved_legal_interpretation",
+      "ui_section": "Parent & Guardian Rights",
+      "value_type": "enum",
+      "default_value": "student_controls_with_review",
+      "allowed_values": [
+        "student_controls_with_review"
+      ],
+      "governing_rules": [
+        "R-US-FERPA-003",
+        "R-TX-EDC-001"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "required",
+      "explanation": "What happens to parent access when the student turns 18.",
+      "legal_significance": "FERPA and TEC §26.002 transfer rights; exceptions need counsel.",
+      "operational_consequence": "Starts a review task at 18.",
+      "affected_modules": [
+        "parent_portal",
+        "sis"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "parents.invitations_enabled",
+      "name": "Primary caregiver invitations",
+      "category": "district_policy_decision",
+      "ui_section": "Parent & Guardian Rights",
+      "value_type": "boolean",
+      "default_value": true,
+      "allowed_values": null,
+      "governing_rules": [
+        "R-US-FERPA-004"
+      ],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "recommended",
+      "explanation": "Whether the primary caregiver may invite non-parents (with scopes). Invitations never grant or remove a legal parent's rights.",
+      "legal_significance": "Invitations are parent consent to disclosure; disclosures are logged (34 CFR §99.32; SD3225-02).",
+      "operational_consequence": "Invitees see only granted scopes.",
+      "affected_modules": [
+        "parent_portal",
+        "messaging"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": true
+    },
+    {
+      "key": "parents.review_reminder_days",
+      "name": "Court order review reminder (days)",
+      "category": "configurable_operational_practice",
+      "ui_section": "Court Orders",
+      "value_type": "number",
+      "default_value": 30,
+      "allowed_values": null,
+      "governing_rules": [],
+      "owner": "chief_of_staff",
+      "district_modifiable": true,
+      "legal_review": "none",
+      "explanation": "How many days before an order's expiration to remind the campus.",
+      "legal_significance": "Orders expire or change.",
+      "operational_consequence": "Creates review tasks.",
+      "affected_modules": [
+        "parent_portal",
+        "campus"
+      ],
+      "dependent_settings": [],
+      "affected_workflows": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback.",
+      "significant_change": false
+    }
+  ]
+}

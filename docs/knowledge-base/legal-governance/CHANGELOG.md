@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.0 — 2026-12-07 (baseline TX-2026.12.0)
+**The first new baseline version.** Migration `0176_legal_baseline_tx_2026_12_0.sql`. `TX-2026.11.0` is superseded and its rows stay as they were.
+- **Added: 46 rules, the procedures of Gov't Code chapter 552** (`R-TX-PIA-101` to `R-TX-PIA-146`), from `data/pia_procedures.py`. Subchapters D to K, §552.0031 and §662.003 were read in full at statutes.capitol.texas.gov on 2026-12-07. 42 are VERIFIED; 4 are UNVERIFIED and say what was not read (what a request to clarify does to the district's periods, the exceptions, the Attorney General's cost rules, case law). They cite nothing and count nothing, and they appear in the legal review queue.
+- **Changed: `R-TX-PIA-004`** (§552.301(a)–(b)). The section was read in full, so the rule is restated from the whole of both subsections and its note that §552.302 was "not read" is replaced. It keeps its id and its history.
+- **Changed: the modules of six records rules** (`R-TX-REC-001`, `-002`, `-005`, `-007`, `-008`, `-009`) and of eight settings, which apply to every module and so now name the new Public Information module. Nothing else about them changed.
+- **33 rules and all 56 settings carried forward unchanged.** No rule was dropped. A district's approved values are keyed by setting, not by version, and are untouched.
+- **A rule can carry a `procedure`** (`schemas/legal-rule.schema.json`): its key, its count and unit, the event it counts from, and the effective date of the last amendment its section's history shows. The Public Information Stack reads these through the `pir_rules` view (migration 0175). No day count is written anywhere else.
+- **Sources.** `SRC-TX-GOV-552` lists what was read on each day. `SRC-TX-GOV-662` is new. Four items are added to "not yet read".
+- **Module** `public_information` added.
+- **How a version is published now** (`scripts/build_legal_baseline.py`): each version has a frozen copy of the registries under `data/published/<version>/`, and its migration is built only from that copy. `--publish` freezes the live registries; `--check` fails if a migration is out of date or if the live registries differ from the newest published copy. `0068` is byte-for-byte what it was.
+- `core/tests/legal_baseline.test.sql` checks the supersession, that no rule was dropped, and exactly which carried rule changed.
+
+**Review.** An AI agent read the statute and drafted these rules. The owner chose to publish them as a baseline version on 2026-12-07; the pull request is the person's review that `14-legal-review-and-verification.md` asks for. No attorney has reviewed the readings.
+
 ## 1.7.0 — 2026-11-29
 **Phase 7 database**: migration `0074_legal_compliance.sql`.
 - **One baseline per jurisdiction.** `district_jurisdictions` records each district's state (no row means US-TX). `current_legal_baseline()` with no argument follows it, so rules, setting definitions and defaults come from the district's own baseline. Retention schedules carry a jurisdiction, and a district reads only its own jurisdiction's schedules and series, so a Texas series can't be applied elsewhere. The Superintendent sets the jurisdiction with a board reference, only to a jurisdiction with a current baseline, and not after records or legal settings use the current one.

@@ -1,6 +1,6 @@
 {
   "about": "Texas and federal baseline. Centrally maintained, versioned, read-only to districts.",
-  "baseline_version": "TX-2026.11.0",
+  "baseline_version": "TX-2026.12.0",
   "authority_levels": {
     "federal_law": 1,
     "federal_regulation": 1,
@@ -34,6 +34,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -84,6 +85,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -130,6 +132,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -186,6 +189,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -353,6 +357,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -407,6 +412,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -506,6 +512,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -558,6 +565,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -600,6 +608,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -650,6 +659,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -692,6 +702,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -745,6 +756,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -1506,24 +1518,25 @@
         "All"
       ],
       "applicable_modules": [
-        "governance"
+        "governance",
+        "public_information"
       ],
       "record_series": [],
       "authority_type": "state_law",
       "authority_level": 2,
-      "citation": "Tex. Gov't Code §552.301(b)",
+      "citation": "Tex. Gov't Code §552.301(a)–(b)",
       "source_ids": [
         "SRC-TX-GOV-552"
       ],
       "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
       "source_revision_date": "As published",
-      "last_verified_date": "2026-11-29",
-      "effective_date": null,
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
       "superseded_date": null,
-      "description": "To withhold information under an exception, ask the AG within 10 business days of receiving the written request.",
-      "legal_significance": "Missed deadlines have consequences (§552.302, not read).",
-      "operational_consequence": "PIA tasks carry the deadline.",
-      "legal_interpretation": "Plain text.",
+      "description": "A district that wishes to withhold information it considers within an exception, where there is no previous determination, must ask the Attorney General for a decision and state the specific exceptions that apply within a reasonable time but not later than the 10th business day after the date of receiving the written request.",
+      "legal_significance": "If the district does not ask in time and give the requestor what subsections (d) and (e-1) require, the information is presumed public and must be released unless there is a compelling reason to withhold it (§552.302, the rule tx.pia.presumption).",
+      "operational_consequence": "The Public Information Stack counts the 10th business day on each request and records when the district asked.",
+      "legal_interpretation": "Plain text of the section, read in full 2026-12-07. Not reviewed by an attorney.",
       "configuration_type": "fixed",
       "setting_keys": [],
       "default_value": null,
@@ -1535,7 +1548,8 @@
       "verification_status": "VERIFIED",
       "dependencies": [],
       "downstream_impacts": [
-        "governance"
+        "governance",
+        "public_information"
       ],
       "enforcement_behavior": "block",
       "audit_requirements": "Log every evaluation that blocks or allows an action.",
@@ -1544,8 +1558,30 @@
           "date": "2026-11-29",
           "version": "TX-2026.11.0",
           "change": "Added to Texas baseline."
+        },
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Section 552.301 read in full. Restated from the whole of subsections (a) and (b); counting data added; the Public Information module added."
         }
-      ]
+      ],
+      "procedure": {
+        "key": "tx.pia.ruling_request",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.301",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": "Which exceptions apply is a legal judgment. K12 Stack records that the request was sent and when.",
+        "params": {
+          "from": "received",
+          "unit": "business_day",
+          "count": 10,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 24
+      }
     },
     {
       "rule_id": "R-TX-PIA-005",
@@ -2477,6 +2513,2964 @@
           "change": "Added to Texas baseline."
         }
       ]
+    },
+    {
+      "rule_id": "R-TX-PIA-101",
+      "rule_name": "What a business day is",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.0031(a)–(b)",
+      "source_ids": [
+        "SRC-TX-GOV-552",
+        "SRC-TX-GOV-662"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2023-09-01",
+      "superseded_date": null,
+      "description": "In chapter 552 a business day is a day other than a Saturday or Sunday, a national holiday under section 662.003(a), or a state holiday under section 662.003(b). Working from another site does not change whether a day is a business day.",
+      "legal_significance": "The section took effect September 1, 2023. K12 Stack counts no business days for a request received before then: the chapter did not define the term and the practice before was not read.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every change to the district's nonbusiness days is logged.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.business_day",
+        "kind": "calendar",
+        "who": null,
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.0031",
+        "in_force_since": "2023-09-01",
+        "amended_by": "Acts 2023, 88th Leg., ch. 847 (H.B. 3033)",
+        "note": "The section took effect September 1, 2023. K12 Stack counts no business days for a request received before then: the chapter did not define the term and the practice before was not read.",
+        "params": {},
+        "counted": false,
+        "sort": 1
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-102",
+      "rule_name": "Optional holidays",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.0031(c); §662.003(c)",
+      "source_ids": [
+        "SRC-TX-GOV-552",
+        "SRC-TX-GOV-662"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2023-09-01",
+      "superseded_date": null,
+      "description": "An optional holiday (the days on which Rosh Hashanah, Yom Kippur or Good Friday falls) is not a business day of the district if its officer for public information observes it.",
+      "legal_significance": "The dates are not in the statute. The district enters each day its officer observes.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every change to the district's nonbusiness days is logged.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.optional_holiday",
+        "kind": "calendar",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.0031",
+        "in_force_since": "2023-09-01",
+        "amended_by": "Acts 2023, 88th Leg., ch. 847 (H.B. 3033)",
+        "note": "The dates are not in the statute. The district enters each day its officer observes.",
+        "params": {
+          "names": [
+            "Rosh Hashanah",
+            "Yom Kippur",
+            "Good Friday"
+          ]
+        },
+        "counted": false,
+        "sort": 2
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-103",
+      "rule_name": "A weekend holiday observed on Friday or Monday",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.0031(e)",
+      "source_ids": [
+        "SRC-TX-GOV-552",
+        "SRC-TX-GOV-662"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2023-09-01",
+      "superseded_date": null,
+      "description": "When a national or state holiday falls on a Saturday or Sunday, the Friday before or the Monday after is not a business day if the district observes the holiday on that day.",
+      "legal_significance": "Only if the district observes it. The district enters the day; K12 Stack checks that it is the Friday before or the Monday after such a holiday.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every change to the district's nonbusiness days is logged.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.observed_holiday",
+        "kind": "calendar",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.0031",
+        "in_force_since": "2023-09-01",
+        "amended_by": "Acts 2023, 88th Leg., ch. 847 (H.B. 3033)",
+        "note": "Only if the district observes it. The district enters the day; K12 Stack checks that it is the Friday before or the Monday after such a holiday.",
+        "params": {},
+        "counted": false,
+        "sort": 3
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-104",
+      "rule_name": "Days the board designates",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.0031(f)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2023-09-01",
+      "superseded_date": null,
+      "description": "A governmental body may designate a day on which its administrative offices are closed or operating with minimum staffing as a nonbusiness day. For an independent school district the board of trustees must make the designation. Not more than 10 days may be designated each calendar year.",
+      "legal_significance": "K12 Stack asks for the board action behind each day and refuses an eleventh in a calendar year. A school break is not a nonbusiness day unless the board designates its days.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Every change to the district's nonbusiness days is logged.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.designated_day",
+        "kind": "calendar",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.0031",
+        "in_force_since": "2023-09-01",
+        "amended_by": "Acts 2023, 88th Leg., ch. 847 (H.B. 3033)",
+        "note": "K12 Stack asks for the board action behind each day and refuses an eleventh in a calendar year. A school break is not a nonbusiness day unless the board designates its days.",
+        "params": {
+          "max_per_year": 10
+        },
+        "counted": false,
+        "sort": 4
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-105",
+      "rule_name": "National and state holidays",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §662.003(a)–(b)",
+      "source_ids": [
+        "SRC-TX-GOV-662"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.662.htm#662.003",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "1999-09-01",
+      "superseded_date": null,
+      "description": "Nine national holidays and eight state holidays, each named by date or by weekday in the section.",
+      "legal_significance": "The list holds each holiday as the section gives it. A holiday that falls on a weekend moves no other day unless the district observes it (section 552.0031(e)).",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every change to the district's nonbusiness days is logged.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.holidays",
+        "kind": "calendar",
+        "who": null,
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.662.htm#662.003",
+        "in_force_since": "1999-09-01",
+        "amended_by": "Acts 1999, 76th Leg., ch. 279",
+        "note": "The list holds each holiday as the section gives it. A holiday that falls on a weekend moves no other day unless the district observes it (section 552.0031(e)).",
+        "params": {},
+        "counted": false,
+        "sort": 5
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-106",
+      "rule_name": "How a written request may be made",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.234(a)–(d)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-06-20",
+      "superseded_date": null,
+      "description": "A written request is made only by United States mail, electronic mail, hand delivery, or another appropriate method the district has approved, such as fax or its website, and has said so on its sign or website. A district may designate one mailing address and one email address for requests; if it posts them, it need not respond to a request received elsewhere, except by hand delivery or an approved method.",
+      "legal_significance": "Whether a given message was a written request under this section is the district's call, not the software's.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.written_methods",
+        "kind": "receipt",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.234",
+        "in_force_since": "2025-06-20",
+        "amended_by": "Acts 2025, 89th Leg., ch. 1097 (H.B. 4214)",
+        "note": "Whether a given message was a written request under this section is the district's call, not the software's.",
+        "params": {},
+        "counted": false,
+        "sort": 10
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-107",
+      "rule_name": "Tell the Attorney General the district's addresses each year",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.234(e)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-06-20",
+      "superseded_date": null,
+      "description": "Not later than October 1 of each year, each governmental body notifies the Attorney General of the mailing address and email address it has designated for written requests.",
+      "legal_significance": "A yearly duty, not tied to a request. K12 Stack shows it here and does not track it yet.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.addresses_yearly",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.234",
+        "in_force_since": "2025-06-20",
+        "amended_by": "Acts 2025, 89th Leg., ch. 1097 (H.B. 4214)",
+        "note": "A yearly duty, not tied to a request. K12 Stack shows it here and does not track it yet.",
+        "params": {},
+        "counted": false,
+        "sort": 11
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-108",
+      "rule_name": "A mailed request with no provable receipt date",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.301(a-1)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "For subchapter G, if the district receives a written request by United States mail and cannot adequately establish the actual date it received it, the request is considered received on the third business day after the date of the postmark on a properly addressed request.",
+      "legal_significance": "It applies only when the actual date cannot be established, and only to subchapter G. K12 Stack offers the date; the person entering the request decides whether it applies.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.mail_receipt",
+        "kind": "receipt",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.301",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": "It applies only when the actual date cannot be established, and only to subchapter G. K12 Stack offers the date; the person entering the request decides whether it applies.",
+        "params": {
+          "from": "postmark",
+          "unit": "business_day",
+          "count": 3
+        },
+        "counted": true,
+        "sort": 12
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-109",
+      "rule_name": "A required deposit resets the date of receipt",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.263(e), (e-1)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2011-09-01",
+      "superseded_date": null,
+      "description": "For subchapters F and G, when the officer for public information requires a deposit or bond under section 552.263, the request for a copy is considered received on the date the district receives the deposit or bond. A request the requestor modifies in response is a separate request, received on the date the district receives the written modified request.",
+      "legal_significance": "K12 Stack counts the district's periods from the day the deposit is recorded as received, and says so on the request. Whether the deposit was required \"in accordance with this section\" is for the district to confirm.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.deposit_receipt",
+        "kind": "receipt",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.263",
+        "in_force_since": "2011-09-01",
+        "amended_by": "Acts 2011, 82nd Leg., ch. 1229 (S.B. 602)",
+        "note": "K12 Stack counts the district's periods from the day the deposit is recorded as received, and says so on the request. Whether the deposit was required \"in accordance with this section\" is for the district to confirm.",
+        "params": {},
+        "counted": false,
+        "sort": 13
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-110",
+      "rule_name": "Suspension during a catastrophe",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.2325",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2021-09-01",
+      "superseded_date": null,
+      "description": "A governmental body significantly impacted by a catastrophe may suspend the chapter for up to seven consecutive days by notice to the Attorney General on the prescribed form, and extend once for up to seven more. A request received during the suspension is considered received on the first business day after it ends; requirements for earlier requests are tolled until then. Remote work with electronic access to records is not a catastrophe.",
+      "legal_significance": "Not counted. If the district suspends, pause and confirm every open date by hand.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.catastrophe",
+        "kind": "receipt",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.2325",
+        "in_force_since": "2021-09-01",
+        "amended_by": "Acts 2021, 87th Leg., ch. 164 (S.B. 1225)",
+        "note": "Not counted. If the district suspends, pause and confirm every open date by hand.",
+        "params": {},
+        "counted": false,
+        "sort": 14
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-111",
+      "rule_name": "Records held by a temporary custodian",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.233(b), (d)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2019-09-01",
+      "superseded_date": null,
+      "description": "A temporary custodian returns public information to the district not later than the 10th day after the officer for public information asks. For subchapter G, the district is considered to receive the request for that information on the date it is returned.",
+      "legal_significance": "Not counted. It changes the receipt date for some of the information in a request and not the rest.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.custodian_return",
+        "kind": "receipt",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.233",
+        "in_force_since": "2019-09-01",
+        "amended_by": "Acts 2019, 86th Leg., ch. 1340 (S.B. 944)",
+        "note": "Not counted. It changes the receipt date for some of the information in a request and not the rest.",
+        "params": {},
+        "counted": false,
+        "sort": 15
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-112",
+      "rule_name": "Produce promptly",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.221(a)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "The officer for public information promptly produces public information on application by any person. \"Promptly\" means as soon as possible under the circumstances, that is, within a reasonable time, without delay.",
+      "legal_significance": "Ten business days is not a grace period. The duty is to produce promptly; the dates below are outer limits for particular steps.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.promptly",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": "Ten business days is not a grace period. The duty is to produce promptly; the dates below are outer limits for particular steps.",
+        "params": {},
+        "counted": false,
+        "sort": 20
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-113",
+      "rule_name": "Produce within 10 business days, or certify a date",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.221(d)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "If the officer cannot produce the information within 10 business days after the date it is requested, the officer certifies that fact in writing to the requestor and sets a date and hour within a reasonable time when it will be available.",
+      "legal_significance": "K12 Stack counts from the day after the request was received.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.ten_day_certify",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": "K12 Stack counts from the day after the request was received.",
+        "params": {
+          "from": "received",
+          "unit": "business_day",
+          "count": 10,
+          "wording": "within"
+        },
+        "counted": true,
+        "sort": 21
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-114",
+      "rule_name": "Tell the requestor there is nothing responsive",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.221(f)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "If the district determines it has no information responsive to a request, the officer notifies the requestor in writing not later than the 10th business day after the date the request is received.",
+      "legal_significance": "A date is counted from it.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.no_responsive",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": null,
+        "params": {
+          "from": "received",
+          "unit": "business_day",
+          "count": 10,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 22
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-115",
+      "rule_name": "Tell the requestor a previous determination applies",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.221(g)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "If the requested information is subject to a previous determination that permits or requires withholding, the officer, not later than the 10th business day after the date the request is received, notifies the requestor in writing that it is being withheld and identifies the specific previous determination relied on.",
+      "legal_significance": "Whether a previous determination covers the information is a legal judgment.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.previous_determination",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": "Whether a previous determination covers the information is a legal judgment.",
+        "params": {
+          "from": "received",
+          "unit": "business_day",
+          "count": 10,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 23
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-116",
+      "rule_name": "Tell the requestor a decision was asked for",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.301(d)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "A district that asks for a decision gives the requestor, within a reasonable time but not later than the 10th business day after receiving the request, a written statement that it wishes to withhold the information and has asked the Attorney General, and a copy of its communication to the Attorney General, redacted if that communication discloses the information.",
+      "legal_significance": "A date is counted from it.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.ruling_tell_requestor",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.301",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": null,
+        "params": {
+          "from": "received",
+          "unit": "business_day",
+          "count": 10,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 25
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-117",
+      "rule_name": "Send the Attorney General the comments, the request and the information",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.301(e)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "Not later than the 15th business day after receiving the request, the district submits written comments stating why the exceptions apply, a copy of the request, a signed statement of the date it was received or evidence of that date, and a copy of the specific information or representative samples, labelled to show which exceptions apply to which parts.",
+      "legal_significance": "A date is counted from it.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.ruling_submission",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.301",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": null,
+        "params": {
+          "from": "received",
+          "unit": "business_day",
+          "count": 15,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 26
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-118",
+      "rule_name": "Send the requestor a copy of the comments",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.301(e-1)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "A district that submits written comments sends a copy to the requestor not later than the 15th business day after receiving the request, redacted if the comments disclose or contain the substance of the information.",
+      "legal_significance": "A date is counted from it.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.ruling_comments_copy",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.301",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": null,
+        "params": {
+          "from": "received",
+          "unit": "business_day",
+          "count": 15,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 27
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-119",
+      "rule_name": "Notify a third party whose proprietary information is involved",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.305(d)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2020-01-01",
+      "superseded_date": null,
+      "description": "If release of a person's proprietary information may be subject to an exception named in the subsection, the district that asks for a decision makes a good faith attempt to notify that person in writing, within a reasonable time not later than the 10th business day after the district receives the request, with a copy of the request and the Attorney General's prescribed statement that the person may submit reasons not later than the 10th business day after receiving the notice.",
+      "legal_significance": "Shown only when a person records that a third party is involved.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.third_party_notice",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.305",
+        "in_force_since": "2020-01-01",
+        "amended_by": "Acts 2019, 86th Leg., ch. 1216 (S.B. 943)",
+        "note": "Shown only when a person records that a third party is involved.",
+        "params": {
+          "from": "received",
+          "unit": "business_day",
+          "count": 10,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 28
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-120",
+      "rule_name": "What missing the request for a decision does",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.302",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2005-09-01",
+      "superseded_date": null,
+      "description": "If the district does not request a decision as section 552.301 provides and give the requestor what subsections (d) and (e-1) require, the information is presumed to be subject to required public disclosure and must be released unless there is a compelling reason to withhold it.",
+      "legal_significance": "What counts as a compelling reason is for counsel.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.presumption",
+        "kind": "consequence",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.302",
+        "in_force_since": "2005-09-01",
+        "amended_by": "Acts 2005, 79th Leg., ch. 329 (S.B. 727)",
+        "note": "What counts as a compelling reason is for counsel.",
+        "params": {},
+        "counted": false,
+        "sort": 29
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-121",
+      "rule_name": "A person asking for information about themselves",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.307(b)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2007-06-15",
+      "superseded_date": null,
+      "description": "When information is subject to a special right of access under section 552.023 and no decision is requested, the district releases it to that person not later than the 10th business day after receiving the request.",
+      "legal_significance": "Not counted. Section 552.023 was not read.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.special_access",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.307",
+        "in_force_since": "2007-06-15",
+        "amended_by": "Acts 2007, 80th Leg., ch. 349 (S.B. 175)",
+        "note": "Not counted. Section 552.023 was not read.",
+        "params": {},
+        "counted": false,
+        "sort": 30
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-122",
+      "rule_name": "Send what the Attorney General asks for",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.303(c)–(e)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "1999-09-01",
+      "superseded_date": null,
+      "description": "If the Attorney General gives written notice that more information is needed, the district submits it not later than the seventh calendar day after the date the notice is received. If it does not, the information is presumed public and must be released unless there is a compelling reason to withhold it.",
+      "legal_significance": "A date is counted from it.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.ag_more_info",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.303",
+        "in_force_since": "1999-09-01",
+        "amended_by": "Acts 1999, 76th Leg., ch. 1319",
+        "note": null,
+        "params": {
+          "from": "AG asked for more",
+          "unit": "calendar_day",
+          "count": 7,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 40
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-123",
+      "rule_name": "When the Attorney General decides",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.306(a)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2023-09-01",
+      "superseded_date": null,
+      "description": "The Attorney General renders the decision not later than the 45th business day after the date the Attorney General received the request for a decision, and may extend that by 10 business days by informing the district and the requestor, with the reason, during the original period.",
+      "legal_significance": "The Attorney General's date, not the district's. K12 Stack counts from the day the district recorded sending its request, which may be earlier than the day it was received.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.ag_decision",
+        "kind": "deadline",
+        "who": "attorney general",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.306",
+        "in_force_since": "2023-09-01",
+        "amended_by": "Acts 2023, 88th Leg., ch. 847 (H.B. 3033)",
+        "note": "The Attorney General's date, not the district's. K12 Stack counts from the day the district recorded sending its request, which may be earlier than the day it was received.",
+        "params": {
+          "from": "Ruling requested",
+          "unit": "business_day",
+          "count": 45,
+          "wording": "not later than",
+          "extension": 10
+        },
+        "counted": true,
+        "sort": 41
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-124",
+      "rule_name": "Act on the decision",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.306(c)–(d)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2023-09-01",
+      "superseded_date": null,
+      "description": "As soon as practicable but within a reasonable period after the Attorney General issues an opinion, the district gives any required cost estimate, produces the information, notifies the requestor in writing that it is withholding as the opinion authorizes, or notifies the requestor that it has filed suit. Voluminous information may be produced on a certified schedule, each date not later than the 15th business day after its notice. The district is presumed to have complied if it takes one of those actions not later than the 30th day after the date the opinion is issued.",
+      "legal_significance": "The 30th day is a presumption of compliance, not a grace period.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.after_decision",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.306",
+        "in_force_since": "2023-09-01",
+        "amended_by": "Acts 2023, 88th Leg., ch. 847 (H.B. 3033)",
+        "note": "The 30th day is a presumption of compliance, not a grace period.",
+        "params": {
+          "from": "AG decision received",
+          "unit": "calendar_day",
+          "count": 30,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 42
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-125",
+      "rule_name": "A suit against the Attorney General",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.324(b)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2009-09-01",
+      "superseded_date": null,
+      "description": "A district that sues to withhold must bring the suit not later than the 30th calendar day after the date it receives the Attorney General's decision that the information must be disclosed. If it does not, it complies with the decision.",
+      "legal_significance": "Whether to sue is the Board's and counsel's decision. Section 552.353(b)(3) sets an earlier day, the 10th calendar day, for a suit that preserves the officer's affirmative defense.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.suit",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.324",
+        "in_force_since": "2009-09-01",
+        "amended_by": "Acts 2009, 81st Leg., ch. 1377 (S.B. 1182)",
+        "note": "Whether to sue is the Board's and counsel's decision. Section 552.353(b)(3) sets an earlier day, the 10th calendar day, for a suit that preserves the officer's affirmative defense.",
+        "params": {
+          "from": "AG decision received",
+          "unit": "calendar_day",
+          "count": 30,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 43
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-126",
+      "rule_name": "A suit that preserves the officer's defense",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.353(b)(3)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2009-09-01",
+      "superseded_date": null,
+      "description": "It is an affirmative defense to prosecution for failing to give access that, not later than the 10th calendar day after receiving the Attorney General's decision that the information is public, the officer or the district filed for a declaratory judgment against the Attorney General in Travis County, and the cause is pending.",
+      "legal_significance": "A date is counted from it.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.suit_defense",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.353",
+        "in_force_since": "2009-09-01",
+        "amended_by": "Acts 2009, 81st Leg., ch. 1377 (S.B. 1182)",
+        "note": null,
+        "params": {
+          "from": "AG decision received",
+          "unit": "calendar_day",
+          "count": 10,
+          "wording": "not later than"
+        },
+        "counted": true,
+        "sort": 44
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-127",
+      "rule_name": "Do not ask why",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.222(a)–(b)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2015-09-01",
+      "superseded_date": null,
+      "description": "The officer may not make an inquiry of a requestor except to establish proper identification, to ask the requestor to clarify an unclear request, to discuss narrowing a large one, or in the two cases subsections (c) and (c-1) name (motor vehicle records and certain photographs). The district may not inquire into the purpose for which information will be used.",
+      "legal_significance": "K12 Stack has no field for a purpose.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.no_purpose",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.222",
+        "in_force_since": "2015-09-01",
+        "amended_by": "Acts 2015, 84th Leg., ch. 762 (H.B. 2134)",
+        "note": "K12 Stack has no field for a purpose.",
+        "params": {},
+        "counted": false,
+        "sort": 50
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-128",
+      "rule_name": "Treat every request alike",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.223",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "1995-09-01",
+      "superseded_date": null,
+      "description": "Requests are treated uniformly without regard to the position or occupation of the requestor, the person on whose behalf the request is made, or whether the requestor is a member of the media.",
+      "legal_significance": "States a duty or a consequence; nothing is counted from it.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.uniform",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.223",
+        "in_force_since": "1995-09-01",
+        "amended_by": "Acts 1995, 74th Leg., ch. 1035",
+        "note": null,
+        "params": {},
+        "counted": false,
+        "sort": 51
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-129",
+      "rule_name": "No answer to a request to clarify",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.222(d)–(g)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2015-09-01",
+      "superseded_date": null,
+      "description": "If by the 61st day after the date the district sends a written request to clarify or to discuss narrowing it has received no written response, the request is considered withdrawn. The district's request must state the consequences of not responding. If the requestor gave a physical or mailing address, the request is not considered withdrawn unless the district sent its request to that address by certified mail; if the request for information came by email, the district may send its request by email to the same address or another the requestor provided.",
+      "legal_significance": "K12 Stack shows the date and whether each condition was recorded. A person records the withdrawal.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.clarification",
+        "kind": "deadline",
+        "who": "requestor",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.222",
+        "in_force_since": "2015-09-01",
+        "amended_by": "Acts 2015, 84th Leg., ch. 762 (H.B. 2134)",
+        "note": "K12 Stack shows the date and whether each condition was recorded. A person records the withdrawal.",
+        "params": {
+          "from": "Clarification sent",
+          "unit": "calendar_day",
+          "count": 61,
+          "wording": "by"
+        },
+        "counted": true,
+        "sort": 52
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-130",
+      "rule_name": "When an itemized estimate is required",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.2615(a)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2005-09-01",
+      "superseded_date": null,
+      "description": "If a request will result in a charge that exceeds $40, the district gives the requestor a written itemized statement of all estimated charges, says whether a less costly way to view the records exists, and tells the requestor the responsibilities and rights the section gives, including that the request is considered automatically withdrawn without a timely written response.",
+      "legal_significance": "No charge is computed by K12 Stack. The Attorney General's cost rules were not read.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.estimate_required",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.2615",
+        "in_force_since": "2005-09-01",
+        "amended_by": "Acts 2005, 79th Leg., ch. 329 (S.B. 727)",
+        "note": "No charge is computed by K12 Stack. The Attorney General's cost rules were not read.",
+        "params": {
+          "over_dollars": 40
+        },
+        "counted": false,
+        "sort": 53
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-131",
+      "rule_name": "No answer to a cost estimate",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.2615(b), (e)–(g)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2005-09-01",
+      "superseded_date": null,
+      "description": "The request is considered withdrawn if the requestor does not respond in writing within 10 business days after the date the statement is sent, by accepting the charges, modifying the request, or saying a complaint of overcharge was sent to the Attorney General. A statement is sent when delivered in person, deposited in the mail, or transmitted by email or fax if the requestor agreed to receive it that way. These deadlines do not affect a deadline on the district under subchapter G.",
+      "legal_significance": "A date is counted from it.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.estimate_response",
+        "kind": "deadline",
+        "who": "requestor",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.2615",
+        "in_force_since": "2005-09-01",
+        "amended_by": "Acts 2005, 79th Leg., ch. 329 (S.B. 727)",
+        "note": null,
+        "params": {
+          "from": "Cost estimate sent",
+          "unit": "business_day",
+          "count": 10,
+          "wording": "within"
+        },
+        "counted": true,
+        "sort": 54
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-132",
+      "rule_name": "When a deposit or bond may be required",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.263(a)–(d)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2011-09-01",
+      "superseded_date": null,
+      "description": "A deposit or bond for anticipated costs may be required only after the itemized statement has been given and when the estimated charge exceeds $100 for a governmental body with more than 15 full-time employees, or $50 for one with fewer than 16; or for unpaid amounts over $100 from the same requestor's earlier requests. The district must fully document the amounts first.",
+      "legal_significance": "States a duty or a consequence; nothing is counted from it.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.deposit_allowed",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.263",
+        "in_force_since": "2011-09-01",
+        "amended_by": "Acts 2011, 82nd Leg., ch. 1229 (S.B. 602)",
+        "note": null,
+        "params": {
+          "over_dollars": 100,
+          "over_dollars_small": 50
+        },
+        "counted": false,
+        "sort": 55
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-133",
+      "rule_name": "A required deposit that is not made",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.263(f)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2011-09-01",
+      "superseded_date": null,
+      "description": "A requestor who fails to make a required deposit or post a required bond before the 10th business day after the date it is required is considered to have withdrawn the request for the copy.",
+      "legal_significance": "The subsection says \"before the 10th business day\", where others say \"not later than\". K12 Stack shows the 10th business day and the word \"before\". Whether a deposit made on the 10th day is in time is for counsel.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.deposit",
+        "kind": "deadline",
+        "who": "requestor",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.263",
+        "in_force_since": "2011-09-01",
+        "amended_by": "Acts 2011, 82nd Leg., ch. 1229 (S.B. 602)",
+        "note": "The subsection says \"before the 10th business day\", where others say \"not later than\". K12 Stack shows the 10th business day and the word \"before\". Whether a deposit made on the 10th day is in time is for counsel.",
+        "params": {
+          "from": "Deposit required",
+          "unit": "business_day",
+          "count": 10,
+          "wording": "before"
+        },
+        "counted": true,
+        "sort": 56
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-134",
+      "rule_name": "Information made available and not collected",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.221(e)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "A request is considered withdrawn if the requestor fails to inspect or duplicate the information in the district's offices on or before the 60th day after it is made available, or fails to pay postage and other charges on or before the 60th day after being informed of them.",
+      "legal_significance": "A date is counted from it.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.pickup",
+        "kind": "deadline",
+        "who": "requestor",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": null,
+        "params": {
+          "from": "Made available",
+          "unit": "calendar_day",
+          "count": 60,
+          "wording": "on or before"
+        },
+        "counted": true,
+        "sort": 57
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-135",
+      "rule_name": "Time to examine",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.225",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2005-09-01",
+      "superseded_date": null,
+      "description": "A requestor completes an examination not later than the 10th business day after the information is made available, and may have two further periods of 10 business days on written request made within the period.",
+      "legal_significance": "Not counted.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.examination",
+        "kind": "deadline",
+        "who": "requestor",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.225",
+        "in_force_since": "2005-09-01",
+        "amended_by": "Acts 2005, 79th Leg., ch. 329 (S.B. 727)",
+        "note": "Not counted.",
+        "params": {},
+        "counted": false,
+        "sort": 58
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-136",
+      "rule_name": "A request that needs programming or manipulation of data",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.231(a)–(c)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2005-09-01",
+      "superseded_date": null,
+      "description": "If responding will require programming or manipulation of data, and compliance is not feasible or would substantially interfere with operations, or the information could be provided in the requested form only at a cost covering that work, the district gives the requestor a written statement: that the information is not available in the requested form, the form it is available in, any contract or services required, the estimated cost, and the anticipated time. The statement is due within 20 days after the district receives the request, with 10 more days if the district gives written notice within the 20 that it needs them.",
+      "legal_significance": "The subsection says \"days\", not business days. K12 Stack counts calendar days. Whether a request needs programming or manipulation is the district's determination.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.programming_statement",
+        "kind": "deadline",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.231",
+        "in_force_since": "2005-09-01",
+        "amended_by": "Acts 2005, 79th Leg., ch. 329 (S.B. 727)",
+        "note": "The subsection says \"days\", not business days. K12 Stack counts calendar days. Whether a request needs programming or manipulation is the district's determination.",
+        "params": {
+          "from": "received",
+          "unit": "calendar_day",
+          "count": 20,
+          "wording": "within",
+          "extension": 10
+        },
+        "counted": true,
+        "sort": 60
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-137",
+      "rule_name": "No answer to a programming statement",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.231(d), (d-1)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2005-09-01",
+      "superseded_date": null,
+      "description": "After the statement, the district has no further obligation unless within 30 days the requestor states in writing that the requestor wants the information on the stated terms or others agreed, or in the form in which it is available. A requestor who does not is considered to have withdrawn the request.",
+      "legal_significance": "A date is counted from it.",
+      "operational_consequence": "The Public Information Stack counts this date on each request it applies to.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.programming_response",
+        "kind": "deadline",
+        "who": "requestor",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.231",
+        "in_force_since": "2005-09-01",
+        "amended_by": "Acts 2005, 79th Leg., ch. 329 (S.B. 727)",
+        "note": null,
+        "params": {
+          "from": "Programming statement sent",
+          "unit": "calendar_day",
+          "count": 30,
+          "wording": "within"
+        },
+        "counted": true,
+        "sort": 61
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-138",
+      "rule_name": "Limits on personnel time",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.275",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2023-09-01",
+      "superseded_date": null,
+      "description": "A governmental body may set monthly and yearly limits on personnel time spent on one requestor's requests without recovering costs: not less than 36 hours in its fiscal year and not less than 15 hours in a month. With a limit in place it gives a written statement of time with each response, and a written cost estimate on or before the 10th day after a request that reaches the limit. The section does not apply to the news media, elected officials and publicly funded legal services organizations as it defines them.",
+      "legal_significance": "Not counted. K12 Stack does not track personnel time against a limit yet.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.personnel_time",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.275",
+        "in_force_since": "2023-09-01",
+        "amended_by": "Acts 2023, 88th Leg., ch. 847 (H.B. 3033)",
+        "note": "Not counted. K12 Stack does not track personnel time against a limit yet.",
+        "params": {},
+        "counted": false,
+        "sort": 70
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-139",
+      "rule_name": "A requestor with unpaid estimates at a school district",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.2661",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2011-09-28",
+      "superseded_date": null,
+      "description": "A school district may require a requestor who, within the preceding 180 days, accepted but failed to pay written itemized statements of estimated charges to pay the estimated charges for a new request before it is fulfilled.",
+      "legal_significance": "States a duty or a consequence; nothing is counted from it.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.school_unpaid",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.2661",
+        "in_force_since": "2011-09-28",
+        "amended_by": "Acts 2011, 82nd Leg., 1st C.S., ch. 8 (S.B. 8)",
+        "note": null,
+        "params": {},
+        "counted": false,
+        "sort": 71
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-140",
+      "rule_name": "Contracting information held by a contractor",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.371",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2020-01-01",
+      "superseded_date": null,
+      "description": "For contracting information held by an entity under a contract of at least $1 million and not maintained by the district, the district asks the entity for it in writing not later than the third business day after receiving the request. For that information the 10th and 15th business days of section 552.301 become the 13th and 18th.",
+      "legal_significance": "Not counted. If it applies, pause and confirm the dates on the request by hand.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.contracting_information",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.371",
+        "in_force_since": "2020-01-01",
+        "amended_by": "Acts 2019, 86th Leg., ch. 1216 (S.B. 943)",
+        "note": "Not counted. If it applies, pause and confirm the dates on the request by hand.",
+        "params": {},
+        "counted": false,
+        "sort": 72
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-141",
+      "rule_name": "A complaint that the district did not respond",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.328",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "A requestor may complain in writing to the Attorney General that the district failed to respond as section 552.221 requires. If the Attorney General finds it did, the officer for public information or a designee completes open records training not later than six months after the notice; the district may not charge the requestor for that request; and if it seeks to withhold, it asks for a decision not later than the fifth business day after the notice and releases the information unless there is a compelling reason.",
+      "legal_significance": "Not counted. Added in 2025.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.failure_complaint",
+        "kind": "consequence",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.328",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
+        "note": "Not counted. Added in 2025.",
+        "params": {},
+        "counted": false,
+        "sort": 73
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-142",
+      "rule_name": "A trustee's right of access",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information",
+        "governance"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §§552.401–552.407",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-12-07",
+      "effective_date": "2025-09-01",
+      "superseded_date": null,
+      "description": "A member of a governing board acting in the member's official capacity may inspect and duplicate public information the body maintains, promptly and without charge. Confidential information is redacted if the member asks. Attorney-client privileged information is not disclosed unless the relationship applies to the member, and the member is told it was withheld. The body may ask for a confidentiality agreement.",
+      "legal_significance": "Not a public information request. A trustee's request is handled in Board and Governance; this row is here so the office knows the difference.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information",
+        "governance"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Added to Texas baseline: chapter 552's procedures, read in full."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.board_member_access",
+        "kind": "duty",
+        "who": "district",
+        "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.403",
+        "in_force_since": "2025-09-01",
+        "amended_by": "Acts 2025, 89th Leg., ch. 1045 (H.B. 4310)",
+        "note": "Not a public information request. A trustee's request is handled in Board and Governance; this row is here so the office knows the difference.",
+        "params": {},
+        "counted": false,
+        "sort": 74
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-143",
+      "rule_name": "What a request to clarify does to the district's 10 business days",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Not read",
+      "source_ids": [],
+      "source_url": null,
+      "source_revision_date": null,
+      "last_verified_date": null,
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "UNVERIFIED — LEGAL REVIEW REQUIRED. The text of chapter 552 that was read does not say whether asking a requestor to clarify or narrow a request stops or restarts the district's periods.",
+      "legal_significance": "K12 Stack keeps counting from the day the request was received. If counsel advises that a clarification changes the date, pause the rules concerned and track the date by hand.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Not read. UNVERIFIED — LEGAL REVIEW REQUIRED.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "UNVERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Listed as not read."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.clarification_clock",
+        "kind": "not read",
+        "who": null,
+        "url": null,
+        "in_force_since": null,
+        "amended_by": null,
+        "note": "K12 Stack keeps counting from the day the request was received. If counsel advises that a clarification changes the date, pause the rules concerned and track the date by hand.",
+        "params": {},
+        "counted": false,
+        "sort": 90
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-144",
+      "rule_name": "The exceptions to disclosure",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Not read",
+      "source_ids": [],
+      "source_url": null,
+      "source_revision_date": null,
+      "last_verified_date": null,
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "UNVERIFIED — LEGAL REVIEW REQUIRED. Subchapters B and C of chapter 552 were not read for this stack, beyond what the records knowledge base already holds for sections 552.026 and 552.114.",
+      "legal_significance": "No exception is offered, suggested or applied by K12 Stack in this phase.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Not read. UNVERIFIED — LEGAL REVIEW REQUIRED.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "UNVERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Listed as not read."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.exceptions",
+        "kind": "not read",
+        "who": null,
+        "url": null,
+        "in_force_since": null,
+        "amended_by": null,
+        "note": "No exception is offered, suggested or applied by K12 Stack in this phase.",
+        "params": {},
+        "counted": false,
+        "sort": 91
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-145",
+      "rule_name": "The Attorney General's rules on charges",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Not read",
+      "source_ids": [],
+      "source_url": null,
+      "source_revision_date": null,
+      "last_verified_date": null,
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "UNVERIFIED — LEGAL REVIEW REQUIRED. The rules the Attorney General adopts under section 552.262 were not read.",
+      "legal_significance": "No charge is computed. A person enters any estimate.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Not read. UNVERIFIED — LEGAL REVIEW REQUIRED.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "UNVERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Listed as not read."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.cost_rules",
+        "kind": "not read",
+        "who": null,
+        "url": null,
+        "in_force_since": null,
+        "amended_by": null,
+        "note": "No charge is computed. A person enters any estimate.",
+        "params": {},
+        "counted": false,
+        "sort": 92
+      }
+    },
+    {
+      "rule_id": "R-TX-PIA-146",
+      "rule_name": "Court decisions and Attorney General rulings",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "public_information"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Not read",
+      "source_ids": [],
+      "source_url": null,
+      "source_revision_date": null,
+      "last_verified_date": null,
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "UNVERIFIED — LEGAL REVIEW REQUIRED. No court decision, open records decision or handbook was read.",
+      "legal_significance": "How a rule has been applied is for counsel.",
+      "operational_consequence": "Shown on the Legal screen. Not counted.",
+      "legal_interpretation": "Not read. UNVERIFIED — LEGAL REVIEW REQUIRED.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "UNVERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "public_information"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Every step recorded on a request is an entry in its history.",
+      "change_history": [
+        {
+          "date": "2026-12-07",
+          "version": "TX-2026.12.0",
+          "change": "Listed as not read."
+        }
+      ],
+      "procedure": {
+        "key": "tx.pia.case_law",
+        "kind": "not read",
+        "who": null,
+        "url": null,
+        "in_force_since": null,
+        "amended_by": null,
+        "note": "How a rule has been applied is for counsel.",
+        "params": {},
+        "counted": false,
+        "sort": 93
+      }
     }
   ],
   "known_conflicts": [

@@ -129,8 +129,8 @@ select t_ok(:'t3' = 'ORR-2025-0001', 'A letter received at 9:30 pm on December 3
 -- ===== the screens =====
 select pg_temp.as_user(:'DIR');
 select t_ok((pir_overview() -> 'counts' ->> 'open')::int = 2 and (pir_overview() -> 'counts' ->> 'in_progress')::int = 1 and (pir_overview() -> 'ages' ->> 'd15')::int = 1 and (pir_overview() -> 'ages' ->> 'd0_3')::int = 1
-        and pir_overview() ->> 'deadlines' like '%not counted yet%' and pir_overview() -> 'oldest' -> 0 ->> 'tracking_no' = 'ORR-2025-0001',
-            'The overview counts two open requests by age in calendar days, oldest first, and says statutory dates are not counted yet');
+        and pir_overview() ->> 'deadlines' like '%not legal advice%' and pir_overview() -> 'oldest' -> 0 ->> 'tracking_no' = 'ORR-2025-0001',
+            'The overview counts two open requests by age in calendar days, the one whose date comes first on top, and says the dates are not legal advice');
 select t_ok(jsonb_array_length(pir_request_list() -> 'requests') = 2 and jsonb_array_length(pir_request_list('closed') -> 'requests') = 1 and jsonb_array_length(pir_request_list('all') -> 'requests') = 3
         and jsonb_array_length(pir_request_list('all', 'jordan') -> 'requests') = 1 and jsonb_array_length(pir_request_list('all', '0002') -> 'requests') = 1
         and (select r ->> 'requestor' = 'No name given' from jsonb_array_elements(pir_request_list('all') -> 'requests') r where r ->> 'tracking_no' like '%-0002'),

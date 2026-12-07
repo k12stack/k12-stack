@@ -16,7 +16,7 @@ For each rule: locate the primary source · confirm the current text · identify
 Never invent a citation, series number, period or interpretation. When the source is unclear, record the question and create a configuration variable for it.
 
 ## Change control
-- Baseline changes: edit `data/build_registries.py` (rules) or the records knowledge base's source tables (series), rebuild, run `validate.py` and the scenario tests, and log the change in [CHANGELOG.md](CHANGELOG.md). Superseded rules keep their record with `superseded_date`; nothing is deleted.
+- Baseline changes: edit `data/build_registries.py` (rules) or the records knowledge base's source tables (series), rebuild, run `validate.py` and the scenario tests, and log the change in [CHANGELOG.md](CHANGELOG.md). Superseded rules keep their record with `superseded_date`; nothing is deleted. Once a baseline version has run anywhere it is never edited: give the change a new version in `build_registries.py`, freeze it with `scripts/build_legal_baseline.py --publish`, and add a new numbered migration that supersedes the version before (first done for `TX-2026.12.0`, migration 0176).
 - District changes: through the change lifecycle in [12](12-cross-module-dependencies.md#change-lifecycle).
 
 ## Legal review queue (the open questions)
