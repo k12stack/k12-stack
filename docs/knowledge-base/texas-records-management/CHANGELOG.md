@@ -8,7 +8,7 @@ Chapter 552's procedures were read in full for the Public Information Stack (wor
 **Read** (SOURCES S6, S6a), at statutes.capitol.texas.gov through a browser, because the site does not serve its text to a plain request: Gov't Code §§552.001–552.008, §552.0031, subchapters D to K of chapter 552, and subchapters A and B of chapter 662. The site said it was current through the 89th Legislature, 2nd Called Session, 2025.
 
 **Added**
-- Section 07 has a new part, "Procedures and dates": 47 rows, 43 VERIFIED and 4 UNVERIFIED, generated from the `pir_rules` register in migration 0175. Twenty are counted by the product.
+- Section 07 has a new part, "Procedures and dates": 47 rows, 43 VERIFIED and 4 UNVERIFIED, generated from the legal baseline `TX-2026.12.0` (migration 0176), where they are rules `R-TX-PIA-004` and `R-TX-PIA-101` to `-146`. Twenty are counted by the product.
 - The national and state holidays of §662.003(a)–(b), which §552.0031 makes nonbusiness days.
 - The 2025 acts as the section histories show them: H.B. 4219, H.B. 4214, H.B. 4310, S.B. 765.
 - A list of legal uncertainties, named.
@@ -18,9 +18,10 @@ Chapter 552's procedures were read in full for the Public Information Stack (wor
 
 **Not changed**
 - Retention series and the structured data. `data/build_data.py` was not run because no series changed.
-- The legal baseline TX-2026.11.0 (`legal_rules`). The chapter 552 register is its own table; folding it into the next baseline version is one line in `docs/backlog.md`.
 
-**Review.** An AI agent read the statute and drafted these rows. A person reviews every change of status to VERIFIED before merge (GOVERNANCE.md): that review is the pull request for migration 0175. No attorney has reviewed the readings.
+**Baseline.** The rows were published as a new legal baseline version, `TX-2026.12.0`, which supersedes `TX-2026.11.0` (owner's decision, 2026-12-07; `docs/knowledge-base/legal-governance/CHANGELOG.md` 1.8.0).
+
+**Review.** An AI agent read the statute and drafted these rows. A person reviews every change of status to VERIFIED before merge (GOVERNANCE.md): that review is the pull request for migrations 0175 and 0176. No attorney has reviewed the readings.
 
 ## 1.2.1 — 2026-12-02
 Owner decisions, recorded. No data changed.

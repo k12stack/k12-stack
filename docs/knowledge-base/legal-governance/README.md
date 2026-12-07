@@ -4,7 +4,7 @@ The foundation for K12 Stack's configurable legal and records-governance system.
 
 **This is product architecture and research, not legal advice.** It keeps what the law requires, what guidance says, what the district decided, and what is still uncertain visibly separate.
 
-Version 1.0.0 · Texas baseline `TX-2026.11.0` · Last verified 2026-11-29
+Version 1.8.0 · Texas baseline `TX-2026.12.0` (supersedes `TX-2026.11.0`) · Last verified 2026-12-07
 
 ## What's here
 | Part | What it is |

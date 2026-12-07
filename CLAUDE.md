@@ -41,7 +41,7 @@ In a given district every stack sits under exactly one chief, every department b
 | CFO, Chief Financial Officer | Business and Finance (`business_office`) | Purchasing, Accounts Payable |
 | CHRO, Chief Human Resources Officer | Human Resource (`hr`), Employee (`campus`) (renamed and moved from the CAO in 0096; app id and module keep their old names) | Human Resources, Campus Services |
 | CTO, Chief Technology Officer | Information Technology (`technology`) | Information Technology |
-| Chief of Staff (`cos`) | Board and Governance (`governance`) (0167, docs/design/governance.md), Public Information (`public_information`) (0174–0175, docs/design/public-information.md) | Board Services and Governance, Public Information Office |
+| Chief of Staff (`cos`) | Board and Governance (`governance`) (0167, docs/design/governance.md), Public Information (`public_information`) (0174–0175, its rules in baseline TX-2026.12.0, 0176; docs/design/public-information.md) | Board Services and Governance, Public Information Office |
 | CCO, Chief Communications Officer | Communications (`communications`)* | Communications |
 | CAO, Chief Academic Officer (0061) | Teaching and Learning (`learning`) (0076–0081, docs/design/lms.md), Student Records (`student_records`) (0099) | Curriculum and Instruction, Student Services, plus every campus (org units of kind `campus`, not catalog departments) |
 

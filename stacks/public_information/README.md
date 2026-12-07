@@ -12,10 +12,10 @@ Phase 3 (0175) is the Texas rules, the business-day calendar and the dates count
 - **The history only grows.** Every action on a request writes one entry to `pir_events`. No entry is edited or removed.
 - **Nobody is asked why.** There is no field for the purpose of a request, and the intake form says not to ask.
   A name and contact details are optional.
-- **Verified or not counted.** A date is counted only from a rule in `pir_rules` that was read from the statute, with its
+- **Verified or not counted.** A date is counted only from a baseline rule that was read from the statute, with its
   subsection, the day it was read and the day its section last changed. A rule that was not read, a rule the district's
   counsel has paused, and a request older than the section's last amendment all show "Pause and confirm" and no date.
-- **Code holds no day count.** Every count and unit is in the register's `params`. A test fails if a counting function
+- **Code holds no day count.** Every count and unit is in the baseline rule's `procedure`. A test fails if a counting function
   contains one.
 - **A business day is what §552.0031 says:** not a weekend, not a holiday in §662.003(a) or (b), and not a day the
   district has entered: a day the board designated (not more than the register's cap in a calendar year, with the board
@@ -27,7 +27,7 @@ Phase 3 (0175) is the Texas rules, the business-day calendar and the dates count
   withdrawn under that rule. The server checks the date and every condition the rule sets (for a clarification: that
   the consequences were stated and how it was sent, §552.222(e)–(g)) and refuses otherwise.
 - **Only the district's legal counsel confirms or pauses a reading** (the `legal_counsel` role in Core). Neither changes
-  what a rule says or its numbers; those change only by a migration after the statute is read again. Counsel reads the
+  what a rule says or its numbers; those change only by a new baseline version after the statute is read again. Counsel reads the
   stack's screens without a role in the office.
 - **It is not legal advice**, and every screen that shows a date says so. No attorney has reviewed the readings.
 - **A status is bookkeeping.** Received, In progress, Awaiting requestor, Closed and Withdrawn start and stop no clock.
@@ -45,10 +45,13 @@ task), `pir_events` (the append-only history), `pir_counters` (the next tracking
 Tracking numbers are `PREFIX-YEAR-0001`, with the year in district time.
 
 ## Data (0175)
-Global, written only by migrations: `pir_rules` (the chapter 552 register), `pir_holidays` (§662.003(a)–(b), each as the
-section names it), `pir_clock_kinds` (the steps a person can record and the rule each belongs to). Behind the wall:
+The rules are rules of the legal baseline (`legal_rules`, baseline `TX-2026.12.0`, migration 0176; source
+`docs/knowledge-base/legal-governance/data/pia_procedures.py`). `pir_rules` is a view of the ones that carry a
+`procedure`, in the district's current baseline; nothing is copied. Global, written only by migrations: `pir_holidays`
+(§662.003(a)–(b), each as the section names it), `pir_clock_kinds` (the steps a person can record and the rule each
+belongs to). Behind the wall:
 `pir_nonbusiness_days` (the district's own days; a removed day keeps its row) and `pir_readings` (counsel's readings,
-append-only). `docs/knowledge-base/texas-records-management/07-public-information.md` is generated from the register.
+append-only). `docs/knowledge-base/texas-records-management/07-public-information.md` is generated from the baseline.
 
 What is counted: the 10th business day and the five ways to meet it (§552.221(d), (f), (g); §552.301(b)); telling the
 requestor and the 15th-day submission and copy (§552.301(d), (e), (e-1)); a third party's notice (§552.305(d)); the

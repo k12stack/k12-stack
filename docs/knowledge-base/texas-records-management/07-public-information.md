@@ -14,7 +14,7 @@ Version 1.3.0 · Last verified 2026-12-07 · Source: [Gov't Code Chapter 552](ht
 ## Procedures and dates (read 2026-12-07)
 Subchapters D to K of chapter 552 and section 552.0031 were read in full at the Legislature's site on 2026-12-07, with Gov't Code §662.003 for the holidays. The site said it was current through the 89th Legislature, 2nd Called Session, 2025. Each row states only what the subsection says. "Section last changed" is the effective date of the last amendment the section's history shows; the wording before that date was not read, so K12 Stack counts nothing for a request received earlier.
 
-These rows are the same rows as the `pir_rules` register (migration 0175), which the Public Information Stack counts from. This table is generated from the register. Change the register by a new migration and regenerate; do not edit a row here.
+These rows are rules of the legal baseline `TX-2026.12.0` (`R-TX-PIA-004` and `R-TX-PIA-101` to `-146`; source `docs/knowledge-base/legal-governance/data/pia_procedures.py`; migration 0176). The Public Information Stack counts from them through the `pir_rules` view. This table is generated from the baseline. To change a row, change the source file and publish a new baseline version; do not edit a row here.
 
 **Legal requirement or product practice.** The Requirement column is the legal requirement. Text in italics beginning "K12 Stack:" is what the product does about it, which is a practice, not law.
 

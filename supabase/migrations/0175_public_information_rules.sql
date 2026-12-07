@@ -5,13 +5,14 @@
 --
 -- What was read, and when. Government Code chapter 552, subchapters D to K and section 552.0031, and section 662.003,
 -- were read at statutes.capitol.texas.gov on 2026-12-07 (the site said it was current through the 89th Legislature,
--- 2nd Called Session, 2025). Every rule below states only what that text says, with its subsection. Nothing here comes
+-- 2nd Called Session, 2025). Every rule states only what that text says, with its subsection. Nothing here comes
 -- from a summary, a handbook or memory. What was not read is listed as UNVERIFIED and counts nothing:
 -- subchapters B and C (the exceptions), the Attorney General's cost rules, and all case law.
 --
 -- How it is used.
---   * pir_rules is the register: one row per rule, with its citation, the day it was read, the day its section last
---     changed, and its numbers in `params`. No function in this file contains a day count. A function reads the row.
+--   * The rules are in the legal baseline (TX-2026.12.0, migration 0176): one rule per row, with its citation, the day
+--     it was read, the day its section last changed, and its numbers. pir_rules is a view of them. No function in this
+--     file contains a day count. A function reads the row.
 --   * A date is counted only when the rule is VERIFIED, the district's legal administrator has not paused it, and the
 --     request is not older than the section's last amendment (the earlier wording was not read).
 --   * A business day is what section 552.0031 says: not a weekend, not a holiday in section 662.003(a) or (b), and not a
@@ -19,23 +20,30 @@
 --   * Nothing is decided here. A date is shown; a person records what was done; a person closes or withdraws a request.
 --   * This is not legal advice. The district's counsel confirms each reading (P8) before the district relies on it.
 
--- ------------------------------------------------------------------ the register (universal: global, written by migrations)
-create table pir_rules (
-  key text not null, version int not null default 1, title text not null,
-  kind text not null check (kind in ('calendar', 'receipt', 'deadline', 'consequence', 'duty', 'not read')),
-  who text check (who in ('district', 'requestor', 'attorney general', 'third party')),
-  citation text, source_url text,
-  status text not null check (status in ('VERIFIED', 'LEGAL REVIEW REQUIRED', 'UNVERIFIED')),
-  read_on date, in_force_since date,              -- the effective date of the last amendment the section's history shows
-  amended_by text, superseded_on date,
-  says text not null, note text,
-  params jsonb not null default '{}',             -- count, unit (business_day or calendar_day), from, wording; never in code
-  counted boolean not null default false,         -- whether K12 Stack computes a date from it
-  sort int not null default 0,
-  primary key (key, version),
-  check (status <> 'VERIFIED' or (citation is not null and source_url is not null and read_on is not null and in_force_since is not null)),
-  check (not counted or (status = 'VERIFIED' and params ? 'count' and params ->> 'unit' in ('business_day', 'calendar_day')))
-);
+-- ------------------------------------------------------------------ the rules: the legal baseline, read as a register
+-- The rules are baseline rules (legal_rules), published with the Texas baseline TX-2026.12.0 in migration 0176 from
+-- docs/knowledge-base/legal-governance/data/pia_procedures.py. A rule that states a procedure carries a `procedure`
+-- object: its key, its count and unit, the day its section last changed. This view is that part of the district's
+-- current baseline in the shape the functions below read. There is one register, the baseline; nothing is copied.
+-- A district on another state's baseline sees no rows here, and nothing is counted for it.
+create view pir_rules with (security_invoker = true) as
+select r.data #>> '{procedure,key}' as key, r.rule_id, r.rule_name as title, r.data #>> '{procedure,kind}' as kind, r.data #>> '{procedure,who}' as who,
+       case when r.verification_status = 'VERIFIED' then r.citation end as citation,
+       case when r.verification_status = 'VERIFIED' then r.data #>> '{procedure,url}' end as source_url,
+       r.verification_status as status,
+       case when r.verification_status = 'VERIFIED' then (r.data ->> 'last_verified_date')::date end as read_on,
+       (r.data #>> '{procedure,in_force_since}')::date as in_force_since,   -- the effective date of the last amendment the section's history shows
+       r.data #>> '{procedure,amended_by}' as amended_by, r.superseded_date as superseded_on,
+       r.data ->> 'description' as says, r.data #>> '{procedure,note}' as note,
+       coalesce(r.data #> '{procedure,params}', '{}'::jsonb) as params,     -- count, unit (business_day or calendar_day), from, wording; never in code
+       coalesce((r.data #>> '{procedure,counted}')::boolean, false) as counted,   -- whether K12 Stack computes a date from it
+       (r.data #>> '{procedure,sort}')::int as sort
+  from legal_rules r
+ where r.baseline_version = current_legal_baseline() and r.data ? 'procedure';
+revoke all on pir_rules from public, anon;
+grant select on pir_rules to authenticated, k12_app;
+
+-- The holidays section 662.003 names, each as the section gives it (universal: global, written by migrations).
 create table pir_holidays (
   key text primary key, name text not null, class text not null check (class in ('national', 'state')),
   citation text not null, source_url text not null, read_on date not null,
@@ -48,13 +56,11 @@ create table pir_clock_kinds (
   kind text primary key, says text not null, rule_key text, fields jsonb not null default '[]', status_to text, sort int not null
 );
 -- The law is the same for every district and no secret: staff and server functions read it; only a migration writes it.
-alter table pir_rules enable row level security;
 alter table pir_holidays enable row level security;
 alter table pir_clock_kinds enable row level security;
-create policy read_all on pir_rules for select to authenticated using (true);
 create policy read_all on pir_holidays for select to authenticated using (true);
 create policy read_all on pir_clock_kinds for select to authenticated using (true);
-grant select on pir_rules, pir_holidays, pir_clock_kinds to authenticated;
+grant select on pir_holidays, pir_clock_kinds to authenticated;
 
 insert into pir_holidays (key, name, class, citation, source_url, read_on, month, day, weekday, nth, plus_days, sort) values
   ('new_year',       'New Year''s Day',                 'national', 'Tex. Gov''t Code §662.003(a)(1)', 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.662.htm#662.003', '2026-12-07', 1, 1, null, null, 0, 1),
@@ -75,159 +81,6 @@ insert into pir_holidays (key, name, class, citation, source_url, read_on, month
   ('dec_24',         'December 24',                     'state',    'Tex. Gov''t Code §662.003(b)(7)', 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.662.htm#662.003', '2026-12-07', 12, 24, null, null, 0, 17),
   ('dec_26',         'December 26',                     'state',    'Tex. Gov''t Code §662.003(b)(8)', 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.662.htm#662.003', '2026-12-07', 12, 26, null, null, 0, 18);
 
--- One insert per rule keeps each rule's words beside its numbers. u() is the anchor on the Legislature's site.
-create function pg_temp.u(s text) returns text language sql immutable as $$ select 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#' || s $$;
-insert into pir_rules (key, title, kind, who, citation, source_url, status, read_on, in_force_since, amended_by, says, note, params, counted, sort) values
--- the calendar
-('tx.pia.business_day', 'What a business day is', 'calendar', null, 'Tex. Gov''t Code §552.0031(a)–(b)', pg_temp.u('552.0031'), 'VERIFIED', '2026-12-07', '2023-09-01', 'Acts 2023, 88th Leg., ch. 847 (H.B. 3033)',
- 'In chapter 552 a business day is a day other than a Saturday or Sunday, a national holiday under section 662.003(a), or a state holiday under section 662.003(b). Working from another site does not change whether a day is a business day.',
- 'The section took effect September 1, 2023. K12 Stack counts no business days for a request received before then: the chapter did not define the term and the practice before was not read.', '{}', false, 1),
-('tx.pia.optional_holiday', 'Optional holidays', 'calendar', 'district', 'Tex. Gov''t Code §552.0031(c); §662.003(c)', pg_temp.u('552.0031'), 'VERIFIED', '2026-12-07', '2023-09-01', 'Acts 2023, 88th Leg., ch. 847 (H.B. 3033)',
- 'An optional holiday (the days on which Rosh Hashanah, Yom Kippur or Good Friday falls) is not a business day of the district if its officer for public information observes it.',
- 'The dates are not in the statute. The district enters each day its officer observes.', '{"names": ["Rosh Hashanah", "Yom Kippur", "Good Friday"]}', false, 2),
-('tx.pia.observed_holiday', 'A weekend holiday observed on Friday or Monday', 'calendar', 'district', 'Tex. Gov''t Code §552.0031(e)', pg_temp.u('552.0031'), 'VERIFIED', '2026-12-07', '2023-09-01', 'Acts 2023, 88th Leg., ch. 847 (H.B. 3033)',
- 'When a national or state holiday falls on a Saturday or Sunday, the Friday before or the Monday after is not a business day if the district observes the holiday on that day.',
- 'Only if the district observes it. The district enters the day; K12 Stack checks that it is the Friday before or the Monday after such a holiday.', '{}', false, 3),
-('tx.pia.designated_day', 'Days the board designates', 'calendar', 'district', 'Tex. Gov''t Code §552.0031(f)', pg_temp.u('552.0031'), 'VERIFIED', '2026-12-07', '2023-09-01', 'Acts 2023, 88th Leg., ch. 847 (H.B. 3033)',
- 'A governmental body may designate a day on which its administrative offices are closed or operating with minimum staffing as a nonbusiness day. For an independent school district the board of trustees must make the designation. Not more than 10 days may be designated each calendar year.',
- 'K12 Stack asks for the board action behind each day and refuses an eleventh in a calendar year. A school break is not a nonbusiness day unless the board designates its days.', '{"max_per_year": 10}', false, 4),
-('tx.holidays', 'National and state holidays', 'calendar', null, 'Tex. Gov''t Code §662.003(a)–(b)', 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.662.htm#662.003', 'VERIFIED', '2026-12-07', '1999-09-01', 'Acts 1999, 76th Leg., ch. 279',
- 'Nine national holidays and eight state holidays, each named by date or by weekday in the section.',
- 'The list holds each holiday as the section gives it. A holiday that falls on a weekend moves no other day unless the district observes it (section 552.0031(e)).', '{}', false, 5),
--- when a request is received
-('tx.pia.written_methods', 'How a written request may be made', 'receipt', 'district', 'Tex. Gov''t Code §552.234(a)–(d)', pg_temp.u('552.234'), 'VERIFIED', '2026-12-07', '2025-06-20', 'Acts 2025, 89th Leg., ch. 1097 (H.B. 4214)',
- 'A written request is made only by United States mail, electronic mail, hand delivery, or another appropriate method the district has approved, such as fax or its website, and has said so on its sign or website. A district may designate one mailing address and one email address for requests; if it posts them, it need not respond to a request received elsewhere, except by hand delivery or an approved method.',
- 'Whether a given message was a written request under this section is the district''s call, not the software''s.', '{}', false, 10),
-('tx.pia.addresses_yearly', 'Tell the Attorney General the district''s addresses each year', 'duty', 'district', 'Tex. Gov''t Code §552.234(e)', pg_temp.u('552.234'), 'VERIFIED', '2026-12-07', '2025-06-20', 'Acts 2025, 89th Leg., ch. 1097 (H.B. 4214)',
- 'Not later than October 1 of each year, each governmental body notifies the Attorney General of the mailing address and email address it has designated for written requests.',
- 'A yearly duty, not tied to a request. K12 Stack shows it here and does not track it yet.', '{}', false, 11),
-('tx.pia.mail_receipt', 'A mailed request with no provable receipt date', 'receipt', 'district', 'Tex. Gov''t Code §552.301(a-1)', pg_temp.u('552.301'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'For subchapter G, if the district receives a written request by United States mail and cannot adequately establish the actual date it received it, the request is considered received on the third business day after the date of the postmark on a properly addressed request.',
- 'It applies only when the actual date cannot be established, and only to subchapter G. K12 Stack offers the date; the person entering the request decides whether it applies.', '{"count": 3, "unit": "business_day", "from": "postmark"}', true, 12),
-('tx.pia.deposit_receipt', 'A required deposit resets the date of receipt', 'receipt', 'district', 'Tex. Gov''t Code §552.263(e), (e-1)', pg_temp.u('552.263'), 'VERIFIED', '2026-12-07', '2011-09-01', 'Acts 2011, 82nd Leg., ch. 1229 (S.B. 602)',
- 'For subchapters F and G, when the officer for public information requires a deposit or bond under section 552.263, the request for a copy is considered received on the date the district receives the deposit or bond. A request the requestor modifies in response is a separate request, received on the date the district receives the written modified request.',
- 'K12 Stack counts the district''s periods from the day the deposit is recorded as received, and says so on the request. Whether the deposit was required "in accordance with this section" is for the district to confirm.', '{}', false, 13),
-('tx.pia.catastrophe', 'Suspension during a catastrophe', 'receipt', 'district', 'Tex. Gov''t Code §552.2325', pg_temp.u('552.2325'), 'VERIFIED', '2026-12-07', '2021-09-01', 'Acts 2021, 87th Leg., ch. 164 (S.B. 1225)',
- 'A governmental body significantly impacted by a catastrophe may suspend the chapter for up to seven consecutive days by notice to the Attorney General on the prescribed form, and extend once for up to seven more. A request received during the suspension is considered received on the first business day after it ends; requirements for earlier requests are tolled until then. Remote work with electronic access to records is not a catastrophe.',
- 'Not counted. If the district suspends, pause and confirm every open date by hand.', '{}', false, 14),
-('tx.pia.custodian_return', 'Records held by a temporary custodian', 'receipt', 'district', 'Tex. Gov''t Code §552.233(b), (d)', pg_temp.u('552.233'), 'VERIFIED', '2026-12-07', '2019-09-01', 'Acts 2019, 86th Leg., ch. 1340 (S.B. 944)',
- 'A temporary custodian returns public information to the district not later than the 10th day after the officer for public information asks. For subchapter G, the district is considered to receive the request for that information on the date it is returned.',
- 'Not counted. It changes the receipt date for some of the information in a request and not the rest.', '{}', false, 15),
--- what the district must do, counted from receipt
-('tx.pia.promptly', 'Produce promptly', 'duty', 'district', 'Tex. Gov''t Code §552.221(a)', pg_temp.u('552.221'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'The officer for public information promptly produces public information on application by any person. "Promptly" means as soon as possible under the circumstances, that is, within a reasonable time, without delay.',
- 'Ten business days is not a grace period. The duty is to produce promptly; the dates below are outer limits for particular steps.', '{}', false, 20),
-('tx.pia.ten_day_certify', 'Produce within 10 business days, or certify a date', 'deadline', 'district', 'Tex. Gov''t Code §552.221(d)', pg_temp.u('552.221'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'If the officer cannot produce the information within 10 business days after the date it is requested, the officer certifies that fact in writing to the requestor and sets a date and hour within a reasonable time when it will be available.',
- 'K12 Stack counts from the day after the request was received.', '{"count": 10, "unit": "business_day", "from": "received", "wording": "within"}', true, 21),
-('tx.pia.no_responsive', 'Tell the requestor there is nothing responsive', 'deadline', 'district', 'Tex. Gov''t Code §552.221(f)', pg_temp.u('552.221'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'If the district determines it has no information responsive to a request, the officer notifies the requestor in writing not later than the 10th business day after the date the request is received.',
- null, '{"count": 10, "unit": "business_day", "from": "received", "wording": "not later than"}', true, 22),
-('tx.pia.previous_determination', 'Tell the requestor a previous determination applies', 'deadline', 'district', 'Tex. Gov''t Code §552.221(g)', pg_temp.u('552.221'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'If the requested information is subject to a previous determination that permits or requires withholding, the officer, not later than the 10th business day after the date the request is received, notifies the requestor in writing that it is being withheld and identifies the specific previous determination relied on.',
- 'Whether a previous determination covers the information is a legal judgment.', '{"count": 10, "unit": "business_day", "from": "received", "wording": "not later than"}', true, 23),
-('tx.pia.ruling_request', 'Ask the Attorney General for a decision', 'deadline', 'district', 'Tex. Gov''t Code §552.301(a)–(b)', pg_temp.u('552.301'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'A district that wishes to withhold information it considers within an exception, where there is no previous determination, must ask the Attorney General for a decision and state the specific exceptions that apply within a reasonable time but not later than the 10th business day after the date of receiving the written request.',
- 'Which exceptions apply is a legal judgment. K12 Stack records that the request was sent and when.', '{"count": 10, "unit": "business_day", "from": "received", "wording": "not later than"}', true, 24),
-('tx.pia.ruling_tell_requestor', 'Tell the requestor a decision was asked for', 'deadline', 'district', 'Tex. Gov''t Code §552.301(d)', pg_temp.u('552.301'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'A district that asks for a decision gives the requestor, within a reasonable time but not later than the 10th business day after receiving the request, a written statement that it wishes to withhold the information and has asked the Attorney General, and a copy of its communication to the Attorney General, redacted if that communication discloses the information.',
- null, '{"count": 10, "unit": "business_day", "from": "received", "wording": "not later than"}', true, 25),
-('tx.pia.ruling_submission', 'Send the Attorney General the comments, the request and the information', 'deadline', 'district', 'Tex. Gov''t Code §552.301(e)', pg_temp.u('552.301'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'Not later than the 15th business day after receiving the request, the district submits written comments stating why the exceptions apply, a copy of the request, a signed statement of the date it was received or evidence of that date, and a copy of the specific information or representative samples, labelled to show which exceptions apply to which parts.',
- null, '{"count": 15, "unit": "business_day", "from": "received", "wording": "not later than"}', true, 26),
-('tx.pia.ruling_comments_copy', 'Send the requestor a copy of the comments', 'deadline', 'district', 'Tex. Gov''t Code §552.301(e-1)', pg_temp.u('552.301'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'A district that submits written comments sends a copy to the requestor not later than the 15th business day after receiving the request, redacted if the comments disclose or contain the substance of the information.',
- null, '{"count": 15, "unit": "business_day", "from": "received", "wording": "not later than"}', true, 27),
-('tx.pia.third_party_notice', 'Notify a third party whose proprietary information is involved', 'deadline', 'district', 'Tex. Gov''t Code §552.305(d)', pg_temp.u('552.305'), 'VERIFIED', '2026-12-07', '2020-01-01', 'Acts 2019, 86th Leg., ch. 1216 (S.B. 943)',
- 'If release of a person''s proprietary information may be subject to an exception named in the subsection, the district that asks for a decision makes a good faith attempt to notify that person in writing, within a reasonable time not later than the 10th business day after the district receives the request, with a copy of the request and the Attorney General''s prescribed statement that the person may submit reasons not later than the 10th business day after receiving the notice.',
- 'Shown only when a person records that a third party is involved.', '{"count": 10, "unit": "business_day", "from": "received", "wording": "not later than"}', true, 28),
-('tx.pia.presumption', 'What missing the request for a decision does', 'consequence', 'district', 'Tex. Gov''t Code §552.302', pg_temp.u('552.302'), 'VERIFIED', '2026-12-07', '2005-09-01', 'Acts 2005, 79th Leg., ch. 329 (S.B. 727)',
- 'If the district does not request a decision as section 552.301 provides and give the requestor what subsections (d) and (e-1) require, the information is presumed to be subject to required public disclosure and must be released unless there is a compelling reason to withhold it.',
- 'What counts as a compelling reason is for counsel.', '{}', false, 29),
-('tx.pia.special_access', 'A person asking for information about themselves', 'deadline', 'district', 'Tex. Gov''t Code §552.307(b)', pg_temp.u('552.307'), 'VERIFIED', '2026-12-07', '2007-06-15', 'Acts 2007, 80th Leg., ch. 349 (S.B. 175)',
- 'When information is subject to a special right of access under section 552.023 and no decision is requested, the district releases it to that person not later than the 10th business day after receiving the request.',
- 'Not counted. Section 552.023 was not read.', '{}', false, 30),
--- after a decision is asked for
-('tx.pia.ag_more_info', 'Send what the Attorney General asks for', 'deadline', 'district', 'Tex. Gov''t Code §552.303(c)–(e)', pg_temp.u('552.303'), 'VERIFIED', '2026-12-07', '1999-09-01', 'Acts 1999, 76th Leg., ch. 1319',
- 'If the Attorney General gives written notice that more information is needed, the district submits it not later than the seventh calendar day after the date the notice is received. If it does not, the information is presumed public and must be released unless there is a compelling reason to withhold it.',
- null, '{"count": 7, "unit": "calendar_day", "from": "AG asked for more", "wording": "not later than"}', true, 40),
-('tx.pia.ag_decision', 'When the Attorney General decides', 'deadline', 'attorney general', 'Tex. Gov''t Code §552.306(a)', pg_temp.u('552.306'), 'VERIFIED', '2026-12-07', '2023-09-01', 'Acts 2023, 88th Leg., ch. 847 (H.B. 3033)',
- 'The Attorney General renders the decision not later than the 45th business day after the date the Attorney General received the request for a decision, and may extend that by 10 business days by informing the district and the requestor, with the reason, during the original period.',
- 'The Attorney General''s date, not the district''s. K12 Stack counts from the day the district recorded sending its request, which may be earlier than the day it was received.', '{"count": 45, "unit": "business_day", "from": "Ruling requested", "wording": "not later than", "extension": 10}', true, 41),
-('tx.pia.after_decision', 'Act on the decision', 'deadline', 'district', 'Tex. Gov''t Code §552.306(c)–(d)', pg_temp.u('552.306'), 'VERIFIED', '2026-12-07', '2023-09-01', 'Acts 2023, 88th Leg., ch. 847 (H.B. 3033)',
- 'As soon as practicable but within a reasonable period after the Attorney General issues an opinion, the district gives any required cost estimate, produces the information, notifies the requestor in writing that it is withholding as the opinion authorizes, or notifies the requestor that it has filed suit. Voluminous information may be produced on a certified schedule, each date not later than the 15th business day after its notice. The district is presumed to have complied if it takes one of those actions not later than the 30th day after the date the opinion is issued.',
- 'The 30th day is a presumption of compliance, not a grace period.', '{"count": 30, "unit": "calendar_day", "from": "AG decision received", "wording": "not later than"}', true, 42),
-('tx.pia.suit', 'A suit against the Attorney General', 'deadline', 'district', 'Tex. Gov''t Code §552.324(b)', pg_temp.u('552.324'), 'VERIFIED', '2026-12-07', '2009-09-01', 'Acts 2009, 81st Leg., ch. 1377 (S.B. 1182)',
- 'A district that sues to withhold must bring the suit not later than the 30th calendar day after the date it receives the Attorney General''s decision that the information must be disclosed. If it does not, it complies with the decision.',
- 'Whether to sue is the Board''s and counsel''s decision. Section 552.353(b)(3) sets an earlier day, the 10th calendar day, for a suit that preserves the officer''s affirmative defense.', '{"count": 30, "unit": "calendar_day", "from": "AG decision received", "wording": "not later than"}', true, 43),
-('tx.pia.suit_defense', 'A suit that preserves the officer''s defense', 'deadline', 'district', 'Tex. Gov''t Code §552.353(b)(3)', pg_temp.u('552.353'), 'VERIFIED', '2026-12-07', '2009-09-01', 'Acts 2009, 81st Leg., ch. 1377 (S.B. 1182)',
- 'It is an affirmative defense to prosecution for failing to give access that, not later than the 10th calendar day after receiving the Attorney General''s decision that the information is public, the officer or the district filed for a declaratory judgment against the Attorney General in Travis County, and the cause is pending.',
- null, '{"count": 10, "unit": "calendar_day", "from": "AG decision received", "wording": "not later than"}', true, 44),
--- the requestor's periods
-('tx.pia.no_purpose', 'Do not ask why', 'duty', 'district', 'Tex. Gov''t Code §552.222(a)–(b)', pg_temp.u('552.222'), 'VERIFIED', '2026-12-07', '2015-09-01', 'Acts 2015, 84th Leg., ch. 762 (H.B. 2134)',
- 'The officer may not make an inquiry of a requestor except to establish proper identification, to ask the requestor to clarify an unclear request, to discuss narrowing a large one, or in the two cases subsections (c) and (c-1) name (motor vehicle records and certain photographs). The district may not inquire into the purpose for which information will be used.',
- 'K12 Stack has no field for a purpose.', '{}', false, 50),
-('tx.pia.uniform', 'Treat every request alike', 'duty', 'district', 'Tex. Gov''t Code §552.223', pg_temp.u('552.223'), 'VERIFIED', '2026-12-07', '1995-09-01', 'Acts 1995, 74th Leg., ch. 1035',
- 'Requests are treated uniformly without regard to the position or occupation of the requestor, the person on whose behalf the request is made, or whether the requestor is a member of the media.', null, '{}', false, 51),
-('tx.pia.clarification', 'No answer to a request to clarify', 'deadline', 'requestor', 'Tex. Gov''t Code §552.222(d)–(g)', pg_temp.u('552.222'), 'VERIFIED', '2026-12-07', '2015-09-01', 'Acts 2015, 84th Leg., ch. 762 (H.B. 2134)',
- 'If by the 61st day after the date the district sends a written request to clarify or to discuss narrowing it has received no written response, the request is considered withdrawn. The district''s request must state the consequences of not responding. If the requestor gave a physical or mailing address, the request is not considered withdrawn unless the district sent its request to that address by certified mail; if the request for information came by email, the district may send its request by email to the same address or another the requestor provided.',
- 'K12 Stack shows the date and whether each condition was recorded. A person records the withdrawal.', '{"count": 61, "unit": "calendar_day", "from": "Clarification sent", "wording": "by"}', true, 52),
-('tx.pia.estimate_required', 'When an itemized estimate is required', 'duty', 'district', 'Tex. Gov''t Code §552.2615(a)', pg_temp.u('552.2615'), 'VERIFIED', '2026-12-07', '2005-09-01', 'Acts 2005, 79th Leg., ch. 329 (S.B. 727)',
- 'If a request will result in a charge that exceeds $40, the district gives the requestor a written itemized statement of all estimated charges, says whether a less costly way to view the records exists, and tells the requestor the responsibilities and rights the section gives, including that the request is considered automatically withdrawn without a timely written response.',
- 'No charge is computed by K12 Stack. The Attorney General''s cost rules were not read.', '{"over_dollars": 40}', false, 53),
-('tx.pia.estimate_response', 'No answer to a cost estimate', 'deadline', 'requestor', 'Tex. Gov''t Code §552.2615(b), (e)–(g)', pg_temp.u('552.2615'), 'VERIFIED', '2026-12-07', '2005-09-01', 'Acts 2005, 79th Leg., ch. 329 (S.B. 727)',
- 'The request is considered withdrawn if the requestor does not respond in writing within 10 business days after the date the statement is sent, by accepting the charges, modifying the request, or saying a complaint of overcharge was sent to the Attorney General. A statement is sent when delivered in person, deposited in the mail, or transmitted by email or fax if the requestor agreed to receive it that way. These deadlines do not affect a deadline on the district under subchapter G.',
- null, '{"count": 10, "unit": "business_day", "from": "Cost estimate sent", "wording": "within"}', true, 54),
-('tx.pia.deposit_allowed', 'When a deposit or bond may be required', 'duty', 'district', 'Tex. Gov''t Code §552.263(a)–(d)', pg_temp.u('552.263'), 'VERIFIED', '2026-12-07', '2011-09-01', 'Acts 2011, 82nd Leg., ch. 1229 (S.B. 602)',
- 'A deposit or bond for anticipated costs may be required only after the itemized statement has been given and when the estimated charge exceeds $100 for a governmental body with more than 15 full-time employees, or $50 for one with fewer than 16; or for unpaid amounts over $100 from the same requestor''s earlier requests. The district must fully document the amounts first.',
- null, '{"over_dollars": 100, "over_dollars_small": 50}', false, 55),
-('tx.pia.deposit', 'A required deposit that is not made', 'deadline', 'requestor', 'Tex. Gov''t Code §552.263(f)', pg_temp.u('552.263'), 'VERIFIED', '2026-12-07', '2011-09-01', 'Acts 2011, 82nd Leg., ch. 1229 (S.B. 602)',
- 'A requestor who fails to make a required deposit or post a required bond before the 10th business day after the date it is required is considered to have withdrawn the request for the copy.',
- 'The subsection says "before the 10th business day", where others say "not later than". K12 Stack shows the 10th business day and the word "before". Whether a deposit made on the 10th day is in time is for counsel.', '{"count": 10, "unit": "business_day", "from": "Deposit required", "wording": "before"}', true, 56),
-('tx.pia.pickup', 'Information made available and not collected', 'deadline', 'requestor', 'Tex. Gov''t Code §552.221(e)', pg_temp.u('552.221'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'A request is considered withdrawn if the requestor fails to inspect or duplicate the information in the district''s offices on or before the 60th day after it is made available, or fails to pay postage and other charges on or before the 60th day after being informed of them.',
- null, '{"count": 60, "unit": "calendar_day", "from": "Made available", "wording": "on or before"}', true, 57),
-('tx.pia.examination', 'Time to examine', 'deadline', 'requestor', 'Tex. Gov''t Code §552.225', pg_temp.u('552.225'), 'VERIFIED', '2026-12-07', '2005-09-01', 'Acts 2005, 79th Leg., ch. 329 (S.B. 727)',
- 'A requestor completes an examination not later than the 10th business day after the information is made available, and may have two further periods of 10 business days on written request made within the period.',
- 'Not counted.', '{}', false, 58),
--- section 552.231
-('tx.pia.programming_statement', 'A request that needs programming or manipulation of data', 'deadline', 'district', 'Tex. Gov''t Code §552.231(a)–(c)', pg_temp.u('552.231'), 'VERIFIED', '2026-12-07', '2005-09-01', 'Acts 2005, 79th Leg., ch. 329 (S.B. 727)',
- 'If responding will require programming or manipulation of data, and compliance is not feasible or would substantially interfere with operations, or the information could be provided in the requested form only at a cost covering that work, the district gives the requestor a written statement: that the information is not available in the requested form, the form it is available in, any contract or services required, the estimated cost, and the anticipated time. The statement is due within 20 days after the district receives the request, with 10 more days if the district gives written notice within the 20 that it needs them.',
- 'The subsection says "days", not business days. K12 Stack counts calendar days. Whether a request needs programming or manipulation is the district''s determination.', '{"count": 20, "unit": "calendar_day", "from": "received", "wording": "within", "extension": 10}', true, 60),
-('tx.pia.programming_response', 'No answer to a programming statement', 'deadline', 'requestor', 'Tex. Gov''t Code §552.231(d), (d-1)', pg_temp.u('552.231'), 'VERIFIED', '2026-12-07', '2005-09-01', 'Acts 2005, 79th Leg., ch. 329 (S.B. 727)',
- 'After the statement, the district has no further obligation unless within 30 days the requestor states in writing that the requestor wants the information on the stated terms or others agreed, or in the form in which it is available. A requestor who does not is considered to have withdrawn the request.',
- null, '{"count": 30, "unit": "calendar_day", "from": "Programming statement sent", "wording": "within"}', true, 61),
--- other duties, shown and not counted
-('tx.pia.personnel_time', 'Limits on personnel time', 'duty', 'district', 'Tex. Gov''t Code §552.275', pg_temp.u('552.275'), 'VERIFIED', '2026-12-07', '2023-09-01', 'Acts 2023, 88th Leg., ch. 847 (H.B. 3033)',
- 'A governmental body may set monthly and yearly limits on personnel time spent on one requestor''s requests without recovering costs: not less than 36 hours in its fiscal year and not less than 15 hours in a month. With a limit in place it gives a written statement of time with each response, and a written cost estimate on or before the 10th day after a request that reaches the limit. The section does not apply to the news media, elected officials and publicly funded legal services organizations as it defines them.',
- 'Not counted. K12 Stack does not track personnel time against a limit yet.', '{}', false, 70),
-('tx.pia.school_unpaid', 'A requestor with unpaid estimates at a school district', 'duty', 'district', 'Tex. Gov''t Code §552.2661', pg_temp.u('552.2661'), 'VERIFIED', '2026-12-07', '2011-09-28', 'Acts 2011, 82nd Leg., 1st C.S., ch. 8 (S.B. 8)',
- 'A school district may require a requestor who, within the preceding 180 days, accepted but failed to pay written itemized statements of estimated charges to pay the estimated charges for a new request before it is fulfilled.', null, '{}', false, 71),
-('tx.pia.contracting_information', 'Contracting information held by a contractor', 'duty', 'district', 'Tex. Gov''t Code §552.371', pg_temp.u('552.371'), 'VERIFIED', '2026-12-07', '2020-01-01', 'Acts 2019, 86th Leg., ch. 1216 (S.B. 943)',
- 'For contracting information held by an entity under a contract of at least $1 million and not maintained by the district, the district asks the entity for it in writing not later than the third business day after receiving the request. For that information the 10th and 15th business days of section 552.301 become the 13th and 18th.',
- 'Not counted. If it applies, pause and confirm the dates on the request by hand.', '{}', false, 72),
-('tx.pia.failure_complaint', 'A complaint that the district did not respond', 'consequence', 'district', 'Tex. Gov''t Code §552.328', pg_temp.u('552.328'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 452 (H.B. 4219)',
- 'A requestor may complain in writing to the Attorney General that the district failed to respond as section 552.221 requires. If the Attorney General finds it did, the officer for public information or a designee completes open records training not later than six months after the notice; the district may not charge the requestor for that request; and if it seeks to withhold, it asks for a decision not later than the fifth business day after the notice and releases the information unless there is a compelling reason.',
- 'Not counted. Added in 2025.', '{}', false, 73),
-('tx.pia.board_member_access', 'A trustee''s right of access', 'duty', 'district', 'Tex. Gov''t Code §§552.401–552.407', pg_temp.u('552.403'), 'VERIFIED', '2026-12-07', '2025-09-01', 'Acts 2025, 89th Leg., ch. 1045 (H.B. 4310)',
- 'A member of a governing board acting in the member''s official capacity may inspect and duplicate public information the body maintains, promptly and without charge. Confidential information is redacted if the member asks. Attorney-client privileged information is not disclosed unless the relationship applies to the member, and the member is told it was withheld. The body may ask for a confidentiality agreement.',
- 'Not a public information request. A trustee''s request is handled in Board and Governance; this row is here so the office knows the difference.', '{}', false, 74);
--- what was not read: no citation, no number, nothing counted
-insert into pir_rules (key, title, kind, status, says, note, sort) values
-('tx.pia.clarification_clock', 'What a request to clarify does to the district''s 10 business days', 'not read', 'UNVERIFIED',
- 'UNVERIFIED — LEGAL REVIEW REQUIRED. The text of chapter 552 that was read does not say whether asking a requestor to clarify or narrow a request stops or restarts the district''s periods.',
- 'K12 Stack keeps counting from the day the request was received. If counsel advises that a clarification changes the date, pause the rules concerned and track the date by hand.', 90),
-('tx.pia.exceptions', 'The exceptions to disclosure', 'not read', 'UNVERIFIED',
- 'UNVERIFIED — LEGAL REVIEW REQUIRED. Subchapters B and C of chapter 552 were not read for this stack, beyond what the records knowledge base already holds for sections 552.026 and 552.114.',
- 'No exception is offered, suggested or applied by K12 Stack in this phase.', 91),
-('tx.pia.cost_rules', 'The Attorney General''s rules on charges', 'not read', 'UNVERIFIED',
- 'UNVERIFIED — LEGAL REVIEW REQUIRED. The rules the Attorney General adopts under section 552.262 were not read.',
- 'No charge is computed. A person enters any estimate.', 92),
-('tx.pia.case_law', 'Court decisions and Attorney General rulings', 'not read', 'UNVERIFIED',
- 'UNVERIFIED — LEGAL REVIEW REQUIRED. No court decision, open records decision or handbook was read.',
- 'How a rule has been applied is for counsel.', 93);
-
-drop function pg_temp.u(text);
 
 insert into pir_clock_kinds (kind, says, rule_key, fields, status_to, sort) values
   ('Made available',                    'The information was produced, or the requestor was told it is ready.', 'tx.pia.ten_day_certify', '[]', null, 1),
@@ -302,7 +155,7 @@ select o.id, 'pir_due_soon_days', '3'::jsonb, 'A district choice. No law sets it
 
 -- ------------------------------------------------------------------ the calendar
 create or replace function _pir_rule(p_key text) returns pir_rules language sql stable security definer set search_path = public as $$
-  select * from pir_rules where key = p_key and superseded_on is null order by version desc limit 1
+  select * from pir_rules where key = p_key and superseded_on is null limit 1
 $$;
 create or replace function _pir_holiday_date(h pir_holidays, p_year int) returns date language sql immutable set search_path = public as $$
   select case

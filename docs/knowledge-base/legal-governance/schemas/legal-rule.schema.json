@@ -257,6 +257,77 @@
           }
         }
       }
+    },
+    "procedure": {
+      "type": "object",
+      "description": "For a rule that states a procedure with a date: what the Public Information Stack reads to count it. The only place a day count is written down.",
+      "required": [
+        "key",
+        "kind",
+        "counted",
+        "params",
+        "sort"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^tx\\.[a-z_.]+$"
+        },
+        "kind": {
+          "enum": [
+            "calendar",
+            "receipt",
+            "deadline",
+            "consequence",
+            "duty",
+            "not read"
+          ]
+        },
+        "who": {
+          "enum": [
+            "district",
+            "requestor",
+            "attorney general",
+            "third party",
+            null
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in_force_since": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "amended_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "params": {
+          "type": "object"
+        },
+        "counted": {
+          "type": "boolean"
+        },
+        "sort": {
+          "type": "integer"
+        }
+      }
     }
   }
 }

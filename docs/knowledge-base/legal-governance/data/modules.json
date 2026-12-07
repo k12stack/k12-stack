@@ -56,6 +56,12 @@
       "description": "Board, policy, PIA requests, records management"
     },
     {
+      "id": "public_information",
+      "name": "Public Information",
+      "status": "live",
+      "description": "Public information requests under Gov't Code chapter 552: intake, dates, steps, the legal screen"
+    },
+    {
       "id": "communications",
       "name": "Communications",
       "status": "coming_soon",

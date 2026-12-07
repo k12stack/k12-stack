@@ -1,4 +1,4 @@
--- Public Information Stack, phase 3 (0175): the rules register, the business-day calendar of Gov't Code §552.0031, the
+-- Public Information Stack, phase 3 (0175, with its rules in the legal baseline TX-2026.12.0, 0176): the rules, the business-day calendar of Gov't Code §552.0031, the
 -- dates counted from the rules, the steps a person records, the legal administrator's readings, and who may do what.
 -- Every expected date below was worked out by hand from the calendar, not by the function under test.
 -- Run: core/tests/run.sh stacks/public_information/tests/deadlines.test.sql
