@@ -974,7 +974,7 @@ export default {
       "id": "governance",
       "name": "Board and Governance Stack",
       "tag": "Board and policy",
-      "blurb": "The district's Board business in one place: a command center that says what needs attention before the next meeting, a governance calendar of obligations, and an agenda builder that proposes items from purchasing, finance and construction, checks each for what is missing, and counts the posting deadline. A person publishes every agenda. Legal requirements carry their source and the date they were read.",
+      "blurb": "The district's Board business in one place. A command center and an executive workspace say what needs attention, with the rule and the records behind each risk. The agenda builder proposes items from purchasing, finance and construction, checks what is missing and counts the posting deadline. Meetings, minutes and directives, the policy library, recordings with searchable captions, board packets and a trustee portal, changes in law with a policy audit, and a public page for agendas and approved minutes. A person publishes, approves and decides everything. Legal requirements carry their source and the date they were read.",
       "group": "governance",
       "status": "live",
       "sort": 40,
@@ -1051,7 +1051,7 @@ export default {
         "Board Secretary",
         "Board Services Specialist"
       ],
-      "tryThis": "As the Board Secretary, open the command center. The next meeting shows how many items are ready and what each of the others is missing. Open Agendas and try to publish: it tells you what stands in the way, with the law behind each rule. Then open Recordings and search the captions for bond."
+      "tryThis": "As the Board Secretary, open the Workspace: each risk opens to the rule and the records behind it. Open Agendas and try to publish: it tells you what stands in the way, with the law behind each rule. Open Packets to see the checks on a packet, Law changes to see a change recorded from its source, and Recordings to search the captions for bond."
     },
     {
       "id": "communications",
