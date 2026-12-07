@@ -221,6 +221,43 @@ await page.goto(base + '/#/governance/closed-sessions'); await settled();
   ok(/Its fingerprint is worked out in your browser\. The file is not uploaded/.test(await page.locator('#dlg').innerText()) && /two years after the meeting/.test(await page.locator('#dlg').innerText()), 'Governance: filing a record works out the fingerprint in the browser and says the file is not uploaded');
   await page.click('#dlg .x');
   await shot('governance-closed-sessions'); }
+// Board and Governance phase 5 (0171): packets, trustee questions, the training tracker and the public page.
+await page.goto(base + '/#/governance/packets'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Board packets/.test(await page.textContent('main h1')) && await page.locator('main .pill:text-is("Published")').count() === 1 && /counted, not named/.test(t) && /never in it/.test(t),
+     'Governance: packets lists a published packet, says closed-session items are never in it, and that opening is counted, not named');
+  ok(await page.locator('main [data-build]').count() === 1 && await page.locator('main [data-wd]').count() === 1 && await page.locator('main [data-pub]').count() === 0, 'Governance: a person builds a packet, withdraws a published one, and publishes only a draft');
+  await page.click('main [data-build]');
+  ok(/only from its open items/.test(await page.locator('#dlg').innerText()), 'Governance: building a packet says it comes from the published agenda and its open items');
+  await page.click('#dlg .x');
+  await page.click('main [data-wd]');
+  ok(/Why it is withdrawn/.test(await page.locator('#dlg').innerText()), 'Governance: withdrawing a packet asks why');
+  await page.click('#dlg .x');
+  await page.click('main a:has-text("Version 1")'); await page.waitForSelector('main h1:has-text("Packet 1")'); await settled();
+  ok(await page.locator('main table tbody tr').count() === 3 && /Fingerprint/.test(await page.textContent('main')) && /Sample packet|Built from agenda version/.test(await page.textContent('main')), 'Governance: a packet shows its items and its fingerprint');
+  await shot('governance-packets'); }
+await page.goto(base + '/#/governance/trustee-questions'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table tbody tr').count() === 2 && await page.locator('main [data-ans]').count() === 1 && /goes to every trustee|every trustee/.test(t), 'Governance: trustee questions lists a waiting question and an answered one, and says every trustee sees the answer');
+  await page.click('main [data-ans]');
+  ok(/Every trustee will see it/.test(await page.locator('#dlg').innerText()), 'Governance: answering a question says every trustee will see it');
+  await page.click('#dlg .x'); }
+await page.goto(base + '/#/governance/training'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Open meetings training for trustees/.test(t) && /UNVERIFIED — LEGAL REVIEW REQUIRED/.test(t) && /551\.005|statutes\.capitol/.test(await page.innerHTML('main')), 'Governance: training names the law it counts and says the Education Code training was not read');
+  ok(await page.locator('main table').first().locator('tbody tr').count() === 7 && await page.locator('main [data-rec]').count() === 7 && await page.locator('main .pill:text-is("Overdue")').count() === 2, 'Governance: seven trustees, each with a way to record training, two with something overdue');
+  await page.click('main [data-rec] >> nth=0');
+  ok(/Date completed/.test(await page.locator('#dlg').innerText()), 'Governance: recording training asks for the date, the hours and the provider');
+  await page.click('#dlg .x');
+  await page.click('main [data-acc] >> nth=0');
+  ok(/90 days for the open meetings course count from this date/.test(await page.locator('#dlg').innerText()), 'Governance: the oath date is what the 90 days count from');
+  await page.click('#dlg .x');
+  await shot('governance-training'); }
+await page.goto(base + '/#/governance/public-page'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .pill:text-is("On the K12 Stack page")').count() === 1 && await page.locator('main a[href="#/d/demo/board"]').count() === 1 && await page.locator('main a[href="#/d/demo/trustee"]').count() === 1, 'Governance: the public page says where it lives and links the public page and the trustee portal');
+  ok(/never see/.test(t) && /closed-session item/.test(t) && /Not approved yet/.test(t), 'Governance: it says what visitors never see, and the preview shows minutes as not approved yet');
+  await shot('governance-public-page'); }
 await page.goto(base + '/#/governance/calendar'); await settled();
 { const t = await page.textContent('main');
   ok(/Requirements register/.test(t) && await page.locator('main .pill:text-is("Verified")').count() === 14 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 14,
@@ -871,7 +908,7 @@ ok(/no student records/i.test(await page.textContent('.topbar')), 'The pilot rem
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 7 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 9 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
 ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
    'and the three portals a family or a teacher uses lead the directory as one set (0097)');
@@ -1018,6 +1055,29 @@ ok(await page.locator('main table').first().locator('tbody tr').count() === 5 &&
    'Core › Connections shows both keys for each connection and the LTI platform values');
 await page.goto(base + '/#/d/demo/jobs'); await page.waitForSelector('.joblist');
 ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for the district');
+
+// Board and Governance phase 5 (0171): the Board's public page, and the trustee portal.
+await page.goto(base + '/#/d/demo/board'); await page.waitForSelector('#app details');
+{ const t = await page.textContent('#app');
+  ok(/Board meetings/.test(await page.textContent('.hero h1')) && await page.locator('#app details').count() >= 1 && /Agenda, version 1/.test(t) && /Minutes are posted after the Board approves them/.test(t),
+     'The Board page shows a published agenda, and says minutes are posted once the Board approves them');
+  ok(await page.locator('#app a[href="https://example.com/demo/board-meeting-video"][rel~=noopener]').count() === 1 && !/packet|question|Draft minutes/i.test(t), 'and a recording the district put online, with no packet, question or draft minutes on it'); }
+await page.goto(base + '/#/d/demo/trustee'); await page.waitForSelector('form.ask', { state: 'attached' });
+{ const t = await page.textContent('#app');
+  ok(/Trustee portal/.test(await page.textContent('.hero h1')) && /Thomas Bergstrom/.test(t) && await page.locator('form.ask').count() === 2, 'The trustee portal opens for a trustee, with the upcoming meetings and a way to ask about each');
+  ok(/the answer goes to every trustee/.test(t) && await page.locator('[data-wd]').count() === 1 && /Your training/.test(t) && /Overdue/.test(t), 'It says the answer goes to every trustee, lets the trustee withdraw their waiting question, and shows their own training');
+  await page.click('#app details >> nth=0 >> summary');
+  await page.fill('form.ask >> nth=0 >> textarea', 'Can staff share the bid tabulation before the meeting?');
+  await page.click('form.ask >> nth=0 >> button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'ask_trustee_question'));
+  const ask = (await calls('ask_trustee_question'))[0].params;
+  ok(ask.p_district === 'demo' && ask.p_item === null && /bid tabulation/.test(ask.p_question) && !!ask.p_meeting, 'Asking sends the district, the meeting and the question');
+  await shot('trustee-portal');
+  // A packet has its own address, so the back link and the browser's back button both work
+  await page.goto(base + '/#/d/demo/trustee/packet/00000000-0000-0000-0000-000000000001'); await page.waitForSelector('.hero h1:has-text("Packet for the")');
+  ok(/counted, not named/.test(await page.textContent('#app')) && (await calls('trustee_packet')).some(c => c.params.p_packet === '00000000-0000-0000-0000-000000000001'), 'A packet opens at its own address and says opening is counted, not named');
+  await page.click('#app a:has-text("Back to the trustee portal")'); await page.waitForSelector('form.ask', { state: 'attached' });
+  ok(/Trustee portal/.test(await page.textContent('.hero h1')), 'and the back link returns to the trustee portal'); }
 
 // UX-07: on a phone (380 by 800): the list of what needs you, one approval and one receipt with a photo of the slip.
 await page.setViewportSize({ width: 380, height: 800 });

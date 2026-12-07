@@ -43,6 +43,12 @@ A recording is a link to where the district keeps it. Timestamps tie it to agend
 file a person chooses and are shown as a convenience beside the recording; the approved minutes are the record. The archive
 deadline is counted only after the district confirms the rule applies to it.
 
+## Trustee portal and the public page (phase 5)
+A trustee is a board member with a sign-in, not a staff member. The portal shows the next meetings, the packet a person
+published for each, questions for staff, and the trustee's own training. The public page shows only what was published,
+approved or filed as online, and is closed until the district chooses where it lives. Staff never see which trustee read a
+packet. Nothing on either surface scores, ranks or predicts a trustee's vote.
+
 ## Design
 The command center opens on the next meeting: a ring for the share of items ready, the posting deadline with its
 source, and what the other items are waiting on. Below it, the next 180 days on one line, then the attention list,

@@ -1,6 +1,7 @@
 // Board and Governance Stack, phase 1 (0167). The command center says what needs attention before the next meeting and
 // across the next 180 days. Every screen reads a server function. Readiness, posting dates and what belongs in the
 // pipeline are rules on the server, each with its reason. A person publishes an agenda; nothing else can.
+import '../gov-style.js';
 import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, openDialog, formDialog, fileDocument, toast } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
