@@ -127,10 +127,11 @@ await page.goto(base + '/#/public_information/overview'); await settled();
 { const t = await page.textContent('main');
   ok(await page.locator('main .kpi').count() >= 4 && /PIR-\d{4}-\d{4}/.test(t) && /Sample/.test(t), 'Public Information: the overview counts what is open and lists the oldest requests, labelled as sample data');
   ok(/No coordinator/i.test(t) && await page.locator('main a[href*="requests?r="]').count() >= 1, 'Public Information: a request nobody is coordinating is called out, and every row opens its request');
-  ok(/not a deadline/.test(t) && !/due in|days left|overdue/i.test(t), 'Public Information: days are counted as a fact and no deadline is shown, because no rule for one is on file yet'); }
+  ok(/10th business day/.test(t) && /552\.221\(d\)/.test(t) && /not legal advice/.test(t) && await page.locator('main .kpi a[href*="s=passed"]').count() === 1 && await page.locator('main .kpi a[href*="s=soon"]').count() === 1,
+     'Public Information: the overview shows each open request\'s 10th business day with the law behind it, says it is not legal advice, and each count opens its requests'); }
 await page.goto(base + '/#/public_information/requests'); await settled();
 { const t = await page.textContent('main');
-  ok(await page.locator('main table tbody tr').count() === 5 && await page.locator('main .tabs button.on').count() === 1 && await page.locator('main #find input[name=q]').count() === 1, 'Public Information: five open requests, with open, closed and all, and a search');
+  ok(await page.locator('main table tbody tr').count() === 5 && /10th business day/.test(t) && await page.locator('main .tabs button').count() === 5 && await page.locator('main .tabs button.on').count() === 1 && await page.locator('main #find input[name=q]').count() === 1, 'Public Information: five open requests, with open, closed and all, and a search');
   await page.click('main #new'); await page.waitForSelector('#dlg[open]');
   const d = await page.locator('#dlg').innerText();
   ok(/exactly as written/.test(d) && /does not have to give a name/.test(d) && /Do not ask why the records are wanted/.test(d), 'Public Information: intake keeps the request as written, a name is optional, and nobody is asked why');
@@ -139,8 +140,23 @@ await page.goto(base + '/#/public_information/requests'); await settled();
   await page.goto(base + '/#/public_information/requests?r=' + id); await settled();
   const t = await page.textContent('main');
   ok(/PIR-\d{4}-\d{4}/.test(await page.textContent('main h1')) && /The request, as it arrived/.test(t) && /No one can edit it/.test(t) && /SHA-256/.test(t), 'Public Information: a request opens on its original words, which no one can edit, with their fingerprint');
-  ok(/The history only grows/.test(t) && /Received by/.test(t) && /Legal hold: H-\d+ active/.test(t) && /starts and stops no statutory clock/.test(t), 'Public Information: the request shows its history and its legal hold, and a status moves no statutory clock');
+  ok(/The history only grows/.test(t) && /Received by/.test(t) && /Legal hold: H-\d+ active/.test(t) && /never from a status/.test(t), 'Public Information: the request shows its history and its legal hold, and no date is counted from a status');
+  ok(/Dates under chapter 552/.test(t) && /The 10th business day/.test(t) && /552\.301\(e\)/.test(t) && /The Attorney General's date/.test(t) && /Notify a third party/.test(t) && /not legal advice/.test(t),
+     'Public Information: a request a decision was asked for on shows the 10th and 15th business days, the third party\'s notice and the Attorney General\'s own date, each with its subsection');
+  ok(/confirmed by the district's counsel/.test(t) && /not yet confirmed by the district's counsel/.test(t) && await page.locator('main #step').count() === 1, 'Public Information: each date says whether counsel has confirmed its rule, and a person records each step');
+  await page.click('main #step'); await page.waitForSelector('#dlg[open]');
+  ok(await page.locator('#dlg select[name=kind] option').count() >= 20 && /The dates above are counted from these entries/.test(await page.locator('#dlg').innerText()), 'Public Information: the steps a person can record come from the server');
+  await page.keyboard.press('Escape');
   await shot('public-information-request'); }
+await page.goto(base + '/#/public_information/legal'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Legal' && /read from Government Code chapter 552 and section 662\.003 at statutes\.capitol\.texas\.gov/.test(t) && /not legal advice/.test(t),
+     'Public Information: the Legal screen says what was read, where and when, and that it is not legal advice');
+  ok(/552\.0031\(f\)/.test(t) && /Thanksgiving Day/.test(t) && /The Friday after Thanksgiving Day/.test(t) && /Winter break/.test(t) && /Sample data/.test(t), 'Public Information: the calendar lists the holidays the section names and the days the board designated, labelled sample');
+  ok(/UNVERIFIED — LEGAL REVIEW REQUIRED/.test(t) && await page.locator('main .pill:text-is("Not read")').count() >= 4 && await page.locator('main .pill:text-is("Paused")').count() === 1 && await page.locator('main .pill:text-is("Confirmed")').count() === 3,
+     'Public Information: what was not read says so, and each rule shows the district\'s reading: three confirmed, one paused with counsel\'s reason');
+  ok(await page.locator('main [data-rd]').count() >= 20 && await page.locator('main a[href^="https://statutes.capitol.texas.gov/"]').count() >= 30, 'Public Information: counsel confirms or pauses each reading, and every rule links to the statute');
+  await shot('public-information-legal'); }
 
 // Energy: the command center is a ranked list, labelled as sample data, and each item opens its evidence
 await page.goto(base + '/#/energy/command-center'); await settled();

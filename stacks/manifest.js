@@ -1057,7 +1057,7 @@ export default {
       "id": "public_information",
       "name": "Public Information Stack",
       "tag": "Public records",
-      "blurb": "The district's file on each public information request. A request is entered exactly as it arrived, with when and how it arrived, sealed with a fingerprint, and given a tracking number. It owns a task in the core engine and the core's legal hold. Staff keep a working summary beside the original, which no one can edit, and everything done is a dated entry in a history that only grows. Statutory dates are not counted yet: they arrive with the rules, read from the law.",
+      "blurb": "The district's file on each public information request. A request is entered exactly as it arrived, with when and how it arrived, sealed with a fingerprint, and given a tracking number. It owns a task in the core engine and the core's legal hold. Staff keep a working summary beside the original, which no one can edit, and everything done is a dated entry in a history that only grows. Dates are counted from rules read from Government Code chapter 552, each with its subsection, on the Act's business-day calendar; a rule that was not read counts nothing. A person records each step. It is not legal advice.",
       "group": "governance",
       "status": "live",
       "sort": 41,
@@ -1065,12 +1065,14 @@ export default {
       "inCatalog": true,
       "modules": [
         "Overview",
-        "Requests"
+        "Requests",
+        "Legal"
       ],
       "menus": {
         "default": [
           "Overview",
           "Requests",
+          "Legal",
           "Settings"
         ]
       },
@@ -1094,9 +1096,10 @@ export default {
       ],
       "demoRoles": [
         "Public Information Officer",
-        "Records Specialist"
+        "Records Specialist",
+        "District Counsel"
       ],
-      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history."
+      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Record a step and watch its dates, then open Legal."
     },
     {
       "id": "communications",

@@ -2,6 +2,26 @@
 
 All changes to the Texas records management knowledge base. Newest first. Format: version, date, what changed, sources.
 
+## 1.3.0 — 2026-12-07
+Chapter 552's procedures were read in full for the Public Information Stack (work order `docs/work-orders/2026-12-06-public-information.md`, phase 3).
+
+**Read** (SOURCES S6, S6a), at statutes.capitol.texas.gov through a browser, because the site does not serve its text to a plain request: Gov't Code §§552.001–552.008, §552.0031, subchapters D to K of chapter 552, and subchapters A and B of chapter 662. The site said it was current through the 89th Legislature, 2nd Called Session, 2025.
+
+**Added**
+- Section 07 has a new part, "Procedures and dates": 47 rows, 43 VERIFIED and 4 UNVERIFIED, generated from the `pir_rules` register in migration 0175. Twenty are counted by the product.
+- The national and state holidays of §662.003(a)–(b), which §552.0031 makes nonbusiness days.
+- The 2025 acts as the section histories show them: H.B. 4219, H.B. 4214, H.B. 4310, S.B. 765.
+- A list of legal uncertainties, named.
+
+**Superseded, kept in place**
+- The six rows of the old "Deadlines" table. Two were VERIFIED and are restated with their whole sections read. Four were REQUIRES REVIEW or UNVERIFIED because the text had only been partly read or not found (§552.301(a-1), §552.302, §552.301(d), and "other sections not identified"); what they covered is now in VERIFIED rows.
+
+**Not changed**
+- Retention series and the structured data. `data/build_data.py` was not run because no series changed.
+- The legal baseline TX-2026.11.0 (`legal_rules`). The chapter 552 register is its own table; folding it into the next baseline version is one line in `docs/backlog.md`.
+
+**Review.** An AI agent read the statute and drafted these rows. A person reviews every change of status to VERIFIED before merge (GOVERNANCE.md): that review is the pull request for migration 0175. No attorney has reviewed the readings.
+
 ## 1.2.1 — 2026-12-02
 Owner decisions, recorded. No data changed.
 - **The published schedules are the source.** K12 Stack follows Schedules SD and GR as TSLAC publishes them. Comparing them with the rule figures (gap G1) is not pursued. `binding_text_check` on each row is left as it was: it still says the rule figure was not compared.

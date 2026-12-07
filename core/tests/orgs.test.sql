@@ -170,7 +170,13 @@ select t_ok(not exists (
                            'governance_requirements',
                            -- Universal data: where law, rules and guidance for a Texas district are published (0172), the
                            -- same for every district, written only by migrations. A district's recorded changes are behind the wall.
-                           'governance_sources')
+                           'governance_sources',
+                           -- Universal data: what Government Code chapter 552 and section 662.003 say (0175), each rule with
+                           -- its subsection and the day it was read, and the holidays the section names, written only by
+                           -- migrations. A district's own nonbusiness days and its counsel's readings are behind the wall.
+                           'pir_rules', 'pir_holidays',
+                           -- Code: the steps a person can record on a request and the rule each belongs to (0175).
+                           'pir_clock_kinds')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

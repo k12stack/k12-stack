@@ -1,12 +1,14 @@
--- Demo district: the Public Information Stack, phase 2. Synthetic only; never run in a real district.
+-- Demo district: the Public Information Stack, phases 2 and 3. Synthetic only; never run in a real district.
 -- Run after demo.sql. Every request here is invented and marked `sample`; no real person asked for anything.
 -- Shows an office mid-week: one request just in, two under way, one waiting on the requestor, one seventeen days old
--- with nobody's summary on it, and two closed.
+-- with nobody's summary on it, and two closed. Phase 3 adds steps recorded on some of them, two days the board designated,
+-- and counsel's reading of a few rules (one paused), so the dates and the Legal screen have something to show.
 do $seed$
 declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
   pio uuid := 'd7000000-0000-0000-0000-000000000001'; spec uuid := 'd7000000-0000-0000-0000-000000000002';
-  r record; rid uuid; tid uuid; n int := 0; yr int := extract(year from now() at time zone 'America/Chicago')::int; tno text; rec timestamptz;
+  counsel uuid := (select person_id from legal_role_holders where org_id = t and role = 'legal_counsel' and ended_at is null order by assigned_at limit 1);
+  r record; rid uuid; tid uuid; d date; n int := 0; yr int := extract(year from now() at time zone 'America/Chicago')::int; tno text; rec timestamptz;
 begin
   perform set_config('k12.org', t::text, true);
   insert into org_units (id, name, kind, reports_to, org_id) values ('public_information_office', 'Public Information Office', 'department', 'cos', t) on conflict do nothing;
@@ -22,13 +24,18 @@ begin
     ('pio', 'Public Information Stack', 'Open the overview: what is open, how long each request has been here, and what was done on each.', pio, 99, 'public_information', 'Public Information Officer', true),
     ('records_specialist', 'Public Information Stack', 'Enter a request that came by mail, keep its working file and move it along.', spec, 100, 'public_information', 'Records Specialist', false)
   on conflict (key) do nothing;
+  if counsel is not null then
+    insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+      ('pir_counsel', 'Public Information Stack', 'Open Legal: confirm the district''s reading of a rule, or pause one so that nothing is counted from it.', counsel, 101, 'public_information', 'District Counsel', false)
+    on conflict (key) do nothing;
+  end if;
   if exists (select 1 from pir_requests where org_id = t) then return; end if;
 
   for r in select * from (values
       (17, 'Mail',      'Dana Whitfield (demo)', null, 'Citizens for Open Schools (demo)', 'All contracts, change orders and payment applications for the Founders High science wing, from the start of the project to today.', 'Received', null, null, null, null),
       (9,  'Email',     'Marcus Oyelaran (demo)', 'marcus.oyelaran@press.example', 'The County Ledger (demo)', 'Emails between the purchasing director and the routing software vendor about the transportation routing contract, July through October.', 'In progress', 'Purchasing', 'Emails with the routing software vendor, July to October', null, null),
-      (6,  'In person', null, null, null, 'I would like to see the bus video from route 14 on the afternoon of the incident last week.', 'Awaiting requestor', 'Transportation', 'Bus video, route 14; date not given', null, 'Asked the requestor for the date of the incident.'),
-      (3,  'Email',     'Priya Raman (demo)', 'priya.raman@parents.example', null, 'The current salary schedule for teachers and the stipends paid for coaching.', 'In progress', 'Personnel', 'Teacher salary schedule and coaching stipends', null, null),
+      (6,  'In person', 'Jo Lindqvist (demo)', 'jo.lindqvist@families.example', null, 'I would like to see the bus video from route 14 on the afternoon of the incident last week.', 'Awaiting requestor', 'Transportation', 'Bus video, route 14; date not given', null, 'Asked the requestor for the date of the incident.'),
+      (3,  'Email',     'Priya Raman (demo)', 'priya.raman@parents.example', null, 'The current salary schedule for teachers and the stipends paid for coaching.', 'Awaiting requestor', 'Personnel', 'Teacher salary schedule and coaching stipends', null, 'Waiting for an answer to the cost estimate.'),
       (0,  'Fax',       'Lyle Brandt (demo)', null, 'Brandt Mechanical (demo)', 'The bid tabulation and winning proposal for solicitation DEMO-SOL-22, HVAC controls service.', 'Received', null, null, null, null),
       (40, 'Email',     'Priya Raman (demo)', 'priya.raman@parents.example', null, 'The adopted budget for this school year.', 'Closed', 'Finance', 'Adopted budget, current year', 'Released in full', 'Sent the adopted budget book by email.'),
       (25, 'Mail',      'Owen Castellanos (demo)', null, null, 'Any and all records about the district.', 'Withdrawn', null, 'Very broad; requestor narrowed then withdrew', 'Withdrawn by the requestor', 'The requestor wrote that the request is withdrawn.')
@@ -48,9 +55,36 @@ begin
     update pir_requests set task = tid where id = rid;
     insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Received', format('Received by %s on %s. Entered by staff.', lower(r.channel), to_char(rec at time zone 'America/Chicago', 'FMMonth FMDD, YYYY "at" FMHH12:MI am')), spec, rec + interval '1 hour', t);
     if r.status = 'In progress' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Status changed', 'In progress. ', spec, rec + interval '1 day', t); end if;
+    -- steps recorded on the clock (phase 3), each with the day it happened
+    d := (rec at time zone 'America/Chicago')::date;
+    if r.days_ago = 9 then
+      insert into pir_events (request, kind, detail, data, by, at, org_id) values
+        (rid, 'Third party involved', format('A third party''s proprietary information may be involved. On %s. The routing software vendor.', to_char(d + 2, 'FMMonth FMDD, YYYY')), jsonb_build_object('on', d + 2, 'party', 'Routewise Software (demo)', 'rule', 'tx.pia.third_party_notice'), spec, rec + interval '2 days', t),
+        (rid, 'Ruling requested', format('The district asked the Attorney General for a decision and stated the exceptions. On %s.', to_char(d + 7, 'FMMonth FMDD, YYYY')), jsonb_build_object('on', d + 7, 'reference', 'DEMO-AG-01', 'rule', 'tx.pia.ruling_request'), spec, rec + interval '7 days', t),
+        (rid, 'Requestor told of ruling request', format('The requestor was sent the written statement and a copy of the district''s letter to the Attorney General. On %s.', to_char(d + 7, 'FMMonth FMDD, YYYY')), jsonb_build_object('on', d + 7, 'rule', 'tx.pia.ruling_tell_requestor'), spec, rec + interval '7 days 1 hour', t);
+    elsif r.days_ago = 6 then
+      insert into pir_events (request, kind, detail, data, by, at, org_id) values
+        (rid, 'Clarification sent', format('The requestor was asked in writing to clarify or to discuss narrowing the request. On %s.', to_char(d + 1, 'FMMonth FMDD, YYYY')), jsonb_build_object('on', d + 1, 'method', 'Email to another address the requestor gave', 'consequences_stated', 'Yes', 'rule', 'tx.pia.clarification'), spec, rec + interval '1 day 1 hour', t);
+    elsif r.days_ago = 3 then
+      insert into pir_events (request, kind, detail, data, by, at, org_id) values
+        (rid, 'Cost estimate sent', format('The written itemized statement of estimated charges was sent. On %s.', to_char(d + 2, 'FMMonth FMDD, YYYY')), jsonb_build_object('on', d + 2, 'amount', '62', 'rule', 'tx.pia.estimate_response'), spec, rec + interval '2 days', t);
+    elsif r.days_ago = 40 then
+      insert into pir_events (request, kind, detail, data, by, at, org_id) values
+        (rid, 'Made available', format('The information was produced, or the requestor was told it is ready. On %s.', to_char(d + 4, 'FMMonth FMDD, YYYY')), jsonb_build_object('on', d + 4, 'rule', 'tx.pia.ten_day_certify'), spec, rec + interval '3 days 23 hours', t);
+    end if;
     if r.status = 'Awaiting requestor' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Status changed', 'Awaiting requestor. ' || r.note, spec, rec + interval '1 day', t); end if;
     if r.status = 'Closed' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Closed', format('Closed: %s. %s', lower(r.outcome), r.note), pio, rec + interval '4 days', t); end if;
     if r.status = 'Withdrawn' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Withdrawn', 'Withdrawn by the requestor. ' || r.note, pio, rec + interval '4 days', t); end if;
   end loop;
+  -- two days the board designated, and counsel's reading of a few rules
+  insert into pir_nonbusiness_days (day, kind, label, reference, entered_by, sample, org_id)
+  select x, 'designated', 'Winter break, offices closed', 'Sample: Board meeting, calendar item', pio, true, t
+    from unnest(array[make_date(yr, 12, 22), make_date(yr, 12, 23)]) x where extract(isodow from x) < 6 and not exists (select 1 from pir_nonbusiness_days n where n.org_id = t and n.day = x);
+  if counsel is not null then
+    insert into pir_readings (rule_key, decision, note, by, at, org_id) values
+      ('tx.pia.business_day', 'confirmed', null, counsel, now() - interval '20 days', t), ('tx.pia.ten_day_certify', 'confirmed', null, counsel, now() - interval '20 days', t),
+      ('tx.pia.ruling_request', 'confirmed', null, counsel, now() - interval '20 days', t),
+      ('tx.pia.deposit', 'paused', 'Sample: the subsection says "before the 10th business day". Until we settle whether the 10th day itself is in time, track deposits by hand.', counsel, now() - interval '19 days', t);
+  end if;
   insert into pir_counters (year, last_no, org_id) values (yr, n, t) on conflict (org_id, year) do update set last_no = greatest(pir_counters.last_no, excluded.last_no);
 end $seed$;

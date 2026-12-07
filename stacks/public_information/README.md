@@ -3,6 +3,7 @@
 The Public Information Stack (`public_information`, module `public_information`, department Public Information
 Office). Work order `docs/work-orders/2026-12-06-public-information.md`; design `docs/design/public-information.md`;
 decisions `docs/decisions/0007-public-information.md`. Phase 2 (0174) is the request record and its workflow.
+Phase 3 (0175) is the Texas rules, the business-day calendar and the dates counted from them.
 
 ## Rules
 - **The original is never changed.** A request's words, when it was received, how it arrived and its fingerprint
@@ -11,9 +12,24 @@ decisions `docs/decisions/0007-public-information.md`. Phase 2 (0174) is the req
 - **The history only grows.** Every action on a request writes one entry to `pir_events`. No entry is edited or removed.
 - **Nobody is asked why.** There is no field for the purpose of a request, and the intake form says not to ask.
   A name and contact details are optional.
-- **No statutory date is counted yet.** Phase 2 holds no rule from Government Code chapter 552. The screens count
-  calendar days since a request was received, as a fact, and say "Pause and confirm" for every date. Deadlines arrive in
-  phase 3 as effective-dated rules with their source, not as code.
+- **Verified or not counted.** A date is counted only from a rule in `pir_rules` that was read from the statute, with its
+  subsection, the day it was read and the day its section last changed. A rule that was not read, a rule the district's
+  counsel has paused, and a request older than the section's last amendment all show "Pause and confirm" and no date.
+- **Code holds no day count.** Every count and unit is in the register's `params`. A test fails if a counting function
+  contains one.
+- **A business day is what §552.0031 says:** not a weekend, not a holiday in §662.003(a) or (b), and not a day the
+  district has entered: a day the board designated (not more than the register's cap in a calendar year, with the board
+  action), an optional holiday the officer observes, or a weekend holiday observed on the Friday or Monday.
+- **A person records each step.** Asking for a decision, a clarification, a cost estimate, a deposit and the rest are
+  entries in the history with the day they happened. Dates are counted from those entries. A mistaken entry is corrected
+  by a second entry; it is never removed.
+- **Nothing withdraws a request on its own.** When a requestor's period has passed, a Manager may record the request as
+  withdrawn under that rule. The server checks the date and every condition the rule sets (for a clarification: that
+  the consequences were stated and how it was sent, §552.222(e)–(g)) and refuses otherwise.
+- **Only the district's legal counsel confirms or pauses a reading** (the `legal_counsel` role in Core). Neither changes
+  what a rule says or its numbers; those change only by a migration after the statute is read again. Counsel reads the
+  stack's screens without a role in the office.
+- **It is not legal advice**, and every screen that shows a date says so. No attorney has reviewed the readings.
 - **A status is bookkeeping.** Received, In progress, Awaiting requestor, Closed and Withdrawn start and stop no clock.
 - **A legal hold is placed with the request** by Core's existing rule for public information tasks (0070; Local
   Government Code §202.002(b)). Closing a request does not release the hold; a person does.
@@ -28,10 +44,30 @@ task), `pir_events` (the append-only history), `pir_counters` (the next tracking
 
 Tracking numbers are `PREFIX-YEAR-0001`, with the year in district time.
 
+## Data (0175)
+Global, written only by migrations: `pir_rules` (the chapter 552 register), `pir_holidays` (§662.003(a)–(b), each as the
+section names it), `pir_clock_kinds` (the steps a person can record and the rule each belongs to). Behind the wall:
+`pir_nonbusiness_days` (the district's own days; a removed day keeps its row) and `pir_readings` (counsel's readings,
+append-only). `docs/knowledge-base/texas-records-management/07-public-information.md` is generated from the register.
+
+What is counted: the 10th business day and the five ways to meet it (§552.221(d), (f), (g); §552.301(b)); telling the
+requestor and the 15th-day submission and copy (§552.301(d), (e), (e-1)); a third party's notice (§552.305(d)); the
+Attorney General's request for more and decision (§552.303(d), §552.306(a)); acting on a decision and the two suit dates
+(§552.306(d), §552.324(b), §552.353(b)(3)); the programming statement and its answer (§552.231); and the requestor's
+periods for a clarification, a cost estimate, a deposit and collection (§552.222(d), §552.2615(b), §552.263(f),
+§552.221(e)). A required deposit resets the day of receipt (§552.263(e)).
+
+What is not: what a clarification does to the district's own periods (not in the text read), the exceptions, charges,
+contracting information held by a contractor (§552.371), a catastrophe suspension (§552.2325), personnel-time limits
+(§552.275), and anything from case law.
+
 ## Functions
 Clerk and above: `pir_intake`, `pir_attach_original`, `pir_note`. Specialist and above: `pir_update`,
 `pir_set_status` (In progress, Awaiting requestor). Manager and above: `pir_set_status` (Closed, Withdrawn, reopen).
-Reads, for the office and level 4 and above: `pir_overview`, `pir_request_list`, `pir_request`.
+Reads, for the office, level 4 and above, and the district's counsel: `pir_overview`, `pir_request_list`, `pir_request`,
+`pir_legal`. Phase 3: Clerk and above `pir_postmark_received` (§552.301(a-1)); Specialist and above `pir_record_event`;
+Manager and above `pir_correct_event`, `pir_withdraw_by_rule`, `pir_save_nonbusiness_day`,
+`pir_remove_nonbusiness_day`; legal counsel only `pir_set_reading`.
 
 ## Events
 | Event | When |
@@ -43,8 +79,13 @@ Reads, for the office and level 4 and above: `pir_overview`, `pir_request_list`,
 | Key | What it sets |
 |---|---|
 | `pir_tracking_prefix` | The letters at the front of each tracking number |
+| `pir_due_soon_days` | How many business days ahead a date is listed as coming up. No law sets it |
 
 ## Tests
 `stacks/public_information/tests/requests.test.sql` (38): intake and the tracking number, the sealed original, the
 append-only history, the task and the hold, each role's limits and logged refusals, status moves, the reads and their
-gate, and the wall between districts. The screens are checked in `app/tests/smoke.mjs`.
+gate. `stacks/public_information/tests/deadlines.test.sql` (69): the register's own rules, the calendar at every edge the
+section gives (each holiday class, a weekend holiday, the cap on designated days), each counted date against a date
+worked out by hand, each step and its refusals, corrections, withdrawal by rule and its conditions, a request older
+than a section, paused and confirmed readings, who may do what, and the wall between districts. The screens are checked
+in `app/tests/smoke.mjs`.
