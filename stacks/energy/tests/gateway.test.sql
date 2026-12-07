@@ -73,11 +73,18 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', :'MAX', false);
 select run_energy_detectors() \g /dev/null
 create temp table ex as select x.* from jsonb_to_recordset(energy_command_center() -> 'exceptions') as x(kind text, severity text, est_monthly_cost numeric, equipment text, site text, evidence jsonb, sample boolean);
-select t_ok((select array_agg(kind order by kind) from ex) = '{equip_after_hours,sensor_stuck,simultaneous_heat_cool,zone_off_setpoint}', 'Four faults on RTU-3: running overnight, heating and cooling at once, off setpoint, a sensor that never moves');
+-- The setpoint check reads school hours only (weekdays, 8 to 2, district time) in the last 36 hours. From Saturday night to
+-- Monday morning there are none, so it rightly raises nothing then, and this test expects three faults instead of four.
+reset role;
+select (count(*) >= 8) as school from generate_series(now() - interval '3 days', now() - interval '5 minutes', interval '15 minutes') t
+ where t > now() - interval '36 hours' and extract(isodow from t at time zone 'America/Chicago') < 6 and extract(hour from t at time zone 'America/Chicago') between 8 and 14 \gset
+set role authenticated;
+select t_ok((select array_agg(kind order by kind) from ex) = array['equip_after_hours', 'sensor_stuck', 'simultaneous_heat_cool'] || case when :'school' then array['zone_off_setpoint'] else '{}'::text[] end,
+            'The faults on RTU-3: running overnight, heating and cooling at once, a sensor that never moves, and off setpoint when the last 36 hours held school hours');
 select t_ok((select bool_and(equipment = 'RTU-3' and not sample) from ex), 'Each names the equipment, and none is sample data');
 select t_ok((select est_monthly_cost is null and (evidence ->> 'avg_kw')::numeric = 12 from ex where kind = 'equip_after_hours'), 'With no electricity bills on file the overnight fault has its kW and no invented dollar figure');
 select t_ok((select evidence ->> 'note' like 'No dollar figure%' from ex where kind = 'simultaneous_heat_cool'), 'Heating against cooling carries no dollar figure');
-select t_ok((run_energy_detectors() ->> 'raised_or_refreshed')::int = 4 and jsonb_array_length(energy_command_center() -> 'exceptions') = 4, 'Running again refreshes the same four');
+select t_ok((run_energy_detectors() ->> 'raised_or_refreshed')::int = 3 + (:'school')::boolean::int and jsonb_array_length(energy_command_center() -> 'exceptions') = 3 + (:'school')::boolean::int, 'Running again refreshes the same faults');
 reset role;
 update energy_points set last_at = now() - interval '9 hours';
 set role authenticated;

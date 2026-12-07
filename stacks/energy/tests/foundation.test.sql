@@ -83,7 +83,9 @@ select t_ok((run_energy_detectors() ->> 'raised_or_refreshed')::int = 6, 'The de
 create temp table ex as select x.* from jsonb_to_recordset(energy_command_center() -> 'exceptions')
   as x(id uuid, kind text, title text, severity text, est_monthly_cost numeric, priority int, status text, site text, meter text, evidence jsonb, sample boolean, confidence numeric);
 select t_ok((select count(*) from ex) = 6 and (select array_agg(kind order by kind) from ex) = '{bill_demand,bill_jump,bill_rate,missing_data,overnight,weekend}', 'Overnight, weekend, silent meter, and three findings on the high bill (0164 added two)');
-select t_ok((select meter = 'M-A' and site = 'Riverbend Elementary, Main building' and est_monthly_cost between 400 and 600 and (evidence ->> 'normal_nightly')::numeric = 80 and (evidence ->> 'recent_nightly')::numeric = 240 from ex where kind = 'overnight'),
+select t_ok((select meter = 'M-A' and site = 'Riverbend Elementary, Main building' and est_monthly_cost between 400 and 600 and (evidence ->> 'normal_nightly')::numeric = 80
+               -- Between 3 and 4 a.m. tonight has three of its four night hours in, which the detector counts as a night (it takes 75%): six nights of 240 and one of 180
+               and (evidence ->> 'recent_nightly')::numeric = case when extract(hour from now() at time zone 'America/Chicago') = 3 then 231.4 else 240 end from ex where kind = 'overnight'),
             'Overnight: Main service, 240 a night against a normal 80, costed at the account''s own billed rate');
 select t_ok((select evidence ->> 'cost_is' like 'an estimate%' from ex where kind = 'overnight'), 'The dollar figure says it is an estimate, and how it was worked out');
 select t_ok((select meter = 'M-B' and est_monthly_cost is null from ex where kind = 'weekend'), 'Weekend: the gym. No bills on that account, so no dollar figure is invented');

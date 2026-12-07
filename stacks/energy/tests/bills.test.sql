@@ -13,6 +13,8 @@ insert into org_units (id, name, kind, reports_to, head_person) values ('energy'
 insert into role_assignments (person_id, department_id, role) values (:'EVA', 'energy', 'Manager'), (:'MAX', 'energy', 'Specialist'), (:'CLK', 'energy', 'Clerk');
 update authority_rules set department = 'energy' where action like 'energy.%' and role_min is not null;
 update settings set value = '"America/Chicago"' where key = 'district_timezone';
+-- "Today" is the district's date, the one the functions under test use. The database's own date is UTC and runs ahead of it from 6 pm to midnight Central.
+select (now() at time zone _energy_tz())::date as today \gset
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'EVA', false);
@@ -23,13 +25,13 @@ select t_ok(t_allowed(save_utility_provider('Gulf Coast Electric', '{electricity
 
 -- a year of steady bills on E-1 (30,000 kWh, $3,000, 120 kW), ending 31 days ago
 select set_config('request.jwt.claim.sub', :'CLK', false);
-select t_ok((select bool_and(t_allowed(enter_utility_bill('E-1', current_date - 30 * n - 30, current_date - 30 * n - 1, 3000, 30000, 120, 'INV-' || n))) from generate_series(1, 6) n), 'Six months of bills');
+select t_ok((select bool_and(t_allowed(enter_utility_bill('E-1', :'today'::date - 30 * n - 30, :'today'::date - 30 * n - 1, 3000, 30000, 120, 'INV-' || n))) from generate_series(1, 6) n), 'Six months of bills');
 reset role;
 select t_ok(not exists (select 1 from energy_exceptions), 'Steady bills raise nothing');
 set role authenticated;
 
 -- ===== the audit =====
-select enter_utility_bill('E-1', current_date - 30, current_date - 1, 4200, 30500, 190, 'INV-0', null, true) as r \gset
+select enter_utility_bill('E-1', :'today'::date - 30, :'today'::date - 1, 4200, 30500, 190, 'INV-0', null, true) as r \gset
 select t_ok((:'r'::jsonb ->> 'findings')::int >= 3, 'A bill with a higher rate, a demand spike and an estimated reading is flagged as it is entered');
 select (:'r'::jsonb ->> 'id') as b0 \gset
 create function pg_temp.energy_command_center_as(p uuid) returns jsonb language plpgsql as $$ declare r jsonb; begin perform set_config('request.jwt.claim.sub', p::text, true); set local role authenticated; r := energy_command_center(); reset role; return r; end $$;
@@ -49,11 +51,11 @@ select t_ok((select est_monthly_cost = 55 from energy_exceptions where kind = 'b
 set role authenticated;
 
 -- duplicate, overlap and gap on E-2
-select t_ok(t_allowed(enter_utility_bill('E-2', current_date - 100, current_date - 71, 900, 9000, null, 'A-1')) and t_allowed(enter_utility_bill('E-2', current_date - 60, current_date - 31, 900, 9000, null, 'A-2')), 'Two bills on a second account, ten days apart');
+select t_ok(t_allowed(enter_utility_bill('E-2', :'today'::date - 100, :'today'::date - 71, 900, 9000, null, 'A-1')) and t_allowed(enter_utility_bill('E-2', :'today'::date - 60, :'today'::date - 31, 900, 9000, null, 'A-2')), 'Two bills on a second account, ten days apart');
 reset role;
 select t_ok((select (evidence ->> 'days_not_covered')::int = 10 from energy_exceptions where kind = 'bill_gap'), 'The ten days no bill covers are reported');
 set role authenticated;
-select t_ok(t_allowed(enter_utility_bill('E-2', current_date - 40, current_date - 11, 910, 9100, null, 'A-2')), 'A third bill reuses an invoice number and overlaps the one before');
+select t_ok(t_allowed(enter_utility_bill('E-2', :'today'::date - 40, :'today'::date - 11, 910, 9100, null, 'A-2')), 'A third bill reuses an invoice number and overlaps the one before');
 reset role;
 select t_ok(exists (select 1 from energy_exceptions where kind = 'bill_duplicate' and est_monthly_cost = 910) and (select (evidence ->> 'days_billed_twice')::int = 10 from energy_exceptions where kind = 'bill_overlap'),
             'Possible duplicate (same invoice number) and ten days billed twice');
@@ -61,7 +63,7 @@ set role authenticated;
 
 -- billed use against the district's own meter data
 select set_config('request.jwt.claim.sub', :'CLK', false);
-select t_ok(t_allowed(load_meter_readings('M-A', (select jsonb_agg(jsonb_build_object('at', h, 'value', 30)) from generate_series(((current_date - 30)::timestamp at time zone 'America/Chicago'), ((current_date)::timestamp at time zone 'America/Chicago') - interval '1 hour', interval '1 hour') h))), 'Hourly readings for the bill''s 30 days: 21,600 in all');
+select t_ok(t_allowed(load_meter_readings('M-A', (select jsonb_agg(jsonb_build_object('at', h, 'value', 30)) from generate_series(((:'today'::date - 30)::timestamp at time zone 'America/Chicago'), ((:'today'::date)::timestamp at time zone 'America/Chicago') - interval '1 hour', interval '1 hour') h))), 'Hourly readings for the bill''s 30 days: 21,600 in all');
 select set_config('request.jwt.claim.sub', :'MAX', false);
 select run_energy_detectors() \g /dev/null
 reset role;
@@ -70,14 +72,14 @@ set role authenticated;
 
 -- ===== the watch: W-1's last bill ended 50 days ago on a 30-day cycle =====
 select set_config('request.jwt.claim.sub', :'CLK', false);
-select t_ok(t_allowed(enter_utility_bill('W-1', current_date - 79, current_date - 50, 400, 50000)), 'An old water bill');
+select t_ok(t_allowed(enter_utility_bill('W-1', :'today'::date - 79, :'today'::date - 50, 400, 50000)), 'An old water bill');
 select set_config('request.jwt.claim.sub', :'MAX', false);
 select run_energy_detectors() \g /dev/null
 select t_ok((select (x -> 'evidence' ->> 'days_late')::int = 10 from jsonb_array_elements(energy_command_center() -> 'exceptions') x where x ->> 'kind' = 'missing_bill'), 'The water bill is reported missing, ten days past its cycle and grace');
 select t_ok((select (e ->> 'days_late')::int = 10 from jsonb_array_elements(energy_bills_overview() -> 'expected') e where e ->> 'account_number' = 'W-1')
         and (select (e ->> 'days_late')::int = 0 from jsonb_array_elements(energy_bills_overview() -> 'expected') e where e ->> 'account_number' = 'E-1'), 'The Bills screen shows when each account''s next bill is expected');
 select set_config('request.jwt.claim.sub', :'CLK', false);
-select t_ok(t_allowed(enter_utility_bill('W-1', current_date - 49, current_date - 20, 410, 51000)), 'The bill arrives');
+select t_ok(t_allowed(enter_utility_bill('W-1', :'today'::date - 49, :'today'::date - 20, 410, 51000)), 'The bill arrives');
 select set_config('request.jwt.claim.sub', :'MAX', false);
 select run_energy_detectors() \g /dev/null
 reset role;
@@ -95,7 +97,7 @@ select t_ok((select count(*) from utility_bills b join utility_accounts a on a.i
 set role authenticated;
 select t_ok(not t_allowed(confirm_bill_intake(:'i1', '{"account_number":"W-1","period_start":"not a date","period_end":"2026-01-01","amount":"415.10"}')), 'A date that can''t be read is refused');
 select t_ok(not t_allowed(confirm_bill_intake(:'i1', '{"account_number":"W-9","amount":"415.10"}')), 'So is an account that is not on file');
-select t_ok(t_allowed(confirm_bill_intake(:'i1', jsonb_build_object('account_number', 'W-1', 'period_start', current_date - 19, 'period_end', current_date - 1, 'amount', 415.10, 'usage', 50500,
+select t_ok(t_allowed(confirm_bill_intake(:'i1', jsonb_build_object('account_number', 'W-1', 'period_start', :'today'::date - 19, 'period_end', :'today'::date - 1, 'amount', 415.10, 'usage', 50500,
         'lines', '[{"kind":"other","description":"Water","amount":415.10}]'::jsonb))), 'The Clerk confirms the fields and the bill is entered');
 select t_ok((select (b ->> 'has_document')::boolean and jsonb_array_length(b -> 'lines') = 1 from jsonb_array_elements(energy_bills_overview() -> 'bills') b where b ->> 'account_number' = 'W-1' order by b ->> 'period_end' desc limit 1)
         and jsonb_array_length(energy_bills_overview() -> 'intake') = 0, 'It carries its document and its lines, and leaves the queue');
