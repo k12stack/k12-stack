@@ -33,6 +33,7 @@ Every department and every database module belongs to one stack. The office show
 | Student Records Stack | Live | `stacks/student` | `student` | CAO |
 | Information Technology Stack | Live | `stacks/technology` | `technology` | CTO |
 | Board and Governance Stack | Live | `stacks/governance` | `governance` | Chief of Staff |
+| Public Information Stack | Live | `stacks/public_information` | `public_information` | Chief of Staff |
 | Communications Stack | Live | `stacks/communications` | `communications` | CCO |
 | District AI Assistant | Coming soon | — | — | — |
 <!-- /manifest:stacks -->
@@ -165,6 +166,8 @@ For each department a chief owns, the workspace shows:
 | `communications.message.sent` / `communications.delivery.failed` | Communications (0147, CM-03) | Nothing yet. Raised when a message or alert goes out, and when a delivery fails |
 | `governance.item.proposed` | Board and Governance (0167) | Nothing yet. Raised when a rule proposes a Board item from another stack's event; the item is on no agenda |
 | `governance.policy.adopted` | Board and Governance (0169) | Nothing yet. Raised when a person records the carried motion that adopted a policy revision |
+| `public_information.request.received` | Public Information (0174) | Nothing yet. Raised when a request is saved; carries the tracking number, not the requestor or the words |
+| `public_information.request.closed` | Public Information (0174) | Nothing yet. Raised when a request is closed or withdrawn, with the outcome |
 | `governance.motion.recorded` / `governance.minutes.approved` | Board and Governance (0168) | Nothing yet. Raised when a person records a motion and its votes, and when the Board's approval of minutes is recorded |
 | `governance.change.verified` | Board and Governance (0172) | Nothing yet. Raised when a second person verifies a recorded change in law at its source |
 | `governance.impact.reviewed` | Board and Governance (0172) | Nothing yet. Raised when a person records the legal review of an impact assessment |

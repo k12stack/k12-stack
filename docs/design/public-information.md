@@ -108,6 +108,6 @@ clicks through to the requests behind it.
    follows the rule until the owner changes it (decision P7).
 
 ## Events
-Publishes `records.request.received`, `records.request.assigned`, `records.request.released`,
-`records.request.closed`, `records.library.published`. Listens for `core.task.completed`, and for what other stacks
+Publishes `public_information.request.received`, `public_information.request.assigned`, `public_information.request.released`,
+`public_information.request.closed`, `public_information.library.published`. Listens for `core.task.completed`, and for what other stacks
 publish that belongs in the library (`governance.agenda.published`, approved minutes, awarded contracts).

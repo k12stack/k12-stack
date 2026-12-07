@@ -1,0 +1,56 @@
+-- Demo district: the Public Information Stack, phase 2. Synthetic only; never run in a real district.
+-- Run after demo.sql. Every request here is invented and marked `sample`; no real person asked for anything.
+-- Shows an office mid-week: one request just in, two under way, one waiting on the requestor, one seventeen days old
+-- with nobody's summary on it, and two closed.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  pio uuid := 'd7000000-0000-0000-0000-000000000001'; spec uuid := 'd7000000-0000-0000-0000-000000000002';
+  r record; rid uuid; tid uuid; n int := 0; yr int := extract(year from now() at time zone 'America/Chicago')::int; tno text; rec timestamptz;
+begin
+  perform set_config('k12.org', t::text, true);
+  insert into org_units (id, name, kind, reports_to, org_id) values ('public_information_office', 'Public Information Office', 'department', 'cos', t) on conflict do nothing;
+  insert into department_stacks (department_id, stack_id, org_id) values ('public_information_office', 'public_information', t) on conflict do nothing;
+  insert into org_stacks (org_id, stack_id) values (t, 'public_information') on conflict do nothing;
+  insert into people (id, full_name, title, level, email, demo, org_id) values
+    (pio, 'Renata Vasquez', 'Public Information Officer', 3, 'renata.vasquez@demo.example', true, t), (spec, 'Isaac Mbeki', 'Records Specialist', 2, 'isaac.mbeki@demo.example', true, t)
+  on conflict (id) do nothing;
+  update org_units set head_person = pio where org_id = t and id = 'public_information_office';
+  insert into role_assignments (person_id, department_id, role, org_id) values (pio, 'public_information_office', 'Director', t), (spec, 'public_information_office', 'Specialist', t) on conflict (person_id, department_id) do nothing;
+  update authority_rules set department = 'public_information_office' where org_id = t and action like 'pir.%' and role_min is not null;
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+    ('pio', 'Public Information Stack', 'Open the overview: what is open, how long each request has been here, and what was done on each.', pio, 99, 'public_information', 'Public Information Officer', true),
+    ('records_specialist', 'Public Information Stack', 'Enter a request that came by mail, keep its working file and move it along.', spec, 100, 'public_information', 'Records Specialist', false)
+  on conflict (key) do nothing;
+  if exists (select 1 from pir_requests where org_id = t) then return; end if;
+
+  for r in select * from (values
+      (17, 'Mail',      'Dana Whitfield (demo)', null, 'Citizens for Open Schools (demo)', 'All contracts, change orders and payment applications for the Founders High science wing, from the start of the project to today.', 'Received', null, null, null, null),
+      (9,  'Email',     'Marcus Oyelaran (demo)', 'marcus.oyelaran@press.example', 'The County Ledger (demo)', 'Emails between the purchasing director and the routing software vendor about the transportation routing contract, July through October.', 'In progress', 'Purchasing', 'Emails with the routing software vendor, July to October', null, null),
+      (6,  'In person', null, null, null, 'I would like to see the bus video from route 14 on the afternoon of the incident last week.', 'Awaiting requestor', 'Transportation', 'Bus video, route 14; date not given', null, 'Asked the requestor for the date of the incident.'),
+      (3,  'Email',     'Priya Raman (demo)', 'priya.raman@parents.example', null, 'The current salary schedule for teachers and the stipends paid for coaching.', 'In progress', 'Personnel', 'Teacher salary schedule and coaching stipends', null, null),
+      (0,  'Fax',       'Lyle Brandt (demo)', null, 'Brandt Mechanical (demo)', 'The bid tabulation and winning proposal for solicitation DEMO-SOL-22, HVAC controls service.', 'Received', null, null, null, null),
+      (40, 'Email',     'Priya Raman (demo)', 'priya.raman@parents.example', null, 'The adopted budget for this school year.', 'Closed', 'Finance', 'Adopted budget, current year', 'Released in full', 'Sent the adopted budget book by email.'),
+      (25, 'Mail',      'Owen Castellanos (demo)', null, null, 'Any and all records about the district.', 'Withdrawn', null, 'Very broad; requestor narrowed then withdrew', 'Withdrawn by the requestor', 'The requestor wrote that the request is withdrawn.')
+    ) v(days_ago, channel, name, email, org, body, status, category, summary, outcome, note) order by days_ago desc loop
+    n := n + 1; rec := date_trunc('hour', now()) - make_interval(days => r.days_ago) - interval '2 hours';
+    tno := format('PIR-%s-%s', yr, lpad(n::text, 4, '0'));
+    insert into pir_requests (tracking_no, request_text, received_at, channel, original_sha256, requestor_name, requestor_email, requestor_organization, category, summary, status, close_reason,
+        closed_at, closed_by, coordinator, sample, entered_by, created_at, org_id)
+      values (tno, r.body, rec, r.channel, encode(sha256(convert_to(concat_ws(E'\n', tno, to_char(rec at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), r.channel, r.body), 'UTF8')), 'hex'),
+        r.name, r.email, r.org, r.category, r.summary, r.status, r.outcome, case when r.status in ('Closed', 'Withdrawn') then rec + interval '4 days' end, case when r.status in ('Closed', 'Withdrawn') then pio end,
+        case when r.days_ago = 17 then null else spec end, true, spec, rec + interval '1 hour', t)
+      returning id into rid;
+    insert into tasks (kind, title, details, requestor, status, created_by, org_id)
+      values ('public_information', tno || ': ' || left(r.body, 80), 'Sample public information request for the demo.', coalesce(r.name, 'A requestor who gave no name'), case when r.status in ('Closed', 'Withdrawn') then 'Complete' else 'Open' end, spec, t)
+      returning id into tid;
+    insert into task_assignments (task_id, assignee, assigned_by, org_id) values (tid, case when r.days_ago = 17 then pio else spec end, spec, t);
+    update pir_requests set task = tid where id = rid;
+    insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Received', format('Received by %s on %s. Entered by staff.', lower(r.channel), to_char(rec at time zone 'America/Chicago', 'FMMonth FMDD, YYYY "at" FMHH12:MI am')), spec, rec + interval '1 hour', t);
+    if r.status = 'In progress' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Status changed', 'In progress. ', spec, rec + interval '1 day', t); end if;
+    if r.status = 'Awaiting requestor' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Status changed', 'Awaiting requestor. ' || r.note, spec, rec + interval '1 day', t); end if;
+    if r.status = 'Closed' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Closed', format('Closed: %s. %s', lower(r.outcome), r.note), pio, rec + interval '4 days', t); end if;
+    if r.status = 'Withdrawn' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Withdrawn', 'Withdrawn by the requestor. ' || r.note, pio, rec + interval '4 days', t); end if;
+  end loop;
+  insert into pir_counters (year, last_no, org_id) values (yr, n, t) on conflict (org_id, year) do update set last_no = greatest(pir_counters.last_no, excluded.last_no);
+end $seed$;
