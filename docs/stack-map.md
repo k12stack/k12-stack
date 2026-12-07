@@ -166,6 +166,8 @@ For each department a chief owns, the workspace shows:
 | `governance.item.proposed` | Board and Governance (0167) | Nothing yet. Raised when a rule proposes a Board item from another stack's event; the item is on no agenda |
 | `governance.policy.adopted` | Board and Governance (0169) | Nothing yet. Raised when a person records the carried motion that adopted a policy revision |
 | `governance.motion.recorded` / `governance.minutes.approved` | Board and Governance (0168) | Nothing yet. Raised when a person records a motion and its votes, and when the Board's approval of minutes is recorded |
+| `governance.change.verified` | Board and Governance (0172) | Nothing yet. Raised when a second person verifies a recorded change in law at its source |
+| `governance.impact.reviewed` | Board and Governance (0172) | Nothing yet. Raised when a person records the legal review of an impact assessment |
 | `governance.packet.published` | Board and Governance (0171) | Nothing yet. Raised when a person publishes a board packet to the trustees |
 | `governance.question.asked` / `governance.question.answered` | Board and Governance (0171) | Nothing yet. Raised when a trustee asks a question (it also becomes a core task for Board Services) and when staff answer it |
 | `governance.agenda.published` / `governance.agenda.reopened` | Board and Governance (0167) | Nothing yet. Raised when a person publishes an agenda, and when a published agenda is reopened to change it |

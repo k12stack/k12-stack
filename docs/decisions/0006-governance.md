@@ -29,6 +29,15 @@
 - **D12 (phase 4). A transcript is never the record.** Every caption screen says the approved minutes are. A correction keeps the
   original wording, and a replaced transcript is kept but never shown or searched.
 
+- **D13 (phase 6). Nothing monitors a source.** The build cannot read the legislature's or the agencies' sites reliably, and an
+  alert from unverified content is what the directive forbids. A person records a change from its source and a second person
+  verifies it. Automatic monitoring is on the backlog, behind the same verification.
+- **D14 (phase 6). The audit is a word search.** It finds policies that use the words a person gave for a verified change and
+  calls each result possible. Whether a policy conflicts with the law is counsel's answer, recorded by a person.
+- **D15 (phase 6). Only an enacted law or an adopted rule is treated as something to act on.** A court decision and agency
+  guidance are recorded and assessed, and their weight is left to counsel. A model policy update is never verified.
+- **D16 (phase 6). No model.** Assessments and revisions are written by people. AI drafts are phase 7's question.
+
 ## Open, for the owner
 - **G1.** Pause Energy while this work order is open, or finish Energy first?
 - **G2.** Add the chapter 551 rules to the legal baseline as VERIFIED (the knowledge base's procedure makes that the

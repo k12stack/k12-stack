@@ -992,6 +992,8 @@ export default {
         "Trustee questions",
         "Training",
         "Public page",
+        "Law changes",
+        "Policy audit",
         "Calendar"
       ],
       "menus": {
@@ -1007,6 +1009,8 @@ export default {
           "Trustee questions",
           "Training",
           "Public page",
+          "Law changes",
+          "Policy audit",
           "Calendar",
           "Settings",
           "Import"
@@ -1031,7 +1035,8 @@ export default {
       "pages": [
         "app/pages/governance.js",
         "app/pages/governance-recordings.js",
-        "app/pages/governance-portal.js"
+        "app/pages/governance-portal.js",
+        "app/pages/governance-watch.js"
       ],
       "mounts": [],
       "seeds": [

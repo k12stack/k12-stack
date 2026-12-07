@@ -22,10 +22,14 @@ const CALLS = [
   ['governance_trustee_questions', 'board_secretary', 'governance_trustee_questions()'],
   ['governance_training', 'board_secretary', 'governance_training()'],
   ['governance_public_preview', 'board_secretary', 'governance_public_preview()'],
+  ['governance_law_changes', 'board_secretary', 'governance_law_changes()'],
+  ['governance_law_change', 'board_secretary', "governance_law_change('@CHG@')"],
+  ['governance_policy_audit', 'board_secretary', 'governance_policy_audit()'],
 ];
 // The recording's id is random and the tables are closed to a login, so it is looked up here, before the calls.
 const REC = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', 'select id from meeting_recordings order by filed_at limit 1'], { encoding: 'utf8' }).trim();
 const PKT = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', 'select id from board_packets order by built_at limit 1'], { encoding: 'utf8' }).trim();
+const CHG = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', "select id from governance_changes where status = 'Verified' order by created_at limit 1"], { encoding: 'utf8' }).trim();
 const U = 'ee000000-0000-0000-0000-000000000001';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `
 insert into auth.users (id) values ('${U}') on conflict do nothing;
@@ -54,7 +58,7 @@ select ${call};`));
 };
 const cut = v => Array.isArray(v) ? v.slice(0, 48).map(cut) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : v;
 const out = {};
-for (const [fn, persona, call] of CALLS) out[fn] = cut(ask(persona, call.replace('@REC@', REC).replace('@PKT@', PKT)));
+for (const [fn, persona, call] of CALLS) out[fn] = cut(ask(persona, call.replace('@REC@', REC).replace('@PKT@', PKT).replace('@CHG@', CHG)));
 out.public_board = cut(visitor("public_board('demo')"));
 out.trustee_home = cut(trustee("trustee_home('demo')"));
 out.trustee_packet = cut(trustee(`trustee_packet('demo', '${PKT}')`));
