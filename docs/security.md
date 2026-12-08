@@ -21,6 +21,7 @@ These apply to every stack. A pull request that breaks one should not merge.
 - **AI drafts; people decide.** Model output is a draft (`wo_drafts`) until a person confirms it. The database re-checks every field and drops anything it doesn't recognize, so a confused or manipulated model can't assign, approve or schedule anything.
 - **What people say is data.** Transcripts are fenced in the prompt and capped at 2,000 characters. Intake is rate-limited per person (`settings.intake_drafts_per_hour`).
 - **Accuracy is measured.** `wo_drafts.changed_fields` records what people corrected.
+- **Public information (0179).** A suggestion is a stored draft that names its maker (keyword rules, or a vendor and model). The database decides whether a model may be asked (`ai_check`) and hands over the least text that does the job: the request's words, and a found item's title, kind, sender and date. Who asked never leaves. An item that looks like student, personnel, legal or security material is not sent unless the district sets `pir_ai_flagged_items` to `policy`. Answers are checked field by field; a model can add a flag, never remove one, and cannot search, decide, withhold, release or close.
 
 ## Connections (0080)
 - **Two keys.** A connection works only when the System Architect turns it on (Core › Connections) and district policy lists it in `ai.connectors` with the data it may receive. The server checks both on every call; turning either off stops it at once.

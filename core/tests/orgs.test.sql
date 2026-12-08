@@ -181,7 +181,11 @@ select t_ok(not exists (
                            -- Code: the connectors the software knows, what each can search and what it asks of the
                            -- outside system (0178). A district's own connection, its health and its searches are
                            -- behind the wall.
-                           'pir_connector_kinds')
+                           'pir_connector_kinds',
+                           -- Code: the kinds of material review sends to a person with particular care, and the
+                           -- starter words that raise each flag (0179). Not law and not exceptions. A district's
+                           -- suggestions and decisions are behind the wall.
+                           'pir_review_categories', 'pir_review_cues')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

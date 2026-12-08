@@ -261,6 +261,9 @@ select pg_temp.as_user(:'DIR');
 select t_ok(t_allowed(pir_certify(:'a1', '{"places":"The HR shared drive and the vault index.","method":"Searched for roof and warranty, 2025 to today.","found":"Nothing responsive","agree":true}'))
         and pg_temp.cov(:'r1', 'unit:' || :'a1') ->> 'state' = 'Searched by a person' and pg_temp.cov(:'r1', 'unit:' || :'a1') ->> 'reported' = 'Nothing responsive'
         and (pg_temp.disc(:'r1') -> 'search' ->> 'complete')::boolean, 'When it certifies, the report shows what it said, and the search is complete');
+select t_ok(not t_allowed(pir_set_status(:'r1', 'Closed', 'Released the two roof documents and one message.', 'Released in part'))
+        and t_allowed(pir_review_items(array(select (i ->> 'id')::uuid from jsonb_array_elements(pir_review(:'r1') -> 'items') i), 'Responsive')),
+            'It still does not close while what was found has not been reviewed (phase 6); the office reviews it');
 select t_ok(t_allowed(pir_set_status(:'r1', 'Closed', 'Released the two roof documents and one message.', 'Released in part')), 'Now the request closes as released');
 select t_ok(not t_allowed(pir_search_records(:'r1', 'roof')) and not t_allowed(pir_explain_sources(:'r1', array['source:' || :'p2'], 'Open again', 'After closing, nothing is changed.'))
         and not t_allowed(pir_queue_search(:'r1', :'c1', 'mail', 'roof', null, null, array['pia@district.example'])), 'A closed request is not searched or explained further');
