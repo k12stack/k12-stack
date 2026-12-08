@@ -58,6 +58,22 @@ task), `pir_events` (the append-only history), `pir_counters` (the next tracking
 
 Tracking numbers are `PREFIX-YEAR-0001`, with the year in district time.
 
+## Data (0178)
+Global, written only by migrations: `pir_connector_kinds` (the connectors the software knows). Behind the wall:
+`pir_connectors` (one per kind: on or off, simulator or live, health, whether a person recorded it as proven),
+`pir_connector_checks`, `pir_sources` (places a person searches; retired, never deleted), `pir_searches`, `pir_found`
+(a pointer to each item a source returned: title, date, holder, address, a duplicate key) and `pir_coverage_notes`.
+Found items, notes and checks are append-only. The core gains one provider kind, `records_search`, and one provider,
+`core.documents`. The connector service is `supabase/functions/pir-discovery` (`graph.js` holds every request it can
+send; `simulator.js` is the stand-in tenant; `graph.test.mjs` runs one against the other).
+
+A source is open until it is searched (by the software), a person records that they searched it or why it was not
+searched, or, for a department, it certifies. Closing as released or as "no responsive information" is refused while a
+source other than a department is open (and, from phase 4, while a department has still to certify).
+
+Not built: collecting a found item, searching inside a file, any other stack's records, Google Workspace, scheduled
+health checks, and anything proven against a live Microsoft 365 tenant.
+
 ## Data (0177)
 `pir_assignments` (one per department or campus on a request; also an assignment on the request's task in the core
 engine) and `pir_certifications` (append-only). Closing or withdrawing a request ends what is still asked.
@@ -94,6 +110,11 @@ Manager and above `pir_correct_event`, `pir_withdraw_by_rule`, `pir_save_nonbusi
 `pir_remove_nonbusiness_day`; legal counsel only `pir_set_reading`. Phase 4: Specialist and above `pir_assign`,
 `pir_update_assignment`, `pir_cancel_assignment`, `pir_send_back`; the person asked, the head of the unit or someone it
 was handed to `pir_certify`; any staff member `pir_department_work`, and `pir_assignment` for their own.
+Phase 5: Specialist and above `pir_search_records`, `pir_queue_search`, `pir_search_claim` (for the connector service,
+as the person), `pir_cancel_search`, `pir_explain_sources`; Manager and above `pir_save_source`, `pir_retire_source`;
+the System Architect only `pir_save_connector`, `pir_verify_connector`; reads `pir_discovery_overview`,
+`pir_discovery`, `pir_connectors_state` (the Architect too), `pir_connector_ask`. Service role only:
+`pir_search_finish`, `pir_connector_checked`.
 
 ## Events
 | Event | When |

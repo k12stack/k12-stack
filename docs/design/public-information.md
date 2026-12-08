@@ -80,6 +80,16 @@ both are built against a simulator and stay labelled unverified until a district
 coverage report: every source that should have been searched, whether it was, and by whom. A request cannot be marked
 fully searched while a source is unsearched and unexplained.
 
+*As built (0178).* A search records where a record is (title, date, holder, address) and collects nothing; collection
+comes with review. Inside K12 Stack the core asks every stack that registered a `records_search` provider (0144's
+registry, one new kind); only the core's own is registered, the titles of filed documents, so every other stack's
+records are still a department's to search. Microsoft 365 is one connector with two parts, mail (one named mailbox at a
+time) and files. Its service is the Edge Function `pir-discovery`; it sends only reads, and the simulator stands where
+Graph stands. A simulator runs on sample requests only. A live connector is "not proven" until the Architect records
+how it was proven after a passing check; none has been. Dates are applied to what comes back, because Microsoft's page
+gives no date range for a mail search. Duplicates are marked by the message id or a content hash and kept. A request
+is not closed as released, or as having nothing responsive, while a source is neither searched nor explained.
+
 **Review and redaction.** Originals are never changed: a collected file is sealed on arrival; work happens on a copy;
 the released copy is a third file. Redaction is real removal: the page is rebuilt without the removed content, hidden
 text, metadata, attachments and layers are stripped, and a check re-reads the exported file for anything that should

@@ -7,13 +7,14 @@ export const PUBLIC_INFORMATION = {
    "d4_7": 1,
    "d8_14": 1
   },
-  "today": "2026-12-07",
+  "today": "2026-12-08",
   "counts": {
    "open": 5,
    "received": 2,
    "tenth_soon": 1,
    "in_progress": 1,
    "no_original": 3,
+   "sources_open": 4,
    "tenth_passed": 0,
    "searches_open": 2,
    "new_this_month": 3,
@@ -21,11 +22,12 @@ export const PUBLIC_INFORMATION = {
    "searches_overdue": 1,
    "closed_this_month": 0,
    "tenth_not_counted": 0,
-   "awaiting_requestor": 2
+   "awaiting_requestor": 2,
+   "connectors_failing": 1
   },
   "oldest": [
    {
-    "id": "4cc413c0-994f-4443-944d-93cfd0e82f55",
+    "id": "73ba2d20-0b2e-4094-ac9d-7d3acee13d8f",
     "age": 17,
     "tenth": {
      "due": "2026-12-08",
@@ -33,9 +35,9 @@ export const PUBLIC_INFORMATION = {
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-11-20",
+     "from": "2026-11-21",
      "late": false,
-     "left": 1,
+     "left": 0,
      "unit": "business_day",
      "count": 10,
      "state": "open",
@@ -53,7 +55,7 @@ export const PUBLIC_INFORMATION = {
     "tracking_no": "PIR-2026-0003"
    },
    {
-    "id": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "id": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
     "age": 9,
     "tenth": {
      "due": "2026-12-11",
@@ -61,7 +63,7 @@ export const PUBLIC_INFORMATION = {
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-11-28",
+     "from": "2026-11-29",
      "late": false,
      "left": null,
      "unit": "business_day",
@@ -69,7 +71,7 @@ export const PUBLIC_INFORMATION = {
      "state": "met",
      "title": "Produce within 10 business days, or certify a date",
      "met_by": "Ruling requested",
-     "met_on": "2026-12-05",
+     "met_on": "2026-12-06",
      "reading": "confirmed",
      "wording": "within",
      "citation": "Tex. Gov't Code §552.221(d)"
@@ -81,15 +83,15 @@ export const PUBLIC_INFORMATION = {
     "tracking_no": "PIR-2026-0004"
    },
    {
-    "id": "39242875-6d4c-447b-b4a2-cc9da73dc4a4",
+    "id": "c6c0a664-a12f-45dd-927f-293ae1cf9b99",
     "age": 6,
     "tenth": {
-     "due": "2026-12-15",
+     "due": "2026-12-16",
      "key": "tx.pia.ten_day_certify",
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-12-01",
+     "from": "2026-12-02",
      "late": false,
      "left": 6,
      "unit": "business_day",
@@ -109,7 +111,7 @@ export const PUBLIC_INFORMATION = {
     "tracking_no": "PIR-2026-0005"
    },
    {
-    "id": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
+    "id": "60f0239e-7099-4308-8ed7-f0578a2609f0",
     "age": 3,
     "tenth": {
      "due": "2026-12-18",
@@ -117,9 +119,9 @@ export const PUBLIC_INFORMATION = {
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-12-04",
+     "from": "2026-12-05",
      "late": false,
-     "left": 9,
+     "left": 8,
      "unit": "business_day",
      "count": 10,
      "state": "open",
@@ -137,15 +139,15 @@ export const PUBLIC_INFORMATION = {
     "tracking_no": "PIR-2026-0006"
    },
    {
-    "id": "feb2dd54-a294-4789-82f5-6ef32771eff9",
+    "id": "698a6e41-a150-489b-9bf0-1e92be6b1fca",
     "age": 0,
     "tenth": {
-     "due": "2026-12-21",
+     "due": "2026-12-28",
      "key": "tx.pia.ten_day_certify",
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-12-07",
+     "from": "2026-12-08",
      "late": false,
      "left": 10,
      "unit": "business_day",
@@ -167,99 +169,99 @@ export const PUBLIC_INFORMATION = {
   ],
   "recent": [
    {
-    "at": "2026-12-07T23:00:00+00:00",
+    "at": "2026-12-08T11:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Received",
-    "detail": "Received by fax on December 7, 2026 at 4:00 pm. Entered by staff.",
-    "request": "feb2dd54-a294-4789-82f5-6ef32771eff9",
+    "detail": "Received by fax on December 8, 2026 at 4:00 am. Entered by staff.",
+    "request": "698a6e41-a150-489b-9bf0-1e92be6b1fca",
     "tracking_no": "PIR-2026-0007"
    },
    {
-    "at": "2026-12-07T00:06:07.432535+00:00",
+    "at": "2026-12-07T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "kind": "Search failed",
+    "detail": "Microsoft 365 files (simulator) could not be searched: OneDrive and SharePoint: 403 ErrorAccessDenied Nothing from it was kept.",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
+    "tracking_no": "PIR-2026-0004"
+   },
+   {
+    "at": "2026-12-07T12:06:35.576375+00:00",
     "by": "Isaac Mbeki",
     "kind": "Department asked",
-    "detail": "Human Resources was asked to search, due December 9, 2026.",
-    "request": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
+    "detail": "Human Resources was asked to search, due December 10, 2026.",
+    "request": "60f0239e-7099-4308-8ed7-f0578a2609f0",
     "tracking_no": "PIR-2026-0006"
    },
    {
-    "at": "2026-12-06T22:00:00+00:00",
+    "at": "2026-12-07T10:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Cost estimate sent",
-    "detail": "The written itemized statement of estimated charges was sent. On December 6, 2026.",
-    "request": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
+    "detail": "The written itemized statement of estimated charges was sent. On December 7, 2026.",
+    "request": "60f0239e-7099-4308-8ed7-f0578a2609f0",
     "tracking_no": "PIR-2026-0006"
    },
    {
-    "at": "2026-12-06T00:06:07.432535+00:00",
+    "at": "2026-12-06T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "kind": "Source explained",
+    "detail": "Microsoft 365 mail and files, and the places a person searches: not searched. Sample: the request is for one adopted document, which was found in filed document",
+    "request": "60f0239e-7099-4308-8ed7-f0578a2609f0",
+    "tracking_no": "PIR-2026-0006"
+   },
+   {
+    "at": "2026-12-06T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "kind": "Search run",
+    "detail": "Records in K12 Stack searched for \"salary schedule\": 1 found, 1 new to this request.",
+    "request": "60f0239e-7099-4308-8ed7-f0578a2609f0",
+    "tracking_no": "PIR-2026-0006"
+   },
+   {
+    "at": "2026-12-06T12:06:35.576375+00:00",
     "by": "Demo IT Director",
     "kind": "Search certified",
     "detail": "Information Technology certified its search: records found (214). It listed something it did not search.",
-    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
     "tracking_no": "PIR-2026-0004"
    },
    {
-    "at": "2026-12-05T23:00:00+00:00",
+    "at": "2026-12-06T11:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Requestor told of ruling request",
-    "detail": "The requestor was sent the written statement and a copy of the district's letter to the Attorney General. On December 5, 2026.",
-    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "detail": "The requestor was sent the written statement and a copy of the district's letter to the Attorney General. On December 6, 2026.",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
     "tracking_no": "PIR-2026-0004"
    },
    {
-    "at": "2026-12-05T22:00:00+00:00",
+    "at": "2026-12-06T10:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Status changed",
     "detail": "Awaiting requestor. Waiting for an answer to the cost estimate.",
-    "request": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
+    "request": "60f0239e-7099-4308-8ed7-f0578a2609f0",
     "tracking_no": "PIR-2026-0006"
    },
    {
-    "at": "2026-12-05T22:00:00+00:00",
+    "at": "2026-12-06T10:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Ruling requested",
-    "detail": "The district asked the Attorney General for a decision and stated the exceptions. On December 5, 2026.",
-    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "detail": "The district asked the Attorney General for a decision and stated the exceptions. On December 6, 2026.",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
     "tracking_no": "PIR-2026-0004"
    },
    {
-    "at": "2026-12-04T23:00:00+00:00",
+    "at": "2026-12-05T11:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Received",
-    "detail": "Received by email on December 4, 2026 at 4:00 pm. Entered by staff.",
-    "request": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
+    "detail": "Received by email on December 5, 2026 at 4:00 am. Entered by staff.",
+    "request": "60f0239e-7099-4308-8ed7-f0578a2609f0",
     "tracking_no": "PIR-2026-0006"
    },
    {
-    "at": "2026-12-02T23:00:00+00:00",
+    "at": "2026-12-04T12:06:35.838588+00:00",
     "by": "Isaac Mbeki",
-    "kind": "Clarification sent",
-    "detail": "The requestor was asked in writing to clarify or to discuss narrowing the request. On December 2, 2026.",
-    "request": "39242875-6d4c-447b-b4a2-cc9da73dc4a4",
-    "tracking_no": "PIR-2026-0005"
-   },
-   {
-    "at": "2026-12-02T22:00:00+00:00",
-    "by": "Isaac Mbeki",
-    "kind": "Status changed",
-    "detail": "Awaiting requestor. Asked the requestor for the date of the incident.",
-    "request": "39242875-6d4c-447b-b4a2-cc9da73dc4a4",
-    "tracking_no": "PIR-2026-0005"
-   },
-   {
-    "at": "2026-12-02T00:06:07.432535+00:00",
-    "by": "Isaac Mbeki",
-    "kind": "Department asked",
-    "detail": "Purchasing was asked to search, due December 6, 2026.",
-    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
-    "tracking_no": "PIR-2026-0004"
-   },
-   {
-    "at": "2026-12-02T00:06:07.432535+00:00",
-    "by": "Isaac Mbeki",
-    "kind": "Department asked",
-    "detail": "Information Technology was asked to search, due December 5, 2026.",
-    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "kind": "Search run",
+    "detail": "Microsoft 365 mail (simulator) searched for \"routing software\" in 2 mailboxes: 5 found, 5 new to this request, 2 of them a copy of something already found.",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
     "tracking_no": "PIR-2026-0004"
    }
   ],
@@ -309,7 +311,7 @@ export const PUBLIC_INFORMATION = {
   ]
  },
  "pir_request_list": {
-  "today": "2026-12-07",
+  "today": "2026-12-08",
   "people": [
    {
     "id": "d7000000-0000-0000-0000-000000000002",
@@ -324,7 +326,7 @@ export const PUBLIC_INFORMATION = {
   "allowed": true,
   "requests": [
    {
-    "id": "4cc413c0-994f-4443-944d-93cfd0e82f55",
+    "id": "73ba2d20-0b2e-4094-ac9d-7d3acee13d8f",
     "age": 17,
     "tenth": {
      "due": "2026-12-08",
@@ -332,9 +334,9 @@ export const PUBLIC_INFORMATION = {
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-11-20",
+     "from": "2026-11-21",
      "late": false,
-     "left": 1,
+     "left": 0,
      "unit": "business_day",
      "count": 10,
      "state": "open",
@@ -352,14 +354,14 @@ export const PUBLIC_INFORMATION = {
     "category": null,
     "requestor": "Dana Whitfield (demo)",
     "coordinator": null,
-    "received_at": "2026-11-20T22:00:00+00:00",
+    "received_at": "2026-11-21T10:00:00+00:00",
     "tracking_no": "PIR-2026-0003",
     "close_reason": null,
     "has_original": false,
     "organization": "Citizens for Open Schools (demo)"
    },
    {
-    "id": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "id": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
     "age": 9,
     "tenth": {
      "due": "2026-12-11",
@@ -367,7 +369,7 @@ export const PUBLIC_INFORMATION = {
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-11-28",
+     "from": "2026-11-29",
      "late": false,
      "left": null,
      "unit": "business_day",
@@ -375,7 +377,7 @@ export const PUBLIC_INFORMATION = {
      "state": "met",
      "title": "Produce within 10 business days, or certify a date",
      "met_by": "Ruling requested",
-     "met_on": "2026-12-05",
+     "met_on": "2026-12-06",
      "reading": "confirmed",
      "wording": "within",
      "citation": "Tex. Gov't Code §552.221(d)"
@@ -387,22 +389,22 @@ export const PUBLIC_INFORMATION = {
     "category": "Purchasing",
     "requestor": "Marcus Oyelaran (demo)",
     "coordinator": "Isaac Mbeki",
-    "received_at": "2026-11-28T22:00:00+00:00",
+    "received_at": "2026-11-29T10:00:00+00:00",
     "tracking_no": "PIR-2026-0004",
     "close_reason": null,
     "has_original": false,
     "organization": "The County Ledger (demo)"
    },
    {
-    "id": "39242875-6d4c-447b-b4a2-cc9da73dc4a4",
+    "id": "c6c0a664-a12f-45dd-927f-293ae1cf9b99",
     "age": 6,
     "tenth": {
-     "due": "2026-12-15",
+     "due": "2026-12-16",
      "key": "tx.pia.ten_day_certify",
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-12-01",
+     "from": "2026-12-02",
      "late": false,
      "left": 6,
      "unit": "business_day",
@@ -422,14 +424,14 @@ export const PUBLIC_INFORMATION = {
     "category": "Transportation",
     "requestor": "Jo Lindqvist (demo)",
     "coordinator": "Isaac Mbeki",
-    "received_at": "2026-12-01T22:00:00+00:00",
+    "received_at": "2026-12-02T10:00:00+00:00",
     "tracking_no": "PIR-2026-0005",
     "close_reason": null,
     "has_original": false,
     "organization": null
    },
    {
-    "id": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
+    "id": "60f0239e-7099-4308-8ed7-f0578a2609f0",
     "age": 3,
     "tenth": {
      "due": "2026-12-18",
@@ -437,9 +439,9 @@ export const PUBLIC_INFORMATION = {
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-12-04",
+     "from": "2026-12-05",
      "late": false,
-     "left": 9,
+     "left": 8,
      "unit": "business_day",
      "count": 10,
      "state": "open",
@@ -457,22 +459,22 @@ export const PUBLIC_INFORMATION = {
     "category": "Personnel",
     "requestor": "Priya Raman (demo)",
     "coordinator": "Isaac Mbeki",
-    "received_at": "2026-12-04T22:00:00+00:00",
+    "received_at": "2026-12-05T10:00:00+00:00",
     "tracking_no": "PIR-2026-0006",
     "close_reason": null,
     "has_original": false,
     "organization": null
    },
    {
-    "id": "feb2dd54-a294-4789-82f5-6ef32771eff9",
+    "id": "698a6e41-a150-489b-9bf0-1e92be6b1fca",
     "age": 0,
     "tenth": {
-     "due": "2026-12-21",
+     "due": "2026-12-28",
      "key": "tx.pia.ten_day_certify",
      "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
      "who": "district",
      "why": null,
-     "from": "2026-12-07",
+     "from": "2026-12-08",
      "late": false,
      "left": 10,
      "unit": "business_day",
@@ -492,7 +494,7 @@ export const PUBLIC_INFORMATION = {
     "category": null,
     "requestor": "Lyle Brandt (demo)",
     "coordinator": "Isaac Mbeki",
-    "received_at": "2026-12-07T22:00:00+00:00",
+    "received_at": "2026-12-08T10:00:00+00:00",
     "tracking_no": "PIR-2026-0007",
     "close_reason": null,
     "has_original": false,
@@ -503,7 +505,7 @@ export const PUBLIC_INFORMATION = {
   "can_intake": true
  },
  "pir_request": {
-  "id": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+  "id": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
   "age": 9,
   "hold": {
    "reason": "Records subject to a Public Information Act request may not be destroyed until the request is resolved (Local Gov't Code §202.002(b)).",
@@ -511,7 +513,7 @@ export const PUBLIC_INFORMATION = {
    "hold_no": 4
   },
   "task": {
-   "id": "3555452e-3e2c-40de-962d-5884087c04ec",
+   "id": "93c92c93-9954-403d-b340-21ce91ebfa7a",
    "status": "Open",
    "assignees": [
     "Demo IT Director",
@@ -526,7 +528,7 @@ export const PUBLIC_INFORMATION = {
     "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.221",
     "who": "district",
     "why": null,
-    "from": "2026-11-28",
+    "from": "2026-11-29",
     "late": false,
     "left": null,
     "note": "K12 Stack counts from the day after the request was received.",
@@ -563,7 +565,7 @@ export const PUBLIC_INFORMATION = {
     "state": "met",
     "title": "The 10th business day",
     "met_by": "Ruling requested",
-    "met_on": "2026-12-05",
+    "met_on": "2026-12-06",
     "reading": "confirmed",
     "wording": "within",
     "citation": "Tex. Gov't Code §552.221(d)"
@@ -574,7 +576,7 @@ export const PUBLIC_INFORMATION = {
     "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.301",
     "who": "district",
     "why": null,
-    "from": "2026-11-28",
+    "from": "2026-11-29",
     "late": false,
     "left": null,
     "note": "Which exceptions apply is a legal judgment. K12 Stack records that the request was sent and when.",
@@ -584,7 +586,7 @@ export const PUBLIC_INFORMATION = {
     "state": "met",
     "title": "AG decision request within 10 business days",
     "met_by": "Ruling requested",
-    "met_on": "2026-12-05",
+    "met_on": "2026-12-06",
     "reading": "confirmed",
     "wording": "not later than",
     "citation": "Tex. Gov't Code §552.301(a)–(b)"
@@ -595,7 +597,7 @@ export const PUBLIC_INFORMATION = {
     "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.301",
     "who": "district",
     "why": null,
-    "from": "2026-11-28",
+    "from": "2026-11-29",
     "late": false,
     "left": null,
     "note": null,
@@ -605,7 +607,7 @@ export const PUBLIC_INFORMATION = {
     "state": "met",
     "title": "Tell the requestor a decision was asked for",
     "met_by": "Requestor told of ruling request",
-    "met_on": "2026-12-05",
+    "met_on": "2026-12-06",
     "reading": "unconfirmed",
     "wording": "not later than",
     "citation": "Tex. Gov't Code §552.301(d)"
@@ -616,9 +618,9 @@ export const PUBLIC_INFORMATION = {
     "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.301",
     "who": "district",
     "why": null,
-    "from": "2026-11-28",
+    "from": "2026-11-29",
     "late": false,
-    "left": 9,
+    "left": 8,
     "note": null,
     "says": "Not later than the 15th business day after receiving the request, the district submits written comments stating why the exceptions apply, a copy of the request, a signed statement of the date it was received or evidence of that date, and a copy of the specific information or representative samples, labelled to show which exceptions apply to which parts.",
     "unit": "business_day",
@@ -637,9 +639,9 @@ export const PUBLIC_INFORMATION = {
     "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.301",
     "who": "district",
     "why": null,
-    "from": "2026-11-28",
+    "from": "2026-11-29",
     "late": false,
-    "left": 9,
+    "left": 8,
     "note": null,
     "says": "A district that submits written comments sends a copy to the requestor not later than the 15th business day after receiving the request, redacted if the comments disclose or contain the substance of the information.",
     "unit": "business_day",
@@ -658,9 +660,9 @@ export const PUBLIC_INFORMATION = {
     "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.306",
     "who": "attorney general",
     "why": null,
-    "from": "2026-12-05",
+    "from": "2026-12-06",
     "late": false,
-    "left": 44,
+    "left": 43,
     "note": "The Attorney General's date, not the district's. K12 Stack counts from the day the district recorded sending its request, which may be earlier than the day it was received.",
     "says": "The Attorney General renders the decision not later than the 45th business day after the date the Attorney General received the request for a decision, and may extend that by 10 business days by informing the district and the requestor, with the reason, during the original period.",
     "unit": "business_day",
@@ -679,9 +681,9 @@ export const PUBLIC_INFORMATION = {
     "url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm#552.305",
     "who": "district",
     "why": null,
-    "from": "2026-11-28",
+    "from": "2026-11-29",
     "late": false,
-    "left": 4,
+    "left": 3,
     "note": "Shown only when a person records that a third party is involved.",
     "says": "If release of a person's proprietary information may be subject to an exception named in the subsection, the district that asks for a decision makes a good faith attempt to notify that person in writing, within a reasonable time not later than the 10th business day after the district receives the request, with a copy of the request and the Attorney General's prescribed statement that the person may submit reasons not later than the 10th business day after receiving the notice.",
     "unit": "business_day",
@@ -696,11 +698,11 @@ export const PUBLIC_INFORMATION = {
    }
   ],
   "start": {
-   "day": "2026-11-28",
+   "day": "2026-11-29",
    "basis": "The day the request was received",
    "citation": null
   },
-  "today": "2026-12-07",
+  "today": "2026-12-08",
   "units": [
    {
     "id": "accounts_payable",
@@ -826,9 +828,17 @@ export const PUBLIC_INFORMATION = {
    "gaps": 1,
    "open": 1,
    "asked": 2,
+   "found": 5,
    "overdue": 1,
+   "sources": 8,
    "complete": false,
-   "certified": 1
+   "certified": 1,
+   "truncated": 0,
+   "duplicates": 2,
+   "sources_open": 5,
+   "sources_left_out": 0,
+   "sources_searched": 2,
+   "sources_unexplained": 4
   },
   "status": "In progress",
   "allowed": true,
@@ -836,7 +846,17 @@ export const PUBLIC_INFORMATION = {
   "date_to": null,
   "history": [
    {
-    "at": "2026-12-06T00:06:07.432535+00:00",
+    "at": "2026-12-07T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": 25,
+    "on": null,
+    "kind": "Search failed",
+    "dated": false,
+    "detail": "Microsoft 365 files (simulator) could not be searched: OneDrive and SharePoint: 403 ErrorAccessDenied Nothing from it was kept.",
+    "corrected": false
+   },
+   {
+    "at": "2026-12-06T12:06:35.576375+00:00",
     "by": "Demo IT Director",
     "id": 20,
     "on": null,
@@ -846,57 +866,77 @@ export const PUBLIC_INFORMATION = {
     "corrected": false
    },
    {
-    "at": "2026-12-05T23:00:00+00:00",
+    "at": "2026-12-06T11:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 11,
-    "on": "2026-12-05",
+    "on": "2026-12-06",
     "kind": "Requestor told of ruling request",
     "dated": true,
-    "detail": "The requestor was sent the written statement and a copy of the district's letter to the Attorney General. On December 5, 2026.",
+    "detail": "The requestor was sent the written statement and a copy of the district's letter to the Attorney General. On December 6, 2026.",
     "corrected": false
    },
    {
-    "at": "2026-12-05T22:00:00+00:00",
+    "at": "2026-12-06T10:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 10,
-    "on": "2026-12-05",
+    "on": "2026-12-06",
     "kind": "Ruling requested",
     "dated": true,
-    "detail": "The district asked the Attorney General for a decision and stated the exceptions. On December 5, 2026.",
+    "detail": "The district asked the Attorney General for a decision and stated the exceptions. On December 6, 2026.",
     "corrected": false
    },
    {
-    "at": "2026-12-02T00:06:07.432535+00:00",
+    "at": "2026-12-04T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": 24,
+    "on": null,
+    "kind": "Search run",
+    "dated": false,
+    "detail": "Microsoft 365 mail (simulator) searched for \"routing software\" in 2 mailboxes: 5 found, 5 new to this request, 2 of them a copy of something already found.",
+    "corrected": false
+   },
+   {
+    "at": "2026-12-03T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": 23,
+    "on": null,
+    "kind": "Search run",
+    "dated": false,
+    "detail": "Records in K12 Stack searched for \"routing software\": 0 found, 0 new to this request.",
+    "corrected": false
+   },
+   {
+    "at": "2026-12-02T12:06:35.576375+00:00",
     "by": "Isaac Mbeki",
     "id": 21,
     "on": null,
     "kind": "Department asked",
     "dated": false,
-    "detail": "Purchasing was asked to search, due December 6, 2026.",
+    "detail": "Purchasing was asked to search, due December 7, 2026.",
     "corrected": false
    },
    {
-    "at": "2026-12-02T00:06:07.432535+00:00",
+    "at": "2026-12-02T12:06:35.576375+00:00",
     "by": "Isaac Mbeki",
     "id": 19,
     "on": null,
     "kind": "Department asked",
     "dated": false,
-    "detail": "Information Technology was asked to search, due December 5, 2026.",
+    "detail": "Information Technology was asked to search, due December 6, 2026.",
     "corrected": false
    },
    {
-    "at": "2026-11-30T22:00:00+00:00",
+    "at": "2026-12-01T10:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 9,
-    "on": "2026-11-30",
+    "on": "2026-12-01",
     "kind": "Third party involved",
     "dated": true,
-    "detail": "A third party's proprietary information may be involved. On November 30, 2026. The routing software vendor.",
+    "detail": "A third party's proprietary information may be involved. On December 1, 2026. The routing software vendor.",
     "corrected": false
    },
    {
-    "at": "2026-11-29T22:00:00+00:00",
+    "at": "2026-11-30T10:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 8,
     "on": null,
@@ -906,13 +946,13 @@ export const PUBLIC_INFORMATION = {
     "corrected": false
    },
    {
-    "at": "2026-11-28T23:00:00+00:00",
+    "at": "2026-11-29T11:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 7,
     "on": null,
     "kind": "Received",
     "dated": false,
-    "detail": "Received by email on November 28, 2026 at 4:00 pm. Entered by staff.",
+    "detail": "Received by email on November 29, 2026 at 4:00 am. Entered by staff.",
     "corrected": false
    }
   ],
@@ -933,12 +973,12 @@ export const PUBLIC_INFORMATION = {
   },
   "can_intake": true,
   "can_manage": true,
-  "entered_at": "2026-11-28T23:00:00+00:00",
+  "entered_at": "2026-11-29T11:00:00+00:00",
   "entered_by": "Isaac Mbeki",
   "assignments": [
    {
-    "id": "8ecd5409-00e6-4b2f-bbe7-a13da3aab93d",
-    "due": "2026-12-05",
+    "id": "91748b99-75e8-4e35-bb80-d63669a679be",
+    "due": "2026-12-06",
     "left": null,
     "unit": "technology",
     "asked": "Emails between the purchasing director and the routing software vendor, July through October, from the mail archive.",
@@ -948,17 +988,17 @@ export const PUBLIC_INFORMATION = {
     "date_to": null,
     "earlier": [],
     "overdue": false,
-    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
     "date_from": null,
     "handed_to": null,
     "sent_back": 0,
     "unit_name": "Information Technology",
-    "assigned_at": "2026-12-02T00:06:07.432535+00:00",
+    "assigned_at": "2026-12-02T12:06:35.576375+00:00",
     "person_name": "Demo IT Director",
     "tracking_no": "PIR-2026-0004",
     "request_open": true,
     "certification": {
-     "at": "2026-12-06T00:06:07.432535+00:00",
+     "at": "2026-12-06T12:06:35.576375+00:00",
      "by": "Demo IT Director",
      "id": 1,
      "found": "Records found",
@@ -975,8 +1015,8 @@ export const PUBLIC_INFORMATION = {
     "sent_back_reason": null
    },
    {
-    "id": "094ec73c-5a20-4ef1-a56b-1f314846d903",
-    "due": "2026-12-06",
+    "id": "544be5e6-37b3-4a45-b004-5604c6fe618b",
+    "due": "2026-12-07",
     "left": null,
     "unit": "purchasing",
     "asked": "The routing software contract file: the solicitation, the vendor's proposal, the contract and any amendments.",
@@ -986,12 +1026,12 @@ export const PUBLIC_INFORMATION = {
     "date_to": null,
     "earlier": [],
     "overdue": true,
-    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
     "date_from": null,
     "handed_to": null,
     "sent_back": 0,
     "unit_name": "Purchasing",
-    "assigned_at": "2026-12-02T00:06:07.432535+00:00",
+    "assigned_at": "2026-12-02T12:06:35.576375+00:00",
     "person_name": "Demo Purchasing Manager",
     "tracking_no": "PIR-2026-0004",
     "request_open": true,
@@ -1248,9 +1288,9 @@ export const PUBLIC_INFORMATION = {
    }
   ],
   "coordinator": "d7000000-0000-0000-0000-000000000002",
-  "default_due": "2026-12-10",
-  "fingerprint": "90e04fec04380c871da0066b062a60c2ed9e0fce8d093b64e2945539523cf2c6",
-  "received_at": "2026-11-28T22:00:00+00:00",
+  "default_due": "2026-12-11",
+  "fingerprint": "c65dc241168d49a22d45b66c4d7b683b5a27a494be8316a31ab3a323f40e9a49",
+  "received_at": "2026-11-29T10:00:00+00:00",
   "tracking_no": "PIR-2026-0004",
   "close_reason": null,
   "request_text": "Emails between the purchasing director and the routing software vendor about the transportation routing contract, July through October.",
@@ -1300,7 +1340,7 @@ export const PUBLIC_INFORMATION = {
     "reading": "confirmed",
     "citation": "Tex. Gov't Code §552.0031(a)–(b)",
     "amended_by": "Acts 2023, 88th Leg., ch. 847 (H.B. 3033)",
-    "reading_at": "2026-11-18T00:06:07.432535+00:00",
+    "reading_at": "2026-11-18T12:06:35.576375+00:00",
     "reading_by": "Demo District Counsel",
     "reading_note": null,
     "in_force_since": "2023-09-01"
@@ -1552,7 +1592,7 @@ export const PUBLIC_INFORMATION = {
     "reading": "confirmed",
     "citation": "Tex. Gov't Code §552.221(d)",
     "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
-    "reading_at": "2026-11-18T00:06:07.432535+00:00",
+    "reading_at": "2026-11-18T12:06:35.576375+00:00",
     "reading_by": "Demo District Counsel",
     "reading_note": null,
     "in_force_since": "2025-09-01"
@@ -1615,7 +1655,7 @@ export const PUBLIC_INFORMATION = {
     "reading": "confirmed",
     "citation": "Tex. Gov't Code §552.301(a)–(b)",
     "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
-    "reading_at": "2026-11-18T00:06:07.432535+00:00",
+    "reading_at": "2026-11-18T12:06:35.576375+00:00",
     "reading_by": "Demo District Counsel",
     "reading_note": null,
     "in_force_since": "2025-09-01"
@@ -1993,7 +2033,7 @@ export const PUBLIC_INFORMATION = {
     "reading": "paused",
     "citation": "Tex. Gov't Code §552.263(f)",
     "amended_by": "Acts 2011, 82nd Leg., ch. 1229 (S.B. 602)",
-    "reading_at": "2026-11-19T00:06:07.432535+00:00",
+    "reading_at": "2026-11-19T12:06:35.576375+00:00",
     "reading_by": "Demo District Counsel",
     "reading_note": "Sample: the subsection says \"before the 10th business day\". Until we settle whether the 10th day itself is in time, track deposits by hand.",
     "in_force_since": "2011-09-01"
@@ -2272,7 +2312,7 @@ export const PUBLIC_INFORMATION = {
     "in_force_since": null
    }
   ],
-  "today": "2026-12-07",
+  "today": "2026-12-08",
   "allowed": true,
   "holidays": [
    {
@@ -2534,8 +2574,8 @@ export const PUBLIC_INFORMATION = {
   "all": null,
   "mine": [
    {
-    "id": "32612ceb-fd02-41fb-aa5b-7a67166a64ed",
-    "due": "2026-12-09",
+    "id": "08a6a023-a683-4abc-8c89-d27b535e5e3f",
+    "due": "2026-12-10",
     "left": 2,
     "unit": "human_resources",
     "asked": "The current teacher salary schedule and the stipend schedule for coaching assignments.",
@@ -2550,7 +2590,7 @@ export const PUBLIC_INFORMATION = {
     "handed_to": null,
     "sent_back": 0,
     "unit_name": "Human Resources",
-    "assigned_at": "2026-12-07T00:06:07.432535+00:00",
+    "assigned_at": "2026-12-07T12:06:35.576375+00:00",
     "person_name": "Demo HR Director",
     "tracking_no": "PIR-2026-0006",
     "request_open": true,
@@ -2562,7 +2602,7 @@ export const PUBLIC_INFORMATION = {
    }
   ],
   "scope": "mine",
-  "today": "2026-12-07",
+  "today": "2026-12-08",
   "office": false,
   "allowed": true,
   "by_unit": null,
@@ -2570,8 +2610,8 @@ export const PUBLIC_INFORMATION = {
   "can_manage": false
  },
  "pir_assignment": {
-  "id": "32612ceb-fd02-41fb-aa5b-7a67166a64ed",
-  "due": "2026-12-09",
+  "id": "08a6a023-a683-4abc-8c89-d27b535e5e3f",
+  "due": "2026-12-10",
   "left": 2,
   "mine": true,
   "unit": "human_resources",
@@ -2602,15 +2642,855 @@ export const PUBLIC_INFORMATION = {
   "statement": "I searched the places listed here, in the way described, and this is what I found. I have listed anything I know of that may hold records and that I did not search.",
   "unit_name": "Human Resources",
   "can_manage": false,
-  "assigned_at": "2026-12-07T00:06:07.432535+00:00",
+  "assigned_at": "2026-12-07T12:06:35.576375+00:00",
   "person_name": "Demo HR Director",
   "tracking_no": "PIR-2026-0006",
   "request_open": true,
   "certification": null,
   "where_to_look": "The compensation manual and the board-adopted pay plan.",
-  "task_assignment": "2e63f6de-84ed-4df7-b3ee-c149f2b4f8d4",
+  "task_assignment": "e9304037-1ddd-4dfb-b61f-3e130a01ea82",
   "cancelled_reason": null,
   "late_for_request": false,
   "sent_back_reason": null
+ },
+ "pir_discovery_overview": {
+  "says": "A search finds where records are. It does not collect them and it does not decide what is responsive.",
+  "today": "2026-12-08",
+  "counts": {
+   "open": 5,
+   "found": 6,
+   "failed": 1,
+   "covered": 0,
+   "running": 0,
+   "not_started": 3,
+   "unexplained": 4
+  },
+  "recent": [
+   {
+    "at": "2026-12-07T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": "1e5717b8-638f-434c-866b-8fa361e82ddf",
+    "name": "Microsoft 365: files",
+    "found": null,
+    "terms": "routing software",
+    "status": "Failed",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
+    "simulated": true,
+    "tracking_no": "PIR-2026-0004"
+   },
+   {
+    "at": "2026-12-06T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": "a4b3eb91-159c-43f3-86aa-a29e483e844f",
+    "name": "Records in K12 Stack",
+    "found": 1,
+    "terms": "salary schedule",
+    "status": "Done",
+    "request": "60f0239e-7099-4308-8ed7-f0578a2609f0",
+    "simulated": false,
+    "tracking_no": "PIR-2026-0006"
+   },
+   {
+    "at": "2026-12-04T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": "d52f8fe3-939c-474a-8c41-2f3534e60545",
+    "name": "Microsoft 365: mail",
+    "found": 5,
+    "terms": "routing software",
+    "status": "Done",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
+    "simulated": true,
+    "tracking_no": "PIR-2026-0004"
+   },
+   {
+    "at": "2026-12-03T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": "695848ef-39ac-4942-b6fe-ef88c8e28883",
+    "name": "Records in K12 Stack",
+    "found": 0,
+    "terms": "routing software",
+    "status": "Done",
+    "request": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
+    "simulated": false,
+    "tracking_no": "PIR-2026-0004"
+   }
+  ],
+  "allowed": true,
+  "requests": [
+   {
+    "id": "73ba2d20-0b2e-4094-ac9d-7d3acee13d8f",
+    "open": 6,
+    "found": 0,
+    "sample": true,
+    "status": "Received",
+    "sources": 6,
+    "summary": "All contracts, change orders and payment applications for the Founders High science wing, from the start of th",
+    "next_date": "2026-12-08",
+    "duplicates": 0,
+    "last_search": null,
+    "tracking_no": "PIR-2026-0003",
+    "unexplained": 6
+   },
+   {
+    "id": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
+    "open": 5,
+    "found": 5,
+    "sample": true,
+    "status": "In progress",
+    "sources": 8,
+    "summary": "Emails with the routing software vendor, July to October",
+    "next_date": "2026-12-11",
+    "duplicates": 2,
+    "last_search": "2026-12-04T12:06:35.838588+00:00",
+    "tracking_no": "PIR-2026-0004",
+    "unexplained": 4
+   },
+   {
+    "id": "c6c0a664-a12f-45dd-927f-293ae1cf9b99",
+    "open": 6,
+    "found": 0,
+    "sample": true,
+    "status": "Awaiting requestor",
+    "sources": 6,
+    "summary": "Bus video, route 14; date not given",
+    "next_date": "2026-12-16",
+    "duplicates": 0,
+    "last_search": null,
+    "tracking_no": "PIR-2026-0005",
+    "unexplained": 6
+   },
+   {
+    "id": "60f0239e-7099-4308-8ed7-f0578a2609f0",
+    "open": 1,
+    "found": 1,
+    "sample": true,
+    "status": "Awaiting requestor",
+    "sources": 7,
+    "summary": "Teacher salary schedule and coaching stipends",
+    "next_date": "2026-12-18",
+    "duplicates": 0,
+    "last_search": "2026-12-06T12:06:35.838588+00:00",
+    "tracking_no": "PIR-2026-0006",
+    "unexplained": 0
+   },
+   {
+    "id": "698a6e41-a150-489b-9bf0-1e92be6b1fca",
+    "open": 6,
+    "found": 0,
+    "sample": true,
+    "status": "Received",
+    "sources": 6,
+    "summary": "The bid tabulation and winning proposal for solicitation DEMO-SOL-22, HVAC controls service.",
+    "next_date": "2026-12-28",
+    "duplicates": 0,
+    "last_search": null,
+    "tracking_no": "PIR-2026-0007",
+    "unexplained": 6
+   }
+  ],
+  "can_manage": true
+ },
+ "pir_discovery": {
+  "says": "This lists where the district looked, with what words, and what each place returned. It does not say that everything was found, and it is not legal advice.",
+  "found": [
+   {
+    "at": "2026-09-19T14:00:00+00:00",
+    "id": "fee9d91a-3495-481c-ad90-53e293d1aa1a",
+    "from": "support@sample-vendor.example",
+    "kind": "Email",
+    "size": null,
+    "title": "Routing software go-live date (sample)",
+    "copies": 0,
+    "sample": true,
+    "search": "d52f8fe3-939c-474a-8c41-2f3534e60545",
+    "source": "microsoft_365:mail",
+    "held_by": "purchasing@sample-isd.example",
+    "location": "Mailbox purchasing@sample-isd.example",
+    "attachments": false,
+    "duplicate_of": null
+   },
+   {
+    "at": "2026-08-02T15:30:00+00:00",
+    "id": "2d20c7ac-8999-4d39-bdb4-00246443c636",
+    "from": "purchasing@sample-isd.example",
+    "kind": "Email",
+    "size": null,
+    "title": "RE: Routing software contract terms (sample)",
+    "copies": 1,
+    "sample": true,
+    "search": "d52f8fe3-939c-474a-8c41-2f3534e60545",
+    "source": "microsoft_365:mail",
+    "held_by": "purchasing@sample-isd.example",
+    "location": "Mailbox purchasing@sample-isd.example",
+    "attachments": false,
+    "duplicate_of": null
+   },
+   {
+    "at": "2026-08-02T15:30:00+00:00",
+    "id": "36d71702-f4f7-4ef6-a520-0a622bf4ac8d",
+    "from": "purchasing@sample-isd.example",
+    "kind": "Email",
+    "size": null,
+    "title": "RE: Routing software contract terms (sample)",
+    "copies": 0,
+    "sample": true,
+    "search": "d52f8fe3-939c-474a-8c41-2f3534e60545",
+    "source": "microsoft_365:mail",
+    "held_by": "transportation@sample-isd.example",
+    "location": "Mailbox transportation@sample-isd.example",
+    "attachments": false,
+    "duplicate_of": "2d20c7ac-8999-4d39-bdb4-00246443c636"
+   },
+   {
+    "at": "2026-07-14T20:05:00+00:00",
+    "id": "4ac536b0-76ad-437e-b997-c187973a0482",
+    "from": "sales@sample-vendor.example",
+    "kind": "Email",
+    "size": null,
+    "title": "Routing software renewal quote (sample)",
+    "copies": 1,
+    "sample": true,
+    "search": "d52f8fe3-939c-474a-8c41-2f3534e60545",
+    "source": "microsoft_365:mail",
+    "held_by": "purchasing@sample-isd.example",
+    "location": "Mailbox purchasing@sample-isd.example",
+    "attachments": true,
+    "duplicate_of": null
+   },
+   {
+    "at": "2026-07-14T20:05:00+00:00",
+    "id": "6844732f-06df-4af3-bbf3-073a5fd353bb",
+    "from": "sales@sample-vendor.example",
+    "kind": "Email",
+    "size": null,
+    "title": "Routing software renewal quote (sample)",
+    "copies": 0,
+    "sample": true,
+    "search": "d52f8fe3-939c-474a-8c41-2f3534e60545",
+    "source": "microsoft_365:mail",
+    "held_by": "transportation@sample-isd.example",
+    "location": "Mailbox transportation@sample-isd.example",
+    "attachments": true,
+    "duplicate_of": "4ac536b0-76ad-437e-b997-c187973a0482"
+   }
+  ],
+  "today": "2026-12-08",
+  "search": {
+   "gaps": 1,
+   "open": 1,
+   "asked": 2,
+   "found": 5,
+   "overdue": 1,
+   "sources": 8,
+   "complete": false,
+   "certified": 1,
+   "truncated": 0,
+   "duplicates": 2,
+   "sources_open": 5,
+   "sources_left_out": 0,
+   "sources_searched": 2,
+   "sources_unexplained": 4
+  },
+  "allowed": true,
+  "request": {
+   "id": "50cfdbd2-6532-47fa-8594-90c56c85dfe7",
+   "sample": true,
+   "status": "In progress",
+   "date_to": null,
+   "summary": "Emails with the routing software vendor, July to October",
+   "date_from": null,
+   "tracking_no": "PIR-2026-0004",
+   "request_text": "Emails between the purchasing director and the routing software vendor about the transportation routing contract, July through October."
+  },
+  "coverage": [
+   {
+    "at": "2026-12-03T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "due": null,
+    "ref": "k12",
+    "kind": "k12",
+    "name": "Records in K12 Stack",
+    "open": false,
+    "part": "records",
+    "found": 0,
+    "state": "Searched",
+    "terms": "routing software",
+    "covers": "Filed documents, by title. A stack's own records are covered only where that stack has registered a search: Filed documents (titles, not contents).",
+    "failed": null,
+    "search": "695848ef-39ac-4942-b6fe-ef88c8e28883",
+    "date_to": null,
+    "why_not": null,
+    "reported": null,
+    "connector": null,
+    "date_from": null,
+    "simulated": false,
+    "truncated": false,
+    "can_search": true,
+    "custodians": [],
+    "duplicates": 0,
+    "unverified": false,
+    "explanation": null
+   },
+   {
+    "at": "2026-12-07T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "due": null,
+    "ref": "connector:ad7bcf1c-f815-4d96-b488-971f3adc1ebf:files",
+    "kind": "connector",
+    "name": "Microsoft 365: files (simulator)",
+    "open": true,
+    "part": "files",
+    "found": null,
+    "state": "Search failed",
+    "terms": "routing software",
+    "covers": "OneDrive and SharePoint files the application may read: the name, where it is, who last changed it and when come back.",
+    "failed": "OneDrive and SharePoint: 403 ErrorAccessDenied",
+    "search": "1e5717b8-638f-434c-866b-8fa361e82ddf",
+    "date_to": "2026-10-31",
+    "why_not": null,
+    "reported": null,
+    "connector": "ad7bcf1c-f815-4d96-b488-971f3adc1ebf",
+    "date_from": "2026-07-01",
+    "simulated": true,
+    "truncated": false,
+    "can_search": true,
+    "custodians": [],
+    "duplicates": null,
+    "unverified": false,
+    "explanation": null
+   },
+   {
+    "at": "2026-12-04T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "due": null,
+    "ref": "connector:ad7bcf1c-f815-4d96-b488-971f3adc1ebf:mail",
+    "kind": "connector",
+    "name": "Microsoft 365: mail (simulator)",
+    "open": false,
+    "part": "mail",
+    "found": 5,
+    "state": "Searched",
+    "terms": "routing software",
+    "covers": "The mailboxes named on the search: sender, subject and body are searched; the subject, sender, date and mailbox come back. Attachments are searched only when asked by name.",
+    "failed": null,
+    "search": "d52f8fe3-939c-474a-8c41-2f3534e60545",
+    "date_to": "2026-10-31",
+    "why_not": null,
+    "reported": null,
+    "connector": "ad7bcf1c-f815-4d96-b488-971f3adc1ebf",
+    "date_from": "2026-07-01",
+    "simulated": true,
+    "truncated": false,
+    "can_search": true,
+    "custodians": [
+     "purchasing@sample-isd.example",
+     "transportation@sample-isd.example"
+    ],
+    "duplicates": 2,
+    "unverified": false,
+    "explanation": null
+   },
+   {
+    "at": null,
+    "by": null,
+    "due": null,
+    "ref": "source:802a25e5-5b4b-44f1-b92d-3f4807ce85a1",
+    "kind": "source",
+    "name": "Bus camera system",
+    "open": true,
+    "part": null,
+    "found": null,
+    "state": "Open",
+    "terms": null,
+    "covers": "Sample: video from bus cameras, kept on the vendor's recorder for a short time.",
+    "failed": null,
+    "search": null,
+    "date_to": null,
+    "why_not": "A person searches this one. Record who searched it, or why it was not searched.",
+    "reported": null,
+    "connector": null,
+    "date_from": null,
+    "simulated": false,
+    "truncated": false,
+    "can_search": false,
+    "custodians": null,
+    "duplicates": null,
+    "unverified": false,
+    "explanation": null
+   },
+   {
+    "at": null,
+    "by": null,
+    "due": null,
+    "ref": "source:1ba5fea6-3a9f-4cc0-bad7-f0bd307fe32f",
+    "kind": "source",
+    "name": "Contract files, Purchasing",
+    "open": true,
+    "part": null,
+    "found": null,
+    "state": "Open",
+    "terms": null,
+    "covers": "Sample: signed paper contracts and bid files older than the purchasing system.",
+    "failed": null,
+    "search": null,
+    "date_to": null,
+    "why_not": "A person searches this one. Record who searched it, or why it was not searched.",
+    "reported": null,
+    "connector": null,
+    "date_from": null,
+    "simulated": false,
+    "truncated": false,
+    "can_search": false,
+    "custodians": null,
+    "duplicates": null,
+    "unverified": false,
+    "explanation": null
+   },
+   {
+    "at": null,
+    "by": null,
+    "due": null,
+    "ref": "source:94a5d7ae-c352-4388-bd21-7eadcb657fec",
+    "kind": "source",
+    "name": "Personnel files, HR vault",
+    "open": true,
+    "part": null,
+    "found": null,
+    "state": "Open",
+    "terms": null,
+    "covers": "Sample: paper personnel files for current and former staff.",
+    "failed": null,
+    "search": null,
+    "date_to": null,
+    "why_not": "A person searches this one. Record who searched it, or why it was not searched.",
+    "reported": null,
+    "connector": null,
+    "date_from": null,
+    "simulated": false,
+    "truncated": false,
+    "can_search": false,
+    "custodians": null,
+    "duplicates": null,
+    "unverified": false,
+    "explanation": null
+   },
+   {
+    "at": "2026-12-06T12:06:35.576375+00:00",
+    "by": "Demo IT Director",
+    "due": "2026-12-06",
+    "ref": "unit:91748b99-75e8-4e35-bb80-d63669a679be",
+    "kind": "unit",
+    "name": "Information Technology",
+    "open": false,
+    "part": null,
+    "found": null,
+    "state": "Searched by a person",
+    "terms": null,
+    "covers": "Emails between the purchasing director and the routing software vendor, July through October, from the mail archive.",
+    "failed": null,
+    "search": null,
+    "date_to": null,
+    "why_not": null,
+    "reported": "Records found",
+    "connector": null,
+    "date_from": null,
+    "simulated": false,
+    "truncated": false,
+    "can_search": false,
+    "custodians": null,
+    "duplicates": null,
+    "unverified": false,
+    "explanation": "The mail archive for the purchasing director's mailbox and the purchasing shared mailbox."
+   },
+   {
+    "at": null,
+    "by": null,
+    "due": "2026-12-07",
+    "ref": "unit:544be5e6-37b3-4a45-b004-5604c6fe618b",
+    "kind": "unit",
+    "name": "Purchasing",
+    "open": true,
+    "part": null,
+    "found": null,
+    "state": "Waiting for the department",
+    "terms": null,
+    "covers": "The routing software contract file: the solicitation, the vendor's proposal, the contract and any amendments.",
+    "failed": null,
+    "search": null,
+    "date_to": null,
+    "why_not": null,
+    "reported": null,
+    "connector": null,
+    "date_from": null,
+    "simulated": false,
+    "truncated": false,
+    "can_search": false,
+    "custodians": null,
+    "duplicates": null,
+    "unverified": false,
+    "explanation": null
+   }
+  ],
+  "searches": [
+   {
+    "at": "2026-12-07T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": "1e5717b8-638f-434c-866b-8fa361e82ddf",
+    "name": "Microsoft 365: files",
+    "part": "files",
+    "added": null,
+    "found": null,
+    "terms": "routing software",
+    "detail": "OneDrive and SharePoint: 403 ErrorAccessDenied",
+    "origin": "connector",
+    "status": "Failed",
+    "date_to": "2026-10-31",
+    "searched": [
+     {
+      "more": false,
+      "error": "403 ErrorAccessDenied",
+      "found": 0,
+      "where": "OneDrive and SharePoint"
+     }
+    ],
+    "date_from": "2026-07-01",
+    "simulated": true,
+    "truncated": false,
+    "custodians": [],
+    "duplicates": null,
+    "unverified": false,
+    "finished_at": "2026-12-07T12:06:35.838588+00:00"
+   },
+   {
+    "at": "2026-12-04T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": "d52f8fe3-939c-474a-8c41-2f3534e60545",
+    "name": "Microsoft 365: mail",
+    "part": "mail",
+    "added": 5,
+    "found": 5,
+    "terms": "routing software",
+    "detail": null,
+    "origin": "connector",
+    "status": "Done",
+    "date_to": "2026-10-31",
+    "searched": [
+     {
+      "more": false,
+      "found": 3,
+      "where": "purchasing@sample-isd.example"
+     },
+     {
+      "more": false,
+      "found": 2,
+      "where": "transportation@sample-isd.example"
+     }
+    ],
+    "date_from": "2026-07-01",
+    "simulated": true,
+    "truncated": false,
+    "custodians": [
+     "purchasing@sample-isd.example",
+     "transportation@sample-isd.example"
+    ],
+    "duplicates": 2,
+    "unverified": false,
+    "finished_at": "2026-12-04T12:06:35.838588+00:00"
+   },
+   {
+    "at": "2026-12-03T12:06:35.838588+00:00",
+    "by": "Isaac Mbeki",
+    "id": "695848ef-39ac-4942-b6fe-ef88c8e28883",
+    "name": "Records in K12 Stack",
+    "part": "records",
+    "added": 0,
+    "found": 0,
+    "terms": "routing software",
+    "detail": null,
+    "origin": "k12",
+    "status": "Done",
+    "date_to": null,
+    "searched": [
+     {
+      "more": false,
+      "found": 0,
+      "where": "Filed documents (titles, not contents)"
+     }
+    ],
+    "date_from": null,
+    "simulated": false,
+    "truncated": false,
+    "custodians": [],
+    "duplicates": 0,
+    "unverified": false,
+    "finished_at": "2026-12-03T12:06:35.838588+00:00"
+   }
+  ],
+  "can_manage": true,
+  "connectors": [
+   {
+    "id": "ad7bcf1c-f815-4d96-b488-971f3adc1ebf",
+    "mode": "simulator",
+    "name": "Microsoft 365",
+    "parts": [
+     {
+      "key": "mail",
+      "label": "Mail",
+      "reads": "The mailboxes named on the search: sender, subject and body are searched; the subject, sender, date and mailbox come back. Attachments are searched only when asked by name.",
+      "reasons": []
+     },
+     {
+      "key": "files",
+      "label": "Files",
+      "reads": "OneDrive and SharePoint files the application may read: the name, where it is, who last changed it and when come back.",
+      "reasons": []
+     }
+    ],
+    "health": "Failing",
+    "verified": false
+   }
+  ],
+  "found_shown": 500,
+  "found_by_source": [
+   {
+    "n": 5,
+    "source": "microsoft_365:mail",
+    "duplicates": 2
+   }
+  ]
+ },
+ "pir_connectors_state": {
+  "k12": [
+   {
+    "key": "core.documents",
+    "label": "Filed documents (titles, not contents)",
+    "module": "core"
+   }
+  ],
+  "today": "2026-12-08",
+  "units": [
+   {
+    "id": "accounts_payable",
+    "name": "Accounts Payable"
+   },
+   {
+    "id": "board_services",
+    "name": "Board Services and Governance"
+   },
+   {
+    "id": "campus_services",
+    "name": "Campus Services"
+   },
+   {
+    "id": "communications",
+    "name": "Communications"
+   },
+   {
+    "id": "construction",
+    "name": "Construction and Capital Projects"
+   },
+   {
+    "id": "curriculum_instruction",
+    "name": "Curriculum and Instruction"
+   },
+   {
+    "id": "energy",
+    "name": "Energy Management"
+   },
+   {
+    "id": "facility_rentals",
+    "name": "Facility Rentals"
+   },
+   {
+    "id": "human_resources",
+    "name": "Human Resources"
+   },
+   {
+    "id": "technology",
+    "name": "Information Technology"
+   },
+   {
+    "id": "maintenance",
+    "name": "Maintenance"
+   },
+   {
+    "id": "payroll",
+    "name": "Payroll"
+   },
+   {
+    "id": "public_information_office",
+    "name": "Public Information Office"
+   },
+   {
+    "id": "purchasing",
+    "name": "Purchasing"
+   },
+   {
+    "id": "student_services",
+    "name": "Student Services"
+   },
+   {
+    "id": "campus_fhs",
+    "name": "Founders High"
+   },
+   {
+    "id": "campus_lms",
+    "name": "Lakeview Middle"
+   },
+   {
+    "id": "campus_rbe",
+    "name": "Riverbend Elementary"
+   }
+  ],
+  "allowed": true,
+  "sources": [
+   {
+    "id": "802a25e5-5b4b-44f1-b92d-3f4807ce85a1",
+    "name": "Bus camera system",
+    "unit": null,
+    "holds": "Sample: video from bus cameras, kept on the vendor's recorder for a short time.",
+    "sample": true,
+    "added_at": "2026-11-08T12:06:35.838588+00:00",
+    "added_by": "Renata Vasquez",
+    "unit_name": null,
+    "retired_at": null,
+    "retired_reason": null
+   },
+   {
+    "id": "1ba5fea6-3a9f-4cc0-bad7-f0bd307fe32f",
+    "name": "Contract files, Purchasing",
+    "unit": "purchasing",
+    "holds": "Sample: signed paper contracts and bid files older than the purchasing system.",
+    "sample": true,
+    "added_at": "2026-11-08T12:06:35.838588+00:00",
+    "added_by": "Renata Vasquez",
+    "unit_name": "Purchasing",
+    "retired_at": null,
+    "retired_reason": null
+   },
+   {
+    "id": "94a5d7ae-c352-4388-bd21-7eadcb657fec",
+    "name": "Personnel files, HR vault",
+    "unit": "human_resources",
+    "holds": "Sample: paper personnel files for current and former staff.",
+    "sample": true,
+    "added_at": "2026-11-08T12:06:35.838588+00:00",
+    "added_by": "Renata Vasquez",
+    "unit_name": "Human Resources",
+    "retired_at": null,
+    "retired_reason": null
+   }
+  ],
+  "architect": false,
+  "connectors": [
+   {
+    "id": "ad7bcf1c-f815-4d96-b488-971f3adc1ebf",
+    "kind": "microsoft_365",
+    "mode": "simulator",
+    "name": "Microsoft 365",
+    "note": "Built against a simulator and not proven against a live tenant. A live connection is shown as unverified until a person records that it was proven against the district's own tenant.",
+    "parts": [
+     {
+      "key": "mail",
+      "label": "Mail",
+      "reads": "The mailboxes named on the search: sender, subject and body are searched; the subject, sender, date and mailbox come back. Attachments are searched only when asked by name."
+     },
+     {
+      "key": "files",
+      "label": "Files",
+      "reads": "OneDrive and SharePoint files the application may read: the name, where it is, who last changed it and when come back."
+     }
+    ],
+    "checks": [
+     {
+      "at": "2026-12-05T12:06:35.838588+00:00",
+      "by": "Isaac Mbeki",
+      "ms": 11,
+      "ok": true,
+      "detail": "The tenant answered as Sample ISD (simulator).",
+      "simulated": true
+     },
+     {
+      "at": "2026-11-26T12:06:35.838588+00:00",
+      "by": "Demo System Architect",
+      "ms": 14,
+      "ok": true,
+      "detail": "The tenant answered as Sample ISD (simulator).",
+      "simulated": true
+     }
+    ],
+    "config": {},
+    "failed": 1,
+    "fields": [
+     "tenant_id",
+     "client_id",
+     "region"
+    ],
+    "health": "Failing",
+    "sample": true,
+    "set_at": "2026-11-26T12:06:35.838588+00:00",
+    "set_by": "Demo System Architect",
+    "status": "on",
+    "vendor": "Microsoft",
+    "reasons": [],
+    "searches": 1,
+    "health_at": "2026-12-07T12:06:35.838588+00:00",
+    "health_age": 1,
+    "kind_status": "simulator",
+    "permissions": "Read only, application permissions granted by the tenant's administrator: Mail.Read for the named mailboxes (GET /users/{id}/messages with $search; Microsoft lists Mail.ReadBasic.All as the least privileged for listing, and does not say whether it allows a search of the body) and Files.Read.All for file search (POST /search/query, entity type driveItem). Microsoft Graph pages read 2026-12-07 and 2026-12-08. Nothing is written to the tenant.",
+    "policy_name": "microsoft_365_discovery",
+    "verified_at": null,
+    "verified_by": null,
+    "part_reasons": {
+     "mail": [],
+     "files": []
+    },
+    "health_detail": "OneDrive and SharePoint: 403 ErrorAccessDenied",
+    "verified_note": null
+   },
+   {
+    "id": null,
+    "kind": "google_workspace",
+    "mode": "simulator",
+    "name": "Google Workspace",
+    "note": "Listed because it is next after Microsoft 365 (decision P4). It cannot be turned on.",
+    "parts": [
+     {
+      "key": "mail",
+      "label": "Mail",
+      "reads": "Not built."
+     },
+     {
+      "key": "files",
+      "label": "Files",
+      "reads": "Not built."
+     }
+    ],
+    "checks": [],
+    "config": {},
+    "failed": 0,
+    "fields": [],
+    "health": "Off",
+    "sample": false,
+    "set_at": null,
+    "set_by": null,
+    "status": "off",
+    "vendor": "Google",
+    "reasons": [],
+    "searches": 0,
+    "health_at": null,
+    "health_age": null,
+    "kind_status": "coming_soon",
+    "permissions": "Not built.",
+    "policy_name": "google_workspace_discovery",
+    "verified_at": null,
+    "verified_by": null,
+    "part_reasons": {},
+    "health_detail": null,
+    "verified_note": null
+   }
+  ],
+  "policy_key": "ai.connectors",
+  "can_sources": true
  }
 };

@@ -67,6 +67,9 @@ Deploy the three functions without Supabase's JWT check (each checks the caller 
 - **Google Drive and Microsoft 365 pickers:** only public client settings, entered in Core › Connections (see the setup note on each).
 Then the Chief of Staff lists the connections and the data each may receive in Legal settings (`ai.connectors`). Nothing opens until both are done.
 
+### Public Information connector service (optional, 0178)
+`supabase functions deploy pir-discovery --no-verify-jwt` (it checks each caller in the database). It needs `TOKEN_ENCRYPTION_KEY` and `ALLOWED_ORIGIN`. Until it is deployed, a search of Microsoft 365 waits where it was asked and a health check says the service did not answer; searching the records inside K12 Stack needs no function. On the simulator it never leaves the function. For a district's own tenant: register an application in Microsoft Entra with the read-only application permissions shown on the Connectors screen, have the tenant's administrator consent, enter the tenant and application ids and then the client secret on that screen, and list `microsoft_365_discovery` with `mail` and `files` in `ai.connectors`. It has not been run against a live tenant.
+
 ## 3. Vercel (about 5 minutes)
 1. Sign in at vercel.com with GitHub. Click **Add New → Project** and import `k12-stack`.
 2. Settings: Framework Preset **Other**, Root Directory `./`, no build command. `vercel.json` already sends the home page to the prototype.

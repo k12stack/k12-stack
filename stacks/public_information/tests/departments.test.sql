@@ -162,6 +162,8 @@ select t_ok((pg_temp.work('all') ->> 'scope') = 'all' and jsonb_array_length(pg_
             'The office sees every department''s assignments, and the overview counts the ones past due');
 
 -- ===== closing =====
+select t_ok((select t_allowed(pir_explain_sources(id, array['k12'], 'Not searched', 'The invoices are kept in the accounts payable system, which Finance searched.')) from ids where name = 'r'),
+            'The office records why the records in K12 Stack were not searched (phase 5)');
 select t_ok((select not t_allowed(pir_cancel_assignment(id, 'no')) and t_allowed(pir_cancel_assignment(id, 'Operations holds no records about the roof; confirmed by phone.'))
                and (pg_temp.rq((select id from ids where name = 'r')) -> 'search' ->> 'complete')::boolean from ids where name = 'b'),
             'An assignment that is not needed is cancelled with its reason, and with every remaining department certified the search is complete');
