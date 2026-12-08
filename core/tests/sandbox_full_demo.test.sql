@@ -1,0 +1,72 @@
+-- A sandbox opens on the whole demo district, not only its first seed file, and still opens weeks after seeding.
+-- Opening one copies every district table and moves every date forward by the whole weeks since the district was seeded, so
+-- a seed row that copies cleanly on the day it is loaded can still stop every later visitor (0180).
+-- Run: core/tests/run.sh core/tests/sandbox_full_demo.test.sql
+\i supabase/seed/demo.sql
+\i supabase/seed/demo_it.sql
+\i supabase/seed/demo_it_network.sql
+\i supabase/seed/demo_it_cyber.sql
+\i supabase/seed/demo_hiring.sql
+\i supabase/seed/demo_campus.sql
+\i supabase/seed/demo_students.sql
+\i supabase/seed/demo_learning.sql
+\i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_comms.sql
+\i supabase/seed/demo_payroll.sql
+\i supabase/seed/demo_energy.sql
+\i supabase/seed/demo_governance.sql
+\i supabase/seed/demo_public_information.sql
+\set TPL 'a0000000-0000-0000-0000-000000000001'
+select t_ok((select count(*) from energy_budgets where org_id = :'TPL') > 0 and (select count(*) from legal_holds where org_id = :'TPL' and matter_type = 'public_information_request') > 0,
+            'The demo district has monthly budgets and public information holds, the rows that stopped the copy');
+-- The seed files loaded here are the ones scripts/load-demo.sh loads.
+\set loader `grep -o "demo[a-z_]*\.sql" scripts/load-demo.sh | sort -u | tr '\n' ' '`
+\set here `grep -o "^.i supabase/seed/demo[a-z_]*\.sql" core/tests/sandbox_full_demo.test.sql | sed 's#.*/##' | sort -u | tr '\n' ' '`
+select t_ok(:'loader' = :'here' and length(:'loader') > 100, 'Every seed file the loader names is loaded here');
+
+create function pg_temp.visit(p_user uuid, p_days int) returns uuid language plpgsql as $$
+declare r jsonb;
+begin
+  reset role;
+  update organizations set seeded_at = now() - make_interval(days => p_days) where id = 'a0000000-0000-0000-0000-000000000001';
+  insert into auth.users (id, is_anonymous) values (p_user, true);
+  set role authenticated;
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'is_anonymous', true)::text, false);
+  r := start_demo('wo_director');
+  if not (r ->> 'allowed')::boolean or not (r ->> 'new_sandbox')::boolean then raise exception 'no sandbox: %', r; end if;
+  reset role;
+  return (r ->> 'sandbox')::uuid;
+end $$;
+create function pg_temp.same(p_table text, p_box uuid) returns boolean language plpgsql as $$
+declare a bigint; b bigint;
+begin
+  execute format('select count(*) from %I where org_id = $1', p_table) into a using 'a0000000-0000-0000-0000-000000000001'::uuid;
+  execute format('select count(*) from %I where org_id = $1', p_table) into b using p_box;
+  return a = b and a > 0;
+end $$;
+
+select pg_temp.visit('00000000-0000-0000-0000-0000000000a0', 0) as box0 \gset
+select t_ok(pg_temp.same('energy_budgets', :'box0') and pg_temp.same('legal_holds', :'box0') and pg_temp.same('tasks', :'box0') and pg_temp.same('pir_requests', :'box0')
+        and pg_temp.same('pir_found', :'box0') and pg_temp.same('pir_reviews', :'box0') and pg_temp.same('work_orders', :'box0'),
+            'On the day it is seeded, a sandbox holds every row of the whole demo district');
+select t_ok((select count(*) = count(distinct hold_no) from legal_holds where org_id = :'box0')
+        and not exists (select 1 from legal_holds h where h.org_id = :'box0' and not exists (select 1 from tasks t where t.org_id = :'box0' and t.id = h.source_task)),
+            'Each copied hold keeps its number and points at the copied task: copying a task places no second hold');
+
+select pg_temp.visit('00000000-0000-0000-0000-0000000000a6', 6) as box6 \gset
+select pg_temp.visit('00000000-0000-0000-0000-0000000000a9', 45) as box45 \gset
+select pg_temp.visit('00000000-0000-0000-0000-0000000000af', 200) as box200 \gset
+select t_ok(pg_temp.same('energy_budgets', :'box6') and pg_temp.same('energy_budgets', :'box45') and pg_temp.same('energy_budgets', :'box200') and pg_temp.same('legal_holds', :'box200')
+        and pg_temp.same('pir_requests', :'box45'), 'Six, 45 and 200 days after seeding, a sandbox still opens with every row');
+select t_ok(not exists (select 1 from energy_budgets where org_id in (:'box6', :'box45', :'box200') and extract(day from month) <> 1)
+        and (select min(month) from energy_budgets where org_id = :'box6') = (select min(month) from energy_budgets where org_id = :'TPL')
+        and (select min(month) from energy_budgets where org_id = :'box45') = (select (min(month) + interval '1 month')::date from energy_budgets where org_id = :'TPL')
+        and (select min(month) from energy_budgets where org_id = :'box200') = (select (min(month) + interval '7 months')::date from energy_budgets where org_id = :'TPL'),
+            'A budget month stays the first of a month and moves by whole months: none after 6 days, one after 45, seven after 200');
+select t_ok((select min(received_at) from pir_requests where org_id = :'box6') = (select min(received_at) + interval '7 days' from pir_requests where org_id = :'TPL')
+        and (select min(received_at) from pir_requests where org_id = :'box200') = (select min(received_at) + interval '203 days' from pir_requests where org_id = :'TPL'),
+            'Every other date still moves by the whole weeks since seeding, so a weekday stays a weekday');
+select t_ok((select count(*) from legal_holds where org_id = :'TPL') = (select count(*) from legal_holds where org_id = :'box200')
+        and (select count(*) from audit_log where org_id = :'box200' and action = 'legal.hold.place') <= (select count(*) from audit_log where org_id = :'TPL' and action = 'legal.hold.place'),
+            'No hold is placed, and none is logged as placed, by the copy');
