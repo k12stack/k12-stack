@@ -6,12 +6,15 @@ import { writeFileSync } from 'node:fs';
 const db = process.argv[2]; if (!db) { console.error('database name'); process.exit(1); }
 // The request's id is random and the tables are closed to a login, so it is looked up here, before the calls: the one a decision was asked for on.
 const REQ = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', "select r.id from pir_requests r where exists (select 1 from pir_events e where e.request = r.id and e.kind = 'Ruling requested') order by received_at limit 1"], { encoding: 'utf8' }).trim();
+const ASG = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', "select x.id from pir_assignments x where x.unit = 'human_resources' and x.status = 'Assigned' limit 1"], { encoding: 'utf8' }).trim();
 // [function, demo login, call]
 const CALLS = [
   ['pir_overview', 'pio', 'pir_overview()'],
   ['pir_request_list', 'pio', "pir_request_list('open', null)"],
   ['pir_request', 'pio', `pir_request('${REQ}')`],
   ['pir_legal', 'pir_counsel', 'pir_legal()'],
+  ['pir_department_work', 'pir_department', "pir_department_work('mine')"],
+  ['pir_assignment', 'pir_department', `pir_assignment('${ASG}')`],
 ];
 const U = 'ee000000-0000-0000-0000-000000000001';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

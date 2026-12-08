@@ -127,7 +127,7 @@ await page.goto(base + '/#/public_information/overview'); await settled();
 { const t = await page.textContent('main');
   ok(await page.locator('main .kpi').count() >= 4 && /PIR-\d{4}-\d{4}/.test(t) && /Sample/.test(t), 'Public Information: the overview counts what is open and lists the oldest requests, labelled as sample data');
   ok(/No coordinator/i.test(t) && await page.locator('main a[href*="requests?r="]').count() >= 1, 'Public Information: a request nobody is coordinating is called out, and every row opens its request');
-  ok(/10th business day/.test(t) && /552\.221\(d\)/.test(t) && /not legal advice/.test(t) && await page.locator('main .kpi a[href*="s=passed"]').count() === 1 && await page.locator('main .kpi a[href*="s=soon"]').count() === 1,
+  ok(/10th business day/.test(t) && /552\.221\(d\)/.test(t) && /not legal advice/.test(t) && await page.locator('main .kpi a[href*="s=passed"]').count() === 1 && await page.locator('main .kpi a[href*="s=soon"]').count() === 1 && await page.locator('main .kpi a[href*="department-work?scope=all"]').count() === 1,
      'Public Information: the overview shows each open request\'s 10th business day with the law behind it, says it is not legal advice, and each count opens its requests'); }
 await page.goto(base + '/#/public_information/requests'); await settled();
 { const t = await page.textContent('main');
@@ -147,7 +147,19 @@ await page.goto(base + '/#/public_information/requests'); await settled();
   await page.click('main #step'); await page.waitForSelector('#dlg[open]');
   ok(await page.locator('#dlg select[name=kind] option').count() >= 20 && /The dates above are counted from these entries/.test(await page.locator('#dlg').innerText()), 'Public Information: the steps a person can record come from the server');
   await page.keyboard.press('Escape');
+  ok(/The search is not complete/.test(t) && /1 of 2 asked have certified/.test(t) && /Not searched:/.test(t) && await page.locator('main .pill:text-is("Past due")').count() >= 1 && await page.locator('main #ask').count() === 1
+     && await page.locator('main [data-back]').count() === 1, 'Public Information: a request shows what each department was asked and certified, what one did not search, and that the search is not complete');
   await shot('public-information-request'); }
+await page.goto(base + '/#/public_information/department-work'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Department work' && await page.locator('main table').first().locator('tbody tr').count() === 1 && /552\.223/.test(t) && !/Raman|Priya|parents\.example/.test(t),
+     'Public Information: a department head sees the one search asked of their department, and not who asked');
+  const { PUBLIC_INFORMATION: PI4 } = await import(new URL('./public-information-fixtures.js', import.meta.url));
+  await page.goto(base + '/#/public_information/department-work?a=' + PI4.pir_assignment.id); await settled();
+  const d = await page.textContent('main');
+  ok(/What is asked/.test(d) && /salary schedule/.test(d) && await page.locator('main #cf textarea[name=not_searched]').count() === 1 && /I have listed anything I know of that may hold records and that I did not search/.test(d)
+     && /on legal hold/.test(d) && !/Raman|Priya/.test(d), 'Public Information: the department certifies where it searched, how, what it found and what it did not search, under a statement it agrees to');
+  await shot('public-information-certify'); }
 await page.goto(base + '/#/public_information/legal'); await settled();
 { const t = await page.textContent('main');
   ok(await page.textContent('main h1') === 'Legal' && /read from Government Code chapter 552 and section 662\.003 at statutes\.capitol\.texas\.gov/.test(t) && /not legal advice/.test(t),

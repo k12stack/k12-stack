@@ -1066,12 +1066,14 @@ export default {
       "modules": [
         "Overview",
         "Requests",
+        "Department work",
         "Legal"
       ],
       "menus": {
         "default": [
           "Overview",
           "Requests",
+          "Department work",
           "Legal",
           "Settings"
         ]
@@ -1097,7 +1099,8 @@ export default {
       "demoRoles": [
         "Public Information Officer",
         "Records Specialist",
-        "District Counsel"
+        "District Counsel",
+        "Department Head"
       ],
       "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Record a step and watch its dates, then open Legal."
     },

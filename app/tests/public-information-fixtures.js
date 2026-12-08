@@ -15,15 +15,17 @@ export const PUBLIC_INFORMATION = {
    "in_progress": 1,
    "no_original": 3,
    "tenth_passed": 0,
+   "searches_open": 2,
    "new_this_month": 3,
    "no_coordinator": 1,
+   "searches_overdue": 1,
    "closed_this_month": 0,
    "tenth_not_counted": 0,
    "awaiting_requestor": 2
   },
   "oldest": [
    {
-    "id": "4e448373-92b6-47f6-91af-7c8f176d46d1",
+    "id": "4cc413c0-994f-4443-944d-93cfd0e82f55",
     "age": 17,
     "tenth": {
      "due": "2026-12-08",
@@ -51,7 +53,7 @@ export const PUBLIC_INFORMATION = {
     "tracking_no": "PIR-2026-0003"
    },
    {
-    "id": "4f78c74e-d624-4945-82ad-e8181b6d428a",
+    "id": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
     "age": 9,
     "tenth": {
      "due": "2026-12-11",
@@ -79,7 +81,7 @@ export const PUBLIC_INFORMATION = {
     "tracking_no": "PIR-2026-0004"
    },
    {
-    "id": "e4e3f153-2f93-48d4-876f-2dae1506317f",
+    "id": "39242875-6d4c-447b-b4a2-cc9da73dc4a4",
     "age": 6,
     "tenth": {
      "due": "2026-12-15",
@@ -107,7 +109,7 @@ export const PUBLIC_INFORMATION = {
     "tracking_no": "PIR-2026-0005"
    },
    {
-    "id": "0fb8d16e-3b9d-4a86-ab0f-b7401712fa13",
+    "id": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
     "age": 3,
     "tenth": {
      "due": "2026-12-18",
@@ -135,7 +137,7 @@ export const PUBLIC_INFORMATION = {
     "tracking_no": "PIR-2026-0006"
    },
    {
-    "id": "2a6356b6-c9db-48e8-a451-b1b10f9e61b2",
+    "id": "feb2dd54-a294-4789-82f5-6ef32771eff9",
     "age": 0,
     "tenth": {
      "due": "2026-12-21",
@@ -165,99 +167,99 @@ export const PUBLIC_INFORMATION = {
   ],
   "recent": [
    {
-    "at": "2026-12-07T20:00:00+00:00",
+    "at": "2026-12-07T23:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Received",
-    "detail": "Received by fax on December 7, 2026 at 1:00 pm. Entered by staff.",
-    "request": "2a6356b6-c9db-48e8-a451-b1b10f9e61b2",
+    "detail": "Received by fax on December 7, 2026 at 4:00 pm. Entered by staff.",
+    "request": "feb2dd54-a294-4789-82f5-6ef32771eff9",
     "tracking_no": "PIR-2026-0007"
    },
    {
-    "at": "2026-12-06T19:00:00+00:00",
+    "at": "2026-12-07T00:06:07.432535+00:00",
+    "by": "Isaac Mbeki",
+    "kind": "Department asked",
+    "detail": "Human Resources was asked to search, due December 9, 2026.",
+    "request": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
+    "tracking_no": "PIR-2026-0006"
+   },
+   {
+    "at": "2026-12-06T22:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Cost estimate sent",
     "detail": "The written itemized statement of estimated charges was sent. On December 6, 2026.",
-    "request": "0fb8d16e-3b9d-4a86-ab0f-b7401712fa13",
+    "request": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
     "tracking_no": "PIR-2026-0006"
    },
    {
-    "at": "2026-12-05T20:00:00+00:00",
+    "at": "2026-12-06T00:06:07.432535+00:00",
+    "by": "Demo IT Director",
+    "kind": "Search certified",
+    "detail": "Information Technology certified its search: records found (214). It listed something it did not search.",
+    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "tracking_no": "PIR-2026-0004"
+   },
+   {
+    "at": "2026-12-05T23:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Requestor told of ruling request",
     "detail": "The requestor was sent the written statement and a copy of the district's letter to the Attorney General. On December 5, 2026.",
-    "request": "4f78c74e-d624-4945-82ad-e8181b6d428a",
+    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
     "tracking_no": "PIR-2026-0004"
    },
    {
-    "at": "2026-12-05T19:00:00+00:00",
+    "at": "2026-12-05T22:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Status changed",
     "detail": "Awaiting requestor. Waiting for an answer to the cost estimate.",
-    "request": "0fb8d16e-3b9d-4a86-ab0f-b7401712fa13",
+    "request": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
     "tracking_no": "PIR-2026-0006"
    },
    {
-    "at": "2026-12-05T19:00:00+00:00",
+    "at": "2026-12-05T22:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Ruling requested",
     "detail": "The district asked the Attorney General for a decision and stated the exceptions. On December 5, 2026.",
-    "request": "4f78c74e-d624-4945-82ad-e8181b6d428a",
+    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
     "tracking_no": "PIR-2026-0004"
    },
    {
-    "at": "2026-12-04T20:00:00+00:00",
+    "at": "2026-12-04T23:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Received",
-    "detail": "Received by email on December 4, 2026 at 1:00 pm. Entered by staff.",
-    "request": "0fb8d16e-3b9d-4a86-ab0f-b7401712fa13",
+    "detail": "Received by email on December 4, 2026 at 4:00 pm. Entered by staff.",
+    "request": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
     "tracking_no": "PIR-2026-0006"
    },
    {
-    "at": "2026-12-02T20:00:00+00:00",
+    "at": "2026-12-02T23:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Clarification sent",
     "detail": "The requestor was asked in writing to clarify or to discuss narrowing the request. On December 2, 2026.",
-    "request": "e4e3f153-2f93-48d4-876f-2dae1506317f",
+    "request": "39242875-6d4c-447b-b4a2-cc9da73dc4a4",
     "tracking_no": "PIR-2026-0005"
    },
    {
-    "at": "2026-12-02T19:00:00+00:00",
+    "at": "2026-12-02T22:00:00+00:00",
     "by": "Isaac Mbeki",
     "kind": "Status changed",
     "detail": "Awaiting requestor. Asked the requestor for the date of the incident.",
-    "request": "e4e3f153-2f93-48d4-876f-2dae1506317f",
+    "request": "39242875-6d4c-447b-b4a2-cc9da73dc4a4",
     "tracking_no": "PIR-2026-0005"
    },
    {
-    "at": "2026-12-01T20:00:00+00:00",
+    "at": "2026-12-02T00:06:07.432535+00:00",
     "by": "Isaac Mbeki",
-    "kind": "Received",
-    "detail": "Received by in person on December 1, 2026 at 1:00 pm. Entered by staff.",
-    "request": "e4e3f153-2f93-48d4-876f-2dae1506317f",
-    "tracking_no": "PIR-2026-0005"
-   },
-   {
-    "at": "2026-11-30T19:00:00+00:00",
-    "by": "Isaac Mbeki",
-    "kind": "Third party involved",
-    "detail": "A third party's proprietary information may be involved. On November 30, 2026. The routing software vendor.",
-    "request": "4f78c74e-d624-4945-82ad-e8181b6d428a",
+    "kind": "Department asked",
+    "detail": "Purchasing was asked to search, due December 6, 2026.",
+    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
     "tracking_no": "PIR-2026-0004"
    },
    {
-    "at": "2026-11-29T19:00:00+00:00",
+    "at": "2026-12-02T00:06:07.432535+00:00",
     "by": "Isaac Mbeki",
-    "kind": "Status changed",
-    "detail": "In progress. ",
-    "request": "4f78c74e-d624-4945-82ad-e8181b6d428a",
-    "tracking_no": "PIR-2026-0004"
-   },
-   {
-    "at": "2026-11-28T20:00:00+00:00",
-    "by": "Isaac Mbeki",
-    "kind": "Received",
-    "detail": "Received by email on November 28, 2026 at 1:00 pm. Entered by staff.",
-    "request": "4f78c74e-d624-4945-82ad-e8181b6d428a",
+    "kind": "Department asked",
+    "detail": "Information Technology was asked to search, due December 5, 2026.",
+    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
     "tracking_no": "PIR-2026-0004"
    }
   ],
@@ -322,7 +324,7 @@ export const PUBLIC_INFORMATION = {
   "allowed": true,
   "requests": [
    {
-    "id": "4e448373-92b6-47f6-91af-7c8f176d46d1",
+    "id": "4cc413c0-994f-4443-944d-93cfd0e82f55",
     "age": 17,
     "tenth": {
      "due": "2026-12-08",
@@ -350,14 +352,14 @@ export const PUBLIC_INFORMATION = {
     "category": null,
     "requestor": "Dana Whitfield (demo)",
     "coordinator": null,
-    "received_at": "2026-11-20T19:00:00+00:00",
+    "received_at": "2026-11-20T22:00:00+00:00",
     "tracking_no": "PIR-2026-0003",
     "close_reason": null,
     "has_original": false,
     "organization": "Citizens for Open Schools (demo)"
    },
    {
-    "id": "4f78c74e-d624-4945-82ad-e8181b6d428a",
+    "id": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
     "age": 9,
     "tenth": {
      "due": "2026-12-11",
@@ -385,14 +387,14 @@ export const PUBLIC_INFORMATION = {
     "category": "Purchasing",
     "requestor": "Marcus Oyelaran (demo)",
     "coordinator": "Isaac Mbeki",
-    "received_at": "2026-11-28T19:00:00+00:00",
+    "received_at": "2026-11-28T22:00:00+00:00",
     "tracking_no": "PIR-2026-0004",
     "close_reason": null,
     "has_original": false,
     "organization": "The County Ledger (demo)"
    },
    {
-    "id": "e4e3f153-2f93-48d4-876f-2dae1506317f",
+    "id": "39242875-6d4c-447b-b4a2-cc9da73dc4a4",
     "age": 6,
     "tenth": {
      "due": "2026-12-15",
@@ -420,14 +422,14 @@ export const PUBLIC_INFORMATION = {
     "category": "Transportation",
     "requestor": "Jo Lindqvist (demo)",
     "coordinator": "Isaac Mbeki",
-    "received_at": "2026-12-01T19:00:00+00:00",
+    "received_at": "2026-12-01T22:00:00+00:00",
     "tracking_no": "PIR-2026-0005",
     "close_reason": null,
     "has_original": false,
     "organization": null
    },
    {
-    "id": "0fb8d16e-3b9d-4a86-ab0f-b7401712fa13",
+    "id": "89e271a4-7ae3-48c3-9fe3-d95e3336b14f",
     "age": 3,
     "tenth": {
      "due": "2026-12-18",
@@ -455,14 +457,14 @@ export const PUBLIC_INFORMATION = {
     "category": "Personnel",
     "requestor": "Priya Raman (demo)",
     "coordinator": "Isaac Mbeki",
-    "received_at": "2026-12-04T19:00:00+00:00",
+    "received_at": "2026-12-04T22:00:00+00:00",
     "tracking_no": "PIR-2026-0006",
     "close_reason": null,
     "has_original": false,
     "organization": null
    },
    {
-    "id": "2a6356b6-c9db-48e8-a451-b1b10f9e61b2",
+    "id": "feb2dd54-a294-4789-82f5-6ef32771eff9",
     "age": 0,
     "tenth": {
      "due": "2026-12-21",
@@ -490,7 +492,7 @@ export const PUBLIC_INFORMATION = {
     "category": null,
     "requestor": "Lyle Brandt (demo)",
     "coordinator": "Isaac Mbeki",
-    "received_at": "2026-12-07T19:00:00+00:00",
+    "received_at": "2026-12-07T22:00:00+00:00",
     "tracking_no": "PIR-2026-0007",
     "close_reason": null,
     "has_original": false,
@@ -501,7 +503,7 @@ export const PUBLIC_INFORMATION = {
   "can_intake": true
  },
  "pir_request": {
-  "id": "4f78c74e-d624-4945-82ad-e8181b6d428a",
+  "id": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
   "age": 9,
   "hold": {
    "reason": "Records subject to a Public Information Act request may not be destroyed until the request is resolved (Local Gov't Code §202.002(b)).",
@@ -509,9 +511,11 @@ export const PUBLIC_INFORMATION = {
    "hold_no": 4
   },
   "task": {
-   "id": "f687b148-2c7c-41b4-870c-067dee29fbfa",
+   "id": "3555452e-3e2c-40de-962d-5884087c04ec",
    "status": "Open",
    "assignees": [
+    "Demo IT Director",
+    "Demo Purchasing Manager",
     "Isaac Mbeki"
    ]
   },
@@ -697,6 +701,116 @@ export const PUBLIC_INFORMATION = {
    "citation": null
   },
   "today": "2026-12-07",
+  "units": [
+   {
+    "id": "accounts_payable",
+    "kind": "department",
+    "lead": "Demo AP Manager",
+    "name": "Accounts Payable"
+   },
+   {
+    "id": "board_services",
+    "kind": "department",
+    "lead": "Marisol Reyes",
+    "name": "Board Services and Governance"
+   },
+   {
+    "id": "campus_services",
+    "kind": "department",
+    "lead": "Dr. Alicia Grant (synthetic)",
+    "name": "Campus Services"
+   },
+   {
+    "id": "communications",
+    "kind": "department",
+    "lead": "Morgan Ellis",
+    "name": "Communications"
+   },
+   {
+    "id": "construction",
+    "kind": "department",
+    "lead": "Demo Construction Director",
+    "name": "Construction and Capital Projects"
+   },
+   {
+    "id": "curriculum_instruction",
+    "kind": "department",
+    "lead": "Dr. Alicia Grant (synthetic)",
+    "name": "Curriculum and Instruction"
+   },
+   {
+    "id": "energy",
+    "kind": "department",
+    "lead": "Avery Nolan",
+    "name": "Energy Management"
+   },
+   {
+    "id": "facility_rentals",
+    "kind": "department",
+    "lead": "Demo Rentals Director",
+    "name": "Facility Rentals"
+   },
+   {
+    "id": "human_resources",
+    "kind": "department",
+    "lead": "Demo HR Director",
+    "name": "Human Resources"
+   },
+   {
+    "id": "technology",
+    "kind": "department",
+    "lead": "Demo IT Director",
+    "name": "Information Technology"
+   },
+   {
+    "id": "maintenance",
+    "kind": "department",
+    "lead": "Demo Maintenance Director",
+    "name": "Maintenance"
+   },
+   {
+    "id": "payroll",
+    "kind": "department",
+    "lead": "Avery Brooks",
+    "name": "Payroll"
+   },
+   {
+    "id": "public_information_office",
+    "kind": "department",
+    "lead": "Renata Vasquez",
+    "name": "Public Information Office"
+   },
+   {
+    "id": "purchasing",
+    "kind": "department",
+    "lead": "Demo Purchasing Manager",
+    "name": "Purchasing"
+   },
+   {
+    "id": "student_services",
+    "kind": "department",
+    "lead": "Demo Director of Student Services",
+    "name": "Student Services"
+   },
+   {
+    "id": "campus_fhs",
+    "kind": "campus",
+    "lead": "Renee Castillo (synthetic)",
+    "name": "Founders High"
+   },
+   {
+    "id": "campus_lms",
+    "kind": "campus",
+    "lead": "Marcus Webb (synthetic)",
+    "name": "Lakeview Middle"
+   },
+   {
+    "id": "campus_rbe",
+    "kind": "campus",
+    "lead": "Maya Ellison (synthetic)",
+    "name": "Riverbend Elementary"
+   }
+  ],
   "people": [
    {
     "id": "d7000000-0000-0000-0000-000000000002",
@@ -708,13 +822,31 @@ export const PUBLIC_INFORMATION = {
    }
   ],
   "sample": true,
+  "search": {
+   "gaps": 1,
+   "open": 1,
+   "asked": 2,
+   "overdue": 1,
+   "complete": false,
+   "certified": 1
+  },
   "status": "In progress",
   "allowed": true,
   "channel": "Email",
   "date_to": null,
   "history": [
    {
-    "at": "2026-12-05T20:00:00+00:00",
+    "at": "2026-12-06T00:06:07.432535+00:00",
+    "by": "Demo IT Director",
+    "id": 20,
+    "on": null,
+    "kind": "Search certified",
+    "dated": false,
+    "detail": "Information Technology certified its search: records found (214). It listed something it did not search.",
+    "corrected": false
+   },
+   {
+    "at": "2026-12-05T23:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 11,
     "on": "2026-12-05",
@@ -724,7 +856,7 @@ export const PUBLIC_INFORMATION = {
     "corrected": false
    },
    {
-    "at": "2026-12-05T19:00:00+00:00",
+    "at": "2026-12-05T22:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 10,
     "on": "2026-12-05",
@@ -734,7 +866,27 @@ export const PUBLIC_INFORMATION = {
     "corrected": false
    },
    {
-    "at": "2026-11-30T19:00:00+00:00",
+    "at": "2026-12-02T00:06:07.432535+00:00",
+    "by": "Isaac Mbeki",
+    "id": 21,
+    "on": null,
+    "kind": "Department asked",
+    "dated": false,
+    "detail": "Purchasing was asked to search, due December 6, 2026.",
+    "corrected": false
+   },
+   {
+    "at": "2026-12-02T00:06:07.432535+00:00",
+    "by": "Isaac Mbeki",
+    "id": 19,
+    "on": null,
+    "kind": "Department asked",
+    "dated": false,
+    "detail": "Information Technology was asked to search, due December 5, 2026.",
+    "corrected": false
+   },
+   {
+    "at": "2026-11-30T22:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 9,
     "on": "2026-11-30",
@@ -744,7 +896,7 @@ export const PUBLIC_INFORMATION = {
     "corrected": false
    },
    {
-    "at": "2026-11-29T19:00:00+00:00",
+    "at": "2026-11-29T22:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 8,
     "on": null,
@@ -754,13 +906,13 @@ export const PUBLIC_INFORMATION = {
     "corrected": false
    },
    {
-    "at": "2026-11-28T20:00:00+00:00",
+    "at": "2026-11-28T23:00:00+00:00",
     "by": "Isaac Mbeki",
     "id": 7,
     "on": null,
     "kind": "Received",
     "dated": false,
-    "detail": "Received by email on November 28, 2026 at 1:00 pm. Entered by staff.",
+    "detail": "Received by email on November 28, 2026 at 4:00 pm. Entered by staff.",
     "corrected": false
    }
   ],
@@ -771,6 +923,7 @@ export const PUBLIC_INFORMATION = {
   "can_close": true,
   "closed_at": null,
   "date_from": null,
+  "next_date": "2026-12-11",
   "requestor": {
    "name": "Marcus Oyelaran (demo)",
    "email": "marcus.oyelaran@press.example",
@@ -780,8 +933,75 @@ export const PUBLIC_INFORMATION = {
   },
   "can_intake": true,
   "can_manage": true,
-  "entered_at": "2026-11-28T20:00:00+00:00",
+  "entered_at": "2026-11-28T23:00:00+00:00",
   "entered_by": "Isaac Mbeki",
+  "assignments": [
+   {
+    "id": "8ecd5409-00e6-4b2f-bbe7-a13da3aab93d",
+    "due": "2026-12-05",
+    "left": null,
+    "unit": "technology",
+    "asked": "Emails between the purchasing director and the routing software vendor, July through October, from the mail archive.",
+    "person": "d0000000-0000-0000-0000-000000000014",
+    "sample": true,
+    "status": "Certified",
+    "date_to": null,
+    "earlier": [],
+    "overdue": false,
+    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "date_from": null,
+    "handed_to": null,
+    "sent_back": 0,
+    "unit_name": "Information Technology",
+    "assigned_at": "2026-12-02T00:06:07.432535+00:00",
+    "person_name": "Demo IT Director",
+    "tracking_no": "PIR-2026-0004",
+    "request_open": true,
+    "certification": {
+     "at": "2026-12-06T00:06:07.432535+00:00",
+     "by": "Demo IT Director",
+     "id": 1,
+     "found": "Records found",
+     "hours": 2.5,
+     "method": "Searched the vendor's domain and the contract number, July 1 to October 31. The count is from the archive's export.",
+     "places": "The mail archive for the purchasing director's mailbox and the purchasing shared mailbox.",
+     "statement": "I searched the places listed here, in the way described, and this is what I found. I have listed anything I know of that may hold records and that I did not search.",
+     "not_searched": "Sample: the mailbox of a buyer who left in September was closed and is not in the archive search. Its backup has not been restored.",
+     "record_count": 214
+    },
+    "where_to_look": "The mail archive and the purchasing shared mailbox.",
+    "cancelled_reason": null,
+    "late_for_request": false,
+    "sent_back_reason": null
+   },
+   {
+    "id": "094ec73c-5a20-4ef1-a56b-1f314846d903",
+    "due": "2026-12-06",
+    "left": null,
+    "unit": "purchasing",
+    "asked": "The routing software contract file: the solicitation, the vendor's proposal, the contract and any amendments.",
+    "person": "d0000000-0000-0000-0000-000000000005",
+    "sample": true,
+    "status": "Assigned",
+    "date_to": null,
+    "earlier": [],
+    "overdue": true,
+    "request": "c0df0db8-9b62-43d7-b71c-9b3ef63a1233",
+    "date_from": null,
+    "handed_to": null,
+    "sent_back": 0,
+    "unit_name": "Purchasing",
+    "assigned_at": "2026-12-02T00:06:07.432535+00:00",
+    "person_name": "Demo Purchasing Manager",
+    "tracking_no": "PIR-2026-0004",
+    "request_open": true,
+    "certification": null,
+    "where_to_look": "The contract file and the purchasing system.",
+    "cancelled_reason": null,
+    "late_for_request": false,
+    "sent_back_reason": null
+   }
+  ],
   "clock_kinds": [
    {
     "kind": "Made available",
@@ -1028,8 +1248,9 @@ export const PUBLIC_INFORMATION = {
    }
   ],
   "coordinator": "d7000000-0000-0000-0000-000000000002",
-  "fingerprint": "fd9f2ec8061889748e11b82675684da03c0af60f7cc9b1613a6179cfad7495b9",
-  "received_at": "2026-11-28T19:00:00+00:00",
+  "default_due": "2026-12-10",
+  "fingerprint": "90e04fec04380c871da0066b062a60c2ed9e0fce8d093b64e2945539523cf2c6",
+  "received_at": "2026-11-28T22:00:00+00:00",
   "tracking_no": "PIR-2026-0004",
   "close_reason": null,
   "request_text": "Emails between the purchasing director and the routing software vendor about the transportation routing contract, July through October.",
@@ -1079,7 +1300,7 @@ export const PUBLIC_INFORMATION = {
     "reading": "confirmed",
     "citation": "Tex. Gov't Code §552.0031(a)–(b)",
     "amended_by": "Acts 2023, 88th Leg., ch. 847 (H.B. 3033)",
-    "reading_at": "2026-11-17T21:56:59.877713+00:00",
+    "reading_at": "2026-11-18T00:06:07.432535+00:00",
     "reading_by": "Demo District Counsel",
     "reading_note": null,
     "in_force_since": "2023-09-01"
@@ -1331,7 +1552,7 @@ export const PUBLIC_INFORMATION = {
     "reading": "confirmed",
     "citation": "Tex. Gov't Code §552.221(d)",
     "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
-    "reading_at": "2026-11-17T21:56:59.877713+00:00",
+    "reading_at": "2026-11-18T00:06:07.432535+00:00",
     "reading_by": "Demo District Counsel",
     "reading_note": null,
     "in_force_since": "2025-09-01"
@@ -1394,7 +1615,7 @@ export const PUBLIC_INFORMATION = {
     "reading": "confirmed",
     "citation": "Tex. Gov't Code §552.301(a)–(b)",
     "amended_by": "Acts 2025, 89th Leg., ch. 452 (H.B. 4219)",
-    "reading_at": "2026-11-17T21:56:59.877713+00:00",
+    "reading_at": "2026-11-18T00:06:07.432535+00:00",
     "reading_by": "Demo District Counsel",
     "reading_note": null,
     "in_force_since": "2025-09-01"
@@ -1772,7 +1993,7 @@ export const PUBLIC_INFORMATION = {
     "reading": "paused",
     "citation": "Tex. Gov't Code §552.263(f)",
     "amended_by": "Acts 2011, 82nd Leg., ch. 1229 (S.B. 602)",
-    "reading_at": "2026-11-18T21:56:59.877713+00:00",
+    "reading_at": "2026-11-19T00:06:07.432535+00:00",
     "reading_by": "Demo District Counsel",
     "reading_note": "Sample: the subsection says \"before the 10th business day\". Until we settle whether the 10th day itself is in time, track deposits by hand.",
     "in_force_since": "2011-09-01"
@@ -2308,5 +2529,88 @@ export const PUBLIC_INFORMATION = {
   ],
   "open_requests": 5,
   "is_legal_admin": true
+ },
+ "pir_department_work": {
+  "all": null,
+  "mine": [
+   {
+    "id": "32612ceb-fd02-41fb-aa5b-7a67166a64ed",
+    "due": "2026-12-09",
+    "left": 2,
+    "unit": "human_resources",
+    "asked": "The current teacher salary schedule and the stipend schedule for coaching assignments.",
+    "person": "d0000000-0000-0000-0000-00000000000f",
+    "sample": true,
+    "status": "Assigned",
+    "date_to": null,
+    "earlier": [],
+    "overdue": false,
+    "request": null,
+    "date_from": null,
+    "handed_to": null,
+    "sent_back": 0,
+    "unit_name": "Human Resources",
+    "assigned_at": "2026-12-07T00:06:07.432535+00:00",
+    "person_name": "Demo HR Director",
+    "tracking_no": "PIR-2026-0006",
+    "request_open": true,
+    "certification": null,
+    "where_to_look": "The compensation manual and the board-adopted pay plan.",
+    "cancelled_reason": null,
+    "late_for_request": false,
+    "sent_back_reason": null
+   }
+  ],
+  "scope": "mine",
+  "today": "2026-12-07",
+  "office": false,
+  "allowed": true,
+  "by_unit": null,
+  "statement": "I searched the places listed here, in the way described, and this is what I found. I have listed anything I know of that may hold records and that I did not search.",
+  "can_manage": false
+ },
+ "pir_assignment": {
+  "id": "32612ceb-fd02-41fb-aa5b-7a67166a64ed",
+  "due": "2026-12-09",
+  "left": 2,
+  "mine": true,
+  "unit": "human_resources",
+  "asked": "The current teacher salary schedule and the stipend schedule for coaching assignments.",
+  "office": false,
+  "people": [
+   {
+    "id": "d0000000-0000-0000-0000-000000000011",
+    "name": "Demo HR Clerk"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000010",
+    "name": "Demo HR Specialist"
+   }
+  ],
+  "person": "d0000000-0000-0000-0000-00000000000f",
+  "sample": true,
+  "status": "Assigned",
+  "allowed": true,
+  "date_to": null,
+  "earlier": [],
+  "overdue": false,
+  "request": null,
+  "summary": null,
+  "date_from": null,
+  "handed_to": null,
+  "sent_back": 0,
+  "statement": "I searched the places listed here, in the way described, and this is what I found. I have listed anything I know of that may hold records and that I did not search.",
+  "unit_name": "Human Resources",
+  "can_manage": false,
+  "assigned_at": "2026-12-07T00:06:07.432535+00:00",
+  "person_name": "Demo HR Director",
+  "tracking_no": "PIR-2026-0006",
+  "request_open": true,
+  "certification": null,
+  "where_to_look": "The compensation manual and the board-adopted pay plan.",
+  "task_assignment": "2e63f6de-84ed-4df7-b3ee-c149f2b4f8d4",
+  "cancelled_reason": null,
+  "late_for_request": false,
+  "sent_back_reason": null
  }
 };

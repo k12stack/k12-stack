@@ -4,6 +4,7 @@ The Public Information Stack (`public_information`, module `public_information`,
 Office). Work order `docs/work-orders/2026-12-06-public-information.md`; design `docs/design/public-information.md`;
 decisions `docs/decisions/0007-public-information.md`. Phase 2 (0174) is the request record and its workflow.
 Phase 3 (0175) is the Texas rules, the business-day calendar and the dates counted from them.
+Phase 4 (0177) is what the office asks of each department and what each department certifies it searched.
 
 ## Rules
 - **The original is never changed.** A request's words, when it was received, how it arrived and its fingerprint
@@ -31,6 +32,19 @@ Phase 3 (0175) is the Texas rules, the business-day calendar and the dates count
   stack's screens without a role in the office.
 - **It is not legal advice**, and every screen that shows a date says so. No attorney has reviewed the readings.
 - **A status is bookkeeping.** Received, In progress, Awaiting requestor, Closed and Withdrawn start and stop no clock.
+- **An incomplete search is never shown as complete.** The office asks a department or campus to search: what is asked,
+  where to look, an internal due date. The department certifies where it searched, how, what it found, and anything it
+  did not search and why, under a sentence it agrees to. A request shows the search as not complete while any
+  department has still to certify, and cannot be closed as released or as "no responsive information" until each has,
+  or its assignment is cancelled with a reason. A complete search is each department's own account, not a finding that
+  nothing else exists, and the screen says so.
+- **A certification is kept as written.** It is never edited. The office can send it back; the next one is a new row
+  and both stay.
+- **A department sees what was written for it.** What is asked, where to look, the dates, the tracking number. Not who
+  asked and not the request as it arrived (§552.223: requests are treated alike). Any staff member can open Department
+  work; it lists what is asked of them, of a unit they head, or what was handed to them in the task engine.
+- **Internal due dates, reminders and escalation are the district's practice, not law.** Their numbers are settings.
+  A notice carries a tracking number and a date, never what was asked.
 - **A legal hold is placed with the request** by Core's existing rule for public information tasks (0070; Local
   Government Code §202.002(b)). Closing a request does not release the hold; a person does.
 - **Each action has its role.** Intake is a Clerk's action, working details a
@@ -43,6 +57,13 @@ Phase 3 (0175) is the Texas rules, the business-day calendar and the dates count
 task), `pir_events` (the append-only history), `pir_counters` (the next tracking number for each year).
 
 Tracking numbers are `PREFIX-YEAR-0001`, with the year in district time.
+
+## Data (0177)
+`pir_assignments` (one per department or campus on a request; also an assignment on the request's task in the core
+engine) and `pir_certifications` (append-only). Closing or withdrawing a request ends what is still asked.
+Notification topics: `public_information.asked`, `.reminder`, `.overdue`, `.escalated`, `.certified`, `.sent_back`.
+`pir_sweep_all` runs each weekday morning: a reminder before the due date, a notice to the person and the unit's head
+when it passes, then the request's coordinator and the office's Director.
 
 ## Data (0175)
 The rules are rules of the legal baseline (`legal_rules`, baseline `TX-2026.12.0`, migration 0176; source
@@ -70,7 +91,9 @@ Clerk and above: `pir_intake`, `pir_attach_original`, `pir_note`. Specialist and
 Reads, for the office, level 4 and above, and the district's counsel: `pir_overview`, `pir_request_list`, `pir_request`,
 `pir_legal`. Phase 3: Clerk and above `pir_postmark_received` (§552.301(a-1)); Specialist and above `pir_record_event`;
 Manager and above `pir_correct_event`, `pir_withdraw_by_rule`, `pir_save_nonbusiness_day`,
-`pir_remove_nonbusiness_day`; legal counsel only `pir_set_reading`.
+`pir_remove_nonbusiness_day`; legal counsel only `pir_set_reading`. Phase 4: Specialist and above `pir_assign`,
+`pir_update_assignment`, `pir_cancel_assignment`, `pir_send_back`; the person asked, the head of the unit or someone it
+was handed to `pir_certify`; any staff member `pir_department_work`, and `pir_assignment` for their own.
 
 ## Events
 | Event | When |
@@ -83,6 +106,9 @@ Manager and above `pir_correct_event`, `pir_withdraw_by_rule`, `pir_save_nonbusi
 |---|---|
 | `pir_tracking_prefix` | The letters at the front of each tracking number |
 | `pir_due_soon_days` | How many business days ahead a date is listed as coming up. No law sets it |
+| `pir_internal_due_days` | Business days a department is given to search. A district practice |
+| `pir_remind_days_before` | Business days before its due date that a department is reminded. A district practice |
+| `pir_escalate_after_days` | Business days past due before the office is told. A district practice |
 
 ## Tests
 `stacks/public_information/tests/requests.test.sql` (38): intake and the tracking number, the sealed original, the
@@ -90,5 +116,7 @@ append-only history, the task and the hold, each role's limits and logged refusa
 gate. `stacks/public_information/tests/deadlines.test.sql` (69): the register's own rules, the calendar at every edge the
 section gives (each holiday class, a weekend holiday, the cap on designated days), each counted date against a date
 worked out by hand, each step and its refusals, corrections, withdrawal by rule and its conditions, a request older
-than a section, paused and confirmed readings, who may do what, and the wall between districts. The screens are checked
-in `app/tests/smoke.mjs`.
+than a section, paused and confirmed readings, who may do what, and the wall between districts.
+`stacks/public_information/tests/departments.test.sql` (36): asking, the default person and due date, what a department
+can and cannot see, each field of a certification, handing down in the task engine, sending back, the guard on closing,
+reminders and escalation each sent once, cancelling, and the wall. The screens are checked in `app/tests/smoke.mjs`.
