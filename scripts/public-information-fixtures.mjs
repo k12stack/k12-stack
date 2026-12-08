@@ -7,6 +7,8 @@ const db = process.argv[2]; if (!db) { console.error('database name'); process.e
 // The request's id is random and the tables are closed to a login, so it is looked up here, before the calls: the one a decision was asked for on.
 const REQ = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', "select r.id from pir_requests r where exists (select 1 from pir_events e where e.request = r.id and e.kind = 'Ruling requested') order by received_at limit 1"], { encoding: 'utf8' }).trim();
 const ASG = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', "select x.id from pir_assignments x where x.unit = 'human_resources' and x.status = 'Assigned' limit 1"], { encoding: 'utf8' }).trim();
+// The request whose file search failed on the simulator (phase 5), for the Discovery screen.
+const DISC = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', "select q.request from pir_searches q where q.status = 'Failed' order by asked_at limit 1"], { encoding: 'utf8' }).trim();
 // [function, demo login, call]
 const CALLS = [
   ['pir_overview', 'pio', 'pir_overview()'],
@@ -15,6 +17,9 @@ const CALLS = [
   ['pir_legal', 'pir_counsel', 'pir_legal()'],
   ['pir_department_work', 'pir_department', "pir_department_work('mine')"],
   ['pir_assignment', 'pir_department', `pir_assignment('${ASG}')`],
+  ['pir_discovery_overview', 'pio', 'pir_discovery_overview()'],
+  ['pir_discovery', 'pio', `pir_discovery('${DISC}')`],
+  ['pir_connectors_state', 'pio', 'pir_connectors_state()'],
 ];
 const U = 'ee000000-0000-0000-0000-000000000001';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

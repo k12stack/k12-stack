@@ -3,6 +3,8 @@
 // working summary beside it. Phase 3 (0175): dates counted from the rules on the Legal screen, each read from Government Code
 // chapter 552 with its subsection; the steps a person records on a request; the business-day calendar; and the legal
 // administrator's readings. The screen holds no day count and decides nothing. No model is used.
+// Phase 4 (0177): what each department is asked and certifies. Phase 5 (0178): Discovery and Connectors are in
+// public-information-discovery.js.
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, fileDocument, toast } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -94,8 +96,10 @@ async function requestPage(id) {
         : s4.complete ? `${plural(s4.certified, 'department has', 'departments have')} certified. That is each department's own account of where it searched; it is not a finding that nothing else exists.`
         : `<b>The search is not complete.</b> ${num(s4.certified)} of ${num(s4.asked)} asked have certified${s4.overdue ? `; ${num(s4.overdue)} past due` : ''}. The request cannot be closed as released or as having nothing responsive until each has certified or its assignment is cancelled.`}
         ${s4.gaps ? ` ${plural(s4.gaps, 'certification lists', 'certifications list')} something that was not searched.` : ''}
+        ${s4.sources_unexplained ? ` <b>${plural(s4.sources_unexplained, 'source is', 'sources are')} neither searched nor explained.</b>` : ''}
+        <a href="${here('discovery', { r: r.id })}">Discovery</a> lists every source for this request: ${num(s4.sources_searched || 0)} searched there, ${num(s4.found || 0)} found.
         A department sees what is written for it here, not who asked or the request as it arrived. Internal due dates are the district's practice, not law.</p>`,
-      open && r.can_manage ? '<button id="ask">Ask a department</button>' : '') +
+      `<a class="btn" href="${here('discovery', { r: r.id })}">Discovery</a>` + (open && r.can_manage ? ' <button id="ask">Ask a department</button>' : '')) +
     card('Requestor', `<p><b>${esc(q.name || 'No name given')}</b>${q.organization ? ', ' + esc(q.organization) : ''}</p>
       <p class="small">${[q.email, q.phone, q.address].filter(Boolean).map(esc).join(' · ') || '<span class="muted">No contact details given. A requestor does not have to give any.</span>'}</p>
       <p class="small">Wants: ${esc(r.delivery.toLowerCase())}${r.date_from || r.date_to ? ` · Records ${r.date_from ? 'from ' + esc(day(r.date_from)) : ''} ${r.date_to ? 'to ' + esc(day(r.date_to)) : ''}` : ''}</p>`) +
@@ -228,6 +232,7 @@ const pages = {
         { label: 'Received this month', value: num(c.new_this_month || 0), sub: `${num(c.closed_this_month || 0)} closed` },
         { label: 'Past the 10th business day', value: `<a href="${here('requests', { s: 'passed' })}">${num(c.tenth_passed || 0)}</a>`, tone: c.tenth_passed ? 'bad' : '', sub: 'open, with nothing recorded' },
         { label: 'Searches past due', value: `<a href="${here('department-work', { scope: 'all' })}">${num(c.searches_overdue || 0)}</a>`, tone: c.searches_overdue ? 'bad' : '', sub: `${num(c.searches_open || 0)} asked of departments and not yet certified` },
+        { label: 'A source to search or explain', value: `<a href="${here('discovery', { f: 'unexplained' })}">${num(c.sources_open || 0)}</a>`, tone: c.sources_open ? 'warn' : '', sub: c.connectors_failing ? `${plural(c.connectors_failing, 'connector', 'connectors')} failing` : 'requests, on Discovery' },
         { label: '10th business day coming up', value: `<a href="${here('requests', { s: 'soon' })}">${num(c.tenth_soon || 0)}</a>`, tone: c.tenth_soon ? 'warn' : '', sub: `within ${plural(o.soon_days, 'business day', 'business days')}` },
         { label: 'No coordinator', value: num(c.no_coordinator || 0), tone: c.no_coordinator ? 'warn' : '' }]) +
       card('Open requests, by their 10th business day', table(o.oldest || [], [

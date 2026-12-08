@@ -160,6 +160,28 @@ await page.goto(base + '/#/public_information/department-work'); await settled()
   ok(/What is asked/.test(d) && /salary schedule/.test(d) && await page.locator('main #cf textarea[name=not_searched]').count() === 1 && /I have listed anything I know of that may hold records and that I did not search/.test(d)
      && /on legal hold/.test(d) && !/Raman|Priya/.test(d), 'Public Information: the department certifies where it searched, how, what it found and what it did not search, under a statement it agrees to');
   await shot('public-information-certify'); }
+await page.goto(base + '/#/public_information/discovery'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Discovery' && /does not collect them and it does not decide what is responsive/.test(t) && await page.locator('main .kpi a[href*="f=unexplained"]').count() === 1
+     && await page.locator('main a[href*="discovery?r="]').count() >= 5 && await page.locator('main .pill:text-is("Simulator")').count() >= 2,
+     'Public Information: Discovery lists each open request with how many of its sources are accounted for, and every count opens the requests behind it');
+  const { PUBLIC_INFORMATION: PI5 } = await import(new URL('./public-information-fixtures.js', import.meta.url));
+  await page.goto(base + '/#/public_information/discovery?r=' + PI5.pir_discovery.request.id); await settled();
+  const d = await page.textContent('main');
+  ok(/Coverage report/.test(d) && /does not say that everything was found/.test(d) && await page.locator('main .pill:text-is("Search failed")').count() === 1 && /403 ErrorAccessDenied/.test(d)
+     && await page.locator('main .pill:text-is("Searched")').count() === 2 && await page.locator('main .pill:text-is("Open")').count() === 3 && await page.locator('main [data-k12]').count() === 1,
+     'Public Information: a request\'s coverage report shows each source as searched, failed with the reason, or open');
+  ok(await page.locator('main .pill:text-is("Copy of another item")').count() === 2 && await page.locator('main .pill:text-is("1 copy elsewhere")').count() === 2 && /\(sample\)/.test(d) && /Simulator/.test(d)
+     && /A duplicate is marked, not removed/.test(d) && /2 mailboxes/.test(d), 'Public Information: found items say where they are held, duplicates are marked and kept, and simulator results are labelled');
+  await shot('public-information-discovery'); }
+await page.goto(base + '/#/public_information/connectors'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Connectors' && /Simulator: sample data/.test(t) && /Not built/.test(t) && /Mail\.Read/.test(t) && /Files\.Read\.All/.test(t) && /Nothing is written to the tenant/.test(t)
+     && /microsoft_365_discovery/.test(t) && await page.locator('main [data-check]').count() === 1,
+     'Public Information: Connectors shows Microsoft 365 on the simulator with what it may read and the policy that lists it, and Google Workspace as not built');
+  ok(/Filed documents \(titles, not contents\)/.test(t) && /Personnel files, HR vault/.test(t) && /Bus camera system/.test(t) && await page.locator('main [data-set]').count() === 0 && !/client secret/i.test(t.replace(/Credentials are never kept[^.]*\./, '')),
+     'Public Information: it lists what is searched inside K12 Stack and the places a person searches; only the Architect is offered the switch');
+  await shot('public-information-connectors'); }
 await page.goto(base + '/#/public_information/legal'); await settled();
 { const t = await page.textContent('main');
   ok(await page.textContent('main h1') === 'Legal' && /read from Government Code chapter 552 and section 662\.003 at statutes\.capitol\.texas\.gov/.test(t) && /not legal advice/.test(t),

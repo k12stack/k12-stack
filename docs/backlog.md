@@ -137,4 +137,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Public Information: offer the postmark date (`pir_postmark_received`, §552.301(a-1)) on the intake form; reminders before a date through notification topics; attach the letter sent to each recorded step.
 - Governance: a trustee's own right of access (Gov't Code §§552.401–552.407, added 2025) is not a public information request; give it a place in the trustee portal.
 - Public Information: let a department attach the records it found to its certification (arrives with discovery and review); an import kind for standing "where to look" notes per department.
+- Public Information: each stack registers a `records_search` provider for its own records (work orders, purchase orders, contracts, agendas and the rest); today only the titles of filed documents are searched from Discovery.
+- Public Information: prove the Microsoft 365 connector against a live tenant in a pilot (permissions, `$search` under Mail.ReadBasic.All, the region for file search, paging past 1,000); then the Google Workspace connector (decision P4).
+- Public Information: scheduled connector health checks and a notification topic when one fails; an import kind for the places a person searches (`pir_sources`); search inside the contents of filed documents.
+- Public Information: a simulated search made before a connector was pointed at a live tenant still shows as that source's search on a sample request; tie a search to the connection it ran on.
 - Core: show a stack's own link on a task assignment, so a records search in Core's task list opens Department work.

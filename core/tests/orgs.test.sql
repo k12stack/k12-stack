@@ -177,7 +177,11 @@ select t_ok(not exists (
                            -- are behind the wall.
                            'pir_holidays',
                            -- Code: the steps a person can record on a request and the rule each belongs to (0175).
-                           'pir_clock_kinds')
+                           'pir_clock_kinds',
+                           -- Code: the connectors the software knows, what each can search and what it asks of the
+                           -- outside system (0178). A district's own connection, its health and its searches are
+                           -- behind the wall.
+                           'pir_connector_kinds')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

@@ -4,6 +4,8 @@
 -- with nobody's summary on it, and two closed. Phase 3 adds steps recorded on some of them, two days the board designated,
 -- and counsel's reading of a few rules (one paused), so the dates and the Legal screen have something to show. Phase 4 adds
 -- what the office asked of three departments: one certified with something it did not search, one past due, one due soon.
+-- Phase 5 adds a Microsoft 365 connector on the simulator (never a live tenant), three places a person searches, and
+-- searches on two requests: one with a failed file search still open, one with every source searched or explained.
 do $seed$
 declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
@@ -118,4 +120,79 @@ begin
       ('tx.pia.deposit', 'paused', 'Sample: the subsection says "before the 10th business day". Until we settle whether the 10th day itself is in time, track deposits by hand.', counsel, now() - interval '19 days', t);
   end if;
   insert into pir_counters (year, last_no, org_id) values (yr, n, t) on conflict (org_id, year) do update set last_no = greatest(pir_counters.last_no, excluded.last_no);
+end $seed$;
+
+-- ------------------------------------------------------------------ phase 5: discovery and connectors (sample)
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  pio uuid := 'd7000000-0000-0000-0000-000000000001'; spec uuid := 'd7000000-0000-0000-0000-000000000002';
+  arch uuid; cid uuid; r4 uuid; r6 uuid; q uuid; doc uuid; vid uuid; pol jsonb; yr int := extract(year from now() at time zone 'America/Chicago')::int; f1 uuid; f2 uuid;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from pir_connectors where org_id = t) or not exists (select 1 from pir_requests where org_id = t) then return; end if;
+  select id into arch from people where org_id = t and level = 6 order by id limit 1;
+  select id into r4 from pir_requests where org_id = t and tracking_no = 'PIR-' || yr || '-0004';
+  select id into r6 from pir_requests where org_id = t and tracking_no = 'PIR-' || yr || '-0006';
+
+  -- the connector: on, pointed at the simulator, and listed in district policy as if approved through Legal settings
+  insert into pir_connectors (kind, status, mode, config, secret_names, health, health_at, health_detail, set_by, set_at, sample, org_id)
+    values ('microsoft_365', 'on', 'simulator', '{}', '{TOKEN_ENCRYPTION_KEY}', 'Failing', now() - interval '1 day', 'OneDrive and SharePoint: 403 ErrorAccessDenied', arch, now() - interval '12 days', true, t) returning id into cid;
+  insert into pir_connector_checks (connector, at, ok, detail, ms, simulated, asked_by, org_id) values
+    (cid, now() - interval '12 days', true, 'The tenant answered as Sample ISD (simulator).', 14, true, arch, t), (cid, now() - interval '3 days', true, 'The tenant answered as Sample ISD (simulator).', 11, true, spec, t);
+  pol := coalesce(legal_value('ai.connectors'), '{}'::jsonb);
+  if jsonb_typeof(pol) = 'object' and not pol ? 'microsoft_365_discovery' then
+    insert into legal_config_versions (version, baseline_version, setting_key, status, effective_date, change_reason, impact, proposed_by, decided_at, org_id)
+      values ((select coalesce(max(version), 0) + 1 from legal_config_versions where org_id = t), current_legal_baseline(), 'ai.connectors', 'approved', current_date - 12,
+              'List the Microsoft 365 records search for mail and files (demo)', '{}', pio, now() - interval '12 days', t) returning id into vid;
+    insert into legal_config_values (version_id, setting_key, value, decision_reference, org_id)
+      values (vid, 'ai.connectors', pol || '{"microsoft_365_discovery":{"data":["mail","files"]}}'::jsonb, 'Demo board item (synthetic)', t);
+  end if;
+
+  -- places a person searches
+  insert into pir_sources (name, holds, unit, added_by, added_at, sample, org_id)
+  select v.name, v.holds, (select u.id from org_units u where u.org_id = t and u.id = v.unit), pio, now() - interval '30 days', true, t from (values
+    ('Personnel files, HR vault', 'Sample: paper personnel files for current and former staff.', 'human_resources'),
+    ('Contract files, Purchasing', 'Sample: signed paper contracts and bid files older than the purchasing system.', 'purchasing'),
+    ('Bus camera system', 'Sample: video from bus cameras, kept on the vendor''s recorder for a short time.', 'transportation')) v(name, holds, unit);
+
+  -- PIR-0004, the routing software emails: K12 Stack searched (nothing by that title), mail searched on the simulator, files failed
+  if r4 is not null then
+    insert into pir_searches (request, origin, part, terms, date_from, date_to, status, found, added, duplicates, searched, asked_by, asked_at, started_at, finished_at, sample, org_id)
+      values (r4, 'k12', 'records', 'routing software', null, null, 'Done', 0, 0, 0, '[{"where":"Filed documents (titles, not contents)","found":0,"more":false}]', spec, now() - interval '5 days', now() - interval '5 days', now() - interval '5 days', true, t) returning id into q;
+    insert into pir_events (request, kind, detail, data, by, at, org_id) values (r4, 'Search run', 'Records in K12 Stack searched for "routing software": 0 found, 0 new to this request.', jsonb_build_object('search', q), spec, now() - interval '5 days', t);
+    insert into pir_searches (request, origin, connector, part, terms, date_from, date_to, custodians, status, found, added, duplicates, searched, simulated, asked_by, asked_at, started_at, finished_at, sample, org_id)
+      values (r4, 'connector', cid, 'mail', 'routing software', make_date(yr, 7, 1), make_date(yr, 10, 31), '{purchasing@sample-isd.example,transportation@sample-isd.example}', 'Done', 5, 5, 2,
+              '[{"where":"purchasing@sample-isd.example","found":3,"more":false},{"where":"transportation@sample-isd.example","found":2,"more":false}]', true, spec, now() - interval '4 days', now() - interval '4 days', now() - interval '4 days', true, t) returning id into q;
+    insert into pir_found (request, search, source_key, ref, title, kind, at, held_by, location, dup_key, meta, found_at, sample, org_id) values
+      (r4, q, 'microsoft_365:mail', 'purchasing@sample-isd.example:s1', 'Routing software renewal quote (sample)', 'Email', make_timestamptz(yr, 7, 14, 15, 5, 0), 'purchasing@sample-isd.example', 'Mailbox purchasing@sample-isd.example', 'mid:<quote@sample-vendor.example>', '{"from":"sales@sample-vendor.example","has_attachments":true}', now() - interval '4 days', true, t) returning id into f1;
+    insert into pir_found (request, search, source_key, ref, title, kind, at, held_by, location, dup_key, meta, found_at, sample, org_id) values
+      (r4, q, 'microsoft_365:mail', 'purchasing@sample-isd.example:s2', 'RE: Routing software contract terms (sample)', 'Email', make_timestamptz(yr, 8, 2, 10, 30, 0), 'purchasing@sample-isd.example', 'Mailbox purchasing@sample-isd.example', 'mid:<terms@sample-isd.example>', '{"from":"purchasing@sample-isd.example","has_attachments":false}', now() - interval '4 days' + interval '1 second', true, t) returning id into f2;
+    insert into pir_found (request, search, source_key, ref, title, kind, at, held_by, location, dup_key, duplicate_of, meta, found_at, sample, org_id) values
+      (r4, q, 'microsoft_365:mail', 'purchasing@sample-isd.example:s3', 'Routing software go-live date (sample)', 'Email', make_timestamptz(yr, 9, 19, 9, 0, 0), 'purchasing@sample-isd.example', 'Mailbox purchasing@sample-isd.example', 'mid:<golive@sample-vendor.example>', null, '{"from":"support@sample-vendor.example","has_attachments":false}', now() - interval '4 days' + interval '2 seconds', true, t),
+      (r4, q, 'microsoft_365:mail', 'transportation@sample-isd.example:s4', 'Routing software renewal quote (sample)', 'Email', make_timestamptz(yr, 7, 14, 15, 5, 0), 'transportation@sample-isd.example', 'Mailbox transportation@sample-isd.example', 'mid:<quote@sample-vendor.example>', f1, '{"from":"sales@sample-vendor.example","has_attachments":true}', now() - interval '4 days' + interval '3 seconds', true, t),
+      (r4, q, 'microsoft_365:mail', 'transportation@sample-isd.example:s5', 'RE: Routing software contract terms (sample)', 'Email', make_timestamptz(yr, 8, 2, 10, 30, 0), 'transportation@sample-isd.example', 'Mailbox transportation@sample-isd.example', 'mid:<terms@sample-isd.example>', f2, '{"from":"purchasing@sample-isd.example","has_attachments":false}', now() - interval '4 days' + interval '4 seconds', true, t);
+    insert into pir_events (request, kind, detail, data, by, at, org_id) values (r4, 'Search run', 'Microsoft 365 mail (simulator) searched for "routing software" in 2 mailboxes: 5 found, 5 new to this request, 2 of them a copy of something already found.', jsonb_build_object('search', q), spec, now() - interval '4 days', t);
+    insert into pir_searches (request, origin, connector, part, terms, date_from, date_to, status, searched, detail, simulated, asked_by, asked_at, started_at, finished_at, sample, org_id)
+      values (r4, 'connector', cid, 'files', 'routing software', make_date(yr, 7, 1), make_date(yr, 10, 31), 'Failed', '[{"where":"OneDrive and SharePoint","found":0,"more":false,"error":"403 ErrorAccessDenied"}]',
+              'OneDrive and SharePoint: 403 ErrorAccessDenied', true, spec, now() - interval '1 day', now() - interval '1 day', now() - interval '1 day', true, t) returning id into q;
+    insert into pir_events (request, kind, detail, data, by, at, org_id) values (r4, 'Search failed', 'Microsoft 365 files (simulator) could not be searched: OneDrive and SharePoint: 403 ErrorAccessDenied Nothing from it was kept.', jsonb_build_object('search', q), spec, now() - interval '1 day', t);
+  end if;
+
+  -- PIR-0006, the salary schedule: one filed document found; every other source explained
+  if r6 is not null then
+    insert into documents (title, kind, sha256, links, created_by, created_at, org_id)
+      values ('Teacher salary schedule and stipends, adopted (sample)', 'pay_plan', encode(sha256('demo-pir-salary-schedule'::bytea), 'hex'), '[]', pio, now() - interval '120 days', t)
+      on conflict do nothing returning id into doc;
+    if doc is null then select id into doc from documents where org_id = t and sha256 = encode(sha256('demo-pir-salary-schedule'::bytea), 'hex'); end if;
+    insert into pir_searches (request, origin, part, terms, status, found, added, duplicates, searched, asked_by, asked_at, started_at, finished_at, sample, org_id)
+      values (r6, 'k12', 'records', 'salary schedule', 'Done', 1, 1, 0, '[{"where":"Filed documents (titles, not contents)","found":1,"more":false}]', spec, now() - interval '2 days', now() - interval '2 days', now() - interval '2 days', true, t) returning id into q;
+    insert into pir_found (request, search, source_key, ref, title, kind, at, held_by, dup_key, meta, found_at, sample, org_id)
+      values (r6, q, 'k12:core.documents', doc::text, 'Teacher salary schedule and stipends, adopted (sample)', 'pay_plan', now() - interval '120 days', 'Renata Vasquez', 'sha256:' || encode(sha256('demo-pir-salary-schedule'::bytea), 'hex'), '{}', now() - interval '2 days', true, t);
+    insert into pir_events (request, kind, detail, data, by, at, org_id) values (r6, 'Search run', 'Records in K12 Stack searched for "salary schedule": 1 found, 1 new to this request.', jsonb_build_object('search', q), spec, now() - interval '2 days', t);
+    insert into pir_coverage_notes (request, source_ref, decision, explanation, by, at, org_id)
+    select r6, x.ref, 'Not searched', 'Sample: the request is for one adopted document, which was found in filed documents. Mail, shared files and paper files hold no other version of it.', spec, now() - interval '2 days', t
+      from (select 'connector:' || cid || ':mail' ref union all select 'connector:' || cid || ':files' union all select 'source:' || s.id from pir_sources s where s.org_id = t) x;
+    insert into pir_events (request, kind, detail, data, by, at, org_id) values (r6, 'Source explained', 'Microsoft 365 mail and files, and the places a person searches: not searched. Sample: the request is for one adopted document, which was found in filed documents.', '{}', spec, now() - interval '2 days', t);
+  end if;
 end $seed$;

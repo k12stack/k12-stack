@@ -1057,7 +1057,7 @@ export default {
       "id": "public_information",
       "name": "Public Information Stack",
       "tag": "Public records",
-      "blurb": "The district's file on each public information request. A request is entered exactly as it arrived, with when and how it arrived, sealed with a fingerprint, and given a tracking number. It owns a task in the core engine and the core's legal hold. Staff keep a working summary beside the original, which no one can edit, and everything done is a dated entry in a history that only grows. Dates are counted from rules read from Government Code chapter 552, each with its subsection, on the Act's business-day calendar; a rule that was not read counts nothing. A person records each step. It is not legal advice.",
+      "blurb": "The district's file on each public information request. A request is entered exactly as it arrived, with when and how it arrived, sealed with a fingerprint, and given a tracking number. It owns a core task and legal hold. No one can edit the original, and everything done is a dated entry in a history that only grows. Dates are counted from rules read from Government Code chapter 552. A coverage report lists every place searched. A person records each step. It is not legal advice.",
       "group": "governance",
       "status": "live",
       "sort": 41,
@@ -1066,15 +1066,19 @@ export default {
       "modules": [
         "Overview",
         "Requests",
+        "Discovery",
         "Department work",
-        "Legal"
+        "Legal",
+        "Connectors"
       ],
       "menus": {
         "default": [
           "Overview",
           "Requests",
+          "Discovery",
           "Department work",
           "Legal",
+          "Connectors",
           "Settings"
         ]
       },
@@ -1090,7 +1094,8 @@ export default {
         "public_information"
       ],
       "pages": [
-        "app/pages/public-information.js"
+        "app/pages/public-information.js",
+        "app/pages/public-information-discovery.js"
       ],
       "mounts": [],
       "seeds": [
@@ -1102,7 +1107,7 @@ export default {
         "District Counsel",
         "Department Head"
       ],
-      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Record a step and watch its dates, then open Legal."
+      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Record a step, then open Discovery."
     },
     {
       "id": "communications",

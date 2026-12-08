@@ -106,6 +106,8 @@ select t_ok(t_allowed(pir_set_status(:'r1', 'Awaiting requestor', 'Asked which c
 select t_ok(not t_allowed(pir_set_status(:'r1', 'Closed', 'Sent the invoices.', 'Released in full')) and not t_allowed(pir_set_status(:'r1', 'Released')), 'A Specialist does not close a request, and there is no status this phase cannot honour');
 select pg_temp.as_user(:'MGR');
 select t_ok(not t_allowed(pir_set_status(:'r1', 'Closed', 'Sent the invoices.', 'Because')) and not t_allowed(pir_set_status(:'r1', 'Closed', '', 'Released in full')), 'Closing needs one of the listed outcomes and a note');
+select t_ok(not t_allowed(pir_set_status(:'r1', 'Closed', 'Sent 14 invoices by email.', 'Released in full')) and t_allowed(pir_search_records(:'r1', 'roofing invoices')),
+            'It is not closed as released while the records in K12 Stack are neither searched nor explained (phase 5)');
 select t_ok(t_allowed(pir_set_status(:'r1', 'Closed', 'Sent 14 invoices by email.', 'Released in full')), 'Mae closes it');
 reset role;
 select t_ok((select status = 'Closed' and close_reason = 'Released in full' and closed_by = :'MGR' from pir_requests where id = :'r1') and (select status = 'Complete' from tasks where id = (select task from pir_requests where id = :'r1'))
@@ -136,7 +138,7 @@ select t_ok(jsonb_array_length(pir_request_list() -> 'requests') = 2 and jsonb_a
         and (select r ->> 'requestor' = 'No name given' from jsonb_array_elements(pir_request_list('all') -> 'requests') r where r ->> 'tracking_no' like '%-0002'),
             'The list filters by open and closed and searches the number, the words and the name');
 select t_ok(pir_request(:'r1') ->> 'request_text' like 'All invoices paid%' and pir_request(:'r1') -> 'hold' ->> 'status' = 'active' and pir_request(:'r1') -> 'history' -> 0 ->> 'kind' = 'Reopened'
-        and jsonb_array_length(pir_request(:'r1') -> 'history') = 10 and jsonb_array_length(pir_request(:'r1') -> 'people') = 4 and not (pir_request(gen_random_uuid()) ->> 'allowed')::boolean,
+        and jsonb_array_length(pir_request(:'r1') -> 'history') = 11 and jsonb_array_length(pir_request(:'r1') -> 'people') = 4 and not (pir_request(gen_random_uuid()) ->> 'allowed')::boolean,
             'A request shows its original, its hold and its whole history, newest first');
 reset role;
 select t_ok(not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name like 'pir_%' and column_name ~ '(purpose|reason_for_request|why_wanted)'), 'Nothing records why a requestor wants the records');
