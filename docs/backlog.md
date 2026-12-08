@@ -143,3 +143,4 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Public Information: run the drafting service against a real local model and measure it on sample requests; a district's own flag words (`pir_review_cues` is the software's starter list); deciding many found items at once; applying a decision to an item's copies.
 - Public Information: a simulated search made before a connector was pointed at a live tenant still shows as that source's search on a sample request; tie a search to the connection it ran on.
 - Core: show a stack's own link on a task assignment, so a records search in Core's task list opens Department work.
+- Core: make copying a district faster. Opening a demo sandbox takes about 7 seconds on the hosted database and grows with every stack; `_clone_org` looks up keys and constraints column by column for every table. 0181 only gives it more time.
