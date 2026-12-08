@@ -70,3 +70,7 @@ select t_ok((select min(received_at) from pir_requests where org_id = :'box6') =
 select t_ok((select count(*) from legal_holds where org_id = :'TPL') = (select count(*) from legal_holds where org_id = :'box200')
         and (select count(*) from audit_log where org_id = :'box200' and action = 'legal.hold.place') <= (select count(*) from audit_log where org_id = :'TPL' and action = 'legal.hold.place'),
             'No hold is placed, and none is logged as placed, by the copy');
+-- The copy takes longer than a signed-in call is normally allowed on the hosted database (0181).
+select t_ok((select count(*) >= 1 and bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p
+              where p.pronamespace = 'public'::regnamespace and p.prosrc like '%_clone_org(%' and p.proname <> '_clone_org'),
+            'Every function that copies a district carries its own time limit');
