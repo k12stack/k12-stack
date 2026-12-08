@@ -24,6 +24,7 @@ select t_ok((select count(*) from energy_budgets where org_id = :'TPL') > 0 and 
 \set here `grep -o "^.i supabase/seed/demo[a-z_]*\.sql" core/tests/sandbox_full_demo.test.sql | sed 's#.*/##' | sort -u | tr '\n' ' '`
 select t_ok(:'loader' = :'here' and length(:'loader') > 100, 'Every seed file the loader names is loaded here');
 
+create temp table officer_checks (box uuid, refusal text);
 create function pg_temp.visit(p_user uuid, p_days int) returns uuid language plpgsql as $$
 declare r jsonb;
 begin
@@ -36,6 +37,9 @@ begin
   r := start_demo('wo_director');
   if not (r ->> 'allowed')::boolean or not (r ->> 'new_sandbox')::boolean then raise exception 'no sandbox: %', r; end if;
   reset role;
+  -- still inside this visitor's sandbox: can the Public Information Officer open the office? (0182)
+  insert into officer_checks select (r ->> 'sandbox')::uuid, check_authority(p.id, 'pir.view', 'public_information_office', null, null)
+    from people p where p.org_id = (r ->> 'sandbox')::uuid and p.template_id = (select person from demo_personas where key = 'pio');
   return (r ->> 'sandbox')::uuid;
 end $$;
 create function pg_temp.same(p_table text, p_box uuid) returns boolean language plpgsql as $$
@@ -70,6 +74,15 @@ select t_ok((select min(received_at) from pir_requests where org_id = :'box6') =
 select t_ok((select count(*) from legal_holds where org_id = :'TPL') = (select count(*) from legal_holds where org_id = :'box200')
         and (select count(*) from audit_log where org_id = :'box200' and action = 'legal.hold.place') <= (select count(*) from audit_log where org_id = :'TPL' and action = 'legal.hold.place'),
             'No hold is placed, and none is logged as placed, by the copy');
+-- A role in force in the demo district is in force in every sandbox (0182). The copy moves dates to the nearest whole week, which
+-- can be more days than have passed since seeding: a role granted on seeding day then started "next week", and its persona was refused.
+select t_ok((select count(*) from role_assignments a where a.org_id = :'TPL' and assignment_active(a)) > 40
+        and (select bool_and((select count(*) from role_assignments a where a.org_id = b and assignment_active(a))
+                           = (select count(*) from role_assignments a where a.org_id = :'TPL' and assignment_active(a)))
+             from unnest(array[:'box0', :'box6', :'box45', :'box200']::uuid[]) b),
+            'Zero, 6, 45 and 200 days after seeding, every role in force in the demo district is in force in the sandbox');
+select t_ok((select count(*) = 4 and count(refusal) = 0 from officer_checks),
+            'The Public Information Officer can open the Public Information Office in each of those sandboxes');
 -- The copy takes longer than a signed-in call is normally allowed on the hosted database (0181).
 select t_ok((select count(*) >= 1 and bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p
               where p.pronamespace = 'public'::regnamespace and p.prosrc like '%_clone_org(%' and p.proname <> '_clone_org'),
