@@ -232,6 +232,7 @@ const pages = {
         { label: 'Received this month', value: num(c.new_this_month || 0), sub: `${num(c.closed_this_month || 0)} closed` },
         { label: 'Past the 10th business day', value: `<a href="${here('requests', { s: 'passed' })}">${num(c.tenth_passed || 0)}</a>`, tone: c.tenth_passed ? 'bad' : '', sub: 'open, with nothing recorded' },
         { label: 'Searches past due', value: `<a href="${here('department-work', { scope: 'all' })}">${num(c.searches_overdue || 0)}</a>`, tone: c.searches_overdue ? 'bad' : '', sub: `${num(c.searches_open || 0)} asked of departments and not yet certified` },
+        { label: 'Found items to decide', value: `<a href="${here('review', { f: 'waiting' })}">${num(c.to_review || 0)}</a>`, tone: c.to_review ? 'warn' : '', sub: 'requests, on Review' },
         { label: 'A source to search or explain', value: `<a href="${here('discovery', { f: 'unexplained' })}">${num(c.sources_open || 0)}</a>`, tone: c.sources_open ? 'warn' : '', sub: c.connectors_failing ? `${plural(c.connectors_failing, 'connector', 'connectors')} failing` : 'requests, on Discovery' },
         { label: '10th business day coming up', value: `<a href="${here('requests', { s: 'soon' })}">${num(c.tenth_soon || 0)}</a>`, tone: c.tenth_soon ? 'warn' : '', sub: `within ${plural(o.soon_days, 'business day', 'business days')}` },
         { label: 'No coordinator', value: num(c.no_coordinator || 0), tone: c.no_coordinator ? 'warn' : '' }]) +

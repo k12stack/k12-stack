@@ -196,3 +196,43 @@ begin
     insert into pir_events (request, kind, detail, data, by, at, org_id) values (r6, 'Source explained', 'Microsoft 365 mail and files, and the places a person searches: not searched. Sample: the request is for one adopted document, which was found in filed documents.', '{}', spec, now() - interval '2 days', t);
   end if;
 end $seed$;
+
+-- ------------------------------------------------------------------ phase 6: suggestions and review (sample)
+-- Keyword rules only: no model is connected in the demo. Two of five items on the routing software request are decided.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001'; spec uuid := 'd7000000-0000-0000-0000-000000000002';
+  r pir_requests; f pir_found; c jsonb; sid uuid; yr int := extract(year from now() at time zone 'America/Chicago')::int; n int := 0;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from pir_suggestions where org_id = t) or not exists (select 1 from pir_found where org_id = t) then return; end if;
+  for r in select * from pir_requests where org_id = t and tracking_no in ('PIR-' || yr || '-0004', 'PIR-' || yr || '-0006') order by tracking_no loop
+    if r.tracking_no like '%0004' then
+      c := _pir_clean_reading(jsonb_build_object('terms', to_jsonb(_pir_words(concat_ws(' ', r.summary, r.request_text), 8)), 'date_from', r.date_from, 'date_to', r.date_to,
+        'departments', (select coalesce(jsonb_agg(jsonb_build_object('unit', u.id, 'why', 'The request uses the word "purchasing".')), '[]') from org_units u where u.org_id = t and u.id = 'purchasing'),
+        'reason', 'Keyword rules, not a model. The words are the less common ones in the request, in the order they appear. A department is listed when its name is in the request.', 'confidence', 'low'));
+      insert into pir_suggestions (request, kind, made_by, content, reason, confidence, needs, status, decided_by, decided_at, decided_note, asked_by, at, sample, org_id)
+      values (r.id, 'reading', 'rules', c, c ->> 'reason', 'low', _pir_needs('reading'), 'Changed', spec, now() - interval '5 days', 'Searched for "routing software" as a phrase.', spec, now() - interval '5 days', true, t);
+    end if;
+    for f in select * from pir_found x where x.request = r.id order by x.found_at, x.id loop
+      n := n + 1;
+      c := _pir_item_by_rules(f, _pir_words(concat_ws(' ', r.summary, r.request_text), 12));
+      insert into pir_suggestions (request, kind, found, made_by, content, reason, confidence, needs, asked_by, at, sample, org_id)
+      values (r.id, 'item', f.id, 'rules', c - 'reason' - 'confidence', 'Keyword rules, not a model. ' || (c ->> 'reason'), c ->> 'confidence', _pir_needs('item'), spec, now() - interval '2 days', true, t) returning id into sid;
+      -- the salary schedule, and the first two routing software messages, have a person's decision
+      if r.tracking_no like '%0006' or f.ref in ('purchasing@sample-isd.example:s1', 'purchasing@sample-isd.example:s3') then
+        insert into pir_reviews (request, found, responsive, categories, note, suggestion, agreed, by, at, org_id)
+        values (r.id, f.id, case when f.ref like '%:s3' then 'Not responsive' else 'Responsive' end, '{}',
+                case when f.ref like '%:s3' then 'Sample: about the go-live date, after the period the request covers.' end, sid,
+                (c ->> 'responsive' = 'Likely responsive') = (f.ref not like '%:s3') and c -> 'categories' = '[]', spec, now() - interval '1 day', t);
+        update pir_suggestions set status = case when (c ->> 'responsive' = 'Likely responsive') = (f.ref not like '%:s3') and c -> 'categories' = '[]' then 'Accepted' else 'Changed' end, decided_by = spec, decided_at = now() - interval '1 day' where id = sid;
+      end if;
+    end loop;
+  end loop;
+  if n > 0 then
+    insert into pir_events (request, kind, detail, data, by, at, org_id)
+    select id, 'Items reviewed', '2 found items decided: one responsive, one not responsive. Sample: about the go-live date, after the period the request covers.', '{}', spec, now() - interval '1 day', t
+      from pir_requests where org_id = t and tracking_no = 'PIR-' || yr || '-0004';
+  end if;
+end $seed$;
+

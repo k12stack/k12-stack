@@ -58,6 +58,20 @@ task), `pir_events` (the append-only history), `pir_counters` (the next tracking
 
 Tracking numbers are `PREFIX-YEAR-0001`, with the year in district time.
 
+## Data (0179)
+Global, written only by migrations: `pir_review_categories` (four flags: student, personnel, legal, security) and
+`pir_review_cues` (the starter words that raise each). Behind the wall: `pir_suggestions` (a reading of a request, or a
+first look at a found item; made by `rules` or `model`, with reason, confidence and what a person must decide) and
+`pir_reviews` (a person's decision on a found item; append-only, the newest stands). Setting `pir_ai_flagged_items`
+(`never` by default). The drafting service is `supabase/functions/pir-assist` (`providers.js` is the one interface to a
+model; `prompts.js`; `assist.js`; `assist.test.mjs`).
+
+Specialist and above: `pir_suggest` (keyword rules), `pir_assist_input` and `pir_save_suggestions` (for the service, as
+the person), `pir_decide_suggestion`, `pir_review_items`. Reads: `pir_reading`, `pir_review`, `pir_review_overview`.
+Closing as released or as "no responsive information" is refused while a found item is undecided or "not yet sure".
+
+Not built: suggested redactions, similar past requests, a district's own flag words, and any run against a real model.
+
 ## Data (0178)
 Global, written only by migrations: `pir_connector_kinds` (the connectors the software knows). Behind the wall:
 `pir_connectors` (one per kind: on or off, simulator or live, health, whether a person recorded it as proven),

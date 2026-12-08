@@ -20,6 +20,9 @@ const CALLS = [
   ['pir_discovery_overview', 'pio', 'pir_discovery_overview()'],
   ['pir_discovery', 'pio', `pir_discovery('${DISC}')`],
   ['pir_connectors_state', 'pio', 'pir_connectors_state()'],
+  ['pir_reading', 'pio', `pir_reading('${DISC}')`],
+  ['pir_review_overview', 'pio', 'pir_review_overview()'],
+  ['pir_review', 'pio', `pir_review('${DISC}')`],
 ];
 const U = 'ee000000-0000-0000-0000-000000000001';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

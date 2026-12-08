@@ -174,6 +174,27 @@ await page.goto(base + '/#/public_information/discovery'); await settled();
   ok(await page.locator('main .pill:text-is("Copy of another item")').count() === 2 && await page.locator('main .pill:text-is("1 copy elsewhere")').count() === 2 && /\(sample\)/.test(d) && /Simulator/.test(d)
      && /A duplicate is marked, not removed/.test(d) && /2 mailboxes/.test(d), 'Public Information: found items say where they are held, duplicates are marked and kept, and simulator results are labelled');
   await shot('public-information-discovery'); }
+await page.goto(base + '/#/public_information/review'); await settled();
+{ const { PUBLIC_INFORMATION: PI6 } = await import(new URL('./public-information-fixtures.js', import.meta.url));
+  const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Review' && /Suggestions are drafts; none decides anything/.test(t) && await page.locator('main .kpi a[href*="f=waiting"]').count() === 1
+     && await page.locator('main a[href*="review?r="]').count() >= 2 && /How the suggestions have held up/.test(t) && /Keyword rules/.test(t) && /It measures the suggestions, not the people/.test(t),
+     'Public Information: Review lists each request with found items and how many wait for a decision, and counts how the suggestions held up');
+  await page.goto(base + '/#/public_information/review?r=' + PI6.pir_review.request.id + '&f=all'); await settled();
+  const d = await page.textContent('main');
+  ok(/A person decides each item/.test(d) && await page.locator('main .pill:text-is("Keyword rules")').count() === 5 && await page.locator('main .pill:text-is("Waiting")').count() === 3
+     && await page.locator('main .pill:text-is("Responsive")').count() === 1 && await page.locator('main .pill:text-is("Not responsive")').count() === 1 && await page.locator('main [data-decide]').count() === 5
+     && /words from the request/.test(d) && /low confidence|medium confidence/.test(d), 'Public Information: each found item shows a suggestion with who made it, why and how sure, beside the person\'s own decision');
+  ok(/It names no exception and withholds nothing/.test(d) && /An item that raises a flag is not shown to a model/.test(d) && /May hold student information/.test(d) && /after the period the request covers/.test(d),
+     'Public Information: the flags are explained as reasons to look, and a decision to set an item aside shows its reason');
+  await page.click('main [data-decide] >> nth=0'); await settled();
+  ok(/The decision is yours and is kept under your name/.test(await page.textContent('#dlg')) && await page.locator('#dlg select').count() === 5, 'Public Information: deciding an item asks the person, with the flags set where the suggestion put them');
+  await page.keyboard.press('Escape');
+  await shot('public-information-review');
+  await page.goto(base + '/#/public_information/discovery?r=' + PI6.pir_review.request.id); await settled();
+  const r = await page.textContent('main');
+  ok(/A suggested reading of the request/.test(r) && /Nothing here has been searched/.test(r) && /Used with changes/.test(r) && await page.locator('main [data-term]').count() >= 2 && await page.locator('main #rdask').count() === 1,
+     'Public Information: Discovery shows the suggested reading as a draft, with words a person can choose to search for'); }
 await page.goto(base + '/#/public_information/connectors'); await settled();
 { const t = await page.textContent('main');
   ok(await page.textContent('main h1') === 'Connectors' && /Simulator: sample data/.test(t) && /Not built/.test(t) && /Mail\.Read/.test(t) && /Files\.Read\.All/.test(t) && /Nothing is written to the tenant/.test(t)

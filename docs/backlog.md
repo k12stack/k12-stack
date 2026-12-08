@@ -140,5 +140,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Public Information: each stack registers a `records_search` provider for its own records (work orders, purchase orders, contracts, agendas and the rest); today only the titles of filed documents are searched from Discovery.
 - Public Information: prove the Microsoft 365 connector against a live tenant in a pilot (permissions, `$search` under Mail.ReadBasic.All, the region for file search, paging past 1,000); then the Google Workspace connector (decision P4).
 - Public Information: scheduled connector health checks and a notification topic when one fails; an import kind for the places a person searches (`pir_sources`); search inside the contents of filed documents.
+- Public Information: run the drafting service against a real local model and measure it on sample requests; a district's own flag words (`pir_review_cues` is the software's starter list); deciding many found items at once; applying a decision to an item's copies.
 - Public Information: a simulated search made before a connector was pointed at a live tenant still shows as that source's search on a sample request; tie a search to the connection it ran on.
 - Core: show a stack's own link on a task assignment, so a records search in Core's task list opens Department work.

@@ -102,6 +102,18 @@ Every suggestion says why, how sure, and what a person must approve. With no pro
 works: keyword rules stand in and say they are rules. Student, personnel, litigation and security material go to a
 model only where district policy allows that category.
 
+*As built (0179).* Two kinds of suggestion: a reading of the request (words to search, dates the request states,
+departments it names, questions for the requestor) and a first look at each found item (likely responsive or not, and
+flags for student, personnel, legal or security material). Each is stored with who made it, its reason, how sure, and
+what a person must still decide. Keyword rules make them in the database with no service at all. The service
+`pir-assist` reaches a model through one interface (a local model, Anthropic, or any chat-completions server) only
+after `pir_assist_input` passes `ai_check`; it runs as the signed-in person and holds no service key. A model is sent
+the request's words and an item's title, kind, sender and date, never who asked. An item that raises a flag is held
+back unless the district sets `pir_ai_flagged_items` to let its AI policy decide. The database keeps only listed fields
+and values from an answer; a model can add a flag and never remove one. A person's decision is a separate signed entry,
+and a request is not closed as released or as having nothing responsive while a found item is undecided. Suggested
+redactions arrive with the document worker, and similar past requests with memory.
+
 **Release.** A person with authority releases. The release is a sealed packet: what went out, what was withheld and
 under what, the redaction log, the letter. Delivery is a link that expires. Released records can be added to the
 public release library by a person; the library is what the public searches before filing, and it never stops anyone

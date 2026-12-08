@@ -4,6 +4,7 @@
 // No model is used.
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast } from '../ui.js';
 import { callFunction } from '../cloud.js';
+import { askFor, madeBy } from './public-information-review.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
@@ -37,6 +38,7 @@ async function runConnector(id, c, part, v) {
 async function requestDiscovery(id) {
   const o = await soft(rpc('pir_discovery', { p_request: id }), null);
   if (!o) return noRole('Discovery');
+  const rd = (await soft(rpc('pir_reading', { p_request: id }), null))?.suggestion || null, plan = rd?.content || {};
   if (o.allowed === false) { main().innerHTML = head('Discovery', esc(o.reason)) + `<p><a href="${here('discovery')}">Discovery</a></p>`; return; }
   const r = o.request, s = o.search || {}, cov = o.coverage || [], openSrc = cov.filter(c => c.open && c.kind !== 'unit'), live = !['Closed', 'Withdrawn'].includes(r.status) && o.can_manage;
   const found = o.found || [];
@@ -53,11 +55,19 @@ async function requestDiscovery(id) {
       { label: 'Neither searched nor explained', value: num(s.sources_unexplained || 0), tone: s.sources_unexplained ? 'bad' : 'ok', sub: s.sources_unexplained ? 'The request cannot be closed as released' : 'Every source is accounted for' },
       { label: 'Departments still to certify', value: num(s.open || 0), tone: s.open ? 'warn' : '', sub: `${num(s.certified || 0)} certified` },
       { label: 'Found', value: num(s.found || 0), sub: `${num(s.duplicates || 0)} of them a copy of another` }]) +
+    card('A suggested reading of the request', rd ? `<p>${madeBy(rd)} <span class="small muted">${esc(rd.confidence)} confidence, ${esc(day(rd.at))}</span> ${rd.status === 'Offered' ? pill('A draft', 'warn') : pill(rd.status === 'Dismissed' ? 'Set aside' : rd.status === 'Changed' ? 'Used with changes' : 'Used as it stood', '')}</p>
+        ${plan.summary ? `<p>${esc(plan.summary)}</p>` : ''}
+        <p><b>Words to try:</b> ${(plan.terms || []).map(t => live ? `<button class="ghost" data-term="${esc(t)}">${esc(t)}</button>` : pill(t, '')).join(' ') || 'none'}${plan.date_from || plan.date_to ? `<br><b>Dates:</b> ${plan.date_from ? esc(day(plan.date_from)) : 'any'} to ${plan.date_to ? esc(day(plan.date_to)) : 'any'}` : ''}</p>
+        ${(plan.departments || []).length ? `<p><b>Who might hold records:</b> ${plan.departments.map(d => `${esc(d.name)} <span class="small muted">(${esc(d.why)})</span>`).join('; ')}</p>` : ''}
+        ${(plan.questions || []).length ? `<p><b>Possible questions for the requestor:</b> ${plan.questions.map(esc).join(' ')}</p>` : ''}
+        <p class="small">${esc(rd.reason)}</p><p class="small muted">${esc(rd.needs)}</p>`
+        : '<p class="small muted">None yet. A reading suggests words to search for and who might hold records. It is a draft: nothing is searched until a person runs a search.</p>',
+      live ? (rd && rd.status === 'Offered' ? '<button class="ghost" id="rdused">Record how it was used</button> ' : '') + `<button class="ghost" id="rdask">${rd ? 'Suggest again' : 'Suggest a reading'}</button>` : '') +
     card('Coverage report', table(cov, [{ h: 'Source', html: c => `<b>${esc(c.name)}</b><div class="small muted">${esc(c.covers || '')}</div>` },
         { h: 'Where it stands', html: c => pill(c.state, STATE[c.state] || '') }, { h: 'What was done', html: what },
         { h: 'By', html: c => c.by ? `${esc(c.by)}<div class="small muted">${esc(day(c.at))}</div>` : '' }, { h: '', html: act1 }], { search: false, empty: 'No sources.' }),
       live && openSrc.length > 1 ? `<button class="ghost" id="expall">Explain every open source</button>` : '') +
-    card(`Found (${num(s.found || 0)})`, (s.found > found.length ? `<p class="small muted">The ${num(found.length)} newest are listed.</p>` : '') +
+    card(`Found (${num(s.found || 0)})`, (s.found ? `<p><a href="#/public_information/review?r=${esc(r.id)}">Review</a> is where a person decides which of these are responsive.</p>` : '') + (s.found > found.length ? `<p class="small muted">The ${num(found.length)} newest are listed.</p>` : '') +
       table(found, [{ h: 'Item', html: f => `<b>${esc(f.title)}</b>${f.sample ? ' ' + SAMPLE : ''}${f.duplicate_of ? ' ' + pill('Copy of another item', '') : f.copies ? ' ' + pill(plural(f.copies, 'copy', 'copies') + ' elsewhere', '') : ''}
             <div class="small muted">${esc(f.kind || '')}${f.from ? `, from ${esc(f.from)}` : ''}${f.attachments ? ', has attachments' : ''}${f.size ? `, ${size(f.size)}` : ''}</div>` },
         { h: 'Source', v: f => SRC[f.source] || f.source }, { h: 'Held by', html: f => `${esc(f.held_by || '')}<div class="small muted">${esc(f.location || '')}</div>` }, { h: 'Dated', v: f => f.at ? day(f.at) : '' }],
@@ -70,6 +80,13 @@ async function requestDiscovery(id) {
 
   const words = { name: 'terms', label: 'Words to search for', required: true, full: true, help: 'Every word must appear. Run a second search for other words.' };
   const range = [{ name: 'from', label: 'From (optional)', type: 'date', value: r.date_from || '' }, { name: 'to', label: 'To (optional)', type: 'date', value: r.date_to || '' }];
+  bind('#rdask', 'click', (e, b) => { b.disabled = true; askFor(id, 'reading'); });
+  bind('#rdused', 'click', () => formDialog('How was the reading used?', [{ name: 'd', label: 'It was', type: 'select', required: true, options: [{ value: 'Accepted', label: 'Used as it stood' }, { value: 'Changed', label: 'Used with changes' }, { value: 'Dismissed', label: 'Set aside' }] },
+      { name: 'note', label: 'What was changed, or why it was set aside (optional)', type: 'textarea', full: true }], 'Record',
+    v => act('pir_decide_suggestion', { p_id: rd.id, p_decision: v.d, p_note: v.note || null }, 'Recorded.'), 'This records how useful the draft was. It searches nothing.'));
+  bind('[data-term]', 'click', (e, b) => formDialog('Search the records in K12 Stack', [{ ...words, value: b.dataset.term }, { ...range[0], value: plan.date_from || r.date_from || '' }, { ...range[1], value: plan.date_to || r.date_to || '' }], 'Search',
+    v => act('pir_search_records', { p_request: id, p_terms: v.terms, p_from: v.from || null, p_to: v.to || null }, x => `${plural(x.found, 'item', 'items')} found, ${num(x.added)} new to this request.`),
+    'The word comes from the suggested reading. Change it as you see fit; the search is yours.'));
   bind('[data-k12]', 'click', () => formDialog('Search the records in K12 Stack', [words, ...range], 'Search',
     v => act('pir_search_records', { p_request: id, p_terms: v.terms, p_from: v.from || null, p_to: v.to || null }, x => `${plural(x.found, 'item', 'items')} found, ${num(x.added)} new to this request.${x.truncated ? ' More matched than were listed.' : ''}`),
     'This searches the titles of filed documents, as you: not what is inside a file, and not another stack\'s own records unless that stack has registered a search.'));
