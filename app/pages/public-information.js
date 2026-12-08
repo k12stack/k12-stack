@@ -10,7 +10,15 @@ const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/public_information/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const noRole = title => { main().innerHTML = head(title, 'Your role does not include the Public Information Office.'); };
+const noRole = title => { main().innerHTML = head(title, 'Your role does not include the Public Information Office.') +
+  `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`; };
+// One certification, as the office and the department both read it
+const cert = c => !c ? '' : `<div class="small">${pill(c.found === 'Records found' ? `Records found: ${num(c.record_count)}` : 'Nothing responsive', c.found === 'Records found' ? 'ok' : '')} ${esc(c.by)}, ${esc(day(c.at))}</div>
+  <div class="small"><b>Searched:</b> ${esc(c.places)}</div><div class="small"><b>How:</b> ${esc(c.method)}</div>
+  ${c.not_searched ? `<div class="small"><b>Not searched:</b> ${esc(c.not_searched)}</div>` : '<div class="small muted">Lists nothing as not searched.</div>'}`;
+const dueCell = a => `${esc(day(a.due))}<div class="small">${a.status !== 'Assigned' ? '' : a.overdue ? pill('Past due', 'bad') : `<span class="muted">${plural(a.left, 'business day', 'business days')} left</span>`}
+  ${a.late_for_request ? `<div class="small"><b>On or after the request's own next date.</b></div>` : ''}</div>`;
+const ASTATE = { Assigned: 'warn', Certified: 'ok', Cancelled: '' };
 const TONE = { Received: 'warn', 'In progress': '', 'Awaiting requestor': 'warn', Closed: 'ok', Withdrawn: '' };
 const state = r => pill(r.status, TONE[r.status] || '') + (r.close_reason && ['Closed', 'Withdrawn'].includes(r.status) ? `<div class="small muted">${esc(r.close_reason)}</div>` : '');
 const age = n => n === 0 ? 'today' : n === 1 ? '1 day ago' : `${num(n)} days ago`;
@@ -53,6 +61,7 @@ async function requestPage(id) {
   const r = await soft(rpc('pir_request', { p_id: id }), null);
   if (!r || r.allowed === false) { main().innerHTML = head('Request', `That request is not available. <a href="${here('requests')}">All requests</a>`); return; }
   const q = r.requestor || {}, open = !['Closed', 'Withdrawn'].includes(r.status);
+  const s4 = r.search || {};
   main().innerHTML = head(r.tracking_no, `${pill(r.status, TONE[r.status] || '')} ${r.sample ? SAMPLE : ''} Received ${esc(when(r.received_at))} by ${esc(r.channel.toLowerCase())}, ${esc(age(r.age))}. <a href="${here('requests')}">All requests</a>`) +
     card('The request, as it arrived', `<blockquote>${esc(r.request_text).replace(/\n/g, '<br>')}</blockquote>
       <p class="small muted">This is the original. No one can edit it. Fingerprint (SHA-256): <code>${esc(r.fingerprint)}</code></p>
@@ -72,6 +81,21 @@ async function requestPage(id) {
         <a href="${here('legal')}">the district's calendar</a> has them. A date is counted only from a rule read from the statute; see <a href="${here('legal')}">Legal</a>.
         This is not legal advice. Nothing here is decided by the software: a person records each step.</p>`,
       open && r.can_manage ? '<button id="step">Record a step</button>' : '') +
+    card('Departments', table(r.assignments || [], [
+        { h: 'Asked of', html: a => `<b>${esc(a.unit_name)}</b><div class="small muted">${esc(a.person_name)}${a.handed_to ? `, handed to ${esc(a.handed_to)}` : ''}</div>` },
+        { h: 'What is asked', html: a => `${esc(a.asked)}${a.where_to_look ? `<div class="small muted">Where to look: ${esc(a.where_to_look)}</div>` : ''}${a.sent_back_reason ? `<div class="small"><b>Sent back:</b> ${esc(a.sent_back_reason)}</div>` : ''}` },
+        { h: 'Due', html: a => a.status === 'Cancelled' ? '' : dueCell(a) },
+        { h: 'Answer', html: a => `${pill(a.status === 'Assigned' ? 'Not yet certified' : a.status, ASTATE[a.status])}${a.status === 'Cancelled' ? `<div class="small muted">${esc(a.cancelled_reason || '')}</div>` : cert(a.certification)}
+            ${(a.earlier || []).length ? `<div class="small muted">${plural(a.earlier.length, 'earlier certification', 'earlier certifications')} kept. <a href="${here('department-work', { a: a.id })}">Read</a></div>` : ''}` },
+        { h: '', html: a => !open || !r.can_manage ? '' : a.status === 'Assigned' ? `<button class="ghost" data-chg="${a.id}">Change</button> <button class="ghost" data-cxl="${a.id}">Cancel</button>`
+            : a.status === 'Certified' ? `<button class="ghost" data-back="${a.id}">Send back</button>` : '' }],
+        { empty: 'No department has been asked to search.', search: false }) +
+      `<p class="small ${s4.asked && !s4.complete ? '' : 'muted'}">${!s4.asked ? 'A search is on record only when a department certifies it.'
+        : s4.complete ? `${plural(s4.certified, 'department has', 'departments have')} certified. That is each department's own account of where it searched; it is not a finding that nothing else exists.`
+        : `<b>The search is not complete.</b> ${num(s4.certified)} of ${num(s4.asked)} asked have certified${s4.overdue ? `; ${num(s4.overdue)} past due` : ''}. The request cannot be closed as released or as having nothing responsive until each has certified or its assignment is cancelled.`}
+        ${s4.gaps ? ` ${plural(s4.gaps, 'certification lists', 'certifications list')} something that was not searched.` : ''}
+        A department sees what is written for it here, not who asked or the request as it arrived. Internal due dates are the district's practice, not law.</p>`,
+      open && r.can_manage ? '<button id="ask">Ask a department</button>' : '') +
     card('Requestor', `<p><b>${esc(q.name || 'No name given')}</b>${q.organization ? ', ' + esc(q.organization) : ''}</p>
       <p class="small">${[q.email, q.phone, q.address].filter(Boolean).map(esc).join(' · ') || '<span class="muted">No contact details given. A requestor does not have to give any.</span>'}</p>
       <p class="small">Wants: ${esc(r.delivery.toLowerCase())}${r.date_from || r.date_to ? ` · Records ${r.date_from ? 'from ' + esc(day(r.date_from)) : ''} ${r.date_to ? 'to ' + esc(day(r.date_to)) : ''}` : ''}</p>`) +
@@ -87,6 +111,24 @@ async function requestPage(id) {
       { h: '', html: e => e.dated && !e.corrected && r.can_close && open ? `<button class="ghost" data-fix="${e.id}">Correct</button>` : '' }], { search: false }) +
       '<p class="small muted">The history only grows. No entry is edited or removed. A mistaken step is corrected by a second entry that says it does not count.</p>');
 
+  const asg = k => (r.assignments || []).find(x => x.id === k);
+  bind('#ask', 'click', () => formDialog('Ask a department to search', [
+    { name: 'unit', label: 'Department or campus', type: 'select', required: true, blank: 'Choose', options: (r.units || []).filter(u => !(r.assignments || []).some(a => a.unit === u.id && a.status !== 'Cancelled'))
+        .map(u => ({ value: u.id, label: `${u.name}${u.lead ? ` (${u.lead})` : ' (no one to ask yet)'}` })) },
+    { name: 'due', label: 'Due', type: 'date', required: true, value: r.default_due },
+    { name: 'asked', label: 'What they are asked to find', type: 'textarea', required: true, full: true, help: 'Write what this department needs to act on. They do not see the request or who asked.' },
+    { name: 'where', label: 'Where to look (optional)', type: 'textarea', full: true }], 'Ask',
+    v => act('pir_assign', { p_request: id, p_unit: v.unit, p_asked: v.asked, p_where: v.where || null, p_due: v.due || null }, x => x?.warning || 'Asked. They have been told.'),
+    `It goes to the head of the department and shows among their tasks.${r.next_date ? ` The district's own next date on this request is ${esc(day(r.next_date))}; ask for an answer before it.` : ''} The due date is the district's practice, not law.`));
+  bind('[data-chg]', 'click', (e, b) => { const a = asg(b.dataset.chg); formDialog(`Change what is asked of ${a.unit_name}`, [
+    { name: 'due', label: 'Due', type: 'date', required: true, value: a.due }, { name: 'asked', label: 'What they are asked to find', type: 'textarea', required: true, full: true, value: a.asked },
+    { name: 'where_to_look', label: 'Where to look', type: 'textarea', full: true, value: a.where_to_look || '' }], 'Save',
+    v => act('pir_update_assignment', { p_id: a.id, p: v }, 'Changed. The change is in the request\'s history.')); });
+  bind('[data-cxl]', 'click', (e, b) => formDialog('Cancel this assignment', [{ name: 'reason', label: 'Why this department\'s search is not needed', type: 'textarea', required: true, full: true }], 'Cancel the assignment',
+    v => act('pir_cancel_assignment', { p_id: b.dataset.cxl, p_reason: v.reason }, 'Cancelled. The reason is kept with the request.'), 'A cancelled assignment is not a search. The reason is kept.'));
+  bind('[data-back]', 'click', (e, b) => formDialog('Send the certification back', [{ name: 'reason', label: 'What more is asked', type: 'textarea', required: true, full: true },
+    { name: 'due', label: 'New due date', type: 'date', required: true, value: r.default_due }], 'Send back',
+    v => act('pir_send_back', { p_id: b.dataset.back, p_reason: v.reason, p_due: v.due || null }, 'Sent back. The first certification is kept.'), 'The department reads this. Their first certification stays on record; the next is a new one.'));
   bind('#step', 'click', () => formDialog('Record a step', [
     { name: 'kind', label: 'What happened', type: 'select', required: true, full: true, options: (r.clock_kinds || []).map(k => k.kind) }], 'Next', v => {
       const k = (r.clock_kinds || []).find(x => x.kind === v.kind); if (!k) return;
@@ -138,6 +180,42 @@ async function requestPage(id) {
     v => act('pir_set_status', { p_id: id, p_to: 'In progress', p_note: v.note }, 'Reopened.')));
 }
 
+// One assignment: what is asked, and the form the department certifies its search on.
+async function assignmentPage(id) {
+  const a = await soft(rpc('pir_assignment', { p_id: id }), null);
+  if (!a || a.allowed === false) { main().innerHTML = head('Department work', a?.reason || 'This search was not asked of you or your department.') + `<p><a href="${here('department-work')}">Department work</a></p>`; return; }
+  const can = a.mine && a.status === 'Assigned' && a.request_open;
+  main().innerHTML = head(`${a.tracking_no}: ${a.unit_name}`, `Asked of ${a.person_name}${a.handed_to ? `, handed to ${a.handed_to}` : ''}. Due ${day(a.due)}.`,
+      (a.office && a.request ? `<a class="btn" href="${here('requests', { r: a.request })}">The request</a> ` : '') + `<a class="btn" href="${here('department-work')}">Department work</a>`) +
+    (a.sample ? `<p>${SAMPLE}</p>` : '') +
+    card('What is asked', `<blockquote>${esc(a.asked).replace(/\n/g, '<br>')}</blockquote>
+      ${a.where_to_look ? `<p><b>Where to look.</b> ${esc(a.where_to_look)}</p>` : ''}
+      ${a.date_from || a.date_to ? `<p><b>Dates.</b> ${a.date_from ? esc(day(a.date_from)) : 'Any'} to ${a.date_to ? esc(day(a.date_to)) : 'today'}</p>` : ''}
+      <p>${pill(a.status === 'Assigned' ? 'Not yet certified' : a.status, ASTATE[a.status])} Due ${dueCell(a)}</p>
+      ${a.sent_back_reason ? `<p><b>Sent back by the Public Information Office.</b> ${esc(a.sent_back_reason)}</p>` : ''}
+      ${a.status === 'Cancelled' ? `<p class="muted">${esc(a.cancelled_reason || '')}</p>` : ''}
+      <p class="small muted">Search for what is written here. Do not delete, move or change anything while you search: the records are on legal hold. If what is asked is unclear, ask the Public Information Office, not the requestor.</p>`,
+      can && a.task_assignment && (a.people || []).length ? '<button id="hand">Hand to someone in my department</button>' : '') +
+    (can ? card('Certify your search', `<form id="cf" class="pad">
+        <label>Where you searched<textarea name="places" rows="3" required placeholder="The mailboxes, shared drives, systems, cabinets and people"></textarea></label>
+        <label>How you searched<textarea name="method" rows="3" required placeholder="The words, the dates, who you asked"></textarea></label>
+        <label>Anything that may hold records and that you did not search, and why<textarea name="not_searched" rows="2" placeholder="Leave empty only if there is nothing"></textarea></label>
+        <label>What you found<select name="found" required><option value="">Choose</option><option>Records found</option><option>Nothing responsive</option></select></label>
+        <label>How many records (an estimate is fine; say so above)<input name="record_count" type="number" min="0"></label>
+        <label>Hours spent (optional)<input name="hours" type="number" min="0" step="0.25"></label>
+        <label class="check"><input type="checkbox" name="agree" required> ${esc(a.statement)}</label>
+        <p><button class="primary">Certify</button></p>
+        <p class="small muted">This is kept as you write it, under your name, and cannot be edited afterwards. If the office asks for more, you certify again and both stay on record.</p></form>`) : '') +
+    (a.certification ? card('The certification that stands', cert(a.certification) + `<p class="small muted">"${esc(a.certification.statement)}"</p>`) : '') +
+    ((a.earlier || []).length ? card('Earlier certifications', a.earlier.map(c => `<div>${cert(c)}</div>`).join('<hr>') + '<p class="small muted">Kept as written. Each was sent back and answered again.</p>') : '');
+  document.getElementById('cf')?.addEventListener('submit', e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target));
+    act('pir_certify', { p_id: id, p: { ...v, agree: v.agree === 'on', record_count: v.record_count || null, hours: v.hours || null } }, 'Certified. The Public Information Office has been told.'); });
+  bind('#hand', 'click', () => formDialog('Hand to someone in my department', [{ name: 'to', label: 'Who', type: 'select', required: true, blank: 'Choose', options: (a.people || []).map(x => ({ value: x.id, label: x.name })) },
+    { name: 'note', label: 'Note (optional)', full: true }], 'Hand over',
+    v => act('delegate_task', { p_assignment: a.task_assignment, p_to: v.to, p_note: v.note || null }, 'Handed over. They can certify the search; so can you.'),
+    'Only someone who reports to you. It stays your department\'s search: either of you can certify it.'));
+}
+
 const pages = {
   // ---------------------------------------------------------------- overview
   async 'Overview'() {
@@ -149,6 +227,7 @@ const pages = {
       kpis([{ label: 'Open', value: num(c.open || 0), sub: `${num(c.received || 0)} not yet started` }, { label: 'Waiting on the requestor', value: num(c.awaiting_requestor || 0) },
         { label: 'Received this month', value: num(c.new_this_month || 0), sub: `${num(c.closed_this_month || 0)} closed` },
         { label: 'Past the 10th business day', value: `<a href="${here('requests', { s: 'passed' })}">${num(c.tenth_passed || 0)}</a>`, tone: c.tenth_passed ? 'bad' : '', sub: 'open, with nothing recorded' },
+        { label: 'Searches past due', value: `<a href="${here('department-work', { scope: 'all' })}">${num(c.searches_overdue || 0)}</a>`, tone: c.searches_overdue ? 'bad' : '', sub: `${num(c.searches_open || 0)} asked of departments and not yet certified` },
         { label: '10th business day coming up', value: `<a href="${here('requests', { s: 'soon' })}">${num(c.tenth_soon || 0)}</a>`, tone: c.tenth_soon ? 'warn' : '', sub: `within ${plural(o.soon_days, 'business day', 'business days')}` },
         { label: 'No coordinator', value: num(c.no_coordinator || 0), tone: c.no_coordinator ? 'warn' : '' }]) +
       card('Open requests, by their 10th business day', table(o.oldest || [], [
@@ -186,6 +265,30 @@ const pages = {
     bind('#new', 'click', () => intake(r => { location.hash = here('requests', { r: r.id }); }));
     bind('main .tabs [data-s]', 'click', (e, x) => { location.hash = here('requests', { s: x.dataset.s, ...(search ? { q: search } : {}) }); });
     document.getElementById('find')?.addEventListener('submit', e => { e.preventDefault(); location.hash = here('requests', { s: status, q: e.target.q.value.trim() }); });
+  },
+
+  // ---------------------------------------------------------------- department work: what is asked, and what was searched
+  async 'Department work'() {
+    const p = qp();
+    if (p.get('a')) return assignmentPage(p.get('a'));
+    const o = await soft(rpc('pir_department_work', { p_scope: p.get('scope') === 'all' ? 'all' : 'mine' }), null);
+    if (!o) { main().innerHTML = head('Department work', 'Sign in as district staff to see what is asked of you.'); return; }
+    const cols = office => [{ h: 'Request', html: a => `<a href="${here('department-work', { a: a.id })}"><b>${esc(a.tracking_no)}</b></a>${a.sample ? ' ' + SAMPLE : ''}` },
+      { h: 'Asked of', html: a => `${esc(a.unit_name)}<div class="small muted">${esc(a.person_name)}${a.handed_to ? `, handed to ${esc(a.handed_to)}` : ''}</div>` },
+      { h: 'What is asked', v: a => a.asked }, { h: 'Due', html: dueCell },
+      { h: 'Answer', html: a => pill(a.status === 'Assigned' ? (a.sent_back ? 'Sent back: more is asked' : 'Not yet certified') : a.status, ASTATE[a.status]) + (a.certification ? `<div class="small muted">${esc(a.certification.found)}${a.certification.record_count ? ': ' + num(a.certification.record_count) : ''}</div>` : '') },
+      ...(office ? [{ h: '', html: a => a.request ? `<a href="${here('requests', { r: a.request })}">The request</a>` : '' }] : [])];
+    const mine = o.mine || [], all = o.scope === 'all';
+    main().innerHTML = head('Department work', 'Records searches the Public Information Office has asked of you or your department, and what you certified.') +
+      (o.office ? `<div class="tabs"><button type="button" data-sc="mine" class="${all ? '' : 'on'}">Asked of me</button><button type="button" data-sc="all" class="${all ? 'on' : ''}">Every department</button></div>` : '') +
+      (all ? kpis([{ label: 'Not yet certified', value: num((o.all || []).filter(a => a.status === 'Assigned').length) }, { label: 'Past due', value: num((o.all || []).filter(a => a.overdue).length), tone: (o.all || []).some(a => a.overdue) ? 'bad' : '' },
+            { label: 'Certified, request still open', value: num((o.all || []).filter(a => a.status === 'Certified').length) }]) +
+          card('Every department', table(o.all || [], cols(true), { empty: 'Nothing is asked of any department.', search: true })) +
+          card('By department', table(o.by_unit || [], [{ h: 'Department', v: u => u.name }, { h: 'Not yet certified', v: u => num(u.open) }, { h: 'Past due', html: u => u.overdue ? pill(num(u.overdue), 'bad') : '0' }, { h: 'Certified', v: u => num(u.certified) }], { search: false }))
+        : card('Asked of you', table(mine.filter(a => a.status === 'Assigned'), cols(false), { empty: 'Nothing is asked of you now.', search: false })) +
+          card('Certified', table(mine.filter(a => a.status === 'Certified'), cols(false), { empty: 'Nothing certified on an open request.', search: false }))) +
+      `<p class="small muted">A certification is your own account: where you searched, how, what you found, and anything you did not search. It is kept as you wrote it. You are not shown who asked for the records, and you do not need to know why: every request is treated alike (Tex. Gov't Code §552.223). Due dates here are the district's practice; the dates the law sets are the office's to track.</p>`;
+    bind('main .tabs [data-sc]', 'click', (e, b) => { location.hash = here('department-work', b.dataset.sc === 'all' ? { scope: 'all' } : {}); });
   },
 
   // ---------------------------------------------------------------- legal: the rules, the calendar, the readings

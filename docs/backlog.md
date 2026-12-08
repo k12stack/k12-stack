@@ -136,3 +136,5 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Public Information: count the dates for contracting information held by a contractor (§552.371), a catastrophe suspension (§552.2325), records returned by a temporary custodian (§552.233(d)) and personnel-time limits (§552.275); track the yearly notice of addresses to the Attorney General (§552.234(e)).
 - Public Information: offer the postmark date (`pir_postmark_received`, §552.301(a-1)) on the intake form; reminders before a date through notification topics; attach the letter sent to each recorded step.
 - Governance: a trustee's own right of access (Gov't Code §§552.401–552.407, added 2025) is not a public information request; give it a place in the trustee portal.
+- Public Information: let a department attach the records it found to its certification (arrives with discovery and review); an import kind for standing "where to look" notes per department.
+- Core: show a stack's own link on a task assignment, so a records search in Core's task list opens Department work.

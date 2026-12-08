@@ -2,13 +2,14 @@
 -- Run after demo.sql. Every request here is invented and marked `sample`; no real person asked for anything.
 -- Shows an office mid-week: one request just in, two under way, one waiting on the requestor, one seventeen days old
 -- with nobody's summary on it, and two closed. Phase 3 adds steps recorded on some of them, two days the board designated,
--- and counsel's reading of a few rules (one paused), so the dates and the Legal screen have something to show.
+-- and counsel's reading of a few rules (one paused), so the dates and the Legal screen have something to show. Phase 4 adds
+-- what the office asked of three departments: one certified with something it did not search, one past due, one due soon.
 do $seed$
 declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
   pio uuid := 'd7000000-0000-0000-0000-000000000001'; spec uuid := 'd7000000-0000-0000-0000-000000000002';
   counsel uuid := (select person_id from legal_role_holders where org_id = t and role = 'legal_counsel' and ended_at is null order by assigned_at limit 1);
-  r record; rid uuid; tid uuid; d date; n int := 0; yr int := extract(year from now() at time zone 'America/Chicago')::int; tno text; rec timestamptz;
+  r record; rid uuid; tid uuid; d date; ta uuid; aid uuid; cid bigint; asg record; n int := 0; yr int := extract(year from now() at time zone 'America/Chicago')::int; tno text; rec timestamptz;
 begin
   perform set_config('k12.org', t::text, true);
   insert into org_units (id, name, kind, reports_to, org_id) values ('public_information_office', 'Public Information Office', 'department', 'cos', t) on conflict do nothing;
@@ -29,6 +30,10 @@ begin
       ('pir_counsel', 'Public Information Stack', 'Open Legal: confirm the district''s reading of a rule, or pause one so that nothing is counted from it.', counsel, 101, 'public_information', 'District Counsel', false)
     on conflict (key) do nothing;
   end if;
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default)
+  select 'pir_department', 'Public Information Stack', 'Open Department work: see what the office asked your department to find, and certify where you searched and what you found.', u.head_person, 102, 'public_information', 'Department Head', false
+    from org_units u where u.org_id = t and u.id = 'human_resources' and u.head_person is not null
+  on conflict (key) do nothing;
   if exists (select 1 from pir_requests where org_id = t) then return; end if;
 
   for r in select * from (values
@@ -76,6 +81,32 @@ begin
     if r.status = 'Closed' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Closed', format('Closed: %s. %s', lower(r.outcome), r.note), pio, rec + interval '4 days', t); end if;
     if r.status = 'Withdrawn' then insert into pir_events (request, kind, detail, by, at, org_id) values (rid, 'Withdrawn', 'Withdrawn by the requestor. ' || r.note, pio, rec + interval '4 days', t); end if;
   end loop;
+  -- what the office asked of departments (phase 4). Each is also an assignment on the request's task.
+  for asg in select * from (values
+      ('PIR-' || yr || '-0004', 'technology',      6,  -2, 'Emails between the purchasing director and the routing software vendor, July through October, from the mail archive.', 'The mail archive and the purchasing shared mailbox.', 'Certified'),
+      ('PIR-' || yr || '-0004', 'purchasing',      6,  -1, 'The routing software contract file: the solicitation, the vendor''s proposal, the contract and any amendments.', 'The contract file and the purchasing system.', 'Assigned'),
+      ('PIR-' || yr || '-0006', 'human_resources', 1,   2, 'The current teacher salary schedule and the stipend schedule for coaching assignments.', 'The compensation manual and the board-adopted pay plan.', 'Assigned')
+    ) v(tno, unit, asked_ago, due_in, asked, look, status) loop
+    select q.id, q.task into rid, tid from pir_requests q where q.org_id = t and q.tracking_no = asg.tno;
+    continue when rid is null or _pir_unit_lead(asg.unit) is null;
+    insert into task_assignments (task_id, assignee, assigned_by, note, status, records_found, completed_at, assigned_at, org_id)
+      values (tid, _pir_unit_lead(asg.unit), spec, 'Records search for ' || asg.tno, case when asg.status = 'Certified' then 'Records submitted' else 'Assigned' end, case when asg.status = 'Certified' then 214 end,
+              case when asg.status = 'Certified' then now() - interval '2 days' end, now() - make_interval(days => asg.asked_ago), t) returning id into ta;
+    insert into pir_assignments (request, unit, person, task_assignment, asked, where_to_look, due, status, assigned_by, assigned_at, sample, org_id)
+      values (rid, asg.unit, _pir_unit_lead(asg.unit), ta, asg.asked, asg.look, _pir_today() + asg.due_in, asg.status, spec, now() - make_interval(days => asg.asked_ago), true, t) returning id into aid;
+    insert into pir_events (request, kind, detail, data, by, at, org_id) values (rid, 'Department asked', format('%s was asked to search, due %s.', (select name from org_units where org_id = t and id = asg.unit), to_char(_pir_today() + asg.due_in, 'FMMonth FMDD, YYYY')),
+      jsonb_build_object('assignment', aid, 'unit', asg.unit), spec, now() - make_interval(days => asg.asked_ago), t);
+    if asg.status = 'Certified' then
+      insert into pir_certifications (assignment, request, places, method, not_searched, found, record_count, hours, statement, by, at, org_id)
+        values (aid, rid, 'The mail archive for the purchasing director''s mailbox and the purchasing shared mailbox.', 'Searched the vendor''s domain and the contract number, July 1 to October 31. The count is from the archive''s export.',
+                'Sample: the mailbox of a buyer who left in September was closed and is not in the archive search. Its backup has not been restored.', 'Records found', 214, 2.5, _pir_statement(), _pir_unit_lead(asg.unit), now() - interval '2 days', t)
+        returning id into cid;
+      update pir_assignments set certification = cid where id = aid;
+      insert into pir_events (request, kind, detail, data, by, at, org_id) values (rid, 'Search certified', 'Information Technology certified its search: records found (214). It listed something it did not search.',
+        jsonb_build_object('assignment', aid, 'certification', cid, 'found', 'Records found'), _pir_unit_lead(asg.unit), now() - interval '2 days', t);
+    end if;
+  end loop;
+
   -- two days the board designated, and counsel's reading of a few rules
   insert into pir_nonbusiness_days (day, kind, label, reference, entered_by, sample, org_id)
   select x, 'designated', 'Winter break, offices closed', 'Sample: Board meeting, calendar item', pio, true, t
