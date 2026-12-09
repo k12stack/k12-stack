@@ -1271,6 +1271,7 @@ on conflict (org_id, kind, key) do nothing;
 insert into bank_cash_accounts (bank_account, account)
 select b.id, c.id from records b, records c
  where b.kind = 'bank_account' and c.kind = 'account_code'
+   and b.org_id = current_org() and c.org_id = current_org()   -- this district's accounts only: sandboxes share the table (0184)
    and c.data -> 'fasrg' ->> 'object' = '1110'
    and ((b.key = 'OPER' and c.data -> 'fasrg' ->> 'fund' = '199')
      or (b.key = 'BOND2023' and c.data -> 'fasrg' ->> 'fund' in ('616', '617')))
