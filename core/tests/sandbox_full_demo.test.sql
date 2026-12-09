@@ -66,11 +66,13 @@ select t_ok(pg_temp.same('energy_budgets', :'box6') and pg_temp.same('energy_bud
 select t_ok(not exists (select 1 from energy_budgets where org_id in (:'box6', :'box45', :'box200') and extract(day from month) <> 1)
         and (select min(month) from energy_budgets where org_id = :'box6') = (select min(month) from energy_budgets where org_id = :'TPL')
         and (select min(month) from energy_budgets where org_id = :'box45') = (select (min(month) + interval '1 month')::date from energy_budgets where org_id = :'TPL')
-        and (select min(month) from energy_budgets where org_id = :'box200') = (select (min(month) + interval '7 months')::date from energy_budgets where org_id = :'TPL'),
-            'A budget month stays the first of a month and moves by whole months: none after 6 days, one after 45, seven after 200');
-select t_ok((select min(received_at) from pir_requests where org_id = :'box6') = (select min(received_at) + interval '7 days' from pir_requests where org_id = :'TPL')
-        and (select min(received_at) from pir_requests where org_id = :'box200') = (select min(received_at) + interval '203 days' from pir_requests where org_id = :'TPL'),
-            'Every other date still moves by the whole weeks since seeding, so a weekday stays a weekday');
+        and (select min(month) from energy_budgets where org_id = :'box200') = (select (min(month) + interval '6 months')::date from energy_budgets where org_id = :'TPL'),
+            'A budget month stays the first of a month and moves by whole months: none after 6 days, one after 45, six after 200');
+select t_ok((select min(received_at) from pir_requests where org_id = :'box6') = (select min(received_at) from pir_requests where org_id = :'TPL')
+        and (select min(received_at) from pir_requests where org_id = :'box200') = (select min(received_at) + interval '196 days' from pir_requests where org_id = :'TPL'),
+            'Every other date moves by the whole weeks that have fully passed since seeding (0185): none after 6 days, 28 weeks after 200');
+select t_ok(not exists (select 1 from pir_events where org_id = :'box6' and at > now()) and not exists (select 1 from pir_requests where org_id = :'box6' and received_at > now()),
+            'Six days after seeding, nothing in the sandbox has happened in the future');
 select t_ok((select count(*) from legal_holds where org_id = :'TPL') = (select count(*) from legal_holds where org_id = :'box200')
         and (select count(*) from audit_log where org_id = :'box200' and action = 'legal.hold.place') <= (select count(*) from audit_log where org_id = :'TPL' and action = 'legal.hold.place'),
             'No hold is placed, and none is logged as placed, by the copy');

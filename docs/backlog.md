@@ -145,3 +145,4 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Core: show a stack's own link on a task assignment, so a records search in Core's task list opens Department work.
 - Core: make copying a district faster. Opening a demo sandbox takes about 7 seconds on the hosted database and grows with every stack; `_clone_org` looks up keys and constraints column by column for every table. 0181 only gives it more time.
 - Core: deleting a sandbox takes about 15 seconds on the hosted database (Start over, weekly cleanup); look at the cascade order and missing indexes on org_id foreign keys.
+- Demo: seed files loaded on a later day than the demo district was seeded date their rows from the load day, so in a new sandbox those rows run ahead by the days between (0185 fixed only the rounding). Either date every seed row from `seeded_at`, or have Load demo rebuild the demo district so it has one date.
