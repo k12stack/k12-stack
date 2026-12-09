@@ -87,3 +87,36 @@ select t_ok((select count(*) = 4 and count(refusal) = 0 from officer_checks),
 select t_ok((select count(*) >= 1 and bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p
               where p.pronamespace = 'public'::regnamespace and p.prosrc like '%_clone_org(%' and p.proname <> '_clone_org'),
             'Every function that copies a district carries its own time limit');
+
+-- A sandbox can be thrown away (0183). A request's history only grows, but deleting the whole sandbox takes its history with it:
+-- "Start over" was refused, and sandboxes past their seven days were skipped by the weekly cleanup, from the day the
+-- Public Information demo data was loaded.
+create function pg_temp.start_over(p_user uuid) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin
+  set role authenticated;
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'is_anonymous', true)::text, false);
+  r := reset_sandbox();
+  reset role;
+  return r;
+end $$;
+select t_ok((select count(*) from pir_events where org_id = :'box6') > 0 and t_allowed(pg_temp.start_over('00000000-0000-0000-0000-0000000000a6')), 'A visitor with requests in the sandbox presses Start over');
+select t_ok(not exists (select 1 from organizations where id = :'box6') and not exists (select 1 from pir_events where org_id = :'box6')
+        and not exists (select 1 from pir_reviews where org_id = :'box6') and not exists (select 1 from legal_holds where org_id = :'box6'),
+            'A visitor starts over: the sandbox and its request history are gone');
+update organizations set expires_at = now() - interval '1 hour' where id = :'box45';
+select ops.purge_demo() \gset
+select t_ok(not exists (select 1 from organizations where id = :'box45') and not exists (select 1 from pir_events where org_id = :'box45'),
+            'A sandbox past its seven days is purged, history and all');
+select t_ok((select count(*) from pir_events where org_id = :'TPL') > 0 and exists (select 1 from organizations where id = :'box200'),
+            'The demo district and the other sandboxes are untouched');
+do $$ begin
+  begin delete from pir_events where org_id = 'a0000000-0000-0000-0000-000000000001'; raise exception 'history deleted';
+  exception when check_violation then null; end;
+  begin update pir_events set org_id = org_id where org_id = 'a0000000-0000-0000-0000-000000000001'; raise exception 'history edited';
+  exception when check_violation then null; end;
+end $$;
+select t_ok(true, 'In a district that still exists, a request''s history can be neither edited nor removed');
+select t_ok((select bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p where p.proname = 'reset_sandbox'),
+            'Starting over carries its own time limit, like opening a sandbox');
