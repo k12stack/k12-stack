@@ -144,3 +144,4 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Public Information: a simulated search made before a connector was pointed at a live tenant still shows as that source's search on a sample request; tie a search to the connection it ran on.
 - Core: show a stack's own link on a task assignment, so a records search in Core's task list opens Department work.
 - Core: make copying a district faster. Opening a demo sandbox takes about 7 seconds on the hosted database and grows with every stack; `_clone_org` looks up keys and constraints column by column for every table. 0181 only gives it more time.
+- Core: deleting a sandbox takes about 15 seconds on the hosted database (Start over, weekly cleanup); look at the cascade order and missing indexes on org_id foreign keys.
