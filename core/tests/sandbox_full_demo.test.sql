@@ -88,6 +88,43 @@ select t_ok((select count(*) >= 1 and bool_and(exists (select 1 from unnest(p.pr
               where p.pronamespace = 'public'::regnamespace and p.prosrc like '%_clone_org(%' and p.proname <> '_clone_org'),
             'Every function that copies a district carries its own time limit');
 
+-- Loading the demo again while visitors' sandboxes exist touches only the demo district (0184). The seed linked every
+-- bank account to every cash account in the database, whichever district each belonged to, so the demo district came
+-- to hold links to records inside sandboxes; every later sandbox copied them, and none of those sandboxes could be deleted.
+reset role;
+select set_config('request.jwt.claims', '', false) \g /dev/null
+\i supabase/seed/demo.sql
+\i supabase/seed/demo_it.sql
+\i supabase/seed/demo_it_network.sql
+\i supabase/seed/demo_it_cyber.sql
+\i supabase/seed/demo_hiring.sql
+\i supabase/seed/demo_campus.sql
+\i supabase/seed/demo_students.sql
+\i supabase/seed/demo_learning.sql
+\i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_comms.sql
+\i supabase/seed/demo_payroll.sql
+\i supabase/seed/demo_energy.sql
+\i supabase/seed/demo_governance.sql
+\i supabase/seed/demo_public_information.sql
+create function pg_temp.cross_org() returns table(child text, col text, parent text, n bigint) language plpgsql as $$
+declare f record; k bigint;
+begin
+  for f in select c.conrelid::regclass as ch, a.attname as col, c.confrelid::regclass as pa, pa.attname as pcol
+             from pg_constraint c
+             join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+             join pg_attribute pa on pa.attrelid = c.confrelid and pa.attnum = c.confkey[1]
+            where c.contype = 'f' and array_length(c.conkey, 1) = 1 and c.connamespace = 'public'::regnamespace
+              and c.confrelid <> 'organizations'::regclass
+              and exists (select 1 from pg_attribute x where x.attrelid = c.conrelid and x.attname = 'org_id' and not x.attisdropped)
+              and exists (select 1 from pg_attribute x where x.attrelid = c.confrelid and x.attname = 'org_id' and not x.attisdropped) loop
+    execute format('select count(*) from %s c join %s p on p.%I = c.%I where c.org_id <> p.org_id', f.ch, f.pa, f.pcol, f.col) into k;
+    if k > 0 then child := f.ch::text; col := f.col; parent := f.pa::text; n := k; return next; end if;
+  end loop;
+end $$;
+select t_ok((select count(*) from bank_cash_accounts where org_id = :'TPL') > 0 and not exists (select 1 from pg_temp.cross_org()),
+            'After the demo is loaded again beside four sandboxes, no row in any district points at a row in another');
+
 -- A sandbox can be thrown away (0183). A request's history only grows, but deleting the whole sandbox takes its history with it:
 -- "Start over" was refused, and sandboxes past their seven days were skipped by the weekly cleanup, from the day the
 -- Public Information demo data was loaded.
