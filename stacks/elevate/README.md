@@ -7,7 +7,8 @@ Phase 3 (0187) is visits, evidence, feedback, goals, ratings and the employee's 
 plans, the resource library, instructional coaches, learning records, and standards and adopted materials from Teaching
 and Learning. Phase 4 (0190, 0191) counts the Texas rules from the legal baseline; phase 6 (0192) is student growth;
 phase 7 (0193) principals; phase 8 (0194) notices, the report and release; phase 9 (0195) calibration and trends;
-phase 10 (0196) the Teacher Incentive Allotment workspace; phase 11 (0197) drafting help; phase 12 (0198) records.
+phase 10 (0196) the Teacher Incentive Allotment workspace; phase 11 (0197) drafting help; phase 12 (0198) records;
+0199 bulk loading; 0200 the office's tracking view (by default the office sees stage and dates, not content).
 
 It is the district's record of teaching practice and professional growth, placed under the Chief Academic Officer by
 default. It is not an HR application: Human Resource is told that an appraisal closed, never what it said.
@@ -74,7 +75,7 @@ Listens for: `learning.standard.saved`, `learning.material.adopted`, `learning.m
 
 ## Settings (category Elevate, owned by Educator Effectiveness)
 `elevate_min_group`, `elevate_formative_in_appraisal`, `elevate_feedback_target_days`, `elevate_require_authorization`,
-`elevate_coach_visits_to_appraiser`, `elevate_office_reads`, `elevate_less_frequent_offered`, `elevate_growth_small_n`,
+`elevate_coach_visits_to_appraiser`, `elevate_office_reads` (default `track_only`), `elevate_less_frequent_offered`, `elevate_growth_small_n`,
 `elevate_sp_terms`, `elevate_tia_participates`, `elevate_ai_visits`.
 Each is a district choice and says so; none is a statutory number.
 

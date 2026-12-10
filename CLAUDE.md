@@ -28,6 +28,8 @@ docs/        stack-map.md, deploy.md, security.md; knowledge-base/ (reference ma
 
 **Appraisal is not a personnel file.** The `elevate` module holds educator appraisal and professional growth and belongs to the Elevate Stack, under the CAO by default: it is the record of instructional practice, not an HR application. A rubric is data with a version (the State's in the global `elv_library`, a district's copy behind the wall), approved by a second person and sealed; an appraisal keeps its framework version. A proposed rule is shown as proposed and enforces nothing; every number Elevate counts comes from the legal baseline (the R-TX-APR rules of TX-2026.12.1, read through `elv_rules`), never from code (docs/knowledge-base/educator-appraisal/). No score, total or ranking is computed, and no event carries a rating. Human Resource hears only that an appraisal closed.
 
+**The instructional calendar is shared.** One calendar for every module: Student Records keeps the school years and days (`school_years`, `school_days`, 0153; `sis.calendar.manage`), and any module's server functions count with Core's `calendar_day_kind`, `calendar_add_working_days` and `calendar_year_for` (0191). A working day is an instruction or staff day; no module keeps a calendar of its own, and where no school year covers a date nothing is counted.
+
 **Departments are not stacks.** A department is an org unit made up of people, roles and a reporting line, and it can move between chiefs. A stack is software, and it does not move. A chief's workspace is built from whatever departments report to them.
 
 ## Chiefs and stacks (approved by the owner, Nov 2026; migrations 0015, 0098)
@@ -45,7 +47,7 @@ In a given district every stack sits under exactly one chief, every department b
 | CTO, Chief Technology Officer | Information Technology (`technology`) | Information Technology |
 | Chief of Staff (`cos`) | Board and Governance (`governance`) (0167, docs/design/governance.md), Public Information (`public_information`) (0174–0179, its rules in baseline TX-2026.12.0, 0176; docs/design/public-information.md) | Board Services and Governance, Public Information Office |
 | CCO, Chief Communications Officer | Communications (`communications`)* | Communications |
-| CAO, Chief Academic Officer (0061) | Teaching and Learning (`learning`) (0076–0081, docs/design/lms.md), Student Records (`student_records`) (0099), Elevate (`elevate`) (0186–0198, docs/design/elevate.md; sources in docs/knowledge-base/educator-appraisal/) | Curriculum and Instruction, Student Services, Educator Effectiveness, plus every campus (org units of kind `campus`, not catalog departments) |
+| CAO, Chief Academic Officer (0061) | Teaching and Learning (`learning`) (0076–0081, docs/design/lms.md), Student Records (`student_records`) (0099), Elevate (`elevate`) (0186–0200, docs/design/elevate.md; sources in docs/knowledge-base/educator-appraisal/) | Curriculum and Instruction, Student Services, Educator Effectiveness, plus every campus (org units of kind `campus`, not catalog departments) |
 
 \* coming soon: `status = 'coming_soon'` lists it in the wizard but it can't be turned on. Building one means setting it to `live` in its migration. Inside every department the roles are Clerk < Specialist < Manager < Assistant Director < Director. A new stack adds its row and departments to the catalog; it never reuses another stack's department or module. Stacks relate only through events (`stack_relationships` lists them).
 

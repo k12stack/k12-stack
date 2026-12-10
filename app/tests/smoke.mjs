@@ -275,7 +275,7 @@ await page.goto(base + '/#/elevate/assignments'); await settled();
 
 await page.goto(base + '/#/elevate/calendar'); await settled();
 { const t = await page.textContent('main');
-  ok(/What is due/.test(t) && /Cycle calendars/.test(t) && /Demo|non-working|Non-working/.test(t) && /Administrators not appraised in 15 months/.test(t) && /21\.354\(d\)/.test(t) && await page.locator('main a[href*="command-center?e="]').count() >= 1,
+  ok(/What is due/.test(t) && /Cycle calendars/.test(t) && /Instructional calendar/.test(t) && /Administrators not appraised in 15 months/.test(t) && /21\.354\(d\)/.test(t) && await page.locator('main a[href*="command-center?e="]').count() >= 1,
      'Elevate: the calendar lists what is due with its rule, each cycle\'s days of instruction, and administrators not appraised in 15 months');
   await shot('elevate-calendar'); }
 await page.goto(base + '/#/elevate/student-growth'); await settled();
@@ -292,7 +292,7 @@ await page.goto(base + '/#/elevate/incentive-allotment'); await settled();
   await shot('elevate-incentive-allotment'); }
 await page.goto(base + '/#/elevate/reports'); await settled();
 { const t = await page.textContent('main');
-  ok(/How the records are kept/.test(t) && /SD3575-05a/.test(t) && /PERMANENT/.test(t) && /UNVERIFIED — LEGAL REVIEW REQUIRED/.test(t) && /Summary for the service center/.test(t) && /Pause and confirm/.test(t) && !/average/i.test(t.replace(/No total, average or ranking[^.]*\./g, '')),
+  ok(/How the records are kept/.test(t) && /SD3575-05a/.test(t) && /PERMANENT/.test(t) && /Default rules for an unscheduled record/.test(t) && /Summary for the service center/.test(t) && /Pause and confirm/.test(t) && !/average/i.test(t.replace(/No total, average or ranking[^.]*\./g, '')),
      'Elevate: reports show how each record is kept from the verified series, a service center draft to check, and no average');
   await shot('elevate-reports'); }
 

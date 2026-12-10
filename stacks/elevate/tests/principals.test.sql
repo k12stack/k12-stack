@@ -2,6 +2,8 @@
 -- district adapts to their job (19 TAC 150.1021-150.1028; Educ. Code 21.354, 21.3541).
 -- Run: core/tests/run.sh stacks/elevate/tests/principals.test.sql
 -- fixture: none
+-- Dates are the district's (_elv_today, America/Chicago), so the test's own dates are too, whatever the runner's clock zone.
+set timezone = 'America/Chicago';
 \set DIR '00000000-0000-0000-0000-0000000000a1'
 \set SPC '00000000-0000-0000-0000-0000000000a2'
 \set PRN '00000000-0000-0000-0000-0000000000b1'

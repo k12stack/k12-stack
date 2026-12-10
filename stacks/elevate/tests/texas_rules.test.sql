@@ -3,6 +3,8 @@
 -- windows, second appraisals, a rating changed after the summative, the less-frequent option, the office's reach.
 -- Run: core/tests/run.sh stacks/elevate/tests/texas_rules.test.sql
 -- fixture: none
+-- Dates are the district's (_elv_today, America/Chicago), so the test's own dates are too, whatever the runner's clock zone.
+set timezone = 'America/Chicago';
 \set DIR '00000000-0000-0000-0000-0000000000a1'
 \set SPC '00000000-0000-0000-0000-0000000000a2'
 \set PRN '00000000-0000-0000-0000-0000000000b1'
@@ -48,16 +50,27 @@ select pg_temp.as_user(:'SPC');
 select elevate_assign(:'cy', :'TCH', :'PRN', :'fw') ->> 'id' as e1 \gset
 select elevate_assign(:'cy', :'TC2', :'PRN', :'fw') ->> 'id' as e2 \gset
 
--- ===== the calendar and working days =====
-select t_ok(not t_allowed(elevate_cycle_calendar(:'cy', jsonb_build_object('first_day', current_date - 100))) and not t_allowed(elevate_cycle_calendar(:'cy', jsonb_build_object('first_day', current_date - 200, 'last_day', current_date + 100))),
-            'A calendar gives both days of instruction, inside the cycle');
-select t_ok(t_allowed(elevate_cycle_calendar(:'cy', jsonb_build_object('first_day', current_date - 100, 'last_day', current_date + 150, 'calendar_given_on', current_date - 95, 'non_working', jsonb_build_array('2026-12-14')))),
-            'The office enters the days of instruction, the day the calendar was given to teachers, and the district''s non-working days');
-select pg_temp.as_user(:'OUT');
-select t_ok(not t_allowed(elevate_cycle_calendar(:'cy', jsonb_build_object('first_day', current_date - 100, 'last_day', current_date + 150))), 'No one outside the office sets the calendar');
+-- ===== the shared instructional calendar and working days =====
 reset role;
-select t_ok(_elv_working(:'cy', date '2026-12-10', 1) = date '2026-12-11' and _elv_working(:'cy', date '2026-12-11', 1) = date '2026-12-15' and _elv_working(:'cy', date '2026-12-15', -1) = date '2026-12-11',
-            'A working day skips weekends and the district''s non-working days, forward and back');
+-- Student Records keeps the district's one instructional calendar; Elevate reads it through Core.
+insert into school_years (id, name, starts_on, ends_on, status) values ('5c000000-0000-0000-0000-000000000001', 'This school year', current_date - 100, current_date + 150, 'Current');
+insert into school_days (year, day, kind) select '5c000000-0000-0000-0000-000000000001', d::date, 'instruction' from generate_series(current_date - 100, current_date + 150, interval '1 day') d where extract(isodow from d) < 6;
+-- a Friday a week or more ahead, the Monday after it a holiday, the Tuesday a staff day
+select (current_date + 7 + ((5 - extract(isodow from current_date + 7)::int + 7) % 7))::date as fri \gset
+update school_days set kind = 'holiday' where day = :'fri'::date + 3;
+update school_days set kind = 'staff_day' where day = :'fri'::date + 4;
+select t_ok(calendar_add_working_days(:'fri'::date - 1, 1) = :'fri'::date and calendar_add_working_days(:'fri'::date, 1) = :'fri'::date + 4
+        and calendar_add_working_days(:'fri'::date + 4, -1) = :'fri'::date and calendar_add_working_days(current_date + 140, 30) is null,
+            'A working day is an instruction or staff day of the shared calendar: weekends and holidays are skipped, and past the school year nothing is counted');
+select t_ok(_elv_working(:'fri'::date, 1) = :'fri'::date + 4 and (_elv_cycle_year(:'cy') ->> 'name') = 'This school year', 'Elevate counts with that calendar');
+set role authenticated;
+select pg_temp.as_user(:'SPC');
+select t_ok(t_allowed(elevate_cycle_calendar(:'cy', current_date - 95)) and not t_allowed(elevate_cycle_calendar(:'cy', current_date + 5)),
+            'The office records the day the appraisal calendar was given to teachers, never a future day');
+select pg_temp.as_user(:'OUT');
+select t_ok(not t_allowed(elevate_cycle_calendar(:'cy', current_date - 95)), 'No one outside the office records it');
+reset role;
+select t_ok(not exists (select 1 from information_schema.columns where table_name = 'elv_cycles' and column_name in ('first_day', 'last_day', 'non_working')), 'Elevate keeps no calendar of its own');
 set role authenticated;
 
 -- ===== orientation before the first observation (19 TAC 150.1003(d)(1); 150.1006) =====
@@ -81,7 +94,7 @@ select t_ok(t_allowed(elevate_observation_share(:'o1')), 'The visit is shared');
 
 -- ===== dates for each step =====
 reset role;
-select _elv_working(:'cy', (now() - interval '3 hours')::date, 10) as pcdue \gset
+select _elv_working((now() - interval '3 hours')::date, 10) as pcdue \gset
 set role authenticated;
 select t_ok((select (x ->> 'due')::date = :'pcdue'::date and x ->> 'status' in ('Open', 'Due soon') and x -> 'rule' ->> 'citation' like '19 TAC §150.1003(b)(5)%'
                from jsonb_array_elements(elevate_evaluation(:'e2') -> 'deadlines' -> 'items') x where x ->> 'key' = 'tx.apr.post_conference'),
@@ -96,7 +109,8 @@ select t_ok(not t_allowed(elevate_conference_save(null, jsonb_build_object('eval
 select t_ok((select x ->> 'status' = 'Met' from jsonb_array_elements(elevate_evaluation(:'e2') -> 'deadlines' -> 'items') x where x ->> 'key' = 'tx.apr.post_conference'), 'Held today, the post-conference is met');
 select t_ok((select count(*) = 2 from jsonb_array_elements(elevate_evaluation(:'e2') -> 'advice') x where x ->> 'citation' like 'Educ. Code §21.35%'),
             'Beside a teacher''s ratings: appraised only on classroom teaching, and no deficiency solely for making referrals');
-select t_ok((elevate_evaluation(:'e2') -> 'deadlines' ->> 'working_day') like '%do not define one%', 'Every date says what a working day is taken to be');
+select t_ok((elevate_evaluation(:'e2') -> 'deadlines' ->> 'working_day') like '%instructional calendar%' and (elevate_evaluation(:'e2') -> 'deadlines' ->> 'school_year') = 'This school year',
+            'Every date says what a working day is taken to be, and which school year it was counted in');
 
 -- ===== the 45-minute observation (19 TAC 150.1003(b)(4), (g)) =====
 select t_ok(bool_and(t_allowed(elevate_rate(:'e2', c, 3, 'Rated from the evidence filed under it on the shared visit.'))), 'Paz rates the sixteen dimensions')
@@ -189,11 +203,16 @@ select t_ok((elevate_calendar() ->> 'office')::boolean and (select count(*) >= 1
 select pg_temp.as_user(:'TCH');
 select t_ok(not (elevate_calendar() ->> 'office')::boolean and elevate_calendar() -> 'administrators' = 'null'::jsonb and (select bool_and(x ->> 'employee' = 'Tia Cole') from jsonb_array_elements(elevate_calendar() -> 'due') x),
             'A teacher sees only her own dates');
-reset role;
-update settings set value = '"track_only"' where key = 'elevate_office_reads';
-set role authenticated;
 select pg_temp.as_user(:'SPC');
-select t_ok(not t_allowed(elevate_evaluation(:'e1')) and (select count(*) >= 1 from jsonb_array_elements(elevate_calendar() -> 'due') x where x ->> 'employee' = 'Tia Cole'),
-            'Set to track only, the office follows each appraisal''s dates but does not open it (Educ. Code 21.355)');
+select t_ok((elevate_evaluation(:'e1') ->> 'role') = 'tracker' and (elevate_evaluation(:'e1') ->> 'status') is not null and jsonb_array_length(elevate_evaluation(:'e1') -> 'deadlines' -> 'items') >= 1
+        and not (elevate_evaluation(:'e1') ?| array['domains', 'visits', 'evidence', 'goals', 'growth', 'responses', 'changed'])
+        and not t_allowed(elevate_observation(:'o1')) and not t_allowed(elevate_report(:'e2')),
+            'By default the office tracks each appraisal''s stage and dates and opens none of it: no visit, evidence, goal, rating, answer or report (Educ. Code 21.355)');
+select t_ok((select x ->> 'reason' is null and x ->> 'status' is not null from jsonb_array_elements(elevate_evaluation(:'e2') -> 'second_appraisals') x limit 1),
+            'It sees that a second appraisal was asked for, not why');
 reset role;
 update settings set value = '"open"' where key = 'elevate_office_reads';
+set role authenticated;
+select t_ok((elevate_evaluation(:'e1') ->> 'role') = 'office' and elevate_evaluation(:'e1') ? 'domains', 'A district that sets the office to open sees the appraisal');
+reset role;
+update settings set value = '"track_only"' where key = 'elevate_office_reads';

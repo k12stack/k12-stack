@@ -4,6 +4,8 @@
 -- other stacks never carries a rating; a legal hold guards every table of district records.
 -- Run: core/tests/run.sh stacks/elevate/tests/security.test.sql
 -- fixture: none
+-- Dates are the district's (_elv_today, America/Chicago), so the test's own dates are too, whatever the runner's clock zone.
+set timezone = 'America/Chicago';
 \set B 'b0000000-0000-0000-0000-0000000000e1'
 
 create temp table elv_global (t text);

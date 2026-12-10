@@ -2,6 +2,8 @@
 -- professional learning and growth plans. Neither stack reads the other's tables.
 -- Run: core/tests/run.sh stacks/elevate/tests/curriculum.test.sql
 -- fixture: none
+-- Dates are the district's (_elv_today, America/Chicago), so the test's own dates are too, whatever the runner's clock zone.
+set timezone = 'America/Chicago';
 \set DIR '00000000-0000-0000-0000-0000000000a1'
 \set SPC '00000000-0000-0000-0000-0000000000a2'
 \set PRN '00000000-0000-0000-0000-0000000000b1'

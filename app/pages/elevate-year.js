@@ -14,19 +14,41 @@ const yesNo = ['No', 'Yes'];
 const levelOptions = levels => (levels || []).map(l => ({ value: String(l.rank), label: l.name }));
 const codesOf = text => String(text || '').split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
 
+// The dates the rules set for one appraisal, counted on the district's instructional calendar.
+function datesCard(o) {
+  const d = o.deadlines || {};
+  return card('Dates the rules set', (d.calendar ? `<p class="small muted">Counted on the ${esc(d.school_year || '')} instructional calendar.</p>`
+      : '<p>The district\'s instructional calendar does not cover this cycle yet, so no date is counted. Pause and confirm: Student Records keeps the one calendar every module uses (School year).</p>') +
+    table(d.items || [], [{ h: 'Step', html: x => `<b>${esc(x.what)}</b>${x.note ? `<div class="small muted">${esc(x.note)}</div>` : ''}` }, { h: 'Who', v: x => x.who },
+      { h: 'Date', html: x => x.due ? `${x.window ? 'Open until' : 'By'} ${esc(day(x.due))}` : '<span class="muted">Not counted</span>' },
+      { h: 'Done', html: x => x.done ? esc(day(x.done)) : '' }, { h: '', html: x => pill(x.status, DTONE[x.status] || '') }, { h: 'Rule', html: x => cite(x.rule) }], { search: false, empty: 'Nothing is counted yet.' }) +
+    `<p class="small muted">${esc(d.working_day || '')} A late step is marked, never refused.</p>`);
+}
+
+// The Educator Effectiveness office tracking an appraisal it may not open (setting elevate_office_reads, Educ. Code 21.355).
+export function trackingPage(o, back) {
+  main().innerHTML = head(`Appraisal: ${esc(o.employee)}`, `${esc(o.framework.short)}, version ${esc(o.framework.version)}. ${esc(o.cycle)}. Appraiser: ${esc(o.appraiser)}${o.campus ? `. ${esc(o.campus)}` : ''}.`, `<a class="btn" href="${back}">Back</a>`) +
+    `<p class="small muted">${esc(o.says)}</p>` +
+    card('Where it stands', `<p>${pill(o.status, o.status === 'Closed' ? 'ok' : '')} ${o.scope === 'Less frequent' ? pill('Less-frequent year', '') : ''}</p>` +
+      `<p class="small">Summative shared: ${o.summative_shared_at ? esc(day(o.summative_shared_at)) : 'not yet'}. Receipt acknowledged: ${o.acknowledged_at ? esc(day(o.acknowledged_at)) : 'not yet'}. Closed: ${o.closed_at ? esc(day(o.closed_at)) : 'not yet'}.</p>` +
+      (o.orientation?.needed ? `<p class="small">T-TESS orientation: ${o.orientation.held_on ? esc(day(o.orientation.held_on)) : pill('Not recorded', 'warn')}</p>` : '')) +
+    (o.rulebook === 'T-TESS' ? datesCard(o) : '') +
+    ((o.second_appraisals || []).length ? card('Second appraisals', table(o.second_appraisals, [{ h: 'Of', v: x => x.scope }, { h: 'Asked', html: x => `${esc(day(x.requested_at))} ${x.late ? pill('After the window', 'warn') : ''}` },
+      { h: 'Second appraiser', v: x => x.second_appraiser || 'Not yet assigned' }, { h: '', html: x => pill(x.status, '') }], { search: false }) + '<p class="small muted">Assign a second appraiser on Calendar.</p>') : '') +
+    card('Releases', table(o.releases || [], [{ h: 'Released to', html: r => `<b>${esc(r.to_name)}</b><div class="small muted">${esc(r.basis)}</div>` }, { h: 'Asked', v: r => day(r.requested_on) }, { h: 'Released', v: r => day(r.released_at) }],
+      { search: false, empty: 'Never released. An evaluation is confidential.' }), o.can_release ? '<button class="ghost" id="y-release">Release it</button>' : '');
+  bindYear(o, o.id);
+}
+
 // ------------------------------------------------------------------ the parts of one appraisal
 export function yearCards(o) {
   const me = o.role, shared = ['Summative shared', 'Acknowledged', 'Closed'].includes(o.status), open = ['Assigned', 'In progress'].includes(o.status);
   const d = o.deadlines || {}, items = d.items || [], g = o.growth || {}, levels = o.framework?.levels || [];
   const out = [];
   if ((o.advice || []).length) out.push(card('Beside every rating', o.advice.map(a => `<p class="small"><b>${esc(a.title)}.</b> ${esc(a.says)} ${cite(a)}</p>`).join('')));
-  if (o.rulebook === 'T-TESS') out.push(card('Dates the rules set', (d.calendar ? '' : '<p>The cycle has no calendar yet, so no date is counted. Pause and confirm: the Educator Effectiveness office enters the days of instruction on Calendar.</p>') +
-    table(items, [{ h: 'Step', html: x => `<b>${esc(x.what)}</b>${x.note ? `<div class="small muted">${esc(x.note)}</div>` : ''}` }, { h: 'Who', v: x => x.who },
-      { h: 'Date', html: x => x.due ? `${x.window ? 'Open until' : 'By'} ${esc(day(x.due))}` : '<span class="muted">Not counted</span>' },
-      { h: 'Done', html: x => x.done ? esc(day(x.done)) : '' }, { h: '', html: x => pill(x.status, DTONE[x.status] || '') }, { h: 'Rule', html: x => cite(x.rule) }], { search: false, empty: 'Nothing is counted yet.' }) +
-    `<p class="small muted">${esc(d.working_day || '')}${d.calendar && !d.non_working_entered ? ' No non-working days are entered for this cycle.' : ''} A late step is marked, never refused.</p>` +
-    (o.orientation?.needed ? `<p class="small">${o.orientation.held_on ? `T-TESS orientation held ${esc(day(o.orientation.held_on))}.` : pill('Orientation not recorded', 'warn') + ' This teacher is new to T-TESS in the district, so no formal observation is recorded until two weeks after it (19 TAC 150.1003(d)(1); 150.1006).'}</p>` : ''),
-    [me === 'appraiser' && o.orientation?.needed && !o.orientation.held_on ? '<button class="ghost" id="y-orient">Record the orientation</button>' : ''].join('')));
+  if (o.rulebook === 'T-TESS') out.push(datesCard(o));
+  if (o.rulebook === 'T-TESS' && o.orientation?.needed) out.push(card('T-TESS orientation', `<p class="small">${o.orientation.held_on ? `Held ${esc(day(o.orientation.held_on))}.` : pill('Not recorded', 'warn') + ' This teacher is new to T-TESS in the district, so no formal observation is recorded until two weeks after it (19 TAC 150.1003(d)(1); 150.1006).'}</p>`,
+    me === 'appraiser' && !o.orientation.held_on ? '<button class="ghost" id="y-orient">Record the orientation</button>' : ''));
   // written agreements
   if (o.rulebook === 'T-TESS' && (me === 'employee' || me === 'appraiser' || me === 'office')) {
     const seg = (o.consents || []).find(k => k.kind === 'Observation in segments'), lf = (o.consents || []).find(k => k.kind === 'Less-frequent appraisal');
@@ -158,10 +180,10 @@ const pages = {
         { h: 'Who', v: x => x.who }, { h: 'Date', html: x => x.due ? esc(day(x.due)) : '<span class="muted">Not counted</span>' }, { h: '', html: x => pill(x.status, DTONE[x.status] || '') }, { h: 'Rule', html: x => cite(x.rule) }],
         { empty: 'Nothing is due in an open T-TESS appraisal.' })) +
       (o.office ? card('Cycle calendars', table(o.cycles || [], [{ h: 'Cycle', html: c => `<b>${esc(c.name)}</b> <span class="small muted">${esc(day(c.starts))} to ${esc(day(c.ends))}</span>` },
-          { h: 'Days of instruction', html: c => c.first_day ? `${esc(day(c.first_day))} to ${esc(day(c.last_day))}` : pill('Not entered', 'warn') },
-          { h: 'Given to teachers', html: c => c.calendar_given_on ? `${esc(day(c.calendar_given_on))} ${c.calendar_late ? pill('Late', 'bad') : ''}` : c.calendar_due ? `Due by ${esc(day(c.calendar_due))}` : '' },
-          { h: 'Non-working days', v: c => (c.non_working || []).length ? `${(c.non_working || []).length} entered` : 'None entered' }, { h: '', html: c => `<button class="ghost" data-cal="${esc(c.id)}">Enter</button>` }], { search: false }) +
-          '<p class="small muted">The calendar is given to teachers within three weeks of the first day of instruction (19 TAC 150.1003(d)). The rules count working days without defining them; the district enters its non-working days here.</p>') +
+          { h: 'Instructional calendar', html: c => c.school_year ? `${esc(c.school_year.name)}: ${esc(day(c.school_year.first_instruction))} to ${esc(day(c.school_year.last_instruction))}<div class="small muted">${num(c.school_year.instruction_days)} instruction days, ${num(c.school_year.staff_days)} staff days</div>` : pill('Not set up', 'warn') },
+          { h: 'Appraisal calendar given to teachers', html: c => c.calendar_given_on ? `${esc(day(c.calendar_given_on))} ${c.calendar_late ? pill('Late', 'bad') : ''}` : c.calendar_due ? `Due by ${esc(day(c.calendar_due))}` : '' },
+          { h: '', html: c => `<button class="ghost" data-cal="${esc(c.id)}">Record the day given</button>` }], { search: false }) +
+          '<p class="small muted">Dates are counted on the district\'s instructional calendar, the one calendar every module uses; Student Records keeps it (School year). A working day is an instruction or staff day on it. The appraisal calendar is given to teachers within three weeks of the first day of instruction (19 TAC 150.1003(d)).</p>') +
         card('Orientation needed', table(o.orientation || [], [{ h: 'Teacher', v: x => x.employee }, { h: 'Framework', v: x => x.framework }, { h: 'Held', html: x => x.held_on ? esc(day(x.held_on)) : pill('Not recorded', 'warn') },
           { h: '', html: x => x.held_on ? '' : `<button class="ghost" data-orient="${esc(x.evaluation)}">Record</button>` }], { search: false, empty: 'No teacher new to T-TESS this year.' })) +
         card('Second appraisals asked for', table(o.second_appraisals || [], [{ h: 'Employee', html: s => `<a href="${here('command-center', { e: s.evaluation })}">${esc(s.employee)}</a> <span class="small muted">first appraiser ${esc(s.first_appraiser)}</span>` },
@@ -171,10 +193,8 @@ const pages = {
           { h: 'Last closed appraisal', v: x => x.last_closed ? day(x.last_closed) : 'None' }, { h: 'Rule', html: x => cite(x.rule) }], { search: false, empty: 'Every administrator has a closed appraisal in the last 15 months.' }) +
           '<p class="small muted">District funds may not pay an administrator not appraised in the preceding 15 months (Educ. Code 21.354(d)). The list is a check for the office and the chief, not a payroll decision.</p>') : '');
     bind('[data-cal]', 'click', (e, b) => { const c = o.cycles.find(x => x.id === b.dataset.cal);
-      formDialog(`Calendar for ${c.name}`, [{ name: 'first_day', label: 'First day of instruction', type: 'date', required: true, value: c.first_day || '' }, { name: 'last_day', label: 'Last day of instruction', type: 'date', required: true, value: c.last_day || '' },
-          { name: 'school_starts', label: 'First day of school, if different', type: 'date', value: c.school_starts || '' }, { name: 'calendar_given_on', label: 'Calendar given to teachers on', type: 'date', value: c.calendar_given_on || '' },
-          { name: 'non_working', label: 'Non-working days, as dates separated by commas', type: 'textarea', full: true, value: (c.non_working || []).join(', ') }], 'Save',
-        v => act('elevate_cycle_calendar', { p_cycle: c.id, p_fields: { ...v, non_working: codesOf(v.non_working) } }, 'Saved. The dates on every T-TESS appraisal in the cycle are counted again.')); });
+      formDialog(`Appraisal calendar for ${c.name}`, [{ name: 'given', label: 'Given to teachers on', type: 'date', required: true, value: c.calendar_given_on || '' }], 'Save',
+        v => act('elevate_cycle_calendar', { p_cycle: c.id, p_given_on: v.given }, 'Saved.')); });
     bind('[data-orient]', 'click', (e, b) => { const x = o.orientation.find(y => y.evaluation === b.dataset.orient);
       formDialog(`Orientation: ${x.employee}`, [{ name: 'held_on', label: 'Held on', type: 'date', required: true }, { name: 'how', label: 'How', type: 'select', options: ['Face to face', 'Online', 'Other'] }], 'Record',
         async v => { const ev = await soft(rpc('elevate_evaluation', { p_id: x.evaluation }), null); await act('elevate_orientation_record', { p_employee: ev?.employee_id, p_framework_short: x.framework, p_held_on: v.held_on, p_how: v.how }, 'Recorded.'); }); });

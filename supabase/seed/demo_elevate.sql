@@ -226,7 +226,7 @@ begin
 
 end $seed$;
 
--- Phases 4 to 12 (0191 to 0198): each cycle's calendar of instruction and the district's non-working days, T-TESS
+-- Phases 4 to 12 (0191 to 0198): the day each cycle's appraisal calendar was given to teachers, T-TESS
 -- orientation for the teachers new to it, an approved growth measure with results and last year's student performance,
 -- an open calibration set with one attempt, and last year's closed appraisal classified under SD3575-05. Synthetic only.
 do $seed$
@@ -245,10 +245,10 @@ begin
 
   -- phases 4 to 12 (0191 to 0198): each cycle's calendar, orientations, a growth measure, student performance, a
   -- calibration set, and last year's closed appraisal classified under SD3575-05
-  update elv_cycles set first_day = make_date(sy - 1, 8, 16), last_day = make_date(sy, 5, 28), calendar_given_on = make_date(sy - 1, 8, 26),
-      non_working = array[make_date(sy - 1, 11, 25), make_date(sy - 1, 11, 26), make_date(sy - 1, 11, 27), make_date(sy, 1, 2), make_date(sy, 3, 16), make_date(sy, 3, 17)], calendar_note = 'Demo calendar (synthetic).' where id = cy0;
-  update elv_cycles set first_day = make_date(sy, 8, 14), last_day = make_date(sy + 1, 5, 27), calendar_given_on = make_date(sy, 8, 25),
-      non_working = array[make_date(sy, 11, 24), make_date(sy, 11, 25), make_date(sy, 11, 26), make_date(sy + 1, 1, 2), make_date(sy + 1, 3, 15), make_date(sy + 1, 3, 16)], calendar_note = 'Demo calendar (synthetic).' where id = cy;
+  -- dates are counted on the instructional calendar Student Records keeps (demo_sis); Elevate records only when its
+  -- appraisal calendar was given to teachers
+  update elv_cycles set calendar_given_on = make_date(sy - 1, 8, 26) where id = cy0;
+  update elv_cycles set calendar_given_on = make_date(sy, 8, 25) where id = cy;
   insert into elv_orientations (employee, framework_short, held_on, how, note, recorded_by)
   select e.employee, 'T-TESS', make_date(sy, 8, 20), 'Face to face', 'New-teacher orientation week. (demo)', spec from elv_evaluations e
    where e.org_id = t and e.cycle = cy and not exists (select 1 from elv_evaluations x where x.org_id = t and x.employee = e.employee and x.cycle = cy0);

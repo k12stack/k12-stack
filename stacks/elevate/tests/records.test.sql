@@ -2,6 +2,8 @@
 -- its fingerprint, release only as Educ. Code 21.355 allows, the service center summary, and how the records are kept.
 -- Run: core/tests/run.sh stacks/elevate/tests/records.test.sql
 -- fixture: none
+-- Dates are the district's (_elv_today, America/Chicago), so the test's own dates are too, whatever the runner's clock zone.
+set timezone = 'America/Chicago';
 \set DIR '00000000-0000-0000-0000-0000000000a1'
 \set SPC '00000000-0000-0000-0000-0000000000a2'
 \set PRN '00000000-0000-0000-0000-0000000000b1'
@@ -120,10 +122,11 @@ select t_ok(not exists (select 1 from record_classifications c where c.table_nam
             'No destruction date is computed for any of them');
 set role authenticated;
 select pg_temp.as_user(:'SPC');
-select t_ok(jsonb_array_length(elevate_retention() -> 'records') = 11 and (select bool_and(r ->> 'verification' = 'VERIFIED') from jsonb_array_elements(elevate_retention() -> 'records') r)
+select t_ok(jsonb_array_length(elevate_retention() -> 'records') = 12 and (select bool_and(r ->> 'verification' = 'VERIFIED') from jsonb_array_elements(elevate_retention() -> 'records') r)
         and (select r ->> 'period' = 'PERMANENT.' from jsonb_array_elements(elevate_retention() -> 'records') r where r ->> 'record' = 'appraisal')
-        and (elevate_retention() ->> 'unmapped') like '%UNVERIFIED — LEGAL REVIEW REQUIRED%',
-            'The office reads how each kind of record is kept, from the verified series; a coaching visit outside an appraisal is marked for legal review');
+        and (select r ->> 'series' = 'Unscheduled' and r ->> 'period' like 'Default rules for an unscheduled record%' and r ->> 'note' like '%202.001(a)(3)%' from jsonb_array_elements(elevate_retention() -> 'records') r where r ->> 'record' = 'visit_coaching')
+        and (elevate_retention() ->> 'unscheduled') like '%10 days%',
+            'The office reads how each kind of record is kept, from the verified series; a coaching visit outside an appraisal follows the default rules for an unscheduled record');
 select pg_temp.as_user(:'TCH');
 select elevate_plan_item_save(null, '{"need":"Ask more questions that need students to justify."}') is not null as ok \gset
 select t_ok(t_allowed(elevate_plan_close(:'TCH', 'The year is over.')), 'Tia closes her growth plan');

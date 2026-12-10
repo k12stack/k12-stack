@@ -65,14 +65,15 @@ for the next reading: the adoption notice, expected after the comment period.
 ## Open questions (pause and confirm)
 - **How many dimensions T-TESS 2 has.** Eleven were found in the pilot rubric as read (D1.A–C, D2.A–C, D3.A–B,
   D4.A–C). Other descriptions say twelve. The library holds what was read and says so.
-- **Working days.** The rules count them and do not define them. Elevate counts the cycle's weekdays less the
-  district's non-working days (decision D14). Pause and confirm the district's reading with its counsel.
+- **Working days.** The rules count them and do not define them. Elevate counts the instruction and staff days of the
+  district's instructional calendar, shared by every module (decision D14).
 - **The manner the commissioner prescribes** for the 150.1008(b) summary was not read. The summary is a draft.
 - **The commissioner's counselor form** (Educ. Code 21.356) was not read.
-- **A coaching visit that was never part of an appraisal**: no SD3575-05 subseries describes it. UNVERIFIED — LEGAL
-  REVIEW REQUIRED. It is kept and left unclassified.
+- **A coaching visit that was never part of an appraisal**: no SD3575-05 subseries describes it. The default rules for
+  an unscheduled record apply (LGC §202.001(a)(3); Gov't Code §441.169(3)): kept until 10 days' notice to TSLAC and a
+  person's approval.
 - **The December 4, 2026 proposal.** Read the adopted text when it is adopted, and publish a new baseline version.
-- **Attorney review.** No Texas school attorney has reviewed any reading here (decision P4).
+- **Attorney review.** No Texas school attorney has reviewed any reading here. The readings are not legal advice (P4).
 
 ## Change log
 - 2026-12-09: first reading. Sources above entered as `elv_sources`; three frameworks entered as `elv_library` (0186).

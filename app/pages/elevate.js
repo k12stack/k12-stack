@@ -5,7 +5,7 @@
 // The screens hold no rubric, no day count and no score, and decide nothing. No model is used.
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast } from '../ui.js';
 import { addNeed } from './elevate-growth.js';
-import { yearCards, bindYear, visitHelp } from './elevate-year.js';
+import { yearCards, bindYear, visitHelp, trackingPage } from './elevate-year.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
@@ -57,6 +57,7 @@ function dimensionRows(o, open) {
 async function evaluationPage(id, back) {
   const o = await soft(rpc('elevate_evaluation', { p_id: id }), null);
   if (!o || o.allowed === false) return notYours('Appraisal');
+  if (o.role === 'tracker') return trackingPage(o, back);
   const me = o.role, fw = o.framework, levels = fw.levels || [], dims = (o.domains || []).flatMap(d => d.dimensions);
   const open = ['Assigned', 'In progress'].includes(o.status), live = o.status !== 'Closed';
   const actions = [me === 'appraiser' && open ? `<a class="btn" href="${here('visits', { new: id })}">Record a visit</a>` : '',

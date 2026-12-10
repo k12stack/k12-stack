@@ -3837,7 +3837,7 @@
   "kind": "elevate_cycles",
   "title": "Appraisal cycles",
   "who": "Educator Effectiveness (Specialist and above)",
-  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. The days of instruction and the district's non-working days are what the T-TESS dates are counted from (19 TAC 150.1003); a cycle without them has no dates counted.",
+  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. T-TESS dates are counted from the district's instructional calendar, which every module shares (load it in Student Records); a cycle keeps only the day its appraisal calendar was given to teachers.",
   "columns": [
    {
     "name": "name",
@@ -3868,32 +3868,11 @@
     "example": "Planned"
    },
    {
-    "name": "first_day",
-    "required": false,
-    "type": "date",
-    "help": "First day of instruction. Give it with last_day.",
-    "example": "2027-08-12"
-   },
-   {
-    "name": "last_day",
-    "required": false,
-    "type": "date",
-    "help": "Last day of instruction.",
-    "example": "2028-05-26"
-   },
-   {
     "name": "calendar_given_on",
     "required": false,
     "type": "date",
-    "help": "The day the appraisal calendar was given to teachers.",
+    "help": "The day the appraisal calendar was given to teachers (19 TAC 150.1003(d)).",
     "example": "2027-08-20"
-   },
-   {
-    "name": "non_working",
-    "required": false,
-    "type": "dates separated by ;",
-    "help": "The district's non-working days in the cycle. The rules count working days without defining them.",
-    "example": "2027-11-24; 2027-11-25; 2027-11-26"
    }
   ]
  },

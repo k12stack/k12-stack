@@ -7,9 +7,10 @@
 --   * Subchapter AA's dates and gates apply only to an appraisal under T-TESS as the State publishes it (19 TAC
 --     150.1001(e)): a framework adopted from the library entry `ttess`. A pilot framework is the commissioner's to
 --     time (150.1001(g)) and a local framework the district's (150.1007), so neither is counted.
---   * The rules count working days and do not define one. Elevate counts the weekdays of the cycle's calendar less the
---     non-working days the district enters for the cycle, and says so beside every date. A cycle with no calendar has
---     no dates: it says "Pause and confirm".
+--   * The rules count working days and do not define one. Elevate counts the instruction and staff days of the
+--     district's instructional calendar, which is one calendar shared by every module (Core's calendar_* functions over
+--     Student Records' school years and days), and says so beside every date. Where no school year covers a date,
+--     nothing is counted.
 --   * A date is shown and a late step is marked. Only two things are refused, because the rule makes them conditions:
 --     a formal observation within two weeks of a required orientation (150.1003(d)(1), 150.1006), and sharing a T-TESS
 --     summative with no observation of at least 45 minutes (150.1003(b)(4), (g)). A late step is never refused: a
@@ -95,42 +96,61 @@ on conflict (id) do nothing;
 insert into settings (org_id, key, value, basis, category, label, value_type, owner)
 select o.id, v.key, v.value, v.basis, 'Elevate', v.label, v.value_type, 'department:educator_effectiveness'
   from organizations o, (values
-  ('elevate_office_reads', '"open"'::jsonb, 'A district choice (decision P7). An evaluation is confidential (Educ. Code 21.355). "open": the Educator Effectiveness office opens an appraisal to support it. "track_only": the office assigns and tracks, and sees each appraisal''s stage and dates but not its visits, evidence or ratings.', 'What the Educator Effectiveness office may open (open, or track_only)', 'text'),
+  ('elevate_office_reads', '"track_only"'::jsonb, 'A district choice (decision P7). An evaluation is confidential (Educ. Code 21.355). "track_only" (the default): the Educator Effectiveness office assigns and tracks, and sees each appraisal''s stage and dates but not its visits, evidence or ratings. "open": the office opens an appraisal to support it.', 'What the Educator Effectiveness office may open (open, or track_only)', 'text'),
   ('elevate_less_frequent_offered', '"no"'::jsonb, '19 TAC 150.1003(l): district policy decides whether a teacher who meets the conditions may be appraised less often than every year, and how. "yes" lets the office record a less-frequent year for a teacher who agrees in writing and meets the conditions.', 'Offer less-frequent appraisal to teachers who qualify (no or yes)', 'text')
   ) v(key, value, basis, label, value_type)
  where not exists (select 1 from settings s where s.org_id = o.id and s.key = v.key);
 
--- ------------------------------------------------------------------ the cycle's calendar
-alter table elv_cycles add column first_day date, add column last_day date, add column school_starts date, add column calendar_given_on date,
-  add column non_working date[] not null default '{}', add column calendar_note text,
-  add constraint elv_cycles_days check (first_day is null or last_day is null or first_day < last_day);
-
--- Working days: the weekdays of the cycle less the district's non-working days. Null when the cycle has no calendar.
-create or replace function _elv_working(p_cycle uuid, p_from date, p_n int) returns date language plpgsql stable security definer set search_path = public as $$
-declare c elv_cycles; d date := p_from; k int := 0; step int := case when p_n < 0 then -1 else 1 end;
+-- ------------------------------------------------------------------ the instructional calendar, shared by every module
+-- Core. The district's instructional calendar is one calendar for every module: the school years and their days kept
+-- by Student Records (school_years, school_days, 0153; capability sis.calendar.manage). Any module's server functions
+-- read it through these functions; none keeps a calendar of its own. A day the calendar marks for a campus overrides
+-- the district's day. A working day is a day the calendar marks for instruction or as a staff day; a holiday, a
+-- closure, a weekend and a day outside every school year are not. Where no school year covers a date, nothing is
+-- counted: the answer is null, never a guess.
+create or replace function calendar_day_kind(p_day date, p_campus uuid default null) returns text language sql stable security definer set search_path = public as $$
+  select coalesce((select kind from school_days where day = p_day and campus = p_campus limit 1), (select kind from school_days where day = p_day and campus is null limit 1))
+$$;
+create or replace function calendar_add_working_days(p_from date, p_n int, p_campus uuid default null) returns date language plpgsql stable security definer set search_path = public as $$
+declare d date := p_from; k int := 0; step int := case when p_n < 0 then -1 else 1 end;
 begin
-  select * into c from elv_cycles where id = p_cycle;
-  if c.first_day is null or c.last_day is null or p_from is null or p_n is null then return null; end if;
+  if p_from is null or p_n is null then return null; end if;
   while k < abs(p_n) loop
     d := d + step;
-    if extract(isodow from d) < 6 and not (d = any(c.non_working)) then k := k + 1; end if;
-    if abs(d - p_from) > 400 then return null; end if;
+    if not exists (select 1 from school_years y where d between y.starts_on and y.ends_on) then return null; end if;
+    if calendar_day_kind(d, p_campus) in ('instruction', 'staff_day') then k := k + 1; end if;
   end loop;
   return d;
 end $$;
+-- The school year that overlaps a period most, with its first and last day of instruction (district-wide days).
+create or replace function calendar_year_for(p_from date, p_to date) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('year', y.id, 'name', y.name, 'starts_on', y.starts_on, 'ends_on', y.ends_on, 'status', y.status,
+      'first_instruction', (select min(day) from school_days d where d.year = y.id and d.campus is null and d.kind = 'instruction'),
+      'last_instruction', (select max(day) from school_days d where d.year = y.id and d.campus is null and d.kind = 'instruction'),
+      'instruction_days', (select count(*) from school_days d where d.year = y.id and d.campus is null and d.kind = 'instruction'),
+      'staff_days', (select count(*) from school_days d where d.year = y.id and d.campus is null and d.kind = 'staff_day'))
+    from school_years y where y.starts_on <= p_to and y.ends_on >= p_from
+   order by least(y.ends_on, p_to) - greatest(y.starts_on, p_from) desc limit 1
+$$;
+revoke all on function calendar_day_kind(date, uuid), calendar_add_working_days(date, int, uuid), calendar_year_for(date, date) from public, anon, authenticated;
 
-create or replace function elevate_cycle_calendar(p_cycle uuid, p_fields jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('elevate.office.manage', 'educator_effectiveness'); f jsonb := coalesce(p_fields, '{}'); c elv_cycles; nw date[];
+-- Elevate counts with the shared calendar. The only calendar fact Elevate keeps is its own: the day the appraisal
+-- calendar was given to teachers (150.1003(d)).
+alter table elv_cycles add column calendar_given_on date;
+create or replace function _elv_cycle_year(p_cycle uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select calendar_year_for(c.starts, c.ends) from elv_cycles c where c.id = p_cycle
+$$;
+create or replace function _elv_working(p_from date, p_n int) returns date language sql stable security definer set search_path = public as $$
+  select calendar_add_working_days(p_from, p_n)
+$$;
+
+create or replace function elevate_cycle_calendar(p_cycle uuid, p_given_on date) returns jsonb language plpgsql security definer set search_path = public as $$
+declare a jsonb := authorize('elevate.office.manage', 'educator_effectiveness');
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  select * into c from elv_cycles where id = p_cycle;
-  if not found then return refuse('elevate.office.manage', 'No such cycle.'); end if;
-  if nullif(f ->> 'first_day', '') is null or nullif(f ->> 'last_day', '') is null then return refuse('elevate.office.manage', 'Give the first and last day of instruction. The rules count from them.'); end if;
-  if (f ->> 'first_day')::date >= (f ->> 'last_day')::date then return refuse('elevate.office.manage', 'The first day of instruction comes before the last.'); end if;
-  if (f ->> 'first_day')::date < c.starts or (f ->> 'last_day')::date > c.ends then return refuse('elevate.office.manage', format('The days of instruction fall inside the cycle, %s to %s.', c.starts, c.ends)); end if;
-  nw := array(select distinct x::date from jsonb_array_elements_text(coalesce(f -> 'non_working', '[]')) x order by 1);
-  update elv_cycles set first_day = (f ->> 'first_day')::date, last_day = (f ->> 'last_day')::date, school_starts = nullif(f ->> 'school_starts', '')::date,
-      calendar_given_on = nullif(f ->> 'calendar_given_on', '')::date, non_working = nw, calendar_note = nullif(trim(f ->> 'calendar_note'), '') where id = p_cycle;
+  if not exists (select 1 from elv_cycles where id = p_cycle) then return refuse('elevate.office.manage', 'No such cycle.'); end if;
+  if p_given_on is not null and p_given_on > _elv_today() then return refuse('elevate.office.manage', 'The day the calendar was given cannot be in the future.'); end if;
+  update elv_cycles set calendar_given_on = p_given_on where id = p_cycle;
   return a;
 end $$;
 
@@ -306,7 +326,7 @@ begin
     sc := 'Summative'; base := e.summative_shared_at::date;
   end if;
   if exists (select 1 from elv_second_appraisals where evaluation = p_evaluation and scope = sc and observation is not distinct from p_observation) then return refuse('elevate.self', 'You have already asked for a second appraisal of this.'); end if;
-  ends := _elv_working(e.cycle, base, _elv_param('tx.apr.second_appraisal'));
+  ends := _elv_working(base, _elv_param('tx.apr.second_appraisal'));
   insert into elv_second_appraisals (evaluation, scope, observation, reason, window_ends, late) values (p_evaluation, sc, p_observation, trim(p_reason), ends, ends is not null and _elv_today() > ends) returning id into sid;
   perform _elv_log(p_evaluation, 'Second appraisal requested', format('The employee asked for a second appraisal of the %s.%s', lower(sc), case when ends is not null and _elv_today() > ends then format(' Asked after the window that ended %s; kept and marked late.', ends) else '' end));
   perform _publish('elevate.second_appraisal.requested', jsonb_build_object('evaluation', p_evaluation, 'request', sid, 'scope', sc), null);
@@ -392,30 +412,31 @@ create or replace function _elv_status(p_due date, p_done date) returns text lan
               when _elv_today() > p_due then 'Overdue' when _elv_today() >= p_due - 3 then 'Due soon' else 'Open' end
 $$;
 create or replace function _elv_deadlines(p_evaluation uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare e elv_evaluations; c elv_cycles; book text; out jsonb := '[]'; o record; due date; done date; eoy date; latest date; ori date; nw boolean; base date; wk int;
+declare e elv_evaluations; c elv_cycles; y jsonb; first_day date; last_day date; book text; out jsonb := '[]'; o record; due date; done date; eoy date; latest date; ori date; wk int;
 begin
   select * into e from elv_evaluations where id = p_evaluation;
   select * into c from elv_cycles where id = e.cycle;
   book := _elv_rulebook(e.framework);
   if book is distinct from 'T-TESS' then return out; end if;
-  nw := cardinality(c.non_working) > 0;
+  y := _elv_cycle_year(c.id);
+  first_day := (y ->> 'first_instruction')::date; last_day := (y ->> 'last_instruction')::date;
   ori := _elv_orientation(p_evaluation);
   -- orientation, for a teacher new to T-TESS in the district
   if _elv_needs_orientation(p_evaluation) then
     wk := _elv_param('tx.apr.orientation');
-    due := coalesce(c.school_starts, c.first_day) + wk * 7 - 1;
+    due := first_day + wk * 7 - 1;
     out := out || jsonb_build_object('key', 'tx.apr.orientation', 'what', 'T-TESS orientation', 'who', 'Office or appraiser', 'due', due, 'done', ori, 'status', _elv_status(due, ori), 'rule', _elv_rule('tx.apr.orientation'));
   end if;
   -- the goal-setting and professional development plan
   wk := _elv_param(case when _elv_needs_orientation(p_evaluation) then 'tx.apr.gspd_new' else 'tx.apr.gspd' end);
-  due := case when _elv_needs_orientation(p_evaluation) then ori + wk * 7 else c.first_day + wk * 7 end;
+  due := case when _elv_needs_orientation(p_evaluation) then ori + wk * 7 else first_day + wk * 7 end;
   select min(agreed_at)::date into done from elv_goals where evaluation = p_evaluation and status <> 'Draft';
   out := out || jsonb_build_object('key', 'tx.apr.gspd', 'what', 'Goal-setting and professional development plan approved', 'who', 'Employee and appraiser', 'due', due, 'done', done, 'status', _elv_status(due, done),
                                    'rule', _elv_rule(case when _elv_needs_orientation(p_evaluation) then 'tx.apr.gspd_new' else 'tx.apr.gspd' end),
                                    'note', case when due is null and _elv_needs_orientation(p_evaluation) and ori is null then 'Counted from the orientation, which is not recorded yet.' end);
   -- each visit that counts toward the appraisal
   for o in select * from elv_observations where evaluation = p_evaluation and status <> 'Discarded' and in_appraisal order by started_at loop
-    due := _elv_working(e.cycle, o.started_at::date, _elv_param(case when o.kind = 'Formal observation' then 'tx.apr.post_conference' else 'tx.apr.walkthrough' end));
+    due := _elv_working(o.started_at::date, _elv_param(case when o.kind = 'Formal observation' then 'tx.apr.post_conference' else 'tx.apr.walkthrough' end));
     if o.kind = 'Formal observation' then
       select min(held_at)::date into done from elv_conferences where evaluation = p_evaluation and observation = o.id and kind = 'Post-conference' and held_at is not null;
       out := out || jsonb_build_object('key', 'tx.apr.post_conference', 'what', format('Post-conference for the formal observation of %s', o.started_at::date), 'who', 'Appraiser', 'due', due, 'done', done, 'status', _elv_status(due, done),
@@ -427,7 +448,7 @@ begin
     end if;
     -- the employee's window to answer it, once it is shared
     if o.status = 'Shared' then
-      due := _elv_working(e.cycle, o.shared_at::date, _elv_param('tx.apr.response'));
+      due := _elv_working(o.shared_at::date, _elv_param('tx.apr.response'));
       out := out || jsonb_build_object('key', 'tx.apr.response', 'what', format('Window to answer, or ask for a second appraisal of, the %s of %s', lower(o.kind), o.started_at::date), 'who', 'Employee', 'due', due,
                                        'done', (select min(at)::date from elv_responses r where r.observation = o.id), 'status', case when due is null then 'Not counted' when _elv_today() > due then 'Closed' else 'Open' end,
                                        'observation', o.id, 'window', true, 'rule', _elv_rule('tx.apr.response'));
@@ -435,30 +456,30 @@ begin
   end loop;
   -- documentation outside visits, from when the appraiser learned of it
   for o in select * from elv_evidence where evaluation = p_evaluation and observation is null and learned_on is not null and not superseded and author <> e.employee order by learned_on loop
-    due := _elv_working(e.cycle, o.learned_on, _elv_param('tx.apr.cumulative'));
+    due := _elv_working(o.learned_on, _elv_param('tx.apr.cumulative'));
     out := out || jsonb_build_object('key', 'tx.apr.cumulative', 'what', format('Documentation learned of on %s shared in writing', o.learned_on), 'who', 'Appraiser', 'due', due, 'done', o.noted_at::date, 'status', _elv_status(due, o.noted_at::date), 'rule', _elv_rule('tx.apr.cumulative'));
   end loop;
   -- the end-of-year conference and the summative
-  latest := _elv_working(e.cycle, c.last_day, -_elv_param('tx.apr.eoy_conference'));
+  latest := _elv_working(last_day, -_elv_param('tx.apr.eoy_conference'));
   select min(held_at)::date into eoy from elv_conferences where evaluation = p_evaluation and kind = 'End of year' and held_at is not null;
   out := out || jsonb_build_object('key', 'tx.apr.eoy_conference', 'what', case when e.scope = 'Less frequent' then 'Modified end-of-year conference' else 'End-of-year conference' end, 'who', 'Appraiser and employee',
                                    'due', latest, 'done', eoy, 'status', _elv_status(latest, eoy), 'rule', _elv_rule('tx.apr.eoy_conference'));
   if e.scope = 'Full' then
-    due := least(_elv_working(e.cycle, eoy, _elv_param('tx.apr.summative')), latest);
+    due := least(_elv_working(eoy, _elv_param('tx.apr.summative')), latest);
     out := out || jsonb_build_object('key', 'tx.apr.summative', 'what', 'Written summative report given to the teacher', 'who', 'Appraiser', 'due', coalesce(due, latest),
                                      'done', e.summative_shared_at::date, 'status', _elv_status(coalesce(due, latest), e.summative_shared_at::date), 'rule', _elv_rule('tx.apr.summative'),
                                      'note', case when eoy is null and latest is not null then 'Until the end-of-year conference is held, the latest date is shown.' end);
     if e.summative_shared_at is not null then
-      due := _elv_working(e.cycle, e.summative_shared_at::date, _elv_param('tx.apr.response'));
+      due := _elv_working(e.summative_shared_at::date, _elv_param('tx.apr.response'));
       out := out || jsonb_build_object('key', 'tx.apr.response', 'what', 'Window to answer, or ask for a second appraisal of, the summative', 'who', 'Employee', 'due', due, 'window', true,
                                        'done', (select min(at)::date from elv_responses r where r.evaluation = p_evaluation and r.observation is null and r.at >= e.summative_shared_at),
                                        'status', case when due is null then 'Not counted' when _elv_today() > due then 'Closed' else 'Open' end, 'rule', _elv_rule('tx.apr.response'));
     end if;
   end if;
-  return jsonb_build_object('items', out, 'calendar', c.first_day is not null and c.last_day is not null, 'non_working_entered', nw,
-    'working_day', 'The rules count working days and do not define one. These dates count the weekdays of the cycle less the non-working days the district entered for it. Pause and confirm the district''s reading with its counsel.');
+  return jsonb_build_object('items', out, 'calendar', first_day is not null and last_day is not null, 'school_year', y ->> 'name',
+    'working_day', 'The rules count working days and do not define one. These dates count the instruction and staff days of the district''s instructional calendar, the one calendar every module uses (Student Records, School year); holidays, closures and weekends are not counted. Not legal advice; no attorney has reviewed this reading.');
 end $$;
-revoke all on function _elv_param(text, text), _elv_rule(text), _elv_working(uuid, date, int), _elv_rulebook(uuid), _elv_needs_orientation(uuid), _elv_orientation(uuid), _elv_consented(uuid, text),
+revoke all on function _elv_param(text, text), _elv_rule(text), _elv_working(date, int), _elv_cycle_year(uuid), _elv_rulebook(uuid), _elv_needs_orientation(uuid), _elv_orientation(uuid), _elv_consented(uuid, text),
   _elv_less_frequent_check(uuid), _elv_status(date, date), _elv_deadlines(uuid) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ the gates, in the functions that do the work
@@ -500,7 +521,7 @@ select pg_temp._elv_patch('elevate_evidence_add(jsonb)'::regprocedure, $x$old.id
 -- What the office may open: the setting (P7).
 select pg_temp._elv_patch('_elv_role(uuid)'::regprocedure,
   $x$when _elv_can('elevate.office.view') and exists$x$,
-  $x$when coalesce(_setting('elevate_office_reads') #>> '{}', 'open') = 'open' and _elv_can('elevate.office.view') and exists$x$);
+  $x$when coalesce(_setting('elevate_office_reads') #>> '{}', 'track_only') = 'open' and _elv_can('elevate.office.view') and exists$x$);
 
 -- The appraisal screen: its dates, its agreements, its requests, its changed ratings and the rules beside it.
 select pg_temp._elv_patch('elevate_evaluation(uuid)'::regprocedure,
@@ -536,13 +557,14 @@ create or replace function elevate_calendar() returns jsonb language sql stable 
        items as (select m.id evaluation, ep.full_name employee, ap.full_name appraiser, m.employee = (select id from me) as mine, x
                    from mine m join people ep on ep.id = m.employee join people ap on ap.id = m.appraiser, jsonb_array_elements(_elv_deadlines(m.id) -> 'items') x)
   select jsonb_build_object('allowed', true, 'today', _elv_today(), 'office', (select ok from office),
-    'says', 'Dates the rules set, for T-TESS appraisals in open cycles. A late step is marked, never refused. Working days are the weekdays of the cycle less the non-working days the district entered. Not legal advice.',
+    'says', 'Dates the rules set, for T-TESS appraisals in open cycles. A late step is marked, never refused. Working days are the instruction and staff days of the district''s instructional calendar. Not legal advice; no attorney has reviewed these readings.',
     'due', (select coalesce(jsonb_agg(jsonb_build_object('evaluation', i.evaluation, 'employee', i.employee, 'appraiser', i.appraiser, 'mine', i.mine) || i.x
               order by (i.x ->> 'status') not in ('Overdue', 'Due soon'), i.x ->> 'due', i.employee), '[]')
               from items i where i.x ->> 'status' in ('Open', 'Due soon', 'Overdue', 'Late', 'Not counted')),
     'cycles', case when (select ok from office) then (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'starts', c.starts, 'ends', c.ends, 'status', c.status,
-        'first_day', c.first_day, 'last_day', c.last_day, 'school_starts', c.school_starts, 'calendar_given_on', c.calendar_given_on, 'non_working', to_jsonb(c.non_working), 'calendar_note', c.calendar_note,
-        'calendar_due', c.first_day + _elv_param('tx.apr.calendar') * 7, 'calendar_late', c.calendar_given_on > c.first_day + _elv_param('tx.apr.calendar') * 7) order by c.starts desc), '[]') from elv_cycles c where c.status <> 'Closed') end,
+        'school_year', _elv_cycle_year(c.id), 'calendar_given_on', c.calendar_given_on,
+        'calendar_due', (_elv_cycle_year(c.id) ->> 'first_instruction')::date + _elv_param('tx.apr.calendar') * 7,
+        'calendar_late', c.calendar_given_on > (_elv_cycle_year(c.id) ->> 'first_instruction')::date + _elv_param('tx.apr.calendar') * 7) order by c.starts desc), '[]') from elv_cycles c where c.status <> 'Closed') end,
     'orientation', case when (select ok from office) then (select coalesce(jsonb_agg(jsonb_build_object('evaluation', e.id, 'employee', p.full_name, 'framework', f.short, 'held_on', _elv_orientation(e.id)) order by p.full_name), '[]')
         from elv_evaluations e join elv_cycles c on c.id = e.cycle and c.status = 'Open' join people p on p.id = e.employee join elv_frameworks f on f.id = e.framework where e.status <> 'Closed' and _elv_needs_orientation(e.id)) end,
     -- 21.354(d): administrators whose last closed appraisal is more than 15 months old, or who have none
@@ -552,7 +574,7 @@ create or replace function elevate_calendar() returns jsonb language sql stable 
                 from people p where p.active and (exists (select 1 from org_units u where u.head_person = p.id and u.kind = 'campus')
                   or exists (select 1 from elv_evaluations e join elv_frameworks f on f.id = e.framework where e.employee = p.id and f.kind in ('Principal', 'Campus administrator')))) x
        where _elv_param('tx.apr.admin_pay') is not null and (x.last_closed is null or x.last_closed < _elv_today() - make_interval(months => _elv_param('tx.apr.admin_pay')))) end,
-    'office_reads', coalesce(_setting('elevate_office_reads') #>> '{}', 'open'),
+    'office_reads', coalesce(_setting('elevate_office_reads') #>> '{}', 'track_only'),
     'second_appraisals', case when (select ok from office) then (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'evaluation', s.evaluation, 'employee', ep.full_name, 'first_appraiser', ap.full_name, 'scope', s.scope, 'requested_at', s.requested_at,
           'late', s.late, 'status', s.status, 'second_appraiser', sp.full_name) order by s.requested_at), '[]')
         from elv_second_appraisals s join elv_evaluations e on e.id = s.evaluation join people ep on ep.id = e.employee join people ap on ap.id = e.appraiser left join people sp on sp.id = s.second_appraiser where s.status <> 'Recorded') end)
@@ -567,6 +589,6 @@ select pg_temp._elv_patch('elevate_rules()'::regprocedure,
     'rules', (select coalesce(jsonb_agg(jsonb_build_object('key', r.key, 'rule_id', r.rule_id, 'title', r.title, 'citation', r.citation, 'url', r.source_url, 'applies', r.applies, 'kind', r.kind,
         'says', r.says, 'note', r.note, 'params', r.params, 'counted', r.counted, 'read_on', r.read_on, 'in_force_since', r.in_force_since) order by r.sort), '[]') from elv_rules r),$x$);
 
-grant execute on function elevate_cycle_calendar(uuid, jsonb), elevate_orientation_record(uuid, text, date, text, text), elevate_consent(uuid, text), elevate_scope_set(uuid, text, text),
+grant execute on function elevate_cycle_calendar(uuid, date), elevate_orientation_record(uuid, text, date, text, text), elevate_consent(uuid, text), elevate_scope_set(uuid, text, text),
   elevate_second_request(uuid, uuid, text), elevate_second_assign(uuid, uuid), elevate_rate_amend(uuid, text, int, text), elevate_second_record(uuid, text), elevate_calendar() to authenticated;
 select _hand_functions_to_app();

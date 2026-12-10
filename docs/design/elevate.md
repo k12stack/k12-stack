@@ -151,16 +151,17 @@ lines name them, and a plan line's standard suggests resources that name it. Nei
 2026-12-09 from TEA's copies of 19 TAC chapter 150 and the Legislature's Education Code (`appraisal_procedures.py`).
 Elevate reads them through the view `elv_rules`; every number it counts comes from a rule's `procedure.params`.
 Subchapter AA's dates apply only to a framework adopted from the library entry `ttess` (150.1001(e)); a pilot or local
-framework is counted by none. The rules count working days without defining them: Elevate counts the cycle's
-weekdays less the non-working days the district enters, and says so beside every date. Two conditions are enforced:
+framework is counted by none. The rules count working days without defining them: Elevate counts the instruction and
+staff days of the district's instructional calendar, the one calendar every module shares (Core's `calendar_*`
+functions over Student Records' school years and days), and says so beside every date. Two conditions are enforced:
 no formal observation within two weeks of a required orientation, and no T-TESS summative without a 45-minute
 observation (or segments totalling 45 minutes with both parties' written consent). Every other date is shown and a
 late step marked, never refused, so no teacher loses a summary, a response or a request because someone else was late.
 A rating changed after the summative (150.1003(k), or a second appraisal by a different appraiser, Educ. Code 21.352(c))
 is kept beside the one it replaced, and the summative is shared again. The less-frequent option (150.1003(l)) is
 checked against the last full appraisal and recorded only with the teacher's written agreement and the district's
-setting. The office's calendar lists administrators with no closed appraisal in 15 months (21.354(d)). The setting
-`elevate_office_reads` lets a district keep the office to tracking (P7).
+setting. The office's calendar lists administrators with no closed appraisal in 15 months (21.354(d)). By default the
+office only tracks: it sees each appraisal's stage and dates, not its content (`elevate_office_reads`, P7, 0200).
 
 **Phase 6, student growth (0192).** A catalog of measures, each with its kind, method, what "met expected growth"
 means and its source, approved by a second person and sealed. A result is two counts on an appraisal; no student is in
@@ -191,8 +192,8 @@ first draft of the feedback. Keyword rules by default; a model only when `elevat
 checked field by field and any rating dropped. The observer accepts or declines each suggestion.
 
 **Phase 12, records (0198).** Each kind of record maps to an SD3575-05 subseries and is classified when its appraisal
-or plan closes. No destruction date is computed. A coaching visit outside an appraisal has no series found:
-UNVERIFIED — LEGAL REVIEW REQUIRED, kept and unclassified. The security suite checks the walls across the stack.
+or plan closes. No destruction date is computed. A coaching visit outside an appraisal has no series, so the default
+rules for an unscheduled record apply: kept until 10 days' notice to TSLAC and a person's approval (LGC §202.001(a)(3)). The security suite checks the walls across the stack.
 
 ## Not built, and said so on the screens
 Attachments and voice notes on a visit; Alternate Domain I (lesson internalization) in the T-TESS library; the

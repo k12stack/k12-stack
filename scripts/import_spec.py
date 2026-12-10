@@ -693,16 +693,13 @@ KINDS = [
     col("level", True, "number", "The rank of the level, highest is the highest level.", "3"),
     col("text", True, "text", "Paste it from the published rubric.", "Paste the descriptor for this level from the published rubric.")]},
  {"kind": "elevate_cycles", "title": "Appraisal cycles", "who": "Educator Effectiveness (Specialist and above)",
-  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. The days of instruction and the district's non-working days are what the T-TESS dates are counted from (19 TAC 150.1003); a cycle without them has no dates counted.",
+  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. T-TESS dates are counted from the district's instructional calendar, which every module shares (load it in Student Records); a cycle keeps only the day its appraisal calendar was given to teachers.",
   "columns": [
     col("name", True, "text", "", "2027-28"),
     col("starts", True, "date", "", "2027-08-01"),
     col("ends", True, "date", "", "2028-06-15"),
     col("status", False, "Planned | Open", "Default Open.", "Planned"),
-    col("first_day", False, "date", "First day of instruction. Give it with last_day.", "2027-08-12"),
-    col("last_day", False, "date", "Last day of instruction.", "2028-05-26"),
-    col("calendar_given_on", False, "date", "The day the appraisal calendar was given to teachers.", "2027-08-20"),
-    col("non_working", False, "dates separated by ;", "The district's non-working days in the cycle. The rules count working days without defining them.", "2027-11-24; 2027-11-25; 2027-11-26")]},
+    col("calendar_given_on", False, "date", "The day the appraisal calendar was given to teachers (19 TAC 150.1003(d)).", "2027-08-20")]},
  {"kind": "elevate_assignments", "title": "Who appraises whom", "who": "Educator Effectiveness (Specialist and above)",
   "description": "One row per appraisal: the employee, the appraiser and the approved framework version, in a cycle. Each row passes the same checks as one entered by hand: no one appraises themselves, and the appraiser needs an authorization on file where the district asks for one.",
   "columns": [

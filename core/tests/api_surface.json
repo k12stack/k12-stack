@@ -297,7 +297,7 @@
   "elevate_conference_save(p_id uuid, p_fields jsonb)",
   "elevate_consent(p_evaluation uuid, p_kind text)",
   "elevate_curriculum(p_search text)",
-  "elevate_cycle_calendar(p_cycle uuid, p_fields jsonb)",
+  "elevate_cycle_calendar(p_cycle uuid, p_given_on date)",
   "elevate_cycle_save(p_id uuid, p_fields jsonb)",
   "elevate_esc_summary(p_cycle uuid)",
   "elevate_evaluation(p_id uuid)",

@@ -30,9 +30,11 @@
   the two figures only in the designation workspace, for the people who keep designation records, from the latest full
   T-TESS appraisal and the growth counts on the record. They are stored nowhere, shown on no appraisal or report, and
   no one is labelled eligible. The committee recommends and TEA validates.
-- **D14. Working days are the district's** (2026-12-09, phase 4). 19 TAC chapter 150 counts working days and does not
-  define them. Elevate counts the weekdays of a cycle less the non-working days the district enters for it, says so
-  beside every date, and counts nothing for a cycle with no calendar.
+- **D14. Working days come from the district's instructional calendar** (owner, 2026-12-10). 19 TAC chapter 150
+  counts working days and does not define them. The instructional calendar is one shared resource for every module:
+  Student Records keeps the school years and days (0153), and any module counts with Core's `calendar_*` functions. A
+  working day is an instruction or staff day on it; holidays, closures, weekends and days outside every school year are
+  not. Elevate keeps no calendar of its own and counts nothing where no school year covers a date.
 - **D15. A late step is marked, never refused** (2026-12-09, phase 4). Only conditions the rule makes conditions are
   enforced: no observation within two weeks of a required orientation, and a 45-minute observation before a T-TESS
   summative. A teacher never loses a summary, an answer or a request for a second appraisal because someone else was
@@ -47,18 +49,21 @@
 - **P3. Appraisal law into the legal baseline.** Done in phase 4: baseline TX-2026.12.1 (0190), 57 rules, by the
   knowledge base's procedure. The cited sections left the known-gaps list.
 - **P4. Who reads the statutes.** Read section by section on 2026-12-09 (19 TAC ch. 150 subch. AA, BB, DD; Educ. Code
-  21.351-21.356). Still open: a Texas school attorney confirms the readings before a district relies on them.
+  21.351-21.356). Settled by the owner, 2026-12-10: the screens and docs say that no attorney has reviewed the readings
+  and that they are not legal advice.
 - **P5. The T-TESS 2 dimension count.** Eleven were found in the pilot rubric as read; other descriptions say twelve.
   Someone with the rubric open should confirm before a pilot district approves its copy.
 - **P6. Who else may make coaching visits.** Built in phase 5 (0188) on the default: the office assigns a coach to the
   people they coach. Second default taken there: a coach's visit stays between coach and teacher and is not attached to
   the appraisal; the setting `elevate_coach_visits_to_appraiser` lets a district choose otherwise. The owner may want the
   opposite default.
-- **P7. What the office may read.** Built in phase 4 as the setting `elevate_office_reads`: `open` (default) or
-  `track_only`. The owner may want `track_only` as the default, given Educ. Code 21.355.
+- **P7. What the office may read.** Decided by the owner, 2026-12-10: `track_only` is the default, given Educ. Code
+  21.355. The office sees each appraisal's stage and dates, not its content (0200). A district may set `open`.
 - **P8. Retention and confidentiality of appraisal records.** Phase 12 classifies records under the verified
-  SD3575-05 subseries and computes no destruction date; release follows Educ. Code 21.355(c), (d). Open: the series for
-  a coaching visit that was never part of an appraisal (UNVERIFIED — LEGAL REVIEW REQUIRED); it is kept meanwhile.
+  SD3575-05 subseries and computes no destruction date; release follows Educ. Code 21.355(c), (d). A record no series
+  describes, such as a coaching visit that was never part of an appraisal, follows the default rules for an unscheduled
+  record (owner, 2026-12-10): kept; destroyed only after 10 days' notice to TSLAC and a person's approval (Loc. Gov't
+  Code §202.001(a)(3); Gov't Code §441.169(3)).
 - **P9. Changing a rating after the summative is shared.** Built in phase 4 from 150.1003(k) and 150.1004: by the
   appraiser before the contract term ends, or by a second appraiser the office assigns; the old rating is kept. Open:
   each district's written second-appraisal procedures (150.1004) decide which rating stands; Elevate keeps both.

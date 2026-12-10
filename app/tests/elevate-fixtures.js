@@ -9,7 +9,7 @@ export const ELEVATE = {
    "starts": "2026-08-01"
   },
   "leads": true,
-  "today": "2026-12-09",
+  "today": "2026-12-10",
   "office": false,
   "allowed": true,
   "mine_open": null,
@@ -61,17 +61,17 @@ export const ELEVATE = {
   "goals": [
    {
     "by": "Demo Teacher",
-    "id": "a1d6f812-a61c-4350-8754-3769c4ccec74",
+    "id": "0af64f53-7550-46ea-9a47-0cc4089c0a08",
     "kind": "Professional growth",
     "status": "Agreed",
     "measure": "Lesson plans; evidence from visits",
-    "agreed_at": "2026-09-05T09:40:00-05:00",
+    "agreed_at": "2026-09-06T09:40:00-05:00",
     "statement": "Plan a check for understanding into every math lesson and act on what it shows the same day. (demo)",
     "reflection": null
    },
    {
     "by": "Demo Teacher",
-    "id": "8fd8d823-5876-4b4e-ac13-88d9316a8fee",
+    "id": "9d77b306-1ee3-48ff-a727-d167e4bde0c8",
     "kind": "Student growth",
     "status": "Draft",
     "measure": "The district's growth measure for grade 3 math; not yet connected",
@@ -191,7 +191,7 @@ export const ELEVATE = {
    "rating": null,
    "results": [
     {
-     "id": "52896701-f2eb-4854-b113-0cdb3c8004d0",
+     "id": "95032b3d-0235-455f-8bf1-af0ebad5fc8e",
      "met": 14,
      "kind": "District assessment",
      "note": "Entered from the platform export after unit 3. (demo)",
@@ -203,7 +203,7 @@ export const ELEVATE = {
      "measure": "Grade-level unit assessments (demo)",
      "expected": "A gain of at least one band from pre-test to post-test.",
      "students": 24,
-     "entered_at": "2026-12-03T09:40:00-06:00",
+     "entered_at": "2026-12-04T09:40:00-06:00",
      "entered_by": "Maya Ellison (synthetic)"
     }
    ],
@@ -227,8 +227,8 @@ export const ELEVATE = {
     "status": "Shared",
     "purpose": "Formative coaching",
     "observer": "Maya Ellison (synthetic)",
-    "shared_at": "2026-12-01T09:40:00-06:00",
-    "started_at": "2026-11-30T09:40:00-06:00",
+    "shared_at": "2026-12-02T09:40:00-06:00",
+    "started_at": "2026-12-01T09:40:00-06:00",
     "in_appraisal": false,
     "in_appraisal_reason": null
    },
@@ -239,8 +239,8 @@ export const ELEVATE = {
     "status": "Shared",
     "purpose": "Formal appraisal",
     "observer": "Maya Ellison (synthetic)",
-    "shared_at": "2026-11-22T09:40:00-06:00",
-    "started_at": "2026-11-19T09:40:00-06:00",
+    "shared_at": "2026-11-23T09:40:00-06:00",
+    "started_at": "2026-11-20T09:40:00-06:00",
     "in_appraisal": true,
     "in_appraisal_reason": null
    }
@@ -271,7 +271,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "4b9e2ee0-4646-4229-8190-a9ce6de6366d",
+        "id": "635cf1f8-1ac4-4c56-9070-fb6add3d5361",
         "also": [],
         "body": "Six practice sheets collected at the door: four correct throughout, two with the same error in the tens place. (demo)",
         "mine": false,
@@ -279,11 +279,11 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Student work",
-        "noted_at": "2026-11-19T22:38:04.466959-06:00",
+        "noted_at": "2026-11-20T04:16:56.096214-06:00",
         "visit_kind": "Formal observation"
        },
        {
-        "id": "e6a546ae-fee7-49ac-888f-dc4fe4de10ef",
+        "id": "194a1742-e0c7-46eb-90f5-80ac505def24",
         "also": [
          "2.5"
         ],
@@ -293,7 +293,7 @@ export const ELEVATE = {
         "visit": null,
         "counts": true,
         "source": "Teacher-provided evidence",
-        "noted_at": "2026-11-26T09:40:00-06:00",
+        "noted_at": "2026-11-27T09:40:00-06:00",
         "visit_kind": null
        }
       ],
@@ -336,7 +336,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "120cb491-3195-4f22-a483-2ed31aa29134",
+        "id": "43eebe3d-3645-40ef-a70d-63ac1e5f0a5f",
         "also": [
          "3.1"
         ],
@@ -346,7 +346,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-19T22:38:04.466959-06:00",
+        "noted_at": "2026-11-20T04:16:56.096214-06:00",
         "visit_kind": "Formal observation"
        }
       ],
@@ -363,7 +363,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "f67fe8d0-f67b-45be-a644-7dbc5f717098",
+        "id": "ae56c14e-b3fa-4854-b895-7e4a6732798a",
         "also": [
          "2.5"
         ],
@@ -373,7 +373,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-19T22:38:04.466959-06:00",
+        "noted_at": "2026-11-20T04:16:56.096214-06:00",
         "visit_kind": "Formal observation"
        }
       ],
@@ -410,7 +410,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "f67fe8d0-f67b-45be-a644-7dbc5f717098",
+        "id": "ae56c14e-b3fa-4854-b895-7e4a6732798a",
         "also": [
          "2.2"
         ],
@@ -420,11 +420,11 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-19T22:38:04.466959-06:00",
+        "noted_at": "2026-11-20T04:16:56.096214-06:00",
         "visit_kind": "Formal observation"
        },
        {
-        "id": "e6a546ae-fee7-49ac-888f-dc4fe4de10ef",
+        "id": "194a1742-e0c7-46eb-90f5-80ac505def24",
         "also": [
          "1.2"
         ],
@@ -434,11 +434,11 @@ export const ELEVATE = {
         "visit": null,
         "counts": true,
         "source": "Teacher-provided evidence",
-        "noted_at": "2026-11-26T09:40:00-06:00",
+        "noted_at": "2026-11-27T09:40:00-06:00",
         "visit_kind": null
        },
        {
-        "id": "b095f90f-2add-4ab4-ab44-75c459dd7b6b",
+        "id": "3cd15960-09c5-4379-87cd-21e51ce72621",
         "also": [],
         "body": "At the midpoint every pair held up one equivalent set; the teacher noted three pairs on a clipboard. (demo)",
         "mine": false,
@@ -446,7 +446,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a2",
         "counts": false,
         "source": "Direct observation",
-        "noted_at": "2026-11-30T22:38:04.466959-06:00",
+        "noted_at": "2026-12-01T04:16:56.096214-06:00",
         "visit_kind": "Walkthrough"
        }
       ],
@@ -469,7 +469,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "120cb491-3195-4f22-a483-2ed31aa29134",
+        "id": "43eebe3d-3645-40ef-a70d-63ac1e5f0a5f",
         "also": [
          "2.1"
         ],
@@ -479,7 +479,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-19T22:38:04.466959-06:00",
+        "noted_at": "2026-11-20T04:16:56.096214-06:00",
         "visit_kind": "Formal observation"
        }
       ],
@@ -504,7 +504,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "9426db8d-b5ad-4645-8221-1e835d4e15a4",
+        "id": "c59f6cbe-53ba-4ea0-bf56-fa67d479c32a",
         "also": [],
         "body": "Two students settled a disagreement about one-half and two-fourths with fraction strips, without asking the teacher. (demo)",
         "mine": false,
@@ -512,7 +512,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a2",
         "counts": false,
         "source": "Direct observation",
-        "noted_at": "2026-11-30T22:38:04.466959-06:00",
+        "noted_at": "2026-12-01T04:16:56.096214-06:00",
         "visit_kind": "Walkthrough"
        }
       ],
@@ -571,43 +571,43 @@ export const ELEVATE = {
   ],
   "history": [
    {
-    "at": "2026-12-01T09:40:00-06:00",
+    "at": "2026-12-02T09:40:00-06:00",
     "by": "Maya Ellison (synthetic)",
     "kind": "Visit shared",
     "detail": "Walkthrough (formative coaching) shared with the employee."
    },
    {
-    "at": "2026-11-26T09:40:00-06:00",
+    "at": "2026-11-27T09:40:00-06:00",
     "by": "Demo Teacher",
     "kind": "Evidence added",
     "detail": "Teacher-provided evidence added by the employee."
    },
    {
-    "at": "2026-11-23T09:40:00-06:00",
+    "at": "2026-11-24T09:40:00-06:00",
     "by": "Demo Teacher",
     "kind": "Employee answered",
     "detail": "The employee answered a visit."
    },
    {
-    "at": "2026-11-22T09:40:00-06:00",
+    "at": "2026-11-23T09:40:00-06:00",
     "by": "Maya Ellison (synthetic)",
     "kind": "Visit shared",
     "detail": "Formal observation (formal appraisal) shared with the employee."
    },
    {
-    "at": "2026-09-05T09:40:00-05:00",
+    "at": "2026-09-06T09:40:00-05:00",
     "by": "Maya Ellison (synthetic)",
     "kind": "Conference held",
     "detail": "Goal setting"
    },
    {
-    "at": "2026-09-05T09:40:00-05:00",
+    "at": "2026-09-06T09:40:00-05:00",
     "by": "Maya Ellison (synthetic)",
     "kind": "Goal agreed",
     "detail": "Plan a check for understanding into every math lesson. (demo)"
    },
    {
-    "at": "2026-08-21T09:40:00-05:00",
+    "at": "2026-08-22T09:40:00-05:00",
     "by": "Caleb Nguyen",
     "kind": "Assigned",
     "detail": "Assigned under T-TESS, version 2016 (demo)."
@@ -624,10 +624,10 @@ export const ELEVATE = {
   "deadlines": {
    "items": [
     {
-     "due": "2026-09-25",
+     "due": "2026-09-24",
      "key": "tx.apr.gspd",
      "who": "Employee and appraiser",
-     "done": "2026-09-05",
+     "done": "2026-09-06",
      "note": null,
      "rule": {
       "key": "tx.apr.gspd",
@@ -643,7 +643,7 @@ export const ELEVATE = {
      "status": "Met"
     },
     {
-     "due": "2026-12-08",
+     "due": "2026-12-11",
      "key": "tx.apr.post_conference",
      "who": "Appraiser",
      "done": null,
@@ -657,15 +657,15 @@ export const ELEVATE = {
       "rule_id": "R-TX-APR-115",
       "citation": "19 TAC §150.1003(b)(5)"
      },
-     "what": "Post-conference for the formal observation of 2026-11-19",
-     "status": "Overdue",
+     "what": "Post-conference for the formal observation of 2026-11-20",
+     "status": "Due soon",
      "observation": "e1e00000-0000-0000-0000-0000000000a1"
     },
     {
-     "due": "2026-12-09",
+     "due": "2026-12-11",
      "key": "tx.apr.response",
      "who": "Employee",
-     "done": "2026-11-23",
+     "done": "2026-11-24",
      "rule": {
       "key": "tx.apr.response",
       "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-tac-currently-effect/ch150aa.pdf",
@@ -676,7 +676,7 @@ export const ELEVATE = {
       "rule_id": "R-TX-APR-123",
       "citation": "19 TAC §150.1004(a), (b)"
      },
-     "what": "Window to answer, or ask for a second appraisal of, the formal observation of 2026-11-19",
+     "what": "Window to answer, or ask for a second appraisal of, the formal observation of 2026-11-20",
      "status": "Open",
      "window": true,
      "observation": "e1e00000-0000-0000-0000-0000000000a1"
@@ -720,8 +720,8 @@ export const ELEVATE = {
     }
    ],
    "calendar": true,
-   "working_day": "The rules count working days and do not define one. These dates count the weekdays of the cycle less the non-working days the district entered for it. Pause and confirm the district's reading with its counsel.",
-   "non_working_entered": true
+   "school_year": "2026-27",
+   "working_day": "The rules count working days and do not define one. These dates count the instruction and staff days of the district's instructional calendar, the one calendar every module uses (Student Records, School year); holidays, closures and weekends are not counted. Not legal advice; no attorney has reviewed this reading."
   },
   "framework": {
    "id": "e1e00000-0000-0000-0000-0000000000f1",
@@ -755,7 +755,7 @@ export const ELEVATE = {
   },
   "responses": [
    {
-    "at": "2026-11-23T09:40:00-06:00",
+    "at": "2026-11-24T09:40:00-06:00",
     "body": "Thank you. The chart was new that week. I have started the whiteboard check at the midpoint and would like to see Ms. Alvarez's class. (demo)",
     "visit": "e1e00000-0000-0000-0000-0000000000a1"
    }
@@ -765,18 +765,18 @@ export const ELEVATE = {
   "can_release": false,
   "conferences": [
    {
-    "id": "e6f92bab-f128-4bc8-9974-affa496b543f",
+    "id": "1b986a08-c975-4cae-b0d5-fc0457b852dc",
     "kind": "Goal setting",
     "notes": "Agreed the professional growth goal. The student growth goal waits for the district's measure. (demo)",
-    "held_at": "2026-09-05T09:40:00-05:00",
+    "held_at": "2026-09-06T09:40:00-05:00",
     "scheduled_at": null
    },
    {
-    "id": "920029b0-e67d-4378-aa8b-51195af5dd49",
+    "id": "b987b9e4-f2db-47d1-8c4d-fc136fd33514",
     "kind": "Post-conference",
     "notes": null,
     "held_at": null,
-    "scheduled_at": "2026-12-14T15:40:00-06:00"
+    "scheduled_at": "2026-12-15T15:40:00-06:00"
    }
   ],
   "employee_id": "d0000000-0000-0000-0000-000000000012",
@@ -793,7 +793,7 @@ export const ELEVATE = {
   "summative_shared_at": null
  },
  "elevate_command_center": {
-  "today": "2026-12-09",
+  "today": "2026-12-10",
   "counts": {
    "people": 2,
    "no_goals": 1,
@@ -818,16 +818,16 @@ export const ELEVATE = {
     "employee": "Demo Teacher",
     "cycle_name": "2026-27",
     "dimensions": 16,
-    "last_visit": "2026-12-02T09:40:00-06:00",
+    "last_visit": "2026-12-03T09:40:00-06:00",
     "role_label": "Teacher",
     "late_drafts": 1,
     "goals_to_agree": 1,
     "coaching_visits": 1,
-    "next_conference": "2026-12-14T15:40:00-06:00",
+    "next_conference": "2026-12-15T15:40:00-06:00",
     "appraisal_visits": 1
    },
    {
-    "id": "6754a20b-7618-4270-96c2-55599b7dbc05",
+    "id": "7c5cb024-28ab-4605-b0f1-edfdf4c93b9d",
     "ends": "2027-06-15",
     "next": "No goals yet: hold the goal-setting conference",
     "goals": 0,
@@ -851,7 +851,7 @@ export const ELEVATE = {
   "allowed": true,
   "upcoming": [
    {
-    "at": "2026-12-14T15:40:00-06:00",
+    "at": "2026-12-15T15:40:00-06:00",
     "kind": "Post-conference",
     "employee": "Demo Teacher",
     "evaluation": "e1e00000-0000-0000-0000-0000000000e1"
@@ -872,7 +872,7 @@ export const ELEVATE = {
   "target_days": 5
  },
  "elevate_observations": {
-  "today": "2026-12-09",
+  "today": "2026-12-10",
   "allowed": true,
   "recorded": [
    {
@@ -885,7 +885,7 @@ export const ELEVATE = {
     "employee": "Demo Teacher",
     "evidence": 1,
     "shared_at": null,
-    "started_at": "2026-12-02T09:40:00-06:00",
+    "started_at": "2026-12-03T09:40:00-06:00",
     "in_appraisal": false
    },
    {
@@ -897,8 +897,8 @@ export const ELEVATE = {
     "purpose": "Formative coaching",
     "employee": "Demo Teacher",
     "evidence": 2,
-    "shared_at": "2026-12-01T09:40:00-06:00",
-    "started_at": "2026-11-30T09:40:00-06:00",
+    "shared_at": "2026-12-02T09:40:00-06:00",
+    "started_at": "2026-12-01T09:40:00-06:00",
     "in_appraisal": false
    },
    {
@@ -910,8 +910,8 @@ export const ELEVATE = {
     "purpose": "Formal appraisal",
     "employee": "Demo Teacher",
     "evidence": 3,
-    "shared_at": "2026-11-22T09:40:00-06:00",
-    "started_at": "2026-11-19T09:40:00-06:00",
+    "shared_at": "2026-11-23T09:40:00-06:00",
+    "started_at": "2026-11-20T09:40:00-06:00",
     "in_appraisal": true
    }
   ],
@@ -994,12 +994,12 @@ export const ELEVATE = {
   "employee": "Demo Teacher",
   "evidence": [
    {
-    "id": "1e37f8e7-88f4-44cc-8293-0348ddf35863",
+    "id": "51dae5d6-6507-4bd2-a430-b04861c09316",
     "body": "Students copied labels from the textbook diagram onto a worksheet. (demo)",
     "codes": [],
     "source": "Direct observation",
     "context": null,
-    "noted_at": "2026-12-02T22:38:04.466959-06:00",
+    "noted_at": "2026-12-03T04:16:56.096214-06:00",
     "replaces": false
    }
   ],
@@ -1011,7 +1011,7 @@ export const ELEVATE = {
    "working": null,
    "observed": "Students were labelling parts of a plant from the textbook diagram. (demo)",
    "review_on": null,
-   "updated_at": "2026-12-09T22:38:04.466959-06:00",
+   "updated_at": "2026-12-10T04:16:56.096214-06:00",
    "review_plan": null
   },
   "may_mark": false,
@@ -1102,7 +1102,7 @@ export const ELEVATE = {
    }
   ],
   "evaluation": "e1e00000-0000-0000-0000-0000000000e1",
-  "started_at": "2026-12-02T09:40:00-06:00",
+  "started_at": "2026-12-03T09:40:00-06:00",
   "coach_visit": false,
   "employee_id": "d0000000-0000-0000-0000-000000000012",
   "target_days": 5,
@@ -1468,7 +1468,7 @@ export const ELEVATE = {
   ],
   "priorities": [
    {
-    "id": "74a8f738-75f1-4a94-82c1-96babc136343",
+    "id": "faecb757-2148-49ed-b8b5-e471829117ac",
     "kind": "Instructional priority",
     "name": "Every student shows their thinking, every lesson",
     "links": [
@@ -1490,7 +1490,7 @@ export const ELEVATE = {
     "description": "From the district instructional model: a check for understanding that reaches every student, and a response the same day. (demo)"
    },
    {
-    "id": "ef521b2b-d6de-49a5-9eab-a4d19da3ffc9",
+    "id": "fc3dcf1a-a501-4fa9-be33-fec19a3a02f5",
     "kind": "Curriculum expectation",
     "name": "Adopted materials taught as designed",
     "links": [
@@ -1512,7 +1512,7 @@ export const ELEVATE = {
     "description": "Lessons from the district-adopted materials are internalized and taught at their intended rigor. (demo)"
    },
    {
-    "id": "76d7b592-bc26-4946-b9a5-20f9092d6167",
+    "id": "dcc79681-66d9-4014-a211-8ba21c70c666",
     "kind": "Campus improvement priority",
     "name": "Small-group reading in every K-2 room",
     "links": [
@@ -1547,7 +1547,7 @@ export const ELEVATE = {
  },
  "elevate_frameworks": {
   "says": "A framework decides ratings only after it is approved by someone other than the person who drafted it, with the district's governance record. Approving it here is the district's own record; it is not a legal certification.",
-  "today": "2026-12-09",
+  "today": "2026-12-10",
   "allowed": true,
   "library": [
    {
@@ -2147,7 +2147,7 @@ export const ELEVATE = {
     "dimensions": 16,
     "drafted_by": "Caleb Nguyen",
     "indicators": 0,
-    "approved_at": "2026-02-12T09:40:00-06:00",
+    "approved_at": "2026-02-13T09:40:00-06:00",
     "approved_by": "Imani Okoro",
     "fingerprint": "3e75b5fd62a26c6d0696ce3c87aedae39b85370efde4110fc15b4098042defbb",
     "effective_to": null,
@@ -2509,7 +2509,7 @@ export const ELEVATE = {
   "effective_from": "2026-08-01"
  },
  "elevate_office": {
-  "today": "2026-12-09",
+  "today": "2026-12-10",
   "cycles": [
    {
     "id": "e1e00000-0000-0000-0000-0000000000c2",
@@ -2823,7 +2823,7 @@ export const ELEVATE = {
   "allowed": true,
   "appraisals": [
    {
-    "id": "ab072127-02a6-4495-9dd2-d4e461f57866",
+    "id": "aab98268-6619-4ade-bc62-9f85354159b2",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Founders High",
@@ -2834,7 +2834,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "775b5f0b-6919-4371-a688-8f551d35d303",
+    "id": "39b4488b-60ee-4cce-9892-05326ab6120c",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Founders High",
@@ -2845,7 +2845,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "09862d47-cfee-418b-8799-e0201d5bbebb",
+    "id": "56fcb793-1625-4a14-b6fd-b1510e630b70",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Founders High",
@@ -2856,7 +2856,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "f5ea64b9-3e82-4157-9cd6-ca076e834dcb",
+    "id": "08f9b7d4-f06a-4072-a51f-659ec256d559",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2867,7 +2867,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "33c46e81-cbcb-42c2-a5d5-681a969bc916",
+    "id": "f9bcb606-5c12-453e-aedf-99f99cd629e7",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2878,7 +2878,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "7675822d-fa21-461f-b79f-691dd5002a30",
+    "id": "936ea386-6785-4a9b-a22e-b538797be5dd",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2889,7 +2889,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "65b74594-f5c0-4eff-815e-0c9b58985441",
+    "id": "31da4a0c-abcf-4b18-9e25-47a4a1a5cd34",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2911,7 +2911,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "6754a20b-7618-4270-96c2-55599b7dbc05",
+    "id": "7c5cb024-28ab-4605-b0f1-edfdf4c93b9d",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Riverbend Elementary",
@@ -2922,7 +2922,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "9d524347-c1c6-4738-a6c4-45056cb89b48",
+    "id": "9b572d14-0e63-4fb1-8126-5cb722f21e42",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Riverbend Elementary",
@@ -2933,7 +2933,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "72b9515b-d2c3-4b50-b9ae-4355b8101507",
+    "id": "2abc5932-03f0-4d95-b257-45940cfc0eff",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Riverbend Elementary",
@@ -2957,44 +2957,44 @@ export const ELEVATE = {
   ],
   "appraisers": [
    {
-    "id": "7abd33cc-0e9c-4a39-a168-9644b4c53c71",
+    "id": "e87418fb-f51b-4c9a-b1bb-6fb0a6d39c5d",
     "person": "Carmen Ruiz (synthetic)",
     "current": true,
     "assigned": 2,
     "framework": "T-TESS",
     "credential": "T-TESS appraiser certificate (demo)",
     "expires_on": null,
-    "certified_on": "2025-10-15"
+    "certified_on": "2025-10-16"
    },
    {
-    "id": "e244d091-fec0-42e9-9635-a80b4d859b9e",
+    "id": "3973a161-f1f2-4645-84e1-edf6231cbb2c",
     "person": "Marcus Webb (synthetic)",
     "current": true,
     "assigned": 4,
     "framework": "T-TESS",
     "credential": "T-TESS appraiser certificate (demo)",
     "expires_on": null,
-    "certified_on": "2025-01-08"
+    "certified_on": "2025-01-09"
    },
    {
-    "id": "e8359db1-c048-4392-bf11-fef2ae66cfce",
+    "id": "e4c7d312-55d0-4d20-b1c9-e858d7f7555b",
     "person": "Maya Ellison (synthetic)",
     "current": true,
     "assigned": 2,
     "framework": "T-TESS",
     "credential": "T-TESS appraiser certificate (demo)",
     "expires_on": null,
-    "certified_on": "2025-01-08"
+    "certified_on": "2025-01-09"
    },
    {
-    "id": "555aaf70-9908-47b0-817f-5a2d36ca57a6",
+    "id": "88ddf1b2-46d7-43df-9b3c-e6f6c935927d",
     "person": "Renee Castillo (synthetic)",
     "current": true,
     "assigned": 3,
     "framework": "T-TESS",
     "credential": "T-TESS appraiser certificate (demo)",
     "expires_on": null,
-    "certified_on": "2025-01-08"
+    "certified_on": "2025-01-09"
    }
   ],
   "can_manage": true,
@@ -4051,19 +4051,19 @@ export const ELEVATE = {
  "elevate_plan": {
   "plan": {
    "id": "e1e00000-0000-0000-0000-0000000000b1",
-   "opened_at": "2026-11-23T09:40:00-06:00"
+   "opened_at": "2026-11-24T09:40:00-06:00"
   },
   "role": "self",
   "says": "A record of learning says the learning took place. It is not evidence that practice changed: that shows up in visits and evidence, and only the appraiser judges it.",
   "goals": [],
   "items": [
    {
-    "id": "94d1239d-6fd8-4edd-94b6-8fedfe4fc593",
+    "id": "2a92ca5c-712d-4a86-b4ae-68e52e897d41",
     "code": "2.4",
     "goal": null,
     "need": "A second first explanation, with blocks, for the students the first one did not reach. (demo)",
     "action": "Co-teach the first ten minutes on Thursday with the coach.",
-    "due_on": "2026-12-12",
+    "due_on": "2026-12-13",
     "sample": true,
     "status": "Planned",
     "added_by": "Hollis Grant",
@@ -4075,7 +4075,7 @@ export const ELEVATE = {
     "dimension": "Differentiation",
     "suggested": [
      {
-      "id": "1d942b20-c8fa-457a-9c6f-c562cea687c2",
+      "id": "4f9e0e05-d8cc-4247-bb0d-fd3fbaeceea7",
       "url": null,
       "why": "Filed under 2.4",
       "kind": "PLC protocol",
@@ -4083,7 +4083,7 @@ export const ELEVATE = {
       "source": "District curriculum office (demo)"
      },
      {
-      "id": "892f8c70-aa1d-4b3c-bf19-912bb604a7b4",
+      "id": "6734dd27-96bb-40e0-be64-571fdc336777",
       "url": "https://example.org/demo/small-group-routines",
       "why": "Filed under 2.4",
       "kind": "Video",
@@ -4096,12 +4096,12 @@ export const ELEVATE = {
     "status_note": null
    },
    {
-    "id": "95dec984-ccf4-4158-94d5-0ddf1cec1417",
+    "id": "2d651ac1-0201-4317-94d0-1e87f1464869",
     "code": "2.5",
     "goal": null,
     "need": "Check every table at the midpoint before moving on. (demo)",
     "action": "Whiteboards at the midpoint every math lesson for three weeks.",
-    "due_on": "2026-12-19",
+    "due_on": "2026-12-20",
     "sample": true,
     "status": "In progress",
     "added_by": "Demo Teacher",
@@ -4109,17 +4109,17 @@ export const ELEVATE = {
      {
       "kind": "Attended",
       "title": "Checks for understanding that reach every student",
-      "on_date": "2026-11-27"
+      "on_date": "2026-11-28"
      },
      {
       "kind": "Attended",
       "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class",
-      "on_date": "2026-11-30"
+      "on_date": "2026-12-01"
      }
     ],
     "material": null,
     "resource": {
-     "id": "0456d73c-21bd-40ec-9725-6dd0b555e38d",
+     "id": "9a6e4dac-d326-4a30-9705-14dfa5c894c7",
      "url": null,
      "kind": "Observation of a colleague",
      "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class"
@@ -4129,7 +4129,7 @@ export const ELEVATE = {
     "dimension": "Monitor and Adjust",
     "suggested": [
      {
-      "id": "3c20e71d-9fcf-46e8-9d7a-05f4923af1a7",
+      "id": "863949e9-c2c5-4351-85a1-e10b033b9384",
       "url": null,
       "why": "Filed under 2.5",
       "kind": "Workshop",
@@ -4137,7 +4137,7 @@ export const ELEVATE = {
       "source": "District curriculum office (demo)"
      },
      {
-      "id": "0456d73c-21bd-40ec-9725-6dd0b555e38d",
+      "id": "9a6e4dac-d326-4a30-9705-14dfa5c894c7",
       "url": null,
       "why": "Filed under a district priority beside 2.5",
       "kind": "Observation of a colleague",
@@ -4150,19 +4150,19 @@ export const ELEVATE = {
     "status_note": null
    },
    {
-    "id": "9649ebd8-a813-42ee-8b10-9f4f9aba7135",
+    "id": "85c380a6-f6ff-4421-add1-63364e3dc2f7",
     "code": "1.2",
-    "goal": "a1d6f812-a61c-4350-8754-3769c4ccec74",
+    "goal": "0af64f53-7550-46ea-9a47-0cc4089c0a08",
     "need": "Plan the check for understanding before the lesson, not during it. (demo)",
     "action": "Write the midpoint question into each lesson plan on Sunday.",
-    "due_on": "2026-12-30",
+    "due_on": "2026-12-31",
     "sample": true,
     "status": "Planned",
     "added_by": "Maya Ellison (synthetic)",
     "learning": [],
     "material": null,
     "resource": {
-     "id": "1d942b20-c8fa-457a-9c6f-c562cea687c2",
+     "id": "4f9e0e05-d8cc-4247-bb0d-fd3fbaeceea7",
      "url": null,
      "kind": "PLC protocol",
      "title": "Looking at student work: a PLC protocol"
@@ -4172,7 +4172,7 @@ export const ELEVATE = {
     "dimension": "Data and Assessment",
     "suggested": [
      {
-      "id": "3c20e71d-9fcf-46e8-9d7a-05f4923af1a7",
+      "id": "863949e9-c2c5-4351-85a1-e10b033b9384",
       "url": null,
       "why": "Filed under 1.2",
       "kind": "Workshop",
@@ -4180,7 +4180,7 @@ export const ELEVATE = {
       "source": "District curriculum office (demo)"
      },
      {
-      "id": "1d942b20-c8fa-457a-9c6f-c562cea687c2",
+      "id": "4f9e0e05-d8cc-4247-bb0d-fd3fbaeceea7",
       "url": null,
       "why": "Filed under 1.2",
       "kind": "PLC protocol",
@@ -4188,7 +4188,7 @@ export const ELEVATE = {
       "source": "District curriculum office (demo)"
      },
      {
-      "id": "0456d73c-21bd-40ec-9725-6dd0b555e38d",
+      "id": "9a6e4dac-d326-4a30-9705-14dfa5c894c7",
       "url": null,
       "why": "Filed under a district priority beside 1.2",
       "kind": "Observation of a colleague",
@@ -4201,7 +4201,7 @@ export const ELEVATE = {
     "status_note": null
    }
   ],
-  "today": "2026-12-09",
+  "today": "2026-12-10",
   "closed": [],
   "people": [],
   "allowed": true,
@@ -4210,7 +4210,7 @@ export const ELEVATE = {
     "ends": null,
     "name": "Hollis Grant",
     "focus": "Midpoint checks in math (demo)",
-    "starts": "2026-10-30"
+    "starts": "2026-10-31"
    }
   ],
   "employee": {
@@ -4220,35 +4220,35 @@ export const ELEVATE = {
   },
   "learning": [
    {
-    "id": "652e4fef-887a-48cc-a823-3df9d8d4c0de",
+    "id": "979ad0ac-41d4-415c-aa20-c21f19bbe365",
     "kind": "Attended",
     "note": null,
     "hours": 0.5,
     "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class",
     "sample": true,
-    "on_date": "2026-11-30",
-    "resource": "0456d73c-21bd-40ec-9725-6dd0b555e38d",
-    "plan_item": "95dec984-ccf4-4158-94d5-0ddf1cec1417"
+    "on_date": "2026-12-01",
+    "resource": "9a6e4dac-d326-4a30-9705-14dfa5c894c7",
+    "plan_item": "2d651ac1-0201-4317-94d0-1e87f1464869"
    },
    {
-    "id": "ad2e96fd-97ff-43c9-a316-d109f783a1c8",
+    "id": "82b9005c-d5e7-4839-8588-e14447754a52",
     "kind": "Attended",
     "note": "Campus professional learning day. (demo)",
     "hours": 3,
     "title": "Checks for understanding that reach every student",
     "sample": true,
-    "on_date": "2026-11-27",
-    "resource": "3c20e71d-9fcf-46e8-9d7a-05f4923af1a7",
-    "plan_item": "95dec984-ccf4-4158-94d5-0ddf1cec1417"
+    "on_date": "2026-11-28",
+    "resource": "863949e9-c2c5-4351-85a1-e10b033b9384",
+    "plan_item": "2d651ac1-0201-4317-94d0-1e87f1464869"
    },
    {
-    "id": "9470048d-f967-4c0b-aa6a-057d06fd92e7",
+    "id": "2a02915c-3271-4228-8260-5d92b7c3e70b",
     "kind": "Completed",
     "note": "Recorded from the academy's sign-in sheet. (demo)",
     "hours": 6,
     "title": "Regional math academy, session 2",
     "sample": true,
-    "on_date": "2026-10-10",
+    "on_date": "2026-10-11",
     "resource": null,
     "plan_item": null
    }
@@ -4480,7 +4480,7 @@ export const ELEVATE = {
   "min_group": 5,
   "resources": [
    {
-    "id": "3c20e71d-9fcf-46e8-9d7a-05f4923af1a7",
+    "id": "863949e9-c2c5-4351-85a1-e10b033b9384",
     "url": null,
     "kind": "Workshop",
     "owner": "Caleb Nguyen",
@@ -4494,7 +4494,7 @@ export const ELEVATE = {
     "licence": "District staff only",
     "in_plans": 0,
     "materials": [],
-    "review_on": "2027-05-23",
+    "review_on": "2027-05-24",
     "standards": [],
     "dimensions": [
      {
@@ -4511,11 +4511,11 @@ export const ELEVATE = {
     "priorities": [],
     "review_due": false,
     "description": "Three ways to see every student's thinking in under two minutes, with practice. (demo)",
-    "published_on": "2026-05-23",
+    "published_on": "2026-05-24",
     "accessibility": "Recorded with captions"
    },
    {
-    "id": "2ce8ea2b-8d38-457b-8e9f-a9b94c079f88",
+    "id": "46436383-6370-4640-830b-cadedc7e2c78",
     "url": null,
     "kind": "Coaching cycle",
     "owner": "Hollis Grant",
@@ -4545,7 +4545,7 @@ export const ELEVATE = {
     "accessibility": null
    },
    {
-    "id": "4fbb51c3-59fc-4654-9eea-fc456eeaeef9",
+    "id": "43197ff3-6f19-4243-984c-5e4bc30f8170",
     "url": null,
     "kind": "Course",
     "owner": "Caleb Nguyen",
@@ -4559,7 +4559,7 @@ export const ELEVATE = {
     "licence": null,
     "in_plans": 0,
     "materials": [],
-    "review_on": "2026-11-29",
+    "review_on": "2026-11-30",
     "standards": [],
     "dimensions": [
      {
@@ -4575,7 +4575,7 @@ export const ELEVATE = {
     ],
     "priorities": [
      {
-      "id": "ef521b2b-d6de-49a5-9eab-a4d19da3ffc9",
+      "id": "fc3dcf1a-a501-4fa9-be33-fec19a3a02f5",
       "name": "Adopted materials taught as designed"
      }
     ],
@@ -4585,7 +4585,7 @@ export const ELEVATE = {
     "accessibility": null
    },
    {
-    "id": "1d942b20-c8fa-457a-9c6f-c562cea687c2",
+    "id": "4f9e0e05-d8cc-4247-bb0d-fd3fbaeceea7",
     "url": null,
     "kind": "PLC protocol",
     "owner": "Caleb Nguyen",
@@ -4621,7 +4621,7 @@ export const ELEVATE = {
     "accessibility": null
    },
    {
-    "id": "892f8c70-aa1d-4b3c-bf19-912bb604a7b4",
+    "id": "6734dd27-96bb-40e0-be64-571fdc336777",
     "url": "https://example.org/demo/small-group-routines",
     "kind": "Video",
     "owner": "Caleb Nguyen",
@@ -4652,11 +4652,11 @@ export const ELEVATE = {
     "priorities": [],
     "review_due": false,
     "description": "Short video series on rotations, task cards and timers for K-2. (demo)",
-    "published_on": "2025-11-04",
+    "published_on": "2025-11-05",
     "accessibility": "Captions and transcripts"
    },
    {
-    "id": "0456d73c-21bd-40ec-9725-6dd0b555e38d",
+    "id": "9a6e4dac-d326-4a30-9705-14dfa5c894c7",
     "url": null,
     "kind": "Observation of a colleague",
     "owner": "Maya Ellison (synthetic)",
@@ -4675,7 +4675,7 @@ export const ELEVATE = {
     "dimensions": [],
     "priorities": [
      {
-      "id": "74a8f738-75f1-4a94-82c1-96babc136343",
+      "id": "faecb757-2148-49ed-b8b5-e471829117ac",
       "name": "Every student shows their thinking, every lesson"
      }
     ],
@@ -4760,39 +4760,39 @@ export const ELEVATE = {
   ],
   "priority_list": [
    {
-    "id": "74a8f738-75f1-4a94-82c1-96babc136343",
+    "id": "faecb757-2148-49ed-b8b5-e471829117ac",
     "name": "Every student shows their thinking, every lesson"
    },
    {
-    "id": "ef521b2b-d6de-49a5-9eab-a4d19da3ffc9",
+    "id": "fc3dcf1a-a501-4fa9-be33-fec19a3a02f5",
     "name": "Adopted materials taught as designed"
    },
    {
-    "id": "76d7b592-bc26-4946-b9a5-20f9092d6167",
+    "id": "dcc79681-66d9-4014-a211-8ba21c70c666",
     "name": "Small-group reading in every K-2 room"
    }
   ]
  },
  "elevate_coaches": {
-  "today": "2026-12-09",
+  "today": "2026-12-10",
   "allowed": true,
   "coaching": [
    {
-    "id": "3ba2ea14-c106-45f4-8dc0-d3b06f599b92",
+    "id": "e6d6ff7d-fc65-40eb-8bd7-d233faa00de3",
     "ends": null,
     "coach": "Hollis Grant",
     "focus": "Midpoint checks in math (demo)",
-    "starts": "2026-10-30",
+    "starts": "2026-10-31",
     "visits": 1,
     "current": true,
     "employee": "Demo Teacher"
    },
    {
-    "id": "d0a4e975-d54b-4075-adc3-c0aea41cfab3",
+    "id": "ea0f9ae8-f04f-416c-bff5-d559e290cabc",
     "ends": null,
     "coach": "Hollis Grant",
     "focus": "Small-group reading routines (demo)",
-    "starts": "2026-10-30",
+    "starts": "2026-10-31",
     "visits": 0,
     "current": true,
     "employee": "Lena Ortiz (synthetic)"
@@ -4824,7 +4824,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Aaron Fisher (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "ab072127-02a6-4495-9dd2-d4e461f57866"
+    "evaluation": "aab98268-6619-4ade-bc62-9f85354159b2"
    },
    {
     "due": "2026-10-01",
@@ -4847,7 +4847,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "David Chen (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "775b5f0b-6919-4371-a688-8f551d35d303"
+    "evaluation": "39b4488b-60ee-4cce-9892-05326ab6120c"
    },
    {
     "due": "2026-10-01",
@@ -4870,7 +4870,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Grace Kim (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "f5ea64b9-3e82-4157-9cd6-ca076e834dcb"
+    "evaluation": "08f9b7d4-f06a-4072-a51f-659ec256d559"
    },
    {
     "due": "2026-10-01",
@@ -4893,7 +4893,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Hannah Lee (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "09862d47-cfee-418b-8799-e0201d5bbebb"
+    "evaluation": "56fcb793-1625-4a14-b6fd-b1510e630b70"
    },
    {
     "due": "2026-10-01",
@@ -4916,7 +4916,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Jordan Patel (synthetic)",
     "appraiser": "Maya Ellison (synthetic)",
-    "evaluation": "6754a20b-7618-4270-96c2-55599b7dbc05"
+    "evaluation": "7c5cb024-28ab-4605-b0f1-edfdf4c93b9d"
    },
    {
     "due": "2026-10-01",
@@ -4939,7 +4939,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Lena Ortiz (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "9d524347-c1c6-4738-a6c4-45056cb89b48"
+    "evaluation": "9b572d14-0e63-4fb1-8126-5cb722f21e42"
    },
    {
     "due": "2026-10-01",
@@ -4962,7 +4962,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Omar Haddad (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "33c46e81-cbcb-42c2-a5d5-681a969bc916"
+    "evaluation": "f9bcb606-5c12-453e-aedf-99f99cd629e7"
    },
    {
     "due": "2026-10-01",
@@ -4985,7 +4985,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Priya Nair (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "7675822d-fa21-461f-b79f-691dd5002a30"
+    "evaluation": "936ea386-6785-4a9b-a22e-b538797be5dd"
    },
    {
     "due": "2026-10-01",
@@ -5008,7 +5008,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Sam Rivera (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "72b9515b-d2c3-4b50-b9ae-4355b8101507"
+    "evaluation": "2abc5932-03f0-4d95-b257-45940cfc0eff"
    },
    {
     "due": "2026-10-01",
@@ -5031,10 +5031,10 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Tyrell Brooks (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "65b74594-f5c0-4eff-815e-0c9b58985441"
+    "evaluation": "31da4a0c-abcf-4b18-9e25-47a4a1a5cd34"
    },
    {
-    "due": "2026-12-08",
+    "due": "2026-12-11",
     "key": "tx.apr.post_conference",
     "who": "Appraiser",
     "done": null,
@@ -5049,18 +5049,18 @@ export const ELEVATE = {
      "rule_id": "R-TX-APR-115",
      "citation": "19 TAC §150.1003(b)(5)"
     },
-    "what": "Post-conference for the formal observation of 2026-11-19",
-    "status": "Overdue",
+    "what": "Post-conference for the formal observation of 2026-11-20",
+    "status": "Due soon",
     "employee": "Demo Teacher",
     "appraiser": "Maya Ellison (synthetic)",
     "evaluation": "e1e00000-0000-0000-0000-0000000000e1",
     "observation": "e1e00000-0000-0000-0000-0000000000a1"
    },
    {
-    "due": "2026-12-09",
+    "due": "2026-12-11",
     "key": "tx.apr.response",
     "who": "Employee",
-    "done": "2026-11-23",
+    "done": "2026-11-24",
     "mine": false,
     "rule": {
      "key": "tx.apr.response",
@@ -5072,7 +5072,7 @@ export const ELEVATE = {
      "rule_id": "R-TX-APR-123",
      "citation": "19 TAC §150.1004(a), (b)"
     },
-    "what": "Window to answer, or ask for a second appraisal of, the formal observation of 2026-11-19",
+    "what": "Window to answer, or ask for a second appraisal of, the formal observation of 2026-11-20",
     "status": "Open",
     "window": true,
     "employee": "Demo Teacher",
@@ -5082,6 +5082,28 @@ export const ELEVATE = {
    },
    {
     "due": "2027-05-06",
+    "key": "tx.apr.eoy_conference",
+    "who": "Appraiser and employee",
+    "done": null,
+    "mine": false,
+    "rule": {
+     "key": "tx.apr.eoy_conference",
+     "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-tac-currently-effect/ch150aa.pdf",
+     "note": "Counted back from the last day of instruction in the cycle's calendar. The rules count working days and do not define the term. Elevate counts the weekdays of the district's own appraisal calendar, less the non-working days the district enters for the cycle. Pause and confirm the district's reading with its counsel.",
+     "says": "The end-of-year conference reviews the year's appraisal data, the evidence for Domain IV, student performance when available, and next year's goals and professional development. It is held no later than 15 working days before the last day of instruction. If the appraiser is not a campus administrator, a principal, assistant principal or designated campus administrator attends.",
+     "title": "End-of-year conference",
+     "read_on": "2026-12-09",
+     "rule_id": "R-TX-APR-117",
+     "citation": "19 TAC §150.1003(b)(7), (i), (j)"
+    },
+    "what": "End-of-year conference",
+    "status": "Open",
+    "employee": "Aaron Fisher (synthetic)",
+    "appraiser": "Renee Castillo (synthetic)",
+    "evaluation": "aab98268-6619-4ade-bc62-9f85354159b2"
+   },
+   {
+    "due": "2027-05-06",
     "key": "tx.apr.summative",
     "who": "Appraiser",
     "done": null,
@@ -5101,7 +5123,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Aaron Fisher (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "ab072127-02a6-4495-9dd2-d4e461f57866"
+    "evaluation": "aab98268-6619-4ade-bc62-9f85354159b2"
    },
    {
     "due": "2027-05-06",
@@ -5121,9 +5143,9 @@ export const ELEVATE = {
     },
     "what": "End-of-year conference",
     "status": "Open",
-    "employee": "Aaron Fisher (synthetic)",
+    "employee": "David Chen (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "ab072127-02a6-4495-9dd2-d4e461f57866"
+    "evaluation": "39b4488b-60ee-4cce-9892-05326ab6120c"
    },
    {
     "due": "2027-05-06",
@@ -5146,7 +5168,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "David Chen (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "775b5f0b-6919-4371-a688-8f551d35d303"
+    "evaluation": "39b4488b-60ee-4cce-9892-05326ab6120c"
    },
    {
     "due": "2027-05-06",
@@ -5166,9 +5188,9 @@ export const ELEVATE = {
     },
     "what": "End-of-year conference",
     "status": "Open",
-    "employee": "David Chen (synthetic)",
-    "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "775b5f0b-6919-4371-a688-8f551d35d303"
+    "employee": "Demo Teacher",
+    "appraiser": "Maya Ellison (synthetic)",
+    "evaluation": "e1e00000-0000-0000-0000-0000000000e1"
    },
    {
     "due": "2027-05-06",
@@ -5211,31 +5233,9 @@ export const ELEVATE = {
     },
     "what": "End-of-year conference",
     "status": "Open",
-    "employee": "Demo Teacher",
-    "appraiser": "Maya Ellison (synthetic)",
-    "evaluation": "e1e00000-0000-0000-0000-0000000000e1"
-   },
-   {
-    "due": "2027-05-06",
-    "key": "tx.apr.eoy_conference",
-    "who": "Appraiser and employee",
-    "done": null,
-    "mine": false,
-    "rule": {
-     "key": "tx.apr.eoy_conference",
-     "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-tac-currently-effect/ch150aa.pdf",
-     "note": "Counted back from the last day of instruction in the cycle's calendar. The rules count working days and do not define the term. Elevate counts the weekdays of the district's own appraisal calendar, less the non-working days the district enters for the cycle. Pause and confirm the district's reading with its counsel.",
-     "says": "The end-of-year conference reviews the year's appraisal data, the evidence for Domain IV, student performance when available, and next year's goals and professional development. It is held no later than 15 working days before the last day of instruction. If the appraiser is not a campus administrator, a principal, assistant principal or designated campus administrator attends.",
-     "title": "End-of-year conference",
-     "read_on": "2026-12-09",
-     "rule_id": "R-TX-APR-117",
-     "citation": "19 TAC §150.1003(b)(7), (i), (j)"
-    },
-    "what": "End-of-year conference",
-    "status": "Open",
     "employee": "Grace Kim (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "f5ea64b9-3e82-4157-9cd6-ca076e834dcb"
+    "evaluation": "08f9b7d4-f06a-4072-a51f-659ec256d559"
    },
    {
     "due": "2027-05-06",
@@ -5258,7 +5258,29 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Grace Kim (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "f5ea64b9-3e82-4157-9cd6-ca076e834dcb"
+    "evaluation": "08f9b7d4-f06a-4072-a51f-659ec256d559"
+   },
+   {
+    "due": "2027-05-06",
+    "key": "tx.apr.eoy_conference",
+    "who": "Appraiser and employee",
+    "done": null,
+    "mine": false,
+    "rule": {
+     "key": "tx.apr.eoy_conference",
+     "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-tac-currently-effect/ch150aa.pdf",
+     "note": "Counted back from the last day of instruction in the cycle's calendar. The rules count working days and do not define the term. Elevate counts the weekdays of the district's own appraisal calendar, less the non-working days the district enters for the cycle. Pause and confirm the district's reading with its counsel.",
+     "says": "The end-of-year conference reviews the year's appraisal data, the evidence for Domain IV, student performance when available, and next year's goals and professional development. It is held no later than 15 working days before the last day of instruction. If the appraiser is not a campus administrator, a principal, assistant principal or designated campus administrator attends.",
+     "title": "End-of-year conference",
+     "read_on": "2026-12-09",
+     "rule_id": "R-TX-APR-117",
+     "citation": "19 TAC §150.1003(b)(7), (i), (j)"
+    },
+    "what": "End-of-year conference",
+    "status": "Open",
+    "employee": "Hannah Lee (synthetic)",
+    "appraiser": "Renee Castillo (synthetic)",
+    "evaluation": "56fcb793-1625-4a14-b6fd-b1510e630b70"
    },
    {
     "due": "2027-05-06",
@@ -5281,29 +5303,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Hannah Lee (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "09862d47-cfee-418b-8799-e0201d5bbebb"
-   },
-   {
-    "due": "2027-05-06",
-    "key": "tx.apr.eoy_conference",
-    "who": "Appraiser and employee",
-    "done": null,
-    "mine": false,
-    "rule": {
-     "key": "tx.apr.eoy_conference",
-     "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-tac-currently-effect/ch150aa.pdf",
-     "note": "Counted back from the last day of instruction in the cycle's calendar. The rules count working days and do not define the term. Elevate counts the weekdays of the district's own appraisal calendar, less the non-working days the district enters for the cycle. Pause and confirm the district's reading with its counsel.",
-     "says": "The end-of-year conference reviews the year's appraisal data, the evidence for Domain IV, student performance when available, and next year's goals and professional development. It is held no later than 15 working days before the last day of instruction. If the appraiser is not a campus administrator, a principal, assistant principal or designated campus administrator attends.",
-     "title": "End-of-year conference",
-     "read_on": "2026-12-09",
-     "rule_id": "R-TX-APR-117",
-     "citation": "19 TAC §150.1003(b)(7), (i), (j)"
-    },
-    "what": "End-of-year conference",
-    "status": "Open",
-    "employee": "Hannah Lee (synthetic)",
-    "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "09862d47-cfee-418b-8799-e0201d5bbebb"
+    "evaluation": "56fcb793-1625-4a14-b6fd-b1510e630b70"
    },
    {
     "due": "2027-05-06",
@@ -5326,7 +5326,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Jordan Patel (synthetic)",
     "appraiser": "Maya Ellison (synthetic)",
-    "evaluation": "6754a20b-7618-4270-96c2-55599b7dbc05"
+    "evaluation": "7c5cb024-28ab-4605-b0f1-edfdf4c93b9d"
    },
    {
     "due": "2027-05-06",
@@ -5348,7 +5348,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Jordan Patel (synthetic)",
     "appraiser": "Maya Ellison (synthetic)",
-    "evaluation": "6754a20b-7618-4270-96c2-55599b7dbc05"
+    "evaluation": "7c5cb024-28ab-4605-b0f1-edfdf4c93b9d"
    },
    {
     "due": "2027-05-06",
@@ -5370,7 +5370,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Lena Ortiz (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "9d524347-c1c6-4738-a6c4-45056cb89b48"
+    "evaluation": "9b572d14-0e63-4fb1-8126-5cb722f21e42"
    },
    {
     "due": "2027-05-06",
@@ -5393,7 +5393,29 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Lena Ortiz (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "9d524347-c1c6-4738-a6c4-45056cb89b48"
+    "evaluation": "9b572d14-0e63-4fb1-8126-5cb722f21e42"
+   },
+   {
+    "due": "2027-05-06",
+    "key": "tx.apr.eoy_conference",
+    "who": "Appraiser and employee",
+    "done": null,
+    "mine": false,
+    "rule": {
+     "key": "tx.apr.eoy_conference",
+     "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-tac-currently-effect/ch150aa.pdf",
+     "note": "Counted back from the last day of instruction in the cycle's calendar. The rules count working days and do not define the term. Elevate counts the weekdays of the district's own appraisal calendar, less the non-working days the district enters for the cycle. Pause and confirm the district's reading with its counsel.",
+     "says": "The end-of-year conference reviews the year's appraisal data, the evidence for Domain IV, student performance when available, and next year's goals and professional development. It is held no later than 15 working days before the last day of instruction. If the appraiser is not a campus administrator, a principal, assistant principal or designated campus administrator attends.",
+     "title": "End-of-year conference",
+     "read_on": "2026-12-09",
+     "rule_id": "R-TX-APR-117",
+     "citation": "19 TAC §150.1003(b)(7), (i), (j)"
+    },
+    "what": "End-of-year conference",
+    "status": "Open",
+    "employee": "Omar Haddad (synthetic)",
+    "appraiser": "Marcus Webb (synthetic)",
+    "evaluation": "f9bcb606-5c12-453e-aedf-99f99cd629e7"
    },
    {
     "due": "2027-05-06",
@@ -5416,51 +5438,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Omar Haddad (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "33c46e81-cbcb-42c2-a5d5-681a969bc916"
-   },
-   {
-    "due": "2027-05-06",
-    "key": "tx.apr.eoy_conference",
-    "who": "Appraiser and employee",
-    "done": null,
-    "mine": false,
-    "rule": {
-     "key": "tx.apr.eoy_conference",
-     "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-tac-currently-effect/ch150aa.pdf",
-     "note": "Counted back from the last day of instruction in the cycle's calendar. The rules count working days and do not define the term. Elevate counts the weekdays of the district's own appraisal calendar, less the non-working days the district enters for the cycle. Pause and confirm the district's reading with its counsel.",
-     "says": "The end-of-year conference reviews the year's appraisal data, the evidence for Domain IV, student performance when available, and next year's goals and professional development. It is held no later than 15 working days before the last day of instruction. If the appraiser is not a campus administrator, a principal, assistant principal or designated campus administrator attends.",
-     "title": "End-of-year conference",
-     "read_on": "2026-12-09",
-     "rule_id": "R-TX-APR-117",
-     "citation": "19 TAC §150.1003(b)(7), (i), (j)"
-    },
-    "what": "End-of-year conference",
-    "status": "Open",
-    "employee": "Omar Haddad (synthetic)",
-    "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "33c46e81-cbcb-42c2-a5d5-681a969bc916"
-   },
-   {
-    "due": "2027-05-06",
-    "key": "tx.apr.eoy_conference",
-    "who": "Appraiser and employee",
-    "done": null,
-    "mine": false,
-    "rule": {
-     "key": "tx.apr.eoy_conference",
-     "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-tac-currently-effect/ch150aa.pdf",
-     "note": "Counted back from the last day of instruction in the cycle's calendar. The rules count working days and do not define the term. Elevate counts the weekdays of the district's own appraisal calendar, less the non-working days the district enters for the cycle. Pause and confirm the district's reading with its counsel.",
-     "says": "The end-of-year conference reviews the year's appraisal data, the evidence for Domain IV, student performance when available, and next year's goals and professional development. It is held no later than 15 working days before the last day of instruction. If the appraiser is not a campus administrator, a principal, assistant principal or designated campus administrator attends.",
-     "title": "End-of-year conference",
-     "read_on": "2026-12-09",
-     "rule_id": "R-TX-APR-117",
-     "citation": "19 TAC §150.1003(b)(7), (i), (j)"
-    },
-    "what": "End-of-year conference",
-    "status": "Open",
-    "employee": "Priya Nair (synthetic)",
-    "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "7675822d-fa21-461f-b79f-691dd5002a30"
+    "evaluation": "f9bcb606-5c12-453e-aedf-99f99cd629e7"
    },
    {
     "due": "2027-05-06",
@@ -5483,7 +5461,29 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Priya Nair (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "7675822d-fa21-461f-b79f-691dd5002a30"
+    "evaluation": "936ea386-6785-4a9b-a22e-b538797be5dd"
+   },
+   {
+    "due": "2027-05-06",
+    "key": "tx.apr.eoy_conference",
+    "who": "Appraiser and employee",
+    "done": null,
+    "mine": false,
+    "rule": {
+     "key": "tx.apr.eoy_conference",
+     "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-tac-currently-effect/ch150aa.pdf",
+     "note": "Counted back from the last day of instruction in the cycle's calendar. The rules count working days and do not define the term. Elevate counts the weekdays of the district's own appraisal calendar, less the non-working days the district enters for the cycle. Pause and confirm the district's reading with its counsel.",
+     "says": "The end-of-year conference reviews the year's appraisal data, the evidence for Domain IV, student performance when available, and next year's goals and professional development. It is held no later than 15 working days before the last day of instruction. If the appraiser is not a campus administrator, a principal, assistant principal or designated campus administrator attends.",
+     "title": "End-of-year conference",
+     "read_on": "2026-12-09",
+     "rule_id": "R-TX-APR-117",
+     "citation": "19 TAC §150.1003(b)(7), (i), (j)"
+    },
+    "what": "End-of-year conference",
+    "status": "Open",
+    "employee": "Priya Nair (synthetic)",
+    "appraiser": "Marcus Webb (synthetic)",
+    "evaluation": "936ea386-6785-4a9b-a22e-b538797be5dd"
    },
    {
     "due": "2027-05-06",
@@ -5506,7 +5506,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Sam Rivera (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "72b9515b-d2c3-4b50-b9ae-4355b8101507"
+    "evaluation": "2abc5932-03f0-4d95-b257-45940cfc0eff"
    },
    {
     "due": "2027-05-06",
@@ -5528,7 +5528,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Sam Rivera (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "72b9515b-d2c3-4b50-b9ae-4355b8101507"
+    "evaluation": "2abc5932-03f0-4d95-b257-45940cfc0eff"
    },
    {
     "due": "2027-05-06",
@@ -5551,7 +5551,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Tyrell Brooks (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "65b74594-f5c0-4eff-815e-0c9b58985441"
+    "evaluation": "31da4a0c-abcf-4b18-9e25-47a4a1a5cd34"
    },
    {
     "due": "2027-05-06",
@@ -5573,11 +5573,11 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Tyrell Brooks (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "65b74594-f5c0-4eff-815e-0c9b58985441"
+    "evaluation": "31da4a0c-abcf-4b18-9e25-47a4a1a5cd34"
    }
   ],
-  "says": "Dates the rules set, for T-TESS appraisals in open cycles. A late step is marked, never refused. Working days are the weekdays of the cycle less the non-working days the district entered. Not legal advice.",
-  "today": "2026-12-09",
+  "says": "Dates the rules set, for T-TESS appraisals in open cycles. A late step is marked, never refused. Working days are the instruction and staff days of the district's instructional calendar. Not legal advice; no attorney has reviewed these readings.",
+  "today": "2026-12-10",
   "cycles": [
    {
     "id": "e1e00000-0000-0000-0000-0000000000c2",
@@ -5585,20 +5585,19 @@ export const ELEVATE = {
     "name": "2026-27",
     "starts": "2026-08-01",
     "status": "Open",
-    "last_day": "2027-05-27",
-    "first_day": "2026-08-14",
-    "non_working": [
-     "2026-11-24",
-     "2026-11-25",
-     "2026-11-26",
-     "2027-01-02",
-     "2027-03-15",
-     "2027-03-16"
-    ],
-    "calendar_due": "2026-09-04",
+    "school_year": {
+     "name": "2026-27",
+     "year": "da000000-0000-0000-0000-000000000001",
+     "status": "Current",
+     "ends_on": "2027-05-27",
+     "starts_on": "2026-08-13",
+     "staff_days": 0,
+     "instruction_days": 186,
+     "last_instruction": "2027-05-27",
+     "first_instruction": "2026-08-13"
+    },
+    "calendar_due": "2026-09-03",
     "calendar_late": false,
-    "calendar_note": "Demo calendar (synthetic).",
-    "school_starts": null,
     "calendar_given_on": "2026-08-25"
    }
   ],
@@ -5609,64 +5608,64 @@ export const ELEVATE = {
     "held_on": "2026-08-20",
     "employee": "Aaron Fisher (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "ab072127-02a6-4495-9dd2-d4e461f57866"
+    "evaluation": "aab98268-6619-4ade-bc62-9f85354159b2"
    },
    {
     "held_on": "2026-08-20",
     "employee": "David Chen (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "775b5f0b-6919-4371-a688-8f551d35d303"
+    "evaluation": "39b4488b-60ee-4cce-9892-05326ab6120c"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Grace Kim (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "f5ea64b9-3e82-4157-9cd6-ca076e834dcb"
+    "evaluation": "08f9b7d4-f06a-4072-a51f-659ec256d559"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Hannah Lee (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "09862d47-cfee-418b-8799-e0201d5bbebb"
+    "evaluation": "56fcb793-1625-4a14-b6fd-b1510e630b70"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Jordan Patel (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "6754a20b-7618-4270-96c2-55599b7dbc05"
+    "evaluation": "7c5cb024-28ab-4605-b0f1-edfdf4c93b9d"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Lena Ortiz (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "9d524347-c1c6-4738-a6c4-45056cb89b48"
+    "evaluation": "9b572d14-0e63-4fb1-8126-5cb722f21e42"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Omar Haddad (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "33c46e81-cbcb-42c2-a5d5-681a969bc916"
+    "evaluation": "f9bcb606-5c12-453e-aedf-99f99cd629e7"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Priya Nair (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "7675822d-fa21-461f-b79f-691dd5002a30"
+    "evaluation": "936ea386-6785-4a9b-a22e-b538797be5dd"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Sam Rivera (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "72b9515b-d2c3-4b50-b9ae-4355b8101507"
+    "evaluation": "2abc5932-03f0-4d95-b257-45940cfc0eff"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Tyrell Brooks (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "65b74594-f5c0-4eff-815e-0c9b58985441"
+    "evaluation": "31da4a0c-abcf-4b18-9e25-47a4a1a5cd34"
    }
   ],
-  "office_reads": "open",
+  "office_reads": "track_only",
   "administrators": [
    {
     "id": "d1000000-0000-0000-0000-000000000002",
@@ -5820,7 +5819,7 @@ export const ELEVATE = {
     "for_kind": "Teacher",
     "applies_to": "Grades 3 to 5, mathematics and reading",
     "drafted_by": "Caleb Nguyen",
-    "approved_at": "2026-02-12T09:40:00-06:00",
+    "approved_at": "2026-02-13T09:40:00-06:00",
     "approved_by": "Imani Okoro"
    }
   ],
@@ -5831,7 +5830,7 @@ export const ELEVATE = {
   "says": "A set is a lesson everyone can look at, rated by an expert who gives a reason for each rating. Your attempt is set beside the expert's, dimension by dimension, as a place to start a conversation. It is not a score of you, and no one is ranked.",
   "sets": [
    {
-    "id": "7dcec16d-f7f4-4d6c-82c9-0fc23a8df2c2",
+    "id": "c6148338-eba0-422d-8c08-a73e08b37510",
     "url": null,
     "name": "Grade 4 fractions lesson (demo recording)",
     "group": null,
@@ -5988,7 +5987,7 @@ export const ELEVATE = {
   "min_group": 5
  },
  "elevate_retention": {
-  "says": "How Elevate's records are kept, from TSLAC Schedule SD, item SD3575-05. No destruction date is computed here: most of these periods are permanent, compound or set by administrative value, and any destruction needs a person's approval in Core. A district may keep records longer, never shorter (Loc. Gov't Code §203.042). Not legal advice.",
+  "says": "How Elevate's records are kept, from TSLAC Schedule SD, item SD3575-05. No destruction date is computed here: most of these periods are permanent, compound or set by administrative value, and any destruction needs a person's approval in Core. A district may keep records longer, never shorter (Loc. Gov't Code §203.042). Not legal advice; no attorney has reviewed these readings.",
   "allowed": true,
   "records": [
    {
@@ -6122,9 +6121,21 @@ export const ELEVATE = {
     "classified": 0,
     "description": "Grievance and response documents.",
     "verification": "VERIFIED"
+   },
+   {
+    "note": "No TSLAC series describes it, so the default rules for an unscheduled record apply: kept; destroyed only after 10 days' notice to TSLAC and an authorized person's approval (Loc. Gov't Code §202.001(a)(3); Gov't Code §441.169(3)).",
+    "what": "A coaching visit that was never part of an appraisal",
+    "title": "Unscheduled record",
+    "period": "Default rules for an unscheduled record: kept until 10 days' notice to TSLAC and an authorized person's approval.",
+    "record": "visit_coaching",
+    "series": "Unscheduled",
+    "trigger": null,
+    "classified": null,
+    "description": "No series on a TSLAC schedule describes it.",
+    "verification": "VERIFIED"
    }
   ],
-  "unmapped": "A coaching visit that was never part of an appraisal is not an appraisal record, and no series for it was found in SD3575-05. UNVERIFIED — LEGAL REVIEW REQUIRED. It is kept and left unclassified."
+  "unscheduled": "A record no TSLAC series describes follows the default rules for an unscheduled record: it is kept, and it may be destroyed only after the district notifies TSLAC at least 10 days before (Loc. Gov't Code §202.001(a)(3); Gov't Code §441.169(3)) and an authorized person approves. Core's disposition check refuses any record not classified to a series."
  },
  "elevate_esc_summary": {
   "rule": {
@@ -6167,7 +6178,7 @@ export const ELEVATE = {
   "allowed": true,
   "materials": [
    {
-    "id": "1b887ce1-57dc-402d-88c2-e6cdcacea6a0",
+    "id": "f52707fe-366b-4ab3-887e-5edb9b9da87d",
     "kind": "assessment",
     "title": "Unit 2 check",
     "subject": "Mathematics",
@@ -6177,7 +6188,7 @@ export const ELEVATE = {
     "sboe_approved": true
    },
    {
-    "id": "079c9713-8e20-4827-b7ad-28ec12d2c095",
+    "id": "192a14be-7aaa-4f09-aa77-f67e1b5e8460",
     "kind": "unit",
     "title": "Unit 2: Proportional relationships",
     "subject": "Mathematics",
@@ -6189,7 +6200,7 @@ export const ELEVATE = {
   ],
   "standards": [
    {
-    "id": "a66267fc-d03f-42f7-aca9-194372bd943d",
+    "id": "0b99e2d0-57e4-4e45-bb99-4c92aa4c9d8b",
     "code": "DB.1",
     "grade": "HS",
     "subject": "Science",
@@ -6197,7 +6208,7 @@ export const ELEVATE = {
     "statement": "Demo: explains how cells carry out life processes (synthetic)"
    },
    {
-    "id": "67646de0-1619-451c-ad4a-9c6be4b90c2e",
+    "id": "07863f6a-2ad7-4e7e-825f-9f656c91f682",
     "code": "DE6.1",
     "grade": "6",
     "subject": "English",
@@ -6205,7 +6216,7 @@ export const ELEVATE = {
     "statement": "Demo: supports a claim with text evidence (synthetic)"
    },
    {
-    "id": "251a5e02-9d63-449f-9a8c-0ed6858d7b18",
+    "id": "c0d24576-c1c6-45ed-99e1-de890ce36c1c",
     "code": "DH.1",
     "grade": "HS",
     "subject": "Social Studies",
@@ -6213,7 +6224,7 @@ export const ELEVATE = {
     "statement": "Demo: explains causes of a historical event (synthetic)"
    },
    {
-    "id": "5d284701-54a7-4008-9033-8fdaf22d8c64",
+    "id": "3e0757cb-fb7a-4b46-b287-96c8de26e1b5",
     "code": "DM3.1",
     "grade": "3",
     "subject": "Mathematics",
@@ -6221,7 +6232,7 @@ export const ELEVATE = {
     "statement": "Demo: adds and subtracts within 1,000 (synthetic)"
    },
    {
-    "id": "7900aca1-0546-454d-a8ba-32a24b29d9f4",
+    "id": "e0da40ba-6728-4df3-a65c-c897f8548064",
     "code": "DM3.2",
     "grade": "3",
     "subject": "Mathematics",
@@ -6229,7 +6240,7 @@ export const ELEVATE = {
     "statement": "Demo: represents fractions on a number line (synthetic)"
    },
    {
-    "id": "5f15383c-64f1-4e49-ad87-81f4f5741f7a",
+    "id": "2b2a045b-c602-4e18-a170-efd3ba0ebff9",
     "code": "DM7.1",
     "grade": "7",
     "subject": "Mathematics",
@@ -6237,7 +6248,7 @@ export const ELEVATE = {
     "statement": "Demo: solves proportional relationships (synthetic)"
    },
    {
-    "id": "72f86c1a-ca70-42c3-aed8-81a31f22784b",
+    "id": "5f342dd1-eafe-448f-bcf8-8186314043cd",
     "code": "DM7.2",
     "grade": "7",
     "subject": "Mathematics",
@@ -6245,7 +6256,7 @@ export const ELEVATE = {
     "statement": "Demo: writes and solves one-variable equations (synthetic)"
    },
    {
-    "id": "55836f90-ec24-468f-a736-7b7cd5d144b4",
+    "id": "812d6d79-1d76-4f13-bf8f-e314e474025a",
     "code": "DR3.1",
     "grade": "3",
     "subject": "Reading",
