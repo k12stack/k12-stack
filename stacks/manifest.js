@@ -901,7 +901,7 @@ export default {
       "id": "elevate",
       "name": "Elevate Stack",
       "tag": "Instructional effectiveness",
-      "blurb": "The record of teaching practice and growth: appraisal, coaching, feedback, growth plans and learning beside the district's priorities. Rubrics are versioned and sealed. A rating is a person's judgment with its reason; nothing is scored by a machine. Not legal advice.",
+      "blurb": "The record of teaching practice and growth: T-TESS and T-PESS appraisal with the Texas rules counted, coaching, feedback, student growth, growth plans, calibration and the Teacher Incentive Allotment, beside the district's priorities and standards. Rubrics are versioned and sealed. A rating is a person's judgment with its reason; nothing is scored by a machine. Not legal advice.",
       "group": "academics",
       "status": "live",
       "sort": 28,
@@ -911,11 +911,16 @@ export default {
         "My appraisal",
         "Command center",
         "Visits",
+        "Calendar",
         "Growth plan",
         "Resources",
+        "Student growth",
+        "Calibration",
         "Instruction",
         "Frameworks",
         "Assignments",
+        "Incentive allotment",
+        "Reports",
         "Rules"
       ],
       "menus": {
@@ -924,11 +929,16 @@ export default {
           "My appraisal",
           "Command center",
           "Visits",
+          "Calendar",
           "Growth plan",
           "Resources",
+          "Student growth",
+          "Calibration",
           "Instruction",
           "Frameworks",
           "Assignments",
+          "Incentive allotment",
+          "Reports",
           "Rules",
           "Settings",
           "Import"
@@ -939,7 +949,9 @@ export default {
         "elevate_resources",
         "elevate_descriptors",
         "elevate_cycles",
-        "elevate_assignments"
+        "elevate_assignments",
+        "elevate_measures",
+        "elevate_orientations"
       ],
       "settingsCategories": [
         "Elevate"
@@ -952,7 +964,8 @@ export default {
       ],
       "pages": [
         "app/pages/elevate.js",
-        "app/pages/elevate-growth.js"
+        "app/pages/elevate-growth.js",
+        "app/pages/elevate-year.js"
       ],
       "mounts": [],
       "seeds": [
@@ -965,7 +978,7 @@ export default {
         "Chief Academic Officer",
         "Instructional Coach"
       ],
-      "tryThis": "As the Principal, open the command center. As the Teacher, open My appraisal, then Growth plan."
+      "tryThis": "As the Principal, open the command center and an appraisal to see the dates the rules set. As the Teacher, open My appraisal, then Growth plan. As the Director of Educator Effectiveness, open Calendar."
     },
     {
       "id": "technology",

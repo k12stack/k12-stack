@@ -11,6 +11,9 @@ const one = sql => execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', sql]
 const EVAL = one("select e.id from elv_evaluations e join elv_cycles c on c.id = e.cycle where c.status = 'Open' and e.status = 'In progress' and exists (select 1 from elv_goals g where g.evaluation = e.id) limit 1");
 const DRAFT = one("select o.id from elv_observations o where o.status = 'Draft' order by o.started_at limit 1");
 const PILOT = one("select f.id from elv_frameworks f where f.status = 'Draft' and f.library_key = 'ttess2-pilot' limit 1");
+// Last year's closed appraisal of the demo teacher, and its cycle, for the report and the service center summary.
+const CLOSED = one("select e.id from elv_evaluations e where e.status = 'Closed' order by e.closed_at limit 1");
+const LASTCYCLE = one("select e.cycle from elv_evaluations e where e.status = 'Closed' order by e.closed_at limit 1");
 // [function, demo login, call]
 const CALLS = [
   ['elevate_overview', 'elevate_principal', 'elevate_overview()'],
@@ -27,6 +30,16 @@ const CALLS = [
   ['elevate_plan', 'elevate_teacher', 'elevate_plan()'],
   ['elevate_resources', 'elevate_director', 'elevate_resources()'],
   ['elevate_coaches', 'elevate_director', 'elevate_coaches()'],
+  ['elevate_calendar', 'elevate_director', 'elevate_calendar()'],
+  ['elevate_growth', 'elevate_director', 'elevate_growth()'],
+  ['elevate_calibration', 'elevate_director', 'elevate_calibration()'],
+  ['elevate_tia', 'elevate_director', 'elevate_tia()'],
+  ['elevate_trends', 'elevate_director', 'elevate_trends()'],
+  ['elevate_retention', 'elevate_director', 'elevate_retention()'],
+  ['elevate_esc_summary', 'elevate_director', `elevate_esc_summary('${LASTCYCLE}')`],
+  ['elevate_curriculum', 'elevate_director', 'elevate_curriculum()'],
+  ['elevate_suggestions', 'elevate_principal', `elevate_suggestions('${DRAFT}')`],
+  ['elevate_report', 'elevate_teacher', `elevate_report('${CLOSED}')`],
 ];
 const U = 'ee000000-0000-0000-0000-000000000001';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

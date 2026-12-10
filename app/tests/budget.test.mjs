@@ -7,12 +7,12 @@ const root = new URL('../../', import.meta.url);
 const size = p => statSync(new URL(p, root)).size;
 const KB = 1024;
 
-// 152 KB since the Elevate Stack (2026-12-09): the budget stood at 149 KB of 150, and one more stack's entry in the
-// manifest is about 2 KB. Raised by that and no more; the owner decides whether to trim elsewhere instead.
-test('what loads before a stack is opened stays under 152 KB', () => {
+// Back to 150 KB (2026-12-09): the IT inventory's styles moved out of app/styles.css to app/it.css, loaded with the
+// screen (app/it-style.js), as Governance's did. The budget had been raised to 152 KB for the Elevate Stack's entry.
+test('what loads before a stack is opened stays under 150 KB', () => {
   const first = ['app/index.html', 'app/theme.js', 'app/styles.css', 'app/app.js', 'app/ui.js', 'app/stacks.js', 'stacks/manifest.js'];
   const total = first.reduce((n, p) => n + size(p), 0);
-  assert.ok(total <= 152 * KB, `${Math.round(total / KB)} KB`);
+  assert.ok(total <= 150 * KB, `${Math.round(total / KB)} KB`);
 });
 
 test('no screen file is over 90 KB', () => {

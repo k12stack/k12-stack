@@ -36,7 +36,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - The final T-TESS 2 rubric as a new library version when TEA publishes it; confirm the pilot's dimension count (eleven found, twelve described).
 - Attachments and voice notes on a visit (the document store and the district's AI policy decide how).
 - A setting for whether the Educator Effectiveness office may open an appraisal or only assign and track (decision P7).
-- TEKS and adopted-material links on resources and growth plan lines: wait for Teaching and Learning to publish them as events.
 
 ## Information Technology
 
@@ -136,8 +135,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: monitoring a named source automatically (a feed or a page), each hit landing as a recorded change that still needs a person to verify it; policy checks against other policies, the org chart and actual practice; a district's own added sources; an import kind for past changes.
 - Governance: the AI agent from the directive (drafted briefings and agenda text behind `ai_check`, autonomy levels, provider settings); reminders and escalation to departments for items not ready; a printable meeting briefing; a district-set time for the morning notice.
 - Governance: the trustee's conflict-of-interest affidavit and the public forum (Gov't Code §551.006) in the trustee portal; trustee training required by the Education Code (read and verify first); printing a packet.
-- Governance: other stacks' first-load CSS. Governance's styles now load with the stack (`app/gov.css`, `app/gov-style.js`); move the next stack's out before the first-load files reach the 150 KB budget again.
-- First-load budget: raised from 150 KB to 152 KB on 2026-12-09 for the Elevate Stack's manifest entry (`app/tests/budget.test.mjs`). Move a stack's styles out of `app/styles.css` to return to 150.
+- Other stacks' first-load CSS. Governance's styles (`app/gov.css`) and the IT inventory's (`app/it.css`, 2026-12-09) now load with their screens; move the next stack's out before the first-load files reach the 150 KB budget again.
 - Public Information: Core's "New public information request" task form still creates a bare task; send it to the stack's intake so every request gets a number and a sealed original.
 - Public Information: an import kind for past requests (a district's log from before the stack), each marked as entered late.
 - Public Information: `demo_public_information.sql` writes sample requests directly; when intake can carry a past received time without a late-entry reason for seeds, load them through `pir_intake`.

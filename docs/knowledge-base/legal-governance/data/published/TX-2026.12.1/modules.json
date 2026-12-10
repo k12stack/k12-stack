@@ -1,0 +1,149 @@
+{
+  "about": "Module catalog used by impact analysis.",
+  "modules": [
+    {
+      "id": "core",
+      "name": "Core",
+      "status": "live",
+      "description": "Identity, authority, settings, events, documents, tasks, audit"
+    },
+    {
+      "id": "business_office",
+      "name": "Business and Finance",
+      "status": "live",
+      "description": "Accounting, purchasing, accounts payable"
+    },
+    {
+      "id": "work_orders",
+      "name": "Work Order",
+      "status": "live",
+      "description": "Maintenance and facilities work"
+    },
+    {
+      "id": "facility_rentals",
+      "name": "Facility Rental",
+      "status": "live",
+      "description": "Building use and rentals"
+    },
+    {
+      "id": "projects",
+      "name": "Project Management",
+      "status": "live",
+      "description": "Capital and construction projects"
+    },
+    {
+      "id": "hr",
+      "name": "Human Resource",
+      "status": "live",
+      "description": "Personnel, hiring, leave, time"
+    },
+    {
+      "id": "technology",
+      "name": "Information Technology",
+      "status": "live",
+      "description": "Inventory, network, cybersecurity"
+    },
+    {
+      "id": "campus",
+      "name": "Campus",
+      "status": "live",
+      "description": "Campus structure, staff, substitutes"
+    },
+    {
+      "id": "governance",
+      "name": "Board and Governance",
+      "status": "coming_soon",
+      "description": "Board, policy, PIA requests, records management"
+    },
+    {
+      "id": "public_information",
+      "name": "Public Information",
+      "status": "live",
+      "description": "Public information requests under Gov't Code chapter 552: intake, dates, steps, the legal screen"
+    },
+    {
+      "id": "communications",
+      "name": "Communications",
+      "status": "coming_soon",
+      "description": "Public communications, social media"
+    },
+    {
+      "id": "transportation",
+      "name": "Transportation",
+      "status": "coming_soon",
+      "description": "Routes, riders, buses, bus video"
+    },
+    {
+      "id": "energy",
+      "name": "Energy Management",
+      "status": "coming_soon",
+      "description": "Utilities and energy"
+    },
+    {
+      "id": "sis",
+      "name": "Student Information System",
+      "status": "planned",
+      "description": "Enrollment, grades, attendance, discipline, health"
+    },
+    {
+      "id": "lms",
+      "name": "Learning Management System",
+      "status": "planned",
+      "description": "Courses, assignments, gradebook, lessons"
+    },
+    {
+      "id": "parent_portal",
+      "name": "Parent Portal",
+      "status": "planned",
+      "description": "Family access, messages, fees"
+    },
+    {
+      "id": "document_management",
+      "name": "Document Management",
+      "status": "planned",
+      "description": "Files, classification, retention, disposition"
+    },
+    {
+      "id": "messaging",
+      "name": "Email, SMS and in-app messaging",
+      "status": "live",
+      "description": "email-send, sms-send outbox; in-app messages"
+    },
+    {
+      "id": "ai_assistant",
+      "name": "AI Assistant",
+      "status": "planned",
+      "description": "Server-side AI drafting, search, summaries"
+    },
+    {
+      "id": "search_analytics",
+      "name": "Search and Analytics",
+      "status": "planned",
+      "description": "Indexes, dashboards, reports"
+    },
+    {
+      "id": "integrations",
+      "name": "Integrations",
+      "status": "planned",
+      "description": "SIS/ERP/LMS sync, Microsoft 365, Google, Canva, Claude"
+    },
+    {
+      "id": "backups",
+      "name": "Backups and Archives",
+      "status": "planned",
+      "description": "Backups, replicas, exports, archives"
+    },
+    {
+      "id": "identity_devices",
+      "name": "Authentication and Devices",
+      "status": "live",
+      "description": "Sign-in, MFA, device and session policy"
+    },
+    {
+      "id": "elevate",
+      "name": "Elevate",
+      "status": "live",
+      "description": "Educator appraisal and professional growth: frameworks, visits, evidence, ratings, growth plans"
+    }
+  ]
+}

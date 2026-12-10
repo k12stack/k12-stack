@@ -29,14 +29,14 @@ select t_ok((select status = 'live' and default_chief = 'cao' from stack_catalog
         and (select stack_id = 'elevate' from catalog_departments where department_id = 'educator_effectiveness'), 'The stack is in the catalog, suggested under the Chief Academic Officer, with a department and a module of its own');
 
 -- ===== the library: what the State publishes, and what was read =====
-select t_ok((select count(*) = 3 from elv_library) and (select jsonb_array_length(structure) = 4 and (select count(*) from jsonb_array_elements(structure) d, jsonb_array_elements(d -> 'dimensions') m) = 16 and jsonb_array_length(levels) = 5 from elv_library where key = 'ttess'),
+select t_ok((select count(*) = 4 from elv_library) and (select jsonb_array_length(structure) = 4 and (select count(*) from jsonb_array_elements(structure) d, jsonb_array_elements(d -> 'dimensions') m) = 16 and jsonb_array_length(levels) = 5 from elv_library where key = 'ttess'),
             'T-TESS is in the library with four domains, sixteen dimensions and five levels');
 select t_ok((select status = 'Pilot' and gate = 'pilot' and (select count(*) from jsonb_array_elements(structure) d, jsonb_array_elements(d -> 'dimensions') m) = 11 and note like '%count twelve%' from elv_library where key = 'ttess2-pilot'),
             'T-TESS 2 is in the library as a pilot, with the eleven dimensions found in the rubric as read and a note that others count twelve, behind the pilot gate');
-select t_ok((select not adoptable and jsonb_array_length(structure) = 5 from elv_library where key = 'tpess'), 'T-PESS has its five standards but cannot be adopted until its levels are read');
+select t_ok((select not adoptable and jsonb_array_length(structure) = 5 from elv_library where key = 'tpess'), 'The first T-PESS entry, loaded before its levels were read, stays unadoptable; T-PESS is adopted from tpess-150 (0193)');
 select t_ok((select status = 'Proposed' and kind = 'Proposed rule' from elv_sources where id = 'texreg-2026-12-04') and (select status = 'Guidance' and read_on is not null from elv_sources where id = 'taa-2026-11-12')
-        and (select count(*) = 4 from elv_sources where kind = 'Statute' and read_on is null and says like '%Pause and confirm%'),
-            'The December 2026 rules are recorded as proposed, TEA''s November 12 letter as guidance, and the statutes that were not read say so');
+        and (select count(*) = 7 from elv_sources where kind = 'Statute' and read_on = date '2026-12-09') and not exists (select 1 from elv_sources where kind = 'Statute' and read_on is null),
+            'The December 2026 rules are recorded as proposed, TEA''s November 12 letter as guidance, and the seven sections of the Education Code were read on 2026-12-09 (0191)');
 do $$ begin
   set local role authenticated;
   begin update elv_library set adoptable = true where key = 'tpess'; raise exception 'the library was edited';
@@ -138,5 +138,5 @@ set role authenticated;
 select pg_temp.as_user(:'DIR');
 select t_ok(elevate_framework_approve(:'f4') ->> 'reason' like '%own work%' or not t_allowed(elevate_framework_approve(:'f4')), 'No one approves the version they drafted');
 select t_ok(not t_allowed(elevate_framework_retire(:'f3', '2020-01-01')) and t_allowed(elevate_framework_retire(:'f3', (current_date + 200))), 'Retiring sets the last day it is used for new appraisals');
-select t_ok((select count(*) = 4 from jsonb_array_elements(elevate_frameworks() -> 'frameworks')) and (select count(*) = 3 from jsonb_array_elements(elevate_frameworks() -> 'library'))
+select t_ok((select count(*) = 4 from jsonb_array_elements(elevate_frameworks() -> 'frameworks')) and (select count(*) = 4 from jsonb_array_elements(elevate_frameworks() -> 'library'))
         and (elevate_rules() -> 'timeline' -> 1 ->> 'status') like '%proposed%', 'The Frameworks screen lists the district''s frameworks and the library; the Rules screen says the 2027-28 year rests on a proposed rule');

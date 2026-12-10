@@ -1,6 +1,6 @@
 {
   "about": "Every legal and governance setting a district configures.",
-  "baseline_version": "TX-2026.12.0",
+  "baseline_version": "TX-2026.12.1",
   "categories": [
     "mandatory_legal_requirement",
     "regulatory_requirement",
@@ -58,7 +58,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [
         "records.schedule_editions",
@@ -130,7 +131,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [
         "records.schedule_editions",
@@ -202,7 +204,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [
         "records.schedule_editions",
@@ -320,7 +323,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [
         "records.series_classification_map"
@@ -420,7 +424,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [],
       "affected_workflows": [],
@@ -531,7 +536,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [],
       "affected_workflows": [
@@ -979,7 +985,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [],
       "affected_workflows": [
@@ -1041,7 +1048,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [],
       "affected_workflows": [

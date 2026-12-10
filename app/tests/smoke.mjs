@@ -220,6 +220,8 @@ await page.goto(base + '/#/elevate/my-appraisal'); await settled();
   ok(/Where it stands/.test(t) && /Acknowledging is not agreeing/.test(t) && /Shown when the summative is shared/.test(t) && !/overall (score|rating)/i.test(t.replace(/There is no overall (score|number)[^.]*\./g, '')), 'Elevate: the steps are listed, ratings wait for the summative, and there is no overall score');
   ok(/District context/.test(t) && /Coaching only/.test(t) && await page.locator('main #evidence').count() === 1 && await page.locator('main #answer').count() === 1 && await page.locator('main [data-rate]').count() === 0,
      'Elevate: evidence sits under dimensions with the district\'s priorities as context; the employee can add evidence and answer, and cannot rate');
+  ok(/Dates the rules set/.test(t) && /working days/.test(t) && /19 TAC §150\.1003/.test(t) && /Student performance/.test(t) && /met expected growth/.test(t) && /never refused/.test(t),
+     'Elevate: the appraisal shows the dates the rules set, each with its rule, and student performance beside its results');
   await shot('elevate-my-appraisal'); }
 await page.goto(base + '/#/elevate/command-center'); await settled();
 { const t = await page.textContent('main');
@@ -248,7 +250,8 @@ await page.goto(base + '/#/elevate/frameworks'); await settled();
   await shot('elevate-framework'); }
 await page.goto(base + '/#/elevate/rules'); await settled();
 { const t = await page.textContent('main');
-  ok(/2027-28/.test(t) && /Proposed/.test(t) && /Not read/.test(t) && /November 12, 2026/.test(t) && /not legal advice/.test(t), 'Elevate: the rules screen shows TEA\'s three years, what is only proposed, and what was not read');
+  ok(/2027-28/.test(t) && /Proposed/.test(t) && /November 12, 2026/.test(t) && /not legal advice/.test(t) && /R-TX-APR-101/.test(t) && /TX-2026\.12\.1/.test(t) && /never from code/.test(t)
+     && await page.locator('main a[href*="ch150aa.pdf"]').count() >= 10, 'Elevate: the rules screen shows TEA\'s three years, what is only proposed, and the appraisal rules of the legal baseline, each linked to its source');
   await shot('elevate-rules'); }
 await page.goto(base + '/#/elevate/growth-plan'); await settled();
 { const t = await page.textContent('main');
@@ -269,6 +272,29 @@ await page.goto(base + '/#/elevate/assignments'); await settled();
 { const t = await page.textContent('main');
   ok(/Instructional coaching/.test(t) && /between the coach and the teacher/.test(t) && await page.locator('main #coach').count() === 1, 'Elevate: the office assigns coaches, and is told that coaching stays between coach and teacher');
   await shot('elevate-assignments-coaching'); }
+
+await page.goto(base + '/#/elevate/calendar'); await settled();
+{ const t = await page.textContent('main');
+  ok(/What is due/.test(t) && /Cycle calendars/.test(t) && /Instructional calendar/.test(t) && /Administrators not appraised in 15 months/.test(t) && /21\.354\(d\)/.test(t) && await page.locator('main a[href*="command-center?e="]').count() >= 1,
+     'Elevate: the calendar lists what is due with its rule, each cycle\'s days of instruction, and administrators not appraised in 15 months');
+  await shot('elevate-calendar'); }
+await page.goto(base + '/#/elevate/student-growth'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Grade-level unit assessments/.test(t) && /At expectations/.test(t) && /150\.1002\(g\)/.test(t) && /no student is named/i.test(t), 'Elevate: growth measures say how growth is determined; the terms come from the rule; no student is named');
+  await shot('elevate-student-growth'); }
+await page.goto(base + '/#/elevate/calibration'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Grade 4 fractions lesson/.test(t) && /not a score of you/.test(t) && /no one is ranked/.test(t), 'Elevate: a calibration set, said plainly not to score or rank anyone');
+  await shot('elevate-calibration'); }
+await page.goto(base + '/#/elevate/incentive-allotment'); await settled();
+{ const t = await page.textContent('main');
+  ok(/no local designation system/.test(t), 'Elevate: with no local designation system, the Teacher Incentive Allotment workspace says so and shows nothing');
+  await shot('elevate-incentive-allotment'); }
+await page.goto(base + '/#/elevate/reports'); await settled();
+{ const t = await page.textContent('main');
+  ok(/How the records are kept/.test(t) && /SD3575-05a/.test(t) && /PERMANENT/.test(t) && /Default rules for an unscheduled record/.test(t) && /Summary for the service center/.test(t) && /Pause and confirm/.test(t) && !/average/i.test(t.replace(/No total, average or ranking[^.]*\./g, '')),
+     'Elevate: reports show how each record is kept from the verified series, a service center draft to check, and no average');
+  await shot('elevate-reports'); }
 
 // Energy: the command center is a ranked list, labelled as sample data, and each item opens its evidence
 await page.goto(base + '/#/energy/command-center'); await settled();

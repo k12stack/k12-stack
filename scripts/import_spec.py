@@ -693,12 +693,13 @@ KINDS = [
     col("level", True, "number", "The rank of the level, highest is the highest level.", "3"),
     col("text", True, "text", "Paste it from the published rubric.", "Paste the descriptor for this level from the published rubric.")]},
  {"kind": "elevate_cycles", "title": "Appraisal cycles", "who": "Educator Effectiveness (Specialist and above)",
-  "description": "The appraisal years or periods. Appraisals are assigned within a cycle.",
+  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. T-TESS dates are counted from the district's instructional calendar, which every module shares (load it in Student Records); a cycle keeps only the day its appraisal calendar was given to teachers.",
   "columns": [
     col("name", True, "text", "", "2027-28"),
     col("starts", True, "date", "", "2027-08-01"),
     col("ends", True, "date", "", "2028-06-15"),
-    col("status", False, "Planned | Open", "Default Open.", "Planned")]},
+    col("status", False, "Planned | Open", "Default Open.", "Planned"),
+    col("calendar_given_on", False, "date", "The day the appraisal calendar was given to teachers (19 TAC 150.1003(d)).", "2027-08-20")]},
  {"kind": "elevate_assignments", "title": "Who appraises whom", "who": "Educator Effectiveness (Specialist and above)",
   "description": "One row per appraisal: the employee, the appraiser and the approved framework version, in a cycle. Each row passes the same checks as one entered by hand: no one appraises themselves, and the appraiser needs an authorization on file where the district asks for one.",
   "columns": [
@@ -706,5 +707,22 @@ KINDS = [
     col("employee_email", True, "email", "", "ana.teacher@district.example"),
     col("appraiser_email", True, "email", "", "paz.principal@district.example"),
     col("framework", True, "framework short name", "", "T-TESS"),
-    col("version", True, "text", "", "2016")]}
+    col("version", True, "text", "", "2016")]},
+ {"kind": "elevate_measures", "title": "Student growth measures", "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The district's student growth measures, each loaded as a draft. Someone other than the person who loads them approves each one on the Student growth screen before it is used.",
+  "columns": [
+    col("name", True, "text", "", "Grade-level unit assessments"),
+    col("kind", True, "Student learning objective | Portfolio | District assessment | Teacher-created assessment | Third-party assessment, third-party targets | Third-party assessment, district targets | Other", "", "District assessment"),
+    col("method", True, "text", "How growth is determined.", "A pre-test and a post-test on each unit; growth is the change in band between them."),
+    col("expected", True, "text", "What met expected growth means.", "A gain of at least one band."),
+    col("source", True, "text", "Where the data come from.", "District assessment platform"),
+    col("applies_to", False, "text", "Subjects and grades.", "Grades 3 to 5, mathematics"),
+    col("for", False, "Teacher | Principal", "Default Teacher. Principal for campus growth.", "Teacher")]},
+ {"kind": "elevate_orientations", "title": "T-TESS orientations held", "who": "Educator Effectiveness (Specialist and above)",
+  "description": "One row per orientation held. A teacher new to T-TESS in the district is not formally observed until two weeks after it (19 TAC 150.1003(d)(1); 150.1006).",
+  "columns": [
+    col("employee_email", True, "email", "", "ana.teacher@district.example"),
+    col("framework", True, "framework short name", "", "T-TESS"),
+    col("held_on", True, "date", "", "2027-08-18"),
+    col("how", False, "Face to face | Online | Other", "Default Face to face.", "Face to face")]}
 ]

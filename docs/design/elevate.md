@@ -142,7 +142,62 @@ for the people they coach. By default the visit is not attached to the appraisal
 not see it (setting `elevate_coach_visits_to_appraiser`, decision P6). The office sees needs and the library by dimension
 for the district, with counts hidden below the smallest group.
 
+## As built in phases 4 and 6 to 12 (0189 to 0198)
+**Curriculum links (0189).** Teaching and Learning announces each standard it saves and each instructional material the
+district adopts or stops using. Elevate keeps a small reference to each from the event alone; resources and growth plan
+lines name them, and a plan line's standard suggests resources that name it. Neither stack reads the other's tables.
+
+**Phase 4, the Texas rules (0190, 0191).** The rules are baseline rules R-TX-APR-101 to 157 (TX-2026.12.1), read on
+2026-12-09 from TEA's copies of 19 TAC chapter 150 and the Legislature's Education Code (`appraisal_procedures.py`).
+Elevate reads them through the view `elv_rules`; every number it counts comes from a rule's `procedure.params`.
+Subchapter AA's dates apply only to a framework adopted from the library entry `ttess` (150.1001(e)); a pilot or local
+framework is counted by none. The rules count working days without defining them: Elevate counts the instruction and
+staff days of the district's instructional calendar, the one calendar every module shares (Core's `calendar_*`
+functions over Student Records' school years and days), and says so beside every date. Two conditions are enforced:
+no formal observation within two weeks of a required orientation, and no T-TESS summative without a 45-minute
+observation (or segments totalling 45 minutes with both parties' written consent). Every other date is shown and a
+late step marked, never refused, so no teacher loses a summary, a response or a request because someone else was late.
+A rating changed after the summative (150.1003(k), or a second appraisal by a different appraiser, Educ. Code 21.352(c))
+is kept beside the one it replaced, and the summative is shared again. The less-frequent option (150.1003(l)) is
+checked against the last full appraisal and recorded only with the teacher's written agreement and the district's
+setting. The office's calendar lists administrators with no closed appraisal in 15 months (21.354(d)). By default the
+office only tracks: it sees each appraisal's stage and dates, not its content (`elevate_office_reads`, P7, 0200).
+
+**Phase 6, student growth (0192).** A catalog of measures, each with its kind, method, what "met expected growth"
+means and its source, approved by a second person and sealed. A result is two counts on an appraisal; no student is in
+Elevate. The appraiser rates student performance (teachers) or campus growth (principals) beside the results with a
+reason, in the paired terms of 150.1002(g). Nothing calculates it, and no result becomes a score or a weight.
+
+**Phase 7, principals (0193).** T-PESS is adoptable with the five levels 150.1022(e) names. The principal's year has a
+pre-evaluation, mid-year and end-of-year conference, at least one practice goal, each goal rated and campus growth
+rated (150.1022, 150.1023). A framework for principals is assigned only to a person who leads a campus; for an assistant
+principal the district adapts it as its own framework, with the job description it fits (150.1028(b)).
+
+**Phase 8, notices and reports (0194).** Notices say that something waits and where, never what an appraisal says. The
+printable report carries the framework's fingerprint and its own. An evaluation is released only under Educ. Code
+21.355(c) or (d), by the Director, logged and shown to the employee. The 150.1008(b) service center summary is a draft
+of counts by campus and level; the manner the commissioner prescribes was not read.
+
+**Phase 9, calibration and trends (0195).** A set rated by an authorized expert with a reason per dimension, opened by
+someone else. An attempt is set beside the expert's for the appraiser alone; the office sees group counts only at the
+smallest group. Trends count ratings by level per dimension, cycle by cycle, for groups of that size.
+
+**Phase 10, the Teacher Incentive Allotment (0196, D13).** Designation records sit apart and name no appraisal. The two
+figures of 150.1043 are computed only in the workspace, from the latest full T-TESS appraisal and the record's growth
+counts, and stored nowhere. The committee attests the conditions of 150.1041(b)(1) and recommends; TEA decides.
+
+**Phase 11, drafting help (0197).** On the observer's own draft: dimensions for evidence, notes split into pieces, a
+first draft of the feedback. Keyword rules by default; a model only when `elevate_ai_visits` is `policy` and Core's
+`ai_check` approves (personnel records; student information only to a district-hosted model). A model's answer is
+checked field by field and any rating dropped. The observer accepts or declines each suggestion.
+
+**Phase 12, records (0198).** Each kind of record maps to an SD3575-05 subseries and is classified when its appraisal
+or plan closes. No destruction date is computed. A coaching visit outside an appraisal has no series, so the default
+rules for an unscheduled record apply: kept until 10 days' notice to TSLAC and a person's approval (LGC §202.001(a)(3)). The security suite checks the walls across the stack.
+
 ## Not built, and said so on the screens
-Student growth measures, T-PESS and administrator workflows, notifications, reports and
-exports, calibration, TIA, AI, attachments on a visit, voice notes, appeals and amendments after a summative, and every
-number from 19 TAC chapter 150.
+Attachments and voice notes on a visit; Alternate Domain I (lesson internalization) in the T-TESS library; the
+commissioner's counselor form (Educ. Code 21.356, not read); the T-TESS 2 rules proposed on December 4, 2026 (proposed
+only); growth results announced by Teaching and Learning (`learning.growth.measured`, documented, not built); the
+format of the 150.1008(b) submission; the TIA application itself, which is the district's with TEA; a reading of any
+of this by a Texas school attorney.

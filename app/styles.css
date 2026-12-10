@@ -354,13 +354,10 @@ button.big { padding: 12px 18px; font-size: 16px; min-height: 48px; }
 @media (max-width: 760px) { .accrow { grid-template-columns: 1fr auto; } .accsrc { grid-column: 1; } .accsel { grid-column: 1; } }
 .notice.ok { background: var(--success-subtle); color: var(--success); border-color: transparent; }
 
-/* ---------- IT inventory: filters, chips, equipment list, supplies, replacement plan ---------- */
 /* Chart colors, from the design system. Each is at least 3:1 against the surface (WCAG 1.4.11). */
 :root, [data-theme="light"] { --viz-1: #257de0; --viz-2: #f36015; --viz-3: #00a182; --viz-4: #bf8300; --viz-5: #ea5d96; }
 [data-theme="dark"] { --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; }
-.filterbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 4px 0 12px; }
-.filterbar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-muted); }
-.filterbar .grow { flex: 1; min-width: 240px; }
+/* ---------- Filter chips, clickable rows and cover figures (IT inventory's own styles are in app/it.css) ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink-secondary); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
 .chip:hover { background: var(--hover); }
@@ -368,57 +365,10 @@ button.big { padding: 12px 18px; font-size: 16px; min-height: 48px; }
 .chip span { color: var(--ink-muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
 .clickrow { cursor: pointer; }
 .clickrow:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-.pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin: 10px 0; }
-.pager .small { margin-right: auto; }
-.agebar { width: 96px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; margin-bottom: 3px; }
-.agebar span { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
-.agebar span.hot { background: var(--danger); }
-.score { display: inline-block; min-width: 34px; padding: 2px 8px; border-radius: 6px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; background: var(--surface-subtle); }
-.score.s2 { background: var(--warning-subtle); color: var(--warning); }
-.score.s3 { background: var(--danger-subtle); color: var(--danger); }
-.supgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
-.supcard { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
-.suptop { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.suptop h3 { margin: 0 0 2px; font-size: 16px; }
 .cover { text-align: right; line-height: 1.1; }
 .cover b { display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cover span { font-size: 12px; color: var(--ink-muted); }
 .cover.hot b { color: var(--danger); }
-.vizfig { margin: 0; }
-.vizfig svg { width: 100%; height: auto; display: block; }
-.vizfig .vgrid { stroke: var(--line); stroke-width: 1; }
-.vizfig .vsep { stroke: var(--line-strong); stroke-dasharray: 3 4; }
-.vizfig .vtick, .vizfig .vsub { font-size: 11px; fill: var(--ink-muted); font-variant-numeric: tabular-nums; }
-.vizfig .vlab { font-size: 12px; fill: var(--ink); font-weight: 600; }
-.vizfig .vval { font-size: 12px; fill: var(--ink-secondary); font-variant-numeric: tabular-nums; }
-.vizfig .vbar rect { stroke: var(--surface); stroke-width: 0; }
-.vizfig .vbar:hover rect, .vizfig .vbar:focus rect { opacity: .82; }
-.vizfig rect.backlog { opacity: .78; }
-.vlegend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-secondary); margin-top: 6px; }
-.vlegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.tableview { margin-top: 10px; }
-.tableview summary { cursor: pointer; color: var(--brand); font-size: 13px; }
-.planlist { display: grid; gap: 14px; margin-top: 14px; }
-.plancard { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--surface); }
-.plancard.adopted { border-color: var(--success); box-shadow: inset 3px 0 0 var(--success); }
-.plantop { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.plantop h3 { margin: 2px 0; font-size: 17px; }
-.planyears { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; margin: 14px 0; }
-.py { display: flex; flex-direction: column; gap: 1px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.py b { font-size: 13px; }
-.pybar { position: relative; height: 70px; background: var(--surface-subtle); border-radius: 4px; margin-bottom: 4px; overflow: hidden; }
-.pybar span { position: absolute; left: 0; right: 0; bottom: 0; background: var(--viz-1); border-radius: 4px 4px 0 0; }
-.pybar i { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed var(--ink-secondary); }
-.planfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 16px; font-size: 13px; margin-bottom: 4px; }
-.planfacts span { display: block; color: var(--ink-muted); font-size: 12px; }
-.planfacts b { font-size: 16px; font-variant-numeric: tabular-nums; }
-.planfacts b.bad { color: var(--danger); }
-@media (max-width: 760px) { .supgrid { grid-template-columns: 1fr; } .filterbar .grow { min-width: 100%; } }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; }
-}
-
 /* Searchable lists (ui.js table) */
 .tbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
 .tbar .tq { flex: 1 1 240px; min-width: 180px; }

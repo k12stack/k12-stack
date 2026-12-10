@@ -53,6 +53,8 @@ select t_ok(elevate_assign(:'cy', :'TCH', :'PRN', :'fw2') ->> 'reason' like '%no
 select elevate_assign(:'cy', :'TCH', :'PRN', :'fw') ->> 'id' as e1 \gset
 select elevate_assign(:'cy', :'TC2', :'PRN', :'fw') ->> 'id' as e2 \gset
 select t_ok(:'e1' is not null and :'e2' is not null and not t_allowed(elevate_assign(:'cy', :'TCH', :'PRN', :'fw')), 'Paz appraises Tia and Ted; the same appraisal is not assigned twice');
+-- Tia and Ted are new to T-TESS in this district, so each has an orientation first (19 TAC 150.1006; counted in 0191)
+select t_ok(t_allowed(elevate_orientation_record(:'TCH', 'T-TESS', current_date - 20)) and t_allowed(elevate_orientation_record(:'TC2', 'T-TESS', current_date - 20)), 'The office records Tia''s and Ted''s T-TESS orientation');
 reset role;
 select t_ok((select campus = 'campus_t' and status = 'Assigned' from elv_evaluations where id = :'e1') and exists (select 1 from elv_events where evaluation = :'e1' and kind = 'Assigned' and data ->> 'version' = '2016' and data ->> 'fingerprint' ~ '^[0-9a-f]{64}$')
         and exists (select 1 from events where name = 'elevate.evaluation.assigned'), 'The appraisal records its campus and the framework version and fingerprint it started with');
@@ -170,6 +172,16 @@ set role authenticated;
 select pg_temp.as_user(:'TCH');
 select t_ok((select count(*) = 0 from jsonb_array_elements(elevate_evaluation(:'e1') -> 'domains') d, jsonb_array_elements(d -> 'dimensions') m where m -> 'rating' <> 'null'::jsonb) and not t_allowed(elevate_acknowledge(:'e1')),
             'Before the summative is shared the employee sees no rating and has nothing to acknowledge');
+select pg_temp.as_user(:'SPC');
+select elevate_measure_save(null, jsonb_build_object('name', 'Grade-level unit assessments (synthetic)', 'kind', 'District assessment', 'method', 'Pre-test and post-test on each unit; growth is the change between them.',
+  'expected', 'A gain of at least one band between pre-test and post-test.', 'source', 'District assessment platform export')) ->> 'id' as gm \gset
+select pg_temp.as_user(:'DIR');
+select elevate_measure_approve(:'gm') is not null as ok \gset
+select pg_temp.as_user(:'PRN');
+select t_ok(elevate_summative_share(:'e1') ->> 'reason' like 'Student performance is not rated yet%', 'A T-TESS summative includes the performance of the teacher''s students (19 TAC 150.1002(d))');
+select t_ok(elevate_rate(:'e1', 'SP', 3, 'Most of the class met the unit growth target.') ->> 'reason' like 'Enter the student growth results first%', 'Student performance is rated beside results, not before them');
+select elevate_growth_result(jsonb_build_object('evaluation', :'e1', 'measure', :'gm', 'students', 22, 'met', 15, 'period', 'Fall units 1 to 3')) is not null as ok \gset
+select t_ok(t_allowed(elevate_rate(:'e1', 'SP', 3, 'Fifteen of twenty-two students met the unit growth target.')), 'Paz rates student performance beside the result');
 select pg_temp.as_user(:'PRN');
 select t_ok(t_allowed(elevate_summative_share(:'e1')) and elevate_rate(:'e1', '2.5', 4, 'Changed my mind after sharing the summative.') ->> 'reason' like '%not changed afterwards%' and not t_allowed(elevate_close(:'e1')), 'Paz shares the summative; ratings then hold; closing without an acknowledgment needs a reason');
 select pg_temp.as_user(:'TCH');

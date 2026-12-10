@@ -1,0 +1,1493 @@
+{
+  "about": "Derived from settings-registry.json and the rules. Do not edit by hand.",
+  "dependencies": [
+    {
+      "setting": "records.schedule_sd.adopted",
+      "dependent_settings": [
+        "records.schedule_editions",
+        "records.rmo"
+      ],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices",
+        "elevate"
+      ],
+      "affected_workflows": [
+        "disposition",
+        "retention_calculation"
+      ],
+      "governing_rules": [
+        "R-TX-REC-004"
+      ],
+      "required_validation": [
+        "adoption_date and board_reference required when 'yes'"
+      ],
+      "potential_conflicts": [
+        "Series mapped to an unadopted schedule"
+      ],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "records.schedule_gr.adopted",
+      "dependent_settings": [
+        "records.schedule_editions",
+        "records.rmo"
+      ],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices",
+        "elevate"
+      ],
+      "affected_workflows": [
+        "disposition",
+        "retention_calculation"
+      ],
+      "governing_rules": [
+        "R-TX-REC-004"
+      ],
+      "required_validation": [
+        "adoption_date and board_reference required when 'yes'"
+      ],
+      "potential_conflicts": [
+        "Series mapped to an unadopted schedule"
+      ],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "records.schedule_tx.adopted",
+      "dependent_settings": [
+        "records.schedule_editions",
+        "records.rmo"
+      ],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices",
+        "elevate"
+      ],
+      "affected_workflows": [
+        "disposition",
+        "retention_calculation"
+      ],
+      "governing_rules": [
+        "R-TX-REC-004"
+      ],
+      "required_validation": [
+        "adoption_date and board_reference required when 'yes'"
+      ],
+      "potential_conflicts": [
+        "Series mapped to an unadopted schedule"
+      ],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "records.schedules.other",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-REC-004"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "records.schedule_editions",
+      "dependent_settings": [
+        "records.series_classification_map"
+      ],
+      "depended_on_by": [
+        "records.schedule_gr.adopted",
+        "records.schedule_sd.adopted",
+        "records.schedule_tx.adopted"
+      ],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices",
+        "elevate"
+      ],
+      "affected_workflows": [
+        "retention_calculation",
+        "disposition"
+      ],
+      "governing_rules": [
+        "R-TX-REC-003",
+        "R-TX-REC-004"
+      ],
+      "required_validation": [
+        "edition must exist in the baseline"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Requires an approved migration plan; impact preview lists every series whose period changes and every scheduled disposition affected.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "records.rmo",
+      "dependent_settings": [
+        "disposition.approval_matrix"
+      ],
+      "depended_on_by": [
+        "records.schedule_gr.adopted",
+        "records.schedule_sd.adopted",
+        "records.schedule_tx.adopted"
+      ],
+      "affected_modules": [
+        "governance",
+        "core"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-REC-012"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "board_action"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "records.local_extensions",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices",
+        "elevate"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-REC-002",
+        "R-TX-REC-017"
+      ],
+      "required_validation": [
+        "never shorter than baseline",
+        "not allowed on maximum-period series"
+      ],
+      "potential_conflicts": [
+        "R-TX-REC-017 destroy-by series"
+      ],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "records.av_interpretations",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "work_orders",
+        "projects",
+        "messaging",
+        "hr",
+        "sis"
+      ],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "governing_rules": [
+        "R-TX-REC-014"
+      ],
+      "required_validation": [
+        "all six documentation fields required",
+        "department period must fall inside district limits"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "records.series_classification_map",
+      "dependent_settings": [],
+      "depended_on_by": [
+        "records.schedule_editions"
+      ],
+      "affected_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices",
+        "elevate"
+      ],
+      "affected_workflows": [
+        "classification",
+        "disposition",
+        "holds"
+      ],
+      "governing_rules": [
+        "R-TX-REC-001",
+        "R-TX-REC-005"
+      ],
+      "required_validation": [
+        "series must exist in an adopted schedule"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "records.retroactive_change_policy",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "disposition.approval_matrix",
+      "dependent_settings": [],
+      "depended_on_by": [
+        "records.rmo"
+      ],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core"
+      ],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "governing_rules": [
+        "R-TX-REC-005",
+        "R-TX-REC-012"
+      ],
+      "required_validation": [
+        "no one approves their own request",
+        "each category has a final authority"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "disposition.require_rmo",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "disposition.require_department_head",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "disposition.require_superintendent",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "disposition.dual_approval",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "disposition.certificate_required",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "affected_workflows": [
+        "disposition"
+      ],
+      "governing_rules": [
+        "R-TX-REC-005"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "disposition.require_legal_categories",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "sis",
+        "hr"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-US-IDEA-001"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "disposition.automation_allowed",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "ai_assistant"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [
+        "Any value that lets AI or a job approve"
+      ],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "holds.triggers",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices",
+        "elevate"
+      ],
+      "affected_workflows": [
+        "holds",
+        "disposition",
+        "auto_delete"
+      ],
+      "governing_rules": [
+        "R-TX-REC-007",
+        "R-TX-REC-008",
+        "R-TX-REC-009",
+        "R-TX-REC-016"
+      ],
+      "required_validation": [
+        "filed_litigation, public_information_request and audit cannot be 'none'"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "holds.release_authority",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "public_information",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices",
+        "elevate"
+      ],
+      "affected_workflows": [
+        "holds"
+      ],
+      "governing_rules": [
+        "R-TX-REC-009"
+      ],
+      "required_validation": [
+        "AI and System Architect never allowed"
+      ],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "holds.review_interval_days",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "governance"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "edisposal.methods_by_class",
+      "dependent_settings": [
+        "edisposal.backup_expiry_days"
+      ],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management",
+        "backups",
+        "technology",
+        "integrations"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TECH-NIST-001",
+        "R-TX-REC-010"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "edisposal.sanitization_standard",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "technology",
+        "backups"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TECH-NIST-001"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "edisposal.backup_expiry_days",
+      "dependent_settings": [],
+      "depended_on_by": [
+        "edisposal.methods_by_class"
+      ],
+      "affected_modules": [
+        "backups",
+        "document_management"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "edisposal.immutable_backup_exception",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "backups"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "edisposal.scan_then_destroy",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "document_management"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-REC-013"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.personal_devices_allowed",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.personal_email_allowed",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.personal_messaging_allowed",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.personal_cloud_prohibited",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.managed_device_required",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.local_download_allowed",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.local_encryption_required",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "identity_devices",
+        "messaging",
+        "technology"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-001",
+        "R-TX-PIA-002"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.remote_wipe",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "identity_devices",
+        "technology"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.record_transfer_procedure",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "identity_devices",
+        "hr",
+        "messaging"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-002"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "devices.departure_procedure",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "hr",
+        "identity_devices"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-002",
+        "R-TX-PIA-003"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.approved_vendors",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.approved_models",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.approved_use_cases",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.prohibited_data",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PRIV-001"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.student_data",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-005",
+        "R-TX-PRIV-001"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.vendor_retention",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.training_permitted",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PRIV-001"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.data_residency",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.prompt_retention",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-AI-001"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.output_retention",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-AI-001"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.human_review",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.record_classification_policy",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-AI-001"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "ai.connectors",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "ai_assistant",
+        "integrations",
+        "search_analytics"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "privacy.confidentiality_classes",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "core",
+        "search_analytics",
+        "ai_assistant",
+        "integrations",
+        "document_management",
+        "parent_portal",
+        "sis"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-PIA-005",
+        "R-TX-REC-010"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "parents.default_record_access",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "parent_portal",
+        "sis",
+        "lms"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-US-FERPA-002"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "parents.order_review_required",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "parent_portal",
+        "sis",
+        "campus",
+        "transportation"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-EDC-001",
+        "R-TX-FAM-001"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "parents.address_redaction",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "parent_portal",
+        "sis",
+        "transportation",
+        "messaging"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-FAM-004"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "parents.age18_transfer",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "parent_portal",
+        "sis"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-TX-EDC-001",
+        "R-US-FERPA-003"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer",
+        "legal_counsel"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "parents.invitations_enabled",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "parent_portal",
+        "messaging"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [
+        "R-US-FERPA-004"
+      ],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    },
+    {
+      "setting": "parents.review_reminder_days",
+      "dependent_settings": [],
+      "depended_on_by": [],
+      "affected_modules": [
+        "parent_portal",
+        "campus"
+      ],
+      "affected_workflows": [],
+      "governing_rules": [],
+      "required_validation": [],
+      "potential_conflicts": [],
+      "required_approvals": [
+        "records_management_officer"
+      ],
+      "migration_behavior": "Applies to records classified after the effective date. Existing records keep their computed state until a migration is approved.",
+      "rollback_behavior": "Restore the previous version; records evaluated in between are re-evaluated, never destroyed by the rollback."
+    }
+  ]
+}

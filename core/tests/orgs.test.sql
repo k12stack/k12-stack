@@ -163,6 +163,12 @@ select t_ok(not exists (
                            -- it is in effect), the same for every district, loaded only by migration (0186). A
                            -- district's adopted copy, its governance record and its appraisals are behind the wall.
                            'elv_sources', 'elv_library',
+                           -- Universal data: the five paired terms 19 TAC 150.1002(g) gives for rating the performance
+                           -- of a teacher's students (0192), written only by migrations.
+                           'elv_sp_terms',
+                           -- Code: which SD3575-05 subseries each kind of Elevate record is classified under (0198),
+                           -- written only by migrations. A district's classifications are behind the wall.
+                           'elv_retention_map',
                            -- Code: the class of every student field, the export kinds and the named shares to other
                            -- stacks (0152), written only by migrations. A district's switches, exports and logs are
                            -- behind the wall. The two defaults tables are suggested starting values, copied per district.
