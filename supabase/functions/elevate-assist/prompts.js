@@ -15,8 +15,8 @@ export function prompt(input) {
     user: `Dimensions: ${dims}\n${fence('evidence', JSON.stringify((input.evidence || []).slice(0, 30)))}` };
   if (input.kind === 'Organize notes') return { system: RULES + ' Split the notes into separate, factual pieces of evidence: what the teacher and students said and did, one observation each, ' +
       'in the observer\'s words. JSON array: [{"body": one piece, "codes": [up to two dimension codes from the list]}].',
-    user: `Dimensions: ${dims}\n${fence('notes', String(input.observed || '').slice(0, 4000))}` };
+    user: `Dimensions: ${dims}\n${fence('notes', [String(input.observed || ''), ...(input.transcripts || [])].join('\n').slice(0, 8000))}` };
   return { system: RULES + ' Draft feedback fields from the evidence, in plain, specific words that point at what was seen. JSON object with any of: ' +
       '{"working": what is working, "improve": one thing to improve, "matters": why it matters for students, "support": what support or action follows}. Leave out a field you cannot ground in the evidence.',
-    user: `${fence('notes', String(input.observed || '').slice(0, 4000))}\n${fence('evidence', JSON.stringify((input.evidence || []).slice(0, 30)))}` };
+    user: `${fence('notes', [String(input.observed || ''), ...(input.transcripts || [])].join('\n').slice(0, 8000))}\n${fence('evidence', JSON.stringify((input.evidence || []).slice(0, 30)))}` };
 }

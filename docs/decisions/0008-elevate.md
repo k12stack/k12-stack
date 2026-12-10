@@ -68,4 +68,11 @@
   appraiser before the contract term ends, or by a second appraiser the office assigns; the old rating is kept. Open:
   each district's written second-appraisal procedures (150.1004) decide which rating stands; Elevate keeps both.
 - **P10. The default for visit notes and AI.** `elevate_ai_visits` is `never`. Visit notes are personnel records; a
-  district that wants model help turns it to `policy`, and Core's AI policy still decides.
+  district that wants model help turns it to `policy`, and Core's AI policy still decides. A person's own key changes this for their own drafting (P11).
+- **P11. A person's own AI key, and files on a visit** (owner, 2026-12-10). "If an individual has an API key they can use
+  it to enable the AI tools. It's not really a policy issue." Core keeps one key per person, encrypted with the
+  district's key and never shown again (0201); with it, drafting help uses that person's model whatever
+  `elevate_ai_visits` says, and each suggestion names the model. A district can still turn personal keys off
+  (`ai_personal_keys`). Visits carry attachments (PDF, photos) and voice notes, stored privately and readable by whoever
+  may read the visit; a voice note's transcript is typed, or drafted with the observer's own OpenAI key. Not legal advice:
+  whether visit notes may go to a person's own provider under Educ. Code 21.355 is a reading no attorney has reviewed.

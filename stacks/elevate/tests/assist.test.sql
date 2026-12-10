@@ -69,7 +69,7 @@ select (select g ->> 'id' from jsonb_array_elements(elevate_suggestions(:'o1') -
 select t_ok(t_allowed(elevate_suggestion_decide(:'org', false)) and not t_allowed(elevate_suggestion_decide(:'org', true)), 'She declines the organized notes; a decision stands');
 
 -- ===== a model, only as policy allows =====
-select t_ok((elevate_assist_input(:'o1', 'Dimensions', null, null) ->> 'use') = 'rules' and (elevate_assist_input(:'o1', 'Dimensions', 'Anthropic', 'm1') ->> 'why') like '%setting keeps visit notes from any model%',
+select t_ok((elevate_assist_input(:'o1', 'Dimensions', null, null) ->> 'use') = 'rules' and (elevate_assist_input(:'o1', 'Dimensions', 'Anthropic', 'm1') ->> 'why') like '%setting keeps visit notes from%',
             'With no model, or with the district''s setting at never, rules stand in');
 reset role;
 update settings set value = '"policy"' where key = 'elevate_ai_visits';

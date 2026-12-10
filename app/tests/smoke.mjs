@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { elevate: 'Elevate', core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
+  const H1 = { elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -214,6 +214,11 @@ await page.goto(base + '/#/public_information/legal'); await settled();
   await shot('public-information-legal'); }
 
 // Elevate: the employee's appraisal, the appraiser's command center and a draft visit, district trends, frameworks and rules
+await page.goto(base + '/#/elevate/overview'); await settled();
+{ const t = await page.textContent('main');
+  ok(/What is mine to do/.test(t) && /Do next/.test(t) && /Coaching stays between you and the teacher/.test(t) && /Campus leader/.test(t) && /Educator Effectiveness office/.test(t) && /not its content/.test(t)
+     && await page.locator('main .kpi a').count() >= 8, 'Elevate: the home screen has a section for each part a person plays, each led by what needs them, and every count opens');
+  await shot('elevate-home'); }
 await page.goto(base + '/#/elevate/my-appraisal'); await settled();
 { const t = await page.textContent('main');
   ok(/My appraisal, \d{4}-\d{2}/.test(t) && /version 2016/.test(t) && /Fingerprint of the approved framework/.test(t) && /Sample data/.test(t), 'Elevate: an employee sees their appraisal, their appraiser and the framework version it keeps, labelled as sample data');
@@ -234,6 +239,10 @@ await page.goto(base + '/#/elevate/command-center'); await settled();
   ok(/Draft, only you can see it/.test(t) && /Formative coaching/.test(t) && await page.locator('main #quick textarea').count() === 1 && await page.locator('main #fb textarea').count() === 7 && /Do not name students/.test(t),
      'Elevate: a draft visit has a quick note box and the seven parts of feedback, and asks that students are not named');
   ok(/Before you share/.test(t) && /not a model/.test(t) && /blocks nothing/.test(t) && /district target, not a statutory date/.test(t), 'Elevate: the feedback check is plain tests that block nothing, and the target is the district\'s own');
+  ok(/Files and voice notes/.test(t) && await page.locator('main #elv-attach').count() === 1 && await page.locator('main #elv-rec').count() === 1 && /Do not record or photograph students/.test(t),
+     'Elevate: the observer can attach a file or record a voice note on the visit, and is asked not to record students');
+  await page.waitForSelector('main #elv-key', { timeout: 5000 }).catch(() => null);
+  ok(await page.locator('main #elv-key').count() === 1 && /your own AI key/i.test(await page.textContent('main')), 'Elevate: drafting help offers the observer their own AI key');
   await shot('elevate-visit'); }
 await page.goto(base + '/#/elevate/instruction'); await settled();
 { const t = await page.textContent('main');

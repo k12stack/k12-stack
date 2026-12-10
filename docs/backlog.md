@@ -33,7 +33,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Elevate
 - A dimension-to-dimension crosswalk between T-TESS and T-TESS 2, only from one TEA publishes.
 - The final T-TESS 2 rubric as a new library version when TEA publishes it; confirm the pilot's dimension count (eleven found, twelve described).
-- Attachments and voice notes on a visit (the document store and the district's AI policy decide how).
 - A Texas school attorney's review of the appraisal-law readings (decision P4); until then the screens say they are not legal advice.
 
 ## Information Technology

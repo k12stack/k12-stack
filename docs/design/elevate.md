@@ -191,6 +191,20 @@ first draft of the feedback. Keyword rules by default; a model only when `elevat
 `ai_check` approves (personnel records; student information only to a district-hosted model). A model's answer is
 checked field by field and any rating dropped. The observer accepts or declines each suggestion.
 
+**Files, voice notes and personal keys (0201, decision P11).** A visit carries attachments (PDF, photos) and voice
+notes in the private `elevate-visit-files` bucket, at `<district>/<visit>/<hash>`; whoever may read the visit may read
+them, and the observer removes one only while the visit is a draft. A voice note's transcript is typed, or drafted
+through `elevate-assist /transcribe` with the observer's own OpenAI key, and says which model drafted it. A person's own
+AI key (Core, `ai_personal_keys`) turns on model drafting for their own visits; the district can turn personal keys off.
+
+**A home for each part (0202).** `elevate_roles()` names the parts a person plays from the records (being appraised,
+appraiser, coach, campus leader, chief over instruction, office), and the menu shows each screen only to the parts that
+use it (manifest `menuRoles`, `menuNeeds` "role:<part>"); the server still checks every read. The Overview is
+`elevate_home()`: a section per part, each led by what needs the person next. A teacher sees their own steps and
+feedback to answer; an appraiser one queue, most pressing first; a coach the teachers they coach, longest since a visit
+first, with no appraisal data; a campus leader the campus in counts by appraiser; the chief over instruction campuses
+as groups; the office the cycle in counts and dates.
+
 **Phase 12, records (0198).** Each kind of record maps to an SD3575-05 subseries and is classified when its appraisal
 or plan closes. No destruction date is computed. A coaching visit outside an appraisal has no series, so the default
 rules for an unscheduled record apply: kept until 10 days' notice to TSLAC and a person's approval (LGC §202.001(a)(3)). The security suite checks the walls across the stack.

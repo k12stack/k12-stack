@@ -5,7 +5,7 @@
 // The screens hold no rubric, no day count and no score, and decide nothing. No model is used.
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast } from '../ui.js';
 import { addNeed } from './elevate-growth.js';
-import { yearCards, bindYear, visitHelp, trackingPage } from './elevate-year.js';
+import { yearCards, bindYear, visitHelp, trackingPage, visitFilesCard, bindVisitFiles } from './elevate-year.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
@@ -165,6 +165,7 @@ async function visitPage(id) {
           <label>Source<select name="source"><option>Direct observation</option><option>Student work</option><option>Assessment data</option></select></label>
           <label>File under<select name="code"><option value="">Not yet filed</option>${dims.map(d => `<option value="${esc(d.code)}">${esc(d.code)} ${esc(d.name)}</option>`).join('')}</select></label>
           <div class="full formactions"><button class="primary">Add evidence</button></div></form>${o.framework ? `<p class="small muted">Dimensions are from ${esc(o.framework)}.</p>` : '<p class="small muted">This employee has no open appraisal, so there is no framework to file under.</p>'}` : '')) +
+    visitFilesCard(o) +
     (mine && draft ? card('Feedback', `<form id="fb" class="grid2">${FEEDBACK.map(([k, l, h]) => `<label class="full">${esc(l)}<textarea name="${k}" rows="2">${esc(f[k] || '')}</textarea>${h ? `<small>${esc(h)}</small>` : ''}</label>`).join('')}
           <label>Look at progress on<input type="date" name="review_on" value="${esc(f.review_on || '')}"></label>
           <div class="full formactions"><button class="primary">Save the draft</button></div></form>
@@ -176,6 +177,7 @@ async function visitPage(id) {
     (draft ? '' : card(o.role === 'employee' ? 'My answers' : 'The employee\'s answers', table(o.responses, [{ h: 'When', v: r => when(r.at) }, { h: 'Answer', v: r => r.body }], { search: false, empty: 'No answer yet.' }))) +
     (mine && draft ? '<div id="elv-help"></div>' : '');
   if (mine && draft) visitHelp(id);
+  bindVisitFiles(o);
 
   const body = form => Object.fromEntries(new FormData(form).entries());
   bind('#quick', 'submit', e => { e.preventDefault(); const v = body(e.target); act('elevate_evidence_add', { p_fields: { observation: id, source: v.source, body: v.body, codes: v.code ? [v.code] : [] } }, 'Added with the time.'); });
@@ -246,24 +248,76 @@ async function frameworkPage(id) {
 // ------------------------------------------------------------------ the screens
 const pages = {
   async 'Overview'() {
-    const o = await soft(rpc('elevate_overview'), null);
-    if (!o) return notYours('Elevate');
-    const m = o.mine_open;
-    main().innerHTML = head('Elevate', 'Evidence. Growth. Excellence. Appraisal as a way to understand practice, name strengths and decide what support comes next.') +
-      kpis([{ label: 'My appraisal', value: m ? `<a href="${here('my-appraisal')}">${esc(m.status)}</a>` : `<a href="${here('my-appraisal')}">${num(o.mine)}</a>`, sub: m ? `${esc(m.framework)}, appraised by ${esc(m.appraiser)}` : 'on record' },
-        { label: 'Visits shared with me', value: `<a href="${here('visits')}">${num(o.shared_with_me)}</a>`, sub: 'each with its feedback' },
-        { label: 'People I appraise', value: `<a href="${here('command-center')}">${num(o.appraising)}</a>`, sub: o.my_drafts ? `${plural(o.my_drafts, 'draft visit', 'draft visits')} not yet shared` : 'in open appraisals', tone: o.my_drafts ? 'warn' : '' },
-        { label: 'This cycle', value: o.cycle ? esc(o.cycle.name) : 'None open', sub: o.cycle ? `${esc(day(o.cycle.starts))} to ${esc(day(o.cycle.ends))}` : 'The office opens a cycle under Assignments' }]) +
-      card('Where to go', `<ul>
-          <li><a href="${here('my-appraisal')}"><b>My appraisal</b></a>: your appraiser, the framework and its version, what is done and what is left, your feedback, your evidence and your answers.</li>
-          ${o.appraising || o.leads ? `<li><a href="${here('command-center')}"><b>Command center</b></a>: the people you appraise, by what needs you first.</li><li><a href="${here('visits')}"><b>Visits</b></a>: record a walkthrough or an observation from a phone, and share feedback.</li>` : ''}
-          <li><a href="${here('growth-plan')}"><b>Growth plan</b></a>: the needs you are working on, where each came from, the learning you have recorded, and <a href="${here('resources')}">resources</a> filed under the same dimension.</li>
-          ${o.office || o.leads ? `<li><a href="${here('instruction')}"><b>Instruction</b></a>: where evidence is being gathered and how feedback is moving, for groups only, beside the district's instructional priorities.</li>` : ''}
-          ${o.office ? `<li><a href="${here('frameworks')}"><b>Frameworks</b></a> and <a href="${here('assignments')}"><b>Assignments</b></a>: the rubrics the district has approved, and who appraises whom.</li>` : ''}
-          <li><a href="${here('rules')}"><b>Rules</b></a>: where each rule comes from, and whether it is in effect or only proposed.</li></ul>`) +
-      card('Frameworks in use', table(o.frameworks, [{ h: 'Framework', v: f => f.label }, { h: 'For', v: f => f.kind }, { h: 'In effect from', v: f => day(f.effective_from) }], { search: false, empty: 'The district has not approved a framework yet.' })) +
-      card('What Elevate does not do', `<p>It does not score anyone. A person observes, a person gives feedback, and the assigned appraiser rates each dimension with a written reason that rests on evidence the employee can see.
-        There is no overall number, no ranking of teachers and no ranking of campuses. Coaching visits are kept apart from appraisal. No model is used in this version.</p>`);
+    const o = await soft(rpc('elevate_home'), null);
+    if (!o || o.allowed === false) return notYours('Elevate');
+    const roles = o.roles || [], STEP = { Overdue: 'bad', 'Due soon': 'warn', 'Past the district target': 'bad', Draft: 'warn', Open: '', Scheduled: '' };
+    const link = (href, v) => `<a href="${href}">${num(v)}</a>`;
+    const step = s => s.observation ? here('visits', { o: s.observation }) : here('command-center', { e: s.evaluation });
+    const PART = { employee: 'Being appraised', appraiser: 'Appraiser', coach: 'Coach', lead: 'Campus leader', instruction: 'Instruction', office: 'Educator Effectiveness office' };
+    const sections = [];
+
+    if (o.employee) { const t = o.employee, ev = t.evaluation, myEv = ev ? here('my-appraisal', { e: ev.id }) : here('my-appraisal');
+      const todo = [...(t.to_acknowledge ? [{ what: 'Acknowledge your summative (acknowledging is not agreeing)', href: here('my-appraisal', { e: t.to_acknowledge }), status: 'Waiting on you' }] : []),
+        ...(t.to_answer || []).map(v => ({ what: `Read and answer: ${v.kind.toLowerCase()} by ${v.observer}`, href: here('visits', { o: v.id }), due: null, status: `Shared ${day(v.shared_at)}` })),
+        ...(t.goals_to_agree ? [{ what: `Agree ${t.goals_to_agree === 1 ? 'your goal' : `${t.goals_to_agree} goals`} with your appraiser`, href: myEv, status: 'Draft' }] : []),
+        ...(t.steps || []).map(x => ({ what: x.what, href: myEv, due: x.due, status: x.status }))];
+      sections.push(kpis([{ label: 'My appraisal', value: ev ? `<a href="${myEv}">${esc(ev.status)}</a>` : `<a href="${myEv}">None open</a>`, sub: ev ? `${esc(ev.framework)}, with ${esc(ev.appraiser)}` : 'No appraisal this cycle' },
+          { label: 'Feedback to answer', value: link(here('visits'), (t.to_answer || []).length), sub: 'shared in the last 30 days', tone: (t.to_answer || []).length ? 'warn' : '' },
+          { label: 'Growth plan', value: link(here('growth-plan'), t.plan_open), sub: t.plan_due ? `${num(t.plan_due)} due within two weeks` : 'steps in progress', tone: t.plan_due ? 'warn' : '' },
+          { label: 'My coach', value: (t.coaches || []).length ? esc(t.coaches.join(', ')) : 'None', sub: (t.coaches || []).length ? 'what you discuss stays between you' : 'the office assigns coaches' }]) +
+        card('What is mine to do', table(todo, [{ h: 'Next', html: x => `<a href="${x.href}"><b>${esc(x.what)}</b></a>` }, { h: 'By', v: x => x.due ? day(x.due) : '' }, { h: '', html: x => pill(x.status, STEP[x.status] || 'warn') }],
+          { search: false, empty: 'Nothing is waiting on you. Your appraiser and the dates are under My appraisal.' })));
+    }
+
+    if (o.appraiser) { const a = o.appraiser;
+      sections.push(card(PART.appraiser, kpis([{ label: 'People I appraise', value: link(here('command-center'), a.people), sub: 'in open appraisals' },
+          { label: 'Overdue steps', value: link(here('calendar'), a.overdue), sub: 'by the Texas rules', tone: a.overdue ? 'bad' : '' },
+          { label: 'Due soon', value: link(here('calendar'), a.due_soon), sub: 'counted on the school calendar', tone: a.due_soon ? 'warn' : '' },
+          { label: 'Draft visits', value: link(here('visits'), a.drafts), sub: a.drafts_late ? `${num(a.drafts_late)} past the ${num(o.target_days)}-day district target` : 'not yet shared', tone: a.drafts_late ? 'bad' : '' },
+          { label: 'Waiting on acknowledgment', value: link(here('command-center'), a.awaiting_ack), sub: 'summatives shared' }]) +
+        table(a.queue || [], [{ h: 'Do next', html: s => `<a href="${step(s)}"><b>${esc(s.what)}</b></a><div class="small muted">${esc(s.employee)}</div>` },
+            { h: 'By', v: s => s.due ? day(s.due) : '' }, { h: '', html: s => pill(s.status, STEP[s.status] || '') }],
+          { search: false, empty: 'Nothing is overdue or due soon in the appraisals you do.' }),
+        `<a class="btn" href="${here('visits')}">Record a visit</a> <a class="btn" href="${here('command-center')}">Command center</a>`));
+    }
+
+    if (o.coach) { const c = o.coach.teachers || [];
+      sections.push(card(PART.coach, table(c, [{ h: 'Teacher', html: x => `<b>${esc(x.employee)}</b><div class="small muted">${esc(x.focus || '')}</div>` },
+          { h: 'Last visit', html: x => x.last_visit ? `${esc(day(x.last_visit))} <span class="small muted">(${num(x.days)} days)</span>` : pill('Not yet', 'warn') },
+          { h: 'Drafts', html: x => x.drafts ? link(here('visits'), x.drafts) : '' }, { h: 'Growth plan steps', html: x => x.plan_open ? link(here('growth-plan', { p: x.employee_id }), x.plan_open) : '' },
+          { h: '', html: x => `<a class="btn" href="${here('visits', { new: x.employee_id })}">Record a coaching visit</a>` }], { search: false, empty: 'No one is assigned to you for coaching today.' }) +
+        '<p class="small muted">Longest since a visit first. Coaching stays between you and the teacher: you see no appraisal, rating or deadline, and the appraiser does not see your visits.</p>'));
+    }
+
+    if (o.lead) { const l = o.lead, bs = l.by_status || {};
+      sections.push(card(`${PART.lead}: ${esc((l.campuses || []).join(', '))}`, kpis([{ label: 'Appraisals this cycle', value: link(here('command-center'), l.total), sub: Object.entries(bs).map(([k, v]) => `${num(v)} ${k.toLowerCase()}`).join(', ') },
+          { label: 'Overdue steps', value: link(here('calendar'), l.overdue), sub: 'across the campus', tone: l.overdue ? 'bad' : '' },
+          { label: 'Visits shared', value: link(here('instruction'), l.visits_shared_30), sub: 'in the last 30 days' }]) +
+        table(l.by_appraiser || [], [{ h: 'Appraiser', html: x => `${esc(x.appraiser)}${x.mine ? ' <span class="small muted">(you)</span>' : ''}` }, { h: 'Appraisals', v: x => num(x.appraisals) },
+          { h: 'Overdue steps', html: x => x.overdue ? `<a href="${here('calendar')}">${pill(num(x.overdue), 'bad')}</a>` : pill('None', 'ok') }], { search: false })));
+    }
+
+    if (o.instruction) { const c = o.instruction.campuses || [];
+      sections.push(card(PART.instruction, table(c, [{ h: 'Campus', v: x => x.campus }, { h: 'Appraisals this cycle', html: x => link(here('instruction'), x.appraisals) },
+          { h: 'Visits shared, last 30 days', html: x => link(here('instruction'), x.visits_shared_30) }], { search: false, empty: 'No appraisals in an open cycle.' }) +
+        `<p class="small muted">Campuses as groups; no one is named or ranked. <a href="${here('instruction')}">Instruction</a> shows where evidence is gathered, beside the district's priorities.</p>`));
+    }
+
+    if (o.office) { const f = o.office, bs = f.by_status || {};
+      const needs = [[f.second_appraisals, 'Second appraisals asked for', here('calendar')], [f.orientation_needed, 'Teachers new to T-TESS without an orientation', here('calendar')],
+        [f.frameworks_waiting, 'Frameworks waiting for approval', here('frameworks')], [f.measures_waiting, 'Student growth measures waiting for approval', here('student-growth')],
+        [f.calendar_not_given, 'Cycles whose appraisal calendar is not recorded as given', here('calendar')]].filter(([n]) => n);
+      sections.push(card(PART.office, kpis([{ label: 'Appraisals this cycle', value: link(here('assignments'), f.total), sub: Object.entries(bs).map(([k, v]) => `${num(v)} ${k.toLowerCase()}`).join(', ') },
+          { label: 'Appraisals with an overdue step', value: link(here('calendar'), f.appraisals_overdue), sub: `${num(f.overdue_steps)} steps in all`, tone: f.appraisals_overdue ? 'bad' : '' },
+          { label: 'Coaching assignments', value: link(here('assignments'), f.coaching), sub: 'active today' }]) +
+        (needs.length ? `<ul>${needs.map(([n, t, h]) => `<li><a href="${h}">${esc(t)}: <b>${num(n)}</b></a></li>`).join('')}</ul>` : '<p>Nothing is waiting on the office.</p>') +
+        '<p class="small muted">The office tracks each appraisal\'s stage and dates, not its content (Educ. Code 21.355).</p>'));
+    }
+
+    main().innerHTML = head(`Elevate${o.name ? `: ${esc(o.name)}` : ''}`, roles.length ? `What needs you, as ${roles.map(r => PART[r] || r).join(', ').toLowerCase()}. ${o.cycle ? `Cycle ${esc(o.cycle.name)}, ${esc(day(o.cycle.starts))} to ${esc(day(o.cycle.ends))}.` : 'No cycle is open.'}`
+        : 'You have no part in an appraisal or in coaching. Resources and Rules are open to everyone.') +
+      (sections.join('') || card('Where to go', `<ul><li><a href="${here('resources')}"><b>Resources</b></a>: professional learning, filed by dimension.</li><li><a href="${here('rules')}"><b>Rules</b></a>: where each rule comes from.</li></ul>`)) +
+      '<p class="small muted">Elevate scores no one: no overall number, no ranking of teachers or campuses. A rating is the appraiser\'s judgment, with its reason and evidence.</p>';
   },
 
   async 'My appraisal'() {
@@ -314,7 +368,7 @@ const pages = {
       card('Visits shared with me', table(o.shared_with_me, [{ h: 'Visit', html: v => `<a href="${here('visits', { o: v.id })}"><b>${esc(v.kind)}</b></a>${v.sample ? ' ' + SAMPLE : ''}<div class="small muted">${esc(when(v.started_at))}, by ${esc(v.observer)}</div>` },
           { h: 'For', html: v => purpose(v) }, { h: '', html: v => v.answered ? '<span class="small muted">You answered</span>' : '' }], { search: false, empty: 'No visit has been shared with you.' }));
     bind('#new', 'click', () => newVisit(o.may_visit));
-    if (p.get('new') && can) newVisit(o.may_visit);
+    if (p.get('new') && can) newVisit(o.may_visit, (o.may_visit || []).some(x => x.id === p.get('new')) ? p.get('new') : '');
   },
 
   async 'Instruction'() {
