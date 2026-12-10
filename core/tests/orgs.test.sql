@@ -158,6 +158,11 @@ select t_ok(not exists (
                            'tax_tables', 'trs_rates',
                            -- Code: which domains the sync engine can sync and which provider imports each (0150).
                            'sync_domains',
+                           -- Universal data: what the State publishes for educator appraisal (the names of each
+                           -- framework's domains, dimensions and indicators, and where each rule comes from and whether
+                           -- it is in effect), the same for every district, loaded only by migration (0186). A
+                           -- district's adopted copy, its governance record and its appraisals are behind the wall.
+                           'elv_sources', 'elv_library',
                            -- Code: the class of every student field, the export kinds and the named shares to other
                            -- stacks (0152), written only by migrations. A district's switches, exports and logs are
                            -- behind the wall. The two defaults tables are suggested starting values, copied per district.

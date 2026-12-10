@@ -26,12 +26,14 @@ import { SIS } from './sis-fixtures.js';
 import { ENERGY } from './energy-fixtures.js';
 import { GOVERNANCE } from './governance-fixtures.js';
 import { PUBLIC_INFORMATION } from './public-information-fixtures.js';
+import { ELEVATE } from './elevate-fixtures.js';
 
 export const RPC = {
   ...SIS,
   ...ENERGY,
   ...GOVERNANCE,
   ...PUBLIC_INFORMATION,
+  ...ELEVATE,
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },
   my_notifications: { unread: 2, items: [{ id: 'n1', topic: 'core.notice', title: 'Board packet posted', body: 'The December packet is on the portal.', link: '#/core', created_at: '2026-12-03T15:00:00Z', read_at: null, channels: ['inapp', 'email'] }, { id: 'n2', topic: 'payroll.pay_stub', title: 'Your pay stub for Dec 15, 2026', body: 'Your pay stub for Dec 15, 2026 is ready to view.', link: null, created_at: '2026-12-03T14:00:00Z', read_at: null, channels: ['inapp'] }], topics: [{ topic: 'core.notice', label: 'General notices', required: false, default_channels: ['inapp', 'email'] }, { topic: 'payroll.pay_stub', label: 'Your pay stub', required: true, default_channels: ['inapp', 'email'] }], prefs: [] },
   reporting_overview: { collections: [], would_fail: 0, warnings: 0 },

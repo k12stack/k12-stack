@@ -16,6 +16,7 @@
 \i supabase/seed/demo_energy.sql
 \i supabase/seed/demo_governance.sql
 \i supabase/seed/demo_public_information.sql
+\i supabase/seed/demo_elevate.sql
 \set TPL 'a0000000-0000-0000-0000-000000000001'
 select t_ok((select count(*) from energy_budgets where org_id = :'TPL') > 0 and (select count(*) from legal_holds where org_id = :'TPL' and matter_type = 'public_information_request') > 0,
             'The demo district has monthly budgets and public information holds, the rows that stopped the copy');
@@ -109,6 +110,7 @@ select set_config('request.jwt.claims', '', false) \g /dev/null
 \i supabase/seed/demo_energy.sql
 \i supabase/seed/demo_governance.sql
 \i supabase/seed/demo_public_information.sql
+\i supabase/seed/demo_elevate.sql
 create function pg_temp.cross_org() returns table(child text, col text, parent text, n bigint) language plpgsql as $$
 declare f record; k bigint;
 begin

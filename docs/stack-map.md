@@ -31,6 +31,7 @@ Every department and every database module belongs to one stack. The office show
 | Employee Stack | Live | `stacks/employee` | `employee` | CHRO |
 | Teaching and Learning Stack | Live | `stacks/learning` | `learning` | CAO |
 | Student Records Stack | Live | `stacks/student` | `student` | CAO |
+| Elevate Stack | Live | `stacks/elevate` | `elevate` | CAO |
 | Information Technology Stack | Live | `stacks/technology` | `technology` | CTO |
 | Board and Governance Stack | Live | `stacks/governance` | `governance` | Chief of Staff |
 | Public Information Stack | Live | `stacks/public_information` | `public_information` | Chief of Staff |
@@ -168,6 +169,10 @@ For each department a chief owns, the workspace shows:
 | `governance.policy.adopted` | Board and Governance (0169) | Nothing yet. Raised when a person records the carried motion that adopted a policy revision |
 | `public_information.request.received` | Public Information (0174) | Nothing yet. Raised when a request is saved; carries the tracking number, not the requestor or the words |
 | `public_information.request.closed` | Public Information (0174) | Nothing yet. Raised when a request is closed or withdrawn, with the outcome |
+| `elevate.framework.approved` | Elevate (0186) | Nothing yet. Raised when a second person approves a framework and it is sealed; carries the short name, version and effective date |
+| `elevate.evaluation.assigned` | Elevate (0186) | Nothing yet. Raised when an appraisal is assigned; carries who, the cycle and the framework version |
+| `elevate.observation.shared` / `elevate.summative.shared` | Elevate (0187) | Nothing yet. Raised when a visit or a summative is shared with the employee; carries who and what kind, never the words or a rating |
+| `elevate.evaluation.completed` | Elevate (0187) | Nothing yet (Human Resource is the intended listener). Raised when an appraisal is closed; carries the employee and the framework version, never a rating |
 | `governance.motion.recorded` / `governance.minutes.approved` | Board and Governance (0168) | Nothing yet. Raised when a person records a motion and its votes, and when the Board's approval of minutes is recorded |
 | `governance.change.verified` | Board and Governance (0172) | Nothing yet. Raised when a second person verifies a recorded change in law at its source |
 | `governance.impact.reviewed` | Board and Governance (0172) | Nothing yet. Raised when a person records the legal review of an impact assessment |

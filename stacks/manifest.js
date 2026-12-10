@@ -898,6 +898,64 @@ export default {
       "tryThis": "As Principal, open Discipline and read an incident: the narrative is decrypted for you and the opening is logged against every student in it. Then open Data protection as Director of Student Services to see that log."
     },
     {
+      "id": "elevate",
+      "name": "Elevate Stack",
+      "tag": "Instructional effectiveness",
+      "blurb": "The district's record of teaching practice and growth: appraisal, coaching, feedback and goals beside the district's instructional priorities. A rubric is data with a version, approved with the governance record and sealed. Coaching is kept apart from appraisal. A rating is the appraiser's judgment with its reason; nothing is scored by a machine or totalled. A proposed rule requires nothing. It is not legal advice.",
+      "group": "academics",
+      "status": "live",
+      "sort": 28,
+      "defaultChief": "cao",
+      "inCatalog": true,
+      "modules": [
+        "My appraisal",
+        "Command center",
+        "Visits",
+        "Instruction",
+        "Frameworks",
+        "Assignments",
+        "Rules"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "My appraisal",
+          "Command center",
+          "Visits",
+          "Instruction",
+          "Frameworks",
+          "Assignments",
+          "Rules",
+          "Settings"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [],
+      "settingsCategories": [
+        "Elevate"
+      ],
+      "folders": [
+        "stacks/elevate"
+      ],
+      "dbModules": [
+        "elevate"
+      ],
+      "pages": [
+        "app/pages/elevate.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_elevate.sql"
+      ],
+      "demoRoles": [
+        "Director of Educator Effectiveness",
+        "Principal",
+        "Teacher",
+        "Chief Academic Officer"
+      ],
+      "tryThis": "As the Principal, open the command center, then a teacher. Switch to the Teacher and open My appraisal to see the same record from the other side. As the Director, open Frameworks."
+    },
+    {
       "id": "technology",
       "name": "Information Technology Stack",
       "tag": "Help desk and devices",

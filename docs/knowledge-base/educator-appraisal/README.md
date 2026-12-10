@@ -1,0 +1,80 @@
+# Educator appraisal: sources and requirements
+
+Reference for the Elevate Stack (`stacks/elevate`). It says where each rule comes from, whether it is in effect, what
+was actually read, and what the system does about it. The same list is in the database as `elv_sources` (0186) and on
+the stack's Rules screen. **Not legal advice. No attorney has reviewed it.**
+
+Rules for whoever changes this file or the stack:
+1. Take requirements only from the statute, the adopted rule, or the agency's own publication. A news report or a
+   vendor's page can point at a source; it is never the source.
+2. Keep five things apart and label which is which: a **statute**, an **adopted rule in effect**, a **proposed rule**,
+   **agency guidance**, and **district policy**.
+3. A proposed rule requires nothing. It is shown as proposed and no count, gate or screen depends on it.
+4. Where a source was not read, write "Not read. Pause and confirm" and build nothing from it. Never fill the gap from
+   memory.
+5. When a rule is adopted or a rubric is finalized, change the library by migration (a new row or a new version; never
+   an edit to a version districts have adopted), update this file, and date the change in the log at the bottom.
+
+## What is in effect, what is proposed (as of 2026-12-09)
+
+| Source | Kind | Standing | Applies to | Read? | What Elevate does |
+|---|---|---|---|---|---|
+| Educ. Code § 21.351 | Statute | In effect | Teachers | **Not read** | Nothing counted. Named by TEA as the basis of T-TESS |
+| Educ. Code § 21.352 | Statute | In effect | Teachers, local systems | **Not read** | The local framework's governance record asks for the items the owner's directive lists (committees, criteria, board adoption). LEGAL REVIEW REQUIRED |
+| Educ. Code § 21.354 | Statute | In effect | Administrators | **Not read** | Nothing counted |
+| Educ. Code § 21.3541 | Statute | In effect | Principals | **Not read** | Nothing counted |
+| 19 TAC ch. 150, subch. AA, §§ 150.1001–150.1008 | Adopted rule | In effect | T-TESS (150.1007: local alternatives) | Section list and titles only | Screens name the sections. No observation count, minute count or conference date is in the system |
+| 19 TAC § 150.1001(g) | Adopted rule | In effect (adopted, Sept. 25, 2026 Texas Register) | Pilot systems TEA identifies | Adoption notice | A pilot framework is approved only with the district's record of being named a pilot system |
+| 19 TAC ch. 150, subch. BB, §§ 150.1021–150.1028 | Adopted rule | In effect | Principals; 150.1028 other campus administrators | Section list and titles only | A principal framework is never applied to an assistant principal on its own |
+| 19 TAC ch. 150, subch. CC, § 150.1031 | Adopted rule | In effect | Superintendents | Title only | Not built |
+| 19 TAC ch. 150, subch. DD, §§ 150.1041–150.1043 | Adopted rule | In effect | Teacher Incentive Allotment | Section list and titles only | Not built. No designation is predicted or awarded |
+| Texas Register, Dec. 4, 2026: 19 TAC §§ 150.1001–150.1005, 150.1007 | **Proposed rule** | **Proposed.** Comments reported open to Jan. 4, 2027 | T-TESS | Issue contents only; the proposed text was **not read** | **Nothing.** Shown as proposed on the Rules screen |
+| TEA, To the Administrator Addressed, Nov. 12, 2026 | Agency letter | Guidance | Districts using T-TESS | Whole letter page | The three-year timeline on the Rules screen; T-TESS 2 held as a pilot |
+| Teach for Texas: T-TESS rubric | Agency resource | In effect | T-TESS | Names of 4 domains, 16 dimensions, 5 levels | In the library as `ttess` |
+| Teach for Texas: T-TESS 2 Pilot Rubric | Agency resource | Pilot | 2026–27 pilot systems | Names of domains, dimensions, indicators, levels | In the library as `ttess2-pilot` |
+| T-PESS: Texas Principal Standards | Agency resource | In effect | T-PESS | Names of 5 standards and their indicators | In the library as `tpess`, not adoptable: levels and the yearly process were not read |
+
+## TEA's November 12, 2026 letter (the required input)
+Read at https://tea.texas.gov/taa-letters/t-tess-2-update-and-implementation-survey on 2026-12-09.
+- T-TESS 2 updates T-TESS to match the 2025 revision of the educator standards.
+- **2026–27**: pilot implementation, planning and statewide preparation. Fifteen school systems are piloting.
+- **2027–28**: the recommended implementation year for systems adopting T-TESS 2.
+- **2028–29**: full statewide transition.
+- Certification: the letter describes a *proposed* model (an asynchronous prerequisite course, two days of appraiser
+  training, an exam) and says it may be adjusted. During statewide rollout it is at no cost for administrators and
+  appraisers currently certified in T-TESS.
+- Districts were asked to complete an implementation survey by December 10, 2026, talk with stakeholders about the
+  2027–28 timeline, plan with their ESC, and identify the appraisers who will need certification.
+- The letter says nothing about observation or conference rules, rule adoption, or T-PESS. The pilot rubric is "still
+  being refined".
+
+What follows for the build:
+- T-TESS and T-TESS 2 are **two frameworks, each with its own versions**, standing side by side. A district may hold
+  both. Nothing converts one into the other.
+- Until a rule that opens T-TESS 2 to every district is **adopted**, only a pilot system approves it. A district that
+  is preparing can draft it, read it beside T-TESS, and record which appraisers hold which authorization.
+- The appraiser authorization record is free text with dates, not a fixed list of certificates, because the
+  certification model is still proposed.
+- When the final rubric is published it enters the library as a **new version**. The pilot version stays as it is for
+  any pilot district that appraised under it.
+
+## The December 4, 2026 proposal
+The Texas Register's contents for that issue list proposed amendments to 19 TAC §§ 150.1001–150.1005 and 150.1007.
+The text was not read. News reports describe changes to observation length, the pre-conference, appraiser training and
+a district appraisal lead; **none of that is in Elevate**, and none goes in until the adopted text is read. Open item
+for the next reading: the adoption notice, expected after the comment period.
+
+## Open questions (pause and confirm)
+- **How many dimensions T-TESS 2 has.** Eleven were found in the pilot rubric as read (D1.A–C, D2.A–C, D3.A–B,
+  D4.A–C). Other descriptions say twelve. The library holds what was read and says so.
+- **Every number in 19 TAC ch. 150** (observation length, how many, notice, conference timing, response and appeal
+  periods, appraisal frequency). None was read; none is in the system. The feedback target is a district setting and
+  says it is not a statutory date.
+- **T-PESS performance levels and yearly process.** Not read.
+- **Retention of appraisal records.** No TSLAC series has been attached. UNVERIFIED — LEGAL REVIEW REQUIRED before any
+  disposition; nothing in the stack is deletable, and every record table is under the legal hold guard.
+- **Confidentiality of appraisal documents.** Not read. The stack shows an appraisal to the employee, the appraiser,
+  the campus leader and the Educator Effectiveness office, and exports nothing.
+
+## Change log
+- 2026-12-09: first reading. Sources above entered as `elv_sources`; three frameworks entered as `elv_library` (0186).
