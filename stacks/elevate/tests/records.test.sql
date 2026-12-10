@@ -101,3 +101,32 @@ select t_ok(elevate_esc_summary(:'cy') is null, 'Only the office prepares it');
 reset role;
 select _elv_digest() as sent \gset
 select t_ok(:'sent' >= 0 and _elv_digest() = 0, 'The digest goes to each person once a week');
+
+-- ===== how the records are kept (SD3575-05) =====
+set role authenticated;
+select pg_temp.as_user(:'TCH');
+select elevate_respond(jsonb_build_object('evaluation', :'e1', 'body', 'I agree with the ratings and will keep working on questioning.')) is not null as ok \gset
+select t_ok(t_allowed(elevate_acknowledge(:'e1')), 'Tia acknowledges');
+select pg_temp.as_user(:'PRN');
+select t_ok(t_allowed(elevate_close(:'e1')), 'Paz closes the appraisal');
+reset role;
+select t_ok((select series_number = 'SD3575-05a' and source = 'default_map' and trigger_dates ? 'closed' from record_classifications where table_name = 'elv_evaluations' and record_id = :'e1')
+        and exists (select 1 from record_classifications where table_name = 'elv_observations' and record_id = :'o1' and series_number = 'SD3575-05b')
+        and exists (select 1 from record_classifications c join elv_evidence v on v.id::text = c.record_id where c.table_name = 'elv_evidence' and v.evaluation = :'e1' and c.series_number = 'SD3575-05c')
+        and exists (select 1 from record_classifications where table_name = 'elv_growth_results' and series_number = 'SD3575-05a')
+        and exists (select 1 from record_classifications where table_name = 'elv_responses' and series_number = 'SD3575-05f'),
+            'Closing classifies the appraisal record (05a), the formal visit (05b), the appraiser''s documentation (05c), the growth results (05a) and Tia''s response (05f)');
+select t_ok(not exists (select 1 from record_classifications c where c.table_name like 'elv_%' and c.trigger_dates ?| array['destroy_on', 'eligible_on', 'disposition_on']),
+            'No destruction date is computed for any of them');
+set role authenticated;
+select pg_temp.as_user(:'SPC');
+select t_ok(jsonb_array_length(elevate_retention() -> 'records') = 11 and (select bool_and(r ->> 'verification' = 'VERIFIED') from jsonb_array_elements(elevate_retention() -> 'records') r)
+        and (select r ->> 'period' = 'PERMANENT.' from jsonb_array_elements(elevate_retention() -> 'records') r where r ->> 'record' = 'appraisal')
+        and (elevate_retention() ->> 'unmapped') like '%UNVERIFIED — LEGAL REVIEW REQUIRED%',
+            'The office reads how each kind of record is kept, from the verified series; a coaching visit outside an appraisal is marked for legal review');
+select pg_temp.as_user(:'TCH');
+select elevate_plan_item_save(null, '{"need":"Ask more questions that need students to justify."}') is not null as ok \gset
+select t_ok(t_allowed(elevate_plan_close(:'TCH', 'The year is over.')), 'Tia closes her growth plan');
+reset role;
+select t_ok(exists (select 1 from record_classifications where table_name = 'elv_plans' and series_number = 'SD3575-05e')
+        and exists (select 1 from record_classifications where table_name = 'elv_plan_items' and series_number = 'SD3575-05e'), 'A closed growth plan is classified as a professional growth plan (05e)');
