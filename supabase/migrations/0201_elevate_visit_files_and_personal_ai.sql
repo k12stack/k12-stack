@@ -31,12 +31,14 @@
 
 -- ------------------------------------------------------------------ a person's own AI key
 create table ai_personal_keys (
-  person uuid primary key references people(id),
+  org_id uuid not null default current_org() references organizations(id) on delete cascade,
+  person uuid not null references people(id),
   provider text not null check (provider in ('anthropic', 'openai')),
   model text not null check (length(trim(model)) between 2 and 120),
   base_url text check (base_url is null or base_url ~ '^https://[^\s]+$'),
   key_cipher bytea not null, last4 text not null,
-  set_at timestamptz not null default now(), used_at timestamptz
+  set_at timestamptz not null default now(), used_at timestamptz,
+  primary key (org_id, person)
 );
 select _org_table('ai_personal_keys');
 revoke all on ai_personal_keys from public, anon, authenticated;
@@ -75,7 +77,7 @@ begin
   if u is not null and (p_provider <> 'openai' or u !~ '^https://[^\s]+$') then return refuse('ai.personal_key', 'A server address is only for OpenAI-shaped servers, and must start with https://.'); end if;
   insert into ai_personal_keys (person, provider, model, base_url, key_cipher, last4)
   values (me, p_provider, left(trim(p_model), 120), u, pgp_sym_encrypt(k, _sis_key()), right(k, 4))
-  on conflict (person) do update set provider = excluded.provider, model = excluded.model, base_url = excluded.base_url,
+  on conflict (org_id, person) do update set provider = excluded.provider, model = excluded.model, base_url = excluded.base_url,
     key_cipher = excluded.key_cipher, last4 = excluded.last4, set_at = now(), used_at = null;
   perform _ai_audit('ai.personal_key.set', format('%s, %s, ending %s', p_provider, left(trim(p_model), 120), right(k, 4)));
   return ai_my_key_status();
@@ -139,17 +141,19 @@ on conflict (id) do nothing;
 
 create table elv_visit_files (
   id uuid primary key default gen_random_uuid(),
+  org_id uuid not null default current_org() references organizations(id) on delete cascade,
   observation uuid not null references elv_observations(id),
   kind text not null check (kind in ('Attachment', 'Voice note')),
   name text not null check (length(trim(name)) between 1 and 200),
-  path text not null unique, sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  path text not null, sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
   mime text not null, bytes bigint not null check (bytes between 1 and 26214400),
   seconds int check (seconds between 1 and 7200),
   transcript text check (transcript is null or length(transcript) <= 20000),
   transcript_by text check (transcript_by in ('observer', 'model')), transcript_model text, transcript_at timestamptz,
   added_by uuid not null references people(id), added_at timestamptz not null default now(),
   sample boolean not null default false,
-  check (kind = 'Voice note' or transcript is null)
+  check (kind = 'Voice note' or transcript is null),
+  unique (org_id, path)
 );
 select _org_table('elv_visit_files');
 select _legal_hold_guard_on('elv_visit_files');
