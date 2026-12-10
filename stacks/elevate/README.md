@@ -8,7 +8,7 @@ plans, the resource library, instructional coaches, learning records, and standa
 and Learning. Phase 4 (0190, 0191) counts the Texas rules from the legal baseline; phase 6 (0192) is student growth;
 phase 7 (0193) principals; phase 8 (0194) notices, the report and release; phase 9 (0195) calibration and trends;
 phase 10 (0196) the Teacher Incentive Allotment workspace; phase 11 (0197) drafting help; phase 12 (0198) records;
-0199 bulk loading; 0200 the office's tracking view (by default the office sees stage and dates, not content).
+0199 bulk loading; 0200 the office's tracking view (by default the office sees stage and dates, not content); 0201 files and voice notes on a visit, and drafting with a person's own AI key.
 
 It is the district's record of teaching practice and professional growth, placed under the Chief Academic Officer by
 default. It is not an HR application: Human Resource is told that an appraisal closed, never what it said.

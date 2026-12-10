@@ -122,7 +122,7 @@ select t_ok(not exists (select 1 from record_classifications c where c.table_nam
             'No destruction date is computed for any of them');
 set role authenticated;
 select pg_temp.as_user(:'SPC');
-select t_ok(jsonb_array_length(elevate_retention() -> 'records') = 12 and (select bool_and(r ->> 'verification' = 'VERIFIED') from jsonb_array_elements(elevate_retention() -> 'records') r)
+select t_ok(jsonb_array_length(elevate_retention() -> 'records') = 14 and (select bool_and(r ->> 'verification' = 'VERIFIED') from jsonb_array_elements(elevate_retention() -> 'records') r)
         and (select r ->> 'period' = 'PERMANENT.' from jsonb_array_elements(elevate_retention() -> 'records') r where r ->> 'record' = 'appraisal')
         and (select r ->> 'series' = 'Unscheduled' and r ->> 'period' like 'Default rules for an unscheduled record%' and r ->> 'note' like '%202.001(a)(3)%' from jsonb_array_elements(elevate_retention() -> 'records') r where r ->> 'record' = 'visit_coaching')
         and (elevate_retention() ->> 'unscheduled') like '%10 days%',

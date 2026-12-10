@@ -2,7 +2,7 @@
 // principals, notices and the report, calibration, the Teacher Incentive Allotment workspace, drafting help, and how
 // the records are kept. The pieces of one appraisal are exported to elevate.js; the rest are screens of their own.
 // Every date and number shown comes from the server, which reads it from the legal baseline. Nothing here scores anyone.
-import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog, sb, toast } from '../ui.js';
 import { callFunction } from '../cloud.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -146,6 +146,107 @@ function printReport(r) {
   w.document.close(); w.focus(); w.print();
 }
 
+// ------------------------------------------------------------------ files and voice notes on a visit (0201)
+// The bytes go to the private elevate-visit-files bucket, at the place the server names; who may read them is who may
+// read the visit. A voice note is recorded in the browser; its transcript is typed, or drafted with the observer's own
+// OpenAI key.
+const sha256 = async blob => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
+const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+const mins = s => s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+const ATTACH = 'application/pdf,image/png,image/jpeg,image/heic,image/webp';
+
+export function visitFilesCard(o) {
+  const mine = o.role === 'observer', open = mine && o.status !== 'Discarded', draft = o.status === 'Draft';
+  return card('Files and voice notes', table(o.files || [], [
+      { h: 'File', html: f => `${pill(f.kind, f.kind === 'Voice note' ? 'warn' : '')} <b>${esc(f.name)}</b><div class="small muted">${esc(size(f.bytes))}${f.seconds ? `, ${esc(mins(f.seconds))}` : ''}</div>` },
+      { h: 'Transcript', html: f => f.kind !== 'Voice note' ? '' : f.transcript ? `<div class="small">${esc(f.transcript).replace(/\n/g, '<br>')}</div><div class="small muted">${f.transcript_by === 'model' ? `Drafted by ${esc(f.transcript_model || 'a model')}; check it against the recording` : 'Typed by the observer'}</div>` : '<span class="small muted">None yet</span>' },
+      { h: '', html: f => `<button class="ghost" data-open="${esc(f.path)}">Open</button>${open && f.kind === 'Voice note' ? ` <button class="ghost" data-tx="${esc(f.id)}">Transcript</button> <button class="ghost" data-auto="${esc(f.id)}">Draft a transcript</button>` : ''}${mine && draft ? ` <button class="ghost" data-rm="${esc(f.id)}" data-path="${esc(f.path)}">Remove</button>` : ''}` }],
+      { search: false, empty: 'No file or voice note on this visit.' }) +
+    (open ? `<div class="formactions" style="margin-top:1rem"><label class="btn ghost">Attach a PDF or photo<input type="file" id="elv-attach" accept="${ATTACH}" hidden></label>
+        <button class="ghost" id="elv-rec">Record a voice note</button> <span id="elv-rec-state" class="small muted"></span></div>
+      <p class="small muted">Files stay with the visit: you see them now, and the employee and the appraiser see them once the visit is shared. Do not record or photograph students. A shared visit keeps its files.</p>` : '') +
+    (!mine && (o.files || []).length ? '<p class="small muted">Shared with the visit. Files are kept as part of the visit\'s record.</p>' : ''));
+}
+
+async function storeVisitFile(o, blob, kind, name, seconds) {
+  if (!sb) throw new Error('Not connected to a database.');
+  const hash = await sha256(blob);
+  const ext = kind === 'Voice note' ? (blob.type.split('/')[1] || 'webm').split(';')[0].slice(0, 5) : (name.split('.').pop() || '').slice(0, 5);
+  const path = await rpc('elevate_visit_file_path', { p_observation: o.id, p_sha256: hash, p_ext: ext });
+  if (!path) throw new Error('Files are added by the visit\'s observer.');
+  const { error } = await sb.storage.from('elevate-visit-files').upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false });
+  if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(error.message);
+  return act('elevate_visit_file_add', { p_fields: { observation: o.id, kind, name, path, sha256: hash, mime: blob.type, bytes: blob.size, seconds: seconds || null } },
+    kind === 'Voice note' ? 'Voice note saved with the visit.' : 'Attached.');
+}
+
+export function bindVisitFiles(o) {
+  const files = o.files || [];
+  bind('[data-open]', 'click', async (e, b) => {
+    if (!sb) return toast('Not connected to a database.', 'bad');
+    const { data, error } = await sb.storage.from('elevate-visit-files').createSignedUrl(b.dataset.open, 120);
+    if (error || !data?.signedUrl) return toast(error?.message || 'The file could not be opened.', 'bad');
+    window.open(data.signedUrl, '_blank', 'noopener');
+  });
+  bind('#elv-attach', 'change', async e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    if (f.size > 25 * 1048576) return toast('Files up to 25 MB.', 'bad');
+    try { await storeVisitFile(o, f, 'Attachment', f.name); } catch (x) { toast(String(x.message || x), 'bad'); }
+  });
+  let rec = null, chunks = [], started = 0;
+  bind('#elv-rec', 'click', async (e, b) => {
+    const state = document.getElementById('elv-rec-state');
+    if (rec && rec.state === 'recording') { rec.stop(); b.textContent = 'Record a voice note'; return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return toast('This browser cannot record. Attach a recording instead.', 'bad');
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast('The microphone was not allowed.', 'bad'); }
+    const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
+    rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined); chunks = []; started = Date.now();
+    rec.ondataavailable = ev => { if (ev.data?.size) chunks.push(ev.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
+      const blob = new Blob(chunks, { type: (rec.mimeType || type || 'audio/webm').split(';')[0] });
+      if (state) state.textContent = 'Saving…';
+      try { await storeVisitFile(o, blob, 'Voice note', `Voice note, ${new Date(started).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`, seconds); }
+      catch (x) { toast(String(x.message || x), 'bad'); if (state) state.textContent = ''; }
+    };
+    rec.start(1000); b.textContent = 'Stop and save';
+    if (state) state.textContent = 'Recording…';
+  });
+  bind('[data-tx]', 'click', (e, b) => { const f = files.find(x => x.id === b.dataset.tx);
+    formDialog('Transcript', [{ name: 'text', label: 'What the voice note says', type: 'textarea', full: true, value: f?.transcript || '' }], 'Save',
+      v => act('elevate_visit_file_transcript', { p_id: b.dataset.tx, p_text: v.text, p_by: 'observer', p_model: null }, 'Saved.'), 'Your working text. It is shared with the visit, as the recording is.'); });
+  bind('[data-auto]', 'click', async (e, b) => {
+    let r = null;
+    try { r = await callFunction('elevate-assist', '/transcribe', { file: b.dataset.auto }); } catch (x) { return toast(x.detail?.reason || x.message || 'The drafting service is not available. Type the transcript instead.', 'bad'); }
+    if (!r?.transcribed) return toast(r?.why || r?.reason || 'No transcript was drafted.', 'warn');
+    await act('elevate_observation', { p_id: o.id }, `Drafted by ${r.model}. Check it against the recording.`);
+  });
+  bind('[data-rm]', 'click', (e, b) => formDialog('Remove this file', [], 'Remove', async () => {
+    if (sb) { const { error } = await sb.storage.from('elevate-visit-files').remove([b.dataset.path]); if (error) return toast(error.message, 'bad'); }
+    await act('elevate_visit_file_remove', { p_id: b.dataset.rm }, 'Removed.');
+  }, 'It is removed from the draft and from storage. Once a visit is shared, its files are kept.'));
+}
+
+// ------------------------------------------------------------------ a person's own AI key (Core, 0201)
+export async function myKeyLine() {
+  const k = await soft(rpc('ai_my_key_status'), null);
+  if (!k || k.allowed === false || !k.district_allows) return '';
+  return `<p class="small">${k.has_key ? `Using your own key: ${esc(k.provider === 'anthropic' ? 'Anthropic' : 'OpenAI')}, ${esc(k.model)}, ending ${esc(k.last4)}. ${k.transcribes ? 'It can also draft voice-note transcripts.' : ''}` : 'You can use your own AI key for drafting help.'}
+    <button class="ghost" id="elv-key">${k.has_key ? 'Change' : 'Add my key'}</button>${k.has_key ? ' <button class="ghost" id="elv-key-rm">Remove</button>' : ''}</p>`;
+}
+export function bindMyKey() {
+  bind('#elv-key', 'click', () => formDialog('Your own AI key', [
+      { name: 'provider', label: 'Provider', type: 'select', required: true, options: [{ value: 'anthropic', label: 'Anthropic' }, { value: 'openai', label: 'OpenAI, or a server that speaks its shape' }] },
+      { name: 'model', label: 'Model', required: true, placeholder: 'as your provider spells it' },
+      { name: 'key', label: 'API key', type: 'password', required: true, full: true },
+      { name: 'base_url', label: 'Server address (OpenAI-shaped servers only)', full: true, placeholder: 'https://… (leave blank for OpenAI)' }], 'Save my key',
+    v => act('ai_my_key_save', { p_provider: v.provider, p_model: v.model, p_key: v.key, p_base_url: v.base_url || null }, 'Saved. Your key is encrypted and never shown again.'),
+    'Used only when you ask for drafting help, and each suggestion names the model that made it. With an OpenAI key, voice notes can be transcribed. Not legal advice: whether visit notes may go to your provider is a reading no attorney has reviewed (Educ. Code 21.355).'));
+  bind('#elv-key-rm', 'click', () => act('ai_my_key_remove', {}, 'Your key was removed.'));
+}
+
 // Drafting help on a visit: the observer's own draft only.
 export async function visitHelp(id) {
   const box = document.getElementById('elv-help'); if (!box) return;
@@ -154,7 +255,8 @@ export async function visitHelp(id) {
   const show = g => g.kind === 'Dimensions' ? `<div class="small">"${esc(g.content.body)}"</div>${(g.content.codes || []).map(c => `<div class="small">${pill(c.code, '')} ${esc(c.name)}</div>`).join('')}`
     : g.kind === 'Organize notes' ? (g.content.pieces || []).map(p => `<div class="small">- ${esc(p.body)} ${(p.codes || []).map(c => pill(c.code, '')).join(' ')}</div>`).join('')
     : ['observed', 'shows', 'matters', 'working', 'improve', 'support'].filter(k => g.content[k]).map(k => `<div class="small"><b>${esc(k)}:</b> ${esc(g.content[k])}</div>`).join('') + (g.content.note ? `<div class="small muted">${esc(g.content.note)}</div>` : '');
-  box.innerHTML = card('Drafting help', `<p class="small muted">${esc(s.says)}</p>` + table(s.pending, [{ h: 'Suggestion', html: g => `<b>${esc(g.kind)}</b> ${pill(g.made_by === 'model' ? `By ${g.model}` : 'By rules', g.made_by === 'model' ? 'warn' : '')}${show(g)}` },
+  const keyLine = await myKeyLine();
+  box.innerHTML = card('Drafting help', `<p class="small muted">${esc(s.says)}</p>` + keyLine + table(s.pending, [{ h: 'Suggestion', html: g => `<b>${esc(g.kind)}</b> ${pill(g.made_by === 'model' ? `By ${g.model}` : 'By rules', g.made_by === 'model' ? 'warn' : '')}${show(g)}` },
       { h: '', html: g => `<button class="ghost" data-take="${esc(g.id)}">Accept</button> <button class="ghost" data-drop="${esc(g.id)}">Decline</button>` }], { search: false, empty: 'No suggestion waiting.' }),
     '<button class="ghost" data-ask="Dimensions">Suggest dimensions</button> <button class="ghost" data-ask="Organize notes">Organize my notes</button> <button class="ghost" data-ask="Feedback draft">Gather a first draft</button>');
   const ask = async kind => {
@@ -164,6 +266,7 @@ export async function visitHelp(id) {
     if (!r || r.error) await act('elevate_suggest', { p_observation: id, p_kind: kind, p_note: null }, 'Suggested by rules.'); else await act('elevate_suggestions', { p_observation: id }, r.made_by === 'model' ? `Suggested by ${r.model}.` : 'Suggested by rules.');
   };
   bind('[data-ask]', 'click', (e, b) => ask(b.dataset.ask));
+  bindMyKey();
   bind('[data-take]', 'click', (e, b) => act('elevate_suggestion_decide', { p_id: b.dataset.take, p_accept: true }, 'Accepted. Nothing was shared or rated.'));
   bind('[data-drop]', 'click', (e, b) => act('elevate_suggestion_decide', { p_id: b.dataset.drop, p_accept: false }, 'Declined.'));
 }

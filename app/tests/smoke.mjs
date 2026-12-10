@@ -234,6 +234,10 @@ await page.goto(base + '/#/elevate/command-center'); await settled();
   ok(/Draft, only you can see it/.test(t) && /Formative coaching/.test(t) && await page.locator('main #quick textarea').count() === 1 && await page.locator('main #fb textarea').count() === 7 && /Do not name students/.test(t),
      'Elevate: a draft visit has a quick note box and the seven parts of feedback, and asks that students are not named');
   ok(/Before you share/.test(t) && /not a model/.test(t) && /blocks nothing/.test(t) && /district target, not a statutory date/.test(t), 'Elevate: the feedback check is plain tests that block nothing, and the target is the district\'s own');
+  ok(/Files and voice notes/.test(t) && await page.locator('main #elv-attach').count() === 1 && await page.locator('main #elv-rec').count() === 1 && /Do not record or photograph students/.test(t),
+     'Elevate: the observer can attach a file or record a voice note on the visit, and is asked not to record students');
+  await page.waitForSelector('main #elv-key', { timeout: 5000 }).catch(() => null);
+  ok(await page.locator('main #elv-key').count() === 1 && /your own AI key/i.test(await page.textContent('main')), 'Elevate: drafting help offers the observer their own AI key');
   await shot('elevate-visit'); }
 await page.goto(base + '/#/elevate/instruction'); await settled();
 { const t = await page.textContent('main');

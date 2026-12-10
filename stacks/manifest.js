@@ -133,6 +133,7 @@ export default {
       }
     ],
     "settingsCategories": [
+      "AI",
       "District",
       "Portals",
       "Security",

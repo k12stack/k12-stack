@@ -17,6 +17,7 @@ const LASTCYCLE = one("select e.cycle from elv_evaluations e where e.status = 'C
 // [function, demo login, call]
 const CALLS = [
   ['elevate_overview', 'elevate_principal', 'elevate_overview()'],
+  ['ai_my_key_status', 'elevate_principal', 'ai_my_key_status()'],
   ['elevate_my', 'elevate_teacher', 'elevate_my()'],
   ['elevate_evaluation', 'elevate_teacher', `elevate_evaluation('${EVAL}')`],
   ['elevate_command_center', 'elevate_principal', 'elevate_command_center()'],

@@ -47,7 +47,7 @@ In a given district every stack sits under exactly one chief, every department b
 | CTO, Chief Technology Officer | Information Technology (`technology`) | Information Technology |
 | Chief of Staff (`cos`) | Board and Governance (`governance`) (0167, docs/design/governance.md), Public Information (`public_information`) (0174–0179, its rules in baseline TX-2026.12.0, 0176; docs/design/public-information.md) | Board Services and Governance, Public Information Office |
 | CCO, Chief Communications Officer | Communications (`communications`)* | Communications |
-| CAO, Chief Academic Officer (0061) | Teaching and Learning (`learning`) (0076–0081, docs/design/lms.md), Student Records (`student_records`) (0099), Elevate (`elevate`) (0186–0200, docs/design/elevate.md; sources in docs/knowledge-base/educator-appraisal/) | Curriculum and Instruction, Student Services, Educator Effectiveness, plus every campus (org units of kind `campus`, not catalog departments) |
+| CAO, Chief Academic Officer (0061) | Teaching and Learning (`learning`) (0076–0081, docs/design/lms.md), Student Records (`student_records`) (0099), Elevate (`elevate`) (0186–0201, docs/design/elevate.md; sources in docs/knowledge-base/educator-appraisal/) | Curriculum and Instruction, Student Services, Educator Effectiveness, plus every campus (org units of kind `campus`, not catalog departments) |
 
 \* coming soon: `status = 'coming_soon'` lists it in the wizard but it can't be turned on. Building one means setting it to `live` in its migration. Inside every department the roles are Clerk < Specialist < Manager < Assistant Director < Director. A new stack adds its row and departments to the catalog; it never reuses another stack's department or module. Stacks relate only through events (`stack_relationships` lists them).
 
@@ -80,7 +80,7 @@ Stacks publish and subscribe; they never call each other directly. The event nam
 - Every change to the database is a numbered file in supabase/migrations, committed before or with the change to the dev project. Demo data goes in supabase/seed, never in a migration.
 - Legal holds block deletion at the database. A new table that holds district records and can ever be deleted calls `select _legal_hold_guard_on('table');` in its migration, and gets classified through `classify_record` (0070). A server function that deletes catches the `legal_hold` error and refuses with the reason.
 - **One work order at a time.** Work not in the current work order goes in docs/backlog.md as one line, and is not built.
-- Security rules are in docs/security.md: no keys in code (scripts/check-secrets.sh enforces it), every write is a server function, AI runs on the server and only drafts.
+- Security rules are in docs/security.md: no keys in code (scripts/check-secrets.sh enforces it), every write is a server function, AI runs on the server and only drafts. A person may save their own AI key (Core `ai_personal_keys`, 0201): stored encrypted, never shown again, used only for their own drafting help; a district can turn it off with `ai_personal_keys`.
 
 ## TEXAS RECORDS MANAGEMENT KNOWLEDGE BASE
 `docs/knowledge-base/texas-records-management/` is the reference for retention, legal holds, disposition and public information. Structured series are in its `data/` folder. Before you build or change anything that keeps, deletes, holds or discloses records:
