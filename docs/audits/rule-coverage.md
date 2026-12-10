@@ -9,9 +9,9 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 
 | | Count |
 |---|---|
-| Cited and in the baseline | 17 |
-| Cited and **not** in the baseline | 84 |
-| In the baseline and cited nowhere in the app or migrations | 17 |
+| Cited and in the baseline | 20 |
+| Cited and **not** in the baseline | 90 |
+| In the baseline and cited nowhere in the app or migrations | 37 |
 
 ## Cited and not in the baseline
 | Citation | Where (first three) |
@@ -19,6 +19,8 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | 2 CFR § 200 | `app/sources.js:104`, `supabase/migrations/0131_solicitations.sql:6`, `supabase/migrations/0131_solicitations.sql:115` and 3 more |
 | 19 TAC § 109.51 | `app/pages/money-ledger.js:231`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
 | 19 TAC § 109.52 | `app/sources.js:47`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:52` |
+| 19 TAC § 150 | `supabase/migrations/0186_elevate_foundation.sql:101`, `supabase/migrations/0186_elevate_foundation.sql:107`, `supabase/migrations/0186_elevate_foundation.sql:110` and 1 more |
+| 19 TAC § 150.1001 | `supabase/migrations/0186_elevate_foundation.sql:95`, `supabase/migrations/0186_elevate_foundation.sql:104`, `supabase/migrations/0186_elevate_foundation.sql:115` and 2 more |
 | 19 TAC § 232 | `supabase/migrations/0016_hr.sql:237`, `supabase/migrations/0016_hr.sql:1041` |
 | 19 TAC § 249.14 | `supabase/migrations/0022_hr_relations.sql:403` |
 | 20 U.S.C. § 1232g | `supabase/migrations/0038_it_cyber_catalog.sql:24` |
@@ -42,8 +44,12 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 21.104 | `app/pages/hr.js:430`, `supabase/migrations/0022_hr_relations.sql:10`, `supabase/migrations/0022_hr_relations.sql:278` |
 | Educ. Code § 21.156 | `app/pages/hr.js:430`, `supabase/migrations/0022_hr_relations.sql:10`, `supabase/migrations/0022_hr_relations.sql:278` |
 | Educ. Code § 21.211 | `supabase/migrations/0022_hr_relations.sql:10`, `supabase/migrations/0022_hr_relations.sql:278` |
+| Educ. Code § 21.351 | `supabase/migrations/0186_elevate_foundation.sql:90` |
+| Educ. Code § 21.352 | `supabase/migrations/0186_elevate_foundation.sql:93` |
+| Educ. Code § 21.354 | `supabase/migrations/0186_elevate_foundation.sql:96` |
 | Educ. Code § 21.409 | `supabase/migrations/0019_hr_leave.sql:19`, `supabase/migrations/0019_hr_leave.sql:57` |
 | Educ. Code § 21.451 | `supabase/migrations/0062_staff_subs_tables.sql:27` |
+| Educ. Code § 21.3541 | `supabase/migrations/0186_elevate_foundation.sql:99` |
 | Educ. Code § 21.4045 | `app/pages/learning.js:268`, `app/pages/learning.js:301`, `app/pages/learning.js:307` and 6 more |
 | Educ. Code § 22.003 | `app/pages/campus.js:310`, `app/pages/hr.js:322`, `supabase/migrations/0019_hr_leave.sql:13` and 7 more |
 | Educ. Code § 22.083 | `app/pages/hr.js:202`, `supabase/migrations/0016_hr.sql:19`, `supabase/migrations/0016_hr.sql:193` and 3 more |
@@ -117,6 +123,9 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Fam. Code § 153.073 | `supabase/migrations/0073_students_guardians.sql:8`, `supabase/migrations/0073_students_guardians.sql:267`, `supabase/migrations/0073_students_guardians.sql:268` |
 | Fam. Code § 153.074 | `supabase/migrations/0073_students_guardians.sql:270` |
 | Fam. Code § 153.132 | `supabase/migrations/0073_students_guardians.sql:266` |
+| Gov't Code § 552.0031 | `app/pages/public-information.js:318` |
+| Gov't Code § 552.221 | `app/pages/public-information.js:242` |
+| Gov't Code § 552.223 | `app/pages/public-information.js:296`, `supabase/migrations/0177_public_information_departments.sql:7` |
 | Loc. Gov't Code § 202.001 | `supabase/migrations/0071_legal_disposition.sql:78` |
 | Loc. Gov't Code § 202.002 | `supabase/migrations/0069_legal_config.sql:181`, `supabase/migrations/0070_legal_holds.sql:6`, `supabase/migrations/0071_legal_disposition.sql:103` |
 | Loc. Gov't Code § 203.025 | `supabase/migrations/0069_legal_config.sql:15` |
@@ -132,8 +141,28 @@ These may still be enforced through `legal_rules` and the settings registry; the
 - Gov't Code § 552.004
 - Gov't Code § 552.026
 - Gov't Code § 552.114
+- Gov't Code § 552.222
+- Gov't Code § 552.225
+- Gov't Code § 552.231
 - Gov't Code § 552.233
+- Gov't Code § 552.234
+- Gov't Code § 552.263
+- Gov't Code § 552.275
 - Gov't Code § 552.301
+- Gov't Code § 552.302
+- Gov't Code § 552.303
+- Gov't Code § 552.305
+- Gov't Code § 552.306
+- Gov't Code § 552.307
+- Gov't Code § 552.324
+- Gov't Code § 552.328
+- Gov't Code § 552.353
+- Gov't Code § 552.371
+- Gov't Code § 552.401
+- Gov't Code § 552.2325
+- Gov't Code § 552.2615
+- Gov't Code § 552.2661
+- Gov't Code § 662.003
 - Loc. Gov't Code § 201.003
 - Loc. Gov't Code § 202.003
 - Loc. Gov't Code § 202.008

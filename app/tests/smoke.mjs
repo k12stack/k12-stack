@@ -72,7 +72,7 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
-ok(liveN === 14, `The first page shows the Core Stack and thirteen live stacks (saw ${liveN})`);
+ok(liveN === 15, `The first page shows the Core Stack and fourteen live stacks (saw ${liveN})`);
 ok(soonN === 2 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
+  const H1 = { elevate: 'Elevate', core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -212,6 +212,44 @@ await page.goto(base + '/#/public_information/legal'); await settled();
      'Public Information: what was not read says so, and each rule shows the district\'s reading: three confirmed, one paused with counsel\'s reason');
   ok(await page.locator('main [data-rd]').count() >= 20 && await page.locator('main a[href^="https://statutes.capitol.texas.gov/"]').count() >= 30, 'Public Information: counsel confirms or pauses each reading, and every rule links to the statute');
   await shot('public-information-legal'); }
+
+// Elevate: the employee's appraisal, the appraiser's command center and a draft visit, district trends, frameworks and rules
+await page.goto(base + '/#/elevate/my-appraisal'); await settled();
+{ const t = await page.textContent('main');
+  ok(/My appraisal, \d{4}-\d{2}/.test(t) && /version 2016/.test(t) && /Fingerprint of the approved framework/.test(t) && /Sample data/.test(t), 'Elevate: an employee sees their appraisal, their appraiser and the framework version it keeps, labelled as sample data');
+  ok(/Where it stands/.test(t) && /Acknowledging is not agreeing/.test(t) && /Shown when the summative is shared/.test(t) && !/overall (score|rating)/i.test(t.replace(/There is no overall (score|number)[^.]*\./g, '')), 'Elevate: the steps are listed, ratings wait for the summative, and there is no overall score');
+  ok(/District context/.test(t) && /Coaching only/.test(t) && await page.locator('main #evidence').count() === 1 && await page.locator('main #answer').count() === 1 && await page.locator('main [data-rate]').count() === 0,
+     'Elevate: evidence sits under dimensions with the district\'s priorities as context; the employee can add evidence and answer, and cannot rate');
+  await shot('elevate-my-appraisal'); }
+await page.goto(base + '/#/elevate/command-center'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .kpi a').count() >= 6 && /Feedback past the target/.test(t) && /Share feedback: a visit is past the district/.test(t) && await page.locator('main a[href*="command-center?e="]').count() >= 1,
+     'Elevate: the command center puts a visit past the district\'s target first, and every count and person opens');
+  await shot('elevate-command-center'); }
+{ const { ELEVATE: EL } = await import(new URL('./elevate-fixtures.js', import.meta.url));
+  await page.goto(base + '/#/elevate/visits?o=' + EL.elevate_observation.id); await settled();
+  const t = await page.textContent('main');
+  ok(/Draft, only you can see it/.test(t) && /Formative coaching/.test(t) && await page.locator('main #quick textarea').count() === 1 && await page.locator('main #fb textarea').count() === 7 && /Do not name students/.test(t),
+     'Elevate: a draft visit has a quick note box and the seven parts of feedback, and asks that students are not named');
+  ok(/Before you share/.test(t) && /not a model/.test(t) && /blocks nothing/.test(t) && /district target, not a statutory date/.test(t), 'Elevate: the feedback check is plain tests that block nothing, and the target is the district\'s own');
+  await shot('elevate-visit'); }
+await page.goto(base + '/#/elevate/instruction'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Not shown\./.test(t) && /They do not rank campuses/.test(t) && /never an appraisal criterion/.test(t) && !/Demo Teacher/.test(t), 'Elevate: trends are for groups, small groups are hidden, campuses are not ranked, priorities are not criteria, and no one is named');
+  await shot('elevate-instruction'); }
+await page.goto(base + '/#/elevate/frameworks'); await settled();
+{ const t = await page.textContent('main');
+  ok(/T-TESS 2 pilot/.test(t) && /Pause and confirm/.test(t) && /not a legal certification/.test(t) && /This is not a mapping/.test(t) && await page.locator('main a[href*="frameworks?f="]').count() >= 2,
+     'Elevate: the district\'s frameworks, the State library with what was read, and the two rubrics side by side without an invented mapping');
+  const { ELEVATE: EL } = await import(new URL('./elevate-fixtures.js', import.meta.url));
+  await page.goto(base + '/#/elevate/frameworks?f=' + EL.elevate_framework.id); await settled();
+  const d = await page.textContent('main');
+  ok(/Before it can be approved/.test(d) && /pilot framework/.test(d) && /proposed, not adopted/.test(d) && /A draft decides no rating/.test(d), 'Elevate: the pilot rubric cannot be approved without the pilot record, because the rules that would open it are only proposed');
+  await shot('elevate-framework'); }
+await page.goto(base + '/#/elevate/rules'); await settled();
+{ const t = await page.textContent('main');
+  ok(/2027-28/.test(t) && /Proposed/.test(t) && /Not read/.test(t) && /November 12, 2026/.test(t) && /not legal advice/.test(t), 'Elevate: the rules screen shows TEA\'s three years, what is only proposed, and what was not read');
+  await shot('elevate-rules'); }
 
 // Energy: the command center is a ranked list, labelled as sample data, and each item opens its evidence
 await page.goto(base + '/#/energy/command-center'); await settled();
@@ -1032,9 +1070,9 @@ ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() ===
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 13 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
-   'Signed in, the wizard offers the thirteen live stacks and shows one coming soon');
-ok(await page.locator('#wizard .pick').count() === 14, 'The wizard lists every stack in the catalog');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 14 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
+   'Signed in, the wizard offers the fourteen live stacks and shows one coming soon');
+ok(await page.locator('#wizard .pick').count() === 15, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
 await page.check('#wizard input[name=terms]');

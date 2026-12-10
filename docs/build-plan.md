@@ -26,6 +26,13 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    for source files: federal and TRS tables (P-01, P-03), withholding-order limits (P-06), period report layouts
    (P-04, P-05), the first state collection (R-01), texting rules (C-01), the bank's deposit file (V-19).
 
+7. Elevate, phases 1 to 3 (`docs/work-orders/2026-12-09-elevate.md`, migrations 0186–0187, built 2026-12-09, not yet
+   applied): the instructional effectiveness backbone. The framework engine with T-TESS, the T-TESS 2 pilot rubric
+   behind its gate and the T-PESS standards; governance and sealing; cycles and assignments; visits, evidence,
+   feedback, goals, ratings and the employee's side; instructional priorities; group trends. Not read and so not
+   counted: the Education Code sections and the text of 19 TAC chapter 150. This is the current work order; it
+   pauses Public Information after its phase 6.
+
 ## In order from here
 0. **Apply Wave 1** after the owner merges `w1/wave-1`: Apply migrations, Load demo, the owner steps in the summary.
 1. **Finish the realign work order's owner decisions**: apply migrations, which cited laws become baseline rules

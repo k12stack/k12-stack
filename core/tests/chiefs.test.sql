@@ -61,7 +61,7 @@ select t_ok(exists (select 1 from stack_relationships where from_app = 'business
 select t_ok(exists (select 1 from stack_relationships where from_app = 'hr' and to_app = 'technology'
                     and event = 'people.employee.terminated'), 'HR tells IT to remove a departing employee''s access');
 set role anon;
-select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 14,
+select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 15,
             'Anyone can read the catalog and the relationships (they hold no district data)');
 reset role;
 select t_ok((select status from stack_catalog where app_id = 'hr') = 'live' and (select default_chief from stack_catalog where app_id = 'hr') = 'chro',

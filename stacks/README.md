@@ -21,6 +21,7 @@ Shared things (vendors, contracts, items, accounts, assets, locations) are Core 
 | Employee Stack | Live | `stacks/employee` | `employee` | CHRO |
 | Teaching and Learning Stack | Live | `stacks/learning` | `learning` | CAO |
 | Student Records Stack | Live | `stacks/student` | `student` | CAO |
+| Elevate Stack | Live | `stacks/elevate` | `elevate` | CAO |
 | Information Technology Stack | Live | `stacks/technology` | `technology` | CTO |
 | Board and Governance Stack | Live | `stacks/governance` | `governance` | Chief of Staff |
 | Public Information Stack | Live | `stacks/public_information` | `public_information` | Chief of Staff |

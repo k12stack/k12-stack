@@ -1,0 +1,69 @@
+# Elevate
+
+The Elevate Stack (`elevate`, module `elevate`, department Educator Effectiveness). Work order
+`docs/work-orders/2026-12-09-elevate.md`; design `docs/design/elevate.md`; decisions `docs/decisions/0008-elevate.md`;
+sources `docs/knowledge-base/educator-appraisal/`. Phase 2 (0186) is the framework engine, cycles and assignments.
+Phase 3 (0187) is visits, evidence, feedback, goals, ratings and the employee's side.
+
+It is the district's record of teaching practice and professional growth, placed under the Chief Academic Officer by
+default. It is not an HR application: Human Resource is told that an appraisal closed, never what it said.
+
+## Rules
+- **No rubric is in code.** A framework is rows with a version. The State's are adopted from a global library that only
+  migrations write; a local one is entered and may not be named T-TESS or T-PESS.
+- **A draft decides nothing.** A framework is approved by the Director, never by the person who drafted it, and only
+  with its governance record (`_elv_framework_gaps` lists what is missing; the screen and the approval use the same list).
+- **Approved means sealed.** Approval fingerprints the structure (SHA-256). Triggers refuse any edit to an approved
+  framework, its parts or its levels, whoever asks. A change is a new version.
+- **An appraisal keeps its framework version.** A trigger refuses to move it. A framework is never assigned for a
+  cycle it was not in effect for.
+- **Proposed is not effective.** `elv_sources` records each source's standing and what was read. The T-TESS 2 pilot
+  rubric is approved only with the district's record of being named a pilot system.
+- **Read or not counted.** No observation count, minute count or conference date from the rules is in the system; they
+  were not read. Screens say "pause and confirm". The feedback target is a district setting.
+- **No one appraises themselves**, and an appraiser is assigned only with a current authorization on file where the
+  district's setting asks for one.
+- **Coaching is not appraisal.** A visit's purpose is fixed when it is made. A coaching visit becomes appraisal
+  evidence only by the assigned appraiser marking that one visit, with a reason, where the district's setting allows.
+- **Evidence is written once.** A correction supersedes; nothing is edited or removed. Tags file one entry under many
+  dimensions. What an appraiser saw in a classroom is recorded on a visit.
+- **The employee sees what a rating rests on.** A rating is refused unless appraisal evidence the employee can see is
+  filed under that dimension. Ratings are shown to the employee when the summative is shared.
+- **No score.** One dimension, one level, one written reason. No total, average or overall rating is stored or shown.
+- **Priorities are context.** A district priority sits beside a dimension and cannot be rated.
+- **Trends are for groups**: never a person, never a group under `elevate_min_group`, never a ranking.
+- **The history only grows**, and a closed appraisal does not change.
+- **No model is used.** The feedback check is a fixed list of tests and blocks nothing.
+
+## Data
+Global (universal, migration-written): `elv_sources`, `elv_library`.
+Per district: `elv_frameworks`, `elv_framework_levels`, `elv_framework_items`, `elv_cycles`, `elv_appraisers`,
+`elv_evaluations`, `elv_events`, `elv_observations`, `elv_feedback`, `elv_evidence`, `elv_evidence_tags`,
+`elv_responses`, `elv_goals`, `elv_conferences`, `elv_ratings`, `elv_priorities`, `elv_priority_links`.
+People, campuses and who leads them come from Core (`people`, `org_units`, `role_assignments`). No student record is
+read or stored; evidence is asked not to name students. Screens read server functions, never tables.
+
+## Events
+Published: `elevate.framework.approved`, `elevate.evaluation.assigned`, `elevate.observation.shared`,
+`elevate.summative.shared`, `elevate.evaluation.completed`. None carries a rating. It listens for nothing yet.
+
+## Settings (category Elevate, owned by Educator Effectiveness)
+`elevate_min_group`, `elevate_formative_in_appraisal`, `elevate_feedback_target_days`, `elevate_require_authorization`.
+Each is a district choice and says so; none is a statutory number.
+
+## Authority
+`elevate.office.view`, `elevate.office.manage`, `elevate.framework.draft`, `elevate.framework.approve` belong to the
+department's ladder (and chiefs for the view). `elevate.appraise` and `elevate.self` are open to staff, and every
+function then checks the relationship: the assigned appraiser, the employee, or the leader of the campus.
+
+## Tests
+`tests/framework.test.sql`: the library, drafting, the governance record, approval by a second person, the seal, the
+pilot gate, local frameworks and versions.
+`tests/appraisal.test.sql`: assignment, visits, evidence, the feedback check, coaching kept apart, priorities as
+context, ratings, the summative, acknowledgment, the close, the command center and trends.
+Run: `core/tests/run.sh stacks/elevate/tests/*.test.sql`. Screen answers for the app test are recorded by
+`node scripts/elevate-fixtures.mjs <database>`.
+
+## Not built
+See the work order. Among them: every number from 19 TAC chapter 150, T-PESS workflows, student growth measures,
+professional learning links, notifications, reports and exports, calibration, TIA, AI, and changes after a summative.
