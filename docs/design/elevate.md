@@ -20,7 +20,7 @@ Four connections make that answerable. Each is a join that a forms product does 
 |---|---|---|
 | Evidence to rubric | Every piece of evidence is kept once and filed under one or more dimensions of the framework the appraisal uses. A dimension opens to everything seen under it all year | Built (0187) |
 | Rubric to district priorities | The district's instructional model, adopted-material expectations and campus improvement priorities sit beside the dimensions they speak to, as context and never as criteria | Built (0187) |
-| Practice to learning | A need named in feedback or a goal points at professional learning; attending is never counted as improving | Phase 5 |
+| Practice to learning | A need named in feedback or a goal points at professional learning; attending is never counted as improving | Built (0188) |
 | Practice to student growth | District-chosen growth measures with their method and source, kept apart from achievement and never fed into a rating by a machine | Phase 6 |
 
 Other stacks reach Elevate only through events (`docs/stack-map.md`): Human Resource hears that an appraisal closed
@@ -110,12 +110,12 @@ Sections of the directive, and where each stands.
 | 5D | Assistant principals, 150.1028 | A separate kind of framework; a principal framework is not applied on its own. Workflow in phase 7 |
 | 5E | Local systems with governance | Built |
 | 5F | Other employee groups, not mislabeled | Built (kind and the naming rule) |
-| 6 | Instructional alignment; priorities never criteria | Built: priorities beside dimensions; rating a priority is refused. TEKS and materials links are phase 5 |
+| 6 | Instructional alignment; priorities never criteria | Built: priorities beside dimensions; rating a priority is refused; resources filed beside priorities (0188). TEKS and materials links wait for Teaching and Learning's events |
 | 7 | Student growth | Phase 6. Student growth goals are kept apart from professional growth goals now |
 | 8 | Formative and formal kept apart | Built |
 | 9 | Observation workspace and evidence navigator | Built, without voice notes and attachments on a visit |
 | 10 | Feedback quality | Built (rules, no model) |
-| 11 | Professional growth and resources | Goals built; plans, the resource library and learning links are phase 5 |
+| 11 | Professional growth and resources | Built (0188): growth plans, the resource library with dimensions, priorities, owner, source, roles, dates, accessibility and licence, suggestions by dimension, learning records kept apart from evidence |
 | 12 | Principal workspace | The command center serves a principal as appraiser; their own T-PESS side is phase 7 |
 | 13 | CAO and CSO dashboard | Instruction screen built for process and evidence trends; longitudinal views are phase 9 |
 | 14 | Evaluator command center | Built, list view. Calendar view is phase 8 |
@@ -123,7 +123,7 @@ Sections of the directive, and where each stands.
 | 16 | Teacher Incentive Allotment | Phase 10. Not built |
 | 17 | Notifications | Phase 8. Events are published now |
 | 18 | Calibration | Phase 9 |
-| 19 | Resource and knowledge center | Phase 5 |
+| 19 | Resource and knowledge center | The professional learning library is built (0188). Rubric guides, conference guides, FAQs and contextual help are not |
 | 20 | Reports and exports | Phase 8. Nothing is exported yet |
 | 21 | AI, optional and provider-independent | Phase 11, on Core's existing AI controls. No model is used |
 | 22 | Interface | Built on the design system's tokens, by role |
@@ -131,7 +131,18 @@ Sections of the directive, and where each stands.
 | 24 | Security, records, privacy | The wall, server-side authority, append-only history, hold guard. Retention class is UNVERIFIED |
 | 27 | Acceptance criteria | 1, 2 (three of four), 3, 4, 5, 6, 8 (goals), 9, 11 (part), 14, 15, 17, 18, 19 met for what is built |
 
+## As built in phase 5 (0188)
+A growth plan belongs to the educator; their appraiser, coach and campus leader may add to it, and only the educator
+writes their reflection. Each line says where its need came from (a shared visit, a goal, or a person) and may be filed
+under a dimension of the educator's framework; the plan then suggests active resources filed under that dimension, or
+beside a district priority that sits next to it. Resources are filed by framework short name and code, so a link
+survives a new framework version. A learning record is written once and never becomes evidence, a tag, a status change,
+a goal outcome or a rating; a test checks that. Coaches are assigned by the office. A coach records coaching visits only
+for the people they coach. By default the visit is not attached to the appraisal, so the appraiser and campus leader do
+not see it (setting `elevate_coach_visits_to_appraiser`, decision P6). The office sees needs and the library by dimension
+for the district, with counts hidden below the smallest group.
+
 ## Not built, and said so on the screens
-Student growth measures, professional learning links, T-PESS and administrator workflows, notifications, reports and
+Student growth measures, T-PESS and administrator workflows, notifications, reports and
 exports, calibration, TIA, AI, attachments on a visit, voice notes, appeals and amendments after a summative, and every
 number from 19 TAC chapter 150.

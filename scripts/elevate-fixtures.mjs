@@ -24,6 +24,9 @@ const CALLS = [
   ['elevate_framework', 'elevate_director', `elevate_framework('${PILOT}')`],
   ['elevate_office', 'elevate_director', 'elevate_office()'],
   ['elevate_rules', 'elevate_director', 'elevate_rules()'],
+  ['elevate_plan', 'elevate_teacher', 'elevate_plan()'],
+  ['elevate_resources', 'elevate_director', 'elevate_resources()'],
+  ['elevate_coaches', 'elevate_director', 'elevate_coaches()'],
 ];
 const U = 'ee000000-0000-0000-0000-000000000001';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

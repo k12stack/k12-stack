@@ -36,7 +36,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - The final T-TESS 2 rubric as a new library version when TEA publishes it; confirm the pilot's dimension count (eleven found, twelve described).
 - Attachments and voice notes on a visit (the document store and the district's AI policy decide how).
 - A setting for whether the Educator Effectiveness office may open an appraisal or only assign and track (decision P7).
-- Import kinds for frameworks (descriptor text), cycles and assignments, so a district can bulk-load them.
+- TEKS and adopted-material links on resources and growth plan lines: wait for Teaching and Learning to publish them as events.
 
 ## Information Technology
 

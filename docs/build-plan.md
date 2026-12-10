@@ -32,6 +32,8 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    feedback, goals, ratings and the employee's side; instructional priorities; group trends. Not read and so not
    counted: the Education Code sections and the text of 19 TAC chapter 150. This is the current work order; it
    pauses Public Information after its phase 6.
+   Phase 5 (0188, built 2026-12-09, branch `elevate/phase-5`, not yet applied): growth plans fed by feedback and goals,
+   the resource library, instructional coaches, learning recorded and never counted as evidence, four import kinds.
 
 ## In order from here
 0. **Apply Wave 1** after the owner merges `w1/wave-1`: Apply migrations, Load demo, the owner steps in the summary.

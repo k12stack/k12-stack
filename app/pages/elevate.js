@@ -4,6 +4,7 @@
 // without being copied; a rating is the assigned appraiser's judgment with its reason; the employee sees and answers.
 // The screens hold no rubric, no day count and no score, and decide nothing. No model is used.
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast } from '../ui.js';
+import { addNeed } from './elevate-growth.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
@@ -33,7 +34,8 @@ function goalsCard(o, open) {
   return card('Goals', table(o.goals, [{ h: 'Goal', html: g => `<b>${esc(g.kind)}</b><div>${esc(g.statement)}</div>${g.measure ? `<div class="small muted">Measured by: ${esc(g.measure)}</div>` : ''}${g.reflection ? `<div class="small"><b>Reflection:</b> ${esc(g.reflection)}</div>` : ''}` },
       { h: 'Status', html: g => pill(g.status === 'Draft' ? 'Waiting to be agreed' : g.status, g.status === 'Draft' ? 'warn' : g.status === 'Not met' ? 'bad' : 'ok') + (g.by ? `<div class="small muted">Written by ${esc(g.by)}</div>` : '') },
       { h: '', html: g => !can ? '' : me === 'appraiser' ? (g.status === 'Draft' ? `<button class="ghost" data-agree="${esc(g.id)}">Agree</button>` : g.status === 'Agreed' ? `<button class="ghost" data-outcome="${esc(g.id)}">Record outcome</button>` : '')
-          : `<button class="ghost" data-reflect="${esc(g.id)}">${g.reflection ? 'Change reflection' : 'Add reflection'}</button>` }], { search: false, empty: 'No goals yet. The employee and the appraiser write them together.' }) +
+          + (g.status === 'Agreed' ? ` <button class="ghost" data-plan="${esc(g.id)}">Add to growth plan</button>` : '')
+          : `<button class="ghost" data-reflect="${esc(g.id)}">${g.reflection ? 'Change reflection' : 'Add reflection'}</button>${g.status === 'Agreed' ? ` <button class="ghost" data-plan="${esc(g.id)}">Add to growth plan</button>` : ''}` }], { search: false, empty: 'No goals yet. The employee and the appraiser write them together.' }) +
     '<p class="small muted">A professional growth goal is about the educator\'s own practice. A student growth goal is about how far students move from where they started. They are different things and are kept apart. Student growth measures are not connected yet.</p>',
     can ? '<button class="ghost" id="goal">Write a goal</button>' : '');
 }
@@ -89,6 +91,8 @@ async function evaluationPage(id, back) {
       { name: 'statement', label: 'The goal', type: 'textarea', required: true, full: true }, { name: 'measure', label: 'How progress will be seen', full: true }], 'Save the goal',
     v => act('elevate_goal_save', { p_id: null, p_fields: { ...v, evaluation: id } }, 'Saved. It waits for the appraiser to agree it.')));
   bind('[data-agree]', 'click', (e, b) => act('elevate_goal_save', { p_id: b.dataset.agree, p_fields: { status: 'Agreed' } }, 'Agreed under your name.'));
+  bind('[data-plan]', 'click', (e, b) => { const g = o.goals.find(x => x.id === b.dataset.plan);
+    addNeed({ employee: o.employee_id, goal: g.id, need: g.statement, dims: dims.map(m => ({ code: m.code, name: m.name })) }, () => { location.hash = here('growth-plan', o.role === 'employee' ? {} : { p: o.employee_id }); }); });
   bind('[data-outcome]', 'click', (e, b) => formDialog('Record the outcome of this goal', [{ name: 'status', label: 'Outcome', type: 'select', required: true, blank: 'Choose', options: ['Met', 'Partly met', 'Not met'] }], 'Record',
     v => act('elevate_goal_save', { p_id: b.dataset.outcome, p_fields: v }, 'Recorded under your name.'), 'This is your judgment, made with the employee, from the evidence. It is not calculated.'));
   bind('[data-reflect]', 'click', (e, b) => { const g = o.goals.find(x => x.id === b.dataset.reflect);
@@ -141,10 +145,12 @@ async function visitPage(id) {
   const actions = [mine && draft ? '<button class="primary" id="share">Share with the employee</button> <button class="ghost" id="discard">Set the draft aside</button>' : '',
     mine && !draft && !o.in_appraisal && o.may_mark && o.evaluation ? '<button class="ghost" id="use">Mark as appraisal evidence</button>' : '',
     o.role === 'employee' ? '<button class="primary" id="answer">Write an answer</button>' : '',
+    o.can_plan ? '<button class="ghost" id="plan">Add to growth plan</button>' : '',
     o.evaluation ? `<a class="btn" href="${here(o.role === 'employee' ? 'my-appraisal' : 'command-center', { e: o.evaluation })}">The appraisal</a>` : '', `<a class="btn" href="${here('visits')}">Visits</a>`].join(' ');
   main().innerHTML = head(`${o.kind}: ${o.role === 'employee' ? `by ${o.observer}` : o.employee}`,
       `${purpose(o)} ${draft ? pill('Draft, only you can see it', 'warn') : pill(`Shared ${day(o.shared_at)}`, 'ok')} ${o.sample ? SAMPLE : ''} ${esc(when(o.started_at))}${o.minutes ? `, ${num(o.minutes)} minutes` : ''}${o.setting ? `. ${esc(o.setting)}` : ''}`, actions) +
     (o.in_appraisal_reason ? `<p class="small">Marked as appraisal evidence: ${esc(o.in_appraisal_reason)}</p>` : '') +
+    (o.coach_visit ? '<p class="small">A coaching visit. It is not attached to the appraisal: the appraiser does not see it, and it is never appraisal evidence.</p>' : '') +
     card('Evidence', table(o.evidence, [{ h: 'When', v: v => when(v.noted_at) }, { h: 'Evidence', html: v => `${pill(v.source, '')} ${esc(v.body)}${v.replaces ? ' <span class="small muted">(a corrected entry; the earlier one is kept)</span>' : ''}` },
         { h: 'Filed under', html: v => (v.codes || []).length ? v.codes.map(c => `<div class="small">${esc(c)} ${esc(label[c] || '')}</div>`).join('') : '<span class="small muted">Not filed</span>' },
         { h: '', html: v => mine ? `<button class="ghost" data-also="${esc(v.id)}">File under</button> <button class="ghost" data-fix="${esc(v.id)}">Correct</button>` : '' }], { search: false, empty: 'No evidence is recorded for this visit.' }) +
@@ -178,6 +184,9 @@ async function visitPage(id) {
     v => act('elevate_observation_use', { p_id: id, p_reason: v.reason }, 'Marked. The employee sees the reason.'), 'Your district allows this one visit at a time, by the assigned appraiser. The employee sees that it was marked and why.'));
   bind('#answer', 'click', () => formDialog('Write an answer', [{ name: 'body', label: 'Your answer', type: 'textarea', required: true, full: true }], 'Save my answer',
     v => act('elevate_respond', { p_fields: { observation: id, body: v.body } }, 'Saved as written.'), 'Your answer is kept exactly as written, beside this visit.'));
+  bind('#plan', 'click', () => { const codes = [...new Set((o.evidence || []).flatMap(v => v.codes || []))];
+    addNeed({ employee: o.employee_id, observation: id, need: f.improve || '', action: f.support || '', dims, code: codes.length === 1 ? codes[0] : '' },
+      () => { location.hash = here('growth-plan', o.role === 'employee' ? {} : { p: o.employee_id }); }); });
 }
 
 // ------------------------------------------------------------------ one framework
@@ -239,6 +248,7 @@ const pages = {
       card('Where to go', `<ul>
           <li><a href="${here('my-appraisal')}"><b>My appraisal</b></a>: your appraiser, the framework and its version, what is done and what is left, your feedback, your evidence and your answers.</li>
           ${o.appraising || o.leads ? `<li><a href="${here('command-center')}"><b>Command center</b></a>: the people you appraise, by what needs you first.</li><li><a href="${here('visits')}"><b>Visits</b></a>: record a walkthrough or an observation from a phone, and share feedback.</li>` : ''}
+          <li><a href="${here('growth-plan')}"><b>Growth plan</b></a>: the needs you are working on, where each came from, the learning you have recorded, and <a href="${here('resources')}">resources</a> filed under the same dimension.</li>
           ${o.office || o.leads ? `<li><a href="${here('instruction')}"><b>Instruction</b></a>: where evidence is being gathered and how feedback is moving, for groups only, beside the district's instructional priorities.</li>` : ''}
           ${o.office ? `<li><a href="${here('frameworks')}"><b>Frameworks</b></a> and <a href="${here('assignments')}"><b>Assignments</b></a>: the rubrics the district has approved, and who appraises whom.</li>` : ''}
           <li><a href="${here('rules')}"><b>Rules</b></a>: where each rule comes from, and whether it is in effect or only proposed.</li></ul>`) +
@@ -360,6 +370,7 @@ const pages = {
   async 'Assignments'() {
     const o = await soft(rpc('elevate_office'), null);
     if (!o) return notYours('Assignments');
+    const co = await soft(rpc('elevate_coaches'), null);
     const active = (o.frameworks || []).filter(f => f.status === 'Active'), openCycles = (o.cycles || []).filter(c => c.status !== 'Closed'), people = (o.people || []).map(p => ({ value: p.id, label: `${p.name}${p.title ? `, ${p.title}` : ''}${p.campus ? ` (${p.campus})` : ''}` }));
     main().innerHTML = head('Assignments', 'Cycles, who is authorized to appraise, and who appraises whom.', o.can_manage ? '<button class="primary" id="assign">Assign an appraisal</button> <button class="ghost" id="appraiser">Record an authorization</button> <button class="ghost" id="cycle">Add a cycle</button>' : '') +
       card('Cycles', table(o.cycles, [{ h: 'Cycle', v: c => c.name }, { h: 'Dates', v: c => `${day(c.starts)} to ${day(c.ends)}` }, { h: 'Status', html: c => pill(c.status, c.status === 'Open' ? 'ok' : '') }, { h: 'Appraisals', v: c => `${num(c.appraisals)}, ${num(c.closed)} closed` }], { search: false, empty: 'No cycle yet.' })) +
@@ -369,7 +380,12 @@ const pages = {
         '<p class="small muted">The office assigns and tracks. It does not read visits, evidence or ratings from this screen.</p>') +
       card('Authorizations to appraise', table(o.appraisers, [{ h: 'Person', v: a => a.person }, { h: 'Framework', v: a => a.framework }, { h: 'On file', v: a => a.credential }, { h: 'Earned', v: a => day(a.certified_on) },
           { h: '', html: a => a.current ? pill(a.expires_on ? `Current to ${day(a.expires_on)}` : 'Current', 'ok') : pill(`Expired ${day(a.expires_on)}`, 'bad') }, { h: 'Appraising', v: a => num(a.assigned) }], { search: false, empty: 'None on file.' }) +
-        `<p class="small muted">${o.require_authorization ? 'The district\'s setting assigns only appraisers with a current authorization on file.' : 'The district\'s setting does not require an authorization on file.'} Who may appraise, and what certification that takes, is set by the adopted rule and district policy: pause and confirm.</p>`);
+        `<p class="small muted">${o.require_authorization ? 'The district\'s setting assigns only appraisers with a current authorization on file.' : 'The district\'s setting does not require an authorization on file.'} Who may appraise, and what certification that takes, is set by the adopted rule and district policy: pause and confirm.</p>`) +
+      (co ? card('Instructional coaching', table(co.coaching || [], [{ h: 'Coach', v: c => c.coach }, { h: 'Coaches', v: c => c.employee }, { h: 'Focus', v: c => c.focus || '' },
+          { h: 'Dates', html: c => `${esc(day(c.starts))}${c.ends ? ` to ${esc(day(c.ends))}` : ''} ${c.current ? pill('Current', 'ok') : pill('Ended', '')}` }, { h: 'Visits shared', v: c => num(c.visits) },
+          { h: '', html: c => co.can_assign && c.current ? `<button class="ghost" data-endcoach="${esc(c.id)}">End</button>` : '' }], { search: false, empty: 'No coach is assigned.' }) +
+        `<p class="small muted">A coach makes coaching visits for the people they coach, never appraisal visits. ${co.visits_to_appraiser === 'yes' ? 'The district\'s setting lets the appraiser read a coach\'s visits; they are still never appraisal evidence unless the appraiser marks one, where the district allows.' : 'The district\'s setting keeps what a coach sees between the coach and the teacher.'}</p>`,
+        co.can_assign ? '<button class="ghost" id="coach">Assign a coach</button>' : '') : '');
     bind('#cycle', 'click', () => formDialog('Add a cycle', [{ name: 'name', label: 'Name', required: true, placeholder: '2027-28' }, { name: 'starts', label: 'First day', type: 'date', required: true }, { name: 'ends', label: 'Last day', type: 'date', required: true }], 'Add',
       v => act('elevate_cycle_save', { p_id: null, p_fields: v }, 'Added.')));
     bind('#appraiser', 'click', () => formDialog('Record an authorization to appraise', [{ name: 'person', label: 'Person', type: 'select', required: true, blank: 'Choose', options: people },
@@ -381,6 +397,13 @@ const pages = {
         { name: 'framework', label: 'Framework', type: 'select', required: true, blank: active.length ? 'Choose' : 'No approved framework', options: active.map(f => ({ value: f.id, label: f.label })) }], 'Assign',
       v => act('elevate_assign', { p_cycle: v.cycle, p_employee: v.employee, p_appraiser: v.appraiser, p_framework: v.framework }, 'Assigned. The appraisal keeps this framework version.'),
       'Only an approved framework that is in effect during the cycle can be chosen. A principal framework is not applied to an assistant principal on its own: give them a framework approved for campus administrators.'));
+    bind('#coach', 'click', () => formDialog('Assign a coach', [{ name: 'coach', label: 'Coach', type: 'select', required: true, blank: 'Choose', options: people },
+        { name: 'employee', label: 'Coaches', type: 'select', required: true, blank: 'Choose', options: people }, { name: 'starts', label: 'From', type: 'date', required: true },
+        { name: 'ends', label: 'To (if it ends)', type: 'date' }, { name: 'focus', label: 'Focus', full: true }], 'Assign',
+      v => act('elevate_coach_assign', { p_coach: v.coach, p_employee: v.employee, p_starts: v.starts, p_ends: v.ends || null, p_focus: v.focus || null }, 'Assigned.'),
+      'The coach can then record coaching visits for this person and add to their growth plan.'));
+    bind('[data-endcoach]', 'click', (e, b) => formDialog('End this coaching', [{ name: 'on', label: 'Last day', type: 'date', required: true }], 'End',
+      v => act('elevate_coach_end', { p_id: b.dataset.endcoach, p_on: v.on }, 'Ended.')));
     bind('[data-re]', 'click', (e, b) => formDialog('Change the appraiser', [{ name: 'appraiser', label: 'New appraiser', type: 'select', required: true, blank: 'Choose', options: people }, { name: 'reason', label: 'Why', type: 'textarea', required: true, full: true }], 'Change',
       v => act('elevate_assign', { p_cycle: null, p_employee: null, p_appraiser: v.appraiser, p_framework: null, p_evaluation: b.dataset.re, p_reason: v.reason }, 'Changed. The reason is in the history.')));
   },
