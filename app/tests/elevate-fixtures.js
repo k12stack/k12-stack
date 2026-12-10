@@ -60,7 +60,7 @@ export const ELEVATE = {
   "goals": [
    {
     "by": "Demo Teacher",
-    "id": "8321127f-37c6-4907-b3bf-26bb4a23f871",
+    "id": "005911bf-5f1d-4a09-a0fb-0e36c25ab5fa",
     "kind": "Professional growth",
     "status": "Agreed",
     "measure": "Lesson plans; evidence from visits",
@@ -70,7 +70,7 @@ export const ELEVATE = {
    },
    {
     "by": "Demo Teacher",
-    "id": "d1eee10c-e4f3-4c66-b168-55f6000928a5",
+    "id": "064c5d00-9b40-4416-9c23-c092471fd09a",
     "kind": "Student growth",
     "status": "Draft",
     "measure": "The district's growth measure for grade 3 math; not yet connected",
@@ -171,7 +171,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "cfd6814a-b6cc-4381-bb31-f80f8b476faf",
+        "id": "60ff7d92-a901-4f36-abbe-9e6a6f5b9147",
         "also": [],
         "body": "Six practice sheets collected at the door: four correct throughout, two with the same error in the tens place. (demo)",
         "mine": false,
@@ -179,11 +179,11 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Student work",
-        "noted_at": "2026-11-19T20:45:04.30091-06:00",
+        "noted_at": "2026-11-19T21:01:50.416613-06:00",
         "visit_kind": "Formal observation"
        },
        {
-        "id": "cbeeec7b-76c7-409b-b10f-bf27432bd90f",
+        "id": "f12ebfd3-6937-4285-b460-742d2d74a258",
         "also": [
          "2.5"
         ],
@@ -236,7 +236,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "5ea1298d-fb56-486e-afa9-95c43ef57de5",
+        "id": "30d2d232-b279-4466-b607-082e70e0ed85",
         "also": [
          "3.1"
         ],
@@ -246,7 +246,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-19T20:45:04.30091-06:00",
+        "noted_at": "2026-11-19T21:01:50.416613-06:00",
         "visit_kind": "Formal observation"
        }
       ],
@@ -263,7 +263,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "66e355a0-dee6-42b9-81d8-38a7d0bcf5f4",
+        "id": "420dc7b4-f207-4285-87ba-1691f5c2fa1d",
         "also": [
          "2.5"
         ],
@@ -273,7 +273,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-19T20:45:04.30091-06:00",
+        "noted_at": "2026-11-19T21:01:50.416613-06:00",
         "visit_kind": "Formal observation"
        }
       ],
@@ -310,7 +310,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "66e355a0-dee6-42b9-81d8-38a7d0bcf5f4",
+        "id": "420dc7b4-f207-4285-87ba-1691f5c2fa1d",
         "also": [
          "2.2"
         ],
@@ -320,11 +320,11 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-19T20:45:04.30091-06:00",
+        "noted_at": "2026-11-19T21:01:50.416613-06:00",
         "visit_kind": "Formal observation"
        },
        {
-        "id": "cbeeec7b-76c7-409b-b10f-bf27432bd90f",
+        "id": "f12ebfd3-6937-4285-b460-742d2d74a258",
         "also": [
          "1.2"
         ],
@@ -338,7 +338,7 @@ export const ELEVATE = {
         "visit_kind": null
        },
        {
-        "id": "2e7e3dea-3c33-4b7b-a0ba-4ab9dd2ad1b2",
+        "id": "a9dd34e6-1c57-43d1-8bbf-96482c5f71bd",
         "also": [],
         "body": "At the midpoint every pair held up one equivalent set; the teacher noted three pairs on a clipboard. (demo)",
         "mine": false,
@@ -346,7 +346,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a2",
         "counts": false,
         "source": "Direct observation",
-        "noted_at": "2026-11-30T20:45:04.30091-06:00",
+        "noted_at": "2026-11-30T21:01:50.416613-06:00",
         "visit_kind": "Walkthrough"
        }
       ],
@@ -369,7 +369,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "5ea1298d-fb56-486e-afa9-95c43ef57de5",
+        "id": "30d2d232-b279-4466-b607-082e70e0ed85",
         "also": [
          "2.1"
         ],
@@ -379,7 +379,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-19T20:45:04.30091-06:00",
+        "noted_at": "2026-11-19T21:01:50.416613-06:00",
         "visit_kind": "Formal observation"
        }
       ],
@@ -404,7 +404,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "2372b0d4-3c79-4722-9a0b-c1048e4145bf",
+        "id": "751c83c7-f583-42c3-b7fc-6fc82b6adcd4",
         "also": [],
         "body": "Two students settled a disagreement about one-half and two-fourths with fraction strips, without asking the teacher. (demo)",
         "mine": false,
@@ -412,7 +412,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a2",
         "counts": false,
         "source": "Direct observation",
-        "noted_at": "2026-11-30T20:45:04.30091-06:00",
+        "noted_at": "2026-11-30T21:01:50.416613-06:00",
         "visit_kind": "Walkthrough"
        }
       ],
@@ -559,20 +559,21 @@ export const ELEVATE = {
   "role_label": "Teacher",
   "conferences": [
    {
-    "id": "0b9e29ab-5e70-4ec1-9b23-2b1cb26069b0",
+    "id": "490facc4-fbf5-4a2c-ba4c-c66abd2f3234",
     "kind": "Goal setting",
     "notes": "Agreed the professional growth goal. The student growth goal waits for the district's measure. (demo)",
     "held_at": "2026-09-05T09:40:00-05:00",
     "scheduled_at": null
    },
    {
-    "id": "2b835461-ba3e-4ce0-96cf-6f7e8b2e685b",
+    "id": "3506c718-6076-4555-8285-b571b3824191",
     "kind": "Post-conference",
     "notes": null,
     "held_at": null,
     "scheduled_at": "2026-12-14T15:40:00-06:00"
    }
   ],
+  "employee_id": "d0000000-0000-0000-0000-000000000012",
   "acknowledged_at": null,
   "summative_shared_at": null
  },
@@ -611,7 +612,7 @@ export const ELEVATE = {
     "appraisal_visits": 1
    },
    {
-    "id": "cbaaf5ab-1423-4b5a-b738-adfc0e1d5425",
+    "id": "80ea5cc5-3592-44e7-9062-1df62517ec27",
     "ends": "2027-06-15",
     "next": "No goals yet: hold the goal-setting conference",
     "goals": 0,
@@ -774,15 +775,16 @@ export const ELEVATE = {
   "minutes": 6,
   "purpose": "Formative coaching",
   "setting": "Grade 3 science",
+  "can_plan": false,
   "employee": "Demo Teacher",
   "evidence": [
    {
-    "id": "0989b8ce-1c3f-4dff-853d-7668d82cc34f",
+    "id": "2321548d-a257-4a33-a55b-0c163d0d49cc",
     "body": "Students copied labels from the textbook diagram onto a worksheet. (demo)",
     "codes": [],
     "source": "Direct observation",
     "context": null,
-    "noted_at": "2026-12-02T20:45:04.30091-06:00",
+    "noted_at": "2026-12-02T21:01:50.416613-06:00",
     "replaces": false
    }
   ],
@@ -794,7 +796,7 @@ export const ELEVATE = {
    "working": null,
    "observed": "Students were labelling parts of a plant from the textbook diagram. (demo)",
    "review_on": null,
-   "updated_at": "2026-12-09T20:45:04.30091-06:00",
+   "updated_at": "2026-12-09T21:01:50.416613-06:00",
    "review_plan": null
   },
   "may_mark": false,
@@ -886,6 +888,7 @@ export const ELEVATE = {
   ],
   "evaluation": "e1e00000-0000-0000-0000-0000000000e1",
   "started_at": "2026-12-02T09:40:00-06:00",
+  "coach_visit": false,
   "employee_id": "d0000000-0000-0000-0000-000000000012",
   "target_days": 5,
   "in_appraisal": false,
@@ -1250,7 +1253,7 @@ export const ELEVATE = {
   ],
   "priorities": [
    {
-    "id": "728f840b-b8d3-445f-8fad-d24b3b73e04b",
+    "id": "5c70d4ef-afd5-4161-a448-bdfdb669834b",
     "kind": "Instructional priority",
     "name": "Every student shows their thinking, every lesson",
     "links": [
@@ -1272,7 +1275,7 @@ export const ELEVATE = {
     "description": "From the district instructional model: a check for understanding that reaches every student, and a response the same day. (demo)"
    },
    {
-    "id": "3524fdcf-bd7a-441c-b809-343662d46be1",
+    "id": "b5b424bc-3bbf-4f5d-bd89-3452a9ffbf14",
     "kind": "Curriculum expectation",
     "name": "Adopted materials taught as designed",
     "links": [
@@ -1294,7 +1297,7 @@ export const ELEVATE = {
     "description": "Lessons from the district-adopted materials are internalized and taught at their intended rigor. (demo)"
    },
    {
-    "id": "8642bcf7-bec7-49df-8748-89d3fe47e619",
+    "id": "24438548-a8be-495b-86ad-566ae5a25cd6",
     "kind": "Campus improvement priority",
     "name": "Small-group reading in every K-2 room",
     "links": [
@@ -2425,6 +2428,12 @@ export const ELEVATE = {
     "campus": "Founders High"
    },
    {
+    "id": "e1e00000-0000-0000-0000-000000000003",
+    "name": "Hollis Grant",
+    "title": "Instructional Coach",
+    "campus": null
+   },
+   {
     "id": "e1e00000-0000-0000-0000-000000000001",
     "name": "Imani Okoro",
     "title": "Director of Educator Effectiveness",
@@ -2441,18 +2450,12 @@ export const ELEVATE = {
     "name": "Jamie Park",
     "title": "Communications Specialist",
     "campus": null
-   },
-   {
-    "id": "d1000000-0000-0000-0000-000000000004",
-    "name": "Jordan Patel (synthetic)",
-    "title": "Teacher, Grade 4",
-    "campus": "Riverbend Elementary"
    }
   ],
   "allowed": true,
   "appraisals": [
    {
-    "id": "c43178c1-ea76-485b-a618-d1a21f4a33df",
+    "id": "a0c3cef8-4569-4dd4-9958-5937dfac766b",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Founders High",
@@ -2463,7 +2466,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "682f130e-9d3f-45fe-abcf-0a5a432d7be3",
+    "id": "914e05bf-1f02-425f-a4a6-34f4c791691c",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Founders High",
@@ -2474,7 +2477,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "d23da901-f896-4577-8511-a950834c2c77",
+    "id": "07c8a251-5a2d-4b4d-a589-d69c774fc0c1",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Founders High",
@@ -2485,7 +2488,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "a488b30a-98d1-49a5-9ea0-1606f5577d3f",
+    "id": "5b4f2d45-0986-42fc-b263-7d85ac0cd69c",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2496,7 +2499,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "a31d283a-c742-49b3-b2c6-bf9691d7a5c9",
+    "id": "0ccbe2ef-f3b8-489c-945e-00f11f0751b3",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2507,7 +2510,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "dba99f27-7603-4761-ae4a-42a228b451ad",
+    "id": "74b459cb-f4f8-44de-a40b-e249ee17954c",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2518,7 +2521,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "e2e25094-bdfb-4dad-8028-0eb11a4f5b31",
+    "id": "74988bad-0f6e-4643-a5b0-731be78d6e08",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2540,7 +2543,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "cbaaf5ab-1423-4b5a-b738-adfc0e1d5425",
+    "id": "80ea5cc5-3592-44e7-9062-1df62517ec27",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Riverbend Elementary",
@@ -2551,7 +2554,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "592b5337-ec7d-42d6-a728-f14a4d30cc49",
+    "id": "2ebbf181-2527-4289-b3d7-977a807479e6",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Riverbend Elementary",
@@ -2562,7 +2565,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "ea4cdecd-9875-4b6b-97b4-dcce9dde16aa",
+    "id": "40fd99e2-ef37-4271-af25-5e7700289dde",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Riverbend Elementary",
@@ -2586,7 +2589,7 @@ export const ELEVATE = {
   ],
   "appraisers": [
    {
-    "id": "bf2bf5ac-850b-4c96-8d69-d36e39762e7f",
+    "id": "93d8d91a-e08d-4976-85ab-e037ac611d65",
     "person": "Carmen Ruiz (synthetic)",
     "current": true,
     "assigned": 2,
@@ -2596,7 +2599,7 @@ export const ELEVATE = {
     "certified_on": "2025-10-15"
    },
    {
-    "id": "a5a61265-1f9b-4bec-b902-c6d384edc29f",
+    "id": "522a18f3-4fe9-4764-884c-18250433fbee",
     "person": "Marcus Webb (synthetic)",
     "current": true,
     "assigned": 4,
@@ -2606,7 +2609,7 @@ export const ELEVATE = {
     "certified_on": "2025-01-08"
    },
    {
-    "id": "f445259f-938f-4029-b2e6-ffd099e587cf",
+    "id": "fdff2e47-68b8-4866-b634-92faeee79c2a",
     "person": "Maya Ellison (synthetic)",
     "current": true,
     "assigned": 2,
@@ -2616,7 +2619,7 @@ export const ELEVATE = {
     "certified_on": "2025-01-08"
    },
    {
-    "id": "f5312d18-6d9f-4b23-b12d-838d10112ce7",
+    "id": "95fe6aa3-e780-4744-a4ba-2ab9945faebc",
     "person": "Renee Castillo (synthetic)",
     "current": true,
     "assigned": 3,
@@ -2848,5 +2851,740 @@ export const ELEVATE = {
    }
   ],
   "timeline_source": "TEA, To the Administrator Addressed, November 12, 2026"
+ },
+ "elevate_plan": {
+  "plan": {
+   "id": "e1e00000-0000-0000-0000-0000000000b1",
+   "opened_at": "2026-11-23T09:40:00-06:00"
+  },
+  "role": "self",
+  "says": "A record of learning says the learning took place. It is not evidence that practice changed: that shows up in visits and evidence, and only the appraiser judges it.",
+  "goals": [],
+  "items": [
+   {
+    "id": "18beeccd-9ed6-4ee5-8740-bad8b3648282",
+    "code": "2.4",
+    "goal": null,
+    "need": "A second first explanation, with blocks, for the students the first one did not reach. (demo)",
+    "action": "Co-teach the first ten minutes on Thursday with the coach.",
+    "due_on": "2026-12-12",
+    "sample": true,
+    "status": "Planned",
+    "added_by": "Hollis Grant",
+    "learning": [],
+    "resource": null,
+    "came_from": "Feedback on a visit",
+    "dimension": "Differentiation",
+    "suggested": [
+     {
+      "id": "4fff24c6-903f-4aa3-83ef-e2994e4b7277",
+      "url": null,
+      "why": "Filed under 2.4",
+      "kind": "PLC protocol",
+      "title": "Looking at student work: a PLC protocol",
+      "source": "District curriculum office (demo)"
+     },
+     {
+      "id": "e0f8308c-9285-4d94-bbb1-05d764fc7e55",
+      "url": "https://example.org/demo/small-group-routines",
+      "why": "Filed under 2.4",
+      "kind": "Video",
+      "title": "Small-group reading routines that run without you",
+      "source": "Regional education service center (demo)"
+     }
+    ],
+    "reflection": null,
+    "observation": "e1e00000-0000-0000-0000-0000000000a5",
+    "status_note": null
+   },
+   {
+    "id": "8d883b45-5f5f-43a7-a01f-4f6737375b29",
+    "code": "2.5",
+    "goal": null,
+    "need": "Check every table at the midpoint before moving on. (demo)",
+    "action": "Whiteboards at the midpoint every math lesson for three weeks.",
+    "due_on": "2026-12-19",
+    "sample": true,
+    "status": "In progress",
+    "added_by": "Demo Teacher",
+    "learning": [
+     {
+      "kind": "Attended",
+      "title": "Checks for understanding that reach every student",
+      "on_date": "2026-11-27"
+     },
+     {
+      "kind": "Attended",
+      "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class",
+      "on_date": "2026-11-30"
+     }
+    ],
+    "resource": {
+     "id": "ce1d3ff9-181a-4ac5-bf7c-236ca8d69287",
+     "url": null,
+     "kind": "Observation of a colleague",
+     "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class"
+    },
+    "came_from": "Feedback on a visit",
+    "dimension": "Monitor and Adjust",
+    "suggested": [
+     {
+      "id": "4260958e-364b-46fe-aed6-89cd0889b640",
+      "url": null,
+      "why": "Filed under 2.5",
+      "kind": "Workshop",
+      "title": "Checks for understanding that reach every student",
+      "source": "District curriculum office (demo)"
+     },
+     {
+      "id": "ce1d3ff9-181a-4ac5-bf7c-236ca8d69287",
+      "url": null,
+      "why": "Filed under a district priority beside 2.5",
+      "kind": "Observation of a colleague",
+      "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class",
+      "source": "Riverbend Elementary (demo)"
+     }
+    ],
+    "reflection": "The whiteboards showed me the same two tables every day. That is where the small group starts now.",
+    "observation": "e1e00000-0000-0000-0000-0000000000a1",
+    "status_note": null
+   },
+   {
+    "id": "2eaa6a4d-1735-4f21-9a05-81b80eacb8c3",
+    "code": "1.2",
+    "goal": "005911bf-5f1d-4a09-a0fb-0e36c25ab5fa",
+    "need": "Plan the check for understanding before the lesson, not during it. (demo)",
+    "action": "Write the midpoint question into each lesson plan on Sunday.",
+    "due_on": "2026-12-30",
+    "sample": true,
+    "status": "Planned",
+    "added_by": "Maya Ellison (synthetic)",
+    "learning": [],
+    "resource": {
+     "id": "4fff24c6-903f-4aa3-83ef-e2994e4b7277",
+     "url": null,
+     "kind": "PLC protocol",
+     "title": "Looking at student work: a PLC protocol"
+    },
+    "came_from": "A goal",
+    "dimension": "Data and Assessment",
+    "suggested": [
+     {
+      "id": "4260958e-364b-46fe-aed6-89cd0889b640",
+      "url": null,
+      "why": "Filed under 1.2",
+      "kind": "Workshop",
+      "title": "Checks for understanding that reach every student",
+      "source": "District curriculum office (demo)"
+     },
+     {
+      "id": "4fff24c6-903f-4aa3-83ef-e2994e4b7277",
+      "url": null,
+      "why": "Filed under 1.2",
+      "kind": "PLC protocol",
+      "title": "Looking at student work: a PLC protocol",
+      "source": "District curriculum office (demo)"
+     },
+     {
+      "id": "ce1d3ff9-181a-4ac5-bf7c-236ca8d69287",
+      "url": null,
+      "why": "Filed under a district priority beside 1.2",
+      "kind": "Observation of a colleague",
+      "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class",
+      "source": "Riverbend Elementary (demo)"
+     }
+    ],
+    "reflection": null,
+    "observation": null,
+    "status_note": null
+   }
+  ],
+  "today": "2026-12-09",
+  "closed": [],
+  "people": [],
+  "allowed": true,
+  "coaches": [
+   {
+    "ends": null,
+    "name": "Hollis Grant",
+    "focus": "Midpoint checks in math (demo)",
+    "starts": "2026-10-30"
+   }
+  ],
+  "employee": {
+   "id": "d0000000-0000-0000-0000-000000000012",
+   "name": "Demo Teacher",
+   "title": "Teacher, Grade 3"
+  },
+  "learning": [
+   {
+    "id": "26e8465a-ad67-4fda-b7ca-ac43cb5015a9",
+    "kind": "Attended",
+    "note": null,
+    "hours": 0.5,
+    "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class",
+    "sample": true,
+    "on_date": "2026-11-30",
+    "resource": "ce1d3ff9-181a-4ac5-bf7c-236ca8d69287",
+    "plan_item": "8d883b45-5f5f-43a7-a01f-4f6737375b29"
+   },
+   {
+    "id": "2760541b-2c40-4aa3-92c6-a7252afb5e08",
+    "kind": "Attended",
+    "note": "Campus professional learning day. (demo)",
+    "hours": 3,
+    "title": "Checks for understanding that reach every student",
+    "sample": true,
+    "on_date": "2026-11-27",
+    "resource": "4260958e-364b-46fe-aed6-89cd0889b640",
+    "plan_item": "8d883b45-5f5f-43a7-a01f-4f6737375b29"
+   },
+   {
+    "id": "dfb19a04-e6a9-45bf-9dfc-a0240715bfca",
+    "kind": "Completed",
+    "note": "Recorded from the academy's sign-in sheet. (demo)",
+    "hours": 6,
+    "title": "Regional math academy, session 2",
+    "sample": true,
+    "on_date": "2026-10-10",
+    "resource": null,
+    "plan_item": null
+   }
+  ],
+  "appraisal": {
+   "id": "e1e00000-0000-0000-0000-0000000000e1",
+   "appraiser": "Maya Ellison (synthetic)",
+   "framework": "T-TESS, version 2016",
+   "framework_id": "e1e00000-0000-0000-0000-0000000000f1"
+  },
+  "dimensions": [
+   {
+    "code": "1.1",
+    "name": "Standards and Alignment"
+   },
+   {
+    "code": "1.2",
+    "name": "Data and Assessment"
+   },
+   {
+    "code": "1.3",
+    "name": "Knowledge of Students"
+   },
+   {
+    "code": "1.4",
+    "name": "Activities"
+   },
+   {
+    "code": "2.1",
+    "name": "Achieving Expectations"
+   },
+   {
+    "code": "2.2",
+    "name": "Content Knowledge and Expertise"
+   },
+   {
+    "code": "2.3",
+    "name": "Communication"
+   },
+   {
+    "code": "2.4",
+    "name": "Differentiation"
+   },
+   {
+    "code": "2.5",
+    "name": "Monitor and Adjust"
+   },
+   {
+    "code": "3.1",
+    "name": "Classroom Environment, Routines and Procedures"
+   },
+   {
+    "code": "3.2",
+    "name": "Managing Student Behavior"
+   },
+   {
+    "code": "3.3",
+    "name": "Classroom Culture"
+   },
+   {
+    "code": "4.1",
+    "name": "Professional Demeanor and Ethics"
+   },
+   {
+    "code": "4.2",
+    "name": "Goal Setting"
+   },
+   {
+    "code": "4.3",
+    "name": "Professional Development"
+   },
+   {
+    "code": "4.4",
+    "name": "School Community Involvement"
+   }
+  ],
+  "hours_this_year": 9.5
+ },
+ "elevate_resources": {
+  "says": "Each resource names where it comes from and any limit on its use. The library links to the work; it holds no copy of anyone's material.",
+  "office": true,
+  "allowed": true,
+  "alignment": [
+   {
+    "code": "1.1",
+    "name": "Standards and Alignment",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 1
+   },
+   {
+    "code": "1.2",
+    "name": "Data and Assessment",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 2
+   },
+   {
+    "code": "1.3",
+    "name": "Knowledge of Students",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 0
+   },
+   {
+    "code": "1.4",
+    "name": "Activities",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 0
+   },
+   {
+    "code": "2.1",
+    "name": "Achieving Expectations",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 1
+   },
+   {
+    "code": "2.2",
+    "name": "Content Knowledge and Expertise",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 0
+   },
+   {
+    "code": "2.3",
+    "name": "Communication",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 0
+   },
+   {
+    "code": "2.4",
+    "name": "Differentiation",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 2
+   },
+   {
+    "code": "2.5",
+    "name": "Monitor and Adjust",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 1
+   },
+   {
+    "code": "3.1",
+    "name": "Classroom Environment, Routines and Procedures",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 1
+   },
+   {
+    "code": "3.2",
+    "name": "Managing Student Behavior",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 0
+   },
+   {
+    "code": "3.3",
+    "name": "Classroom Culture",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 0
+   },
+   {
+    "code": "4.1",
+    "name": "Professional Demeanor and Ethics",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 0
+   },
+   {
+    "code": "4.2",
+    "name": "Goal Setting",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 0
+   },
+   {
+    "code": "4.3",
+    "name": "Professional Development",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 1
+   },
+   {
+    "code": "4.4",
+    "name": "School Community Involvement",
+    "needs": null,
+    "hidden": true,
+    "people": null,
+    "framework": "T-TESS",
+    "resources": 0
+   }
+  ],
+  "min_group": 5,
+  "resources": [
+   {
+    "id": "4260958e-364b-46fe-aed6-89cd0889b640",
+    "url": null,
+    "kind": "Workshop",
+    "owner": "Caleb Nguyen",
+    "roles": [
+     "Teacher"
+    ],
+    "title": "Checks for understanding that reach every student",
+    "sample": true,
+    "source": "District curriculum office (demo)",
+    "status": "Active",
+    "licence": "District staff only",
+    "in_plans": 0,
+    "review_on": "2027-05-23",
+    "dimensions": [
+     {
+      "code": "1.2",
+      "name": "Data and Assessment",
+      "framework": "T-TESS"
+     },
+     {
+      "code": "2.5",
+      "name": "Monitor and Adjust",
+      "framework": "T-TESS"
+     }
+    ],
+    "priorities": [],
+    "review_due": false,
+    "description": "Three ways to see every student's thinking in under two minutes, with practice. (demo)",
+    "published_on": "2026-05-23",
+    "accessibility": "Recorded with captions"
+   },
+   {
+    "id": "30a30937-5eae-4464-937c-3923abf0ba5a",
+    "url": null,
+    "kind": "Coaching cycle",
+    "owner": "Hollis Grant",
+    "roles": [
+     "Teacher"
+    ],
+    "title": "Coaching cycle: one practice, six weeks",
+    "sample": true,
+    "source": "Educator Effectiveness (demo)",
+    "status": "Active",
+    "licence": null,
+    "in_plans": 0,
+    "review_on": null,
+    "dimensions": [
+     {
+      "code": "4.3",
+      "name": "Professional Development",
+      "framework": "T-TESS"
+     }
+    ],
+    "priorities": [],
+    "review_due": false,
+    "description": "A coach and teacher pick one practice, watch it, adjust, and watch again. (demo)",
+    "published_on": null,
+    "accessibility": null
+   },
+   {
+    "id": "eb1d7aaf-3c3e-42fb-a553-c0593064f68b",
+    "url": null,
+    "kind": "Course",
+    "owner": "Caleb Nguyen",
+    "roles": [
+     "Teacher"
+    ],
+    "title": "Internalizing a lesson from the adopted materials",
+    "sample": true,
+    "source": "District curriculum office (demo)",
+    "status": "Active",
+    "licence": null,
+    "in_plans": 0,
+    "review_on": "2026-11-29",
+    "dimensions": [
+     {
+      "code": "1.1",
+      "name": "Standards and Alignment",
+      "framework": "T-TESS"
+     },
+     {
+      "code": "2.1",
+      "name": "Achieving Expectations",
+      "framework": "T-TESS"
+     }
+    ],
+    "priorities": [
+     {
+      "id": "b5b424bc-3bbf-4f5d-bd89-3452a9ffbf14",
+      "name": "Adopted materials taught as designed"
+     }
+    ],
+    "review_due": true,
+    "description": "How to prepare a lesson from the district's adopted math materials so it is taught at its intended rigor. (demo)",
+    "published_on": null,
+    "accessibility": null
+   },
+   {
+    "id": "4fff24c6-903f-4aa3-83ef-e2994e4b7277",
+    "url": null,
+    "kind": "PLC protocol",
+    "owner": "Caleb Nguyen",
+    "roles": [
+     "Teacher",
+     "Instructional Coach"
+    ],
+    "title": "Looking at student work: a PLC protocol",
+    "sample": true,
+    "source": "District curriculum office (demo)",
+    "status": "Active",
+    "licence": null,
+    "in_plans": 1,
+    "review_on": null,
+    "dimensions": [
+     {
+      "code": "1.2",
+      "name": "Data and Assessment",
+      "framework": "T-TESS"
+     },
+     {
+      "code": "2.4",
+      "name": "Differentiation",
+      "framework": "T-TESS"
+     }
+    ],
+    "priorities": [],
+    "review_due": false,
+    "description": "A forty-minute protocol for sorting exit tickets by error and planning tomorrow's groups. (demo)",
+    "published_on": null,
+    "accessibility": null
+   },
+   {
+    "id": "e0f8308c-9285-4d94-bbb1-05d764fc7e55",
+    "url": "https://example.org/demo/small-group-routines",
+    "kind": "Video",
+    "owner": "Caleb Nguyen",
+    "roles": [
+     "Teacher"
+    ],
+    "title": "Small-group reading routines that run without you",
+    "sample": true,
+    "source": "Regional education service center (demo)",
+    "status": "Active",
+    "licence": "Free to district staff (demo)",
+    "in_plans": 0,
+    "review_on": null,
+    "dimensions": [
+     {
+      "code": "2.4",
+      "name": "Differentiation",
+      "framework": "T-TESS"
+     },
+     {
+      "code": "3.1",
+      "name": "Classroom Environment, Routines and Procedures",
+      "framework": "T-TESS"
+     }
+    ],
+    "priorities": [],
+    "review_due": false,
+    "description": "Short video series on rotations, task cards and timers for K-2. (demo)",
+    "published_on": "2025-11-04",
+    "accessibility": "Captions and transcripts"
+   },
+   {
+    "id": "ce1d3ff9-181a-4ac5-bf7c-236ca8d69287",
+    "url": null,
+    "kind": "Observation of a colleague",
+    "owner": "Maya Ellison (synthetic)",
+    "roles": [
+     "Teacher"
+    ],
+    "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class",
+    "sample": true,
+    "source": "Riverbend Elementary (demo)",
+    "status": "Active",
+    "licence": null,
+    "in_plans": 1,
+    "review_on": null,
+    "dimensions": [],
+    "priorities": [
+     {
+      "id": "5c70d4ef-afd5-4161-a448-bdfdb669834b",
+      "name": "Every student shows their thinking, every lesson"
+     }
+    ],
+    "review_due": false,
+    "description": "Watch a colleague run a whole-class show of work at the midpoint, then talk for ten minutes. (demo)",
+    "published_on": null,
+    "accessibility": null
+   }
+  ],
+  "can_manage": true,
+  "frameworks": [
+   {
+    "label": "T-TESS, version 2016",
+    "short": "T-TESS",
+    "dimensions": [
+     {
+      "code": "1.1",
+      "name": "Standards and Alignment"
+     },
+     {
+      "code": "1.2",
+      "name": "Data and Assessment"
+     },
+     {
+      "code": "1.3",
+      "name": "Knowledge of Students"
+     },
+     {
+      "code": "1.4",
+      "name": "Activities"
+     },
+     {
+      "code": "2.1",
+      "name": "Achieving Expectations"
+     },
+     {
+      "code": "2.2",
+      "name": "Content Knowledge and Expertise"
+     },
+     {
+      "code": "2.3",
+      "name": "Communication"
+     },
+     {
+      "code": "2.4",
+      "name": "Differentiation"
+     },
+     {
+      "code": "2.5",
+      "name": "Monitor and Adjust"
+     },
+     {
+      "code": "3.1",
+      "name": "Classroom Environment, Routines and Procedures"
+     },
+     {
+      "code": "3.2",
+      "name": "Managing Student Behavior"
+     },
+     {
+      "code": "3.3",
+      "name": "Classroom Culture"
+     },
+     {
+      "code": "4.1",
+      "name": "Professional Demeanor and Ethics"
+     },
+     {
+      "code": "4.2",
+      "name": "Goal Setting"
+     },
+     {
+      "code": "4.3",
+      "name": "Professional Development"
+     },
+     {
+      "code": "4.4",
+      "name": "School Community Involvement"
+     }
+    ]
+   }
+  ],
+  "priority_list": [
+   {
+    "id": "5c70d4ef-afd5-4161-a448-bdfdb669834b",
+    "name": "Every student shows their thinking, every lesson"
+   },
+   {
+    "id": "b5b424bc-3bbf-4f5d-bd89-3452a9ffbf14",
+    "name": "Adopted materials taught as designed"
+   },
+   {
+    "id": "24438548-a8be-495b-86ad-566ae5a25cd6",
+    "name": "Small-group reading in every K-2 room"
+   }
+  ]
+ },
+ "elevate_coaches": {
+  "today": "2026-12-09",
+  "allowed": true,
+  "coaching": [
+   {
+    "id": "16521fc7-78d0-47c1-8c68-406ad6c38b0c",
+    "ends": null,
+    "coach": "Hollis Grant",
+    "focus": "Midpoint checks in math (demo)",
+    "starts": "2026-10-30",
+    "visits": 1,
+    "current": true,
+    "employee": "Demo Teacher"
+   },
+   {
+    "id": "a6a4ef70-7c92-4689-909f-5f93ed3eb074",
+    "ends": null,
+    "coach": "Hollis Grant",
+    "focus": "Small-group reading routines (demo)",
+    "starts": "2026-10-30",
+    "visits": 0,
+    "current": true,
+    "employee": "Lena Ortiz (synthetic)"
+   }
+  ],
+  "can_assign": true,
+  "visits_to_appraiser": "no"
  }
 };

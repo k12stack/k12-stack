@@ -3697,5 +3697,219 @@
     "example": "Policy manual, August 2024"
    }
   ]
+ },
+ {
+  "kind": "elevate_resources",
+  "title": "Professional learning resources",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The library of professional learning: what each resource is, where it comes from, who it is for, and the dimensions it speaks to. A resource with the same title is loaded again as a second resource, so load each once.",
+  "columns": [
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Checks for understanding that reach every student"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Course | Workshop | Conference | Online learning | Video | Article or guide | Coaching cycle | PLC protocol | Observation of a colleague | Other",
+    "help": "",
+    "example": "Workshop"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Who made it: the district, an education service center, a publisher.",
+    "example": "District curriculum office"
+   },
+   {
+    "name": "description",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "url",
+    "required": false,
+    "type": "https link",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "roles",
+    "required": false,
+    "type": "list separated by ;",
+    "help": "Who it is for. Blank means anyone.",
+    "example": "Teacher; Instructional Coach"
+   },
+   {
+    "name": "dimensions",
+    "required": false,
+    "type": "SHORT NAME:CODE separated by ;",
+    "help": "The dimensions it speaks to, from the district's frameworks.",
+    "example": "T-TESS:2.5"
+   },
+   {
+    "name": "owner_email",
+    "required": false,
+    "type": "email",
+    "help": "Who keeps it current. Blank means whoever loads it.",
+    "example": ""
+   },
+   {
+    "name": "published_on",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "review_on",
+    "required": false,
+    "type": "date",
+    "help": "When to look at it again.",
+    "example": ""
+   },
+   {
+    "name": "accessibility",
+    "required": false,
+    "type": "text",
+    "help": "Captions, transcripts, formats.",
+    "example": "Captioned video; slides as PDF"
+   },
+   {
+    "name": "licence",
+    "required": false,
+    "type": "text",
+    "help": "Any licensing or usage restriction.",
+    "example": "District staff only"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_descriptors",
+  "title": "Framework descriptors",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The descriptor text for one performance level of one dimension, entered from the published rubric into a framework that is still a draft. An approved framework is sealed and does not take them.",
+  "columns": [
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "version",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2016"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "dimension code",
+    "help": "",
+    "example": "2.5"
+   },
+   {
+    "name": "level",
+    "required": true,
+    "type": "number",
+    "help": "The rank of the level, highest is the highest level.",
+    "example": "3"
+   },
+   {
+    "name": "text",
+    "required": true,
+    "type": "text",
+    "help": "Paste it from the published rubric.",
+    "example": "Paste the descriptor for this level from the published rubric."
+   }
+  ]
+ },
+ {
+  "kind": "elevate_cycles",
+  "title": "Appraisal cycles",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The appraisal years or periods. Appraisals are assigned within a cycle.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2027-28"
+   },
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2027-08-01"
+   },
+   {
+    "name": "ends",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2028-06-15"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Planned | Open",
+    "help": "Default Open.",
+    "example": "Planned"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_assignments",
+  "title": "Who appraises whom",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "One row per appraisal: the employee, the appraiser and the approved framework version, in a cycle. Each row passes the same checks as one entered by hand: no one appraises themselves, and the appraiser needs an authorization on file where the district asks for one.",
+  "columns": [
+   {
+    "name": "cycle",
+    "required": true,
+    "type": "cycle name",
+    "help": "",
+    "example": "2027-28"
+   },
+   {
+    "name": "employee_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "ana.teacher@district.example"
+   },
+   {
+    "name": "appraiser_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "paz.principal@district.example"
+   },
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "version",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2016"
+   }
+  ]
  }
 ]

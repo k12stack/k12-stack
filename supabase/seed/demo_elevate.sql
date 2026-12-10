@@ -149,3 +149,78 @@ begin
     ('Small-group reading in every K-2 room', 'Riverbend''s campus improvement plan, goal 1. (demo)', 'Campus improvement priority', 'campus_rbe', dir, 3, true) returning id into p3;
   insert into elv_priority_links (priority, framework, code) values (p1, fw, '2.5'), (p1, fw, '1.2'), (p2, fw, '1.1'), (p2, fw, '2.1'), (p3, fw, '2.4');
 end $seed$;
+
+-- Phase 5 (0188): professional growth. A resource library filed under T-TESS dimensions and the district's priorities;
+-- an instructional coach assigned to two Riverbend teachers, with a coaching conversation that stays between coach and
+-- teacher; the demo teacher's growth plan, with needs taken from the shared formal visit, from her goal and from her
+-- coach; and the learning she has recorded. Synthetic only.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  coach uuid := 'e1e00000-0000-0000-0000-000000000003'; dir uuid := 'e1e00000-0000-0000-0000-000000000001'; spec uuid := 'e1e00000-0000-0000-0000-000000000002';
+  teacher uuid := 'd0000000-0000-0000-0000-000000000012'; lena uuid := 'd1000000-0000-0000-0000-000000000005'; maya uuid := 'd1000000-0000-0000-0000-000000000001';
+  fw uuid := 'e1e00000-0000-0000-0000-0000000000f1'; e1 uuid := 'e1e00000-0000-0000-0000-0000000000e1'; o1 uuid := 'e1e00000-0000-0000-0000-0000000000a1';
+  o5 uuid := 'e1e00000-0000-0000-0000-0000000000a5'; pl uuid := 'e1e00000-0000-0000-0000-0000000000b1';
+  r1 uuid; r2 uuid; r3 uuid; r4 uuid; r5 uuid; r6 uuid; i1 uuid; i2 uuid; v uuid; g uuid;
+  nw timestamptz := (date_trunc('day', now() at time zone 'America/Chicago') + interval '9 hours 40 minutes') at time zone 'America/Chicago';
+begin
+  perform set_config('k12.org', t::text, true);
+  -- visits seeded before 0188 learn which framework they were made under
+  update elv_observations o set framework = e.framework from elv_evaluations e where e.id = o.evaluation and o.framework is null and o.org_id = t;
+  insert into people (id, full_name, title, level, email, demo, org_id) values
+    (coach, 'Hollis Grant', 'Instructional Coach', 2, 'hollis.grant@demo.example', true, t) on conflict (id) do nothing;
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+    ('elevate_coach', 'Elevate Stack', 'Open Visits: record a coaching conversation for a teacher you coach. It stays between you and the teacher. Then open Growth plan.', coach, 114, 'elevate', 'Instructional Coach', false)
+  on conflict (key) do nothing;
+  if exists (select 1 from elv_resources where org_id = t) then return; end if;
+
+  insert into elv_resources (title, description, kind, owner, source, url, roles, published_on, review_on, accessibility, licence, created_by, sample) values
+    ('Checks for understanding that reach every student', 'Three ways to see every student''s thinking in under two minutes, with practice. (demo)', 'Workshop', spec, 'District curriculum office (demo)', null, '{Teacher}', current_date - 200, current_date + 165, 'Recorded with captions', 'District staff only', spec, true)
+    returning id into r1;
+  insert into elv_resources (title, description, kind, owner, source, roles, created_by, sample) values
+    ('Whiteboards at the midpoint: twenty minutes in a grade 5 math class', 'Watch a colleague run a whole-class show of work at the midpoint, then talk for ten minutes. (demo)', 'Observation of a colleague', maya, 'Riverbend Elementary (demo)', '{Teacher}', spec, true)
+    returning id into r2;
+  insert into elv_resources (title, description, kind, owner, source, url, roles, published_on, accessibility, licence, created_by, sample) values
+    ('Small-group reading routines that run without you', 'Short video series on rotations, task cards and timers for K-2. (demo)', 'Video', spec, 'Regional education service center (demo)', 'https://example.org/demo/small-group-routines', '{Teacher}', current_date - 400, 'Captions and transcripts', 'Free to district staff (demo)', spec, true)
+    returning id into r3;
+  insert into elv_resources (title, description, kind, owner, source, roles, created_by, sample) values
+    ('Looking at student work: a PLC protocol', 'A forty-minute protocol for sorting exit tickets by error and planning tomorrow''s groups. (demo)', 'PLC protocol', spec, 'District curriculum office (demo)', '{Teacher,Instructional Coach}', spec, true)
+    returning id into r4;
+  insert into elv_resources (title, description, kind, owner, source, roles, review_on, created_by, sample) values
+    ('Internalizing a lesson from the adopted materials', 'How to prepare a lesson from the district''s adopted math materials so it is taught at its intended rigor. (demo)', 'Course', spec, 'District curriculum office (demo)', '{Teacher}', current_date - 10, spec, true)
+    returning id into r5;
+  insert into elv_resources (title, description, kind, owner, source, roles, created_by, sample) values
+    ('Coaching cycle: one practice, six weeks', 'A coach and teacher pick one practice, watch it, adjust, and watch again. (demo)', 'Coaching cycle', coach, 'Educator Effectiveness (demo)', '{Teacher}', spec, true)
+    returning id into r6;
+  insert into elv_resource_links (resource, framework_short, code) values (r1, 'T-TESS', '2.5'), (r1, 'T-TESS', '1.2'), (r3, 'T-TESS', '2.4'), (r3, 'T-TESS', '3.1'), (r4, 'T-TESS', '1.2'), (r4, 'T-TESS', '2.4'),
+    (r5, 'T-TESS', '1.1'), (r5, 'T-TESS', '2.1'), (r6, 'T-TESS', '4.3');
+  insert into elv_resource_priorities (resource, priority) select r2, id from elv_priorities where org_id = t and name like 'Every student shows their thinking%';
+  insert into elv_resource_priorities (resource, priority) select r5, id from elv_priorities where org_id = t and name like 'Adopted materials%';
+
+  -- the coach, and a coaching conversation that stays between coach and teacher
+  insert into elv_coaches (coach, employee, starts, focus, assigned_by) values (coach, teacher, current_date - 40, 'Midpoint checks in math (demo)', spec), (coach, lena, current_date - 40, 'Small-group reading routines (demo)', spec);
+  insert into elv_observations (id, employee, observer, evaluation, framework, purpose, kind, started_at, minutes, setting, status, in_appraisal, shared_at, sample) values
+    (o5, teacher, coach, null, fw, 'Formative coaching', 'Coaching conversation', nw - interval '5 days', 25, 'Planning period: two weeks of exit tickets', 'Shared', false, nw - interval '5 days', true);
+  insert into elv_feedback (observation, observed, shows, working, improve, support, review_plan) values
+    (o5, 'We sorted two weeks of exit tickets by error. Regrouping in the tens place was the most common, from the same two tables. (demo)', 'The midpoint check is catching who is lost; the same students need a different first explanation.',
+         'You sort the tickets the same day and change tomorrow''s groups.', 'Try a second model with base-ten blocks for the two tables before the practice set.', 'I will co-teach the first ten minutes on Thursday.', 'We look at Friday''s tickets together.');
+  insert into elv_evidence (employee, evaluation, observation, source, body, noted_at, author, sample)
+    values (teacher, null, o5, 'Student work', 'Exit tickets, two weeks: eleven of twenty-two show the tens-place error at least once; nine of those eleven sit at two tables. (demo)', nw - interval '5 days', coach, true) returning id into v;
+  insert into elv_evidence_tags (evidence, code, tagged_by) values (v, '2.5', coach), (v, '1.2', coach);
+
+  -- the teacher's growth plan
+  insert into elv_plans (id, employee, opened_at, sample) values (pl, teacher, nw - interval '16 days', true);
+  insert into elv_plan_items (plan, need, came_from, observation, framework, code, action, resource, due_on, status, reflection, added_by, updated_by, sample, created_at)
+    values (pl, 'Check every table at the midpoint before moving on. (demo)', 'Feedback on a visit', o1, fw, '2.5', 'Whiteboards at the midpoint every math lesson for three weeks.', r2, current_date + 10, 'In progress',
+            'The whiteboards showed me the same two tables every day. That is where the small group starts now.', teacher, teacher, true, nw - interval '16 days') returning id into i1;
+  select id into g from elv_goals where evaluation = e1 and kind = 'Professional growth' limit 1;
+  insert into elv_plan_items (plan, need, came_from, goal, framework, code, action, resource, due_on, status, added_by, updated_by, sample, created_at)
+    values (pl, 'Plan the check for understanding before the lesson, not during it. (demo)', 'A goal', g, fw, '1.2', 'Write the midpoint question into each lesson plan on Sunday.', r4, current_date + 21, 'Planned', maya, maya, true, nw - interval '14 days') returning id into i2;
+  insert into elv_plan_items (plan, need, came_from, observation, framework, code, action, due_on, status, added_by, updated_by, sample, created_at)
+    values (pl, 'A second first explanation, with blocks, for the students the first one did not reach. (demo)', 'Feedback on a visit', o5, fw, '2.4', 'Co-teach the first ten minutes on Thursday with the coach.', current_date + 3, 'Planned', coach, coach, true, nw - interval '5 days');
+  insert into elv_learning (employee, resource, title, kind, on_date, hours, plan_item, note, recorded_by, sample) values
+    (teacher, r1, 'Checks for understanding that reach every student', 'Attended', current_date - 12, 3, i1, 'Campus professional learning day. (demo)', teacher, true),
+    (teacher, r2, 'Whiteboards at the midpoint: twenty minutes in a grade 5 math class', 'Attended', current_date - 9, 0.5, i1, null, teacher, true),
+    (teacher, null, 'Regional math academy, session 2', 'Completed', current_date - 60, 6, null, 'Recorded from the academy''s sign-in sheet. (demo)', spec, true),
+    (lena, r3, 'Small-group reading routines that run without you', 'Completed', current_date - 20, 2, null, null, lena, true);
+end $seed$;

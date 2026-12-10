@@ -250,6 +250,25 @@ await page.goto(base + '/#/elevate/rules'); await settled();
 { const t = await page.textContent('main');
   ok(/2027-28/.test(t) && /Proposed/.test(t) && /Not read/.test(t) && /November 12, 2026/.test(t) && /not legal advice/.test(t), 'Elevate: the rules screen shows TEA\'s three years, what is only proposed, and what was not read');
   await shot('elevate-rules'); }
+await page.goto(base + '/#/elevate/growth-plan'); await settled();
+{ const t = await page.textContent('main');
+  ok(/My growth plan/.test(t) && /From feedback on a visit/.test(t) && /From a goal/.test(t) && /Filed under 2\.5/.test(t) && /Filed under a district priority beside 2\.5/.test(t),
+     'Elevate: the growth plan says where each need came from and suggests resources filed under the same dimension or a priority beside it');
+  ok(/not evidence that practice changed/.test(t) && /does not count as evidence/.test(t) && await page.locator('main .kpi a').count() >= 3 && /Hollis Grant/.test(t),
+     'Elevate: learning is recorded and said plainly not to be evidence of better practice; the coach is named');
+  await page.click('main #need'); await page.waitForSelector('#dlg[open]');
+  ok(/Nothing in a plan is a rating/.test(await page.locator('#dlg').innerText()), 'Elevate: adding a need says a plan holds no rating');
+  await page.keyboard.press('Escape');
+  await shot('elevate-growth-plan'); }
+await page.goto(base + '/#/elevate/resources'); await settled();
+{ const t = await page.textContent('main');
+  ok(/holds no copy/.test(t) && /Needs and the library, by dimension/.test(t) && /Not shown\./.test(t) && /Review due/.test(t) && await page.locator('main a[href*="resources?d="]').count() >= 1,
+     'Elevate: the library links to work and says its limits; needs by dimension hide small groups; every count opens its resources');
+  await shot('elevate-resources'); }
+await page.goto(base + '/#/elevate/assignments'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Instructional coaching/.test(t) && /between the coach and the teacher/.test(t) && await page.locator('main #coach').count() === 1, 'Elevate: the office assigns coaches, and is told that coaching stays between coach and teacher');
+  await shot('elevate-assignments-coaching'); }
 
 // Energy: the command center is a ranked list, labelled as sample data, and each item opens its evidence
 await page.goto(base + '/#/energy/command-center'); await settled();

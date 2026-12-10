@@ -3,7 +3,8 @@
 The Elevate Stack (`elevate`, module `elevate`, department Educator Effectiveness). Work order
 `docs/work-orders/2026-12-09-elevate.md`; design `docs/design/elevate.md`; decisions `docs/decisions/0008-elevate.md`;
 sources `docs/knowledge-base/educator-appraisal/`. Phase 2 (0186) is the framework engine, cycles and assignments.
-Phase 3 (0187) is visits, evidence, feedback, goals, ratings and the employee's side.
+Phase 3 (0187) is visits, evidence, feedback, goals, ratings and the employee's side. Phase 5 (0188) is growth plans,
+the resource library, instructional coaches and learning records.
 
 It is the district's record of teaching practice and professional growth, placed under the Chief Academic Officer by
 default. It is not an HR application: Human Resource is told that an appraisal closed, never what it said.
@@ -34,21 +35,30 @@ default. It is not an HR application: Human Resource is told that an appraisal c
 - **Trends are for groups**: never a person, never a group under `elevate_min_group`, never a ranking.
 - **The history only grows**, and a closed appraisal does not change.
 - **No model is used.** The feedback check is a fixed list of tests and blocks nothing.
+- **Learning is not evidence.** A learning record says the learning took place. It never becomes evidence, never files
+  under a dimension, and never changes a plan line, a goal or a rating.
+- **A growth plan is the educator's.** Their appraiser, coach and campus leader may add to it; only the educator writes
+  their reflection; where a need came from is never reworded. Nothing is deleted: a line is set aside, a plan closed.
+- **Coaching stays between coach and teacher** by default (`elevate_coach_visits_to_appraiser`). A coach never makes an
+  appraisal visit, and a coach's visit is never appraisal evidence unless the appraiser marks it where the district allows.
 
 ## Data
 Global (universal, migration-written): `elv_sources`, `elv_library`.
 Per district: `elv_frameworks`, `elv_framework_levels`, `elv_framework_items`, `elv_cycles`, `elv_appraisers`,
 `elv_evaluations`, `elv_events`, `elv_observations`, `elv_feedback`, `elv_evidence`, `elv_evidence_tags`,
-`elv_responses`, `elv_goals`, `elv_conferences`, `elv_ratings`, `elv_priorities`, `elv_priority_links`.
+`elv_responses`, `elv_goals`, `elv_conferences`, `elv_ratings`, `elv_priorities`, `elv_priority_links`, `elv_resources`,
+`elv_resource_links`, `elv_resource_priorities`, `elv_coaches`, `elv_plans`, `elv_plan_items`, `elv_learning`.
 People, campuses and who leads them come from Core (`people`, `org_units`, `role_assignments`). No student record is
 read or stored; evidence is asked not to name students. Screens read server functions, never tables.
 
 ## Events
 Published: `elevate.framework.approved`, `elevate.evaluation.assigned`, `elevate.observation.shared`,
-`elevate.summative.shared`, `elevate.evaluation.completed`. None carries a rating. It listens for nothing yet.
+`elevate.summative.shared`, `elevate.evaluation.completed`, `elevate.coach.assigned`, `elevate.growth.need_named`. None
+carries a rating or the words of feedback. It listens for nothing yet.
 
 ## Settings (category Elevate, owned by Educator Effectiveness)
-`elevate_min_group`, `elevate_formative_in_appraisal`, `elevate_feedback_target_days`, `elevate_require_authorization`.
+`elevate_min_group`, `elevate_formative_in_appraisal`, `elevate_feedback_target_days`, `elevate_require_authorization`,
+`elevate_coach_visits_to_appraiser`.
 Each is a district choice and says so; none is a statutory number.
 
 ## Authority
@@ -59,6 +69,8 @@ function then checks the relationship: the assigned appraiser, the employee, or 
 ## Tests
 `tests/framework.test.sql`: the library, drafting, the governance record, approval by a second person, the seal, the
 pilot gate, local frameworks and versions.
+`tests/growth.test.sql`: the library, growth plans and suggestions, learning kept apart from evidence, coaches and what
+they may see, the district picture of needs, and the four import kinds.
 `tests/appraisal.test.sql`: assignment, visits, evidence, the feedback check, coaching kept apart, priorities as
 context, ratings, the summative, acknowledgment, the close, the command center and trends.
 Run: `core/tests/run.sh stacks/elevate/tests/*.test.sql`. Screen answers for the app test are recorded by

@@ -173,6 +173,8 @@ For each department a chief owns, the workspace shows:
 | `elevate.evaluation.assigned` | Elevate (0186) | Nothing yet. Raised when an appraisal is assigned; carries who, the cycle and the framework version |
 | `elevate.observation.shared` / `elevate.summative.shared` | Elevate (0187) | Nothing yet. Raised when a visit or a summative is shared with the employee; carries who and what kind, never the words or a rating |
 | `elevate.evaluation.completed` | Elevate (0187) | Nothing yet (Human Resource is the intended listener). Raised when an appraisal is closed; carries the employee and the framework version, never a rating |
+| `elevate.coach.assigned` | Elevate (0188) | Nothing yet. Raised when an instructional coach is assigned; carries the coach, the educator and the first day |
+| `elevate.growth.need_named` | Elevate (0188) | Nothing yet (Teaching and Learning is the intended listener, to plan professional learning). Raised when a need is added to a growth plan; carries the educator, where it came from and the dimension, never the words or a rating |
 | `governance.motion.recorded` / `governance.minutes.approved` | Board and Governance (0168) | Nothing yet. Raised when a person records a motion and its votes, and when the Board's approval of minutes is recorded |
 | `governance.change.verified` | Board and Governance (0172) | Nothing yet. Raised when a second person verifies a recorded change in law at its source |
 | `governance.impact.reviewed` | Board and Governance (0172) | Nothing yet. Raised when a person records the legal review of an impact assessment |

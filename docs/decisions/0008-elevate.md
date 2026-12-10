@@ -38,8 +38,10 @@
   150 read section by section, and a Texas school attorney to confirm the readings before a district relies on them.
 - **P5. The T-TESS 2 dimension count.** Eleven were found in the pilot rubric as read; other descriptions say twelve.
   Someone with the rubric open should confirm before a pilot district approves its copy.
-- **P6. Who else may make coaching visits.** Today: the assigned appraiser and whoever leads the campus. Instructional
-  coaches and district content staff need a rule. Default: add a "coach" assignment in phase 5.
+- **P6. Who else may make coaching visits.** Built in phase 5 (0188) on the default: the office assigns a coach to the
+  people they coach. Second default taken there: a coach's visit stays between coach and teacher and is not attached to
+  the appraisal; the setting `elevate_coach_visits_to_appraiser` lets a district choose otherwise. The owner may want the
+  opposite default.
 - **P7. What the office may read.** Today the Educator Effectiveness office can open an appraisal. Some districts
   will want the office to assign and track only. Default: add a setting in phase 4.
 - **P8. Retention and confidentiality of appraisal records.** UNVERIFIED — LEGAL REVIEW REQUIRED. Nothing is

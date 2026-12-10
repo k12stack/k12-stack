@@ -901,7 +901,7 @@ export default {
       "id": "elevate",
       "name": "Elevate Stack",
       "tag": "Instructional effectiveness",
-      "blurb": "The district's record of teaching practice and growth: appraisal, coaching, feedback and goals beside the district's instructional priorities. A rubric is data with a version, approved with the governance record and sealed. Coaching is kept apart from appraisal. A rating is the appraiser's judgment with its reason; nothing is scored by a machine or totalled. A proposed rule requires nothing. It is not legal advice.",
+      "blurb": "The record of teaching practice and growth: appraisal, coaching, feedback, growth plans and learning beside the district's priorities. Rubrics are versioned and sealed. A rating is a person's judgment with its reason; nothing is scored by a machine. Not legal advice.",
       "group": "academics",
       "status": "live",
       "sort": 28,
@@ -911,6 +911,8 @@ export default {
         "My appraisal",
         "Command center",
         "Visits",
+        "Growth plan",
+        "Resources",
         "Instruction",
         "Frameworks",
         "Assignments",
@@ -922,15 +924,23 @@ export default {
           "My appraisal",
           "Command center",
           "Visits",
+          "Growth plan",
+          "Resources",
           "Instruction",
           "Frameworks",
           "Assignments",
           "Rules",
-          "Settings"
+          "Settings",
+          "Import"
         ]
       },
       "menuNeeds": {},
-      "importKinds": [],
+      "importKinds": [
+        "elevate_resources",
+        "elevate_descriptors",
+        "elevate_cycles",
+        "elevate_assignments"
+      ],
       "settingsCategories": [
         "Elevate"
       ],
@@ -941,7 +951,8 @@ export default {
         "elevate"
       ],
       "pages": [
-        "app/pages/elevate.js"
+        "app/pages/elevate.js",
+        "app/pages/elevate-growth.js"
       ],
       "mounts": [],
       "seeds": [
@@ -951,9 +962,10 @@ export default {
         "Director of Educator Effectiveness",
         "Principal",
         "Teacher",
-        "Chief Academic Officer"
+        "Chief Academic Officer",
+        "Instructional Coach"
       ],
-      "tryThis": "As the Principal, open the command center, then a teacher. Switch to the Teacher and open My appraisal to see the same record from the other side. As the Director, open Frameworks."
+      "tryThis": "As the Principal, open the command center. As the Teacher, open My appraisal, then Growth plan."
     },
     {
       "id": "technology",
