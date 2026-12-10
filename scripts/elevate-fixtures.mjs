@@ -54,6 +54,11 @@ select ${call};`, encoding: 'utf8', maxBuffer: 1 << 28 }).trim());
 const cut = v => Array.isArray(v) ? v.slice(0, 48).map(cut) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : v;
 const out = {};
 for (const [fn, persona, call] of CALLS) out[fn] = cut(ask(persona, call));
+// The mock plays every part, so the smoke test can open every screen: the menu's parts are all of them, and the home
+// screen is each demo login's own section put together.
+out.elevate_roles = ['employee', 'appraiser', 'coach', 'lead', 'instruction', 'office'];
+out.elevate_home = Object.assign({}, ...['elevate_teacher', 'elevate_principal', 'elevate_coach', 'elevate_director', 'elevate_cao'].map(p => cut(ask(p, 'elevate_home()'))));
+out.elevate_home.roles = out.elevate_roles;
 writeFileSync(new URL('../app/tests/elevate-fixtures.js', import.meta.url),
   '// Recorded by scripts/elevate-fixtures.mjs from the demo district. Do not edit by hand.\nexport const ELEVATE = ' + JSON.stringify(out, null, 1) + ';\n');
 console.log(`Wrote app/tests/elevate-fixtures.js (${Object.keys(out).length} functions)`);

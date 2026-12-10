@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { elevate: 'Elevate', core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
+  const H1 = { elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -214,6 +214,11 @@ await page.goto(base + '/#/public_information/legal'); await settled();
   await shot('public-information-legal'); }
 
 // Elevate: the employee's appraisal, the appraiser's command center and a draft visit, district trends, frameworks and rules
+await page.goto(base + '/#/elevate/overview'); await settled();
+{ const t = await page.textContent('main');
+  ok(/What is mine to do/.test(t) && /Do next/.test(t) && /Coaching stays between you and the teacher/.test(t) && /Campus leader/.test(t) && /Educator Effectiveness office/.test(t) && /not its content/.test(t)
+     && await page.locator('main .kpi a').count() >= 8, 'Elevate: the home screen has a section for each part a person plays, each led by what needs them, and every count opens');
+  await shot('elevate-home'); }
 await page.goto(base + '/#/elevate/my-appraisal'); await settled();
 { const t = await page.textContent('main');
   ok(/My appraisal, \d{4}-\d{2}/.test(t) && /version 2016/.test(t) && /Fingerprint of the approved framework/.test(t) && /Sample data/.test(t), 'Elevate: an employee sees their appraisal, their appraiser and the framework version it keeps, labelled as sample data');

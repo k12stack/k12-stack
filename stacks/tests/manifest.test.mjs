@@ -21,6 +21,7 @@ for (const s of M.stacks) test(`${s.id}: every key, with the right type`, () => 
   assert.equal(typeof s.inCatalog, 'boolean');
   assert.ok(s.menus && Array.isArray(s.menus.default), 'menus.default');
   assert.equal(typeof s.menuNeeds, 'object');
+  if ('menuRoles' in s) assert.equal(typeof s.menuRoles, 'string', 'menuRoles names a server function');
   assert.ok(['live', 'coming_soon'].includes(s.status), 'status');
   assert.ok(M.groups.some(g => g.id === s.group), 'group');
   assert.ok(M.chiefs.some(c => c.id === s.defaultChief), 'defaultChief');

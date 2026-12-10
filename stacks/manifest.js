@@ -6,6 +6,8 @@
 // pages: the stack's screen files; their default exports are merged into its screens. mounts: a screen this stack
 // shows from another file (Core's access panel, an Employee Stack screen inside HR), loaded only when opened.
 // settingsCategories: the settings registry categories (settings.category) this stack shows on its Settings screen.
+// menuNeeds: a screen shown only to holders of a capability, or of a part ("role:<part>") that the stack's menuRoles
+// server function names for the signed-in person. Focus only: the server checks every read and write.
 // status: live | coming_soon. sort and defaultChief equal stack_catalog. defaultChief is only what the setup
 // wizard suggests: a district decides who runs each stack (CLAUDE.md, Chiefs and stacks).
 export default {
@@ -945,7 +947,23 @@ export default {
           "Import"
         ]
       },
-      "menuNeeds": {},
+      "menuRoles": "elevate_roles",
+      "menuNeeds": {
+        "My appraisal": "role:employee",
+        "Command center": ["role:appraiser", "role:lead"],
+        "Visits": ["role:appraiser", "role:lead", "role:coach", "role:employee"],
+        "Calendar": ["role:appraiser", "role:lead", "role:office"],
+        "Growth plan": ["role:employee", "role:coach", "role:appraiser", "role:lead"],
+        "Student growth": ["role:office", "role:appraiser", "role:lead"],
+        "Calibration": ["role:office", "role:appraiser", "role:lead"],
+        "Instruction": ["role:instruction", "role:lead", "role:office"],
+        "Frameworks": ["role:office", "role:instruction"],
+        "Assignments": "role:office",
+        "Incentive allotment": ["role:office", "role:instruction"],
+        "Reports": ["role:office", "role:instruction"],
+        "Settings": "role:office",
+        "Import": "role:office"
+      },
       "importKinds": [
         "elevate_resources",
         "elevate_descriptors",

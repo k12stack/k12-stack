@@ -269,3 +269,29 @@ begin
   select s.id, ap, '{"2.4":3,"2.5":2}'::jsonb, nw - interval '20 days' from elv_calibration_sets s where s.org_id = t and s.expert = maya;
   perform _elv_classify(e0);
 end $seed$;
+
+-- 0201 and 0202: files and voice notes on visits, and a login for each part a person plays in Elevate.
+-- Sample files carry no bytes (a seed cannot write to storage); the screen says so instead of opening them.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  spec uuid := 'e1e00000-0000-0000-0000-000000000002'; ap uuid := 'd2000000-0000-0000-0000-000000000001';
+  maya uuid := 'd1000000-0000-0000-0000-000000000001'; coach uuid := 'e1e00000-0000-0000-0000-000000000003';
+  o1 uuid := 'e1e00000-0000-0000-0000-0000000000a1'; o3 uuid := 'e1e00000-0000-0000-0000-0000000000a3'; o5 uuid := 'e1e00000-0000-0000-0000-0000000000a5';
+  nw timestamptz := (date_trunc('day', now() at time zone 'America/Chicago') + interval '9 hours 40 minutes') at time zone 'America/Chicago';
+  p text := t::text || '/';
+begin
+  perform set_config('k12.org', t::text, true);
+  if not exists (select 1 from elv_observations where id = o1) then return; end if;
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+    ('elevate_appraiser', 'Elevate Stack', 'Open Overview: your queue of appraisal steps, most pressing first. You appraise two teachers and lead no campus, so you see only what an appraiser needs.', ap, 115, 'elevate', 'Assistant Principal', false),
+    ('elevate_specialist', 'Elevate Stack', 'Open Overview: the cycle in counts and dates. The office tracks each appraisal''s stage and dates, not its content (Educ. Code 21.355).', spec, 116, 'elevate', 'Appraisal Specialist', false)
+  on conflict (key) do nothing;
+  if exists (select 1 from elv_visit_files where org_id = t) then return; end if;
+  insert into elv_visit_files (observation, kind, name, path, sha256, mime, bytes, seconds, transcript, transcript_by, added_by, added_at, sample) values
+    (o1, 'Attachment', 'Lesson plan, regrouping in subtraction (sample).pdf', p || o1 || '/' || repeat('1', 64) || '.pdf', repeat('1', 64), 'application/pdf', 184320, null, null, null, maya, nw - interval '20 days', true),
+    (o1, 'Voice note', 'Voice note after the observation (sample)', p || o1 || '/' || repeat('2', 64) || '.webm', repeat('2', 64), 'audio/webm', 412000, 68,
+     'Strong opening: base-ten blocks out before the first problem. At minute twenty the two back tables were still borrowing from the hundreds. Ask about a midpoint check at the post-conference. (demo)', 'observer', maya, nw - interval '20 days', true),
+    (o3, 'Voice note', 'Walkthrough, grade 3 science (sample)', p || o3 || '/' || repeat('3', 64) || '.webm', repeat('3', 64), 'audio/webm', 160000, 31, null, null, maya, nw - interval '7 days', true),
+    (o5, 'Attachment', 'Exit tickets sorted by error (sample).jpg', p || o5 || '/' || repeat('4', 64) || '.jpg', repeat('4', 64), 'image/jpeg', 96000, null, null, null, coach, nw - interval '5 days', true);
+end $seed$;

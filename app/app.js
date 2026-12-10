@@ -126,7 +126,14 @@ async function boot() {
   let menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : isSub ? 'campus_sub' : want.stack] || ['Overview'];
   // Some screens need a permission (Network); people without it don't see them in the menu
   const needs = MENU_NEEDS[want.stack];
-  if (needs) { let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ } menu = menu.filter(v => !needs[v] || [].concat(needs[v]).some(c => mine.includes(c))); }
+  // A stack can also show screens by the part a person plays in it (manifest menuRoles: a server function that names
+  // them; menuNeeds "role:<part>"). That is for focus only: every server function still checks who may see what.
+  if (needs) {
+    let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ }
+    const rolesFn = OPERATIONS.find(x => x.id === want.stack)?.menuRoles;
+    if (rolesFn) { try { mine = mine.concat((await rpc(rolesFn)).map(r => 'role:' + r)); } catch { /* none */ } }
+    menu = menu.filter(v => !needs[v] || [].concat(needs[v]).some(c => mine.includes(c)));
+  }
   state.view = menu.find(v => slug(v) === want.view) || menu[0];
   state.menu = menu;
   renderShell(want.stack, menu);
