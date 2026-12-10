@@ -3,6 +3,8 @@
 -- the employee can see; an appraisal keeps its framework version; nothing is scored by a machine or totalled.
 -- Run: core/tests/run.sh stacks/elevate/tests/appraisal.test.sql
 -- fixture: none
+-- Dates are the district's (_elv_today, America/Chicago), so the test's own dates are too, whatever the runner's clock zone.
+set timezone = 'America/Chicago';
 \set DIR '00000000-0000-0000-0000-0000000000a1'
 \set SPC '00000000-0000-0000-0000-0000000000a2'
 \set PRN '00000000-0000-0000-0000-0000000000b1'
