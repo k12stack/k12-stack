@@ -42,4 +42,6 @@ create or replace function storage.foldername(name text) returns text[] language
 grant usage on schema storage, cron, net to anon, authenticated, service_role;
 -- Like Supabase: every new function in public is executable by these roles through default privileges.
 -- Migrations must close what browsers shouldn't call (0083; docs/audits/2026-11-schema-drift.md, section 3.1).
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+-- Not service_role: on the hosted database a server function's own account gets only what a migration grants it
+-- (pg_default_acl there names no service_role for functions), so the tests must not grant it either (0186).
+alter default privileges in schema public grant execute on functions to anon, authenticated;
