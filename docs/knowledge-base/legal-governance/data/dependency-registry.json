@@ -35,7 +35,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "disposition",
@@ -91,7 +92,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "disposition",
@@ -147,7 +149,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "disposition",
@@ -229,7 +232,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "retention_calculation",
@@ -307,7 +311,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [],
       "governing_rules": [
@@ -388,7 +393,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "classification",
@@ -656,7 +662,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "holds",
@@ -707,7 +714,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "holds"

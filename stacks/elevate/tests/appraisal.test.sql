@@ -51,6 +51,8 @@ select t_ok(elevate_assign(:'cy', :'TCH', :'PRN', :'fw2') ->> 'reason' like '%no
 select elevate_assign(:'cy', :'TCH', :'PRN', :'fw') ->> 'id' as e1 \gset
 select elevate_assign(:'cy', :'TC2', :'PRN', :'fw') ->> 'id' as e2 \gset
 select t_ok(:'e1' is not null and :'e2' is not null and not t_allowed(elevate_assign(:'cy', :'TCH', :'PRN', :'fw')), 'Paz appraises Tia and Ted; the same appraisal is not assigned twice');
+-- Tia and Ted are new to T-TESS in this district, so each has an orientation first (19 TAC 150.1006; counted in 0191)
+select t_ok(t_allowed(elevate_orientation_record(:'TCH', 'T-TESS', current_date - 20)) and t_allowed(elevate_orientation_record(:'TC2', 'T-TESS', current_date - 20)), 'The office records Tia''s and Ted''s T-TESS orientation');
 reset role;
 select t_ok((select campus = 'campus_t' and status = 'Assigned' from elv_evaluations where id = :'e1') and exists (select 1 from elv_events where evaluation = :'e1' and kind = 'Assigned' and data ->> 'version' = '2016' and data ->> 'fingerprint' ~ '^[0-9a-f]{64}$')
         and exists (select 1 from events where name = 'elevate.evaluation.assigned'), 'The appraisal records its campus and the framework version and fingerprint it started with');

@@ -33,8 +33,8 @@ select t_ok((select status = 'Pilot' and gate = 'pilot' and (select count(*) fro
             'T-TESS 2 is in the library as a pilot, with the eleven dimensions found in the rubric as read and a note that others count twelve, behind the pilot gate');
 select t_ok((select not adoptable and jsonb_array_length(structure) = 5 from elv_library where key = 'tpess'), 'T-PESS has its five standards but cannot be adopted until its levels are read');
 select t_ok((select status = 'Proposed' and kind = 'Proposed rule' from elv_sources where id = 'texreg-2026-12-04') and (select status = 'Guidance' and read_on is not null from elv_sources where id = 'taa-2026-11-12')
-        and (select count(*) = 4 from elv_sources where kind = 'Statute' and read_on is null and says like '%Pause and confirm%'),
-            'The December 2026 rules are recorded as proposed, TEA''s November 12 letter as guidance, and the statutes that were not read say so');
+        and (select count(*) = 7 from elv_sources where kind = 'Statute' and read_on = date '2026-12-09') and not exists (select 1 from elv_sources where kind = 'Statute' and read_on is null),
+            'The December 2026 rules are recorded as proposed, TEA''s November 12 letter as guidance, and the seven sections of the Education Code were read on 2026-12-09 (0191)');
 do $$ begin
   set local role authenticated;
   begin update elv_library set adoptable = true where key = 'tpess'; raise exception 'the library was edited';

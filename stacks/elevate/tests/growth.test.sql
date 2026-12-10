@@ -41,6 +41,7 @@ select elevate_framework_approve(:'fw') is not null as ok \gset
 select pg_temp.as_user(:'SPC');
 select elevate_assign(:'cy', :'TCH', :'PRN', :'fw') ->> 'id' as e1 \gset
 select elevate_assign(:'cy', :'TC2', :'PRN', :'fw') ->> 'id' as e2 \gset
+select elevate_orientation_record(:'TCH', 'T-TESS', current_date - 20) is not null as ok \gset
 select pg_temp.as_user(:'PRN');
 select elevate_observation_save(null, jsonb_build_object('employee', :'TCH', 'purpose', 'Formal appraisal', 'kind', 'Formal observation', 'started_at', now() - interval '2 hours',
   'feedback', '{"observed":"Three students explained regrouping with the place value chart.","improve":"Check every table at the midpoint before moving on.","support":"Visit a colleague who uses whiteboards for a midpoint check."}'::jsonb)) ->> 'id' as o1 \gset

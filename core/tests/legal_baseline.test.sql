@@ -2,21 +2,29 @@
 -- Spec: docs/knowledge-base/legal-governance/15-implementation-plan.md
 
 -- ===== The baseline is loaded and complete =====
-select t_ok(current_legal_baseline() = 'TX-2026.12.0' and (select status from legal_baselines where version = 'TX-2026.11.0') = 'superseded'
+select t_ok(current_legal_baseline() = 'TX-2026.12.1' and (select status from legal_baselines where version = 'TX-2026.11.0') = 'superseded'
+        and (select status from legal_baselines where version = 'TX-2026.12.0') = 'superseded'
         and (select count(*) = 1 from legal_baselines where jurisdiction = 'US-TX' and status = 'current'),
-            'The Texas baseline TX-2026.12.0 (0176) is current, and the first baseline, TX-2026.11.0, is superseded');
-select t_ok((select count(*) from legal_rules where baseline_version = 'TX-2026.11.0') = 40 and (select count(*) from legal_rules where baseline_version = current_legal_baseline()) = 86,
-            'The first baseline keeps its 40 rules; the current one has 86');
-select t_ok(not exists (select 1 from legal_rules o where o.baseline_version = 'TX-2026.11.0'
-                          and not exists (select 1 from legal_rules n where n.baseline_version = 'TX-2026.12.0' and n.rule_id = o.rule_id)),
-            'Every rule of the first baseline is carried into the current one: none was dropped');
+            'The Texas baseline TX-2026.12.1 (0190) is current; TX-2026.11.0 and TX-2026.12.0 are superseded');
+select t_ok((select count(*) from legal_rules where baseline_version = 'TX-2026.11.0') = 40 and (select count(*) from legal_rules where baseline_version = 'TX-2026.12.0') = 86
+        and (select count(*) from legal_rules where baseline_version = current_legal_baseline()) = 143,
+            'The first baseline keeps its 40 rules, TX-2026.12.0 its 86; the current one has 143');
+select t_ok(not exists (select 1 from legal_rules o where o.baseline_version in ('TX-2026.11.0', 'TX-2026.12.0')
+                          and not exists (select 1 from legal_rules n where n.baseline_version = current_legal_baseline() and n.rule_id = o.rule_id)),
+            'Every rule of the earlier baselines is carried into the current one: none was dropped');
 select t_ok((select array_agg(n.rule_id order by n.rule_id) from legal_rules n join legal_rules o on o.rule_id = n.rule_id and o.baseline_version = 'TX-2026.11.0'
               where n.baseline_version = 'TX-2026.12.0' and (n.data - 'applicable_modules' - 'downstream_impacts') is distinct from (o.data - 'applicable_modules' - 'downstream_impacts'))
-            = array['R-TX-PIA-004'], 'Apart from the modules a rule applies to, one carried rule changed: R-TX-PIA-004, whose section was read in full');
-select t_ok((select count(*) from legal_rules where baseline_version = current_legal_baseline() and data ? 'procedure') = 47
+            = array['R-TX-PIA-004'], 'From TX-2026.11.0 to TX-2026.12.0, apart from the modules a rule applies to, one carried rule changed: R-TX-PIA-004, whose section was read in full');
+select t_ok(not exists (select 1 from legal_rules n join legal_rules o on o.rule_id = n.rule_id and o.baseline_version = 'TX-2026.12.0'
+              where n.baseline_version = 'TX-2026.12.1' and (n.data - 'applicable_modules' - 'downstream_impacts') is distinct from (o.data - 'applicable_modules' - 'downstream_impacts')),
+            'From TX-2026.12.0 to TX-2026.12.1 no carried rule changed, apart from the modules it applies to (the Elevate module was added)');
+select t_ok((select count(*) from legal_rules where baseline_version = current_legal_baseline() and data ? 'procedure' and rule_id !~ '^R-TX-APR') = 47
         and (select count(*) from legal_rules where baseline_version = current_legal_baseline() and rule_id ~ '^R-TX-PIA-1' and verification_status = 'UNVERIFIED' and cardinality(source_ids) = 0 and citation = 'Not read') = 4,
             'The 46 added rules and R-TX-PIA-004 are the procedures of Gov''t Code chapter 552; the four that were not read cite nothing');
-select t_ok((select count(*) from legal_setting_defs where baseline_version = current_legal_baseline()) = 56 and (select count(*) from legal_setting_defs) = 112, '56 setting definitions are loaded for each version');
+select t_ok((select count(*) from legal_rules where baseline_version = current_legal_baseline() and rule_id ~ '^R-TX-APR-1' and data ? 'procedure' and verification_status = 'VERIFIED'
+               and applicable_modules = array['elevate'] and cardinality(source_ids) between 1 and 2 and data #>> '{procedure,key}' like 'tx.apr.%') = 57,
+            'The 57 educator appraisal rules (R-TX-APR-101 on) are verified, cite 19 TAC chapter 150 or Education Code chapter 21, and apply to the Elevate module');
+select t_ok((select count(*) from legal_setting_defs where baseline_version = current_legal_baseline()) = 56 and (select count(*) from legal_setting_defs) = 168, '56 setting definitions are loaded for each version');
 select t_ok((select count(*) from legal_setting_deps where baseline_version = current_legal_baseline()) = 56, 'Every setting has a dependency entry');
 select t_ok((select count(*) from retention_series) = 464,
   '464 retention series rows (SD and GR) are loaded: 461 in the first baseline, and three withdrawn GR series added in 0115');
@@ -76,7 +84,7 @@ select t_ok((select r ->> 'retention_period' from retention_series_lookup('SD330
 
 -- ===== Read-only to everyone but migrations =====
 set role authenticated;
-select t_ok((select count(*) from legal_rules where baseline_version = current_legal_baseline()) = 86, 'Signed-in staff can read the baseline');
+select t_ok((select count(*) from legal_rules where baseline_version = current_legal_baseline()) = 143, 'Signed-in staff can read the baseline');
 do $$ begin
   begin
     update legal_rules set citation = 'changed';
