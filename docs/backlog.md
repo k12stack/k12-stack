@@ -31,11 +31,10 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Student Records
 
 ## Elevate
-- Retention series for appraisal records, and what is confidential: UNVERIFIED — LEGAL REVIEW REQUIRED. Nothing is deletable or exported until then.
 - A dimension-to-dimension crosswalk between T-TESS and T-TESS 2, only from one TEA publishes.
 - The final T-TESS 2 rubric as a new library version when TEA publishes it; confirm the pilot's dimension count (eleven found, twelve described).
 - Attachments and voice notes on a visit (the document store and the district's AI policy decide how).
-- A setting for whether the Educator Effectiveness office may open an appraisal or only assign and track (decision P7).
+- A Texas school attorney's review of the appraisal-law readings (decision P4); until then the screens say they are not legal advice.
 
 ## Information Technology
 
