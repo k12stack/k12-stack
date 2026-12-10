@@ -94,3 +94,17 @@ select t_ok(not t_allowed(elevate_measure_retire(:'gm')), 'Only the Director ret
 select pg_temp.as_user(:'DIR');
 select t_allowed(elevate_measure_retire(:'gm')) as retired \gset
 select t_ok(:'retired' and jsonb_array_length(elevate_evaluation(:'e1') -> 'growth' -> 'measures') = 0, 'A retired measure is offered for no new result');
+
+-- ===== bulk loading (0199) =====
+select pg_temp.as_user(:'SPC');
+select t_ok((import_rows('elevate_measures', '[{"name":"Reading growth, grades 3 to 5 (synthetic)","kind":"District assessment","method":"Beginning-of-year and end-of-year reading levels; growth is the change in level.","expected":"A gain of at least one level.","source":"District reading platform"}]', true) ->> 'errors')::int = 0
+        and (import_rows('elevate_measures', '[{"name":"A measure with no method","kind":"Portfolio","method":"short","expected":"Something.","source":"Somewhere"}]', true) ->> 'errors')::int = 1,
+            'Growth measures load as drafts, with the same checks as one entered by hand');
+select t_ok((import_rows('elevate_cycles', '[{"name":"Next year","starts":"2027-08-01","ends":"2028-06-15","status":"Planned","first_day":"2027-08-12","last_day":"2028-05-26","non_working":"2027-11-24; 2027-11-25"}]', true) ->> 'errors')::int = 0
+        and (import_rows('elevate_orientations', '[{"employee_email":"tia@district.example","framework":"T-TESS","held_on":"2026-08-18"}]', true) ->> 'errors')::int = 0
+        and (import_rows('elevate_orientations', '[{"employee_email":"nobody@district.example","framework":"T-TESS","held_on":"2026-08-18"}]', true) ->> 'errors')::int = 1,
+            'A cycle loads with its days of instruction and non-working days; orientations load for staff who exist');
+reset role;
+select t_ok((select first_day = date '2027-08-12' and cardinality(non_working) = 2 from elv_cycles where name = 'Next year') and (select status = 'Draft' from elv_growth_measures where name like 'Reading growth%')
+        and exists (select 1 from elv_orientations o join people p on p.id = o.employee where p.email = 'tia@district.example' and o.held_on = date '2026-08-18'),
+            'What was loaded is there, and a loaded measure waits for someone else to approve it');

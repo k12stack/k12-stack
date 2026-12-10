@@ -3837,7 +3837,7 @@
   "kind": "elevate_cycles",
   "title": "Appraisal cycles",
   "who": "Educator Effectiveness (Specialist and above)",
-  "description": "The appraisal years or periods. Appraisals are assigned within a cycle.",
+  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. The days of instruction and the district's non-working days are what the T-TESS dates are counted from (19 TAC 150.1003); a cycle without them has no dates counted.",
   "columns": [
    {
     "name": "name",
@@ -3866,6 +3866,34 @@
     "type": "Planned | Open",
     "help": "Default Open.",
     "example": "Planned"
+   },
+   {
+    "name": "first_day",
+    "required": false,
+    "type": "date",
+    "help": "First day of instruction. Give it with last_day.",
+    "example": "2027-08-12"
+   },
+   {
+    "name": "last_day",
+    "required": false,
+    "type": "date",
+    "help": "Last day of instruction.",
+    "example": "2028-05-26"
+   },
+   {
+    "name": "calendar_given_on",
+    "required": false,
+    "type": "date",
+    "help": "The day the appraisal calendar was given to teachers.",
+    "example": "2027-08-20"
+   },
+   {
+    "name": "non_working",
+    "required": false,
+    "type": "dates separated by ;",
+    "help": "The district's non-working days in the cycle. The rules count working days without defining them.",
+    "example": "2027-11-24; 2027-11-25; 2027-11-26"
    }
   ]
  },
@@ -3909,6 +3937,99 @@
     "type": "text",
     "help": "",
     "example": "2016"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_measures",
+  "title": "Student growth measures",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The district's student growth measures, each loaded as a draft. Someone other than the person who loads them approves each one on the Student growth screen before it is used.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Grade-level unit assessments"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Student learning objective | Portfolio | District assessment | Teacher-created assessment | Third-party assessment, third-party targets | Third-party assessment, district targets | Other",
+    "help": "",
+    "example": "District assessment"
+   },
+   {
+    "name": "method",
+    "required": true,
+    "type": "text",
+    "help": "How growth is determined.",
+    "example": "A pre-test and a post-test on each unit; growth is the change in band between them."
+   },
+   {
+    "name": "expected",
+    "required": true,
+    "type": "text",
+    "help": "What met expected growth means.",
+    "example": "A gain of at least one band."
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where the data come from.",
+    "example": "District assessment platform"
+   },
+   {
+    "name": "applies_to",
+    "required": false,
+    "type": "text",
+    "help": "Subjects and grades.",
+    "example": "Grades 3 to 5, mathematics"
+   },
+   {
+    "name": "for",
+    "required": false,
+    "type": "Teacher | Principal",
+    "help": "Default Teacher. Principal for campus growth.",
+    "example": "Teacher"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_orientations",
+  "title": "T-TESS orientations held",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "One row per orientation held. A teacher new to T-TESS in the district is not formally observed until two weeks after it (19 TAC 150.1003(d)(1); 150.1006).",
+  "columns": [
+   {
+    "name": "employee_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "ana.teacher@district.example"
+   },
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "held_on",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2027-08-18"
+   },
+   {
+    "name": "how",
+    "required": false,
+    "type": "Face to face | Online | Other",
+    "help": "Default Face to face.",
+    "example": "Face to face"
    }
   ]
  }
