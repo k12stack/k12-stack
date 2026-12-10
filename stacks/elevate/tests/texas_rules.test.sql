@@ -117,7 +117,14 @@ do $$ begin
   exception when check_violation then null; end;
 end $$;
 set role authenticated;
+select pg_temp.as_user(:'SPC');
+select elevate_measure_save(null, jsonb_build_object('name', 'Grade-level unit assessments (synthetic)', 'kind', 'District assessment', 'method', 'Pre-test and post-test on each unit; growth is the change between them.',
+  'expected', 'A gain of at least one band between pre-test and post-test.', 'source', 'District assessment platform export')) ->> 'id' as gm \gset
+select pg_temp.as_user(:'DIR');
+select elevate_measure_approve(:'gm') is not null as ok \gset
 select pg_temp.as_user(:'PRN');
+select elevate_growth_result(jsonb_build_object('evaluation', :'e2', 'measure', :'gm', 'students', 24, 'met', 18, 'period', 'Fall units 1 to 3')) is not null as ok \gset
+select elevate_rate(:'e2', 'SP', 3, 'Eighteen of twenty-four students met the unit growth target.') is not null as ok \gset
 select t_ok(t_allowed(elevate_summative_share(:'e2')), 'Fifty minutes in two visits, with both agreements, is enough');
 
 -- ===== the window to answer, a second appraisal, a changed rating =====
