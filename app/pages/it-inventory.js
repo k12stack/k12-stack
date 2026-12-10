@@ -1,6 +1,7 @@
 // IT inventory: equipment (devices and network gear in one list), supplies with a recommended action for each,
 // and replacement plans that turn age, warranty, repairs and criticality into a year-by-year spend.
 import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec } from '../ui.js';
+import '../it-style.js';
 
 const campus = n => String(n || '').replace(' (demo)', '');
 async function caps() { try { return new Set(await rpc('my_capabilities', { p_app: 'technology' })); } catch { return new Set(); } }

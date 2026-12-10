@@ -24,6 +24,19 @@
 - **D10. Trends are for groups.** Never a person, never a group under the district's setting, never a ranking.
 - **D11. It works with no AI.** The feedback check is plain rules. A model comes later, behind Core's `ai_check`.
 - **D12. Sample data is labelled; no real educator's record is used anywhere in the build.**
+- **D13. The Teacher Incentive Allotment's two figures are computed only where they are needed** (2026-12-09, phase
+  10). 19 TAC 150.1043 sets the designation standards as a mean of a teacher's T-TESS Domain II and III ratings and a
+  share of students meeting expected growth. D2 forbids a composite score in an appraisal. Both hold: Elevate computes
+  the two figures only in the designation workspace, for the people who keep designation records, from the latest full
+  T-TESS appraisal and the growth counts on the record. They are stored nowhere, shown on no appraisal or report, and
+  no one is labelled eligible. The committee recommends and TEA validates.
+- **D14. Working days are the district's** (2026-12-09, phase 4). 19 TAC chapter 150 counts working days and does not
+  define them. Elevate counts the weekdays of a cycle less the non-working days the district enters for it, says so
+  beside every date, and counts nothing for a cycle with no calendar.
+- **D15. A late step is marked, never refused** (2026-12-09, phase 4). Only conditions the rule makes conditions are
+  enforced: no observation within two weeks of a required orientation, and a 45-minute observation before a T-TESS
+  summative. A teacher never loses a summary, an answer or a request for a second appraisal because someone else was
+  late; a request after the window is kept and marked late, and the district's written procedures decide.
 
 ## Open (the owner's)
 - **P0. Order of work.** Public Information has phases 7 to 10 unbuilt, Governance 6 and 7, Energy 5 to 7. One work
@@ -31,20 +44,23 @@
 - **P1. The name.** "Elevate Stack" in the catalog, tagged "Instructional effectiveness". The directive's product name
   is K12 Stack Elevate and its tagline is on the overview. Default: keep.
 - **P2. Live from the first built phase**, as Governance and Public Information were. Default: yes.
-- **P3. Appraisal law into the legal baseline.** The sources are in `elv_sources` now and the citations are listed as
-  known gaps in `core/tests/rule_coverage.baseline.json`. Moving them into the baseline is a new baseline version by
-  the knowledge base's procedure, after the sections are read. Default: phase 4.
-- **P4. Who reads the statutes.** Phase 4 needs Education Code §§ 21.351, 21.352, 21.354, 21.3541 and 19 TAC chapter
-  150 read section by section, and a Texas school attorney to confirm the readings before a district relies on them.
+- **P3. Appraisal law into the legal baseline.** Done in phase 4: baseline TX-2026.12.1 (0190), 57 rules, by the
+  knowledge base's procedure. The cited sections left the known-gaps list.
+- **P4. Who reads the statutes.** Read section by section on 2026-12-09 (19 TAC ch. 150 subch. AA, BB, DD; Educ. Code
+  21.351-21.356). Still open: a Texas school attorney confirms the readings before a district relies on them.
 - **P5. The T-TESS 2 dimension count.** Eleven were found in the pilot rubric as read; other descriptions say twelve.
   Someone with the rubric open should confirm before a pilot district approves its copy.
 - **P6. Who else may make coaching visits.** Built in phase 5 (0188) on the default: the office assigns a coach to the
   people they coach. Second default taken there: a coach's visit stays between coach and teacher and is not attached to
   the appraisal; the setting `elevate_coach_visits_to_appraiser` lets a district choose otherwise. The owner may want the
   opposite default.
-- **P7. What the office may read.** Today the Educator Effectiveness office can open an appraisal. Some districts
-  will want the office to assign and track only. Default: add a setting in phase 4.
-- **P8. Retention and confidentiality of appraisal records.** UNVERIFIED — LEGAL REVIEW REQUIRED. Nothing is
-  deletable and nothing is exported until this is settled.
-- **P9. Changing a rating after the summative is shared** (appeals, second appraisals, amendments). Not built; the
-  rule text was not read. Default: phase 7, from the adopted rule.
+- **P7. What the office may read.** Built in phase 4 as the setting `elevate_office_reads`: `open` (default) or
+  `track_only`. The owner may want `track_only` as the default, given Educ. Code 21.355.
+- **P8. Retention and confidentiality of appraisal records.** Phase 12 classifies records under the verified
+  SD3575-05 subseries and computes no destruction date; release follows Educ. Code 21.355(c), (d). Open: the series for
+  a coaching visit that was never part of an appraisal (UNVERIFIED — LEGAL REVIEW REQUIRED); it is kept meanwhile.
+- **P9. Changing a rating after the summative is shared.** Built in phase 4 from 150.1003(k) and 150.1004: by the
+  appraiser before the contract term ends, or by a second appraiser the office assigns; the old rating is kept. Open:
+  each district's written second-appraisal procedures (150.1004) decide which rating stands; Elevate keeps both.
+- **P10. The default for visit notes and AI.** `elevate_ai_visits` is `never`. Visit notes are personnel records; a
+  district that wants model help turns it to `policy`, and Core's AI policy still decides.

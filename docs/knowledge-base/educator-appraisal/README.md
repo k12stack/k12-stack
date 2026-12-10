@@ -19,20 +19,18 @@ Rules for whoever changes this file or the stack:
 
 | Source | Kind | Standing | Applies to | Read? | What Elevate does |
 |---|---|---|---|---|---|
-| Educ. Code § 21.351 | Statute | In effect | Teachers | **Not read** | Nothing counted. Named by TEA as the basis of T-TESS |
-| Educ. Code § 21.352 | Statute | In effect | Teachers, local systems | **Not read** | The local framework's governance record asks for the items the owner's directive lists (committees, criteria, board adoption). LEGAL REVIEW REQUIRED |
-| Educ. Code § 21.354 | Statute | In effect | Administrators | **Not read** | Nothing counted |
-| Educ. Code § 21.3541 | Statute | In effect | Principals | **Not read** | Nothing counted |
-| 19 TAC ch. 150, subch. AA, §§ 150.1001–150.1008 | Adopted rule | In effect | T-TESS (150.1007: local alternatives) | Section list and titles only | Screens name the sections. No observation count, minute count or conference date is in the system |
-| 19 TAC § 150.1001(g) | Adopted rule | In effect (adopted, Sept. 25, 2026 Texas Register) | Pilot systems TEA identifies | Adoption notice | A pilot framework is approved only with the district's record of being named a pilot system |
-| 19 TAC ch. 150, subch. BB, §§ 150.1021–150.1028 | Adopted rule | In effect | Principals; 150.1028 other campus administrators | Section list and titles only | A principal framework is never applied to an assistant principal on its own |
+| Educ. Code §§ 21.351–21.356 | Statute | In effect | Teachers, administrators, principals, counselors | **Read in full, 2026-12-09**, with history lines | Baseline rules R-TX-APR (TX-2026.12.1): no deficiency solely for referrals, the written copy, the second appraisal or rebuttal, classroom teaching only, administrators every year and the 15-month check, confidentiality and its two releases |
+| 19 TAC ch. 150, subch. AA, §§ 150.1001–150.1008 | Adopted rule | In effect (150.1001 as amended Oct. 4, 2026) | T-TESS (150.1007: local alternatives) | **Read in full, 2026-12-09**, TEA's copy in effect | Counted for T-TESS (0191): calendar, orientation, the goal-setting plan, the 45-minute observation, every conference date, responses and second appraisals, the less-frequent option |
+| 19 TAC § 150.1001(g) | Adopted rule | In effect (adopted, Sept. 25, 2026 Texas Register) | Pilot systems TEA identifies | Read in full | A pilot framework is approved only with the district's record; its dates are the commissioner's and are not counted |
+| 19 TAC ch. 150, subch. BB, §§ 150.1021–150.1028 | Adopted rule | In effect | Principals; 150.1028 other campus administrators | **Read in full, 2026-12-09** | T-PESS adoptable with the 150.1022(e) levels; the 150.1023 year; adapted frameworks for other campus administrators (0193) |
 | 19 TAC ch. 150, subch. CC, § 150.1031 | Adopted rule | In effect | Superintendents | Title only | Not built |
-| 19 TAC ch. 150, subch. DD, §§ 150.1041–150.1043 | Adopted rule | In effect | Teacher Incentive Allotment | Section list and titles only | Not built. No designation is predicted or awarded |
+| 19 TAC ch. 150, subch. DD, §§ 150.1041–150.1043 | Adopted rule | In effect (Apr. 19, 2026) | Teacher Incentive Allotment | **Read in full, 2026-12-09** | The designation workspace (0196): the standards read from the baseline, records apart from appraisals |
 | Texas Register, Dec. 4, 2026: 19 TAC §§ 150.1001–150.1005, 150.1007 | **Proposed rule** | **Proposed.** Comments reported open to Jan. 4, 2027 | T-TESS | Issue contents only; the proposed text was **not read** | **Nothing.** Shown as proposed on the Rules screen |
 | TEA, To the Administrator Addressed, Nov. 12, 2026 | Agency letter | Guidance | Districts using T-TESS | Whole letter page | The three-year timeline on the Rules screen; T-TESS 2 held as a pilot |
 | Teach for Texas: T-TESS rubric | Agency resource | In effect | T-TESS | Names of 4 domains, 16 dimensions, 5 levels | In the library as `ttess` |
 | Teach for Texas: T-TESS 2 Pilot Rubric | Agency resource | Pilot | 2026–27 pilot systems | Names of domains, dimensions, indicators, levels | In the library as `ttess2-pilot` |
-| T-PESS: Texas Principal Standards | Agency resource | In effect | T-PESS | Names of 5 standards and their indicators | In the library as `tpess`, not adoptable: levels and the yearly process were not read |
+| T-PESS: Texas Principal Standards | Agency resource | In effect | T-PESS | Names of 5 standards and their indicators | In the library as `tpess-150` with the levels of 150.1022(e) (0193); the first entry, `tpess`, stays unadoptable |
+| TSLAC Schedule SD, item SD3575-05 | Retention schedule | In effect | Performance appraisal records | Verified in the records knowledge base | Records classified under 05a to 05f when an appraisal or plan closes (0198); no destruction date computed |
 
 ## TEA's November 12, 2026 letter (the required input)
 Read at https://tea.texas.gov/taa-letters/t-tess-2-update-and-implementation-survey on 2026-12-09.
@@ -67,14 +65,17 @@ for the next reading: the adoption notice, expected after the comment period.
 ## Open questions (pause and confirm)
 - **How many dimensions T-TESS 2 has.** Eleven were found in the pilot rubric as read (D1.A–C, D2.A–C, D3.A–B,
   D4.A–C). Other descriptions say twelve. The library holds what was read and says so.
-- **Every number in 19 TAC ch. 150** (observation length, how many, notice, conference timing, response and appeal
-  periods, appraisal frequency). None was read; none is in the system. The feedback target is a district setting and
-  says it is not a statutory date.
-- **T-PESS performance levels and yearly process.** Not read.
-- **Retention of appraisal records.** No TSLAC series has been attached. UNVERIFIED — LEGAL REVIEW REQUIRED before any
-  disposition; nothing in the stack is deletable, and every record table is under the legal hold guard.
-- **Confidentiality of appraisal documents.** Not read. The stack shows an appraisal to the employee, the appraiser,
-  the campus leader and the Educator Effectiveness office, and exports nothing.
+- **Working days.** The rules count them and do not define them. Elevate counts the cycle's weekdays less the
+  district's non-working days (decision D14). Pause and confirm the district's reading with its counsel.
+- **The manner the commissioner prescribes** for the 150.1008(b) summary was not read. The summary is a draft.
+- **The commissioner's counselor form** (Educ. Code 21.356) was not read.
+- **A coaching visit that was never part of an appraisal**: no SD3575-05 subseries describes it. UNVERIFIED — LEGAL
+  REVIEW REQUIRED. It is kept and left unclassified.
+- **The December 4, 2026 proposal.** Read the adopted text when it is adopted, and publish a new baseline version.
+- **Attorney review.** No Texas school attorney has reviewed any reading here (decision P4).
 
 ## Change log
 - 2026-12-09: first reading. Sources above entered as `elv_sources`; three frameworks entered as `elv_library` (0186).
+- 2026-12-09: second reading. 19 TAC ch. 150 subch. AA, BB and DD and Educ. Code 21.351-21.356 read in full; 57 rules
+  added to the legal baseline as TX-2026.12.1 (0190) from `docs/knowledge-base/legal-governance/data/appraisal_procedures.py`;
+  T-PESS levels read (0193); SD3575-05 attached to Elevate's records (0198).

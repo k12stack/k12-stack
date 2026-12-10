@@ -5,6 +5,7 @@
 // The screens hold no rubric, no day count and no score, and decide nothing. No model is used.
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast } from '../ui.js';
 import { addNeed } from './elevate-growth.js';
+import { yearCards, bindYear, visitHelp } from './elevate-year.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
@@ -19,7 +20,7 @@ const FLABEL = { Draft: 'Draft', Active: 'Approved', Retired: 'Retired' };
 const STONE = { 'In effect': 'ok', Proposed: 'warn', Guidance: '', Pilot: 'warn' };
 const SOURCES = ['Conference', 'Student work', 'Assessment data', 'Other documentation'];
 const GOAL_KINDS = ['Professional growth', 'Student growth'];
-const CONFERENCES = ['Goal setting', 'Pre-conference', 'Post-conference', 'Mid-year', 'End of year', 'Other'];
+const CONFERENCES = ['Goal setting', 'Pre-conference', 'Pre-evaluation', 'Post-conference', 'Mid-year', 'End of year', 'Other'];
 const PRIORITY_KINDS = ['Instructional priority', 'Instructional model', 'Curriculum expectation', 'Campus improvement priority', 'District strategic goal'];
 const FEEDBACK = [['observed', 'What was observed', 'What the teacher and the students said and did. No names of students.'], ['shows', 'What the evidence shows', ''], ['matters', 'Why it matters for students', ''],
   ['working', 'What is working well', ''], ['improve', 'What could be improved', ''], ['support', 'The action or support that fits', 'What you or the district will do, not only what the teacher should do.'],
@@ -36,7 +37,7 @@ function goalsCard(o, open) {
       { h: '', html: g => !can ? '' : me === 'appraiser' ? (g.status === 'Draft' ? `<button class="ghost" data-agree="${esc(g.id)}">Agree</button>` : g.status === 'Agreed' ? `<button class="ghost" data-outcome="${esc(g.id)}">Record outcome</button>` : '')
           + (g.status === 'Agreed' ? ` <button class="ghost" data-plan="${esc(g.id)}">Add to growth plan</button>` : '')
           : `<button class="ghost" data-reflect="${esc(g.id)}">${g.reflection ? 'Change reflection' : 'Add reflection'}</button>${g.status === 'Agreed' ? ` <button class="ghost" data-plan="${esc(g.id)}">Add to growth plan</button>` : ''}` }], { search: false, empty: 'No goals yet. The employee and the appraiser write them together.' }) +
-    '<p class="small muted">A professional growth goal is about the educator\'s own practice. A student growth goal is about how far students move from where they started. They are different things and are kept apart. Student growth measures are not connected yet.</p>',
+    '<p class="small muted">A professional growth goal is about the educator\'s own practice. A student growth goal is about how far students move from where they started. They are different things and are kept apart.' + (o.kind === 'Principal' ? ' A principal\'s goals are about their own practice or the campus; at least one is about practice (19 TAC 150.1022(c)).' : '') + '</p>',
     can ? '<button class="ghost" id="goal">Write a goal</button>' : '');
 }
 
@@ -68,6 +69,7 @@ async function evaluationPage(id, back) {
       <p class="small muted">This appraisal keeps this version from start to finish. Fingerprint of the approved framework: <code>${esc((fw.fingerprint || '').slice(0, 16))}</code>. Levels, highest first: ${esc(levels.map(l => l.name).join(', '))}.</p>`) +
     card('Where it stands', table(o.steps, [{ h: 'Step', v: s => s.step }, { h: 'Who', v: s => s.who }, { h: '', html: s => pill(s.done ? 'Done' : 'Not yet', s.done ? 'ok' : 'warn') }, { h: '', v: s => s.detail }], { search: false }) +
       `<p class="small muted">${esc(o.note)}</p>`) +
+    yearCards(o) +
     goalsCard(o, open) +
     card('Visits', table(o.visits, [{ h: 'Visit', html: v => `<a href="${here('visits', { o: v.id })}"><b>${esc(v.kind)}</b></a> <span class="small muted">${esc(when(v.started_at))}, by ${esc(v.observer)}</span>` },
         { h: 'For', html: v => purpose(v) + (v.in_appraisal_reason ? `<div class="small muted">${esc(v.in_appraisal_reason)}</div>` : '') },
@@ -87,7 +89,8 @@ async function evaluationPage(id, back) {
     card('History', table(o.history, [{ h: 'When', v: h => when(h.at) }, { h: 'What', html: h => `<b>${esc(h.kind)}</b> <span class="small">${esc(h.detail)}</span>` }, { h: 'By', v: h => h.by || '' }], { search: false, limit: 30 }) +
       '<p class="small muted">The history only grows. No entry is edited or removed.</p>');
 
-  bind('#goal', 'click', () => formDialog('Write a goal', [{ name: 'kind', label: 'Kind of goal', type: 'select', required: true, options: GOAL_KINDS },
+  bindYear(o, id);
+  bind('#goal', 'click', () => formDialog('Write a goal', [{ name: 'kind', label: 'Kind of goal', type: 'select', required: true, options: o.kind === 'Principal' ? ['Principal practice', 'Campus goal'] : GOAL_KINDS },
       { name: 'statement', label: 'The goal', type: 'textarea', required: true, full: true }, { name: 'measure', label: 'How progress will be seen', full: true }], 'Save the goal',
     v => act('elevate_goal_save', { p_id: null, p_fields: { ...v, evaluation: id } }, 'Saved. It waits for the appraiser to agree it.')));
   bind('[data-agree]', 'click', (e, b) => act('elevate_goal_save', { p_id: b.dataset.agree, p_fields: { status: 'Agreed' } }, 'Agreed under your name.'));
@@ -98,16 +101,19 @@ async function evaluationPage(id, back) {
   bind('[data-reflect]', 'click', (e, b) => { const g = o.goals.find(x => x.id === b.dataset.reflect);
     formDialog('My reflection on this goal', [{ name: 'reflection', label: 'Reflection', type: 'textarea', full: true, required: true, value: g.reflection || '' }], 'Save', v => act('elevate_goal_save', { p_id: g.id, p_fields: v }, 'Saved.')); });
   bind('#conf', 'click', () => formDialog('Add a conference', [{ name: 'kind', label: 'Conference', type: 'select', required: true, options: CONFERENCES },
+      { name: 'observation', label: 'For a post-conference: the formal observation it follows', type: 'select', blank: 'Not a post-conference',
+        options: (o.visits || []).filter(v => v.kind === 'Formal observation' && v.status === 'Shared').map(v => ({ value: v.id, label: `Formal observation of ${day(v.started_at)}` })) },
       { name: 'scheduled_at', label: 'Scheduled for', type: 'datetime-local' }, { name: 'held_at', label: 'Or, already held on', type: 'datetime-local' }, { name: 'notes', label: 'Notes the employee can read', type: 'textarea', full: true }], 'Save',
-    v => act('elevate_conference_save', { p_id: null, p_fields: { ...v, evaluation: id, scheduled_at: iso(v.scheduled_at), held_at: iso(v.held_at) } }, 'Saved.'),
-    'Which conferences your district holds, and by when, come from the adopted rule and district policy.'));
+    v => act('elevate_conference_save', { p_id: null, p_fields: { ...v, observation: v.observation || null, evaluation: id, scheduled_at: iso(v.scheduled_at), held_at: iso(v.held_at) } }, 'Saved.'),
+    o.rulebook === 'T-TESS' ? 'Under T-TESS a post-conference is held within 10 working days of the observation (19 TAC 150.1003(b)(5)); its date shows under "Dates the rules set".' : 'Which conferences your district holds, and by when, come from the adopted rule and district policy.'));
   bind('[data-held]', 'click', (e, b) => formDialog('Record the conference as held', [{ name: 'held_at', label: 'Held on', type: 'datetime-local', required: true, value: nowLocal() }, { name: 'notes', label: 'Notes the employee can read', type: 'textarea', full: true }], 'Record',
     v => act('elevate_conference_save', { p_id: b.dataset.held, p_fields: { held_at: iso(v.held_at), notes: v.notes } }, 'Recorded.')));
   bind('#evidence', 'click', () => formDialog(me === 'employee' ? 'Add my evidence' : 'Add evidence', [
       ...(me === 'employee' ? [] : [{ name: 'source', label: 'Where it comes from', type: 'select', required: true, options: SOURCES, help: 'What you saw in a classroom goes on a visit instead.' }]),
       { name: 'body', label: 'The evidence', type: 'textarea', required: true, full: true, help: 'Describe it. Do not name students.' },
-      { name: 'code', label: 'File under', type: 'select', blank: 'Not yet filed', options: dimOptions(dims) }], 'Add',
-    v => act('elevate_evidence_add', { p_fields: { evaluation: id, source: v.source, body: v.body, codes: v.code ? [v.code] : [] } }, 'Added. It is kept as written.'),
+      { name: 'code', label: 'File under', type: 'select', blank: 'Not yet filed', options: dimOptions(dims) },
+      ...(me === 'employee' ? [] : [{ name: 'learned_on', label: 'When you learned of it, if earlier than today', type: 'date', help: 'Documentation that will affect the summative is shared within 10 working days of learning of it (19 TAC 150.1003(b)(6)).' }])], 'Add',
+    v => act('elevate_evidence_add', { p_fields: { evaluation: id, source: v.source, body: v.body, codes: v.code ? [v.code] : [], learned_on: v.learned_on || null } }, 'Added. It is kept as written.'),
     me === 'employee' ? 'This is marked as provided by you. Your appraiser sees it, and it may be filed under more dimensions.' : 'The employee sees this evidence.'));
   bind('[data-file]', 'click', (e, b) => formDialog('File under a dimension', [{ name: 'code', label: 'Dimension', type: 'select', required: true, blank: 'Choose', options: dimOptions(dims) }], 'File',
     v => act('elevate_evidence_tag', { p_evidence: b.dataset.file, p_code: v.code, p_on: true }, 'Filed. The evidence itself was not copied.')));
@@ -166,7 +172,9 @@ async function visitPage(id) {
           : '<p>The checks find nothing to add. The feedback is yours.</p>')
       : card('Feedback', FEEDBACK.filter(([k]) => f[k]).map(([k, l]) => `<p><b>${esc(l)}</b><br>${esc(f[k]).replace(/\n/g, '<br>')}</p>`).join('') + (f.review_on ? `<p class="small muted">Progress will be looked at on ${esc(day(f.review_on))}.</p>` : '')
           || '<p class="muted">No written feedback.</p>')) +
-    (draft ? '' : card(o.role === 'employee' ? 'My answers' : 'The employee\'s answers', table(o.responses, [{ h: 'When', v: r => when(r.at) }, { h: 'Answer', v: r => r.body }], { search: false, empty: 'No answer yet.' })));
+    (draft ? '' : card(o.role === 'employee' ? 'My answers' : 'The employee\'s answers', table(o.responses, [{ h: 'When', v: r => when(r.at) }, { h: 'Answer', v: r => r.body }], { search: false, empty: 'No answer yet.' }))) +
+    (mine && draft ? '<div id="elv-help"></div>' : '');
+  if (mine && draft) visitHelp(id);
 
   const body = form => Object.fromEntries(new FormData(form).entries());
   bind('#quick', 'submit', e => { e.preventDefault(); const v = body(e.target); act('elevate_evidence_add', { p_fields: { observation: id, source: v.source, body: v.body, codes: v.code ? [v.code] : [] } }, 'Added with the time.'); });
@@ -415,7 +423,11 @@ const pages = {
       card('T-TESS 2: the three years', table(o.timeline, [{ h: 'School year', v: t => t.year }, { h: 'What TEA says', v: t => t.what }, { h: 'Standing', v: t => t.status }], { search: false }) + `<p class="small muted">Source: ${esc(o.timeline_source)}.</p>`) +
       card('Sources', table(o.sources, [{ h: 'Source', html: s => `<a href="${esc(s.url)}" target="_blank" rel="noopener"><b>${esc(s.citation)}</b></a><div class="small">${esc(s.title)}</div><div class="small muted">${esc(s.applies_to)}</div>` },
           { h: 'Standing', html: s => `${pill(s.status, STONE[s.status])}<div class="small muted">${esc(s.kind)}</div>` },
-          { h: 'What was read', html: s => s.read_on ? `<div class="small">${esc(s.read)}</div><div class="small muted">Read ${esc(day(s.read_on))}</div>` : pill('Not read', 'warn') }, { h: 'What the system takes from it', v: s => s.says }], { limit: 50 }));
+          { h: 'What was read', html: s => s.read_on ? `<div class="small">${esc(s.read)}</div><div class="small muted">Read ${esc(day(s.read_on))}</div>` : pill('Not read', 'warn') }, { h: 'What the system takes from it', v: s => s.says }], { limit: 50 })) +
+      card(`The rules in the legal baseline (${o.baseline || ''})`, table(o.rules || [], [{ h: 'Rule', html: r => `<b>${esc(r.title)}</b> <span class="small muted">${esc(r.rule_id)}</span><div class="small">${esc(r.says)}</div>${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}` },
+          { h: 'Source', html: r => `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.citation)}</a><div class="small muted">In force since ${esc(day(r.in_force_since))}; read ${esc(day(r.read_on))}</div>` },
+          { h: 'Applies to', v: r => r.applies }, { h: '', html: r => pill(r.counted ? 'Counted' : r.kind === 'gate' || r.kind === 'check' ? 'Enforced' : 'Shown', r.counted ? 'ok' : '') }], { limit: 80 }) +
+        '<p class="small muted">Every number Elevate counts comes from these rules, never from code. The rules proposed on December 4, 2026 are not among them: a proposed rule requires nothing. No attorney has reviewed these readings.</p>');
   },
 };
 export default pages;

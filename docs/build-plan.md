@@ -34,6 +34,12 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    pauses Public Information after its phase 6.
    Phase 5 (0188, built 2026-12-09, branch `elevate/phase-5`, not yet applied): growth plans fed by feedback and goals,
    the resource library, instructional coaches, learning recorded and never counted as evidence, four import kinds.
+   Phases 4 and 6 to 12 (0189–0198, built 2026-12-09, branch `elevate/phases-4-12`, not yet applied; the owner asked
+   for every remaining phase at once): standards and adopted materials from Teaching and Learning; the Texas rules in
+   the legal baseline (TX-2026.12.1) and counted for T-TESS; student growth; principals under T-PESS; notices, the
+   report and release under Educ. Code 21.355; calibration and trends; the Teacher Incentive Allotment workspace;
+   drafting help behind `ai_check`; records under SD3575-05. The module is complete as specified; what remains is the
+   owner's and counsel's review (decisions P4, P7, P8, P10).
 
 ## In order from here
 0. **Apply Wave 1** after the owner merges `w1/wave-1`: Apply migrations, Load demo, the owner steps in the summary.

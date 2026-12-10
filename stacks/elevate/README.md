@@ -3,8 +3,11 @@
 The Elevate Stack (`elevate`, module `elevate`, department Educator Effectiveness). Work order
 `docs/work-orders/2026-12-09-elevate.md`; design `docs/design/elevate.md`; decisions `docs/decisions/0008-elevate.md`;
 sources `docs/knowledge-base/educator-appraisal/`. Phase 2 (0186) is the framework engine, cycles and assignments.
-Phase 3 (0187) is visits, evidence, feedback, goals, ratings and the employee's side. Phase 5 (0188) is growth plans,
-the resource library, instructional coaches and learning records.
+Phase 3 (0187) is visits, evidence, feedback, goals, ratings and the employee's side. Phase 5 (0188, 0189) is growth
+plans, the resource library, instructional coaches, learning records, and standards and adopted materials from Teaching
+and Learning. Phase 4 (0190, 0191) counts the Texas rules from the legal baseline; phase 6 (0192) is student growth;
+phase 7 (0193) principals; phase 8 (0194) notices, the report and release; phase 9 (0195) calibration and trends;
+phase 10 (0196) the Teacher Incentive Allotment workspace; phase 11 (0197) drafting help; phase 12 (0198) records.
 
 It is the district's record of teaching practice and professional growth, placed under the Chief Academic Officer by
 default. It is not an HR application: Human Resource is told that an appraisal closed, never what it said.
@@ -42,27 +45,43 @@ default. It is not an HR application: Human Resource is told that an appraisal c
 - **Coaching stays between coach and teacher** by default (`elevate_coach_visits_to_appraiser`). A coach never makes an
   appraisal visit, and a coach's visit is never appraisal evidence unless the appraiser marks it where the district allows.
 
+- **The rules come from the baseline.** Every number is read from `elv_rules` (baseline TX-2026.12.1). Subchapter AA is
+  counted only for T-TESS as the State publishes it. A late step is marked, never refused (D15).
+- **Nothing scores anyone.** Student performance is rated by the appraiser beside counts; calibration sets an attempt
+  beside an expert's; the TIA figures are computed only in their workspace and stored nowhere (D13).
+- **An evaluation is confidential** (Educ. Code 21.355). It is released only under 21.355(c) or (d), logged.
+
 ## Data
-Global (universal, migration-written): `elv_sources`, `elv_library`.
+Global (universal, migration-written): `elv_sources`, `elv_library`, `elv_sp_terms`, `elv_retention_map`; views
+`elv_rules` and `elv_tia_standards` over the legal baseline.
 Per district: `elv_frameworks`, `elv_framework_levels`, `elv_framework_items`, `elv_cycles`, `elv_appraisers`,
 `elv_evaluations`, `elv_events`, `elv_observations`, `elv_feedback`, `elv_evidence`, `elv_evidence_tags`,
 `elv_responses`, `elv_goals`, `elv_conferences`, `elv_ratings`, `elv_priorities`, `elv_priority_links`, `elv_resources`,
-`elv_resource_links`, `elv_resource_priorities`, `elv_coaches`, `elv_plans`, `elv_plan_items`, `elv_learning`.
+`elv_resource_links`, `elv_resource_priorities`, `elv_coaches`, `elv_plans`, `elv_plan_items`, `elv_learning`,
+`elv_standard_refs`, `elv_material_refs`, `elv_resource_standards`, `elv_resource_materials`, `elv_orientations`,
+`elv_consents`, `elv_second_appraisals`, `elv_rating_history`, `elv_growth_measures`, `elv_growth_results`,
+`elv_goal_ratings`, `elv_self_assessments`, `elv_digests`, `elv_releases`, `elv_calibration_sets`,
+`elv_calibration_attempts`, `elv_tia_records`, `elv_suggestions`.
 People, campuses and who leads them come from Core (`people`, `org_units`, `role_assignments`). No student record is
 read or stored; evidence is asked not to name students. Screens read server functions, never tables.
 
 ## Events
 Published: `elevate.framework.approved`, `elevate.evaluation.assigned`, `elevate.observation.shared`,
-`elevate.summative.shared`, `elevate.evaluation.completed`, `elevate.coach.assigned`, `elevate.growth.need_named`. None
-carries a rating or the words of feedback. It listens for nothing yet.
+`elevate.summative.shared`, `elevate.evaluation.completed`, `elevate.coach.assigned`, `elevate.growth.need_named`,
+`elevate.second_appraisal.requested`. None carries a rating or the words of feedback.
+Listens for: `learning.standard.saved`, `learning.material.adopted`, `learning.material.retired` (Teaching and Learning,
+0189), and its own shared and requested events, to send notices (0194).
 
 ## Settings (category Elevate, owned by Educator Effectiveness)
 `elevate_min_group`, `elevate_formative_in_appraisal`, `elevate_feedback_target_days`, `elevate_require_authorization`,
-`elevate_coach_visits_to_appraiser`.
+`elevate_coach_visits_to_appraiser`, `elevate_office_reads`, `elevate_less_frequent_offered`, `elevate_growth_small_n`,
+`elevate_sp_terms`, `elevate_tia_participates`, `elevate_ai_visits`.
 Each is a district choice and says so; none is a statutory number.
 
 ## Authority
-`elevate.office.view`, `elevate.office.manage`, `elevate.framework.draft`, `elevate.framework.approve` belong to the
+`elevate.office.view`, `elevate.office.manage`, `elevate.framework.draft`, `elevate.framework.approve`,
+`elevate.resources.manage`, `elevate.coach.assign`, `elevate.growth.manage`, `elevate.growth.approve`,
+`elevate.calibration.manage`, `elevate.calibration.open`, `elevate.tia.manage`, `elevate.records.release` belong to the
 department's ladder (and chiefs for the view). `elevate.appraise` and `elevate.self` are open to staff, and every
 function then checks the relationship: the assigned appraiser, the employee, or the leader of the campus.
 
@@ -73,9 +92,13 @@ pilot gate, local frameworks and versions.
 they may see, the district picture of needs, and the four import kinds.
 `tests/appraisal.test.sql`: assignment, visits, evidence, the feedback check, coaching kept apart, priorities as
 context, ratings, the summative, acknowledgment, the close, the command center and trends.
+`tests/curriculum.test.sql`, `tests/texas_rules.test.sql`, `tests/student_growth.test.sql`, `tests/principals.test.sql`,
+`tests/records.test.sql`, `tests/calibration.test.sql`, `tests/incentive_allotment.test.sql`, `tests/assist.test.sql`,
+`tests/security.test.sql`: one per later phase, named for what it covers.
 Run: `core/tests/run.sh stacks/elevate/tests/*.test.sql`. Screen answers for the app test are recorded by
 `node scripts/elevate-fixtures.mjs <database>`.
 
 ## Not built
-See the work order. Among them: every number from 19 TAC chapter 150, T-PESS workflows, student growth measures,
-professional learning links, notifications, reports and exports, calibration, TIA, AI, and changes after a summative.
+See the work order and the design. Among them: attachments and voice notes, Alternate Domain I, the counselor form,
+the T-TESS 2 rules proposed on December 4, 2026, growth results announced by Teaching and Learning, and the format of
+the 150.1008(b) submission.

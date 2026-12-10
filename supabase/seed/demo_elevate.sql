@@ -1,4 +1,4 @@
--- Demo district: the Elevate Stack, phases 2 and 3. Synthetic only; never run in a real district.
+-- Demo district: the Elevate Stack, phases 2 to 12. Synthetic only; never run in a real district.
 -- Run after demo_campus.sql. Every appraisal, visit, goal and rating here is invented and marked `sample`; no real
 -- educator was observed or rated. Shows December of a school year: T-TESS approved and in use, the T-TESS 2 pilot
 -- rubric drafted and waiting behind the pilot gate, Riverbend Elementary part-way through its cycle (one teacher with
@@ -31,7 +31,7 @@ begin
   insert into role_assignments (person_id, department_id, role, org_id) values (dir, 'educator_effectiveness', 'Director', t), (spec, 'educator_effectiveness', 'Specialist', t) on conflict (person_id, department_id) do nothing;
   update authority_rules set department = 'educator_effectiveness' where org_id = t and action like 'elevate.%' and role_min is not null;
   insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
-    ('elevate_director', 'Elevate Stack', 'Open Frameworks: T-TESS is approved and sealed; the T-TESS 2 pilot rubric is drafted and cannot be approved without the pilot record. Then open Instruction.', dir, 110, 'elevate', 'Director of Educator Effectiveness', true),
+    ('elevate_director', 'Elevate Stack', 'Open Calendar: the dates the Texas rules set, counted on each T-TESS appraisal. Then Frameworks: T-TESS is approved and sealed; the T-TESS 2 pilot rubric waits behind the pilot gate.', dir, 110, 'elevate', 'Director of Educator Effectiveness', true),
     ('elevate_principal', 'Elevate Stack', 'Open the command center: who you appraise, what is waiting, and a draft visit past the district''s target. Open a teacher to see evidence filed under each dimension.', maya, 111, 'elevate', 'Principal', false),
     ('elevate_teacher', 'Elevate Stack', 'Open My appraisal: your appraiser, the framework version, what is done and what is left, the feedback you were given, and your own evidence and answers.', teacher, 112, 'elevate', 'Teacher', false),
     ('elevate_cao', 'Elevate Stack', 'Open Instruction: where evidence is being gathered, how feedback is moving at each campus, and the district''s instructional priorities. Groups only; no one is ranked.', cao, 113, 'elevate', 'Chief Academic Officer', false)
@@ -223,4 +223,49 @@ begin
     (teacher, r2, 'Whiteboards at the midpoint: twenty minutes in a grade 5 math class', 'Attended', current_date - 9, 0.5, i1, null, teacher, true),
     (teacher, null, 'Regional math academy, session 2', 'Completed', current_date - 60, 6, null, 'Recorded from the academy''s sign-in sheet. (demo)', spec, true),
     (lena, r3, 'Small-group reading routines that run without you', 'Completed', current_date - 20, 2, null, null, lena, true);
+
+end $seed$;
+
+-- Phases 4 to 12 (0191 to 0198): each cycle's calendar of instruction and the district's non-working days, T-TESS
+-- orientation for the teachers new to it, an approved growth measure with results and last year's student performance,
+-- an open calibration set with one attempt, and last year's closed appraisal classified under SD3575-05. Synthetic only.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  dir uuid := 'e1e00000-0000-0000-0000-000000000001'; spec uuid := 'e1e00000-0000-0000-0000-000000000002';
+  maya uuid := 'd1000000-0000-0000-0000-000000000001'; ap uuid := 'd2000000-0000-0000-0000-000000000001';
+  fw uuid := 'e1e00000-0000-0000-0000-0000000000f1';
+  cy uuid := 'e1e00000-0000-0000-0000-0000000000c2'; cy0 uuid := 'e1e00000-0000-0000-0000-0000000000c1';
+  e1 uuid := 'e1e00000-0000-0000-0000-0000000000e1'; e0 uuid := 'e1e00000-0000-0000-0000-0000000000e0';
+  nw timestamptz := (date_trunc('day', now() at time zone 'America/Chicago') + interval '9 hours 40 minutes') at time zone 'America/Chicago';
+  sy int := extract(year from current_date)::int - case when extract(month from current_date) < 7 then 1 else 0 end;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from elv_growth_measures where org_id = t) or not exists (select 1 from elv_evaluations where id = e0) then return; end if;
+
+  -- phases 4 to 12 (0191 to 0198): each cycle's calendar, orientations, a growth measure, student performance, a
+  -- calibration set, and last year's closed appraisal classified under SD3575-05
+  update elv_cycles set first_day = make_date(sy - 1, 8, 16), last_day = make_date(sy, 5, 28), calendar_given_on = make_date(sy - 1, 8, 26),
+      non_working = array[make_date(sy - 1, 11, 25), make_date(sy - 1, 11, 26), make_date(sy - 1, 11, 27), make_date(sy, 1, 2), make_date(sy, 3, 16), make_date(sy, 3, 17)], calendar_note = 'Demo calendar (synthetic).' where id = cy0;
+  update elv_cycles set first_day = make_date(sy, 8, 14), last_day = make_date(sy + 1, 5, 27), calendar_given_on = make_date(sy, 8, 25),
+      non_working = array[make_date(sy, 11, 24), make_date(sy, 11, 25), make_date(sy, 11, 26), make_date(sy + 1, 1, 2), make_date(sy + 1, 3, 15), make_date(sy + 1, 3, 16)], calendar_note = 'Demo calendar (synthetic).' where id = cy;
+  insert into elv_orientations (employee, framework_short, held_on, how, note, recorded_by)
+  select e.employee, 'T-TESS', make_date(sy, 8, 20), 'Face to face', 'New-teacher orientation week. (demo)', spec from elv_evaluations e
+   where e.org_id = t and e.cycle = cy and not exists (select 1 from elv_evaluations x where x.org_id = t and x.employee = e.employee and x.cycle = cy0);
+  insert into elv_growth_measures (id, name, kind, method, expected, source, applies_to, for_kind, status, drafted_by, approved_by, approved_at, sample) values
+    ('e1e00000-0000-0000-0000-0000000000d1', 'Grade-level unit assessments (demo)', 'District assessment', 'A pre-test and a post-test on each unit; growth is the change in band between them.',
+     'A gain of at least one band from pre-test to post-test.', 'District assessment platform export (demo)', 'Grades 3 to 5, mathematics and reading', 'Teacher', 'Active', spec, dir, nw - interval '300 days', true);
+  insert into elv_growth_results (evaluation, measure, students, met, period, note, entered_by, entered_at, sample) values
+    (e0, 'e1e00000-0000-0000-0000-0000000000d1', 22, 15, 'Last school year, units 1 to 8', null, maya, make_date(sy, 5, 9), true),
+    (e1, 'e1e00000-0000-0000-0000-0000000000d1', 24, 14, 'Fall units 1 to 3', 'Entered from the platform export after unit 3. (demo)', maya, nw - interval '6 days', true);
+  insert into elv_ratings (evaluation, code, level_rank, rationale, by, at) values
+    (e0, 'SP', 3, 'Fifteen of twenty-two students met the unit growth target across the year. (demo)', maya, make_date(sy, 5, 10));
+  insert into elv_calibration_sets (framework, name, description, codes, expert, expert_ratings, expert_reasons, expert_at, status, created_by, opened_by, opened_at, sample) values
+    (fw, 'Grade 4 fractions lesson (demo recording)', 'A twenty-minute recorded lesson on equivalent fractions, with the lesson plan. Rate what you see on questioning and checks for understanding.',
+     array['2.4', '2.5'], maya, '{"2.4":3,"2.5":3}'::jsonb,
+     '{"2.4":"Most questions asked for recall; two asked students to justify an answer, and the teacher followed one up. (demo)","2.5":"A whiteboard check at the midpoint reached every student, and the teacher regrouped two pairs from it. (demo)"}'::jsonb,
+     nw - interval '30 days', 'Open', spec, dir, nw - interval '28 days', true);
+  insert into elv_calibration_attempts (set, person, ratings, at)
+  select s.id, ap, '{"2.4":3,"2.5":2}'::jsonb, nw - interval '20 days' from elv_calibration_sets s where s.org_id = t and s.expert = maya;
+  perform _elv_classify(e0);
 end $seed$;
