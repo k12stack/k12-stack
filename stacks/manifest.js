@@ -554,6 +554,36 @@ export default {
       "tryThis": "As the AP Clerk, try to approve an invoice. Separation of duties stops you."
     },
     {
+      "id": "planning_funding",
+      "name": "Planning and Funding Stack",
+      "tag": "Improvement plans and grants compliance",
+      "blurb": "District and campus improvement planning and federal program compliance in one stack. Every goal runs through to its strategy, the person assigned, the funding source, the budget, the evidence and the measured outcome.",
+      "group": "business",
+      "status": "coming_soon",
+      "sort": 11,
+      "defaultChief": "cfo",
+      "inCatalog": true,
+      "modules": [],
+      "menus": {
+        "default": []
+      },
+      "menuNeeds": {},
+      "importKinds": [],
+      "settingsCategories": [],
+      "folders": [
+        "stacks/planning"
+      ],
+      "dbModules": [
+        "planning",
+        "federal_programs"
+      ],
+      "pages": [],
+      "mounts": [],
+      "seeds": [],
+      "demoRoles": [],
+      "tryThis": ""
+    },
+    {
       "id": "hr",
       "name": "Human Resource Stack",
       "tag": "People and positions",
