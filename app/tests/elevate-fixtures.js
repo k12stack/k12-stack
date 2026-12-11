@@ -74,7 +74,7 @@ export const ELEVATE = {
   "goals": [
    {
     "by": "Demo Teacher",
-    "id": "614cf818-4fd0-4dc1-8426-546552103ed7",
+    "id": "205879f6-c601-4e3b-b74d-9c60a10e3085",
     "kind": "Professional growth",
     "status": "Agreed",
     "measure": "Lesson plans; evidence from visits",
@@ -84,7 +84,7 @@ export const ELEVATE = {
    },
    {
     "by": "Demo Teacher",
-    "id": "e5c1cdea-23f5-4974-84be-f2ddef5f364a",
+    "id": "c9d400a8-4420-44c7-a318-dd5d7e43ccff",
     "kind": "Student growth",
     "status": "Draft",
     "measure": "The district's growth measure for grade 3 math; not yet connected",
@@ -204,7 +204,7 @@ export const ELEVATE = {
    "rating": null,
    "results": [
     {
-     "id": "da390649-8f92-411f-9219-2e371892a3b4",
+     "id": "259a4b89-2bea-42c6-9d0f-b480626aa1c1",
      "met": 14,
      "kind": "District assessment",
      "note": "Entered from the platform export after unit 3. (demo)",
@@ -284,7 +284,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "57b64483-b61a-4ce0-864e-c71838512b93",
+        "id": "9c027c3d-aadc-4e68-a783-afbcd31bcf46",
         "also": [],
         "body": "Six practice sheets collected at the door: four correct throughout, two with the same error in the tens place. (demo)",
         "mine": false,
@@ -292,11 +292,11 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Student work",
-        "noted_at": "2026-11-20T18:37:18.160462-06:00",
+        "noted_at": "2026-11-20T21:36:25.549242-06:00",
         "visit_kind": "Formal observation"
        },
        {
-        "id": "04ab0529-1724-499d-87f4-72e90bfab939",
+        "id": "ac0677ba-3d06-4790-89c2-4db6a93876d1",
         "also": [
          "2.5"
         ],
@@ -349,7 +349,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "9a821c05-e49e-4848-adb9-ea5408195429",
+        "id": "3a583594-c96d-4894-85fe-dd1319abe438",
         "also": [
          "3.1"
         ],
@@ -359,7 +359,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-20T18:37:18.160462-06:00",
+        "noted_at": "2026-11-20T21:36:25.549242-06:00",
         "visit_kind": "Formal observation"
        }
       ],
@@ -376,7 +376,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "08a3ac06-401d-4a47-9a8e-d4b098c1aa7f",
+        "id": "a6613056-f29a-4951-81a1-34ff68cdb7e9",
         "also": [
          "2.5"
         ],
@@ -386,7 +386,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-20T18:37:18.160462-06:00",
+        "noted_at": "2026-11-20T21:36:25.549242-06:00",
         "visit_kind": "Formal observation"
        }
       ],
@@ -423,7 +423,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "08a3ac06-401d-4a47-9a8e-d4b098c1aa7f",
+        "id": "a6613056-f29a-4951-81a1-34ff68cdb7e9",
         "also": [
          "2.2"
         ],
@@ -433,11 +433,11 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-20T18:37:18.160462-06:00",
+        "noted_at": "2026-11-20T21:36:25.549242-06:00",
         "visit_kind": "Formal observation"
        },
        {
-        "id": "04ab0529-1724-499d-87f4-72e90bfab939",
+        "id": "ac0677ba-3d06-4790-89c2-4db6a93876d1",
         "also": [
          "1.2"
         ],
@@ -451,7 +451,7 @@ export const ELEVATE = {
         "visit_kind": null
        },
        {
-        "id": "cd943cb5-1142-41f9-8caa-3fbcf7d95e2a",
+        "id": "487cb536-3027-4c9d-a75c-69fd4fa9bfe4",
         "also": [],
         "body": "At the midpoint every pair held up one equivalent set; the teacher noted three pairs on a clipboard. (demo)",
         "mine": false,
@@ -459,7 +459,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a2",
         "counts": false,
         "source": "Direct observation",
-        "noted_at": "2026-12-01T18:37:18.160462-06:00",
+        "noted_at": "2026-12-01T21:36:25.549242-06:00",
         "visit_kind": "Walkthrough"
        }
       ],
@@ -482,7 +482,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "9a821c05-e49e-4848-adb9-ea5408195429",
+        "id": "3a583594-c96d-4894-85fe-dd1319abe438",
         "also": [
          "2.1"
         ],
@@ -492,7 +492,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a1",
         "counts": true,
         "source": "Direct observation",
-        "noted_at": "2026-11-20T18:37:18.160462-06:00",
+        "noted_at": "2026-11-20T21:36:25.549242-06:00",
         "visit_kind": "Formal observation"
        }
       ],
@@ -517,7 +517,7 @@ export const ELEVATE = {
       "guiding": null,
       "evidence": [
        {
-        "id": "fda19d6e-8e09-4667-b21c-8731f93abaa3",
+        "id": "95e7d1cc-5655-4770-a148-08dbd032e3ef",
         "also": [],
         "body": "Two students settled a disagreement about one-half and two-fourths with fraction strips, without asking the teacher. (demo)",
         "mine": false,
@@ -525,7 +525,7 @@ export const ELEVATE = {
         "visit": "e1e00000-0000-0000-0000-0000000000a2",
         "counts": false,
         "source": "Direct observation",
-        "noted_at": "2026-12-01T18:37:18.160462-06:00",
+        "noted_at": "2026-12-01T21:36:25.549242-06:00",
         "visit_kind": "Walkthrough"
        }
       ],
@@ -778,14 +778,14 @@ export const ELEVATE = {
   "can_release": false,
   "conferences": [
    {
-    "id": "dec3029f-25a5-41d3-b2b0-03ddb516fd4d",
+    "id": "c07e900e-a3bd-40dd-ae11-aeee15018bc8",
     "kind": "Goal setting",
     "notes": "Agreed the professional growth goal. The student growth goal waits for the district's measure. (demo)",
     "held_at": "2026-09-06T09:40:00-05:00",
     "scheduled_at": null
    },
    {
-    "id": "a78b14a8-cd4c-49a6-a4cd-f30d71bcf22d",
+    "id": "9371795d-3680-43da-857c-c47a53e9c787",
     "kind": "Post-conference",
     "notes": null,
     "held_at": null,
@@ -840,7 +840,7 @@ export const ELEVATE = {
     "appraisal_visits": 1
    },
    {
-    "id": "e3c5742e-6950-4c3e-a2e9-328cd5a02c8e",
+    "id": "a4419cfc-d47f-47b8-bdef-74b8f244a0d1",
     "ends": "2027-06-15",
     "next": "No goals yet: hold the goal-setting conference",
     "goals": 0,
@@ -994,7 +994,7 @@ export const ELEVATE = {
   "role": "observer",
   "files": [
    {
-    "id": "a708886a-51f6-4c51-9bf5-cdf88cc74e1b",
+    "id": "5bcf9095-6bff-4e20-8a66-b9a52eaadb09",
     "kind": "Voice note",
     "mime": "audio/webm",
     "name": "Walkthrough, grade 3 science (sample)",
@@ -1023,12 +1023,12 @@ export const ELEVATE = {
   "employee": "Demo Teacher",
   "evidence": [
    {
-    "id": "43384dc1-722a-46ca-945a-c2140c73d26e",
+    "id": "e0913629-e561-4e68-83d2-06287ea09016",
     "body": "Students copied labels from the textbook diagram onto a worksheet. (demo)",
     "codes": [],
     "source": "Direct observation",
     "context": null,
-    "noted_at": "2026-12-03T18:37:18.160462-06:00",
+    "noted_at": "2026-12-03T21:36:25.549242-06:00",
     "replaces": false
    }
   ],
@@ -1040,7 +1040,7 @@ export const ELEVATE = {
    "working": null,
    "observed": "Students were labelling parts of a plant from the textbook diagram. (demo)",
    "review_on": null,
-   "updated_at": "2026-12-10T18:37:18.160462-06:00",
+   "updated_at": "2026-12-10T21:36:25.549242-06:00",
    "review_plan": null
   },
   "may_mark": false,
@@ -1497,7 +1497,7 @@ export const ELEVATE = {
   ],
   "priorities": [
    {
-    "id": "4bcb9228-04ef-4668-ae3d-b724632a5c12",
+    "id": "91a57797-c33b-472c-b461-026b1d963f8f",
     "kind": "Instructional priority",
     "name": "Every student shows their thinking, every lesson",
     "links": [
@@ -1519,7 +1519,7 @@ export const ELEVATE = {
     "description": "From the district instructional model: a check for understanding that reaches every student, and a response the same day. (demo)"
    },
    {
-    "id": "5c8be67e-aeb9-4f0e-996b-2f8c6f006fa3",
+    "id": "4efadfcd-ace2-4ab9-9d76-f0a6eb400f4d",
     "kind": "Curriculum expectation",
     "name": "Adopted materials taught as designed",
     "links": [
@@ -1541,7 +1541,7 @@ export const ELEVATE = {
     "description": "Lessons from the district-adopted materials are internalized and taught at their intended rigor. (demo)"
    },
    {
-    "id": "97bedde1-22e6-46af-8cdc-163075221568",
+    "id": "a31fa9cf-c5b0-43f1-bd67-91ac9362f84a",
     "kind": "Campus improvement priority",
     "name": "Small-group reading in every K-2 room",
     "links": [
@@ -2852,7 +2852,7 @@ export const ELEVATE = {
   "allowed": true,
   "appraisals": [
    {
-    "id": "f0fa599c-68ba-4802-a96c-f1eb30477571",
+    "id": "789f8f8b-2507-4818-b220-de526b3cd950",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Founders High",
@@ -2863,7 +2863,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "69bab523-0119-4024-bee0-6692d63f9fdc",
+    "id": "6a087fdc-1a4a-4f96-8317-8d9ff95ba2ff",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Founders High",
@@ -2874,7 +2874,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "d71e0cf1-b707-459c-8653-5f992763f457",
+    "id": "73012214-8d4b-480c-bc44-06f4d77f68d4",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Founders High",
@@ -2885,7 +2885,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "0e14ee15-1798-4e67-ae4b-0468fd8d466a",
+    "id": "89052081-26a2-4a5c-9b75-d154963760b1",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2896,7 +2896,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "272425c7-b821-4588-bfd2-0901fc19132b",
+    "id": "db2c547b-8ef4-4cff-a3c5-420377846e2a",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2907,7 +2907,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "7eb40382-7c36-47b8-896d-ef16a60bb1db",
+    "id": "05e8d886-5677-4b89-bc2e-181e1bc4fc63",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2918,7 +2918,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "a02422d8-5373-4b79-a3ed-078c305588df",
+    "id": "edbdb11e-c1e8-45c0-8e18-4dd043a772c5",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Lakeview Middle",
@@ -2940,7 +2940,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "e3c5742e-6950-4c3e-a2e9-328cd5a02c8e",
+    "id": "a4419cfc-d47f-47b8-bdef-74b8f244a0d1",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Riverbend Elementary",
@@ -2951,7 +2951,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "fda39af4-7b71-44f6-aa1a-f10a8b14ef91",
+    "id": "e89ed707-3b88-4bde-a835-be0a9b9a812a",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Riverbend Elementary",
@@ -2962,7 +2962,7 @@ export const ELEVATE = {
     "framework": "T-TESS, version 2016"
    },
    {
-    "id": "e606b167-b17c-4469-901a-414df5127149",
+    "id": "ff356a58-ccd7-483d-b916-5a0e80920637",
     "role": "Teacher",
     "cycle": "2026-27",
     "campus": "Riverbend Elementary",
@@ -2986,7 +2986,7 @@ export const ELEVATE = {
   ],
   "appraisers": [
    {
-    "id": "b2482783-f9aa-48d8-bc33-22eeadd7d96c",
+    "id": "5f8867dc-8837-4b7e-8ab9-32d3222ed452",
     "person": "Carmen Ruiz (synthetic)",
     "current": true,
     "assigned": 2,
@@ -2996,7 +2996,7 @@ export const ELEVATE = {
     "certified_on": "2025-10-16"
    },
    {
-    "id": "efdc7635-94fd-48ca-9ccc-e37a8eb1e36d",
+    "id": "a08796b4-2d08-4d07-bc3d-80cc1f382edb",
     "person": "Marcus Webb (synthetic)",
     "current": true,
     "assigned": 4,
@@ -3006,7 +3006,7 @@ export const ELEVATE = {
     "certified_on": "2025-01-09"
    },
    {
-    "id": "f07d538d-9496-45e6-a76d-02a91978e2fd",
+    "id": "38cabf77-469a-4274-830c-7336d6c4f0a4",
     "person": "Maya Ellison (synthetic)",
     "current": true,
     "assigned": 2,
@@ -3016,7 +3016,7 @@ export const ELEVATE = {
     "certified_on": "2025-01-09"
    },
    {
-    "id": "34d8d621-ab05-459c-9c51-7a577d3bf968",
+    "id": "96535e6d-5243-45b9-8e0e-1f66ac0fe4a6",
     "person": "Renee Castillo (synthetic)",
     "current": true,
     "assigned": 3,
@@ -4087,7 +4087,7 @@ export const ELEVATE = {
   "goals": [],
   "items": [
    {
-    "id": "bec35691-96fe-4c25-bd7e-58606145e24d",
+    "id": "c2d61714-e1d2-481c-ae2b-79b0dbd3def6",
     "code": "2.4",
     "goal": null,
     "need": "A second first explanation, with blocks, for the students the first one did not reach. (demo)",
@@ -4104,7 +4104,7 @@ export const ELEVATE = {
     "dimension": "Differentiation",
     "suggested": [
      {
-      "id": "3682b476-0d8e-4a81-ac8c-aa7a90643d22",
+      "id": "4a4c2b79-f17f-4f89-bf94-a899bcaa5079",
       "url": null,
       "why": "Filed under 2.4",
       "kind": "PLC protocol",
@@ -4112,7 +4112,7 @@ export const ELEVATE = {
       "source": "District curriculum office (demo)"
      },
      {
-      "id": "d63cf17e-aee4-4517-aa9e-52489483e6e3",
+      "id": "1e8b251e-7211-4024-bc33-35b630447b33",
       "url": "https://example.org/demo/small-group-routines",
       "why": "Filed under 2.4",
       "kind": "Video",
@@ -4125,7 +4125,7 @@ export const ELEVATE = {
     "status_note": null
    },
    {
-    "id": "be44e1e6-7635-4d2d-bd29-9284d40de523",
+    "id": "9ee456c1-dd7f-4049-bf71-b4fe668a1bf9",
     "code": "2.5",
     "goal": null,
     "need": "Check every table at the midpoint before moving on. (demo)",
@@ -4148,7 +4148,7 @@ export const ELEVATE = {
     ],
     "material": null,
     "resource": {
-     "id": "07dd369a-317d-44db-87d0-b5e33a8d259b",
+     "id": "31f447cf-f10c-41e1-82aa-66a9d54eaf32",
      "url": null,
      "kind": "Observation of a colleague",
      "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class"
@@ -4158,7 +4158,7 @@ export const ELEVATE = {
     "dimension": "Monitor and Adjust",
     "suggested": [
      {
-      "id": "b57504c1-e936-4c6b-ab8f-b1946050579b",
+      "id": "90388277-a2fa-4a93-8c0b-21e52496d1c1",
       "url": null,
       "why": "Filed under 2.5",
       "kind": "Workshop",
@@ -4166,7 +4166,7 @@ export const ELEVATE = {
       "source": "District curriculum office (demo)"
      },
      {
-      "id": "07dd369a-317d-44db-87d0-b5e33a8d259b",
+      "id": "31f447cf-f10c-41e1-82aa-66a9d54eaf32",
       "url": null,
       "why": "Filed under a district priority beside 2.5",
       "kind": "Observation of a colleague",
@@ -4179,9 +4179,9 @@ export const ELEVATE = {
     "status_note": null
    },
    {
-    "id": "1c522422-0829-42ed-a724-bee25f0401df",
+    "id": "07c2af7b-98d7-4b4d-a19c-fad94ef41580",
     "code": "1.2",
-    "goal": "614cf818-4fd0-4dc1-8426-546552103ed7",
+    "goal": "205879f6-c601-4e3b-b74d-9c60a10e3085",
     "need": "Plan the check for understanding before the lesson, not during it. (demo)",
     "action": "Write the midpoint question into each lesson plan on Sunday.",
     "due_on": "2026-12-31",
@@ -4191,7 +4191,7 @@ export const ELEVATE = {
     "learning": [],
     "material": null,
     "resource": {
-     "id": "3682b476-0d8e-4a81-ac8c-aa7a90643d22",
+     "id": "4a4c2b79-f17f-4f89-bf94-a899bcaa5079",
      "url": null,
      "kind": "PLC protocol",
      "title": "Looking at student work: a PLC protocol"
@@ -4201,7 +4201,7 @@ export const ELEVATE = {
     "dimension": "Data and Assessment",
     "suggested": [
      {
-      "id": "b57504c1-e936-4c6b-ab8f-b1946050579b",
+      "id": "90388277-a2fa-4a93-8c0b-21e52496d1c1",
       "url": null,
       "why": "Filed under 1.2",
       "kind": "Workshop",
@@ -4209,7 +4209,7 @@ export const ELEVATE = {
       "source": "District curriculum office (demo)"
      },
      {
-      "id": "3682b476-0d8e-4a81-ac8c-aa7a90643d22",
+      "id": "4a4c2b79-f17f-4f89-bf94-a899bcaa5079",
       "url": null,
       "why": "Filed under 1.2",
       "kind": "PLC protocol",
@@ -4217,7 +4217,7 @@ export const ELEVATE = {
       "source": "District curriculum office (demo)"
      },
      {
-      "id": "07dd369a-317d-44db-87d0-b5e33a8d259b",
+      "id": "31f447cf-f10c-41e1-82aa-66a9d54eaf32",
       "url": null,
       "why": "Filed under a district priority beside 1.2",
       "kind": "Observation of a colleague",
@@ -4249,29 +4249,29 @@ export const ELEVATE = {
   },
   "learning": [
    {
-    "id": "4db93576-0e3f-4af2-9552-9c873efdd262",
+    "id": "50344103-423c-4c4e-8a97-53000cb5ef32",
     "kind": "Attended",
     "note": null,
     "hours": 0.5,
     "title": "Whiteboards at the midpoint: twenty minutes in a grade 5 math class",
     "sample": true,
     "on_date": "2026-12-01",
-    "resource": "07dd369a-317d-44db-87d0-b5e33a8d259b",
-    "plan_item": "be44e1e6-7635-4d2d-bd29-9284d40de523"
+    "resource": "31f447cf-f10c-41e1-82aa-66a9d54eaf32",
+    "plan_item": "9ee456c1-dd7f-4049-bf71-b4fe668a1bf9"
    },
    {
-    "id": "69d913a6-a59b-40c6-965f-824cf7aa3d6e",
+    "id": "d9b75691-7a10-480d-9189-bae81e784e2a",
     "kind": "Attended",
     "note": "Campus professional learning day. (demo)",
     "hours": 3,
     "title": "Checks for understanding that reach every student",
     "sample": true,
     "on_date": "2026-11-28",
-    "resource": "b57504c1-e936-4c6b-ab8f-b1946050579b",
-    "plan_item": "be44e1e6-7635-4d2d-bd29-9284d40de523"
+    "resource": "90388277-a2fa-4a93-8c0b-21e52496d1c1",
+    "plan_item": "9ee456c1-dd7f-4049-bf71-b4fe668a1bf9"
    },
    {
-    "id": "64bda758-97f0-4824-ba39-8c0648fe88b6",
+    "id": "a72b8c32-5570-49bc-84b9-cdf5c47bda6a",
     "kind": "Completed",
     "note": "Recorded from the academy's sign-in sheet. (demo)",
     "hours": 6,
@@ -4509,7 +4509,7 @@ export const ELEVATE = {
   "min_group": 5,
   "resources": [
    {
-    "id": "b57504c1-e936-4c6b-ab8f-b1946050579b",
+    "id": "90388277-a2fa-4a93-8c0b-21e52496d1c1",
     "url": null,
     "kind": "Workshop",
     "owner": "Caleb Nguyen",
@@ -4544,7 +4544,7 @@ export const ELEVATE = {
     "accessibility": "Recorded with captions"
    },
    {
-    "id": "5634ca51-da25-41cf-8362-f932e142e9da",
+    "id": "8fbf5fa5-a6c6-484e-82f3-d22ea41b19c7",
     "url": null,
     "kind": "Coaching cycle",
     "owner": "Hollis Grant",
@@ -4574,7 +4574,7 @@ export const ELEVATE = {
     "accessibility": null
    },
    {
-    "id": "f5599b4b-7d74-4c3d-8be3-d15b6dd698f9",
+    "id": "f99f4ff7-0e0c-4761-a0ae-fc6911d057cf",
     "url": null,
     "kind": "Course",
     "owner": "Caleb Nguyen",
@@ -4604,7 +4604,7 @@ export const ELEVATE = {
     ],
     "priorities": [
      {
-      "id": "5c8be67e-aeb9-4f0e-996b-2f8c6f006fa3",
+      "id": "4efadfcd-ace2-4ab9-9d76-f0a6eb400f4d",
       "name": "Adopted materials taught as designed"
      }
     ],
@@ -4614,7 +4614,7 @@ export const ELEVATE = {
     "accessibility": null
    },
    {
-    "id": "3682b476-0d8e-4a81-ac8c-aa7a90643d22",
+    "id": "4a4c2b79-f17f-4f89-bf94-a899bcaa5079",
     "url": null,
     "kind": "PLC protocol",
     "owner": "Caleb Nguyen",
@@ -4650,7 +4650,7 @@ export const ELEVATE = {
     "accessibility": null
    },
    {
-    "id": "d63cf17e-aee4-4517-aa9e-52489483e6e3",
+    "id": "1e8b251e-7211-4024-bc33-35b630447b33",
     "url": "https://example.org/demo/small-group-routines",
     "kind": "Video",
     "owner": "Caleb Nguyen",
@@ -4685,7 +4685,7 @@ export const ELEVATE = {
     "accessibility": "Captions and transcripts"
    },
    {
-    "id": "07dd369a-317d-44db-87d0-b5e33a8d259b",
+    "id": "31f447cf-f10c-41e1-82aa-66a9d54eaf32",
     "url": null,
     "kind": "Observation of a colleague",
     "owner": "Maya Ellison (synthetic)",
@@ -4704,7 +4704,7 @@ export const ELEVATE = {
     "dimensions": [],
     "priorities": [
      {
-      "id": "4bcb9228-04ef-4668-ae3d-b724632a5c12",
+      "id": "91a57797-c33b-472c-b461-026b1d963f8f",
       "name": "Every student shows their thinking, every lesson"
      }
     ],
@@ -4789,15 +4789,15 @@ export const ELEVATE = {
   ],
   "priority_list": [
    {
-    "id": "4bcb9228-04ef-4668-ae3d-b724632a5c12",
+    "id": "91a57797-c33b-472c-b461-026b1d963f8f",
     "name": "Every student shows their thinking, every lesson"
    },
    {
-    "id": "5c8be67e-aeb9-4f0e-996b-2f8c6f006fa3",
+    "id": "4efadfcd-ace2-4ab9-9d76-f0a6eb400f4d",
     "name": "Adopted materials taught as designed"
    },
    {
-    "id": "97bedde1-22e6-46af-8cdc-163075221568",
+    "id": "a31fa9cf-c5b0-43f1-bd67-91ac9362f84a",
     "name": "Small-group reading in every K-2 room"
    }
   ]
@@ -4807,7 +4807,7 @@ export const ELEVATE = {
   "allowed": true,
   "coaching": [
    {
-    "id": "a4032353-c962-48da-a295-a657ccc65533",
+    "id": "0f39c28c-8718-4e76-b957-387554718629",
     "ends": null,
     "coach": "Hollis Grant",
     "focus": "Midpoint checks in math (demo)",
@@ -4817,7 +4817,7 @@ export const ELEVATE = {
     "employee": "Demo Teacher"
    },
    {
-    "id": "16474a27-bcef-4f14-b690-73975ea116fe",
+    "id": "4274c73c-5bad-4b15-9892-33379963f67a",
     "ends": null,
     "coach": "Hollis Grant",
     "focus": "Small-group reading routines (demo)",
@@ -4853,7 +4853,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Aaron Fisher (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "f0fa599c-68ba-4802-a96c-f1eb30477571"
+    "evaluation": "789f8f8b-2507-4818-b220-de526b3cd950"
    },
    {
     "due": "2026-10-01",
@@ -4876,7 +4876,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "David Chen (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "69bab523-0119-4024-bee0-6692d63f9fdc"
+    "evaluation": "6a087fdc-1a4a-4f96-8317-8d9ff95ba2ff"
    },
    {
     "due": "2026-10-01",
@@ -4899,7 +4899,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Grace Kim (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "0e14ee15-1798-4e67-ae4b-0468fd8d466a"
+    "evaluation": "89052081-26a2-4a5c-9b75-d154963760b1"
    },
    {
     "due": "2026-10-01",
@@ -4922,7 +4922,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Hannah Lee (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "d71e0cf1-b707-459c-8653-5f992763f457"
+    "evaluation": "73012214-8d4b-480c-bc44-06f4d77f68d4"
    },
    {
     "due": "2026-10-01",
@@ -4945,7 +4945,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Jordan Patel (synthetic)",
     "appraiser": "Maya Ellison (synthetic)",
-    "evaluation": "e3c5742e-6950-4c3e-a2e9-328cd5a02c8e"
+    "evaluation": "a4419cfc-d47f-47b8-bdef-74b8f244a0d1"
    },
    {
     "due": "2026-10-01",
@@ -4968,7 +4968,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Lena Ortiz (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "fda39af4-7b71-44f6-aa1a-f10a8b14ef91"
+    "evaluation": "e89ed707-3b88-4bde-a835-be0a9b9a812a"
    },
    {
     "due": "2026-10-01",
@@ -4991,7 +4991,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Omar Haddad (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "272425c7-b821-4588-bfd2-0901fc19132b"
+    "evaluation": "db2c547b-8ef4-4cff-a3c5-420377846e2a"
    },
    {
     "due": "2026-10-01",
@@ -5014,7 +5014,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Priya Nair (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "7eb40382-7c36-47b8-896d-ef16a60bb1db"
+    "evaluation": "05e8d886-5677-4b89-bc2e-181e1bc4fc63"
    },
    {
     "due": "2026-10-01",
@@ -5037,7 +5037,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Sam Rivera (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "e606b167-b17c-4469-901a-414df5127149"
+    "evaluation": "ff356a58-ccd7-483d-b916-5a0e80920637"
    },
    {
     "due": "2026-10-01",
@@ -5060,7 +5060,7 @@ export const ELEVATE = {
     "status": "Overdue",
     "employee": "Tyrell Brooks (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "a02422d8-5373-4b79-a3ed-078c305588df"
+    "evaluation": "edbdb11e-c1e8-45c0-8e18-4dd043a772c5"
    },
    {
     "due": "2026-12-11",
@@ -5129,7 +5129,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Aaron Fisher (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "f0fa599c-68ba-4802-a96c-f1eb30477571"
+    "evaluation": "789f8f8b-2507-4818-b220-de526b3cd950"
    },
    {
     "due": "2027-05-06",
@@ -5152,7 +5152,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Aaron Fisher (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "f0fa599c-68ba-4802-a96c-f1eb30477571"
+    "evaluation": "789f8f8b-2507-4818-b220-de526b3cd950"
    },
    {
     "due": "2027-05-06",
@@ -5174,7 +5174,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "David Chen (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "69bab523-0119-4024-bee0-6692d63f9fdc"
+    "evaluation": "6a087fdc-1a4a-4f96-8317-8d9ff95ba2ff"
    },
    {
     "due": "2027-05-06",
@@ -5197,7 +5197,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "David Chen (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "69bab523-0119-4024-bee0-6692d63f9fdc"
+    "evaluation": "6a087fdc-1a4a-4f96-8317-8d9ff95ba2ff"
    },
    {
     "due": "2027-05-06",
@@ -5264,7 +5264,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Grace Kim (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "0e14ee15-1798-4e67-ae4b-0468fd8d466a"
+    "evaluation": "89052081-26a2-4a5c-9b75-d154963760b1"
    },
    {
     "due": "2027-05-06",
@@ -5287,7 +5287,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Grace Kim (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "0e14ee15-1798-4e67-ae4b-0468fd8d466a"
+    "evaluation": "89052081-26a2-4a5c-9b75-d154963760b1"
    },
    {
     "due": "2027-05-06",
@@ -5309,7 +5309,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Hannah Lee (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "d71e0cf1-b707-459c-8653-5f992763f457"
+    "evaluation": "73012214-8d4b-480c-bc44-06f4d77f68d4"
    },
    {
     "due": "2027-05-06",
@@ -5332,7 +5332,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Hannah Lee (synthetic)",
     "appraiser": "Renee Castillo (synthetic)",
-    "evaluation": "d71e0cf1-b707-459c-8653-5f992763f457"
+    "evaluation": "73012214-8d4b-480c-bc44-06f4d77f68d4"
    },
    {
     "due": "2027-05-06",
@@ -5355,7 +5355,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Jordan Patel (synthetic)",
     "appraiser": "Maya Ellison (synthetic)",
-    "evaluation": "e3c5742e-6950-4c3e-a2e9-328cd5a02c8e"
+    "evaluation": "a4419cfc-d47f-47b8-bdef-74b8f244a0d1"
    },
    {
     "due": "2027-05-06",
@@ -5377,7 +5377,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Jordan Patel (synthetic)",
     "appraiser": "Maya Ellison (synthetic)",
-    "evaluation": "e3c5742e-6950-4c3e-a2e9-328cd5a02c8e"
+    "evaluation": "a4419cfc-d47f-47b8-bdef-74b8f244a0d1"
    },
    {
     "due": "2027-05-06",
@@ -5399,7 +5399,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Lena Ortiz (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "fda39af4-7b71-44f6-aa1a-f10a8b14ef91"
+    "evaluation": "e89ed707-3b88-4bde-a835-be0a9b9a812a"
    },
    {
     "due": "2027-05-06",
@@ -5422,7 +5422,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Lena Ortiz (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "fda39af4-7b71-44f6-aa1a-f10a8b14ef91"
+    "evaluation": "e89ed707-3b88-4bde-a835-be0a9b9a812a"
    },
    {
     "due": "2027-05-06",
@@ -5444,7 +5444,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Omar Haddad (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "272425c7-b821-4588-bfd2-0901fc19132b"
+    "evaluation": "db2c547b-8ef4-4cff-a3c5-420377846e2a"
    },
    {
     "due": "2027-05-06",
@@ -5467,7 +5467,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Omar Haddad (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "272425c7-b821-4588-bfd2-0901fc19132b"
+    "evaluation": "db2c547b-8ef4-4cff-a3c5-420377846e2a"
    },
    {
     "due": "2027-05-06",
@@ -5490,7 +5490,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Priya Nair (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "7eb40382-7c36-47b8-896d-ef16a60bb1db"
+    "evaluation": "05e8d886-5677-4b89-bc2e-181e1bc4fc63"
    },
    {
     "due": "2027-05-06",
@@ -5512,7 +5512,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Priya Nair (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "7eb40382-7c36-47b8-896d-ef16a60bb1db"
+    "evaluation": "05e8d886-5677-4b89-bc2e-181e1bc4fc63"
    },
    {
     "due": "2027-05-06",
@@ -5535,7 +5535,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Sam Rivera (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "e606b167-b17c-4469-901a-414df5127149"
+    "evaluation": "ff356a58-ccd7-483d-b916-5a0e80920637"
    },
    {
     "due": "2027-05-06",
@@ -5557,7 +5557,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Sam Rivera (synthetic)",
     "appraiser": "Carmen Ruiz (synthetic)",
-    "evaluation": "e606b167-b17c-4469-901a-414df5127149"
+    "evaluation": "ff356a58-ccd7-483d-b916-5a0e80920637"
    },
    {
     "due": "2027-05-06",
@@ -5580,7 +5580,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Tyrell Brooks (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "a02422d8-5373-4b79-a3ed-078c305588df"
+    "evaluation": "edbdb11e-c1e8-45c0-8e18-4dd043a772c5"
    },
    {
     "due": "2027-05-06",
@@ -5602,7 +5602,7 @@ export const ELEVATE = {
     "status": "Open",
     "employee": "Tyrell Brooks (synthetic)",
     "appraiser": "Marcus Webb (synthetic)",
-    "evaluation": "a02422d8-5373-4b79-a3ed-078c305588df"
+    "evaluation": "edbdb11e-c1e8-45c0-8e18-4dd043a772c5"
    }
   ],
   "says": "Dates the rules set, for T-TESS appraisals in open cycles. A late step is marked, never refused. Working days are the instruction and staff days of the district's instructional calendar. Not legal advice; no attorney has reviewed these readings.",
@@ -5637,61 +5637,61 @@ export const ELEVATE = {
     "held_on": "2026-08-20",
     "employee": "Aaron Fisher (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "f0fa599c-68ba-4802-a96c-f1eb30477571"
+    "evaluation": "789f8f8b-2507-4818-b220-de526b3cd950"
    },
    {
     "held_on": "2026-08-20",
     "employee": "David Chen (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "69bab523-0119-4024-bee0-6692d63f9fdc"
+    "evaluation": "6a087fdc-1a4a-4f96-8317-8d9ff95ba2ff"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Grace Kim (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "0e14ee15-1798-4e67-ae4b-0468fd8d466a"
+    "evaluation": "89052081-26a2-4a5c-9b75-d154963760b1"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Hannah Lee (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "d71e0cf1-b707-459c-8653-5f992763f457"
+    "evaluation": "73012214-8d4b-480c-bc44-06f4d77f68d4"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Jordan Patel (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "e3c5742e-6950-4c3e-a2e9-328cd5a02c8e"
+    "evaluation": "a4419cfc-d47f-47b8-bdef-74b8f244a0d1"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Lena Ortiz (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "fda39af4-7b71-44f6-aa1a-f10a8b14ef91"
+    "evaluation": "e89ed707-3b88-4bde-a835-be0a9b9a812a"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Omar Haddad (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "272425c7-b821-4588-bfd2-0901fc19132b"
+    "evaluation": "db2c547b-8ef4-4cff-a3c5-420377846e2a"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Priya Nair (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "7eb40382-7c36-47b8-896d-ef16a60bb1db"
+    "evaluation": "05e8d886-5677-4b89-bc2e-181e1bc4fc63"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Sam Rivera (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "e606b167-b17c-4469-901a-414df5127149"
+    "evaluation": "ff356a58-ccd7-483d-b916-5a0e80920637"
    },
    {
     "held_on": "2026-08-20",
     "employee": "Tyrell Brooks (synthetic)",
     "framework": "T-TESS",
-    "evaluation": "a02422d8-5373-4b79-a3ed-078c305588df"
+    "evaluation": "edbdb11e-c1e8-45c0-8e18-4dd043a772c5"
    }
   ],
   "office_reads": "track_only",
@@ -5859,7 +5859,7 @@ export const ELEVATE = {
   "says": "A set is a lesson everyone can look at, rated by an expert who gives a reason for each rating. Your attempt is set beside the expert's, dimension by dimension, as a place to start a conversation. It is not a score of you, and no one is ranked.",
   "sets": [
    {
-    "id": "bb1a3507-22d7-475d-a4f0-a3860bd88b55",
+    "id": "93807053-d0ec-4c90-8657-2b9525dac303",
     "url": null,
     "name": "Grade 4 fractions lesson (demo recording)",
     "group": null,
@@ -6231,7 +6231,7 @@ export const ELEVATE = {
   "allowed": true,
   "materials": [
    {
-    "id": "9cc98e87-40ec-4db5-9508-713c0dff8c60",
+    "id": "526953f0-a272-4827-9400-2ef69d950e76",
     "kind": "assessment",
     "title": "Unit 2 check",
     "subject": "Mathematics",
@@ -6241,7 +6241,7 @@ export const ELEVATE = {
     "sboe_approved": true
    },
    {
-    "id": "b7efd724-c4d6-47e7-8feb-9db7a4f5ee88",
+    "id": "ee879fec-2205-4da6-845e-f2329c918493",
     "kind": "unit",
     "title": "Unit 2: Proportional relationships",
     "subject": "Mathematics",
@@ -6253,7 +6253,7 @@ export const ELEVATE = {
   ],
   "standards": [
    {
-    "id": "274a79ae-9b7f-41d0-9d38-90835ddd9958",
+    "id": "53f429c6-7f1a-4248-99c0-470fdebafa7c",
     "code": "DB.1",
     "grade": "HS",
     "subject": "Science",
@@ -6261,7 +6261,7 @@ export const ELEVATE = {
     "statement": "Demo: explains how cells carry out life processes (synthetic)"
    },
    {
-    "id": "7ae5cc09-0841-4c21-b916-0c5ea8ea4678",
+    "id": "b5c9debf-9918-4283-beb4-076835bccaf4",
     "code": "DE6.1",
     "grade": "6",
     "subject": "English",
@@ -6269,7 +6269,7 @@ export const ELEVATE = {
     "statement": "Demo: supports a claim with text evidence (synthetic)"
    },
    {
-    "id": "532ba634-62d5-40f6-a248-1ed5022d81d3",
+    "id": "f6d79df2-ff7d-4fce-88a0-f08806c08e12",
     "code": "DH.1",
     "grade": "HS",
     "subject": "Social Studies",
@@ -6277,7 +6277,7 @@ export const ELEVATE = {
     "statement": "Demo: explains causes of a historical event (synthetic)"
    },
    {
-    "id": "5e4a5704-f28d-4fe3-99b0-17dcc2abafb0",
+    "id": "1b45f685-aa57-4b02-a146-064b76e71928",
     "code": "DM3.1",
     "grade": "3",
     "subject": "Mathematics",
@@ -6285,7 +6285,7 @@ export const ELEVATE = {
     "statement": "Demo: adds and subtracts within 1,000 (synthetic)"
    },
    {
-    "id": "8059cc39-d549-4c64-a06a-33990d9ebcd4",
+    "id": "3d161e25-35bd-4cc8-a377-78474feb10cb",
     "code": "DM3.2",
     "grade": "3",
     "subject": "Mathematics",
@@ -6293,7 +6293,7 @@ export const ELEVATE = {
     "statement": "Demo: represents fractions on a number line (synthetic)"
    },
    {
-    "id": "597f702d-dbc6-449c-bb56-a78809113602",
+    "id": "ae778be8-5ecb-4c77-a5a3-199e5ceae015",
     "code": "DM7.1",
     "grade": "7",
     "subject": "Mathematics",
@@ -6301,7 +6301,7 @@ export const ELEVATE = {
     "statement": "Demo: solves proportional relationships (synthetic)"
    },
    {
-    "id": "43fea2d3-4828-4469-8c4f-386a337c8d11",
+    "id": "0c5535bb-b5cd-493a-a256-3cb31cbf0b3b",
     "code": "DM7.2",
     "grade": "7",
     "subject": "Mathematics",
@@ -6309,7 +6309,7 @@ export const ELEVATE = {
     "statement": "Demo: writes and solves one-variable equations (synthetic)"
    },
    {
-    "id": "c26598bc-66a0-4b53-83f6-d4d2ed20930b",
+    "id": "e35f077d-a77e-4d10-a256-53127e9e98ed",
     "code": "DR3.1",
     "grade": "3",
     "subject": "Reading",
@@ -6594,7 +6594,7 @@ export const ELEVATE = {
      "what": "Goal-setting and professional development plan approved",
      "status": "Overdue",
      "employee": "Jordan Patel (synthetic)",
-     "evaluation": "e3c5742e-6950-4c3e-a2e9-328cd5a02c8e",
+     "evaluation": "a4419cfc-d47f-47b8-bdef-74b8f244a0d1",
      "observation": null
     },
     {

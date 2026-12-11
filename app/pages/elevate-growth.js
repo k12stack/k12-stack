@@ -1,7 +1,13 @@
 // Elevate Stack, phase 5 (0188): professional growth. The growth plan (a need named in feedback or a goal, the dimension
 // it speaks to, what will be done, and resources the library files under the same dimension or a priority beside it),
 // learning recorded as what it is, and the resource library. Recording learning is never shown as better practice.
-import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog } from '../ui.js';
+
+// Students are never named in an evaluation (owner decision, 0204): every box someone writes about a teacher says so.
+const NO_NAMES = 'Never name a student. Write "a student".';
+const RECORD_FIELDS = new Set(['names', 'description', 'expected', 'note']);
+const formDialog = (title, fields, ...rest) => uiFormDialog(title, (fields || []).map(f => f.type === 'textarea' && !RECORD_FIELDS.has(f.name)
+  ? { ...f, help: f.help ? `${f.help} ${/name students|student/i.test(f.help) ? '' : NO_NAMES}`.trim() : NO_NAMES } : f), ...rest);
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');

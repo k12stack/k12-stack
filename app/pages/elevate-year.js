@@ -2,8 +2,14 @@
 // principals, notices and the report, calibration, the Teacher Incentive Allotment workspace, drafting help, and how
 // the records are kept. The pieces of one appraisal are exported to elevate.js; the rest are screens of their own.
 // Every date and number shown comes from the server, which reads it from the legal baseline. Nothing here scores anyone.
-import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog, sb, toast } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog as uiFormDialog, sb, toast } from '../ui.js';
 import { callFunction } from '../cloud.js';
+
+// Students are never named in an evaluation (owner decision, 0204): every box someone writes about a teacher says so.
+const NO_NAMES = 'Never name a student. Write "a student".';
+const RECORD_FIELDS = new Set(['names', 'description', 'expected', 'note']);
+const formDialog = (title, fields, ...rest) => uiFormDialog(title, (fields || []).map(f => f.type === 'textarea' && !RECORD_FIELDS.has(f.name)
+  ? { ...f, help: f.help ? `${f.help} ${/name students|student/i.test(f.help) ? '' : NO_NAMES}`.trim() : NO_NAMES } : f), ...rest);
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
