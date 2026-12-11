@@ -3,9 +3,15 @@
 // with the district's governance record; coaching visits stay apart from appraisal; evidence sits under dimensions
 // without being copied; a rating is the assigned appraiser's judgment with its reason; the employee sees and answers.
 // The screens hold no rubric, no day count and no score, and decide nothing. No model is used.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, toast } from '../ui.js';
 import { addNeed } from './elevate-growth.js';
 import { yearCards, bindYear, visitHelp, trackingPage, visitFilesCard, bindVisitFiles } from './elevate-year.js';
+
+// Students are never named in an evaluation (owner decision, 0207): every box someone writes about a teacher says so.
+const NO_NAMES = 'Never name a student. Write "a student".';
+const RECORD_FIELDS = new Set(['names', 'description', 'expected', 'note']);
+const formDialog = (title, fields, ...rest) => uiFormDialog(title, (fields || []).map(f => f.type === 'textarea' && !RECORD_FIELDS.has(f.name)
+  ? { ...f, help: f.help ? `${f.help} ${/name students|student/i.test(f.help) ? '' : NO_NAMES}`.trim() : NO_NAMES } : f), ...rest);
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
@@ -111,7 +117,7 @@ async function evaluationPage(id, back) {
     v => act('elevate_conference_save', { p_id: b.dataset.held, p_fields: { held_at: iso(v.held_at), notes: v.notes } }, 'Recorded.')));
   bind('#evidence', 'click', () => formDialog(me === 'employee' ? 'Add my evidence' : 'Add evidence', [
       ...(me === 'employee' ? [] : [{ name: 'source', label: 'Where it comes from', type: 'select', required: true, options: SOURCES, help: 'What you saw in a classroom goes on a visit instead.' }]),
-      { name: 'body', label: 'The evidence', type: 'textarea', required: true, full: true, help: 'Describe it. Do not name students.' },
+      { name: 'body', label: 'The evidence', type: 'textarea', required: true, full: true, help: 'Describe it. Never name a student: write "a student".' },
       { name: 'code', label: 'File under', type: 'select', blank: 'Not yet filed', options: dimOptions(dims) },
       ...(me === 'employee' ? [] : [{ name: 'learned_on', label: 'When you learned of it, if earlier than today', type: 'date', help: 'Documentation that will affect the summative is shared within 10 working days of learning of it (19 TAC 150.1003(b)(6)).' }])], 'Add',
     v => act('elevate_evidence_add', { p_fields: { evaluation: id, source: v.source, body: v.body, codes: v.code ? [v.code] : [], learned_on: v.learned_on || null } }, 'Added. It is kept as written.'),
@@ -161,12 +167,12 @@ async function visitPage(id) {
     card('Evidence', table(o.evidence, [{ h: 'When', v: v => when(v.noted_at) }, { h: 'Evidence', html: v => `${pill(v.source, '')} ${esc(v.body)}${v.replaces ? ' <span class="small muted">(a corrected entry; the earlier one is kept)</span>' : ''}` },
         { h: 'Filed under', html: v => (v.codes || []).length ? v.codes.map(c => `<div class="small">${esc(c)} ${esc(label[c] || '')}</div>`).join('') : '<span class="small muted">Not filed</span>' },
         { h: '', html: v => mine ? `<button class="ghost" data-also="${esc(v.id)}">File under</button> <button class="ghost" data-fix="${esc(v.id)}">Correct</button>` : '' }], { search: false, empty: 'No evidence is recorded for this visit.' }) +
-      (mine ? `<form id="quick" class="grid2" style="margin-top:1rem"><label class="full">Quick note: what you see and hear, as it happens<textarea name="body" rows="2" required placeholder="Teacher asked..., students..."></textarea><small>Saved with the time. Do not name students.</small></label>
+      (mine ? `<form id="quick" class="grid2" style="margin-top:1rem"><label class="full">Quick note: what you see and hear, as it happens. Never name a student.<textarea name="body" rows="2" required placeholder="Teacher asked..., students..."></textarea><small>Saved with the time. Do not name students.</small></label>
           <label>Source<select name="source"><option>Direct observation</option><option>Student work</option><option>Assessment data</option></select></label>
           <label>File under<select name="code"><option value="">Not yet filed</option>${dims.map(d => `<option value="${esc(d.code)}">${esc(d.code)} ${esc(d.name)}</option>`).join('')}</select></label>
           <div class="full formactions"><button class="primary">Add evidence</button></div></form>${o.framework ? `<p class="small muted">Dimensions are from ${esc(o.framework)}.</p>` : '<p class="small muted">This employee has no open appraisal, so there is no framework to file under.</p>'}` : '')) +
     visitFilesCard(o) +
-    (mine && draft ? card('Feedback', `<form id="fb" class="grid2">${FEEDBACK.map(([k, l, h]) => `<label class="full">${esc(l)}<textarea name="${k}" rows="2">${esc(f[k] || '')}</textarea>${h ? `<small>${esc(h)}</small>` : ''}</label>`).join('')}
+    (mine && draft ? card('Feedback', `<p class="small muted">Students are never named in an evaluation: write "a student".</p><form id="fb" class="grid2">${FEEDBACK.map(([k, l, h]) => `<label class="full">${esc(l)}<textarea name="${k}" rows="2">${esc(f[k] || '')}</textarea>${h ? `<small>${esc(h)}</small>` : ''}</label>`).join('')}
           <label>Look at progress on<input type="date" name="review_on" value="${esc(f.review_on || '')}"></label>
           <div class="full formactions"><button class="primary">Save the draft</button></div></form>
         <p class="small muted">The draft is saved on the server each time you save, so it is there on your phone and your desk. The district aims to share feedback within ${num(o.target_days)} days of a visit; that is a district target, not a statutory date.</p>`) +
