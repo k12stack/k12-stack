@@ -1,5 +1,5 @@
 -- fixture: none
--- Student-field encryption at AES-256 (0208): new writes, older AES-128 rows still readable, and the owner's re-encrypt.
+-- Student-field encryption at AES-256 (0212): new writes, older AES-128 rows still readable, and the owner's re-encrypt.
 \i stacks/student/tests/sis_fixture.sql
 insert into discipline_codes (kind, code, label) values ('behavior', 'B1', 'Classroom disruption');
 
@@ -14,7 +14,7 @@ select report_incident(:'RBE', now() - interval '1 hour', 'B1', 'Ava threw a cha
 reset role;
 select t_ok((select _sis_cipher(narrative_enc) from discipline_incidents where id = :'inc') = 9, 'A referral narrative is stored as AES-256');
 
--- A field written before 0208 (AES-128, SHA-1 key step) still reads, with no change to the readers.
+-- A field written before 0212 (AES-128, SHA-1 key step) still reads, with no change to the readers.
 update discipline_incidents set narrative_enc = extensions.pgp_sym_encrypt('Older narrative, written at AES-128.', _sis_key()) where id = :'inc';
 select t_ok((select _sis_cipher(narrative_enc) from discipline_incidents where id = :'inc') = 7, 'The older field is AES-128');
 select t_ok((select extensions.pgp_sym_decrypt(narrative_enc, _sis_key()) from discipline_incidents where id = :'inc') = 'Older narrative, written at AES-128.', 'and still reads back');

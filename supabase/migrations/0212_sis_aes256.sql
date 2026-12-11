@@ -1,4 +1,4 @@
--- 0208 Student-field encryption moves from AES-128 to AES-256 (post-quantum readiness, Dec 2026). The district's
+-- 0212 Student-field encryption moves from AES-128 to AES-256 (post-quantum readiness, Dec 2026). The district's
 -- seal key from 0206 (sig_seal_identities.key_cipher) moves with it, since it is sealed with the same district key.
 -- pgp_sym_encrypt with no options uses AES-128 and a SHA-1 key step. Post-quantum guidance (CNSA 2.0) asks for
 -- AES-256, so new writes use cipher-algo=aes256 and s2k-digest-algo=sha256.
