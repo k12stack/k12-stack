@@ -591,6 +591,7 @@ begin
     ('my_time()'),
     ('my_todo()'),
     ('my_training()'),
+    ('my_work()'),
     ('nearby_it_tickets(p_lat double precision, p_lng double precision, p_miles numeric, p_except text)'),
     ('needs_me()'),
     ('net_ack(p_event uuid)'),
