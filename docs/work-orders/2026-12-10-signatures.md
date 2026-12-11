@@ -13,10 +13,10 @@ where they are needed", after a review of SignuDoc (github.com/NYLLON-SOFTWARE/S
 | SG-05 | Sealing | `signatures` function: the sealed copy with a certificate of completion, filed once in `documents`, emails | Built (supabase/functions/signatures) |
 | SG-06 | Verify | `#/verify/<district>`: the file's fingerprint, checked against sealed copies | Built |
 | SG-07 | Events | `core.signature.sent`, `.signed`, `.completed`, `.sealed`, `.declined`, `.voided`, `.expired` with the source record | Built; no stack subscribes yet |
-| SG-09 | Digital seal | A district seal certificate made on first use, its key encrypted; every sealed copy signed over the whole file; fingerprint on the certificate, envelope and Verify; District seal download | Built (0205, seal.js) |
-| SG-10 | Send for signature | `signature_start`, `signatures_for_record`, and the strip and button any screen can show (app/sigsend.js) | Built (0205) |
+| SG-09 | Digital seal | A district seal certificate made on first use, its key encrypted; every sealed copy signed over the whole file; fingerprint on the certificate, envelope and Verify; District seal download | Built (0206, seal.js) |
+| SG-10 | Send for signature | `signature_start`, `signatures_for_record`, and the strip and button any screen can show (app/sigsend.js) | Built (0206) |
 | SG-11 | Where it is needed | Contracts, construction contracts and change orders, offers, IEP and 504 plans, rental agreements | Built |
-| SG-12 | Plans hear their signatures | `core.signature.sealed` carries the signers; Student Records records them on the plan | Built (0205) |
+| SG-12 | Plans hear their signatures | `core.signature.sealed` carries the signers; Student Records records them on the plan | Built (0206) |
 | SG-08 | Demo | Two demo envelopes on papers the app serves (`app/samples`) | Built (supabase/seed/demo_signatures.sql) |
 
 ## Done means

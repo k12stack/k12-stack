@@ -1,4 +1,4 @@
-// "Send for signature" on any record (Core › Signatures phase 2, migration 0205). A screen puts
+// "Send for signature" on any record (Core › Signatures phase 2, migration 0206). A screen puts
 //   sigStrip({ title, stack, kind, id, ref, label, recipients })    in a record's view, or
 //   sigButton({ ... })                                               in a table row,
 // and imports this file. Each shows where that record's envelopes stand and starts one: the draft opens in Signatures

@@ -1,4 +1,4 @@
--- 0205 Core › Signatures, phase 2 (owner, 2026-12-10: "move on to the digital seal and adding send for signature where
+-- 0206 Core › Signatures, phase 2 (owner, 2026-12-10: "move on to the digital seal and adding send for signature where
 -- needed"). Design: docs/design/signatures.md. Work order: docs/work-orders/2026-12-10-signatures.md (SG-09 to SG-12).
 --
 -- The digital seal

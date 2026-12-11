@@ -4,7 +4,7 @@
 //        this function only fetches the bytes it was told it may, with the service key.
 //   POST /signatures?do=seal            (the database only: KICK_SECRET, like email-send) builds the sealed copy of every
 //        completed envelope: each field drawn in, then a certificate of completion with the audit trail (finalize.js),
-//        then the district's digital seal over the whole file (seal.js, migration 0205; the seal certificate is made on
+//        then the district's digital seal over the whole file (seal.js, migration 0206; the seal certificate is made on
 //        first use and its key kept encrypted in the database), stores it as <org>/<envelope>/sealed-<sha256>.pdf in the
 //        private signature-files bucket and records it. Without the district's encryption key it seals without the
 //        digital seal and says so.
@@ -51,7 +51,7 @@ const SEAL_LIB: any = { forge, Buffer, pdflibAddPlaceholder, P12Signer, SignPdf 
 // deno-lint-ignore no-explicit-any
 async function sealIdentity(org: string, district: string): Promise<any> {
   const { data: have, error } = await admin.rpc('signature_seal_identity', { p_org: org });
-  if (error) return null;   // a database without 0205: seal without the digital seal
+  if (error) return null;   // a database without 0206: seal without the digital seal
   if (have?.error) return null;
   if (have?.key_pem) return have;
   const made = makeIdentity(SEAL_LIB, { district });

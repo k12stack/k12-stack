@@ -4,7 +4,7 @@
 // Deno (the signatures function) and Node (the tests) run the same code:
 //   lib = { forge, Buffer, pdflibAddPlaceholder, P12Signer, SignPdf }
 //
-// The certificate is the district's, made once on first use and kept encrypted in the database (migration 0205).
+// The certificate is the district's, made once on first use and kept encrypted in the database (migration 0206).
 // It is self-issued: a reader shows the signature as intact and names the district, and says the identity is not yet
 // trusted until the district (or its IT) adds the certificate to its trusted list or replaces it with one from a
 // public certificate authority (docs/backlog.md).

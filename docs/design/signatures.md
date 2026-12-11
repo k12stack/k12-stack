@@ -47,7 +47,7 @@ and stays in the stack the person is working in.
 7. **Verify** (`#/verify/<district>`, no account). The browser computes a file's SHA-256 and asks whether the district
    sealed that file. The file never leaves the device.
 
-## The digital seal (0205)
+## The digital seal (0206)
 Every sealed copy carries a PDF signature by the district's own seal certificate over the whole file
 (adbe.pkcs7.detached, SHA-256), so any PDF reader checks it and flags a change made after sealing. The certificate
 ("<district> document seal", RSA 2048, ten years) is made by the `signatures` function the first time the district
@@ -61,7 +61,7 @@ trusts it by adding the certificate (Signatures › District seal › Download) 
 it to its devices. A district without an encryption key still gets the fingerprint and the hash chain, and the
 envelope says "Digital seal: not applied".
 
-## Send for signature where it is needed (0205)
+## Send for signature where it is needed (0206)
 A record's screen shows its envelopes and starts one with `signature_start` (a draft already open for the record is
 reused). Where the screen knows the signer, it fills them in.
 
@@ -106,7 +106,7 @@ backlog.
 Screens read only server functions; the four tables are closed to the browser.
 
 ## Server functions
-Records (0205): `signature_start`, `signatures_for_record`, `signature_seal_certificate`. Staff: `signature_envelopes`, `signature_envelope`, `signature_envelope_save`, `signature_file_path`,
+Records (0206): `signature_start`, `signatures_for_record`, `signature_seal_certificate`. Staff: `signature_envelopes`, `signature_envelope`, `signature_envelope_save`, `signature_file_path`,
 `signature_document_set`, `signature_recipients_save`, `signature_fields_save`, `signature_send`, `signature_remind`,
 `signature_void`, `signature_delete_draft`, `signature_sign_link`. Signer (anon): `public_signature_open`,
 `public_signature_send_code`, `public_signature_prove`, `public_signature_consent`, `public_signature_submit`,

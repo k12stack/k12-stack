@@ -252,7 +252,7 @@ select t_ok(t_allowed(signature_delete_draft(current_setting('test.e4')::uuid)),
 reset role;
 select t_ok(not exists (select 1 from sig_events where envelope = current_setting('test.e4')::uuid), 'and its trail goes with it');
 
--- ===================================================================== phase 2 (0205): the digital seal and records
+-- ===================================================================== phase 2 (0206): the digital seal and records
 reset role;
 select set_config('k12.org', :'ORG', false);
 select set_config('k12.sis_key', repeat('k', 40), false);
@@ -267,7 +267,7 @@ select t_ok((signature_seal_identity_save(:'ORG', 'Sample ISD document seal', E'
 select t_ok((signature_seal_identity_save(:'ORG', 'Another', E'-----BEGIN CERTIFICATE-----\nBBB\n-----END CERTIFICATE-----\n',
   '-----BEGIN ' || 'PRIVATE KEY-----' || E'\nOTHER\n', repeat('cd', 32), now()) ->> 'fingerprint') = current_setting('test.fp'), 'A second run does not replace the district''s seal');
 reset role;
-select t_ok((select position('SECRET' in convert_from(key_cipher, 'LATIN1')) = 0 from sig_seal_identities where org_id = :'ORG'), 'The key is stored encrypted');
+select t_ok((select position(convert_to('SECRET', 'UTF8') in key_cipher) = 0 from sig_seal_identities where org_id = :'ORG'), 'The key is stored encrypted');
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'TESS', false);
 do $$ begin perform signature_seal_identity('a0000000-0000-0000-0000-000000000001'); raise exception 'callable'; exception when insufficient_privilege then perform t_ok(true, 'Staff can''t read the seal''s key'); end $$;
@@ -322,3 +322,6 @@ select t_ok((select count(*) from plan_signatures where plan = '5d000000-0000-00
 select t_ok((select role from plan_signatures where name = 'Gina Guardian') = 'Parent or guardian (signed electronically)', 'each with the part they signed as');
 select _publish('core.signature.sealed', jsonb_build_object('source', jsonb_build_object('stack', 'people', 'kind', 'offer', 'id', 'APP-7'), 'signers', '[]'::jsonb), null);
 select t_ok((select count(*) from plan_signatures) = 2, 'Other stacks'' papers don''t touch plans');
+
+-- 0205: the signatures function reads the sealing queue as the service role (Supabase grants it nothing by default)
+select t_ok(has_table_privilege('service_role', 'sig_envelopes', 'select'), 'The service role can read the sealing queue');
