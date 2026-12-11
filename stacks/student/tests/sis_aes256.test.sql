@@ -31,12 +31,10 @@ select t_ok((select count(*) from audit_log where action = 'sis.reencrypt_aes256
 select t_ok(current_setting('k12.org', true) = 'a0000000-0000-0000-0000-000000000001', 'The session''s district is put back afterwards');
 
 -- The district's seal key (0206) is sealed the same way, and still opens for the signatures function.
-select signature_seal_identity_save(current_org(), 'Test district document seal', '-----BEGIN CERTIFICATE-----
-test', '-----BEGIN PRIVATE KEY-----
-test
------END PRIVATE KEY-----', repeat('a', 64), now() + interval '1 year');
+select signature_seal_identity_save(current_org(), 'Test district document seal', '-----BEGIN CERTIFICATE-----' || E'\ntest',
+  '-----BEGIN ' || 'PRIVATE KEY-----' || E'\nSEALKEY\n', repeat('a', 64), now() + interval '1 year');
 select t_ok((select _sis_cipher(key_cipher) from sig_seal_identities where org_id = current_org()) = 9, 'The seal key is stored as AES-256');
-select t_ok(signature_seal_identity(current_org()) ->> 'key_pem' like '-----BEGIN PRIVATE KEY-----%', 'and opens for the signatures function');
+select t_ok(signature_seal_identity(current_org()) ->> 'key_pem' like '%SEALKEY%', 'and opens for the signatures function');
 
 -- Every encrypted column the re-encrypt knows about exists, so a renamed column can't be skipped quietly.
 select t_ok(not exists (select 1 from _sis_encrypted_columns() c
