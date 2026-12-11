@@ -66,7 +66,10 @@ select t_ok(not t_allowed(decide_activity_disbursement(:'d1', true)), 'Another c
 select set_config('request.jwt.claim.sub', :'BK1', false);
 select decide_activity_disbursement(:'d1', true) as dd \gset
 select t_ok(t_allowed(:'dd'::jsonb) and (:'dd'::jsonb ->> 'balance')::numeric = 100, 'The bookkeeper approves it; $100 is left');
+-- Read as the test itself: this person does not read invoices (0204, need-to-know reads).
+reset role;
 select t_ok((select status from invoices where id = :'dd'::jsonb ->> 'invoice') = 'Ready to pay', 'and it waits for a payment run as an invoice');
+set role authenticated;
 reset role;
 update settings set value = 'true' where key = 'activity_overspend_allowed';
 set role authenticated;

@@ -1,0 +1,109 @@
+-- Need-to-know reads (0204, work order 2026-12-10 tasks 1 and 2).
+-- Runs on the demo district: each demo person asks the database directly, as a browser could, and reads only what
+-- their job needs. The first half is structural and fails the release if a table is opened to "any staff" again.
+\i supabase/seed/demo.sql
+\i supabase/seed/demo_it.sql
+\i supabase/seed/demo_hiring.sql
+\i supabase/seed/demo_campus.sql
+
+-- 1. No table is readable by level alone, except the nine listed in 0204 with the reason for each.
+select t_ok(
+  not exists (
+    select 1 from pg_policies
+     where schemaname = 'public' and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL') and roles::text like '%authenticated%'
+       and qual ~ '^[\s(]*SELECT current_level\(\) AS current_level\)\s*>= 1\)(\s*AND \(\( SELECT current_level\(\) AS current_level\) <= [56]\)\))?[\s)]*$'
+       and tablename not in ('calendar_workdays', 'work_calendars', 'leave_types', 'pay_dates', 'credential_types', 'import_kinds',
+                             'notification_templates', 'role_capabilities', 'people')),
+  'No table is readable by every employee except the nine 0204 lists: '
+  || coalesce((select string_agg(tablename, ', ') from pg_policies
+                where schemaname = 'public' and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL') and roles::text like '%authenticated%'
+                  and qual ~ '^[\s(]*SELECT current_level\(\) AS current_level\)\s*>= 1\)(\s*AND \(\( SELECT current_level\(\) AS current_level\) <= [56]\)\))?[\s)]*$'
+                  and tablename not in ('calendar_workdays', 'work_calendars', 'leave_types', 'pay_dates', 'credential_types', 'import_kinds',
+                                        'notification_templates', 'role_capabilities', 'people')), 'none'));
+
+-- 2. Each demo person, signed in, counts what they can read.
+create temp table ntk (persona text, rel text, n int);
+grant all on ntk to authenticated;
+insert into auth.users (id, is_anonymous) select md5('ntk' || key)::uuid, true from demo_personas where person is not null;
+insert into demo_sessions (auth_user_id, persona) select md5('ntk' || key)::uuid, key from demo_personas where person is not null;
+create temp table ntk_totals as
+  select 'invoices' rel, (select count(*) from invoices)::int n union all select 'purchase_orders', (select count(*) from purchase_orders)
+  union all select 'requisitions', (select count(*) from requisitions) union all select 'work_orders', (select count(*) from work_orders)
+  union all select 'it_tickets', (select count(*) from it_tickets) union all select 'change_orders', (select count(*) from change_orders)
+  union all select 'pay_apps', (select count(*) from pay_apps) union all select 'budget_lines', (select count(*) from budget_lines)
+  union all select 'positions', (select count(*) from positions) union all select 'role_assignments', (select count(*) from role_assignments)
+  union all select 'reservations', (select count(*) from reservations) union all select 'events', (select count(*) from events)
+  union all select 'legal_holds', (select count(*) from legal_holds) union all select 'vendor_profiles', (select count(*) from vendor_profiles)
+  union all select 'records:vendor', (select count(*) from records where kind = 'vendor') union all select 'records:bank_account', (select count(*) from records where kind = 'bank_account')
+  union all select 'records:device', (select count(*) from records where kind = 'device') union all select 'records:location', (select count(*) from records where kind = 'location')
+  union all select 'people', (select count(*) from people) union all select 'person_capabilities', (select count(*) from person_capabilities);
+grant select on ntk_totals to authenticated;
+
+set role authenticated;
+do $$
+declare p record; r record; c int;
+begin
+  for p in select key from demo_personas where person is not null
+            and key in ('campus_teacher', 'campus_custodian', 'campus_sub', 'bo_ap_clerk', 'bo_finance_chief', 'pur_buyer', 'pur_requester', 'wo_director',
+                        'wo_tech', 'fr_coordinator', 'pm_manager', 'hr_clerk', 'it_helpdesk', 'it_director', 'core') loop
+    perform set_config('request.jwt.claims', json_build_object('sub', md5('ntk' || p.key)::uuid, 'is_anonymous', true)::text, false);
+    for r in select rel from ntk_totals loop
+      if r.rel like 'records:%' then execute format('select count(*) from records where kind = %L', split_part(r.rel, ':', 2)) into c;
+      else execute format('select count(*) from %I', r.rel) into c; end if;
+      insert into ntk values (p.key, r.rel, c);
+    end loop;
+  end loop;
+end $$;
+reset role;
+
+create or replace function ntk_n(p_persona text, p_rel text) returns int language sql as $$ select n from ntk where persona = p_persona and rel = p_rel $$;
+create or replace function ntk_all(p_persona text, p_rels text[]) returns boolean language sql as $$
+  select bool_and(k.n = t.n and t.n > 0) from unnest(p_rels) x(rel) join ntk k on k.persona = p_persona and k.rel = x.rel join ntk_totals t on t.rel = x.rel $$;
+create or replace function ntk_none(p_persona text, p_rels text[]) returns boolean language sql as $$
+  select bool_and(k.n = 0) from unnest(p_rels) x(rel) join ntk k on k.persona = p_persona and k.rel = x.rel $$;
+
+-- A teacher, a custodian and a substitute: the directory and places, nothing of the district's business
+select t_ok(ntk_none('campus_teacher', array['invoices', 'purchase_orders', 'change_orders', 'pay_apps', 'budget_lines', 'positions', 'reservations', 'legal_holds',
+                                             'vendor_profiles', 'records:vendor', 'records:bank_account', 'records:device', 'person_capabilities']),
+            'A teacher reads no invoices, orders, construction records, budgets, positions, bookings, legal holds, vendors, bank accounts or devices');
+select t_ok(ntk_none('campus_custodian', array['invoices', 'purchase_orders', 'requisitions', 'change_orders', 'budget_lines', 'positions', 'legal_holds', 'records:bank_account']),
+            'A custodian reads none of them either');
+select t_ok(ntk_none('campus_sub', array['invoices', 'purchase_orders', 'requisitions', 'work_orders', 'it_tickets', 'positions', 'legal_holds', 'records:vendor']),
+            'Nor does a substitute');
+select t_ok(ntk_n('campus_teacher', 'work_orders') < (select n from ntk_totals where rel = 'work_orders')
+        and ntk_n('campus_teacher', 'it_tickets') < (select n from ntk_totals where rel = 'it_tickets')
+        and ntk_n('campus_teacher', 'events') < (select n from ntk_totals where rel = 'events'),
+            'A teacher reads only the work orders, tech tickets and events that are their own');
+select t_ok(ntk_n('campus_teacher', 'role_assignments') = (select count(*) from role_assignments ra where ra.department_id in
+              (select mine.department_id from role_assignments mine join demo_personas d on d.person = mine.person_id where d.key = 'campus_teacher'))
+        and ntk_n('campus_teacher', 'role_assignments') < (select n from ntk_totals where rel = 'role_assignments'),
+            'A teacher reads the role assignments at their own campus and no other');
+select t_ok(ntk_all('campus_teacher', array['people', 'records:location']), 'A teacher still reads the staff directory and the list of places');
+
+-- Each office reads its own work, whole
+select t_ok(ntk_all('bo_ap_clerk', array['invoices', 'purchase_orders', 'requisitions', 'budget_lines', 'vendor_profiles', 'records:vendor', 'records:bank_account']),
+            'Accounts Payable reads invoices, orders, requisitions, budget lines, vendors and bank accounts');
+select t_ok(ntk_all('pur_buyer', array['purchase_orders', 'requisitions', 'vendor_profiles', 'records:vendor']), 'Purchasing reads orders, requisitions and vendors');
+select t_ok(ntk_all('wo_director', array['work_orders']) and ntk_all('wo_tech', array['work_orders']), 'Maintenance reads every work order');
+select t_ok(ntk_all('it_helpdesk', array['it_tickets', 'records:device']) and ntk_all('it_director', array['it_tickets']), 'Technology reads every tech ticket and device');
+select t_ok(ntk_all('pm_manager', array['change_orders', 'pay_apps', 'invoices']), 'Construction reads change orders, pay applications and invoices');
+select t_ok(ntk_all('fr_coordinator', array['reservations']), 'Facility Rentals reads every booking');
+select t_ok(ntk_all('hr_clerk', array['positions', 'role_assignments']), 'Human Resources reads positions and role assignments');
+select t_ok(ntk_all('bo_finance_chief', array['invoices', 'purchase_orders', 'budget_lines', 'records:bank_account']), 'The chief over finance reads its records');
+
+-- And not each other's
+select t_ok(ntk_none('wo_tech', array['invoices', 'budget_lines', 'change_orders', 'pay_apps', 'reservations', 'legal_holds', 'records:bank_account', 'records:device']),
+            'A maintenance technician reads no invoices, budgets, construction records, bookings, legal holds, bank accounts or devices');
+select t_ok(ntk_none('it_helpdesk', array['invoices', 'budget_lines', 'change_orders', 'reservations', 'legal_holds', 'records:bank_account']),
+            'The help desk reads no invoices, budgets, construction records, bookings, legal holds or bank accounts');
+select t_ok(ntk_none('fr_coordinator', array['invoices', 'budget_lines', 'change_orders', 'it_tickets', 'positions', 'records:bank_account']),
+            'Facility Rentals reads no invoices, budgets, construction records, tech tickets, positions or bank accounts');
+select t_ok(ntk_none('hr_clerk', array['invoices', 'budget_lines', 'change_orders', 'reservations', 'records:bank_account']),
+            'Human Resources reads no invoices, budgets, construction records, bookings or bank accounts');
+select t_ok(ntk_n('pur_requester', 'requisitions') > 0 and ntk_none('pur_requester', array['invoices', 'budget_lines', 'records:bank_account']),
+            'A campus requester reads their department''s requisitions and no invoices, budgets or bank accounts');
+
+-- The System Architect sets up structure and reads no records
+select t_ok(ntk_all('core', array['role_assignments', 'people'])
+        and ntk_none('core', array['invoices', 'purchase_orders', 'requisitions', 'work_orders', 'it_tickets', 'change_orders', 'budget_lines', 'reservations']),
+            'The System Architect reads the structure and none of the operational records');

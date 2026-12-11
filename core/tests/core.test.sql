@@ -155,7 +155,10 @@ select set_config('request.jwt.claim.sub', :'ARCH', false);
 select t_ok(not t_allowed(save_record('item', 'P-1001', 'Filter')), 'The System Architect can''t enter records');
 select set_config('request.jwt.claim.sub', :'MIKE', false);
 select t_ok((select count(*) from records where kind = 'vendor' and key = 'V-100') = 1, 'One copy of each vendor');
+-- Read as the test itself: this person does not read other people's events (0204, need-to-know reads).
+reset role;
 select t_ok((select count(*) from events where name in ('core.record.created','core.record.updated')) = 5, 'Record changes are announced');
+set role authenticated;
 
 -- ===== Documents =====
 select t_ok(not ((file_document('Board minutes 2026-11-10', 'board_minutes', repeat('a', 64), null, '["contract:C-9"]')) ->> 'reused')::boolean, 'A document is filed once');
