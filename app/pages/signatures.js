@@ -41,7 +41,6 @@ async function listPage() {
   const k = (label, f, tone) => ({ label, value: `<a href="${base()}?f=${encodeURIComponent(label)}">${all.filter(groups[label]).length}</a>`, tone: f ? tone : '' });
   main().innerHTML = head('Signatures', 'Get a signature on a document, not just an approval: contracts, offer letters, plans, permission forms. Signers need no account. Every step is in a hash-chained audit trail, and the signed copy is sealed and filed once.',
       '<button class="primary" id="new">New envelope</button>') +
-    (r.decision ? '' : `<p class="small">${pill('Pause and confirm', 'warn')} Record where the district decided to send and accept electronic signatures (Tex. Bus. &amp; Com. Code 322.017) in Settings › Signatures. Until then, check with the district before relying on them.</p>`) +
     kpis([k('Waiting on you', true, 'warn'), k('Out for signature', true, ''), k('Completed', true, 'ok'), k('Drafts', true, ''), k('Closed', false, '')]) +
     card(show === 'All' ? (r.oversee ? 'Every envelope in the district' : 'Your envelopes') : show, table(rows, [
       { h: 'Document', html: x => `<a href="${base()}?e=${x.id}"><b>${esc(x.title)}</b></a>${x.source?.ref ? ` <a class="small" href="${esc(x.source.ref)}">${esc(x.source.kind || 'record')} ${esc(x.source.id || '')}</a>` : ''}${x.sample ? ' ' + pill('Demo') : ''}` },

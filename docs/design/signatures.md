@@ -59,7 +59,8 @@ and stays in the stack the person is working in.
 - Tex. Bus. & Com. Code 322.007(d): if a law requires a signature, an electronic signature satisfies it.
 - Tex. Bus. & Com. Code 322.005: the parties agree to transact electronically; each signer agrees on the signing page.
 - Tex. Bus. & Com. Code 322.017: each governmental agency decides whether and to what extent it sends and accepts
-  electronic records and signatures. Recorded as `signature_district_decision`; blank shows "Pause and confirm".
+  electronic records and signatures. Owner decision, 2026-12-10: in K12 Stack this is part of the workflow, not a
+  district setting. Signatures is part of Core, and each signer agrees on the signing page before signing.
 - 15 U.S.C. 7001(c) (E-SIGN consumer disclosure) shapes the consent text. Not in the legal baseline yet (backlog).
 - Retention: a signed copy follows the series of the record it is. No default series is assigned
   (UNVERIFIED — LEGAL REVIEW REQUIRED). Legal holds block deleting an envelope.
@@ -89,6 +90,8 @@ Staff: `signature_envelopes`, `signature_envelope`, `signature_envelope_save`, `
 2. Deploy the `signatures` function (`supabase functions deploy signatures`); it uses the `KICK_SECRET` already set for
    email, and `APP_URL` if the app is not at https://app.k12stack.org.
 3. Load `supabase/seed/demo_signatures.sql` on the demo project for the two demo envelopes.
+
+Approved by the owner 2026-12-10 (with the 151 KB first-load budget and 15 U.S.C. § 7001 on the known-gaps list).
 
 ## Not built (docs/backlog.md)
 A PAdES certificate seal, templates and send-to-many, correcting a signer's email, rotated pages, non-Latin fonts on the

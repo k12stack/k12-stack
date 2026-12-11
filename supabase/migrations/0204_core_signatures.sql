@@ -29,8 +29,8 @@
 --
 -- Law (not legal advice). An electronic signature satisfies a law that requires a signature (Tex. Bus. & Com. Code
 -- 322.007(d)); the parties must agree to transact electronically (322.005); a governmental agency decides whether and
--- how far it sends and accepts electronic records and signatures (322.017), recorded here as the district's decision
--- (setting signature_district_decision). Retention: the signed copy follows the record series of the document it is
+-- how far it sends and accepts electronic records and signatures (322.017); in K12 Stack that decision is the workflow
+-- itself, not a setting (owner, 2026-12-10): Signatures is part of Core, and every signer agrees on the page. Retention: the signed copy follows the record series of the document it is
 -- (a contract, a personnel record, a student record); no series is assigned here (UNVERIFIED — LEGAL REVIEW REQUIRED
 -- for any default). Legal holds block deleting an envelope.
 
@@ -53,10 +53,7 @@ select o.id, v.key, v.value, v.basis, 'Signatures', v.label, v.descr, v.value_ty
    'Days to sign', 'After this many days an unsigned envelope expires and its links stop working (3 to 90).', 'number', 3, 90),
   ('signature_reminder_days', '3'::jsonb,
    'District practice. Automatic reminders to whoever an envelope is waiting on.',
-   'Days between reminders', 'Remind a signer who has not signed after this many days. 0 turns automatic reminders off (0 to 14).', 'number', 0, 14),
-  ('signature_district_decision', '""'::jsonb,
-   'Tex. Bus. & Com. Code 322.017: each governmental agency decides whether, and to what extent, it sends and accepts electronic records and signatures. Record where the district made that decision (a board policy or an administrative decision).',
-   'Where the district decided to use electronic signatures', 'A board policy, a board action or an administrative regulation. Blank shows "Pause and confirm" on the Signatures screen.', 'text', null, null)) v(key, value, basis, label, descr, value_type, mn, mx)
+   'Days between reminders', 'Remind a signer who has not signed after this many days. 0 turns automatic reminders off (0 to 14).', 'number', 0, 14)) v(key, value, basis, label, descr, value_type, mn, mx)
  where not exists (select 1 from settings s where s.org_id = o.id and s.key = v.key);
 
 -- ------------------------------------------------------------------ tables
@@ -334,7 +331,6 @@ declare me uuid := current_person_id(); all_ boolean := coalesce(current_level()
 begin
   if me is null or coalesce(current_level(), -1) not between 1 and 5 then return jsonb_build_object('allowed', false, 'reason', 'Signatures are for district staff.'); end if;
   return jsonb_build_object('allowed', true, 'oversee', all_,
-    'decision', nullif(_setting('signature_district_decision') #>> '{}', ''),
     'envelopes', (select coalesce(jsonb_agg(_sig_envelope_json(e, false) order by coalesce(e.sent_at, e.created_at) desc), '[]')
        from sig_envelopes e
       where (e.created_by = me and true)
