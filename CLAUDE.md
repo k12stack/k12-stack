@@ -43,7 +43,7 @@ In a given district every stack sits under exactly one chief, every department b
 | Chief | Stacks (app id) | Departments |
 |---|---|---|
 | COO, Chief Operations Officer | Work Order (`work_orders`), Facility Rental (`facility_rentals`), Project Management (`projects`), Energy Management (`energy`) (0163, docs/design/energy.md), Transportation (`transportation`)* | Maintenance, Facility Rentals, Construction and Capital Projects, Energy Management, Transportation |
-| CFO, Chief Financial Officer | Business and Finance (`business_office`) | Purchasing, Accounts Payable |
+| CFO, Chief Financial Officer | Business and Finance (`business_office`), Planning and Funding (`planning_funding`)* (0213, docs/work-orders/2026-12-11-planning-funding.md) | Purchasing, Accounts Payable, Planning and Accountability, Federal Programs |
 | CHRO, Chief Human Resources Officer | Human Resource (`hr`), Employee (`campus`) (renamed and moved from the CAO in 0096; app id and module keep their old names) | Human Resources, Campus Services |
 | CTO, Chief Technology Officer | Information Technology (`technology`) | Information Technology |
 | Chief of Staff (`cos`) | Board and Governance (`governance`) (0167, docs/design/governance.md), Public Information (`public_information`) (0174–0179, its rules in baseline TX-2026.12.0, 0176; docs/design/public-information.md) | Board Services and Governance, Public Information Office |

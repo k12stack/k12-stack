@@ -47,6 +47,11 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    person's work, with role to-dos, a dashboard, the employee file and an assistant bar. It is only an interface: every
    row and action is the demo's own (`docs/design/app.md`). This is the current work order; Elevate waits on review.
 
+9. Planning and Funding (`docs/work-orders/2026-12-11-planning-funding.md`, opened 2026-12-11; phase 0 built in 0213 on
+   branch `planning-funding/1-register`, not yet applied): district and campus improvement planning and federal
+   program compliance as one stack beside Business and Finance. Registered as coming soon. The owner's directive
+   arrived cut off, so design and build wait for the rest; the App stays the current work order.
+
 ## In order from here
 0. **Apply Wave 1** after the owner merges `w1/wave-1`: Apply migrations, Load demo, the owner steps in the summary.
 1. **Finish the realign work order's owner decisions**: apply migrations, which cited laws become baseline rules

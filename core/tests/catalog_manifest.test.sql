@@ -11,6 +11,7 @@ begin
     ('energy', 'Energy Management Stack', 'live', 4, 'coo'),
     ('transportation', 'Transportation Stack', 'coming_soon', 5, 'coo'),
     ('business_office', 'Business and Finance Stack', 'live', 10, 'cfo'),
+    ('planning_funding', 'Planning and Funding Stack', 'coming_soon', 11, 'cfo'),
     ('hr', 'Human Resource Stack', 'live', 20, 'chro'),
     ('campus', 'Employee Stack', 'live', 25, 'chro'),
     ('learning', 'Teaching and Learning Stack', 'live', 26, 'cao'),
