@@ -42,7 +42,7 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    owner's and counsel's review (decisions P4, P7, P8, P10).
 
 8. The App (`docs/work-orders/2026-12-10-app.md`, opened 2026-12-10; phase 1, my work, built in 0204 on branch
-   `app/phase-1`, not yet applied): a phone-first screen for a
+   `app/phase-1`, not yet applied; phase 2, the shell at `/me`, built on branch `app/phase-2`): a phone-first screen for a
    person's work, with role to-dos, a dashboard, the employee file and an assistant bar. It is only an interface: every
    row and action is the demo's own (`docs/design/app.md`). This is the current work order; Elevate waits on review.
 

@@ -1341,6 +1341,42 @@ ok(await page.evaluate(() => window.__uploads.some(u => u.bucket === 'district-d
      && window.__calls.some(c => c.fn === 'receive_po')), 'Phone: the photo is hashed, stored, filed with the order, and the order received');
 await page.setViewportSize({ width: 1280, height: 900 });
 
+// ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(base + '/app/me/index.html');
+await page.waitForSelector('[data-persona]');
+ok(await page.locator('.me-signin h1').innerText() === 'Sign in to your work', 'App: without a person it opens on sign-in, with the demo district\'s people to try');
+await page.evaluate(() => { window.__calls.length = 0; });
+await page.locator('[data-persona="wo_director"]').click();
+await page.waitForSelector('.me-todo');
+ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
+ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
+ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do opens its stack\'s own screen');
+ok(await page.locator('.me-todo input[type=checkbox]').count() === 0 && await page.locator('.me-main button:not(.themebtn):not(.linkbtn):not(.bell)').count() === 0,
+   'App: nothing on the list can be ticked off or decided there');
+{ // Everything above the first to-do stays within a fifth of a phone screen, and the switch sits side by side
+  const top = await page.locator('.me-todo').first().evaluate(e => e.getBoundingClientRect().top);
+  ok(top <= 844 * 0.2 + 1, `App: the first to-do starts within 20% of a phone screen (${Math.round(top)}px of 844)`);
+  const [a, b] = await page.locator('.me-switch button').evaluateAll(bs => bs.map(x => x.getBoundingClientRect()));
+  ok(Math.abs(a.top - b.top) < 1 && b.left > a.left, 'App: My role and My employee file sit side by side on a phone'); }
+await page.locator('a.me-todo').first().click();
+await page.waitForFunction(() => /^#\/work_orders/.test(location.hash) && document.querySelector('main h1'));
+ok(await page.evaluate(() => !window.__calls.some(c => c.fn === 'start_demo' && c.params.p_persona !== 'wo_director')), 'App: opening a to-do keeps the same person in the demo');
+await page.goto(base + '/app/me/index.html');
+await page.waitForSelector('[data-persona]');   // the mock forgets who you are on a new page; a real session does not
+await page.locator('[data-persona="wo_director"]').click();
+await page.waitForSelector('.me-todo');
+await page.locator('[data-side="file"]').click();
+await page.waitForSelector('.me-cols');
+ok(/Pay stubs/.test(await page.locator('.me-main').innerText()) && /State personal leave/.test(await page.locator('.me-nums').innerText()),
+   'App: the employee file is the Employee Stack\'s my_day(): pay stubs and leave balances');
+ok(await page.locator('.me-band.file').count() === 1, 'App: a band says which side you are on');
+if (SHOTS) await shot('app-me-file');
+await page.locator('[data-side="role"]').click();
+await page.waitForSelector('.me-todo');
+if (SHOTS) await shot('app-me-todos');
+await page.setViewportSize({ width: 1280, height: 900 });
+
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);
 await browser.close();

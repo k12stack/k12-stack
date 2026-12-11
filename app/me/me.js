@@ -1,0 +1,126 @@
+// The App (docs/design/app.md): one screen for a person's work. It is only an interface. Every row it shows is the
+// answer of a server function a stack or Core already gives, and every action opens the stack's own screen. It keeps
+// no records and decides nothing. The functions it may call are listed in app/tests/me.test.mjs.
+import { sb, $, esc, rpc, sel, toast, day, money } from '../ui.js';
+import { providerButtons, wireProviders } from '../signin.js';
+import { bellButton, wireBell } from '../notifications.js';
+import { logo, themeBtn } from '../brand.js';
+import { STACK_NAMES } from '../stacks.js';
+
+const keep = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
+               set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
+const state = { me: null, personas: [], side: keep.get('k12.me.side') === 'file' ? 'file' : 'role' };
+const isDistrict = me => !!(me && me.signed_in && me.org && me.org.kind === 'district');
+const strip = s => String(s || '').replace(/ \(synthetic\)| \(demo\)/g, '');
+// A staff person the lists can answer for: signed in or in the demo, and not the System Architect (who reads no records).
+const hasPerson = me => !!(me && me.person && (me.person.level ?? 0) < 6);
+
+async function boot() {
+  if (!sb) { $('#app').innerHTML = '<div class="me-signin"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code>, then redeploy.</div></div>'; return; }
+  let session = (await sb.auth.getSession()).data.session;
+  if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) return signIn(error.message); }
+  if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,stack,role_label,sort,person', q => q.order('sort')); } catch { /* not a demo project */ } }
+  try { state.me = await rpc('whoami'); } catch { state.me = {}; }
+  // Your own district: the App is for your work, so use the hat that is not the System Architect
+  if (isDistrict(state.me) && !hasPerson(state.me)) {
+    const hat = (state.me.hats || []).find(h => h.level < 6);
+    if (hat) { try { await rpc('switch_hat', { p_person: hat.person }); state.me = await rpc('whoami'); } catch (e) { return signIn(e.message); } }
+  }
+  if (!hasPerson(state.me)) return signIn();
+  await shell();
+}
+
+// ---------- sign-in: the demo's own providers, or one of the demo district's people ----------
+async function signIn(problem = null) {
+  const people = state.personas.filter(p => p.person && p.stack !== 'core');
+  $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin"><div>
+    <a class="logo" href="/">${logo()}</a>
+    <h1>Sign in to your work</h1>
+    <p class="lead">One sign-in opens your to-dos for your role and your own employee file.</p>
+    ${problem ? `<div class="notice">${esc(problem)}</div>` : ''}
+    ${state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district\'s System Architect, or try the demo below.</div>' : await providerButtons()}
+    ${people.length ? `<h2 class="dh">Or try the demo district as</h2><div class="me-personas">${people.map(p =>
+      `<button type="button" data-persona="${esc(p.key)}">${esc(p.role_label || p.label)}<span>${esc(STACK_NAMES[p.stack] || p.label)}</span></button>`).join('')}</div>` : ''}
+    <p class="small muted">No passwords. The demo district is synthetic, and your copy of it is private to you.</p></div></main></div>`;
+  wireProviders($('#app'), () => keep.set('k12.after.path', '/me'));   // the provider returns to /, which sends the person back here
+  document.querySelectorAll('[data-persona]').forEach(b => b.addEventListener('click', () => actAs(b.dataset.persona)));
+}
+async function actAs(key) {
+  try { const r = await rpc('start_demo', { p_persona: key }); if (r && r.allowed === false) return toast(r.reason, 'bad'); } catch (e) { return toast(e.message, 'bad'); }
+  await boot();
+}
+async function signOut() {
+  try { if (state.me?.signed_in) await sb.auth.signOut(); else await rpc('end_demo'); } catch { /* already out */ }
+  state.me = null; await boot();
+}
+
+// ---------- the shell ----------
+async function shell() {
+  const me = state.me, file = state.side === 'file';
+  // "Working as": the demo district's people, or your own hats. Choosing one is the server's switch, not the App's.
+  const hats = isDistrict(me) ? (me.hats || []).filter(h => h.level < 6).map(h => ({ v: 'hat:' + h.person, t: h.label, on: h.person === me.person.id }))
+    : state.personas.filter(p => p.person && p.stack !== 'core').map(p => ({ v: 'persona:' + p.key, t: `${p.role_label || p.label} · ${STACK_NAMES[p.stack] || ''}`, on: p.key === me.persona }));
+  const title = strip(me.person.title || me.role_label || '');
+  $('#app').innerHTML = `<div class="me-wrap">
+    <header class="me-head"><a class="logo" href="/" aria-label="K12 Stack: all stacks">${logo()}</a>
+      <div class="me-switch" role="group" aria-label="Switch between your role and your employee file">
+        <button type="button" data-side="role" aria-pressed="${!file}">My role</button>
+        <button type="button" data-side="file" aria-pressed="${file}">My employee file</button></div></header>
+    ${file ? '<div class="me-band file">Your own file. You, your supervisor and HR see it.</div>'
+      : `<div class="me-band"><label for="actas">Working as</label>${hats.length > 1
+          ? `<select id="actas">${hats.map(h => `<option value="${esc(h.v)}" ${h.on ? 'selected' : ''}>${esc(strip(h.t))}</option>`).join('')}</select>`
+          : `<b id="actas">${esc(title)}</b>`}</div>`}
+    <main class="me-main" id="main"><p class="loading">Loading…</p></main></div>`;
+  document.querySelectorAll('[data-side]').forEach(b => b.addEventListener('click', () => { state.side = b.dataset.side; keep.set('k12.me.side', state.side); shell(); }));
+  $('select#actas')?.addEventListener('change', async e => {
+    const [kind, id] = e.target.value.split(/:(.*)/s);
+    if (kind === 'persona') return actAs(id);
+    try { await rpc('switch_hat', { p_person: id }); } catch (err) { toast(err.message, 'bad'); }
+    await boot();
+  });
+  await (file ? employeeFile() : toDos());
+  // A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)
+  document.querySelectorAll('#main a[href^="/#/"]').forEach(a => a.addEventListener('click', () => keep.set('k12.from', 'app')));
+  $('#signout')?.addEventListener('click', signOut);
+  await wireBell();
+}
+const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}<button class="linkbtn" id="signout" type="button">Sign out</button></span>`;
+
+// ---------- My role: to-dos, straight from my_work() (Core, 0204). Nothing can be ticked off here. ----------
+const appOf = link => (String(link || '').match(/^#\/([a-z_]+)/) || [])[1];
+async function toDos() {
+  let w; try { w = await rpc('my_work'); } catch (e) { w = { items: [], count: 0, problem: e.message }; }
+  const items = Array.isArray(w.items) ? w.items : [], n = Number(w.count) || 0;
+  const row = i => { const where = STACK_NAMES[appOf(i.link)] || (i.stack === 'core' ? 'Core' : '');
+    const body = `<b>${esc(strip(i.title))}</b><span>${esc([where, i.due ? 'Due ' + day(i.due) : ''].filter(Boolean).join(' · '))}</span>${i.detail ? `<span>${esc(strip(i.detail))}</span>` : ''}`;
+    return i.link ? `<a class="me-todo" href="/${esc(i.link)}">${body}</a>` : `<div class="me-todo">${body}</div>`; };
+  $('#main').innerHTML = `<h1 class="sr">My to-dos</h1>
+    <div class="me-tabs"><h2 class="me-tab">To-dos${n ? `<span class="me-count" aria-label="${n} open">${n > 99 ? '99+' : n}</span>` : ''}</h2>${tools()}</div>
+    ${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
+    ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
+    ${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}
+    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p>`;
+}
+
+// ---------- My employee file: the Employee Stack's own answer, my_day() ----------
+async function employeeFile() {
+  let d; try { d = await rpc('my_day'); } catch (e) { d = { problem: e.message }; }
+  const open = (label, view) => `<a href="/#/campus/${view}">${esc(label)}</a>`;
+  if (d.problem) { $('#main').innerHTML = `<div class="me-tabs"><h1 class="me-tab">My employee file</h1>${tools()}</div><div class="notice">${esc(d.problem)}</div>`; return; }
+  const stubs = d.stubs || [], bal = d.leave?.balances || [], abs = (d.absences || []).slice(0, 4), tr = (d.training || []).filter(t => t.status !== 'Complete');
+  $('#main').innerHTML = `<div class="me-tabs"><h1 class="me-tab">${esc(strip(d.person?.name || 'My employee file'))}</h1>${tools()}</div>
+    <div class="me-cols">
+      <section class="me-sec"><h2>Pay stubs</h2><p class="small muted">${d.calendar?.next_pay ? 'Next pay date: ' + esc(day(d.calendar.next_pay)) : 'Your pay dates come from your work calendar.'}</p>
+        ${stubs.length ? stubs.slice(0, 3).map(s => `<div class="me-row"><span><b>${esc(day(s.pay_date))}</b> · net ${esc(money(s.net, true))}</span>${open('View', 'my-day')}</div>`).join('') : '<p class="me-empty">No pay stubs yet.</p>'}</section>
+      <section class="me-sec"><h2>Leave and absences</h2><p class="small muted">Leave you have left${d.leave?.school_year ? ', ' + esc(d.leave.school_year) : ''}</p>
+        ${bal.length ? `<div class="me-nums">${bal.map(b => `<div><b>${+b.balance}</b><span>${esc(b.name)}</span></div>`).join('')}</div>` : '<p class="me-empty">No leave balances yet.</p>'}
+        ${abs.map(a => `<div class="me-row"><span>${esc(day(a.starts))}${a.ends && a.ends !== a.starts ? ' to ' + esc(day(a.ends)) : ''} · ${esc(a.leave || '')}</span><span>${esc(a.status)}</span></div>`).join('')}
+        <p>${open('Request time off', 'my-day')}</p></section>
+      <section class="me-sec"><h2>Training and credentials</h2><p class="small muted">${tr.length ? `${tr.length} to finish` : 'Nothing to finish'}</p>
+        ${tr.map(t => `<div class="me-row"><span><b>${esc(t.title)}</b>${t.due ? ' · due ' + esc(day(t.due)) : ''}</span><span>${esc(t.status)}</span></div>`).join('')}
+        ${(d.credentials || []).map(c => `<div class="me-row"><span>${esc(c.credential)}</span><span>${c.expires ? 'Expires ' + esc(day(c.expires)) : esc(c.status || '')}</span></div>`).join('')}
+        <p>${open('Open my day in the Employee Stack', 'my-day')}</p></section>
+    </div>`;
+}
+
+if (typeof document !== 'undefined' && document.getElementById('app')) boot();
