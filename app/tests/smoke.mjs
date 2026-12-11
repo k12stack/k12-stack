@@ -1127,7 +1127,7 @@ await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
 ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 14 && await page.locator('#wizard input[name=stack][disabled]').count() === 2,
    'Signed in, the wizard offers the fourteen live stacks and shows two coming soon');
-ok(await page.locator('#wizard .pick').count() === 15, 'The wizard lists every stack in the catalog');
+ok(await page.locator('#wizard .pick').count() === 16, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
 await page.check('#wizard input[name=terms]');
