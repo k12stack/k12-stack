@@ -1,4 +1,4 @@
--- 0204 Elevate: students are never named in an evaluation (owner decision, 2026-12-10: "students' names shouldn't be
+-- 0207 Elevate: students are never named in an evaluation (owner decision, 2026-12-10: "students' names shouldn't be
 -- used in any evaluations"). Elevate already stores no student; this makes the rule say itself where people write, and
 -- has the feedback check flag text that looks like it names one.
 --

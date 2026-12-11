@@ -5,7 +5,7 @@
 import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog as uiFormDialog, sb, toast } from '../ui.js';
 import { callFunction } from '../cloud.js';
 
-// Students are never named in an evaluation (owner decision, 0204): every box someone writes about a teacher says so.
+// Students are never named in an evaluation (owner decision, 0207): every box someone writes about a teacher says so.
 const NO_NAMES = 'Never name a student. Write "a student".';
 const RECORD_FIELDS = new Set(['names', 'description', 'expected', 'note']);
 const formDialog = (title, fields, ...rest) => uiFormDialog(title, (fields || []).map(f => f.type === 'textarea' && !RECORD_FIELDS.has(f.name)

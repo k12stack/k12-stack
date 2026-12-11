@@ -82,5 +82,5 @@
   sent. A student's name typed into a note is caught only with a title or a staff member's name, so the screen asks for
   "a student". Not legal advice; no attorney has reviewed this reading.
 - **P12. Students are never named in an evaluation** (owner, 2026-12-10). Elevate stores no student, every box someone
-  writes in says "Never name a student", and the feedback check flags text that looks like it names one (0204). The
+  writes in says "Never name a student", and the feedback check flags text that looks like it names one (0207). The
   check is a plain test: it can miss a name or flag a word that is not one, and it blocks nothing.
