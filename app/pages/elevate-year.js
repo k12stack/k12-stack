@@ -148,8 +148,7 @@ function printReport(r) {
 
 // ------------------------------------------------------------------ files and voice notes on a visit (0201)
 // The bytes go to the private elevate-visit-files bucket, at the place the server names; who may read them is who may
-// read the visit. A voice note is recorded in the browser; its transcript is typed, or drafted with the observer's own
-// OpenAI key.
+// read the visit. A voice note is recorded in the browser; its transcript is typed (a recording is never sent to a model, 0203).
 const sha256 = async blob => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
 const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 const mins = s => s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
@@ -160,7 +159,7 @@ export function visitFilesCard(o) {
   return card('Files and voice notes', table(o.files || [], [
       { h: 'File', html: f => `${pill(f.kind, f.kind === 'Voice note' ? 'warn' : '')} <b>${esc(f.name)}</b><div class="small muted">${esc(size(f.bytes))}${f.seconds ? `, ${esc(mins(f.seconds))}` : ''}</div>` },
       { h: 'Transcript', html: f => f.kind !== 'Voice note' ? '' : f.transcript ? `<div class="small">${esc(f.transcript).replace(/\n/g, '<br>')}</div><div class="small muted">${f.transcript_by === 'model' ? `Drafted by ${esc(f.transcript_model || 'a model')}; check it against the recording` : 'Typed by the observer'}</div>` : '<span class="small muted">None yet</span>' },
-      { h: '', html: f => `${f.sample ? '<span class="small muted">Sample: no file stored</span>' : `<button class="ghost" data-open="${esc(f.path)}">Open</button>`}${open && f.kind === 'Voice note' ? ` <button class="ghost" data-tx="${esc(f.id)}">Transcript</button> <button class="ghost" data-auto="${esc(f.id)}">Draft a transcript</button>` : ''}${mine && draft ? ` <button class="ghost" data-rm="${esc(f.id)}" data-path="${esc(f.path)}">Remove</button>` : ''}` }],
+      { h: '', html: f => `${f.sample ? '<span class="small muted">Sample: no file stored</span>' : `<button class="ghost" data-open="${esc(f.path)}">Open</button>`}${open && f.kind === 'Voice note' ? ` <button class="ghost" data-tx="${esc(f.id)}">Transcript</button>` : ''}${mine && draft ? ` <button class="ghost" data-rm="${esc(f.id)}" data-path="${esc(f.path)}">Remove</button>` : ''}` }],
       { search: false, empty: 'No file or voice note on this visit.' }) +
     (open ? `<div class="formactions" style="margin-top:1rem"><label class="btn ghost">Attach a PDF or photo<input type="file" id="elv-attach" accept="${ATTACH}" hidden></label>
         <button class="ghost" id="elv-rec">Record a voice note</button> <span id="elv-rec-state" class="small muted"></span></div>
@@ -217,12 +216,6 @@ export function bindVisitFiles(o) {
   bind('[data-tx]', 'click', (e, b) => { const f = files.find(x => x.id === b.dataset.tx);
     formDialog('Transcript', [{ name: 'text', label: 'What the voice note says', type: 'textarea', full: true, value: f?.transcript || '' }], 'Save',
       v => act('elevate_visit_file_transcript', { p_id: b.dataset.tx, p_text: v.text, p_by: 'observer', p_model: null }, 'Saved.'), 'Your working text. It is shared with the visit, as the recording is.'); });
-  bind('[data-auto]', 'click', async (e, b) => {
-    let r = null;
-    try { r = await callFunction('elevate-assist', '/transcribe', { file: b.dataset.auto }); } catch (x) { return toast(x.detail?.reason || x.message || 'The drafting service is not available. Type the transcript instead.', 'bad'); }
-    if (!r?.transcribed) return toast(r?.why || r?.reason || 'No transcript was drafted.', 'warn');
-    await act('elevate_observation', { p_id: o.id }, `Drafted by ${r.model}. Check it against the recording.`);
-  });
   bind('[data-rm]', 'click', (e, b) => formDialog('Remove this file', [], 'Remove', async () => {
     if (sb) { const { error } = await sb.storage.from('elevate-visit-files').remove([b.dataset.path]); if (error) return toast(error.message, 'bad'); }
     await act('elevate_visit_file_remove', { p_id: b.dataset.rm }, 'Removed.');
@@ -233,7 +226,7 @@ export function bindVisitFiles(o) {
 export async function myKeyLine() {
   const k = await soft(rpc('ai_my_key_status'), null);
   if (!k || k.allowed === false || !k.district_allows) return '';
-  return `<p class="small">${k.has_key ? `Using your own key: ${esc(k.provider === 'anthropic' ? 'Anthropic' : 'OpenAI')}, ${esc(k.model)}, ending ${esc(k.last4)}. ${k.transcribes ? 'It can also draft voice-note transcripts.' : ''}` : 'You can use your own AI key for drafting help.'}
+  return `<p class="small">${k.has_key ? `Using your own key: ${esc(k.provider === 'anthropic' ? 'Anthropic' : 'OpenAI')}, ${esc(k.model)}, ending ${esc(k.last4)}. ` : 'You can use your own AI key for drafting help.'}
     <button class="ghost" id="elv-key">${k.has_key ? 'Change' : 'Add my key'}</button>${k.has_key ? ' <button class="ghost" id="elv-key-rm">Remove</button>' : ''}</p>`;
 }
 export function bindMyKey() {
@@ -243,7 +236,7 @@ export function bindMyKey() {
       { name: 'key', label: 'API key', type: 'password', required: true, full: true },
       { name: 'base_url', label: 'Server address (OpenAI-shaped servers only)', full: true, placeholder: 'https://… (leave blank for OpenAI)' }], 'Save my key',
     v => act('ai_my_key_save', { p_provider: v.provider, p_model: v.model, p_key: v.key, p_base_url: v.base_url || null }, 'Saved. Your key is encrypted and never shown again.'),
-    'Used only when you ask for drafting help, and each suggestion names the model that made it. With an OpenAI key, voice notes can be transcribed. Not legal advice: whether visit notes may go to your provider is a reading no attorney has reviewed (Educ. Code 21.355).'));
+    'Used only when you ask for drafting help. Names, IDs, campuses, emails and phone numbers are removed before anything is sent, and recordings are never sent. Each suggestion names the model that made it.'));
   bind('#elv-key-rm', 'click', () => act('ai_my_key_remove', {}, 'Your key was removed.'));
 }
 
@@ -256,7 +249,7 @@ export async function visitHelp(id) {
     : g.kind === 'Organize notes' ? (g.content.pieces || []).map(p => `<div class="small">- ${esc(p.body)} ${(p.codes || []).map(c => pill(c.code, '')).join(' ')}</div>`).join('')
     : ['observed', 'shows', 'matters', 'working', 'improve', 'support'].filter(k => g.content[k]).map(k => `<div class="small"><b>${esc(k)}:</b> ${esc(g.content[k])}</div>`).join('') + (g.content.note ? `<div class="small muted">${esc(g.content.note)}</div>` : '');
   const keyLine = await myKeyLine();
-  box.innerHTML = card('Drafting help', `<p class="small muted">${esc(s.says)}</p>` + keyLine + table(s.pending, [{ h: 'Suggestion', html: g => `<b>${esc(g.kind)}</b> ${pill(g.made_by === 'model' ? `By ${g.model}` : 'By rules', g.made_by === 'model' ? 'warn' : '')}${show(g)}` },
+  box.innerHTML = card('Drafting help', `<p class="small muted">${esc(s.says)}</p>` + keyLine + '<p class="small muted">Before anything goes to a model, names, IDs, campuses, emails and phone numbers are taken out, and the visit\'s people become "the teacher" or "the observer". Write "a student", never a student\'s name.</p>' + table(s.pending, [{ h: 'Suggestion', html: g => `<b>${esc(g.kind)}</b> ${pill(g.made_by === 'model' ? `By ${g.model}` : 'By rules', g.made_by === 'model' ? 'warn' : '')}${show(g)}` },
       { h: '', html: g => `<button class="ghost" data-take="${esc(g.id)}">Accept</button> <button class="ghost" data-drop="${esc(g.id)}">Decline</button>` }], { search: false, empty: 'No suggestion waiting.' }),
     '<button class="ghost" data-ask="Dimensions">Suggest dimensions</button> <button class="ghost" data-ask="Organize notes">Organize my notes</button> <button class="ghost" data-ask="Feedback draft">Gather a first draft</button>');
   const ask = async kind => {
