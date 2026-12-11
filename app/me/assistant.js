@@ -1,5 +1,5 @@
 // The assistant bar (docs/design/app.md, Assistant). A person says what they need and it walks them through it.
-// What it can do is whatever the stacks registered for this person (my_processes, Core 0207) plus where they can go.
+// What it can do is whatever the stacks registered for this person (my_processes, Core 0211) plus where they can go.
 // It asks only for what is missing, shows the stack's own checks as a check card, and submits only on the person's
 // yes, through process_step, which runs the stack's own function. This file understands words; a model (Gemma, on the
 // device or on the district's server) can take over understand() and extract() without changing anything below them.

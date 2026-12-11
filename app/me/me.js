@@ -98,7 +98,7 @@ async function shell() {
 }
 const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}<button class="themebtn" id="signout" type="button" aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></span>`;
 
-// ---------- My role: two tabs. To-dos come straight from my_work() (Core, 0204); nothing can be ticked off here. ----------
+// ---------- My role: two tabs. To-dos come straight from my_work() (Core, 0208); nothing can be ticked off here. ----------
 const appOf = link => (String(link || '').match(/^#\/([a-z_]+)/) || [])[1];
 async function roleSide() {
   let w; try { w = await rpc('my_work'); } catch (e) { w = { items: [], count: 0, problem: e.message }; }
@@ -124,7 +124,7 @@ function toDos(w) {
     card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));
 }
 
-// The card behind a to-do (my_work_review, Core 0206): the stack's own checks, one after another, then its
+// The card behind a to-do (my_work_review, Core 0210): the stack's own checks, one after another, then its
 // recommendation. The card decides nothing; the way forward is the stack's own screen.
 async function card(i) {
   if (!i) return;
@@ -141,7 +141,7 @@ async function card(i) {
       d.querySelector('.me-go')?.addEventListener('click', () => keep.set('k12.from', 'app')); });
 }
 
-// ---------- Dashboard: the measures stacks publish (my_measures, Core 0205). The App computes no number; each one
+// ---------- Dashboard: the measures stacks publish (my_measures, Core 0209). The App computes no number; each one
 // opens the records behind it. Which ones show is the person's own choice, saved in Core. ----------
 async function dashboard() {
   let m; try { m = await rpc('my_measures'); } catch (e) { $('#pane').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }

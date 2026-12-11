@@ -1,4 +1,4 @@
--- 0205 The App, phase 3: my measures (docs/work-orders/2026-12-10-app.md; docs/design/app.md, Dashboard).
+-- 0209 The App, phase 3: my measures (docs/work-orders/2026-12-10-app.md; docs/design/app.md, Dashboard).
 --
 -- The App's dashboard shows numbers, and the App computes none of them. A stack that has measures worth watching
 -- registers a `measure` provider (0144); my_measures() calls the providers of the stacks the district has turned on.

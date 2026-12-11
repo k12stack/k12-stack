@@ -1,4 +1,4 @@
--- 0204 The App, phase 1: my work (docs/work-orders/2026-12-10-app.md; docs/design/app.md).
+-- 0208 The App, phase 1: my work (docs/work-orders/2026-12-10-app.md; docs/design/app.md).
 --
 -- One answer to "what is waiting on me?", so the App, the bell and the phone badge can all show the same list and
 -- the same number. Core never reads a stack's tables: a stack that has asks waiting on a person registers a `todo`

@@ -35,7 +35,7 @@ export const RPC = {
   ...PUBLIC_INFORMATION,
   ...ELEVATE,
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },
-  // The App (app/me/): my_work() as the Director of Maintenance, shaped as 0204 answers
+  // The App (app/me/): my_work() as the Director of Maintenance, shaped as 0208 answers
   my_work: { allowed: true, count: 3, unavailable: [], items: [
     { source: 'facilities.assign', stack: 'facilities', key: 'WO-1042', title: 'Assign WO-1042: Room 204 is too cold', detail: 'Medium priority · Riverbend Elementary (demo)', due: null, link: '#/work_orders/work-orders' },
     { source: 'people.absences', stack: 'people', key: 'a1', title: "Decide Carl Ames (synthetic)'s leave request", detail: 'State personal leave · Dec 17', due: '2026-12-17', link: '#/campus/absences' },
@@ -46,7 +46,7 @@ export const RPC = {
       { name: 'Location', ok: true, text: 'At Riverbend Elementary.' },
       { name: 'Response deadline', ok: false, text: 'Past its deadline of Dec 10, 2:00 PM.', fix: 'Assign it now so work can start.' },
       { name: 'Assignment', ok: null, text: 'Nobody has this work order yet.', fix: 'Choose who takes it on the Work orders screen.' }] } } },
-  // The assistant's walk-throughs (Core 0207), as a Maintenance Director is offered them
+  // The assistant's walk-throughs (Core 0211), as a Maintenance Director is offered them
   my_processes: { allowed: true, items: [
     { key: 'facilities.request', title: 'Report a maintenance problem', app: 'work_orders', say: ['work order', 'repair', 'broken', 'leak', 'cold', 'hot'], facts: [
       { key: 'title', label: 'Problem', ask: 'What is the problem?', kind: 'text' }, { key: 'location_key', label: 'Campus or building', ask: 'Which campus or building is it in?', kind: 'choice' },

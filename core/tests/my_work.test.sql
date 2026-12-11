@@ -1,4 +1,4 @@
--- The App, phase 1 (0204): my work.
+-- The App, phase 1 (0208): my work.
 -- Run: core/tests/run.sh core/tests/my_work.test.sql
 \set OWEN '00000000-0000-0000-0000-000000000004'
 \set DANA '00000000-0000-0000-0000-000000000005'

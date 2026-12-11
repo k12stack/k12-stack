@@ -1,4 +1,4 @@
--- The App, phase 5 (0207): the assistant's walk-throughs. Each process is its stack's own steps and checks.
+-- The App, phase 5 (0211): the assistant's walk-throughs. Each process is its stack's own steps and checks.
 -- Run: core/tests/run.sh stacks/tests/processes.test.sql
 \set DANA '00000000-0000-0000-0000-000000000005'
 \set CARL '00000000-0000-0000-0000-000000000007'

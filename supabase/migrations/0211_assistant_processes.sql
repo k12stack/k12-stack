@@ -1,4 +1,4 @@
--- 0207 The App, phase 5: the assistant's walk-throughs (docs/work-orders/2026-12-10-app.md; docs/design/app.md, Assistant).
+-- 0211 The App, phase 5: the assistant's walk-throughs (docs/work-orders/2026-12-10-app.md; docs/design/app.md, Assistant).
 --
 -- A person says what they need ("it's cold in here", "I need to order a computer") and the assistant walks them
 -- through it: it asks only for what is missing, runs the stack's own checks as a check card, and submits through the

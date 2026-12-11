@@ -46,7 +46,7 @@ recommendation and connection. The website, the demo and the App follow the same
   stop (red stop). Each says why. One that did not pass also says what has to happen to correct it.
 - The checks resolve one after another, then the recommendation rises in: the movement of "The rules run
   themselves" on the website home page. Colour is never the only signal; each state has its own shape and word.
-- The checks are the stack's own (`review` providers, 0206). The App and Core compute none. A stack with no review
+- The checks are the stack's own (`review` providers, 0210). The App and Core compute none. A stack with no review
   for an ask gets a card with no checks.
 - The card decides nothing. Its one way forward is the stack's own screen.
 - **This is the pattern for the whole demo, not only the App.** `rec()` and `decide()` in `app/ui.js` draw every
@@ -66,7 +66,7 @@ recommendation and connection. The website, the demo and the App follow the same
   kind of request itself, asks only for what is missing, one question at a time, reads the draft back and waits for a
   yes. Facts the district already holds about the person (their campus and room) are confirmed, not asked.
 - **The stack owns the steps (owner direction, 2026-12-11: "not just navigation").** Anything a person can ask for is
-  a `process` a stack registers with Core (0207): what it is called, the words people use for it, the facts it needs
+  a `process` a stack registers with Core (0211): what it is called, the words people use for it, the facts it needs
   and the question for each, the district's own lists to choose from, its checks, and its submit. The assistant holds
   no process of its own. "It's cold in here" becomes a maintenance request; "I need to order a computer" becomes a
   requisition; the same bar handles whatever a stack registers next, with no change to the App.

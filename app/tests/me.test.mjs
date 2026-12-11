@@ -27,7 +27,7 @@ test('the App reads no table of record and writes nothing', () => {
 test('the only thing the App saves is a person\'s own display choice', () => {
   const writes = [...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]).filter(f => !/^(whoami|my_|start_demo|end_demo|switch_hat)/.test(f));
   // save_my_measures keeps the person's display choice. process_step is the assistant's walk-through: it reads, and on
-  // the person's own yes it runs the stack's existing function with that function's own checks (Core 0207).
+  // the person's own yes it runs the stack's existing function with that function's own checks (Core 0211).
   assert.deepEqual([...new Set(writes)].sort(), ['process_step', 'save_my_measures']);
 });
 

@@ -1,4 +1,4 @@
--- The App, phase 4 (0206): the card behind a to-do.
+-- The App, phase 4 (0210): the card behind a to-do.
 -- Run: core/tests/run.sh core/tests/my_work_review.test.sql
 \set MIKE '00000000-0000-0000-0000-000000000006'
 \set CARL '00000000-0000-0000-0000-000000000007'

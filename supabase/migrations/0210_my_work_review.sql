@@ -1,8 +1,8 @@
--- 0206 The App, phase 4: the card behind a to-do (docs/work-orders/2026-12-10-app.md; docs/design/app.md, Check cards).
+-- 0210 The App, phase 4: the card behind a to-do (docs/work-orders/2026-12-10-app.md; docs/design/app.md, Check cards).
 --
 -- Opening a to-do shows a card that walks the person through the checks, says what needs review and offers a
 -- recommendation. The checks are the stack's, not the App's and not Core's: a stack that lists an ask (a `todo`
--- provider, 0204) may also register a `review` provider under the same key.
+-- provider, 0208) may also register a `review` provider under the same key.
 --
 --   review   f(p_args jsonb) returns jsonb     -- p_args: {"key": "<the to-do's key>"}
 --            {"facts": [[label, value], ...],

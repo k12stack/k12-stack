@@ -1,4 +1,4 @@
--- The App, phase 3 (0205): my measures.
+-- The App, phase 3 (0209): my measures.
 -- Run: core/tests/run.sh core/tests/my_measures.test.sql
 \set DANA '00000000-0000-0000-0000-000000000005'
 \set MIKE '00000000-0000-0000-0000-000000000006'
