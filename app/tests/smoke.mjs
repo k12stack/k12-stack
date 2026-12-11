@@ -73,7 +73,7 @@ await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
 ok(liveN === 15, `The first page shows the Core Stack and fourteen live stacks (saw ${liveN})`);
-ok(soonN === 2 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
+ok(soonN === 3 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
 {
@@ -1125,8 +1125,8 @@ ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() ===
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 14 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
-   'Signed in, the wizard offers the fourteen live stacks and shows one coming soon');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 14 && await page.locator('#wizard input[name=stack][disabled]').count() === 2,
+   'Signed in, the wizard offers the fourteen live stacks and shows two coming soon');
 ok(await page.locator('#wizard .pick').count() === 15, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
