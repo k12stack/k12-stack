@@ -241,6 +241,7 @@ await page.goto(base + '/#/elevate/command-center'); await settled();
   ok(/Before you share/.test(t) && /not a model/.test(t) && /blocks nothing/.test(t) && /district target, not a statutory date/.test(t), 'Elevate: the feedback check is plain tests that block nothing, and the target is the district\'s own');
   ok(/Files and voice notes/.test(t) && await page.locator('main #elv-attach').count() === 1 && await page.locator('main #elv-rec').count() === 1 && /Do not record or photograph students/.test(t),
      'Elevate: the observer can attach a file or record a voice note on the visit, and is asked not to record students');
+  ok(/Students are never named in an evaluation/.test(t) && /Never name a student/.test(t), 'Elevate: the visit says students are never named in an evaluation');
   await page.waitForSelector('main #elv-key', { timeout: 5000 }).catch(() => null);
   ok(await page.locator('main #elv-key').count() === 1 && /your own AI key/i.test(await page.textContent('main')), 'Elevate: drafting help offers the observer their own AI key');
   await shot('elevate-visit'); }
@@ -1341,6 +1342,31 @@ ok(await page.evaluate(() => window.__uploads.some(u => u.bucket === 'district-d
      && window.__calls.some(c => c.fn === 'receive_po')), 'Phone: the photo is hashed, stored, filed with the order, and the order received');
 await page.setViewportSize({ width: 1280, height: 900 });
 
+// Core › Signatures (0204): a signer opens a link with no account, adopts a signature and finishes; Verify checks a file
+await page.goto(base + '/#/sign/a0000000-0000-0000-0000-000000000001.' + 'x'.repeat(64));
+await page.waitForSelector('.sigfield.mine', { timeout: 15000 });
+ok(await page.locator('.sigfield.mine').count() === 2 && await page.locator('.sigfield.locked img').count() === 1,
+   'Signing link: the signer sees their two fields and the earlier signature, locked');
+await page.locator('.sigfield.mine:not([disabled])').first().click();
+await page.fill('#sigtext', 'Demo Operations Chief'); await page.click('#sigok');
+await page.waitForFunction(() => !document.querySelector('#finish').disabled);
+await page.click('#finish');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'public_signature_submit'), null, { timeout: 5000 }).catch(() => {});
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_submit' && /^data:image\/png;base64,/.test(c.params.p_values.signature_png) && c.params.p_values.method === 'typed')),
+   'Signing link: a typed signature is adopted and submitted as an image');
+await page.goto(base + '/#/verify/demo'); await page.waitForSelector('#pick');
+await page.setInputFiles('#pick', join(root, 'app/samples/permission-slip.pdf'));
+await page.waitForSelector('.okbox', { timeout: 5000 }).catch(() => {});
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_verify' && c.params.p_sha256 === '93cd3341384778ffecc47fe6532023859c0a9a3ec34e27adc3169a96d2f81877')),
+   'Verify: the file\'s fingerprint is computed in the browser and only the fingerprint is sent');
+
+// Send for signature from a record (0205): a contract's Signatures button shows its envelopes and opens one
+await page.goto(base + '/#/business_office/contracts'); await settled();
+await page.locator('[data-sigrec]').first().click();
+await page.waitForSelector('#dlg .sigstrip a', { timeout: 5000 }).catch(() => {});
+ok(await page.locator('#dlg .sigstrip a').count() === 1 && await page.evaluate(() => window.__calls.some(c => c.fn === 'signatures_for_record' && c.params.p_stack === 'procurement' && c.params.p_kind === 'contract')),
+   'Contracts: Signatures on a contract lists its envelopes, asked by stack, kind and record');
+await page.click('#dlg .x');
 // ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(base + '/app/me/index.html');
