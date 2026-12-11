@@ -72,8 +72,8 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
-ok(liveN === 15, `The first page shows the Core Stack and fourteen live stacks (saw ${liveN})`);
-ok(soonN === 3 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
+ok(liveN === 16, `The first page shows the Core Stack and fifteen live stacks (saw ${liveN})`);
+ok(soonN === 2 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
 {
@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
+  const H1 = { planning_funding: 'Planning and funding overview', elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -305,6 +305,32 @@ await page.goto(base + '/#/elevate/reports'); await settled();
   ok(/How the records are kept/.test(t) && /SD3575-05a/.test(t) && /PERMANENT/.test(t) && /Default rules for an unscheduled record/.test(t) && /Summary for the service center/.test(t) && /Pause and confirm/.test(t) && !/average/i.test(t.replace(/No total, average or ranking[^.]*\./g, '')),
      'Elevate: reports show how each record is kept from the verified series, a service center draft to check, and no average');
   await shot('elevate-reports'); }
+
+// Planning and Funding: one record from priority to outcome; a sealed plan; planned is not spent; a reading aid, not a verdict
+await page.goto(base + '/#/planning_funding/overview'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Sample data/.test(await page.textContent('main .pagehead')) && await page.locator('main .pf-chain b').count() === 8, 'Planning: the overview is labelled as sample data and shows the chain from priority to outcome');
+  ok(await page.locator('main .kpi').count() === 7 && await page.locator('main .kpi a').count() === 7 && /planned, not spent/.test(t), 'Planning: every number on the strip opens its records, and planned money is called planned'); }
+await page.goto(base + '/#/planning_funding/plans?plan=demo'); await settled();
+{ const t = await page.textContent('main');
+  ok(/^District improvement plan/.test(await page.textContent('main h1')) && /Approved by .* and sealed\. Fingerprint [0-9a-f]{12}/.test(t), 'Planning: an approved plan says who approved it and shows its fingerprint');
+  ok(await page.locator('main [data-edit-goal], main [data-edit-obj], main [data-fund], main #addgoal, main #addneed').count() === 0, 'Planning: a sealed plan offers no edit to its goals, objectives, needs or funding');
+  ok(await page.locator('main [data-act]').count() >= 1 && await page.locator('main [data-measure]').count() >= 1, 'Planning: the work carries on after approval: action steps and measurements');
+  ok(/\$85,000/.test(t) && /\$25,000/.test(t) && /\$10,000/.test(t) && /\$120,000\s*planned in all/.test(t), 'Planning: one strategy shows its three funding sources and their total');
+  ok(await page.locator('main .pf-obj .pf-meter').count() >= 2 && /of the way from baseline to target/.test(t), 'Planning: an objective shows where it stands with the numbers behind the label');
+  ok(await page.locator('main .pf-law').count() === 10 && /It does not say the plan meets the law/.test(t) && !/\bcompliant\b/i.test(t), 'Planning: the plan lists the ten items of Educ. Code 11.252(a) and never calls itself compliant');
+  ok(await page.locator('main .pf-need').count() >= 3 && (await page.locator('main .pf-need').allTextContents()).every(x => /Source: /.test(x)), 'Planning: every finding in the needs assessment names its data source');
+  await shot('planning-plan'); }
+await page.goto(base + '/#/planning_funding/funding'); await settled();
+ok(/Actual spending, encumbrances and balances stay in Business and Finance/.test(await page.textContent('main')) && await page.locator('main table').count() >= 3, 'Planning: Funding shows planned amounts and says actual spending is not connected');
+await page.goto(base + '/#/planning_funding/progress'); await settled();
+{ await page.locator('main [data-m]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/Measurements are added, never changed/.test(await page.locator('#dlg').innerText()), 'Planning: recording a measurement shows the baseline and target, and that measurements only grow');
+  await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/what-the-law-asks'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .pf-law').count() === 20 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 3, 'Planning: what the law asks lists twenty items, with the three statute sections linked to the State\'s page');
+  ok(/not legal advice/.test(t) && /Agency guidance/.test(t) && /Guidance, not law/.test(t), 'Planning: guidance is labelled as guidance, and the screen says no attorney has reviewed the readings'); }
 
 // Energy: the command center is a ranked list, labelled as sample data, and each item opens its evidence
 await page.goto(base + '/#/energy/command-center'); await settled();
@@ -1125,8 +1151,8 @@ ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() ===
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 14 && await page.locator('#wizard input[name=stack][disabled]').count() === 2,
-   'Signed in, the wizard offers the fourteen live stacks and shows two coming soon');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 15 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
+   'Signed in, the wizard offers the fifteen live stacks and shows one coming soon');
 ok(await page.locator('#wizard .pick').count() === 16, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');

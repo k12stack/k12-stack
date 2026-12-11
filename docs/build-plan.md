@@ -45,12 +45,14 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    `app/phase-1`, not yet applied; phase 2, the shell at `/me`, built on branch `app/phase-2`; phase 3, the dashboard, built in 0209 on branch
    `app/phase-3`; phase 4, check cards, built in 0210 on branch `app/phase-4`; none applied yet): a phone-first screen for a
    person's work, with role to-dos, a dashboard, the employee file and an assistant bar. It is only an interface: every
-   row and action is the demo's own (`docs/design/app.md`). This is the current work order; Elevate waits on review.
+   row and action is the demo's own (`docs/design/app.md`). Paused on 2026-12-11 for Planning and Funding; Elevate waits on review.
 
-9. Planning and Funding (`docs/work-orders/2026-12-11-planning-funding.md`, opened 2026-12-11; phase 0 built in 0213 on
-   branch `planning-funding/1-register`, not yet applied): district and campus improvement planning and federal
-   program compliance as one stack beside Business and Finance. Registered as coming soon. The owner's directive
-   arrived cut off, so design and build wait for the rest; the App stays the current work order.
+9. Planning and Funding (`docs/work-orders/2026-12-11-planning-funding.md`, opened 2026-12-11; phase 0 applied in 0213;
+   phase 1, research and design, done; phase 2, core planning, built in 0214 on branch `planning-funding/2-core`, not
+   yet applied): district, campus and department improvement plans from priority to measured outcome, approved by a
+   second person and sealed, with planned funding and what Educ. Code 11.252(a) and 11.253(d) ask as data. Live from
+   phase 2. Grants and compliance, committees, publishing, actual spending and drafting help are later phases.
+   This is the current work order; the App waits.
 
 ## In order from here
 0. **Apply Wave 1** after the owner merges `w1/wave-1`: Apply migrations, Load demo, the owner steps in the summary.

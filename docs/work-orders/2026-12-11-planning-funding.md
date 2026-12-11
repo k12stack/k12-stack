@@ -1,29 +1,36 @@
 # Work order: the Planning and Funding Stack
 
-Opened 2026-12-11 from the owner's directive (`docs/design/planning-funding-directive.md`) and one instruction: add
-it as a stack next to Business and Finance. Decisions are in `docs/decisions/0009-planning-funding.md`.
+Opened 2026-12-11 from the owner's directive (`docs/design/planning-funding-directive.md`). The design that binds the
+code is `docs/design/planning-funding.md`; decisions are in `docs/decisions/0009-planning-funding.md`; what was read is
+in `docs/knowledge-base/planning-funding/`.
 
-**The directive arrived cut off** in section 5, A2. Phase 0 needs none of the missing text and is done. Phase 1 and
-everything after it wait for the full directive (decision P1).
+**This is the current work order. Opening it pauses the App** (one work order at a time; decision D8).
 
-**This does not replace the current work order.** The App stays current (one work order at a time); this one waits
-at phase 0 until the owner says to start (decision P0). Nothing merges or reaches a database without the owner's word.
+The chain every phase keeps whole: district priority, campus goal, performance objective, strategy, action step,
+assigned employee, funding source, budget, supporting evidence, measured outcome.
 
-The chain every phase has to keep whole: district priority, campus goal, performance objective, strategy, action
-step, assigned employee, funding source, budget, supporting evidence, measured outcome.
+One pull request per phase. Nothing merges or reaches a database without the owner's word. Each phase ships its tests,
+its demo data (labelled sample) and a list of what is not built. The directive's six phases are kept in its order;
+they are split where a phase would be too large to review.
 
-| # | Phase | What ships | State |
+| # | Phase (directive) | What ships | State |
 |---|---|---|---|
-| 0 | Register the stack | The manifest entry, the catalog row, two modules and their departments (0213); the stack's folder and README; the directive as received; the decisions | Built (0213), not yet applied. Coming soon: listed, cannot be turned on |
-| 1 | Research and design | The full directive; the sources read and dated (state law on district and campus planning, the federal program requirements, TEA's guidance), with law and recommended practice kept apart; the design (`docs/design/planning-funding.md`); requirements traced to the directive | Waiting for the full directive |
-| 2 | Plans | District, campus and department plans by year; goals, objectives, strategies and action steps; what a campus inherits, must keep or may edit; templates; draft, review, approval and publication, approved by a second person and sealed; the stack goes live | Not started |
-| 3 | Needs assessment | Configurable categories; data loaded by spreadsheet; charts, year-on-year and disaggregated views; findings and problem statements that name their source data | Not started. Directive text for this section is incomplete |
-| 4 | Funding links | A strategy names its funding source and budget through Business and Finance's events; plan against spending, with every number opening the records behind it | Not started |
-| 5 | Grants and compliance | From Module B of the directive | Not received |
-| 6 | Intelligence | From Module C of the directive; drafting only, behind Core's `ai_check`, naming its source data | Not received |
-| 7 | Records, security review and release | Retention classes from the knowledge base, isolation and access tests | Not started |
+| 0 | Register the stack | The manifest entry, the catalog row, two modules and their departments | Applied (0213) |
+| 1 | Research, assessment and design | The sources read and dated, law and guidance kept apart; the architecture assessment; the design; the decisions | Done. Educ. Code 11.251 to 11.255 read in full at the source. The TEA guide, ESEA and 2 CFR part 200 read in paraphrase from stored copies (decision P8) |
+| 2 | Core planning (1) | Priorities; district, campus and department plans by year; needs; goals a campus inherits; measurable objectives with a gap check; strategies with a responsible person; action steps; planned funding by source and account; progress measurements; submit, approve by a second person, seal; what Educ. Code 11.252(a) and 11.253(d) ask, as data; the overview; two to-do providers; the stack goes live | Built (0214), not yet applied |
+| 3 | Core planning, finished (1) | A new version of an approved plan; plan templates and copy-forward from last year; formative and summative review cycles with configurable dates; milestones, reminders and escalation; spreadsheet import of needs data with column mapping, charts and year-on-year views; import kinds for priorities and plans | Not started |
+| 4 | Committees and publishing (1, 3) | District and campus committees with the composition rules of 11.251(b) to (e); meetings, agendas, attendance, minutes; the yearly public meeting of 11.252(e) and 11.253(g); the board's action through Board and Governance; public plan pages and PDF with chosen public fields | Not started |
+| 5 | Grants and compliance (2) | The grant's compliance record beside finance's award; the requirement library with versions and sources; templates, the TEA guide first, stored as guidance; evidence assignments created from a template; evidence filed once and linked to many requirements; the review workflow with a reason on every return; dashboards that say "administratively complete", never "compliant"; the audit package | Not started. Needs the verbatim federal read (P8) |
+| 6 | Integration and money (3, 5) | Plan against actual spending through Business and Finance's events; unified dashboards by role; cross-module reports with exports; the ERP import frame | Not started. Needs finance to announce grant and spending events |
+| 7 | Intelligence (4) | Drafting help for needs, objectives, reviews and document reading, behind `ai_check`, naming the records it used, never deciding | Not started |
+| 8 | Records, security review and release (6) | Retention classes once verified; isolation and access tests across the stack; other states' frameworks | Not started |
 
-Phases 2 to 4 are drawn from sections 4 and 5 as received and will be redrawn in phase 1 once the rest is read.
+## Phase 2: not built
+- A new version of an approved plan. An approved plan is sealed; until phase 3 a change means a new plan.
+- Bulk loading. Nothing in this phase has an import kind yet (CLAUDE.md asks for one for anything a district sets up).
+- Review cycles, committees, publishing, evidence, AI.
+- Actual spending. The Funding screen shows planned amounts and says actuals are not connected.
+- Retention classes: UNVERIFIED — LEGAL REVIEW REQUIRED (decision P7).
 
-Owner steps for phase 0: merge the pull request, run **Apply migrations** (0213). The website and the demo read
-`stacks/manifest.js` and list the stack as coming soon on their own.
+Owner steps for phase 2: merge the pull request, run **Apply migrations** (0214), run **Load demo**. The website and the
+demo read `stacks/manifest.js` and follow on their own; the website's sync pull request then needs merging.

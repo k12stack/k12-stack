@@ -24,6 +24,7 @@ const supply = (key, name, used90, onHand, cover, verdict, tone) => ({ key, item
 
 import { SIS } from './sis-fixtures.js';
 import { ENERGY } from './energy-fixtures.js';
+import { PLANNING } from './planning-fixtures.js';
 import { GOVERNANCE } from './governance-fixtures.js';
 import { PUBLIC_INFORMATION } from './public-information-fixtures.js';
 import { ELEVATE } from './elevate-fixtures.js';
@@ -31,6 +32,7 @@ import { ELEVATE } from './elevate-fixtures.js';
 export const RPC = {
   ...SIS,
   ...ENERGY,
+  ...PLANNING,
   ...GOVERNANCE,
   ...PUBLIC_INFORMATION,
   ...ELEVATE,
