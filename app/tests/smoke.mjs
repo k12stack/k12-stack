@@ -1367,6 +1367,100 @@ await page.waitForSelector('#dlg .sigstrip a', { timeout: 5000 }).catch(() => {}
 ok(await page.locator('#dlg .sigstrip a').count() === 1 && await page.evaluate(() => window.__calls.some(c => c.fn === 'signatures_for_record' && c.params.p_stack === 'procurement' && c.params.p_kind === 'contract')),
    'Contracts: Signatures on a contract lists its envelopes, asked by stack, kind and record');
 await page.click('#dlg .x');
+// ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(base + '/app/me/index.html');
+await page.waitForSelector('[data-persona]');
+ok(await page.locator('.me-signin h1').innerText() === 'Sign in to your work', 'App: without a person it opens on sign-in, with the demo district\'s people to try');
+await page.evaluate(() => { window.__calls.length = 0; });
+await page.locator('[data-persona="wo_director"]').click();
+await page.waitForSelector('.me-todo');
+ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
+ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
+ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
+ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me-list button').count() === 0,
+   'App: nothing on the list can be ticked off or decided there');
+{ // Everything above the first to-do stays within a fifth of a phone screen, and the switch sits side by side
+  const top = await page.locator('.me-todo').first().evaluate(e => e.getBoundingClientRect().top);
+  ok(top <= 844 * 0.2 + 1, `App: the first to-do starts within 20% of a phone screen (${Math.round(top)}px of 844)`);
+  const [a, b] = await page.locator('.me-switch button').evaluateAll(bs => bs.map(x => x.getBoundingClientRect()));
+  ok(Math.abs(a.top - b.top) < 1 && b.left > a.left, 'App: My role and My employee file sit side by side on a phone'); }
+// Opening a to-do: a card that walks through the stack's checks, then recommends; it decides nothing
+await page.locator('a.me-todo').first().click();
+await page.waitForSelector('#dlg[open] .checks li');
+ok((await calls('my_work_review'))[0]?.params.p_key === 'WO-1042', 'App: opening a to-do asks the stack for its checks (my_work_review)');
+ok(await page.locator('#dlg .checks li').count() === 3 && await page.locator('#dlg .checks li.ok').count() === 1
+   && await page.locator('#dlg .checks li.bad').count() === 1 && await page.locator('#dlg .checks li.warn').count() === 1,
+   'App: the card shows each check as passed, needs review or stop');
+ok(await page.locator('#dlg .checks li.bad .ck-fix').innerText() === 'To correct it: Assign it now so work can start.', 'App: a check that did not pass says how to correct it');
+ok(await page.locator('#dlg .checks li.ok .ck-fix').count() === 0 && /Assign now/.test(await page.locator('#dlg .rechead').innerText()), 'App: the recommendation follows the checks');
+ok(await page.locator('#dlg button:not(.x):not(#notnow), #dlg input').count() === 0, 'App: the card has no decision on it, only the way into the stack');
+{ // The checks resolve one after another (the website's movement), and all of them are shown once it settles
+  const delays = await page.locator('#dlg .checks .ck-ico svg').evaluateAll(els => els.map(e => parseFloat(getComputedStyle(e).animationDelay)));
+  ok(delays.length === 3 && delays[0] < delays[1] && delays[1] < delays[2], `App: each check resolves after the one before it (${delays.join(', ')}s)`);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#dlg .rechead')).opacity === '1', null, { timeout: 6000 });
+  ok(true, 'App: the recommendation appears after the last check'); }
+if (SHOTS) await shot('app-me-card');
+await page.locator('#dlg .me-go').click();
+await page.waitForFunction(() => /^#\/work_orders/.test(location.hash) && document.querySelector('main h1'));
+ok(await page.evaluate(() => !window.__calls.some(c => c.fn === 'start_demo' && c.params.p_persona !== 'wo_director')), 'App: opening a to-do keeps the same person in the demo');
+await page.goto(base + '/app/me/index.html');
+await page.waitForSelector('[data-persona]');   // the mock forgets who you are on a new page; a real session does not
+await page.locator('[data-persona="wo_director"]').click();
+await page.waitForSelector('.me-todo');
+await page.locator('[data-side="file"]').click();
+await page.waitForSelector('.me-cols');
+ok(/Pay stubs/.test(await page.locator('.me-main').innerText()) && /State personal leave/.test(await page.locator('.me-nums').innerText()),
+   'App: the employee file is the Employee Stack\'s my_day(): pay stubs and leave balances');
+ok(await page.locator('.me-band.file').count() === 1, 'App: a band says which side you are on');
+if (SHOTS) await shot('app-me-file');
+await page.locator('[data-side="role"]').click();
+await page.waitForSelector('.me-todo');
+if (SHOTS) await shot('app-me-todos');
+// Dashboard: the stacks' own measures; the App computes nothing and saves only the person's choice
+await page.locator('[data-tab="dash"]').click();
+await page.waitForSelector('.me-tile');
+ok(await page.locator('.me-tile').count() === 2 && await page.locator('.me-tile b').first().innerText() === '37', 'App: the dashboard shows the measures my_measures() marks as shown');
+ok(await page.locator('.me-tile').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: every number opens the records behind it');
+ok(await page.locator('.me-count').innerText() === '3', 'App: the to-do count stays on its tab while the dashboard is open');
+if (SHOTS) await shot('app-me-dashboard');
+await page.evaluate(() => { window.__calls.length = 0; });
+await page.locator('#customize').click();
+await page.waitForSelector('[data-pick]');
+await page.locator('[data-pick="facilities.work:urgent"]').click();
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_my_measures'));
+ok(JSON.stringify((await calls('save_my_measures'))[0].params.p_ids) === JSON.stringify(['facilities.work:open', 'facilities.work:past', 'facilities.work:urgent']),
+   'App: Customize saves the person\'s choice through save_my_measures()');
+await page.locator('[data-tab="todo"]').click();
+await page.waitForSelector('.me-todo');
+// The assistant: "it's cold in here" is walked through, checked by the stack, and sent only on the person's yes
+const ask = async text => { await page.locator('#asst-in').fill(text); await page.locator('#asst-form button').click(); };
+await page.evaluate(() => { window.__calls.length = 0; });
+await ask("it's cold in here");
+await page.waitForFunction(() => /Which campus or building/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(/sorry it's cold/.test(await page.locator('#asst-reply').innerText()), 'App: the assistant answers kindly, knows it is a maintenance problem, and asks for the campus first');
+ok(!(await calls('process_step')).some(c => c.params.p_op === 'submit'), 'App: nothing is sent while it is still asking');
+await page.locator('#asst-reply [data-say="Riverbend Elementary"]').click();
+await page.waitForFunction(() => /Which room or area/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(true, 'App: it asks only for what is still missing, one question at a time');
+await ask('204');
+await page.waitForSelector('#asst-reply .checks li');
+{ const pv = (await calls('process_step')).find(c => c.params.p_op === 'preview');
+  ok(pv && pv.params.p_args.facts.location_key === 'RBE' && pv.params.p_args.facts.room === '204' && pv.params.p_args.facts.category === 'HVAC' && pv.params.p_args.facts.title === 'Room is too cold',
+     'App: it worked out the problem and the kind of work itself, and took the campus and room from the answers'); }
+ok(await page.locator('#asst-reply .checks li').count() === 3 && await page.locator('#asst-send').count() === 1, 'App: the stack\'s own checks run as a check card before anything is sent');
+ok(!(await calls('process_step')).some(c => c.params.p_op === 'submit'), 'App: still nothing sent');
+if (SHOTS) await shot('app-me-assistant');
+await page.locator('#asst-send').click();
+await page.waitForFunction(() => /Done\./.test(document.querySelector('#asst-reply')?.innerText || ''));
+{ const sb = (await calls('process_step')).filter(c => c.params.p_op === 'submit');
+  ok(sb.length === 1 && sb[0].params.p_args.said === "it's cold in here" && /WO-1050/.test(await page.locator('#asst-reply').innerText()), 'App: pressing Send it submits once, through the stack, and says what was opened'); }
+await ask('show my dashboard');
+await page.waitForSelector('.me-tile');
+ok(true, 'App: the assistant also takes a person where they ask to go');
+await page.locator('[data-tab="todo"]').click();
+await page.waitForSelector('.me-todo');
+await page.setViewportSize({ width: 1280, height: 900 });
 
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);

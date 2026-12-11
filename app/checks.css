@@ -1,0 +1,24 @@
+/* The check run (owner direction, 2026-12-11; docs/design/app.md, Check cards). Loaded the first time a card with
+   checks is drawn (checks() in app/ui.js), so it costs nothing before then. Inside a dialog or a .runchecks block the
+   checks resolve one after another, then the recommendation rises in; under reduced motion they are simply shown. */
+.checks { list-style: none; margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; font-size: 14px; color: var(--ink-secondary); }
+.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+.ck-ico { position: relative; width: 22px; height: 22px; }
+.ck-ico svg { display: block; width: 22px; height: 22px; }
+.checks li.ok .ck-ico { color: var(--success); } .checks li.warn .ck-ico { color: var(--warning); } .checks li.bad .ck-ico { color: var(--danger); } .checks li.skip .ck-ico { color: var(--line-strong); } .checks li.skip { color: var(--ink-muted); }
+.ck-body b { color: var(--ink); font-weight: 600; }
+.rec .ck-body b { color: var(--ink); }
+.ck-fix { display: block; margin-top: 2px; color: var(--ink); }
+.ck-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(dialog, .runchecks) .checks .ck-ico svg { opacity: 0; transform: scale(.5); animation: ckpop .3s cubic-bezier(.2, 1.5, .4, 1) forwards; animation-delay: calc(var(--i) * .55s + .55s); }
+  :is(dialog, .runchecks) .checks .ck-ico::before { content: ""; position: absolute; inset: 3px; border: 2px solid var(--line-strong); border-top-color: transparent; border-radius: 50%;
+    animation: ckspin .7s linear infinite, ckgone .01s linear forwards; animation-delay: 0s, calc(var(--i) * .55s + .55s); }
+  :is(dialog, .runchecks) .checks .ck-body { opacity: .45; animation: ckshow .25s ease-out forwards; animation-delay: calc(var(--i) * .55s + .55s); }
+  :is(dialog, .runchecks) .rec.haschecks .rechead { opacity: 0; animation: ckrise .35s ease-out forwards; animation-delay: calc(var(--n) * .55s + .65s); }
+}
+@keyframes ckspin { to { transform: rotate(360deg); } }
+@keyframes ckgone { to { opacity: 0; visibility: hidden; } }
+@keyframes ckpop { to { opacity: 1; transform: none; } }
+@keyframes ckshow { to { opacity: 1; } }
+@keyframes ckrise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

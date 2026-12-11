@@ -159,14 +159,29 @@ export function openDialog(title, body, onReady) {
 }
 // ---------- recommendations: a verdict, a one-line summary, and every reason behind an (i) button ----------
 const INFO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r="0.7" fill="currentColor"/></svg>';
-let recN = 0;
+// The check run (docs/design/app.md, Check cards): wherever a person has to act, each check in order (passed, needs
+// review, stop), why, and what corrects it; then the recommendation. Its styles and movement are app/checks.css.
+let ckCss = false;
+const needCheckCss = () => { if (ckCss || typeof document === 'undefined') return; ckCss = true;
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./checks.css', import.meta.url).href; document.head.appendChild(l); };
+const CK = {
+  ok: ['Passed', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="var(--surface)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
+  warn: ['Needs your review', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22 20.5H2Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 10v4.6" stroke="var(--surface)" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.2" fill="var(--surface)"/></svg>'],
+  skip: ['Not run', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>'],
+  bad: ['Stop', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8l5.5 5.5v8L16 21.5H8L2.5 16V8Z" fill="currentColor"/><path d="m9 9 6 6M15 9l-6 6" stroke="var(--surface)" stroke-width="2.2" stroke-linecap="round"/></svg>'] };
+export function checks(reasons) {
+  const list = (typeof reasons === 'string' ? JSON.parse(reasons || '[]') : (reasons || [])).filter(Boolean);
+  if (!list.length) return '';
+  needCheckCss();
+  return `<ol class="checks" style="--n:${list.length}">${list.map((x, i) => { const k = x.skipped ? 'skip' : x.ok === true ? 'ok' : x.ok === false ? 'bad' : 'warn';
+    return `<li class="${k}" style="--i:${i}"><span class="ck-ico">${CK[k][1]}</span><span class="ck-body">${x.name ? `<b>${esc(x.name)}</b> ` : ''}<span class="ck-sr">${CK[k][0]}: </span>${esc(x.text)}${
+      x.fix && k !== 'ok' && k !== 'skip' ? `<span class="ck-fix">To correct it: ${esc(x.fix)}</span>` : ''}</span></li>`; }).join('')}</ol>`;
+}
 export function rec(r, label = 'Recommendation') {
   if (!r || !r.verdict) return '';
-  const reasons = typeof r.reasons === 'string' ? JSON.parse(r.reasons || '[]') : (r.reasons || []);
-  const id = `why${++recN}`;
-  return `<div class="rec ${esc(r.tone || 'ok')}"><div class="rechead"><div class="rectext"><span class="reclabel">${esc(label)}</span> <b>${esc(r.verdict)}</b><div class="recsum">${esc(r.summary || '')}</div></div>
-${reasons.length ? `<button type="button" class="infobtn" aria-expanded="false" aria-controls="${id}" aria-label="Why this recommendation" title="Why">${INFO}</button>` : ''}</div>
-${reasons.length ? `<ul class="why" id="${id}" hidden>${reasons.map(x => `<li class="${x.ok === true ? 'ok' : x.ok === false ? 'bad' : 'warn'}">${esc(x.text)}</li>`).join('')}</ul>` : ''}</div>`;
+  const list = checks(r.reasons);
+  return `<div class="rec ${esc(r.tone || 'ok')}${list ? ' haschecks' : ''}" style="--n:${list ? (list.match(/<li /g) || []).length : 0}">${list}
+<div class="rechead"><div class="rectext"><span class="reclabel">${esc(label)}</span> <b>${esc(r.verdict)}</b><div class="recsum">${esc(r.summary || '')}</div></div></div></div>`;
 }
 /** A decision with its reasons on screen: the facts, a recommendation, what it rests on, and each choice.
  *  facts [[label, html]] · rec {verdict, tone, summary, reasons} · basis [{kind, cite, text, note, verified}] ·
