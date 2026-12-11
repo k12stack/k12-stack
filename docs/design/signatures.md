@@ -1,0 +1,95 @@
+# Core › Signatures
+
+Owner request, 2026-12-10: "embed a signature tool like DocuSign in K12stack.org ... a tool to get signatures and not
+just approvals where they are needed." Built in Core (migration 0204), modeled on SignuDoc
+(github.com/NYLLON-SOFTWARE/SignuDoc, MIT License, © 2026 Nyllon Software). No SignuDoc code is copied; its design is
+followed: envelopes, signing order, placed fields, consent to electronic records, a hash-chained audit trail, a sealed
+copy with a certificate of completion, and a public Verify page.
+
+Not legal advice.
+
+## Approval or signature
+An **approval** is an official action inside the district: one authority check on the server (`authorize`), logged.
+It stays as it is. A **signature** is a person putting their name to a document: a contract with a vendor, an offer
+letter, a guardian's permission, an IEP or 504 plan, an investment report, a restraint report. The signer may not have
+an account at all. Signatures is for the second; it never replaces an approval, and an approval never needs it.
+
+## Why Core
+Every stack has papers that need signing. One engine means one audit trail, one sealed copy filed once in `documents`
+(principle 4), and one place a district sets its consent text and deadlines. A stack names its record as the
+envelope's source (`source_stack`, `source_kind`, `source_id`, `source_ref`) and listens for `core.signature.*`; it never
+keeps signature rows of its own. Signatures is on every live stack's menu (a shared screen, like Import and Settings),
+and stays in the stack the person is working in.
+
+## The flow
+1. **Draft.** Any staff member (`core.signatures.send`, level 1 and up) creates an envelope, uploads a PDF to the
+   private `signature-files` bucket at a path the server names (`<org>/<envelope>/<sha256>.pdf`), and the server records
+   its SHA-256 and page sizes.
+2. **Recipients.** Up to 25 signers in steps (the same step signs at the same time) and copy recipients. Each signer
+   proves who they are by one of:
+   - **Sign-in**: district staff; the link opens only for that person signed in (the default for staff).
+   - **Email code**: a 6-digit code emailed to the same address, 10 minutes, five wrong tries lock the link.
+   - **Access code**: the sender gives it out of band; stored only as a hash.
+   - **Link**: the emailed link alone.
+3. **Fields.** Signature, Initials, Date signed, Name, Text, Checkbox, placed on the pages as fractions of the page from
+   its top-left corner, each tied to one signer. Every signer must have a signature field before sending.
+4. **Send.** The envelope opens for 3 to 90 days (setting `signature_link_days`). Step 1 is emailed. A link is
+   `<district id>.<random>`; only its SHA-256 is stored. Reminders go every N days (`signature_reminder_days`), each
+   with a fresh link.
+5. **Sign** (`#/sign/<link>`, no account). Prove identity if asked; agree to use electronic records and signatures (the
+   district's words, `signature_consent_text`, fingerprinted with the consent); see earlier signers' fields, locked; type
+   or draw a signature; fill fields; Finish. Or decline with a reason, which stops the envelope and tells the sender.
+6. **Complete and seal.** When the last step signs, the envelope is Completed and the `signatures` function builds the
+   sealed copy: every field drawn in, then a certificate of completion (each signer, how they proved who they were,
+   when they agreed, opened and signed, from where, with their signature) and the whole audit trail. It is stored as
+   `<org>/<envelope>/sealed-<sha256>.pdf`, filed once in `documents` (kind `signed_document`) linked to the envelope and
+   the source record, and everyone is emailed. Sealing retries every 5 minutes, up to 5 times.
+7. **Verify** (`#/verify/<district>`, no account). The browser computes a file's SHA-256 and asks whether the district
+   sealed that file. The file never leaves the device.
+
+## Evidence
+- `sig_events` is one hash chain per envelope: each row's hash covers its number, time, event, actor, recipient,
+  detail and the hash before it. A trigger sets these on insert, whoever inserts. Rows can't be updated or deleted (a
+  draft's trail goes with the draft; a sandbox's when it is thrown away). `_sig_chain_ok` recomputes a chain; the
+  envelope screen, the certificate and Verify show the result.
+- IP address and browser come from the request headers PostgREST passes (`request.headers`).
+- Tokens, access codes and email codes are stored only as SHA-256 hashes.
+
+## Law (each checked 2026-12-10 against statutes.capitol.texas.gov)
+- Tex. Bus. & Com. Code 322.007(d): if a law requires a signature, an electronic signature satisfies it.
+- Tex. Bus. & Com. Code 322.005: the parties agree to transact electronically; each signer agrees on the signing page.
+- Tex. Bus. & Com. Code 322.017: each governmental agency decides whether and to what extent it sends and accepts
+  electronic records and signatures. Recorded as `signature_district_decision`; blank shows "Pause and confirm".
+- 15 U.S.C. 7001(c) (E-SIGN consumer disclosure) shapes the consent text. Not in the legal baseline yet (backlog).
+- Retention: a signed copy follows the series of the record it is. No default series is assigned
+  (UNVERIFIED — LEGAL REVIEW REQUIRED). Legal holds block deleting an envelope.
+
+## Who sees what
+| Who | Sees | Does |
+|---|---|---|
+| The sender | Their own envelopes, drafts included | Edit a draft, send, remind, void, delete a draft |
+| A staff signer | Envelopes they are named on (not drafts) | Sign now from the screen when it is their turn |
+| Chiefs and the superintendent (`core.signatures.oversee`) | Every sent envelope in the district | Void any |
+| A link holder | That envelope's document, their own fields and earlier signers' filled fields | Prove, consent, sign or decline; download the document, then the sealed copy for 60 days |
+| Anyone | Verify: whether a file matches a sealed copy, its title, who signed and when | Nothing else |
+
+Screens read only server functions; the four tables are closed to the browser.
+
+## Server functions
+Staff: `signature_envelopes`, `signature_envelope`, `signature_envelope_save`, `signature_file_path`,
+`signature_document_set`, `signature_recipients_save`, `signature_fields_save`, `signature_send`, `signature_remind`,
+`signature_void`, `signature_delete_draft`, `signature_sign_link`. Signer (anon): `public_signature_open`,
+`public_signature_send_code`, `public_signature_prove`, `public_signature_consent`, `public_signature_submit`,
+`public_signature_decline`, `public_signature_file`, `public_signature_verify`. Service role only:
+`signature_seal_queue`, `signature_seal_input`, `signature_seal_done`, `signature_seal_failed`. Hourly: `_sig_sweep`
+(expiry and reminders).
+
+## Owner steps before it works on the dev project
+1. Apply 0204.
+2. Deploy the `signatures` function (`supabase functions deploy signatures`); it uses the `KICK_SECRET` already set for
+   email, and `APP_URL` if the app is not at https://app.k12stack.org.
+3. Load `supabase/seed/demo_signatures.sql` on the demo project for the two demo envelopes.
+
+## Not built (docs/backlog.md)
+A PAdES certificate seal, templates and send-to-many, correcting a signer's email, rotated pages, non-Latin fonts on the
+certificate, and each stack's own "Send for signature" button.

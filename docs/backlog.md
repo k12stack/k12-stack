@@ -6,6 +6,16 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SR-04 First state collections (finance budget and actual, staff, payroll): need R-01, TEA's data standards. UNVERIFIED — LEGAL REVIEW REQUIRED until supplied.
 - SR-05 Reporting calendar from R-01's submission timeline; until then a district-entered due date per collection, once a collection exists.
 - Retention series for a sealed state submission (report_runs, report_files): UNVERIFIED — LEGAL REVIEW REQUIRED.
+- Signatures (0204) follow-ons, one line each, not built:
+  - A cryptographic PAdES seal on the sealed copy with the district's own certificate (SignuDoc's pdf-seal), on top of today's SHA-256 fingerprint and hash chain. Needs the owner's choice of certificate and where its key lives.
+  - Templates (roles instead of names) and send-to-many from a CSV.
+  - Correct a signer's email after sending (the old link stops, the new address gets a fresh one).
+  - Rotated pages and PDFs whose crop box differs from the media box: fields are placed and stamped on the unrotated media box today.
+  - Fonts beyond WinAnsi on the sealed copy (names in Chinese, Greek, Cyrillic): today they print as "?" (the signature image is unaffected).
+  - Each stack opening drafts for its own papers (contracts, offer letters, IEP and 504 plans, investment reports, restraint reports) with `newSignatureDraft`, and listening for `core.signature.sealed`. The ad-hoc signature tables (`plan_signatures` 0158, `investment_report_signatures` 0136) move onto envelopes only with the owning stack's work order.
+  - A default retention series for a signed copy that has no source record: UNVERIFIED — LEGAL REVIEW REQUIRED.
+  - The district's electronic signature decision (Tex. Bus. & Com. Code 322.017) as a validated policy upload, like other district rules (principle 5); today it is a text setting.
+  - Add Tex. Bus. & Com. Code ch. 322 and 15 U.S.C. 7001 to the legal baseline by GOVERNANCE.md (15 U.S.C. § 7001 is on the known-gaps list until then; the inventory does not read Bus. & Com. Code citations yet).
 - Owner decision: deploy `wo-intake`, `lti`, `mcp` and `canva` with their secrets, or leave them off; if off, their screens should say "Not connected in this demo" instead of failing.
 
 ## Business and Finance

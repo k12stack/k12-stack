@@ -189,6 +189,9 @@ For each department a chief owns, the workspace shows:
 | `energy.exception.raised` / `energy.bill.received` | Energy Management (0163) | Nothing yet. Raised when a detector opens a new exception, and when a utility bill is entered |
 | `energy.bill.payment_requested` | Energy Management (0164) | Nothing yet. Raised when a person sends a utility bill to Business and Finance as a requisition (through `submit_requisition`, which announces `procurement.requisition.submitted`) |
 | `core.report.sealed` / `core.report.submitted` / `core.report.finding_opened` | Core reporting (0145, SR-02, SR-03) | Nothing yet. A run sealed with its hash, the agency's receipt recorded, new would-fail findings |
+| `core.signature.sent` / `core.signature.signed` | Core signatures (0204) | Nothing yet. An envelope went out for signature; one signer signed. The payload names the source record (`source.stack`, `kind`, `id`, `ref`) |
+| `core.signature.completed` / `core.signature.sealed` | Core signatures (0204) | The source stack marks its record signed (nothing subscribes yet). `sealed` carries the `documents` id and SHA-256 of the signed copy with its certificate |
+| `core.signature.declined` / `core.signature.voided` / `core.signature.expired` | Core signatures (0204) | Nothing yet. The envelope stopped; the source stack can reopen its record |
 | `payroll.run.released` | Payroll (0149, PY-08) | Finance posts one balanced entry: pay and the district's share to the positions' accounts, net pay to cash, withholdings to payables |
 | `payroll.check.voided` | Payroll (0149, PY-08) | Finance reverses that paycheck's lines; the Employee Stack marks the stub void |
 | `payroll.stub.issued` | Payroll (0149, PY-09) | The Employee Stack files the pay stub and notifies the employee (topic `payroll.pay_stub`, required) |

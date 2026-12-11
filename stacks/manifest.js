@@ -86,6 +86,7 @@ export default {
       "Approval paths",
       "Settings",
       "Import",
+      "Signatures",
       "Audit"
     ],
     "menus": {
@@ -103,6 +104,7 @@ export default {
         "Integrations",
         "Connections",
         "Portals",
+        "Signatures",
         "Import",
         "Audit"
       ]
@@ -115,7 +117,8 @@ export default {
       "app/pages/core.js",
       "app/pages/access.js",
       "app/pages/core-reporting.js",
-      "app/pages/core-sync.js"
+      "app/pages/core-sync.js",
+      "app/pages/signatures.js"
     ],
     "mounts": [
       {
@@ -139,6 +142,7 @@ export default {
       "District",
       "Portals",
       "Security",
+      "Signatures",
       "Structure"
     ]
   },
@@ -171,6 +175,7 @@ export default {
           "Inspections",
           "Campus health",
           "Parts",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -232,6 +237,7 @@ export default {
           "Organizations",
           "Venues",
           "Blackouts",
+          "Signatures",
           "Settings",
           "Import"
         ],
@@ -296,6 +302,7 @@ export default {
           "RFIs and submittals",
           "Board report",
           "Funding",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -354,6 +361,7 @@ export default {
           "Accounts and meters",
           "Bills",
           "Budget and forecast",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -476,6 +484,7 @@ export default {
           "Bank accounts",
           "Bank reconciliation",
           "Switching over",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -586,13 +595,15 @@ export default {
           "Relations",
           "Onboarding",
           "My HR",
+          "Signatures",
           "Settings",
           "Import"
         ],
         "employee": [
           "My HR",
           "Jobs",
-          "My hiring"
+          "My hiring",
+          "Signatures"
         ]
       },
       "menuNeeds": {
@@ -669,7 +680,8 @@ export default {
           "Absences",
           "Subs",
           "Staff",
-          "Access"
+          "Access",
+          "Signatures"
         ],
         "sub": [
           "Sub jobs",
@@ -756,6 +768,7 @@ export default {
           "Connections",
           "TEKS",
           "Courses",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -843,6 +856,7 @@ export default {
           "Discipline",
           "Special programs",
           "Data protection",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -943,6 +957,7 @@ export default {
           "Incentive allotment",
           "Reports",
           "Rules",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -1032,6 +1047,7 @@ export default {
           "Cybersecurity",
           "Team",
           "Automations",
+          "Signatures",
           "Settings"
         ]
       },
@@ -1118,6 +1134,7 @@ export default {
           "Law changes",
           "Policy audit",
           "Calendar",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -1183,6 +1200,7 @@ export default {
           "Department work",
           "Legal",
           "Connectors",
+          "Signatures",
           "Settings"
         ]
       },
@@ -1237,6 +1255,7 @@ export default {
           "Messages",
           "Alerts",
           "Audiences",
+          "Signatures",
           "Settings",
           "Import"
         ]

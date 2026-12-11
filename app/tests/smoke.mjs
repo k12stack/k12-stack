@@ -1341,6 +1341,24 @@ ok(await page.evaluate(() => window.__uploads.some(u => u.bucket === 'district-d
      && window.__calls.some(c => c.fn === 'receive_po')), 'Phone: the photo is hashed, stored, filed with the order, and the order received');
 await page.setViewportSize({ width: 1280, height: 900 });
 
+// Core › Signatures (0204): a signer opens a link with no account, adopts a signature and finishes; Verify checks a file
+await page.goto(base + '/#/sign/a0000000-0000-0000-0000-000000000001.' + 'x'.repeat(64));
+await page.waitForSelector('.sigfield.mine', { timeout: 15000 });
+ok(await page.locator('.sigfield.mine').count() === 2 && await page.locator('.sigfield.locked img').count() === 1,
+   'Signing link: the signer sees their two fields and the earlier signature, locked');
+await page.locator('.sigfield.mine:not([disabled])').first().click();
+await page.fill('#sigtext', 'Demo Operations Chief'); await page.click('#sigok');
+await page.waitForFunction(() => !document.querySelector('#finish').disabled);
+await page.click('#finish');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'public_signature_submit'), null, { timeout: 5000 }).catch(() => {});
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_submit' && /^data:image\/png;base64,/.test(c.params.p_values.signature_png) && c.params.p_values.method === 'typed')),
+   'Signing link: a typed signature is adopted and submitted as an image');
+await page.goto(base + '/#/verify/demo'); await page.waitForSelector('#pick');
+await page.setInputFiles('#pick', join(root, 'app/samples/permission-slip.pdf'));
+await page.waitForSelector('.okbox', { timeout: 5000 }).catch(() => {});
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_verify' && c.params.p_sha256 === '93cd3341384778ffecc47fe6532023859c0a9a3ec34e27adc3169a96d2f81877')),
+   'Verify: the file\'s fingerprint is computed in the browser and only the fingerprint is sent');
+
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);
 await browser.close();
