@@ -45,7 +45,7 @@ writeFileSync(new URL('core/tests/api_surface.test.sql', root),
 
 // Functions a signed-in browser can call that the app never calls: candidates to close, for the owner to review
 const files = d => readdirSync(new URL(d, root)).filter(f => f.endsWith('.js')).map(f => readFileSync(new URL(d + f, root), 'utf8'));
-const src = [...files('app/'), ...files('app/pages/'), ...readdirSync(new URL('stacks/', root), { withFileTypes: true })
+const src = [...files('app/'), ...files('app/pages/'), ...files('app/me/'), ...readdirSync(new URL('stacks/', root), { withFileTypes: true })
   .filter(d => d.isDirectory()).flatMap(d => { try { return [readFileSync(new URL(`stacks/${d.name}/index.js`, root), 'utf8')]; } catch { return []; } }),
   ...readdirSync(new URL('supabase/functions/', root)).flatMap(d => { try { return readdirSync(new URL(`supabase/functions/${d}/`, root)).filter(f => /\.(ts|js)$/.test(f)).map(f => readFileSync(new URL(`supabase/functions/${d}/${f}`, root), 'utf8')); } catch { return []; } })].join('\n');
 // Called through rpc(), act() or a name held in a variable: any quoted function name in the code counts as called

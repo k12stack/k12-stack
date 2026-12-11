@@ -36,9 +36,32 @@ Core sometimes needs rows a stack owns. It never reads the stack's tables: it ca
 | `report_feed` | `f(p_args jsonb) returns table (record_type text, record_key text, source_ref text, data jsonb)` | State reporting (SR-02) |
 | `audience` | `f(p_args jsonb) returns table (person uuid, channel_hints jsonb)` | Communications (CM-02) |
 | `sync_import` | `f(p_args jsonb) returns jsonb` | System-of-record sync (ID-05) |
+| `process` | `f(p_args jsonb) returns jsonb` | The assistant's walk-throughs (`0211`, the App): `describe`, `choices`, `preview`, `submit` |
+| `todo` | `f(p_args jsonb) returns table (key text, title text, detail text, due date, link text)` | My work (`0208`, the App) |
+| `measure` | `f(p_args jsonb) returns table (key text, label text, value text, tone text, link text, starter boolean)` | My measures (`0209`, the App) |
+| `review` | `f(p_args jsonb) returns jsonb` (`{facts, rec: {verdict, tone, summary, reasons: [{name, ok, text, fix}]}}`) | The card behind a to-do (`0210`, the App) |
 
 A provider is SECURITY DEFINER, applies the organization wall and its stack's own rules itself, and its key starts with
 its module (`people.staff`, `student.guardians`). Core's own: `core.staff` (staff: all, a department, a campus).
+
+**My work (`0208`).** `my_work()` answers "what is waiting on me?" for the signed-in person: their open task
+assignments, then the rows of every `todo` provider whose stack the district has turned on, with the count the App's
+badge shows. A `todo` provider answers for the signed-in person only, applies its stack's own rule for who the ask
+waits on, and never writes: listing an ask is not a decision. Nothing closes an ask from the list; a row leaves when
+its stack stops returning it. Registered so far: `facilities.assign` (open work orders nobody has) and
+`people.absences` (leave requests waiting on a supervisor). A provider that fails is named in `unavailable` and the
+rest of the list still shows.
+
+**Processes (`0211`).** `my_processes()` lists what the signed-in person can ask the assistant to start, from the
+`process` providers of the stacks that are turned on. `process_step(key, op, args)` runs one step: `choices` and
+`preview` read; `submit` runs the stack's own function, so its authority checks and audit lines are the stack's. A
+process is added by registering a provider; the App and Core do not change.
+
+**My measures (`0209`).** `my_measures()` returns every measure the signed-in person may see, from the `measure`
+providers of the stacks that are turned on, each marked shown or not; `save_my_measures(ids)` keeps the person's own
+choice (at most twelve, only measures they can see). Before a person chooses, the first `app_measures_start` suggested
+measures show. A provider formats its own value, gives its own tone and links to the records behind the number; Core
+and the App compute nothing. Registered so far: `facilities.work` and `people.hr`.
 
 ## Tests
 `npm test` runs everything. `bash core/tests/run.sh <file>` runs one SQL test file, e.g. only the stack you touched.

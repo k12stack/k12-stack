@@ -253,6 +253,8 @@ body.public { background: var(--surface-subtle); }
 .linkbtn:hover { text-decoration: underline; }
 .hero .cta { display: inline-flex; align-items: center; margin-top: 20px; min-height: 44px; padding: 0 18px; border-radius: 6px; background: var(--brand); color: var(--on-brand); font-weight: 600; text-decoration: none; }
 .hero .cta:hover { background: var(--brand-hover); }
+.hero .cta.ghost { margin-left: 8px; background: transparent; color: var(--brand); border: 1px solid var(--line-strong); }
+.hero .cta.ghost:hover { background: var(--hover); }
 .hero.start { max-width: 720px; }
 .hero.start h2 { color: var(--ink); font-size: 22px; margin: 32px 0 10px; }
 .hero .small, .launch .small { font-size: 13.5px; color: var(--ink-muted); line-height: 1.5; }
