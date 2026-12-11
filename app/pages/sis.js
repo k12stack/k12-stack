@@ -1,5 +1,6 @@
 // Student Records Stack: the SIS screens (work order docs/work-orders/2026-12-04-sis.md). Each screen reads one
 // server function and never a student table: restricted fields arrive masked, and a reveal is a logged act.
+import { sigStrip } from '../sigsend.js';
 import { main, esc, day, when, rpc, act, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog } from '../ui.js';
 
 export const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : []);
@@ -423,7 +424,9 @@ async function openCase(id, again) {
     <b>Services</b>${li(list(p.services), x => `${esc(x.service)}${x.minutes ? `, ${x.minutes} minutes` : ''}${x.frequency ? `, ${esc(x.frequency)}` : ''}${x.provider ? `, ${esc(x.provider)}` : ''}${x.location ? `, ${esc(x.location)}` : ''}${edit ? ` <a href="#" data-rm="plan_services|${x.id}">Remove</a>` : ''}`)}
     <b>Accommodations</b> <span class="small muted">(teachers of the student's classes see these, and only these)</span>${li(list(p.accommodations), a => `${esc(a.text)} <span class="small muted">${esc(a.applies_to)}</span>${edit ? ` <a href="#" data-rm="plan_accommodations|${a.id}">Remove</a>` : ''}`)}
     <b>Signatures</b>${li(list(p.signatures), x => `${esc(x.name)}, ${esc(x.role)}, ${day(x.on)}${x.agreed ? '' : ' ' + pill('Disagrees', 'warn')}${edit ? ` <a href="#" data-rm="plan_signatures|${x.id}">Remove</a>` : ''}`)}
-    ${p.meeting_notes ? `<p><b>Meeting notes.</b> ${esc(p.meeting_notes)}</p>` : ''}`;
+    ${p.meeting_notes ? `<p><b>Meeting notes.</b> ${esc(p.meeting_notes)}</p>` : ''}
+    ${c.can_write ? sigStrip({ title: `${c.program} plan: ${c.student}`, stack: 'student', kind: 'plan', id: p.id, ref: '#/student_records/special-programs',
+        label: 'Send the plan for signature', why: 'Parents and team members sign the plan; when it is sealed, their names are added to the plan\'s signatures.' }) : ''}`;
   openDialog(`${c.student} · ${c.program}`, `<p class="small muted">Grade ${esc(c.grade || '')} · ${status(c.status)} · case manager ${esc(c.case_manager || 'not named')} · opened ${day(c.opened_on)} · this opening was logged</p>
     ${list(c.deadlines).map(d => `<p class="${d.late ? 'notice' : 'small'}"><b>${esc(d.label)}</b> due ${d.due ? day(d.due) : 'when the calendar reaches it'}${d.late ? ' (past due)' : ''}${d.basis ? ` <span class="muted">${esc(d.basis)}</span>` : ''}</p>`).join('')}
     <p><b>Referral.</b> ${esc(c.referral_reason || '')} <span class="small muted">${esc(c.referral_source || '')}</span></p>

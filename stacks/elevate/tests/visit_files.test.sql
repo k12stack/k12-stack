@@ -95,9 +95,15 @@ select elevate_visit_file_add(jsonb_build_object('observation', :'o1', 'kind', '
 select t_ok(:'f1' <> '' and :'f2' <> '', 'Paz attaches the lesson plan and records a voice note');
 select t_ok(t_allowed(elevate_visit_file_transcript(:'f2', 'Pairs compared results aloud; one pair changed its prediction.')) and not t_allowed(elevate_visit_file_transcript(:'f1', 'text')),
             'She types the voice note''s transcript; an attachment has none');
-select t_ok((elevate_transcribe_input(:'f2') ->> 'path') = :'p2' and not t_allowed(elevate_transcribe_input(:'f1')), 'The transcription service is given her voice note, and only a voice note');
+select t_ok(not t_allowed(elevate_transcribe_input(:'f2')) and (elevate_transcribe_input(:'f2') ->> 'reason') like '%voice carries names%', 'No recording is sent to a model: a voice carries names (0203)');
 select t_ok(jsonb_array_length(elevate_observation(:'o1') -> 'files') = 2 and (elevate_observation(:'o1') -> 'files' -> 1 ->> 'transcript') like 'Pairs compared%', 'Her visit lists both files');
 select t_ok((elevate_assist_input(:'o1', 'Organize notes', 'Anthropic (own key)', 'claude-test', true) -> 'input' -> 'transcripts' ->> 0) like 'Pairs compared%', 'Drafting help can read the transcript');
+-- ===== nothing identifying goes to a model (0203) =====
+select t_ok(t_allowed(elevate_visit_file_transcript(:'f2', 'Tia Cole asked Ms. Ortiz to call 281-555-0134 or email tia.cole@district.example; Cole used ID 4471209. Paz Ruiz agreed. Ted Shaw watched at Test Elementary.')), 'Paz types a transcript full of names');
+select elevate_assist_input(:'o1', 'Organize notes', 'Anthropic (own key)', 'claude-test', true) as sent \gset
+select t_ok(:'sent'::jsonb::text !~* '\m(tia|cole|ortiz|paz|ruiz|ted|shaw|elementary|281-555|district\.example|4471209)\M', 'No name, phone, email or ID is in what is sent');
+select t_ok((:'sent'::jsonb -> 'input' -> 'transcripts' ->> 0) like 'the teacher asked [name] to call [phone] or email [email]; the teacher used ID [number]. the % agreed. [name] watched at the campus.', 'The visit''s people become their part; others are withheld');
+select t_ok((:'sent'::jsonb ->> 'withheld') like 'Names, IDs%', 'Drafting help says what was withheld');
 select t_ok(elevate_file_access(:'p1', false) and elevate_file_access(:'p1', true) and elevate_file_removable(:'p1'), 'Paz may read, add and remove while the visit is a draft');
 select pg_temp.as_user(:'TCH');
 select t_ok(not elevate_file_access(:'p1', false) and elevate_visit_file_path(:'o1', :'SHA1', 'pdf') is null and not t_allowed(elevate_visit_file_transcript(:'f2', 'mine')),

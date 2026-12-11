@@ -1,0 +1,60 @@
+/* Core › Signatures (app/sigkit.js, app/sign.js, app/pages/signatures.js). Loaded with those screens by app/sig-style.js,
+   not with the first page (first-load budget, app/tests/budget.test.mjs). Tokens only, as in app/styles.css. */
+.signwrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 48px; font-size: 17px; }
+.signwrap h1 { font-size: 28px; margin: 6px 0 10px; }
+.sigmsg { margin: 8px 0 16px; padding: 10px 14px; border-left: 3px solid var(--brand); background: var(--surface); }
+.sigconsent { max-width: 720px; padding: 20px 22px; }
+.sigconsent p { line-height: 1.55; }
+.sigconsent .check { display: flex; gap: 10px; align-items: center; margin: 14px 0; font-weight: 600; }
+.sigconsent .check input { width: 22px; height: 22px; }
+.actionsrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.proveform { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.proveform input { font-size: 20px; letter-spacing: .12em; max-width: 220px; }
+.sigbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; padding: 10px 12px; margin: 6px 0 10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-float); }
+.sigbar .grow { flex: 1; }
+.sigdoc { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 12px 0 24px; }
+.sigpage { position: relative; background: var(--paper); box-shadow: 0 1px 3px rgb(0 0 0 / .18), 0 0 0 1px rgb(0 0 0 / .05); max-width: 100%; }
+.sigpage canvas { display: block; }
+.siglayer { position: absolute; inset: 0; }
+.signum { position: absolute; right: 6px; bottom: -18px; font-size: 12px; color: var(--ink-muted); }
+.sigfield { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; font: 600 12px/1.1 var(--body);
+  border: 2px solid var(--brand); border-radius: 4px; color: var(--paper-ink); padding: 0 3px; }
+.sigfield img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sigfield.mine { background: rgb(255 214 0 / .28); border-color: var(--warning); cursor: pointer; }
+.sigfield.mine.req::after { content: "*"; position: absolute; top: -2px; right: 2px; color: var(--danger); }
+.sigfield.mine.done { background: transparent; border-style: dashed; border-color: rgb(0 0 0 / .25); }
+.sigfield.mine[disabled] { background: rgb(0 102 204 / .08); border-color: rgb(0 102 204 / .4); cursor: default; color: var(--paper-ink); }
+.sigfield.mine input { width: 100%; height: 100%; border: 0; background: transparent; font: 13px var(--body); color: var(--paper-ink); padding: 0 2px; }
+.sigfield.mine:focus-visible, .sigfield.edit:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.sigfield.locked { border: 1px dashed rgb(0 0 0 / .25); background: rgb(255 255 255 / .4); font-weight: 500; }
+.sigfield.edit { cursor: move; touch-action: none; user-select: none; font-weight: 600; }
+.sigfield.edit span { pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sigfield.edit .x { position: absolute; top: -1px; right: 1px; border: 0; background: none; font-size: 15px; line-height: 1; cursor: pointer; color: inherit; padding: 0 2px; }
+.sigpalette { display: flex; flex-direction: column; gap: 8px; }
+.sigwho, .sigkinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.sigpalette .chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  border-radius: 999px; padding: 6px 12px; font: 500 14px var(--body); cursor: pointer; }
+.sigpalette .chip.on { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.sigdot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: middle; }
+.sigthumb { max-height: 34px; max-width: 140px; background: var(--paper); border-radius: 3px; }
+.sigsteps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 14px; counter-reset: s; flex-wrap: wrap; }
+.sigsteps li { counter-increment: s; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; }
+.sigsteps li::before { content: counter(s) ". "; font-weight: 700; }
+.sigsteps li.done { border-color: var(--success); color: var(--success); }
+.sigrecips input, .sigrecips select { width: 100%; min-width: 0; }
+.sigrecips input.narrow { width: 64px; }
+.sigpreview { font-size: 54px; line-height: 1.2; min-height: 80px; padding: 8px 12px; margin: 8px 0; border-bottom: 2px solid var(--line-strong); color: var(--paper-ink); background: var(--paper); border-radius: 6px 6px 0 0; }
+.sigpad { width: 100%; height: auto; aspect-ratio: 700 / 220; background: var(--paper); border: 1px solid var(--line-strong); border-radius: 8px; touch-action: none; cursor: crosshair; }
+.sigdrop { display: flex; align-items: center; justify-content: center; min-height: 150px; margin: 16px 0; border: 2px dashed var(--line-strong); border-radius: 12px;
+  background: var(--surface); cursor: pointer; text-align: center; padding: 20px; }
+.sigdrop.over { border-color: var(--brand); background: var(--brand-subtle); }
+.sigdrop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.mono { font-variant-numeric: tabular-nums; word-break: break-all; }
+ul.plain { padding-left: 18px; }
+@media (max-width: 640px) { .signwrap { padding: 14px 10px 40px; } .sigbar { flex-wrap: wrap; } }
+.notice.bad { border-left-color: var(--danger); background: var(--danger-subtle); }
+.sigstrip { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.sigstrip .sighead { margin-bottom: 6px; }
+.sigstrip ul.plain { margin: 4px 0 8px; }
+.sigseal { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }

@@ -29,3 +29,6 @@ verify_jwt = false    # Canva's callback has no session; /start and /design chec
 
 [functions.oneroster-pull]
 verify_jwt = false    # /scheduled has no session (checked by KICK_SECRET); /credentials and /rosters check the person themselves
+
+[functions.signatures]
+verify_jwt = false    # signers have no account: the database checks each link (public_signature_file); ?do=seal is checked by KICK_SECRET
