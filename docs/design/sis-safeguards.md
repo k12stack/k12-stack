@@ -36,6 +36,7 @@ default; keep history out of reach; no support back door.
   the vault secret `k12_sis_key` or the database setting `k12.sis_key`, and each district's key is derived from it
   with the district's id. No key: the write fails with "Encryption key not set". Every decrypt is logged.
   The demo district and its visitor sandboxes share one derived key, because a sandbox is a copy of synthetic data (0157).
+  Fields are sealed with AES-256 and a SHA-256 key step (0204); fields written earlier are AES-128 and still read.
   `sis_open(cipher, student, field, capability)` is the reader later phases use; a whole case or incident is one log line per student.
 - **Exports.** `request_student_export` needs a purpose and a destination, covers only the requester's campuses, and
   is ready at once only when it is small and holds nothing restricted. Otherwise it waits for someone else with
@@ -57,6 +58,19 @@ On Supabase the key is a vault secret, and `_sis_key()` runs as `k12_app`, the r
 0161 lets that role read vault secrets (select on `vault.secrets` and the vault's decrypt function). The browser roles
 have no rights on the vault. The same grant is what lets `_kick_headers()` (0146) read its secret; before 0161 it
 could not, and quietly sent no secret.
+
+## Re-encrypting older fields (0204)
+
+Until 0204, `sis_encrypt` used pgcrypto's defaults: AES-128 with a SHA-1 key step. Post-quantum guidance (CNSA 2.0)
+asks for AES-256, so new writes use it. Older fields still read, because each one names its own cipher. To bring them
+up to AES-256, the owner runs, from the SQL editor:
+
+1. `select sis_reencrypt_aes256();` counts the older fields in every district and changes nothing.
+2. `select sis_reencrypt_aes256(true);` rewrites them. Each field is decrypted with its own district's key, sealed
+   again, and read back before it is saved. One failure undoes the whole run. Each district's audit log gets one line.
+
+No browser role can call it. Take a backup first. A new encrypted column is added to `_sis_encrypted_columns()`;
+a test fails if a `*_enc` column is missing from it.
 
 ## Owner steps before real data
 
