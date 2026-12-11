@@ -1352,7 +1352,7 @@ await page.waitForSelector('.me-todo');
 ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
 ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
 ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do opens its stack\'s own screen');
-ok(await page.locator('.me-todo input[type=checkbox]').count() === 0 && await page.locator('.me-main button:not(.themebtn):not(.linkbtn):not(.bell)').count() === 0,
+ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me-list button').count() === 0,
    'App: nothing on the list can be ticked off or decided there');
 { // Everything above the first to-do stays within a fifth of a phone screen, and the switch sits side by side
   const top = await page.locator('.me-todo').first().evaluate(e => e.getBoundingClientRect().top);
@@ -1375,6 +1375,22 @@ if (SHOTS) await shot('app-me-file');
 await page.locator('[data-side="role"]').click();
 await page.waitForSelector('.me-todo');
 if (SHOTS) await shot('app-me-todos');
+// Dashboard: the stacks' own measures; the App computes nothing and saves only the person's choice
+await page.locator('[data-tab="dash"]').click();
+await page.waitForSelector('.me-tile');
+ok(await page.locator('.me-tile').count() === 2 && await page.locator('.me-tile b').first().innerText() === '37', 'App: the dashboard shows the measures my_measures() marks as shown');
+ok(await page.locator('.me-tile').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: every number opens the records behind it');
+ok(await page.locator('.me-count').innerText() === '3', 'App: the to-do count stays on its tab while the dashboard is open');
+if (SHOTS) await shot('app-me-dashboard');
+await page.evaluate(() => { window.__calls.length = 0; });
+await page.locator('#customize').click();
+await page.waitForSelector('[data-pick]');
+await page.locator('[data-pick="facilities.work:urgent"]').click();
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_my_measures'));
+ok(JSON.stringify((await calls('save_my_measures'))[0].params.p_ids) === JSON.stringify(['facilities.work:open', 'facilities.work:past', 'facilities.work:urgent']),
+   'App: Customize saves the person\'s choice through save_my_measures()');
+await page.locator('[data-tab="todo"]').click();
+await page.waitForSelector('.me-todo');
 await page.setViewportSize({ width: 1280, height: 900 });
 
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

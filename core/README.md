@@ -36,6 +36,7 @@ Core sometimes needs rows a stack owns. It never reads the stack's tables: it ca
 | `audience` | `f(p_args jsonb) returns table (person uuid, channel_hints jsonb)` | Communications (CM-02) |
 | `sync_import` | `f(p_args jsonb) returns jsonb` | System-of-record sync (ID-05) |
 | `todo` | `f(p_args jsonb) returns table (key text, title text, detail text, due date, link text)` | My work (`0204`, the App) |
+| `measure` | `f(p_args jsonb) returns table (key text, label text, value text, tone text, link text, starter boolean)` | My measures (`0205`, the App) |
 
 A provider is SECURITY DEFINER, applies the organization wall and its stack's own rules itself, and its key starts with
 its module (`people.staff`, `student.guardians`). Core's own: `core.staff` (staff: all, a department, a campus).
@@ -47,6 +48,12 @@ waits on, and never writes: listing an ask is not a decision. Nothing closes an 
 its stack stops returning it. Registered so far: `facilities.assign` (open work orders nobody has) and
 `people.absences` (leave requests waiting on a supervisor). A provider that fails is named in `unavailable` and the
 rest of the list still shows.
+
+**My measures (`0205`).** `my_measures()` returns every measure the signed-in person may see, from the `measure`
+providers of the stacks that are turned on, each marked shown or not; `save_my_measures(ids)` keeps the person's own
+choice (at most twelve, only measures they can see). Before a person chooses, the first `app_measures_start` suggested
+measures show. A provider formats its own value, gives its own tone and links to the records behind the number; Core
+and the App compute nothing. Registered so far: `facilities.work` and `people.hr`.
 
 ## Tests
 `npm test` runs everything. `bash core/tests/run.sh <file>` runs one SQL test file, e.g. only the stack you touched.

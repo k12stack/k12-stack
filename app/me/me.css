@@ -16,11 +16,21 @@ body.me { background: var(--canvas); }
 .me-band select { flex: 1; min-width: 0; text-overflow: ellipsis; min-height: 32px; max-width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; }
 .me-main { flex: 1; width: 100%; max-width: 1184px; margin: 0 auto; padding: 4px 16px 32px; }
 .me-tabs { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
-.me-tab { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 -1px; padding: 0 12px; border-bottom: 3px solid var(--brand);
-  font-size: 16px; line-height: 44px; font-weight: 600; letter-spacing: 0; color: var(--ink); }
+.me-tabs [role="tablist"] { display: flex; gap: 4px; }
+.me-tab { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 -1px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent;
+  background: none; white-space: nowrap; font: inherit; font-size: 16px; line-height: 44px; font-weight: 600; letter-spacing: 0; color: var(--ink-secondary); cursor: pointer; }
+h1.me-tab, .me-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brand); }
+h1.me-tab { cursor: default; }
+.me-dashhead { border-top: 0; }
+.me-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.me-tile { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.me-tile:hover { border-color: var(--line-strong); }
+.me-tile span { display: block; font-size: 13px; line-height: 18px; color: var(--ink-secondary); }
+.me-tile b { display: block; font-size: 26px; line-height: 32px; font-weight: 600; }
+.me-tile b.bad { color: var(--danger); } .me-tile b.warn { color: var(--warning); }
 .me-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 9999px; background: var(--danger); color: var(--surface);
   font-size: 13px; line-height: 22px; font-weight: 700; text-align: center; }
-.me-tools { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.me-tools { margin-left: auto; display: flex; align-items: center; }
 .me-tools .linkbtn, .me-tools a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; font-size: 14px; }
 .me-todo { display: block; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 a.me-todo:hover { background: var(--hover); }

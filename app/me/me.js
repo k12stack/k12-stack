@@ -9,7 +9,7 @@ import { STACK_NAMES } from '../stacks.js';
 
 const keep = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
-const state = { me: null, personas: [], side: keep.get('k12.me.side') === 'file' ? 'file' : 'role' };
+const state = { me: null, personas: [], side: keep.get('k12.me.side') === 'file' ? 'file' : 'role', tab: keep.get('k12.me.tab') === 'dash' ? 'dash' : 'todo', edit: false };
 const isDistrict = me => !!(me && me.signed_in && me.org && me.org.kind === 'district');
 const strip = s => String(s || '').replace(/ \(synthetic\)| \(demo\)/g, '');
 // A staff person the lists can answer for: signed in or in the demo, and not the System Architect (who reads no records).
@@ -78,28 +78,58 @@ async function shell() {
     try { await rpc('switch_hat', { p_person: id }); } catch (err) { toast(err.message, 'bad'); }
     await boot();
   });
-  await (file ? employeeFile() : toDos());
+  await (file ? employeeFile() : roleSide());
   // A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)
   document.querySelectorAll('#main a[href^="/#/"]').forEach(a => a.addEventListener('click', () => keep.set('k12.from', 'app')));
   $('#signout')?.addEventListener('click', signOut);
   await wireBell();
 }
-const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}<button class="linkbtn" id="signout" type="button">Sign out</button></span>`;
+const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}<button class="themebtn" id="signout" type="button" aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></span>`;
 
-// ---------- My role: to-dos, straight from my_work() (Core, 0204). Nothing can be ticked off here. ----------
+// ---------- My role: two tabs. To-dos come straight from my_work() (Core, 0204); nothing can be ticked off here. ----------
 const appOf = link => (String(link || '').match(/^#\/([a-z_]+)/) || [])[1];
-async function toDos() {
+async function roleSide() {
   let w; try { w = await rpc('my_work'); } catch (e) { w = { items: [], count: 0, problem: e.message }; }
-  const items = Array.isArray(w.items) ? w.items : [], n = Number(w.count) || 0;
+  const n = Number(w.count) || 0, dash = state.tab === 'dash';
+  $('#main').innerHTML = `<h1 class="sr">${dash ? 'My dashboard' : 'My to-dos'}</h1>
+    <div class="me-tabs"><div role="tablist" aria-label="My role">
+      <button type="button" role="tab" class="me-tab" data-tab="todo" aria-selected="${!dash}">To-dos${n ? `<span class="me-count" aria-label="${n} open">${n > 99 ? '99+' : n}</span>` : ''}</button>
+      <button type="button" role="tab" class="me-tab" data-tab="dash" aria-selected="${dash}">Dashboard</button></div>${tools()}</div>
+    <div id="pane"></div>`;
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; state.edit = false; keep.set('k12.me.tab', state.tab); shell(); }));
+  if (dash) await dashboard(); else toDos(w);
+}
+function toDos(w) {
+  const items = Array.isArray(w.items) ? w.items : [];
   const row = i => { const where = STACK_NAMES[appOf(i.link)] || (i.stack === 'core' ? 'Core' : '');
     const body = `<b>${esc(strip(i.title))}</b><span>${esc([where, i.due ? 'Due ' + day(i.due) : ''].filter(Boolean).join(' · '))}</span>${i.detail ? `<span>${esc(strip(i.detail))}</span>` : ''}`;
     return i.link ? `<a class="me-todo" href="/${esc(i.link)}">${body}</a>` : `<div class="me-todo">${body}</div>`; };
-  $('#main').innerHTML = `<h1 class="sr">My to-dos</h1>
-    <div class="me-tabs"><h2 class="me-tab">To-dos${n ? `<span class="me-count" aria-label="${n} open">${n > 99 ? '99+' : n}</span>` : ''}</h2>${tools()}</div>
-    ${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
+  $('#pane').innerHTML = `${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
-    ${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}
+    <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
     <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p>`;
+}
+
+// ---------- Dashboard: the measures stacks publish (my_measures, Core 0205). The App computes no number; each one
+// opens the records behind it. Which ones show is the person's own choice, saved in Core. ----------
+async function dashboard() {
+  let m; try { m = await rpc('my_measures'); } catch (e) { $('#pane').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  const all = Array.isArray(m.items) ? m.items : [], shown = all.filter(x => x.shown), max = Number(m.max) || 12;
+  const tone = x => x.tone === 'bad' ? ' bad' : x.tone === 'warn' ? ' warn' : '';
+  $('#pane').innerHTML = `<div class="me-row me-dashhead"><span class="small muted">${state.edit ? `Choose up to ${max}. Your choice is saved to your account.` : 'Your measures. Each number opens its records.'}</span>
+      ${all.length ? `<button type="button" class="ghost sm" id="customize">${state.edit ? 'Done' : 'Customize'}</button>` : ''}</div>
+    ${(m.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(m.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
+    ${state.edit ? all.map(x => `<div class="me-row"><span><b>${esc(x.label)}</b><span class="small muted"> · ${esc(x.group || '')}</span></span>
+          <button type="button" class="ghost sm" data-pick="${esc(x.id)}" aria-pressed="${!!x.shown}">${x.shown ? 'Remove' : 'Add'}</button></div>`).join('')
+      : shown.length ? `<div class="me-tiles">${shown.map(x => `<a class="me-tile" href="/${esc(x.link)}"><span>${esc(x.label)}</span><b class="${tone(x).trim()}">${esc(x.value)}</b><span>${esc(x.group || '')}</span></a>`).join('')}</div>`
+      : `<p class="me-empty">${all.length ? 'No measures chosen. Use Customize to add some.' : 'No stack you work in publishes measures for your role yet.'}</p>`}`;
+  $('#customize')?.addEventListener('click', () => { state.edit = !state.edit; shell(); });
+  document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', async () => {
+    const ids = shown.map(x => x.id), id = b.dataset.pick;
+    const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+    try { await rpc('save_my_measures', { p_ids: next }); } catch (e) { return toast(e.message, 'bad'); }
+    shell();
+  }));
 }
 
 // ---------- My employee file: the Employee Stack's own answer, my_day() ----------
