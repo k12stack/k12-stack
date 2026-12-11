@@ -1,6 +1,6 @@
 # Decision 0009: the Planning and Funding Stack
 
-2026-12-11. Defaults taken so the stack could be registered; the open items are the owner's.
+2026-12-11. Defaults taken so the stack could be registered and built; the open items are the owner's.
 
 ## Taken
 - **D1. One stack, not two products** (the directive, section 4). Improvement planning and grants compliance share one
@@ -21,10 +21,28 @@
 - **D7. Other products are not named in the product.** The directive names what this replaces. The catalog, the
   screens and the website describe the work and name no other vendor.
 
+- **D8. The full directive governs** (received 15:12). Sending it is taken as the word to start: this work order is
+  now current and the App waits (one work order at a time).
+- **D9. The board's action is recorded, not required.** Educ. Code 11.251(a) says the board annually approves
+  performance objectives and ensures plans are developed. It does not say the board approves the plan document. The
+  plan keeps the date and reference of the board's action; approval inside the system is the office's.
+- **D10. A requirement addressed is not a requirement met.** The plan shows which items of 11.252(a) and 11.253(d) a
+  person pointed a need, objective or strategy at. No screen says compliant, complete or satisfied.
+- **D11. Planned and actual never share a column.** Planned funding is entered here. Actual spending appears only
+  when Business and Finance announces it. Until then the screen says it is not connected.
+- **D12. A plan names its school year as text.** The stack must run alone, so it does not read Student Records'
+  calendar tables. Where a count of working days is needed it will ask Core's `calendar_*` functions.
+- **D13. No student is named** in a need, an objective or a measurement.
+- **D14. Guidance is stored as guidance.** The TEA Self-Check Guide becomes a template with its own standing; a
+  statute and a guide never share a "kind".
+- **D15. Roles are the platform's.** The directive lists fourteen roles. They map to what exists: department roles in
+  the two departments, campus heads, chiefs, the superintendent, and staff assigned to a strategy or action. No second
+  role system is added.
+
 ## Open (the owner's)
-- **P0. Order of work.** The App is the current work order (one at a time). Default: this one waits at phase 0 until
-  the full directive is received and the owner says to start; it pauses nothing today.
-- **P1. The full directive.** The text received stops in section 5, A2. Modules B and C are needed before phase 1.
+- **P0. Order of work.** Settled by D8: this is the current work order and the App waits. Say so if the App should
+  come first.
+- **P1. The full directive.** Received 2026-12-11 15:12.
 - **P2. The suggested office.** Default: the same office the wizard suggests for Business and Finance, because the
   owner placed the stack beside it. Many districts put improvement planning and federal programs under the academic
   office; a district moves it in its own org chart either way.
@@ -33,3 +51,13 @@
 - **P4. Department names.** "Planning and Accountability" and "Federal Programs". A district renames its own.
 - **P5. Who reads the law.** As in Elevate (P4 there): sections are read one by one into the legal baseline, and the
   screens say no attorney has reviewed the readings until one has.
+- **P6. Who approves a campus plan.** Default: the Planning and Accountability Director or a chief, never the person
+  who submitted it. A district may want the principal's supervisor instead.
+- **P7. Retention.** No series is verified for improvement plans or compliance evidence. Someone with the TSLAC
+  schedules open should name them before any record here can be disposed of.
+- **P8. Federal text.** ESEA and 2 CFR part 200 were read in paraphrase from stored copies. They need a verbatim read
+  from the official sources before phase 5 counts anything from them.
+- **P9. Three citations on the known-gaps list.** Educ. Code 11.251, 11.252 and 11.253 are cited on the screens and
+  are not yet rules in the legal baseline, so phase 2 adds them to `core/tests/rule_coverage.baseline.json`, which
+  needs the owner's agreement. Merging the phase 2 pull request is taken as that agreement. The proper home is the
+  baseline, by the knowledge base's procedure, as Elevate did in its phase 4; that is in phase 3.

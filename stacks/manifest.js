@@ -556,20 +556,36 @@ export default {
     {
       "id": "planning_funding",
       "name": "Planning and Funding Stack",
-      "tag": "Improvement plans and grants compliance",
-      "blurb": "District and campus improvement planning and federal program compliance in one stack. Every goal runs through to its strategy, the person assigned, the funding source, the budget, the evidence and the measured outcome.",
+      "tag": "Improvement planning",
+      "blurb": "District and campus improvement plans as one record, from priority to measured result, with the money planned behind each strategy. Approved by a second person and sealed.",
       "group": "business",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 11,
       "defaultChief": "cfo",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Plans",
+        "Funding",
+        "Progress",
+        "What the law asks",
+        "Priorities"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Overview",
+          "Plans",
+          "Funding",
+          "Progress",
+          "What the law asks",
+          "Priorities",
+          "Settings"
+        ]
       },
       "menuNeeds": {},
       "importKinds": [],
-      "settingsCategories": [],
+      "settingsCategories": [
+        "Planning and Funding"
+      ],
       "folders": [
         "stacks/planning"
       ],
@@ -577,11 +593,19 @@ export default {
         "planning",
         "federal_programs"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/planning.js"
+      ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_planning.sql"
+      ],
+      "demoRoles": [
+        "Director of Planning and Accountability",
+        "Planning Specialist",
+        "Principal"
+      ],
+      "tryThis": "As the Director, approve the plan that is waiting, then try to edit a goal: it is sealed. Everything in the demo is sample data."
     },
     {
       "id": "hr",
