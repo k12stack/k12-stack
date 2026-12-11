@@ -53,6 +53,7 @@ Who may call each one and how it proves it (task 13, reviewed 2026-12-01). `supa
 | `mcp` | no | Claude, as a signed-in teacher | The person's token on every call, checked by the database. | false |
 | `canva` | no | Canva's OAuth callback, and the person | `/start` and `/design` check the person; the callback checks the OAuth state. | false |
 | `oneroster-pull` | no (Wave 1, ID-04 to ID-06) | The person, and a scheduler | `/credentials` and `/rosters` pass the person's token to the database, which checks them (`save_connection_address`, `oneroster_import`); `/scheduled` refuses unless `KICK_SECRET` is set and matches `x-k12-kick`. Credentials are encrypted in `connection_tokens`; bearer tokens are never stored. | false |
+| `signatures` | no (0204) | A signer's browser (`?do=file`), and the database (`?do=seal`) | `?do=file` asks the database as the link holder (`public_signature_file`, anon key): the link's hash, its envelope's state and the signer's identity check decide; the function only fetches the bytes it was told it may, with the service key. `?do=seal` refuses unless `KICK_SECRET` matches `x-k12-kick`, then seals only envelopes the database lists as completed and unsealed; `signature_seal_done` refuses a file stored anywhere but `<org>/<envelope>/sealed-<sha256>.pdf`, and a digital seal that is not the district's. The seal functions are granted to `service_role` only. The district's seal key (0206) is kept encrypted with the district's encryption key and read only by the service role to sign; staff see the certificate, never the key. | false |
 
 Only the database starts a send run (Wave 1, CM-01, 0146): `email-send` and `sms-send` refuse a call without the
 shared secret in `x-k12-kick` once `KICK_SECRET` is set on the functions (`supabase/functions/_shared/kick.js`). The
@@ -60,7 +61,7 @@ database sends it from Vault on every call (`_kick_headers()`, secret `k12_kick_
 same random value as the Vault secret `k12_kick_secret` and as the Edge Function secret `KICK_SECRET`. Until both are
 set nothing changes, and anyone who knows the address can still make a run happen sooner (it sends nothing extra).
 
-The five functions not deployed (`wo-intake`, `lti`, `mcp`, `canva`, `oneroster-pull`) are the owner's call: deploy each with its
+The six functions not deployed (`wo-intake`, `lti`, `mcp`, `canva`, `oneroster-pull`, `signatures`) are the owner's call: deploy each with its
 secrets, or leave it off. Until then the screens that use them can't work on the demo.
 
 ## Leaked-password protection (Supabase advisor)

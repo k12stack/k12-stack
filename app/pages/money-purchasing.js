@@ -1,4 +1,5 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import { sigButton } from '../sigsend.js';
 import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, card, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows, fileDocument } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
@@ -210,7 +211,8 @@ const pages = {
         '<button class="ghost" id="coop">Add a cooperative contract</button> <button class="primary" id="add">Add contract</button>') +
       table(rows, [{ h: 'Contract', html: c => `<b>${esc(c.key)}</b><div class="small">${esc(c.what)}</div>` }, { h: 'Vendor', k: 'vendor' }, { h: 'Method', html: c => esc(c.method) + (coopOf(c) ? `<div class="muted small">${esc(coopOf(c).cooperative)} ${esc(coopOf(c).coop_contract_no)}</div>` : '') },
         { h: 'Board limit', num: true, v: c => money(c.nte) }, { h: 'Used', html: c => bar(c.used, c.nte) }, { h: 'Left', num: true, v: c => money(c.remaining) },
-        { h: 'Term', v: c => `${day(c.starts)} – ${day(c.ends)}` }, { h: 'Board action', k: 'board_action' }, { h: '', html: c => status(c.state) }]);
+        { h: 'Term', v: c => `${day(c.starts)} – ${day(c.ends)}` }, { h: 'Board action', k: 'board_action' }, { h: '', html: c => status(c.state) },
+        { h: '', html: c => sigButton({ title: `Contract ${c.key}: ${c.what}`, stack: 'procurement', kind: 'contract', id: c.key, ref: '#/business_office/contracts', why: 'The vendor and the district\'s authorized signer sign the contract.' }) }]);
     bind('#add', 'click', () => formDialog('Add a contract', [
       { name: 'k', label: 'Contract number', required: true }, { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
       { name: 'w', label: 'What it covers', required: true, full: true },

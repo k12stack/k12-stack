@@ -1,5 +1,6 @@
 // Project Management phase 2: construction contracts, change orders, pay applications, RFIs, submittals, board report.
 // Server rules: supabase/migrations/0010_capital_phase2.sql (TEC 44.0411, CV(LOCAL), Gov't Code 2252.032 and 2251.021).
+import { sigStrip, sigButton } from '../sigsend.js';
 import { main, $, esc, money, big, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
          peopleNames, formDialog, openDialog, formData } from '../ui.js';
 
@@ -117,7 +118,9 @@ export async function contractDialog(id, after) {
     ${c.status === 'Final accepted' && +c.retainage_held > 0 ? `<div class="notice">The work is accepted and ${money(c.retainage_held)} retainage is still held. After completion it may be held only over a bona fide dispute, with written notice (Gov’t Code 2252.032).</div>` : ''}
     <h3>Schedule of values</h3>${table(lines, [{ h: '#', k: 'line_no' }, { h: 'Line', html: l => esc(l.description) + (l.change_order ? ' ' + pill('CO') : '') }, { h: 'Cost code', k: 'cost_code' },
       { h: 'Scheduled', num: true, v: l => money(l.scheduled_value) }, { h: 'Billed', num: true, v: l => money(billed(l)) }, { h: '', html: l => l.scheduled_value > 0 ? bar(billed(l), l.scheduled_value, 101) : '' }])}
-    <h3>Change orders</h3>${table(cos, [{ h: '#', k: 'number' }, { h: 'Change', k: 'title' }, { h: 'Amount', num: true, v: x => money(x.amount) }, { h: '', html: x => status(x.status) }], { empty: 'None.' })}
+    ${sigStrip({ title: `Construction contract ${c.contract_key}: ${c.vendor}`, stack: 'capital', kind: 'construction_contract', id: c.id, ref: '#/projects/projects', why: 'The contractor and the district sign the contract.' })}
+    <h3>Change orders</h3>${table(cos, [{ h: '#', k: 'number' }, { h: 'Change', k: 'title' }, { h: 'Amount', num: true, v: x => money(x.amount) }, { h: '', html: x => status(x.status) },
+      { h: '', html: x => sigButton({ title: `Change order ${x.number} on ${c.contract_key}: ${x.title}`, stack: 'capital', kind: 'change_order', id: x.id, ref: '#/projects/change-orders', why: 'The contractor, the architect and the district sign the change order.' }) }], { empty: 'None.' })}
     <h3>Pay applications</h3>${table(pas, [{ h: '#', k: 'number' }, { h: 'Period', v: p => day(p.period_to) }, { h: 'Kind', k: 'kind' }, { h: 'Due', num: true, v: p => money(p.amount_due, true) }, { h: '', html: p => status(p.status) }], { empty: 'None yet.' })}`, d => {
     d.querySelector('#sc')?.addEventListener('click', () => act('mark_substantial_completion', { p_cc: id, p_date: new Date().toISOString().slice(0, 10) }, 'Substantial completion recorded').then(after));
     d.querySelector('#fa')?.addEventListener('click', () => act('accept_final', { p_cc: id }, r => `Work accepted. Retainage still held: ${money(r.retainage_held, true)}`).then(after));
