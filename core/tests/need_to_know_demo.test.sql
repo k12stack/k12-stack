@@ -1,4 +1,4 @@
--- Need-to-know reads (0204, work order 2026-12-10 tasks 1 and 2).
+-- Need-to-know reads (0207, work order 2026-12-10 tasks 1 and 2).
 -- Runs on the demo district: each demo person asks the database directly, as a browser could, and reads only what
 -- their job needs. The first half is structural and fails the release if a table is opened to "any staff" again.
 \i supabase/seed/demo.sql
@@ -6,7 +6,7 @@
 \i supabase/seed/demo_hiring.sql
 \i supabase/seed/demo_campus.sql
 
--- 1. No table is readable by level alone, except the nine listed in 0204 with the reason for each.
+-- 1. No table is readable by level alone, except the nine listed in 0207 with the reason for each.
 select t_ok(
   not exists (
     select 1 from pg_policies
@@ -14,7 +14,7 @@ select t_ok(
        and qual ~ '^[\s(]*SELECT current_level\(\) AS current_level\)\s*>= 1\)(\s*AND \(\( SELECT current_level\(\) AS current_level\) <= [56]\)\))?[\s)]*$'
        and tablename not in ('calendar_workdays', 'work_calendars', 'leave_types', 'pay_dates', 'credential_types', 'import_kinds',
                              'notification_templates', 'role_capabilities', 'people')),
-  'No table is readable by every employee except the nine 0204 lists: '
+  'No table is readable by every employee except the nine 0207 lists: '
   || coalesce((select string_agg(tablename, ', ') from pg_policies
                 where schemaname = 'public' and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL') and roles::text like '%authenticated%'
                   and qual ~ '^[\s(]*SELECT current_level\(\) AS current_level\)\s*>= 1\)(\s*AND \(\( SELECT current_level\(\) AS current_level\) <= [56]\)\))?[\s)]*$'
@@ -107,3 +107,25 @@ select t_ok(ntk_n('pur_requester', 'requisitions') > 0 and ntk_none('pur_request
 select t_ok(ntk_all('core', array['role_assignments', 'people'])
         and ntk_none('core', array['invoices', 'purchase_orders', 'requisitions', 'work_orders', 'it_tickets', 'change_orders', 'budget_lines', 'reservations']),
             'The System Architect reads the structure and none of the operational records');
+
+-- The employee ID is not part of the staff directory (0208)
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', md5('ntk' || 'campus_teacher')::uuid, 'is_anonymous', true)::text, false);
+do $$ begin
+  perform employee_id from people limit 1;
+  raise exception 'FAIL - A teacher read employee IDs from the staff directory';
+exception when insufficient_privilege then null; end $$;
+select count(*) as teacher_ids, count(*) filter (where person = current_person_id()) as teacher_own from employee_ids() \gset
+select employee_id_of((select person from demo_personas where key = 'hr_director')) is null as teacher_other \gset
+select set_config('request.jwt.claims', json_build_object('sub', md5('ntk' || 'hr_clerk')::uuid, 'is_anonymous', true)::text, false);
+select count(*) as hr_ids from employee_ids() \gset
+select count(*) as hr_roster_ids from hr_roster where employee_id is not null \gset
+select set_config('request.jwt.claims', json_build_object('sub', md5('ntk' || 'wo_director')::uuid, 'is_anonymous', true)::text, false);
+select count(*) filter (where person <> current_person_id()) as wo_ids from employee_ids() \gset
+reset role;
+select t_ok(true, 'The staff directory refuses the employee ID column');
+select t_ok(:teacher_ids = :teacher_own and :teacher_ids <= 1 and :'teacher_other'::boolean, 'A teacher is given their own employee ID and nobody else''s');
+select t_ok(:hr_ids = (select count(*) from people where employee_id is not null) and :hr_ids > 1 and :hr_roster_ids > 0, 'Human Resources is given every employee ID, and its roster still shows them');
+select t_ok(:wo_ids = 0, 'A maintenance director is given no one else''s employee ID');
+select t_ok(not exists (select 1 from pg_class c where c.relkind = 'v' and c.relnamespace = 'public'::regnamespace and pg_get_viewdef(c.oid) ~ '\mp\.employee_id\M'),
+            'No view selects the employee ID column directly');

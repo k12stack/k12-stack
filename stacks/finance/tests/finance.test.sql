@@ -37,7 +37,7 @@ select t_ok(not t_allowed(enter_invoice('V-COASTAL', 'X-1', current_date, 10, 0,
 
 select set_config('request.jwt.claim.sub', :'TOM', false);
 select receive_po(:'po_a');
--- Read as the test itself: this person does not read invoices (0204, need-to-know reads).
+-- Read as the test itself: this person does not read invoices (0207, need-to-know reads).
 reset role;
 select t_ok((select status from invoices where id = :'inv_a') = 'Ready for approval', 'Receiving the order re-runs the match automatically');
 set role authenticated;

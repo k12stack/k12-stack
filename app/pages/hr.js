@@ -20,7 +20,10 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch { retu
 const when = a => a.starts === a.ends ? day(a.starts) : `${day(a.starts)} to ${day(a.ends)}`;
 
 async function people() {
-  const rows = await sel('people', 'id,full_name,employee_id,title');
+  // The employee ID is not in the staff directory (0208): the server hands it to Human Resources, Payroll and its owner.
+  const [rows, ids] = await Promise.all([sel('people', 'id,full_name,title'), rpc('employee_ids').catch(() => [])]);
+  const eid = Object.fromEntries((ids || []).map(x => [x.person, x.employee_id]));
+  rows.forEach(r => { r.employee_id = eid[r.id] || null; });
   const by = Object.fromEntries(rows.map(p => [p.id, p]));
   by.$name = id => strip(by[id]?.full_name || '');
   by.$list = () => rows.slice().sort((a, b) => a.full_name.localeCompare(b.full_name));

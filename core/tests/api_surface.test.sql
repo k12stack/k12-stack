@@ -412,6 +412,8 @@ begin
     ('elevate_visit_file_transcript(p_id uuid, p_text text, p_by text, p_model text)'),
     ('eligibility_watch(p_session uuid)'),
     ('eligible_for_disposition(p_series text, p_limit integer)'),
+    ('employee_id_of(p_person uuid)'),
+    ('employee_ids()'),
     ('end_demo()'),
     ('end_supplemental_agreement(p_id uuid)'),
     ('energy_accounts_overview()'),

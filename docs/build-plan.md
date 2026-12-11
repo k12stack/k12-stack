@@ -42,9 +42,9 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    owner's and counsel's review (decisions P4, P7, P8, P10).
 8. Need-to-know reads and the role-based home screen (`docs/work-orders/2026-12-10-role-home-and-need-to-know.md`, opened
    2026-12-10 by the owner from the demo audit; it runs beside Elevate at the owner's direction). Part A tasks 1 and 2
-   (0204, built 2026-12-10, branch `access/need-to-know-reads`, not yet applied): 81 of the 90 tables that any employee
+   (0207 and 0208, built 2026-12-10 and 2026-12-11): 81 of the 90 tables that any employee
    could read are now read by the owning stack's staff, the departments and people named on the record and the chief
-   over them; a per-role read test guards it. Task 3 (menu rules for eight stacks) and Part B (the home screen) are
+   over them; a per-role read test guards it, and the employee ID is out of the staff directory. Task 3 (menu rules for eight stacks) and Part B (the home screen) are
    not started.
 
 ## In order from here
