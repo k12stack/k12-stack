@@ -41,12 +41,13 @@ select _register_provider('todo', 'facilities.assign', 'facilities', 'facilities
 
 -- ---------------------------------------------------------------- Human Resource: leave requests waiting on a supervisor
 -- Waits on the employee's supervisor, or a campus administrator who may approve absences there: the first two answers
--- of _hr_may_decide (0063), read without writing to the audit log. No one is shown their own request.
+-- of _hr_may_decide (0063), read without writing to the audit log. No one is shown their own request. The link is the
+-- Employee Stack's Absences screen, where a supervisor or campus administrator decides (HR's own queue is #/hr/leave).
 create or replace function people_absence_todo(p_args jsonb) returns table (key text, title text, detail text, due date, link text)
 language sql stable security definer set search_path = public as $$
   select a.id::text, 'Decide ' || p.full_name || '''s leave request',
          t.name || ' · ' || to_char(a.starts, 'FMMon FMDD') || case when a.ends > a.starts then ' to ' || to_char(a.ends, 'FMMon FMDD') else '' end,
-         a.starts, '#/hr/leave'
+         a.starts, '#/campus/absences'
     from absences a join people p on p.id = a.person
     join leave_types t on t.org_id = a.org_id and t.id = a.leave_type
    where a.status = 'Requested' and a.person <> current_person_id()

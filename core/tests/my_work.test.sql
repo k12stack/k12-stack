@@ -51,7 +51,7 @@ values ('0c000000-0000-0000-0000-000000000001', :'CARL', (select id from leave_t
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'MIKE', false);
 select t_ok(exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'people.absences'
-                      and x ->> 'title' = 'Decide Carl Ames''s leave request' and x ->> 'link' = '#/hr/leave'), 'His supervisor sees the leave request');
+                      and x ->> 'title' = 'Decide Carl Ames''s leave request' and x ->> 'link' = '#/campus/absences'), 'His supervisor sees the leave request');
 select set_config('request.jwt.claim.sub', :'CARL', false);
 select t_ok(not exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'people.absences'), 'No one is shown their own request to decide');
 select set_config('request.jwt.claim.sub', :'DANA', false);
