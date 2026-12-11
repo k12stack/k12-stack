@@ -54,3 +54,7 @@
 ul.plain { padding-left: 18px; }
 @media (max-width: 640px) { .signwrap { padding: 14px 10px 40px; } .sigbar { flex-wrap: wrap; } }
 .notice.bad { border-left-color: var(--danger); background: var(--danger-subtle); }
+.sigstrip { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.sigstrip .sighead { margin-bottom: 6px; }
+.sigstrip ul.plain { margin: 4px 0 8px; }
+.sigseal { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }

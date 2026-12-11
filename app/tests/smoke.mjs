@@ -1359,6 +1359,14 @@ await page.waitForSelector('.okbox', { timeout: 5000 }).catch(() => {});
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_verify' && c.params.p_sha256 === '93cd3341384778ffecc47fe6532023859c0a9a3ec34e27adc3169a96d2f81877')),
    'Verify: the file\'s fingerprint is computed in the browser and only the fingerprint is sent');
 
+// Send for signature from a record (0205): a contract's Signatures button shows its envelopes and opens one
+await page.goto(base + '/#/business_office/contracts'); await settled();
+await page.locator('[data-sigrec]').first().click();
+await page.waitForSelector('#dlg .sigstrip a', { timeout: 5000 }).catch(() => {});
+ok(await page.locator('#dlg .sigstrip a').count() === 1 && await page.evaluate(() => window.__calls.some(c => c.fn === 'signatures_for_record' && c.params.p_stack === 'procurement' && c.params.p_kind === 'contract')),
+   'Contracts: Signatures on a contract lists its envelopes, asked by stack, kind and record');
+await page.click('#dlg .x');
+
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);
 await browser.close();

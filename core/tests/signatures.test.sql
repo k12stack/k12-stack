@@ -251,3 +251,74 @@ select t_ok(not t_allowed(signature_delete_draft(current_setting('test.e')::uuid
 select t_ok(t_allowed(signature_delete_draft(current_setting('test.e4')::uuid)), 'A draft can be deleted by its sender');
 reset role;
 select t_ok(not exists (select 1 from sig_events where envelope = current_setting('test.e4')::uuid), 'and its trail goes with it');
+
+-- ===================================================================== phase 2 (0205): the digital seal and records
+reset role;
+select set_config('k12.org', :'ORG', false);
+select set_config('k12.sis_key', repeat('k', 40), false);
+create policy t_read on sig_seal_identities for select to authenticated, anon using (true);
+
+-- the district's seal: kept once (fake PEM text, split so the secrets check sees no key), key encrypted, read only by the service role
+set role service_role;
+select t_ok(signature_seal_identity(:'ORG') is null, 'A district has no seal until its first sealing');
+select set_config('test.fp', repeat('ab', 32), false);
+select t_ok((signature_seal_identity_save(:'ORG', 'Sample ISD document seal', E'-----BEGIN CERTIFICATE-----\nAAA\n-----END CERTIFICATE-----\n',
+  '-----BEGIN ' || 'PRIVATE KEY-----' || E'\nSECRET\n', current_setting('test.fp'), now() + interval '10 years') ->> 'key_pem') like '%SECRET%', 'The seal is kept and its key reads back for sealing');
+select t_ok((signature_seal_identity_save(:'ORG', 'Another', E'-----BEGIN CERTIFICATE-----\nBBB\n-----END CERTIFICATE-----\n',
+  '-----BEGIN ' || 'PRIVATE KEY-----' || E'\nOTHER\n', repeat('cd', 32), now()) ->> 'fingerprint') = current_setting('test.fp'), 'A second run does not replace the district''s seal');
+reset role;
+select t_ok((select position('SECRET' in convert_from(key_cipher, 'LATIN1')) = 0 from sig_seal_identities where org_id = :'ORG'), 'The key is stored encrypted');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'TESS', false);
+do $$ begin perform signature_seal_identity('a0000000-0000-0000-0000-000000000001'); raise exception 'callable'; exception when insufficient_privilege then perform t_ok(true, 'Staff can''t read the seal''s key'); end $$;
+select t_ok(signature_seal_certificate() ->> 'fingerprint' = current_setting('test.fp') and not (signature_seal_certificate() ? 'key_pem'), 'Staff see the seal certificate, never its key');
+
+-- a second envelope, completed and sealed with the digital seal
+select set_config('test.e5', signature_start(jsonb_build_object('title', 'Offer letter: Ana Lopez', 'source_stack', 'people', 'source_kind', 'offer', 'source_id', 'APP-7',
+  'source_ref', '#/hr/hiring', 'recipients', jsonb_build_array(jsonb_build_object('name', 'Ana Lopez', 'email', 'ana@example.org', 'title', 'Candidate', 'verify', 'Link'))))->> 'id', false);
+select t_ok((signature_start(jsonb_build_object('title', 'Offer letter again', 'source_stack', 'people', 'source_kind', 'offer', 'source_id', 'APP-7')) ->> 'id') = current_setting('test.e5'),
+  'Send for signature on a record reuses the draft already open for it');
+select t_ok(not t_allowed(signature_start('{"title": "No record"}')), 'Send for signature needs the record it belongs to');
+select t_ok((select count(*) from sig_recipients where envelope = current_setting('test.e5')::uuid) = 1, 'The screen''s known signer is filled in');
+select signature_document_set(current_setting('test.e5')::uuid, jsonb_build_object('sha256', t_sha('offer'), 'path', signature_file_path(current_setting('test.e5')::uuid, t_sha('offer')), 'pages', '[{"w":612,"h":792}]'::jsonb));
+select signature_fields_save(current_setting('test.e5')::uuid, jsonb_build_array(jsonb_build_object('recipient', (select id from sig_recipients where email = 'ana@example.org'), 'kind', 'Signature', 'page', 1, 'x', 0.1, 'y', 0.8, 'w', 0.3, 'h', 0.06)));
+select t_ok(t_allowed(signature_send(current_setting('test.e5')::uuid)), 'The offer goes out');
+select t_ok(jsonb_array_length(signatures_for_record('people', 'offer', 'APP-7') -> 'envelopes') = 1, 'The record lists its envelope');
+reset role;
+select set_config('test.t5', t_link('ana@example.org'), false);
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select public_signature_consent(current_setting('test.t5'));
+select t_ok((public_signature_submit(current_setting('test.t5'), '{"method": "typed", "signature_png": "data:image/png;base64,iVBORw0KGgo="}') ->> 'completed')::boolean, 'The candidate signs');
+reset role;
+set role service_role;
+select set_config('test.s5', t_sha('sealed offer'), false);
+select t_ok(not t_allowed(signature_seal_done(:'ORG', current_setting('test.e5')::uuid, :'ORG' || '/' || current_setting('test.e5') || '/sealed-' || current_setting('test.s5') || '.pdf',
+  current_setting('test.s5'), repeat('ee', 32), 'Fake seal')), 'A seal that is not the district''s is refused');
+select t_ok(t_allowed(signature_seal_done(:'ORG', current_setting('test.e5')::uuid, :'ORG' || '/' || current_setting('test.e5') || '/sealed-' || current_setting('test.s5') || '.pdf',
+  current_setting('test.s5'), current_setting('test.fp'), 'Sample ISD document seal')), 'The digitally sealed copy is recorded');
+reset role;
+select set_config('k12.org', :'ORG', false);
+select t_ok((select seal_fingerprint = current_setting('test.fp') from sig_envelopes where id = current_setting('test.e5')::uuid), 'The envelope keeps the seal''s fingerprint');
+select t_ok((select payload -> 'signers' -> 0 ->> 'name' = 'Ana Lopez' and (payload ->> 'digital_seal')::boolean from events where name = 'core.signature.sealed' order by id desc limit 1),
+  'core.signature.sealed says who signed and that it was digitally sealed');
+set role anon;
+select t_ok((public_signature_verify('district', current_setting('test.s5')) ->> 'seal_fingerprint') = current_setting('test.fp'), 'Verify shows the seal''s fingerprint');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select t_ok((signature_envelope(current_setting('test.e5')::uuid) -> 'sealed' ->> 'digital')::boolean, 'The envelope screen shows the digital seal');
+reset role;
+
+-- ===== Student Records hears a sealed plan =====
+select set_config('k12.org', :'ORG', false);
+insert into students (id, local_id, first_name, last_name, birth_date) values ('5d000000-0000-0000-0000-000000000001', 'S-1', 'Test', 'Student', '2015-01-01');
+insert into program_cases (id, student, program, status) values ('5d000000-0000-0000-0000-000000000002', '5d000000-0000-0000-0000-000000000001', 'section_504', 'Plan');
+insert into program_plans (id, "case") values ('5d000000-0000-0000-0000-000000000003', '5d000000-0000-0000-0000-000000000002');
+select _publish('core.signature.sealed', jsonb_build_object('envelope', gen_random_uuid(), 'signers', jsonb_build_array(jsonb_build_object('name', 'Gina Guardian', 'title', 'Parent or guardian', 'signed_at', now()),
+  jsonb_build_object('name', 'Pat Principal', 'title', 'Section 504 coordinator', 'signed_at', now())),
+  'source', jsonb_build_object('stack', 'student', 'kind', 'plan', 'id', '5d000000-0000-0000-0000-000000000003')), null);
+select t_ok((select count(*) from plan_signatures where plan = '5d000000-0000-0000-0000-000000000003') = 2, 'A sealed plan envelope adds its signers to the plan''s signatures');
+select t_ok((select role from plan_signatures where name = 'Gina Guardian') = 'Parent or guardian (signed electronically)', 'each with the part they signed as');
+select _publish('core.signature.sealed', jsonb_build_object('source', jsonb_build_object('stack', 'people', 'kind', 'offer', 'id', 'APP-7'), 'signers', '[]'::jsonb), null);
+select t_ok((select count(*) from plan_signatures) = 2, 'Other stacks'' papers don''t touch plans');

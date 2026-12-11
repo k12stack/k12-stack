@@ -53,7 +53,7 @@ function wrap(text, font, size, width) {
   return out;
 }
 
-export async function buildSealedPdf(PDFLib, srcBytes, input) {
+export async function buildSealedPdf(PDFLib, srcBytes, input, { beforeSave } = {}) {
   const { PDFDocument, StandardFonts, rgb } = PDFLib;
   const doc = await PDFDocument.load(srcBytes, { updateMetadata: false });
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -113,6 +113,7 @@ export async function buildSealedPdf(PDFLib, srcBytes, input) {
   pair('Sent by', [input.from?.name, input.from?.email].filter(Boolean).join(', '));
   pair('Sent', when(input.sent_at, input.tz));
   pair('Completed', when(input.completed_at, input.tz));
+  if (input.seal) pair('Digital seal', `Sealed by ${input.seal.subject}. Certificate SHA-256 ${input.seal.fingerprint}. Your PDF reader checks the seal: it shows whether anything changed after sealing.`);
   pair('Audit trail', input.chain_ok ? `Intact: ${(input.events || []).length} entries, each holding the hash of the one before it.` : 'WARNING: the audit trail did not check out when this copy was made.');
   y -= 8;
 
@@ -156,6 +157,7 @@ export async function buildSealedPdf(PDFLib, srcBytes, input) {
   doc.setProducer('K12 Stack Signatures');
   doc.setCreator('K12 Stack');
   doc.setModificationDate(input.completed_at ? new Date(input.completed_at) : new Date());
+  if (beforeSave) beforeSave(doc);
   return await doc.save({ useObjectStreams: false });
 }
 

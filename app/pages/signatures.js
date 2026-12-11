@@ -40,7 +40,7 @@ async function listPage() {
   const rows = all.filter(groups[show] || groups.All);
   const k = (label, f, tone) => ({ label, value: `<a href="${base()}?f=${encodeURIComponent(label)}">${all.filter(groups[label]).length}</a>`, tone: f ? tone : '' });
   main().innerHTML = head('Signatures', 'Get a signature on a document, not just an approval: contracts, offer letters, plans, permission forms. Signers need no account. Every step is in a hash-chained audit trail, and the signed copy is sealed and filed once.',
-      '<button class="primary" id="new">New envelope</button>') +
+      '<button class="ghost" id="seal">District seal</button><button class="primary" id="new">New envelope</button>') +
     kpis([k('Waiting on you', true, 'warn'), k('Out for signature', true, ''), k('Completed', true, 'ok'), k('Drafts', true, ''), k('Closed', false, '')]) +
     card(show === 'All' ? (r.oversee ? 'Every envelope in the district' : 'Your envelopes') : show, table(rows, [
       { h: 'Document', html: x => `<a href="${base()}?e=${x.id}"><b>${esc(x.title)}</b></a>${x.source?.ref ? ` <a class="small" href="${esc(x.source.ref)}">${esc(x.source.kind || 'record')} ${esc(x.source.id || '')}</a>` : ''}${x.sample ? ' ' + pill('Demo') : ''}` },
@@ -49,6 +49,15 @@ async function listPage() {
       { h: 'Waiting on', v: x => (x.waiting_on || []).join(', ') },
       { h: 'From', k: 'from' },
       { h: 'Sent', v: x => day(x.sent_at) }], { empty: 'Nothing here yet. Choose New envelope to send a PDF for signature.' }), show !== 'All' ? `<a class="small" href="${base()}">Show all</a>` : '');
+  bind('#seal', 'click', async () => {
+    let c; try { c = await rpc('signature_seal_certificate'); } catch (x) { return toast(x.message, 'bad'); }
+    openDialog('The district\'s digital seal', c.subject ? `<p>Every signed copy is sealed with this certificate. PDF readers check the seal and show any change made after it.</p>
+      <dl class="facts"><div><dt>Name</dt><dd>${esc(c.subject)}</dd></div><div><dt>Good until</dt><dd>${esc(day(c.not_after))}</dd></div>
+        <div><dt>Certificate SHA-256</dt><dd class="mono small">${esc(c.fingerprint)}</dd></div></dl>
+      <p class="small">It is the district's own certificate, so a reader says the signature is intact but the signer is not yet trusted. To trust it on district computers, add this certificate to Adobe's trusted certificates (Preferences, Signatures, Identities and trusted certificates) or have IT push it to every device.</p>
+      <p><button class="primary" id="cer">Download the certificate</button></p>` : `<p>${esc(c.says)}</p>`, d => d.querySelector('#cer')?.addEventListener('click', () => {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c.cert_pem], { type: 'application/x-pem-file' })); a.download = 'district-document-seal.cer'; a.click(); }));
+  });
   bind('#new', 'click', () => formDialog('New envelope', [
     { name: 'title', label: 'What is being signed', required: true, full: true, placeholder: 'Vendor agreement: Acme HVAC' },
     { name: 'message', label: 'Message to signers (optional)', type: 'textarea', full: true }], 'Create draft',
@@ -81,7 +90,9 @@ async function envelopePage(id) {
       <div><dt>Sent</dt><dd>${esc(when(e.sent_at))}</dd></div><div><dt>Signing closes</dt><dd>${esc(when(e.expires_at))}</dd></div>
       ${e.completed_at ? `<div><dt>Completed</dt><dd>${esc(when(e.completed_at))}</dd></div>` : ''}
       <div><dt>Original</dt><dd>${esc(e.file.name || '')}<div class="small muted mono">SHA-256 ${esc(e.file.sha256 || '')}</div></dd></div>
-      ${e.sealed?.sha256 ? `<div><dt>Sealed copy</dt><dd>${esc(when(e.sealed.at))}<div class="small muted mono">SHA-256 ${esc(e.sealed.sha256)}</div></dd></div>` : ''}
+      ${e.sealed?.sha256 ? `<div><dt>Sealed copy</dt><dd>${esc(when(e.sealed.at))}<div class="small muted mono">SHA-256 ${esc(e.sealed.sha256)}</div></dd></div>
+        <div><dt>Digital seal</dt><dd>${e.sealed.digital ? `${pill('Sealed', 'ok')} ${esc(e.sealed.subject || '')}<div class="small muted mono">Certificate SHA-256 ${esc(e.sealed.fingerprint)}</div>`
+          : pill('Not applied', 'warn') + '<div class="small muted">The district\'s encryption key is not set up, so the copy has its fingerprint and audit trail but no digital seal.</div>'}</dd></div>` : ''}
       <div><dt>Audit trail</dt><dd>${e.chain_ok ? pill('Intact', 'ok') : pill('Does not check out', 'bad')} <span class="small muted">${e.events.length} entries, each holding the hash of the one before</span></dd></div></dl>`) +
     `</div>` +
     card('Audit trail', table(e.events, [{ h: '#', k: 'seq', num: true }, { h: 'When', v: x => when(x.at) }, { h: 'What', html: x => `<b>${esc(x.event)}</b>` },

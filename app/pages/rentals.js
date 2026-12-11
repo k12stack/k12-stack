@@ -1,4 +1,5 @@
 // Facility Rental Stack: requests, insurance and rate class, approvals, fees and waivers, payments, and the renter portal.
+import { sigButton } from '../sigsend.js';
 import { main, esc, money, day, when, rangeStart, rangeEnd, hours, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, tabs,
          records, formDialog, openDialog, formData, $ } from '../ui.js';
 
@@ -66,7 +67,9 @@ const pages = {
         { h: 'Total', num: true, html: r => `${money(r.quote?.total, true)}${+r.waived ? `<div class="small">${money(r.waived)} waived</div>` : ''}` },
         { h: 'Status', html: r => status(r.status) + (r.status_reason ? `<div class="small muted">${esc(r.status_reason)}</div>` : '') },
         { h: '', html: r => r.status === 'Requested' ? `<button class="ghost sm" data-ok="${r.id}">Approve</button> <button class="ghost sm" data-no="${r.id}">Deny</button>`
-            : r.status === 'Approved' ? `<button class="ghost sm" data-w="${r.id}" data-max="${(r.quote?.total || 0) - (r.quote?.deposit || 0)}">Waive fees</button>` : '' }], { empty: 'Nothing here.' });
+            : r.status === 'Approved' ? `<button class="ghost sm" data-w="${r.id}" data-max="${(r.quote?.total || 0) - (r.quote?.deposit || 0)}">Waive fees</button> `
+              + sigButton({ title: `Rental agreement: ${r.event_name}, ${strip(L.O[r.org]?.name || '')}`, stack: 'rentals', kind: 'reservation', id: r.id, ref: '#/facility_rentals/requests',
+                  short: 'Agreement', label: 'Send the rental agreement for signature', why: 'The renter signs the facility use agreement before the event.' }) : '' }], { empty: 'Nothing here.' });
     bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requests(); });
     bind('[data-ok]', 'click', (e, b) => act('approve_reservation', { p_id: b.dataset.ok }, 'Approved. Setup work order and HVAC schedule sent to Maintenance.'));
     bind('[data-no]', 'click', (e, b) => formDialog('Deny the request', [{ name: 'why', label: 'Reason the renter will see', required: true, full: true }], 'Deny',

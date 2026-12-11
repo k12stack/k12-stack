@@ -47,6 +47,35 @@ and stays in the stack the person is working in.
 7. **Verify** (`#/verify/<district>`, no account). The browser computes a file's SHA-256 and asks whether the district
    sealed that file. The file never leaves the device.
 
+## The digital seal (0205)
+Every sealed copy carries a PDF signature by the district's own seal certificate over the whole file
+(adbe.pkcs7.detached, SHA-256), so any PDF reader checks it and flags a change made after sealing. The certificate
+("<district> document seal", RSA 2048, ten years) is made by the `signatures` function the first time the district
+seals; its private key is kept encrypted with the district's encryption key (`_sis_key`) in `sig_seal_identities` and
+only the service role reads it. Its SHA-256 fingerprint is printed on the certificate of completion, kept on the
+envelope, and shown on the envelope screen and the Verify page. Checked with poppler's `pdfsig`: "Signature is Valid",
+"Total document signed"; one changed byte gives "Digest Mismatch".
+
+The certificate is self-issued, so a reader shows the signature intact and the signer "not yet trusted". A district
+trusts it by adding the certificate (Signatures › District seal › Download) to Adobe's trusted certificates or pushing
+it to its devices. A district without an encryption key still gets the fingerprint and the hash chain, and the
+envelope says "Digital seal: not applied".
+
+## Send for signature where it is needed (0205)
+A record's screen shows its envelopes and starts one with `signature_start` (a draft already open for the record is
+reused). Where the screen knows the signer, it fills them in.
+
+| Stack | Record | Who signs | Where |
+|---|---|---|---|
+| Business and Finance | Contract | Vendor and the district's authorized signer | Contracts, each row |
+| Project Management | Construction contract; change order | Contractor, architect, district | The contract's view; each change order |
+| Human Resource | Offer | The candidate (filled in), after the district | A candidate's application, once an offer is made |
+| Student Records | IEP or 504 plan | Parents and the team | The plan, in Special programs. When sealed, Student Records adds the signers to the plan's signatures (`student_on_signature_sealed`) |
+| Facility Rental | Approved booking | The renter (rental agreement) | Booking requests, each approved row |
+
+Investment reports keep their in-app signing by the investment officers (Gov't Code 2256.023); a PDF version is in the
+backlog.
+
 ## Evidence
 - `sig_events` is one hash chain per envelope: each row's hash covers its number, time, event, actor, recipient,
   detail and the hash before it. A trigger sets these on insert, whoever inserts. Rows can't be updated or deleted (a
@@ -77,12 +106,12 @@ and stays in the stack the person is working in.
 Screens read only server functions; the four tables are closed to the browser.
 
 ## Server functions
-Staff: `signature_envelopes`, `signature_envelope`, `signature_envelope_save`, `signature_file_path`,
+Records (0205): `signature_start`, `signatures_for_record`, `signature_seal_certificate`. Staff: `signature_envelopes`, `signature_envelope`, `signature_envelope_save`, `signature_file_path`,
 `signature_document_set`, `signature_recipients_save`, `signature_fields_save`, `signature_send`, `signature_remind`,
 `signature_void`, `signature_delete_draft`, `signature_sign_link`. Signer (anon): `public_signature_open`,
 `public_signature_send_code`, `public_signature_prove`, `public_signature_consent`, `public_signature_submit`,
 `public_signature_decline`, `public_signature_file`, `public_signature_verify`. Service role only:
-`signature_seal_queue`, `signature_seal_input`, `signature_seal_done`, `signature_seal_failed`. Hourly: `_sig_sweep`
+`signature_seal_queue`, `signature_seal_input`, `signature_seal_done`, `signature_seal_failed`, `signature_seal_identity`, `signature_seal_identity_save`. Hourly: `_sig_sweep`
 (expiry and reminders).
 
 ## Owner steps before it works on the dev project
@@ -94,5 +123,6 @@ Staff: `signature_envelopes`, `signature_envelope`, `signature_envelope_save`, `
 Approved by the owner 2026-12-10 (with the 151 KB first-load budget and 15 U.S.C. § 7001 on the known-gaps list).
 
 ## Not built (docs/backlog.md)
-A PAdES certificate seal, templates and send-to-many, correcting a signer's email, rotated pages, non-Latin fonts on the
-certificate, and each stack's own "Send for signature" button.
+A certificate from a public authority or the district's own, a strict PAdES profile with timestamps, templates and
+send-to-many, correcting a signer's email, rotated pages, non-Latin fonts on the certificate, attaching a document
+already filed with the record, and a PDF investment report.

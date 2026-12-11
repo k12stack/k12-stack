@@ -4,12 +4,21 @@
 //        this function only fetches the bytes it was told it may, with the service key.
 //   POST /signatures?do=seal            (the database only: KICK_SECRET, like email-send) builds the sealed copy of every
 //        completed envelope: each field drawn in, then a certificate of completion with the audit trail (finalize.js),
-//        stores it as <org>/<envelope>/sealed-<sha256>.pdf in the private signature-files bucket and records it.
+//        then the district's digital seal over the whole file (seal.js, migration 0205; the seal certificate is made on
+//        first use and its key kept encrypted in the database), stores it as <org>/<envelope>/sealed-<sha256>.pdf in the
+//        private signature-files bucket and records it. Without the district's encryption key it seals without the
+//        digital seal and says so.
 // Deploy with verify_jwt = false. Secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (set by Supabase),
 // KICK_SECRET, ALLOWED_ORIGIN, APP_URL (where the app serves its demo papers, default https://app.k12stack.org).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import * as PDFLib from 'npm:pdf-lib@1.17.1';
 import { buildSealedPdf, sha256Hex } from './finalize.js';
+import { makeIdentity, addPlaceholder, signBytes } from './seal.js';
+import forge from 'npm:node-forge@1.4.3';
+import { pdflibAddPlaceholder } from 'npm:@signpdf/placeholder-pdf-lib@3.3.0';
+import { P12Signer } from 'npm:@signpdf/signer-p12@3.3.0';
+import { SignPdf } from 'npm:@signpdf/signpdf@3.3.0';
+import { Buffer } from 'node:buffer';
 import { kickAllowed } from '../_shared/kick.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -35,6 +44,23 @@ async function bytesOf(path: string): Promise<Uint8Array> {
   return new Uint8Array(await data.arrayBuffer());
 }
 
+// deno-lint-ignore no-explicit-any
+const SEAL_LIB: any = { forge, Buffer, pdflibAddPlaceholder, P12Signer, SignPdf };
+
+// The district's seal, made the first time it seals. Null when the district's encryption key is not set up.
+// deno-lint-ignore no-explicit-any
+async function sealIdentity(org: string, district: string): Promise<any> {
+  const { data: have, error } = await admin.rpc('signature_seal_identity', { p_org: org });
+  if (error) return null;   // a database without 0205: seal without the digital seal
+  if (have?.error) return null;
+  if (have?.key_pem) return have;
+  const made = makeIdentity(SEAL_LIB, { district });
+  const { data: kept, error: e2 } = await admin.rpc('signature_seal_identity_save', { p_org: org, p_subject: made.subject, p_cert_pem: made.cert_pem,
+    p_key_pem: made.key_pem, p_fingerprint: made.fingerprint, p_not_after: made.not_after });
+  if (e2) throw new Error(e2.message);
+  return kept?.key_pem ? kept : null;
+}
+
 async function seal() {
   const { data: queue, error } = await admin.rpc('signature_seal_queue');
   if (error) throw new Error(error.message);
@@ -44,14 +70,19 @@ async function seal() {
       const { data: input, error: e1 } = await admin.rpc('signature_seal_input', { p_org: q.org, p_envelope: q.envelope });
       if (e1) throw new Error(e1.message);
       if (!input) continue;
-      const out = await buildSealedPdf(PDFLib, await bytesOf(input.file.path), input);
+      const id = await sealIdentity(q.org, input.district);
+      if (id) input.seal = { subject: id.subject, fingerprint: id.fingerprint };
+      const built = await buildSealedPdf(PDFLib, await bytesOf(input.file.path), input,
+        id ? { beforeSave: (doc: unknown) => addPlaceholder(SEAL_LIB, doc, { district: input.district }) } : {});
+      const out = id ? await signBytes(SEAL_LIB, built, id) : built;
       const sha = await sha256Hex(out);
       const path = `${q.org}/${q.envelope}/sealed-${sha}.pdf`;
       const up = await admin.storage.from(BUCKET).upload(path, new Blob([out as BlobPart], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: true });
       if (up.error) throw new Error(up.error.message);
-      const { data: rec, error: e2 } = await admin.rpc('signature_seal_done', { p_org: q.org, p_envelope: q.envelope, p_path: path, p_sha256: sha });
+      const { data: rec, error: e2 } = await admin.rpc('signature_seal_done', { p_org: q.org, p_envelope: q.envelope, p_path: path, p_sha256: sha,
+        ...(id ? { p_seal_fingerprint: id.fingerprint, p_seal_subject: id.subject } : {}) });
       if (e2) throw new Error(e2.message);
-      done.push({ envelope: q.envelope, sha256: sha, ...rec });
+      done.push({ envelope: q.envelope, sha256: sha, digital_seal: !!id, ...rec });
     } catch (e) {
       await admin.rpc('signature_seal_failed', { p_org: q.org, p_envelope: q.envelope, p_error: String((e as Error).message) });
       done.push({ envelope: q.envelope, error: String((e as Error).message) });

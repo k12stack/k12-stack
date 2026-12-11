@@ -93,7 +93,7 @@ export async function signRoute(token, { logo, themeBtn }) {
   bindDownload(token, v); bindDecline(token, again);
   const state = { signature: null, initials: null, method: null, typed: null, values: {} };
   const pages = await showDoc(token, v, true);
-  if (!pages) return;
+  if (!pages || !document.getElementById('finish')) return;   // nothing to show, or the page moved on meanwhile
   const els = {};
   for (const f of mine) {
     const p = pages[f.page - 1]; if (!p) continue;
@@ -120,9 +120,10 @@ export async function signRoute(token, { logo, themeBtn }) {
   const remaining = () => mine.filter(f => (f.kind === 'Signature' && !state.signature) || (f.kind === 'Initials' && !state.initials)
     || (f.required && (f.kind === 'Text' || f.kind === 'Checkbox') && !String(state.values[f.id] || '').trim()));
   function progress() {
-    const left = remaining();
-    document.getElementById('progress').textContent = left.length ? `${left.length} to go` : 'All set. Choose Finish to sign.';
-    document.getElementById('finish').disabled = !!left.length;
+    const left = remaining(), pr = document.getElementById('progress'), fin = document.getElementById('finish');
+    if (!pr || !fin) return;   // the page moved on while the document was opening
+    pr.textContent = left.length ? `${left.length} to go` : 'All set. Choose Finish to sign.';
+    fin.disabled = !!left.length;
   }
   progress();
   document.querySelector('.sigfield.mine:not([disabled])')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -189,7 +190,8 @@ export async function verifyRoute(slug, { logo, themeBtn }) {
     const fp = `<p class="small muted">Fingerprint <code>${esc(hash)}</code></p>`;
     if (r.found && r.match === 'sealed') out.innerHTML = `<div class="okbox"><b>Match.</b> This is the signed copy of “${esc(r.title)}” that ${esc(r.district)} sealed on ${esc(day(r.sealed_at))}.</div>
       <ul class="plain">${(r.signers || []).map(s => `<li>${esc(s.name)} signed ${esc(stamp(s.signed_at))}</li>`).join('')}</ul>
-      <p class="small">${r.chain_ok ? 'The audit trail behind it checks out.' : '<b>Warning:</b> the audit trail behind it did not check out. Contact the district.'}</p>${fp}`;
+      <p class="small">${r.chain_ok ? 'The audit trail behind it checks out.' : '<b>Warning:</b> the audit trail behind it did not check out. Contact the district.'}</p>
+      ${r.digital_seal ? `<p class="small">It carries the district's digital seal (${esc(r.seal_subject)}, certificate SHA-256 <code>${esc(r.seal_fingerprint)}</code>). Your PDF reader checks it too.</p>` : ''}${fp}`;
     else if (r.found) out.innerHTML = `<div class="notice">${esc(r.says)} (“${esc(r.title)}”, ${esc(String(r.status).toLowerCase())})</div>${fp}`;
     else out.innerHTML = `<div class="notice bad"><b>No match.</b> ${esc(r.reason)}</div>${fp}`;
   };

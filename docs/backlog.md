@@ -7,12 +7,13 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SR-05 Reporting calendar from R-01's submission timeline; until then a district-entered due date per collection, once a collection exists.
 - Retention series for a sealed state submission (report_runs, report_files): UNVERIFIED — LEGAL REVIEW REQUIRED.
 - Signatures (0204) follow-ons, one line each, not built:
-  - A cryptographic PAdES seal on the sealed copy with the district's own certificate (SignuDoc's pdf-seal), on top of today's SHA-256 fingerprint and hash chain. Needs the owner's choice of certificate and where its key lives.
+  - The seal certificate from a public certificate authority, or one the district brings (upload a P12), so readers trust it without a step; a strict PAdES profile (ETSI.CAdES.detached, signing-certificate attribute, a timestamp and long-term validation data, as SignuDoc's pdf-ltv).
   - Templates (roles instead of names) and send-to-many from a CSV.
   - Correct a signer's email after sending (the old link stops, the new address gets a fresh one).
   - Rotated pages and PDFs whose crop box differs from the media box: fields are placed and stamped on the unrotated media box today.
   - Fonts beyond WinAnsi on the sealed copy (names in Chinese, Greek, Cyrillic): today they print as "?" (the signature image is unaffected).
-  - Each stack opening drafts for its own papers (contracts, offer letters, IEP and 504 plans, investment reports, restraint reports) with `newSignatureDraft`, and listening for `core.signature.sealed`. The ad-hoc signature tables (`plan_signatures` 0158, `investment_report_signatures` 0136) move onto envelopes only with the owning stack's work order.
+  - More records with Send for signature: a PDF investment report signed by the officers (today they sign in the app, Gov't Code 2256.023), board minutes, restraint reports (Transportation, not built), staff policy acknowledgments.
+  - Attach a document already filed with the record (from `documents`) instead of uploading the PDF again.
   - A default retention series for a signed copy that has no source record: UNVERIFIED — LEGAL REVIEW REQUIRED.
   - Add Tex. Bus. & Com. Code ch. 322 and 15 U.S.C. 7001 to the legal baseline by GOVERNANCE.md (15 U.S.C. § 7001 is on the known-gaps list until then; the inventory does not read Bus. & Com. Code citations yet).
 - Owner decision: deploy `wo-intake`, `lti`, `mcp` and `canva` with their secrets, or leave them off; if off, their screens should say "Not connected in this demo" instead of failing.

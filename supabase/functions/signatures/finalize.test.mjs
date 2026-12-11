@@ -53,3 +53,40 @@ test('the sealed copy keeps every page, draws the fields and adds a certificate'
   // the same input seals to the same bytes (dates come from the envelope, not the clock)
   assert.equal(await sha256Hex(await buildSealedPdf(PDFLib, bytes, input)), await sha256Hex(out));
 });
+
+// ---- the digital seal (seal.js): needs node-forge and @signpdf/* too (SIGN_LIBS=<node_modules dir>)
+import { makeIdentity, fingerprint, addPlaceholder, signBytes } from './seal.js';
+import { createRequire } from 'node:module';
+let SEAL = null;
+try {
+  const req = createRequire((process.env.SIGN_LIBS || process.cwd() + '/node_modules') + '/');
+  SEAL = { forge: req('node-forge'), Buffer, pdflibAddPlaceholder: req('@signpdf/placeholder-pdf-lib').pdflibAddPlaceholder,
+    P12Signer: req('@signpdf/signer-p12').P12Signer, SignPdf: req('@signpdf/signpdf').SignPdf };
+} catch { SEAL = null; }
+
+test('the sealed copy carries a PDF signature by the district\'s seal, over every byte but the signature itself', { skip: !(PDFLib && SEAL) && 'signing libraries not installed' }, async () => {
+  const { forge } = SEAL;
+  const id = makeIdentity(SEAL, { district: 'Sample ISD' });
+  assert.match(id.fingerprint, /^[0-9a-f]{64}$/);
+  assert.equal(fingerprint(SEAL, id.cert_pem), id.fingerprint);
+  assert.equal(id.subject, 'Sample ISD document seal');
+  const src = await PDFLib.PDFDocument.create(); src.addPage([612, 792]);
+  const input = { id: 'e1', title: 'T', district: 'Sample ISD', tz: 'America/Chicago', verify_url: 'x', chain_ok: true, file: { name: 'a.pdf', sha256: 'a'.repeat(64), pages: [{ w: 612, h: 792 }] },
+    from: { name: 'A' }, recipients: [], fields: [], events: [], seal: { subject: id.subject, fingerprint: id.fingerprint } };
+  const unsigned = await buildSealedPdf(PDFLib, await src.save(), input, { beforeSave: doc => addPlaceholder(SEAL, doc, { district: 'Sample ISD' }) });
+  const signed = await signBytes(SEAL, unsigned, id);
+  const text = Buffer.from(signed).toString('latin1');
+  const br = text.match(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/).slice(1).map(Number);
+  assert.equal(br[0], 0); assert.equal(br[2] + br[3], signed.length, 'the signature covers the whole file');
+  const hex = text.slice(br[1] + 1, br[2] - 1).replace(/0+$/, '');
+  const p7 = forge.pkcs7.messageFromAsn1(forge.asn1.fromDer(forge.util.hexToBytes(hex.length % 2 ? hex + '0' : hex)));
+  assert.equal(forge.pki.certificateToPem(p7.certificates[0]).replace(/\r/g, ''), id.cert_pem.replace(/\r/g, ''), 'signed by the district\'s seal certificate');
+  // the signed digest equals SHA-256 of the two byte ranges: the file can't change without breaking it
+  const md = forge.md.sha256.create();
+  md.update(Buffer.from(signed.slice(br[0], br[0] + br[1])).toString('binary')); md.update(Buffer.from(signed.slice(br[2], br[2] + br[3])).toString('binary'));
+  const attrs = p7.rawCapture.authenticatedAttributes;
+  const digest = attrs.map(a => forge.asn1.derToOid(a.value[0].value)).indexOf(forge.pki.oids.messageDigest);
+  assert.equal(forge.util.bytesToHex(attrs[digest].value[1].value[0].value), md.digest().toHex());
+  const back = await PDFLib.PDFDocument.load(signed);
+  assert.equal(back.getPageCount(), 2, 'the document page and the certificate');
+});
