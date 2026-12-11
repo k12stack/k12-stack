@@ -12,6 +12,7 @@ Work that is worth doing and is not in the current work order. One line each. No
   - Correct a signer's email after sending (the old link stops, the new address gets a fresh one).
   - Rotated pages and PDFs whose crop box differs from the media box: fields are placed and stamped on the unrotated media box today.
   - Fonts beyond WinAnsi on the sealed copy (names in Chinese, Greek, Cyrillic): today they print as "?" (the signature image is unaffected).
+  - Post-quantum seal: the district's document seal (0206) is an RSA 2048 signature, which a future quantum computer could forge. Add an ML-DSA (FIPS 204) signature beside it once PDF readers and signing libraries support one, and keep the hash chain and SHA-256 fingerprints as the long-term proof meanwhile (docs/security.md, Post-quantum readiness).
   - More records with Send for signature: a PDF investment report signed by the officers (today they sign in the app, Gov't Code 2256.023), board minutes, restraint reports (Transportation, not built), staff policy acknowledgments.
   - Attach a document already filed with the record (from `documents`) instead of uploading the PDF again.
   - A default retention series for a signed copy that has no source record: UNVERIFIED — LEGAL REVIEW REQUIRED.

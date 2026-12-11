@@ -34,6 +34,17 @@ These apply to every stack. A pull request that breaks one should not merge.
 - **The Claude connector** signs in through Supabase Auth's OAuth 2.1 server and runs every call as the teacher. It is for teachers and curriculum staff only, returns no student names, saves drafts only, and passes `ai_check`. The Architect can limit it to approved OAuth client ids.
 - **Browser policy (vercel.json).** The pickers need Google's scripts and frames, Microsoft sign-in, and posting to SharePoint for the Microsoft picker. Nothing else was opened.
 
+## Post-quantum readiness
+Student and staff records are kept for decades, so traffic and stored data recorded today must stay private if a future quantum computer breaks today's public-key cryptography. These rules keep K12 Stack ready (audit, 2026-12-11).
+
+- **Connections use hybrid post-quantum key exchange.** Every K12 Stack address and both Supabase API hosts negotiated X25519MLKEM768 on 2026-12-11 (Cloudflare Radar's post-quantum test); Vercel and Supabase provide it. Put no proxy, CDN or load balancer in front of them, or in front of a district server, unless it offers a hybrid ML-KEM group in TLS 1.3. Check a new address with that test before it goes live.
+- **Database connections check the certificate.** Code that connects to Postgres directly uses verify-full with the Supabase CA (or the district server's CA): never `sslmode=require`, `rejectUnauthorized: false` or a skipped hostname check. Localhost is the only exception.
+- **Stored secrets use 256-bit keys.** Seal student and other restricted text only with `sis_encrypt` (AES-256 with a SHA-256 key derivation from 0212); never call `pgp_sym_encrypt` directly, because its default is AES-128 with SHA-1. Edge Functions encrypt with AES-256-GCM and refuse a key that isn't 32 bytes, as `canva.js` does. The network collector's SNMPv3 privacy protocol should be AES-256.
+- **Hashes are SHA-256 or stronger.** Document seals, token hashes and PKCE use SHA-256. Add no MD5 or SHA-1, including in pgcrypto options.
+- **Algorithms can be changed later.** Stored ciphertext carries its own algorithm (pgcrypto packets do, and `_sis_cipher()` reads it), so older data can be found and sealed again. Keep each algorithm choice in one helper, not at every call site. When an algorithm changes, older data stays readable while it is sealed again, and rewriting live data needs the owner's yes: the re-seal runs as a dry run by default (`sis_reencrypt_aes256`, 0212).
+- **Signatures fixed by a standard follow the standard.** LTI 1.3 requires RS256, Supabase signs sessions with ES256, and the district's document seal is an RSA 2048 PDF signature (0206). Both are classical and move when the standard or vendor offers ML-DSA. Adding a long-lived classical signature of our own (for example, one meant to prove an archived record decades from now) needs a line in docs/backlog.md saying how it will move.
+- **Keep crypto libraries current.** TLS and encryption come from the platform: Deno, Node, the browser, OpenSSL in the collector and gateway images, and the vendored supabase-js. Update them; don't pin old versions.
+
 ## Data in the cloud
 - Development and demo projects use synthetic data only. Real staff and student records run on the district's own server.
 - Before real data goes anywhere: district IT security review and a data processing agreement.

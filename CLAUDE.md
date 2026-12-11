@@ -82,6 +82,7 @@ Stacks publish and subscribe; they never call each other directly. The event nam
 - Legal holds block deletion at the database. A new table that holds district records and can ever be deleted calls `select _legal_hold_guard_on('table');` in its migration, and gets classified through `classify_record` (0070). A server function that deletes catches the `legal_hold` error and refuses with the reason.
 - **One work order at a time.** Work not in the current work order goes in docs/backlog.md as one line, and is not built.
 - Security rules are in docs/security.md: no keys in code (scripts/check-secrets.sh enforces it), every write is a server function, AI runs on the server and only drafts. A person may save their own AI key (Core `ai_personal_keys`, 0201): stored encrypted, never shown again, used only for their own drafting help; a district can turn it off with `ai_personal_keys`.
+- Post-quantum rules are in docs/security.md › Post-quantum readiness: hybrid ML-KEM TLS on every address, verify-full database connections, AES-256 for stored secrets (`sis_encrypt`, never bare `pgp_sym_encrypt`), SHA-256 or stronger hashes, and no algorithm hard-coded at call sites.
 
 ## TEXAS RECORDS MANAGEMENT KNOWLEDGE BASE
 `docs/knowledge-base/texas-records-management/` is the reference for retention, legal holds, disposition and public information. Structured series are in its `data/` folder. Before you build or change anything that keeps, deletes, holds or discloses records:
