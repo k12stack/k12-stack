@@ -76,3 +76,8 @@
   (`ai_personal_keys`). Visits carry attachments (PDF, photos) and voice notes, stored privately and readable by whoever
   may read the visit; a voice note's transcript is typed, or drafted with the observer's own OpenAI key. Not legal advice:
   whether visit notes may go to a person's own provider under Educ. Code 21.355 is a reading no attorney has reviewed.
+  Owner's reading, 2026-12-10: the process stays confidential when the teacher's name and any other identifying
+  information are intentionally withheld. So nothing identifying goes to a model (0203): the visit's people become their
+  part ("the teacher"), other staff names, campuses, emails, phone numbers and IDs are removed, and recordings are never
+  sent. A student's name typed into a note is caught only with a title or a staff member's name, so the screen asks for
+  "a student". Not legal advice; no attorney has reviewed this reading.
