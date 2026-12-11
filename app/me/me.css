@@ -37,6 +37,9 @@ a.me-todo:hover { background: var(--hover); }
 .me-todo b { display: block; font-size: 16px; line-height: 22px; font-weight: 600; }
 a.me-todo b { color: var(--brand); }
 .me-todo span { display: block; font-size: 13px; line-height: 18px; color: var(--ink-secondary); }
+.me-cardact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 8px; }
+.me-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 6px; background: var(--brand); color: var(--on-brand); font-weight: 600; text-decoration: none; }
+.me-go:hover { background: var(--brand-hover); }
 .me-empty { margin: 0; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink-secondary); }
 .me-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px 32px; margin-top: 8px; }
 .me-sec h2 { margin: 0 0 4px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0; }

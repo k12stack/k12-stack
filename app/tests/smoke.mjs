@@ -1351,7 +1351,7 @@ await page.locator('[data-persona="wo_director"]').click();
 await page.waitForSelector('.me-todo');
 ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
 ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
-ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do opens its stack\'s own screen');
+ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
 ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me-list button').count() === 0,
    'App: nothing on the list can be ticked off or decided there');
 { // Everything above the first to-do stays within a fifth of a phone screen, and the switch sits side by side
@@ -1359,7 +1359,23 @@ ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me
   ok(top <= 844 * 0.2 + 1, `App: the first to-do starts within 20% of a phone screen (${Math.round(top)}px of 844)`);
   const [a, b] = await page.locator('.me-switch button').evaluateAll(bs => bs.map(x => x.getBoundingClientRect()));
   ok(Math.abs(a.top - b.top) < 1 && b.left > a.left, 'App: My role and My employee file sit side by side on a phone'); }
+// Opening a to-do: a card that walks through the stack's checks, then recommends; it decides nothing
 await page.locator('a.me-todo').first().click();
+await page.waitForSelector('#dlg[open] .checks li');
+ok((await calls('my_work_review'))[0]?.params.p_key === 'WO-1042', 'App: opening a to-do asks the stack for its checks (my_work_review)');
+ok(await page.locator('#dlg .checks li').count() === 3 && await page.locator('#dlg .checks li.ok').count() === 1
+   && await page.locator('#dlg .checks li.bad').count() === 1 && await page.locator('#dlg .checks li.warn').count() === 1,
+   'App: the card shows each check as passed, needs review or stop');
+ok(await page.locator('#dlg .checks li.bad .ck-fix').innerText() === 'To correct it: Assign it now so work can start.', 'App: a check that did not pass says how to correct it');
+ok(await page.locator('#dlg .checks li.ok .ck-fix').count() === 0 && /Assign now/.test(await page.locator('#dlg .rechead').innerText()), 'App: the recommendation follows the checks');
+ok(await page.locator('#dlg button:not(.x):not(#notnow), #dlg input').count() === 0, 'App: the card has no decision on it, only the way into the stack');
+{ // The checks resolve one after another (the website's movement), and all of them are shown once it settles
+  const delays = await page.locator('#dlg .checks .ck-ico svg').evaluateAll(els => els.map(e => parseFloat(getComputedStyle(e).animationDelay)));
+  ok(delays.length === 3 && delays[0] < delays[1] && delays[1] < delays[2], `App: each check resolves after the one before it (${delays.join(', ')}s)`);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#dlg .rechead')).opacity === '1', null, { timeout: 6000 });
+  ok(true, 'App: the recommendation appears after the last check'); }
+if (SHOTS) await shot('app-me-card');
+await page.locator('#dlg .me-go').click();
 await page.waitForFunction(() => /^#\/work_orders/.test(location.hash) && document.querySelector('main h1'));
 ok(await page.evaluate(() => !window.__calls.some(c => c.fn === 'start_demo' && c.params.p_persona !== 'wo_director')), 'App: opening a to-do keeps the same person in the demo');
 await page.goto(base + '/app/me/index.html');

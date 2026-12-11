@@ -1,7 +1,7 @@
 // The App (docs/design/app.md): one screen for a person's work. It is only an interface. Every row it shows is the
 // answer of a server function a stack or Core already gives, and every action opens the stack's own screen. It keeps
 // no records and decides nothing. The functions it may call are listed in app/tests/me.test.mjs.
-import { sb, $, esc, rpc, sel, toast, day, money } from '../ui.js';
+import { sb, $, esc, rpc, sel, toast, day, money, rec, openDialog, closeDialog } from '../ui.js';
 import { providerButtons, wireProviders } from '../signin.js';
 import { bellButton, wireBell } from '../notifications.js';
 import { logo, themeBtn } from '../brand.js';
@@ -103,11 +103,30 @@ function toDos(w) {
   const items = Array.isArray(w.items) ? w.items : [];
   const row = i => { const where = STACK_NAMES[appOf(i.link)] || (i.stack === 'core' ? 'Core' : '');
     const body = `<b>${esc(strip(i.title))}</b><span>${esc([where, i.due ? 'Due ' + day(i.due) : ''].filter(Boolean).join(' · '))}</span>${i.detail ? `<span>${esc(strip(i.detail))}</span>` : ''}`;
-    return i.link ? `<a class="me-todo" href="/${esc(i.link)}">${body}</a>` : `<div class="me-todo">${body}</div>`; };
+    return `<a class="me-todo" href="${i.link ? '/' + esc(i.link) : '#'}" data-source="${esc(i.source)}" data-key="${esc(i.key)}">${body}</a>`; };
   $('#pane').innerHTML = `${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
     <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
     <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p>`;
+  document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
+    card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));
+}
+
+// The card behind a to-do (my_work_review, Core 0206): the stack's own checks, one after another, then its
+// recommendation. The card decides nothing; the way forward is the stack's own screen.
+async function card(i) {
+  if (!i) return;
+  let r; try { r = await rpc('my_work_review', { p_source: i.source, p_key: String(i.key) }); } catch (e) { return toast(e.message, 'bad'); }
+  if (r && r.allowed === false) { toast(r.reason, 'bad'); return shell(); }
+  const v = r.review, where = STACK_NAMES[appOf(i.link)] || '';
+  openDialog(strip(i.title), `${i.detail ? `<p class="small muted">${esc(strip(i.detail))}</p>` : ''}
+    ${v?.facts?.length ? `<dl class="facts">${v.facts.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>` : ''}
+    ${v?.rec ? rec(v.rec) : '<p class="small muted">This one has no checks to run. Read it, then do the work.</p>'}
+    <div class="me-cardact">${i.link ? `<a class="me-go" href="/${esc(i.link)}">Open in ${esc(where || 'its stack')}</a>` : ''}
+      <button type="button" class="ghost" id="notnow">Not now</button></div>
+    <p class="small muted">Nothing is decided here. ${i.link ? 'The decision is made on that screen, and this to-do leaves your list when it is done.' : 'It leaves your list when it is marked done where it was assigned.'}</p>`,
+    d => { d.querySelector('#notnow').addEventListener('click', closeDialog);
+      d.querySelector('.me-go')?.addEventListener('click', () => keep.set('k12.from', 'app')); });
 }
 
 // ---------- Dashboard: the measures stacks publish (my_measures, Core 0205). The App computes no number; each one

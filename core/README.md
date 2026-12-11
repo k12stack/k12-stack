@@ -37,6 +37,7 @@ Core sometimes needs rows a stack owns. It never reads the stack's tables: it ca
 | `sync_import` | `f(p_args jsonb) returns jsonb` | System-of-record sync (ID-05) |
 | `todo` | `f(p_args jsonb) returns table (key text, title text, detail text, due date, link text)` | My work (`0204`, the App) |
 | `measure` | `f(p_args jsonb) returns table (key text, label text, value text, tone text, link text, starter boolean)` | My measures (`0205`, the App) |
+| `review` | `f(p_args jsonb) returns jsonb` (`{facts, rec: {verdict, tone, summary, reasons: [{name, ok, text, fix}]}}`) | The card behind a to-do (`0206`, the App) |
 
 A provider is SECURITY DEFINER, applies the organization wall and its stack's own rules itself, and its key starts with
 its module (`people.staff`, `student.guardians`). Core's own: `core.staff` (staff: all, a department, a campus).

@@ -51,6 +51,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 
 ## District AI Assistant
 - The App's assistant bar is the first surface for this stack (`docs/work-orders/2026-12-10-app.md`, phase 4); the stack itself stays coming soon until that phase is built.
+- Check cards, stack by stack: name each check and add what corrects it (`name`, `fix` on every reason a `rec` carries), starting with Business and Finance's requisition and payment decisions.
 - App follow-ons, not in its work order: a notification history beyond the bell's list; benefits and tax-form pages in the employee file; on-server speech to text for a district server.
 
 ## Website

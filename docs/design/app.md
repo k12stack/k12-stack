@@ -40,6 +40,19 @@ recommendation and connection. The website, the demo and the App follow the same
 - A to-do with several parts (three absence requests) stays until the last part is decided.
 - Things a person sent (a work order, an absence request) are listed with their current status under the to-dos.
 
+## Check cards (owner direction, 2026-12-11)
+- Opening a to-do brings up a card. It walks the person through the checks in order, says what needs review, and
+  ends in a recommendation. Each check is one of three: passed (green check), needs your review (yellow yield),
+  stop (red stop). Each says why. One that did not pass also says what has to happen to correct it.
+- The checks resolve one after another, then the recommendation rises in: the movement of "The rules run
+  themselves" on the website home page. Colour is never the only signal; each state has its own shape and word.
+- The checks are the stack's own (`review` providers, 0206). The App and Core compute none. A stack with no review
+  for an ask gets a card with no checks.
+- The card decides nothing. Its one way forward is the stack's own screen.
+- **This is the pattern for the whole demo, not only the App.** `rec()` and `decide()` in `app/ui.js` draw every
+  recommendation this way, so each screen that already gives reasons now shows them as a check run. A stack improves
+  its cards by naming its checks and adding the correction to each reason (`name`, `fix`).
+
 ## Dashboard
 - Measures are published by stacks, never computed in the App. A person chooses which ones show; a district sets the
   starting set for a role. A measure a person may not see is not offered to them.
@@ -52,9 +65,15 @@ recommendation and connection. The website, the demo and the App follow the same
   person describes a need in plain words ("it's cold in here"), the assistant acknowledges it politely, works out the
   kind of request itself, asks only for what is missing, one question at a time, reads the draft back and waits for a
   yes. Facts the district already holds about the person (their campus and room) are confirmed, not asked.
-- The base model is Gemma on a server the district controls (the `ollama` provider `wo-intake` already uses). A
-  district may switch to another local model or a paid API, and a person may use their own key where the district
-  allows it (`ai_personal_keys`). Every provider gets the same action list.
+- **Gemma is part of the App (owner direction, 2026-12-11).** Its first job is navigation: taking a person to what is
+  available to them in the App and the demo. The model for that is FunctionGemma (Gemma 3 270M tuned for function
+  calling), run in the browser on the person's own device, so nothing they type leaves it. The actions it may call
+  are built from that person's own menus and to-dos, never a fixed list. Without the model the bar still works, by
+  matching words against the same actions; the model makes it understand plain speech.
+- Anything beyond navigation (drafting a work order or a leave request from a description) runs on the server: Gemma
+  on a server the district controls (the `ollama` provider `wo-intake` already uses), or another local model or a
+  paid API the district chooses, or a person's own key where the district allows it (`ai_personal_keys`). Every
+  provider gets the same action list.
 - A person's name and anything else that identifies them is withheld from what is sent to a model (the rule 0203
   applies to Elevate), and every request passes `ai_check`.
 - Scope follows the switch: on My role it reads role work; in the employee file it reads that person's own pay and
@@ -70,5 +89,8 @@ recommendation and connection. The website, the demo and the App follow the same
 - Tokens, type and components are the design system's, as in the demo. The red count uses the `danger` token; that is
   the one place the App departs from "one brand colour", at the owner's request.
 - The sign-in screen carries the "Orbit" visual the owner chose (a core with four tilted rings), on true black in
-  both themes. It is one more exception to the no-animation rule, beside `/ops`, the network map and the website
-  home page, and it stops under `prefers-reduced-motion`. Nothing inside the App moves.
+  both themes, and it stops under `prefers-reduced-motion`.
+- **Motion rule, as the owner changed it on 2026-12-11:** movement belongs wherever action is required from a
+  person. That is the check run, in the App and in every stack. It plays once when a card opens, never loops, and is
+  off under `prefers-reduced-motion`. Everything else stays still, apart from the earlier exceptions (`/ops`, the
+  network map, the website home page, the sign-in screen).

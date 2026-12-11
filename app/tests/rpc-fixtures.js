@@ -40,6 +40,12 @@ export const RPC = {
     { source: 'facilities.assign', stack: 'facilities', key: 'WO-1042', title: 'Assign WO-1042: Room 204 is too cold', detail: 'Medium priority · Riverbend Elementary (demo)', due: null, link: '#/work_orders/work-orders' },
     { source: 'people.absences', stack: 'people', key: 'a1', title: "Decide Carl Ames (synthetic)'s leave request", detail: 'State personal leave · Dec 17', due: '2026-12-17', link: '#/campus/absences' },
     { source: 'core.tasks', stack: 'core', key: 't1', title: 'Send the gym key log', detail: 'For the facilities audit.', due: '2026-12-14', link: null }] },
+  my_work_review: { allowed: true, item: {}, review: {
+    facts: [['Work order', 'WO-1042'], ['Priority', 'Medium'], ['Kind', 'Corrective']],
+    rec: { verdict: 'Assign now', tone: 'bad', summary: '1 of 3 checks stopped.', reasons: [
+      { name: 'Location', ok: true, text: 'At Riverbend Elementary.' },
+      { name: 'Response deadline', ok: false, text: 'Past its deadline of Dec 10, 2:00 PM.', fix: 'Assign it now so work can start.' },
+      { name: 'Assignment', ok: null, text: 'Nobody has this work order yet.', fix: 'Choose who takes it on the Work orders screen.' }] } } },
   my_measures: { allowed: true, chosen: false, max: 12, unavailable: [], items: [
     { id: 'facilities.work:open', label: 'Open work orders', value: '37', tone: '', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },
     { id: 'facilities.work:past', label: 'Past deadline', value: '4', tone: 'bad', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },
