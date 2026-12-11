@@ -41,6 +41,10 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    drafting help behind `ai_check`; records under SD3575-05. The module is complete as specified; what remains is the
    owner's and counsel's review (decisions P4, P7, P8, P10).
 
+8. The App (`docs/work-orders/2026-12-10-app.md`, opened 2026-12-10, nothing built yet): a phone-first screen for a
+   person's work, with role to-dos, a dashboard, the employee file and an assistant bar. It is only an interface: every
+   row and action is the demo's own (`docs/design/app.md`). This is the current work order; Elevate waits on review.
+
 ## In order from here
 0. **Apply Wave 1** after the owner merges `w1/wave-1`: Apply migrations, Load demo, the owner steps in the summary.
 1. **Finish the realign work order's owner decisions**: apply migrations, which cited laws become baseline rules
