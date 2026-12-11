@@ -1,4 +1,5 @@
--- Student-field encryption moves from AES-128 to AES-256 (post-quantum readiness, Dec 2026).
+-- 0207 Student-field encryption moves from AES-128 to AES-256 (post-quantum readiness, Dec 2026). The district's
+-- seal key from 0206 (sig_seal_identities.key_cipher) moves with it, since it is sealed with the same district key.
 -- pgp_sym_encrypt with no options uses AES-128 and a SHA-1 key step. Post-quantum guidance (CNSA 2.0) asks for
 -- AES-256, so new writes use cipher-algo=aes256 and s2k-digest-algo=sha256.
 --
@@ -42,6 +43,23 @@ exception when raise_exception then
 end $$;
 grant execute on function ai_my_key_save(text, text, text, text) to authenticated;
 
+-- The district's seal key (0206) is sealed with sis_encrypt too, so it is AES-256 like every other secret under the
+-- district key. Same function as 0206 otherwise.
+create or replace function signature_seal_identity_save(p_org uuid, p_subject text, p_cert_pem text, p_key_pem text, p_fingerprint text, p_not_after timestamptz)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform set_config('k12.org', p_org::text, true);
+  if p_key_pem not like '-----BEGIN %PRIVATE KEY-----%' then raise exception 'not a private key'; end if;
+  insert into sig_seal_identities (org_id, subject, cert_pem, key_cipher, fingerprint, not_after)
+  values (p_org, left(p_subject, 200), p_cert_pem, sis_encrypt(p_key_pem), lower(p_fingerprint), p_not_after)
+  on conflict (org_id) do nothing;
+  insert into audit_log (actor, action, outcome, detail) values (null, 'core.signatures.seal_identity', 'Allowed', 'Seal certificate ' || lower(p_fingerprint));
+  return signature_seal_identity(p_org);
+exception when raise_exception then
+  if sqlerrm = 'sis_key_missing' then return jsonb_build_object('error', 'sis_key_missing'); end if;
+  raise;
+end $$;
+
 -- Every column that holds sis_encrypt output (0157, 0158, 0201). A new encrypted column is added here too.
 create or replace function _sis_encrypted_columns() returns table (tbl text, col text) language sql immutable set search_path = public as $$
   values ('discipline_incidents', 'narrative_enc'), ('discipline_students', 'statement_enc'), ('discipline_actions', 'notes_enc'),
@@ -49,7 +67,7 @@ create or replace function _sis_encrypted_columns() returns table (tbl text, col
          ('program_plans', 'present_levels_enc'), ('program_plans', 'meeting_notes_enc'),
          ('plan_goals', 'area_enc'), ('plan_goals', 'goal_enc'), ('plan_goals', 'measure_enc'), ('plan_goals', 'baseline_enc'),
          ('plan_goal_progress', 'note_enc'), ('plan_services', 'service_enc'), ('plan_accommodations', 'text_enc'),
-         ('ai_personal_keys', 'key_cipher')
+         ('ai_personal_keys', 'key_cipher'), ('sig_seal_identities', 'key_cipher')
 $$;
 revoke all on function _sis_encrypted_columns() from public, anon, authenticated;
 
