@@ -1407,6 +1407,33 @@ ok(JSON.stringify((await calls('save_my_measures'))[0].params.p_ids) === JSON.st
    'App: Customize saves the person\'s choice through save_my_measures()');
 await page.locator('[data-tab="todo"]').click();
 await page.waitForSelector('.me-todo');
+// The assistant: "it's cold in here" is walked through, checked by the stack, and sent only on the person's yes
+const ask = async text => { await page.locator('#asst-in').fill(text); await page.locator('#asst-form button').click(); };
+await page.evaluate(() => { window.__calls.length = 0; });
+await ask("it's cold in here");
+await page.waitForFunction(() => /Which campus or building/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(/sorry it's cold/.test(await page.locator('#asst-reply').innerText()), 'App: the assistant answers kindly, knows it is a maintenance problem, and asks for the campus first');
+ok(!(await calls('process_step')).some(c => c.params.p_op === 'submit'), 'App: nothing is sent while it is still asking');
+await page.locator('#asst-reply [data-say="Riverbend Elementary"]').click();
+await page.waitForFunction(() => /Which room or area/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(true, 'App: it asks only for what is still missing, one question at a time');
+await ask('204');
+await page.waitForSelector('#asst-reply .checks li');
+{ const pv = (await calls('process_step')).find(c => c.params.p_op === 'preview');
+  ok(pv && pv.params.p_args.facts.location_key === 'RBE' && pv.params.p_args.facts.room === '204' && pv.params.p_args.facts.category === 'HVAC' && pv.params.p_args.facts.title === 'Room is too cold',
+     'App: it worked out the problem and the kind of work itself, and took the campus and room from the answers'); }
+ok(await page.locator('#asst-reply .checks li').count() === 3 && await page.locator('#asst-send').count() === 1, 'App: the stack\'s own checks run as a check card before anything is sent');
+ok(!(await calls('process_step')).some(c => c.params.p_op === 'submit'), 'App: still nothing sent');
+if (SHOTS) await shot('app-me-assistant');
+await page.locator('#asst-send').click();
+await page.waitForFunction(() => /Done\./.test(document.querySelector('#asst-reply')?.innerText || ''));
+{ const sb = (await calls('process_step')).filter(c => c.params.p_op === 'submit');
+  ok(sb.length === 1 && sb[0].params.p_args.said === "it's cold in here" && /WO-1050/.test(await page.locator('#asst-reply').innerText()), 'App: pressing Send it submits once, through the stack, and says what was opened'); }
+await ask('show my dashboard');
+await page.waitForSelector('.me-tile');
+ok(true, 'App: the assistant also takes a person where they ask to go');
+await page.locator('[data-tab="todo"]').click();
+await page.waitForSelector('.me-todo');
 await page.setViewportSize({ width: 1280, height: 900 });
 
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

@@ -65,15 +65,31 @@ recommendation and connection. The website, the demo and the App follow the same
   person describes a need in plain words ("it's cold in here"), the assistant acknowledges it politely, works out the
   kind of request itself, asks only for what is missing, one question at a time, reads the draft back and waits for a
   yes. Facts the district already holds about the person (their campus and room) are confirmed, not asked.
-- **Gemma is part of the App (owner direction, 2026-12-11).** Its first job is navigation: taking a person to what is
-  available to them in the App and the demo. The model for that is FunctionGemma (Gemma 3 270M tuned for function
-  calling), run in the browser on the person's own device, so nothing they type leaves it. The actions it may call
-  are built from that person's own menus and to-dos, never a fixed list. Without the model the bar still works, by
-  matching words against the same actions; the model makes it understand plain speech.
-- Anything beyond navigation (drafting a work order or a leave request from a description) runs on the server: Gemma
-  on a server the district controls (the `ollama` provider `wo-intake` already uses), or another local model or a
-  paid API the district chooses, or a person's own key where the district allows it (`ai_personal_keys`). Every
-  provider gets the same action list.
+- **The stack owns the steps (owner direction, 2026-12-11: "not just navigation").** Anything a person can ask for is
+  a `process` a stack registers with Core (0207): what it is called, the words people use for it, the facts it needs
+  and the question for each, the district's own lists to choose from, its checks, and its submit. The assistant holds
+  no process of its own. "It's cold in here" becomes a maintenance request; "I need to order a computer" becomes a
+  requisition; the same bar handles whatever a stack registers next, with no change to the App.
+- **The walk-through.** The assistant takes every fact it can from what the person said, asks for the rest one
+  question at a time (offering the district's own choices as buttons), then shows the facts and runs the stack's
+  checks as a check card: green check, yellow yield or red stop, why, and what corrects it. A purchase runs the same
+  three checks the requisition screen runs (contract, competitive threshold under TEC 44.031(a) and CH(LOCAL), budget).
+  Nothing is sent until the person presses Send it, and a request a check has stopped cannot be sent from the bar.
+  Send runs the stack's own function, with that function's authority checks, limits and audit trail.
+- **Reporting.** A question about the person's numbers opens their dashboard, where every number opens its records.
+  Answering in words ("you have 12 open work orders, 3 past deadline") from `my_measures()` is the next step.
+- **Gemma is part of the App (owner direction, 2026-12-11).** The model's job is understanding: which process or
+  place a sentence means, and which facts are already in it. It replaces two functions in `app/me/assistant.js`
+  (`understand`, `extract`); everything after them is unchanged, and without a model the bar still works by matching
+  the words each stack registered. Two places the model can run, and a district can use both:
+  on the device (FunctionGemma, Gemma 3 270M tuned for function calling, in the browser, so what the person says
+  never leaves the phone), and on a server the district controls (a larger Gemma through the `ollama` provider
+  `wo-intake` already uses), or another local model or a paid API the district chooses, or a person's own key where
+  the district allows it (`ai_personal_keys`).
+- **Setup pulls the model (owner direction, 2026-12-11).** A district does not ship or copy model files. On a district
+  server, setup pulls Gemma from its published source and the provider switch points at it. On the device, the App
+  downloads the small model once on first use, shows the size before it starts, keeps it on the phone and works
+  without it until it has arrived. Both need the owner's word on decision D2 before they are built.
 - A person's name and anything else that identifies them is withheld from what is sent to a model (the rule 0203
   applies to Elevate), and every request passes `ai_check`.
 - Scope follows the switch: on My role it reads role work; in the employee file it reads that person's own pay and

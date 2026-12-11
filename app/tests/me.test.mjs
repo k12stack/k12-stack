@@ -9,7 +9,7 @@ const files = readdirSync(new URL('app/me/', root)).filter(f => f.endsWith('.js'
 const src = files.map(f => readFileSync(new URL('app/me/' + f, root), 'utf8')).join('\n');
 
 // Add a function here only when the demo answers it, in the same pull request that makes the App call it.
-const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'save_my_measures']);
+const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'save_my_measures', 'my_processes', 'process_step']);
 
 test('the App calls only the demo\'s own server functions', () => {
   const called = new Set([...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]));
@@ -26,7 +26,16 @@ test('the App reads no table of record and writes nothing', () => {
 
 test('the only thing the App saves is a person\'s own display choice', () => {
   const writes = [...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]).filter(f => !/^(whoami|my_|start_demo|end_demo|switch_hat)/.test(f));
-  assert.deepEqual([...new Set(writes)], ['save_my_measures']);
+  // save_my_measures keeps the person's display choice. process_step is the assistant's walk-through: it reads, and on
+  // the person's own yes it runs the stack's existing function with that function's own checks (Core 0207).
+  assert.deepEqual([...new Set(writes)].sort(), ['process_step', 'save_my_measures']);
+});
+
+test('the assistant sends nothing without the person pressing send', () => {
+  const a = readFileSync(new URL('app/me/assistant.js', root), 'utf8');
+  const submits = [...a.matchAll(/p_op: 'submit'/g)].length;
+  assert.equal(submits, 1, 'one place submits');
+  assert.match(a, /async function send\(\) \{\s*if \(!flow\?\.ready\) return;/, 'and only for a draft whose checks did not stop');
 });
 
 test('a to-do cannot be closed from the App', () => {

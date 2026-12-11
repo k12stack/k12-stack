@@ -35,6 +35,7 @@ Core sometimes needs rows a stack owns. It never reads the stack's tables: it ca
 | `report_feed` | `f(p_args jsonb) returns table (record_type text, record_key text, source_ref text, data jsonb)` | State reporting (SR-02) |
 | `audience` | `f(p_args jsonb) returns table (person uuid, channel_hints jsonb)` | Communications (CM-02) |
 | `sync_import` | `f(p_args jsonb) returns jsonb` | System-of-record sync (ID-05) |
+| `process` | `f(p_args jsonb) returns jsonb` | The assistant's walk-throughs (`0207`, the App): `describe`, `choices`, `preview`, `submit` |
 | `todo` | `f(p_args jsonb) returns table (key text, title text, detail text, due date, link text)` | My work (`0204`, the App) |
 | `measure` | `f(p_args jsonb) returns table (key text, label text, value text, tone text, link text, starter boolean)` | My measures (`0205`, the App) |
 | `review` | `f(p_args jsonb) returns jsonb` (`{facts, rec: {verdict, tone, summary, reasons: [{name, ok, text, fix}]}}`) | The card behind a to-do (`0206`, the App) |
@@ -49,6 +50,11 @@ waits on, and never writes: listing an ask is not a decision. Nothing closes an 
 its stack stops returning it. Registered so far: `facilities.assign` (open work orders nobody has) and
 `people.absences` (leave requests waiting on a supervisor). A provider that fails is named in `unavailable` and the
 rest of the list still shows.
+
+**Processes (`0207`).** `my_processes()` lists what the signed-in person can ask the assistant to start, from the
+`process` providers of the stacks that are turned on. `process_step(key, op, args)` runs one step: `choices` and
+`preview` read; `submit` runs the stack's own function, so its authority checks and audit lines are the stack's. A
+process is added by registering a provider; the App and Core do not change.
 
 **My measures (`0205`).** `my_measures()` returns every measure the signed-in person may see, from the `measure`
 providers of the stacks that are turned on, each marked shown or not; `save_my_measures(ids)` keeps the person's own

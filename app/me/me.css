@@ -37,6 +37,15 @@ a.me-todo:hover { background: var(--hover); }
 .me-todo b { display: block; font-size: 16px; line-height: 22px; font-weight: 600; }
 a.me-todo b { color: var(--brand); }
 .me-todo span { display: block; font-size: 13px; line-height: 18px; color: var(--ink-secondary); }
+.me-bar { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--canvas); padding: 8px 16px 10px; }
+.me-bar > * { max-width: 1152px; margin-left: auto; margin-right: auto; }
+.me-ask { display: flex; gap: 8px; }
+.me-ask input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+.me-ask button { min-height: 48px; }
+.me-reply { max-height: 60vh; overflow: auto; margin-bottom: 8px; padding: 12px 14px; border-radius: 10px; background: var(--surface-subtle); font-size: 16px; line-height: 24px; }
+.me-reply .facts { margin: 8px 0; } .me-reply .rec { background: var(--surface); }
+.me-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.me-picks button { min-height: 44px; }
 .me-cardact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 8px; }
 .me-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 6px; background: var(--brand); color: var(--on-brand); font-weight: 600; text-decoration: none; }
 .me-go:hover { background: var(--brand-hover); }

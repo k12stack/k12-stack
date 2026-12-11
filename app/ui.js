@@ -167,14 +167,15 @@ const needCheckCss = () => { if (ckCss || typeof document === 'undefined') retur
 const CK = {
   ok: ['Passed', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="var(--surface)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
   warn: ['Needs your review', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22 20.5H2Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 10v4.6" stroke="var(--surface)" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.2" fill="var(--surface)"/></svg>'],
+  skip: ['Not run', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>'],
   bad: ['Stop', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8l5.5 5.5v8L16 21.5H8L2.5 16V8Z" fill="currentColor"/><path d="m9 9 6 6M15 9l-6 6" stroke="var(--surface)" stroke-width="2.2" stroke-linecap="round"/></svg>'] };
 export function checks(reasons) {
   const list = (typeof reasons === 'string' ? JSON.parse(reasons || '[]') : (reasons || [])).filter(Boolean);
   if (!list.length) return '';
   needCheckCss();
-  return `<ol class="checks" style="--n:${list.length}">${list.map((x, i) => { const k = x.ok === true ? 'ok' : x.ok === false ? 'bad' : 'warn';
+  return `<ol class="checks" style="--n:${list.length}">${list.map((x, i) => { const k = x.skipped ? 'skip' : x.ok === true ? 'ok' : x.ok === false ? 'bad' : 'warn';
     return `<li class="${k}" style="--i:${i}"><span class="ck-ico">${CK[k][1]}</span><span class="ck-body">${x.name ? `<b>${esc(x.name)}</b> ` : ''}<span class="ck-sr">${CK[k][0]}: </span>${esc(x.text)}${
-      x.fix && k !== 'ok' ? `<span class="ck-fix">To correct it: ${esc(x.fix)}</span>` : ''}</span></li>`; }).join('')}</ol>`;
+      x.fix && k !== 'ok' && k !== 'skip' ? `<span class="ck-fix">To correct it: ${esc(x.fix)}</span>` : ''}</span></li>`; }).join('')}</ol>`;
 }
 export function rec(r, label = 'Recommendation') {
   if (!r || !r.verdict) return '';

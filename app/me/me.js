@@ -6,6 +6,7 @@ import { providerButtons, wireProviders } from '../signin.js';
 import { bellButton, wireBell } from '../notifications.js';
 import { logo, themeBtn } from '../brand.js';
 import { STACK_NAMES } from '../stacks.js';
+import { mountAssistant } from './assistant.js';
 
 const keep = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
@@ -55,6 +56,7 @@ async function signOut() {
 }
 
 // ---------- the shell ----------
+let bar = { person: null, el: null };
 async function shell() {
   const me = state.me, file = state.side === 'file';
   // "Working as": the demo district's people, or your own hats. Choosing one is the server's switch, not the App's.
@@ -70,7 +72,8 @@ async function shell() {
       : `<div class="me-band"><label for="actas">Working as</label>${hats.length > 1
           ? `<select id="actas">${hats.map(h => `<option value="${esc(h.v)}" ${h.on ? 'selected' : ''}>${esc(strip(h.t))}</option>`).join('')}</select>`
           : `<b id="actas">${esc(title)}</b>`}</div>`}
-    <main class="me-main" id="main"><p class="loading">Loading…</p></main></div>`;
+    <main class="me-main" id="main"><p class="loading">Loading…</p></main>
+    <div class="me-bar" id="asst"></div></div>`;
   document.querySelectorAll('[data-side]').forEach(b => b.addEventListener('click', () => { state.side = b.dataset.side; keep.set('k12.me.side', state.side); shell(); }));
   $('select#actas')?.addEventListener('change', async e => {
     const [kind, id] = e.target.value.split(/:(.*)/s);
@@ -83,6 +86,15 @@ async function shell() {
   document.querySelectorAll('#main a[href^="/#/"]').forEach(a => a.addEventListener('click', () => keep.set('k12.from', 'app')));
   $('#signout')?.addEventListener('click', signOut);
   await wireBell();
+  // The assistant: where this person can go in the App, and whatever their stacks let them ask for (assistant.js)
+  const to = (side, tab) => async () => { state.side = side; if (tab) state.tab = tab; keep.set('k12.me.side', side); keep.set('k12.me.tab', state.tab); await shell(); };
+  // One bar per person, kept across screens so what it said stays on screen when it takes you somewhere
+  if (bar.person === me.person.id) return $('#asst').replaceWith(bar.el);
+  bar = { person: me.person.id, el: $('#asst') };
+  mountAssistant(bar.el, { reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
+    { label: 'your to-dos', words: ['to-do', 'to-dos', 'todo', 'todos', 'tasks', 'due', 'waiting on me'], run: to('role', 'todo') },
+    { label: 'your dashboard', words: ['dashboard', 'measures', 'numbers', 'how many'], run: to('role', 'dash') },
+    { label: 'your employee file', words: ['employee file', 'pay stub', 'pay stubs', 'paystub', 'leave balance', 'my pay', 'paid'], run: to('file') }] });
 }
 const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}<button class="themebtn" id="signout" type="button" aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></span>`;
 

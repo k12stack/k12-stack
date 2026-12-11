@@ -46,6 +46,22 @@ export const RPC = {
       { name: 'Location', ok: true, text: 'At Riverbend Elementary.' },
       { name: 'Response deadline', ok: false, text: 'Past its deadline of Dec 10, 2:00 PM.', fix: 'Assign it now so work can start.' },
       { name: 'Assignment', ok: null, text: 'Nobody has this work order yet.', fix: 'Choose who takes it on the Work orders screen.' }] } } },
+  // The assistant's walk-throughs (Core 0207), as a Maintenance Director is offered them
+  my_processes: { allowed: true, items: [
+    { key: 'facilities.request', title: 'Report a maintenance problem', app: 'work_orders', say: ['work order', 'repair', 'broken', 'leak', 'cold', 'hot'], facts: [
+      { key: 'title', label: 'Problem', ask: 'What is the problem?', kind: 'text' }, { key: 'location_key', label: 'Campus or building', ask: 'Which campus or building is it in?', kind: 'choice' },
+      { key: 'room', label: 'Room or area', ask: 'Which room or area?', kind: 'text' }, { key: 'category', label: 'Kind of work', ask: 'What kind of work is it?', kind: 'choice', optional: true },
+      { key: 'priority', label: 'Priority', ask: 'How urgent is it?', kind: 'choice', optional: true }] },
+    { key: 'procurement.requisition', title: 'Request a purchase', app: 'business_office', say: ['order', 'buy', 'purchase', 'requisition'], facts: [
+      { key: 'title', label: 'What you need', ask: 'What do you need to buy?', kind: 'text' }, { key: 'amount', label: 'Amount', ask: 'About how much will it cost, in dollars?', kind: 'number' },
+      { key: 'vendor_key', label: 'Vendor', ask: 'Which vendor?', kind: 'choice' }, { key: 'account_key', label: 'Budget account', ask: 'Which budget account pays for it?', kind: 'choice' },
+      { key: 'department', label: 'Department', ask: 'Which of your departments is this for?', kind: 'choice' }] }] },
+  'process_step/choices': { allowed: true, answer: [{ value: 'RBE', label: 'Riverbend Elementary' }, { value: 'LKM', label: 'Lakeview Middle' }, { value: 'HVAC', label: 'HVAC' }, { value: 'Plumbing', label: 'Plumbing' }] },
+  'process_step/preview': { allowed: true, answer: { facts: { title: 'Room is too cold', location_key: 'RBE', room: '204', category: 'HVAC', priority: 'Medium' }, missing: [],
+    review: { facts: [['Priority', 'Medium']], rec: { verdict: 'Ready to send', tone: 'ok', summary: 'All 3 checks passed.', reasons: [
+      { name: 'Where it is', ok: true, text: 'Riverbend Elementary, 204.' }, { name: 'The problem', ok: true, text: 'Room is too cold. Kind of work: HVAC.' },
+      { name: 'Already reported', ok: true, text: 'No open request like this at that building in the last 7 days.' }] } } } },
+  'process_step/submit': { allowed: true, id: 'WO-1050' },
   my_measures: { allowed: true, chosen: false, max: 12, unavailable: [], items: [
     { id: 'facilities.work:open', label: 'Open work orders', value: '37', tone: '', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },
     { id: 'facilities.work:past', label: 'Past deadline', value: '4', tone: 'bad', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },

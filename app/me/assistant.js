@@ -1,0 +1,136 @@
+// The assistant bar (docs/design/app.md, Assistant). A person says what they need and it walks them through it.
+// What it can do is whatever the stacks registered for this person (my_processes, Core 0207) plus where they can go.
+// It asks only for what is missing, shows the stack's own checks as a check card, and submits only on the person's
+// yes, through process_step, which runs the stack's own function. This file understands words; a model (Gemma, on the
+// device or on the district's server) can take over understand() and extract() without changing anything below them.
+import { rpc, esc, rec } from '../ui.js';
+
+const low = s => String(s || '').toLowerCase();
+const has = (text, phrase) => new RegExp(`(^|[^a-z])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i').test(text);
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Dates a person names in plain words ("tomorrow", "Friday", "December 18"), soonest first. */
+export function datesIn(text, today = new Date()) {
+  const out = [], re = /\b(today|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\d{4}-\d{2}-\d{2})\b/gi;
+  for (const m of String(text).matchAll(re)) {
+    const t = low(m[1]); let d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if (/^\d{4}-/.test(t)) { out.push(t); continue; }
+    if (t === 'tomorrow') d.setDate(d.getDate() + 1);
+    else if (DAYS.includes(t)) d.setDate(d.getDate() + (((DAYS.indexOf(t) - d.getDay() + 7) % 7) || 7));
+    else if (t !== 'today') { d = new Date(today.getFullYear(), MONTHS.indexOf(t.slice(0, 3)), +t.match(/\d+/)[0]); if (d < today && iso(d) !== iso(today)) d.setFullYear(d.getFullYear() + 1); }
+    out.push(iso(d));
+  }
+  return out.sort();
+}
+/** The choice a person means: its exact label or value, a label that holds their words, or the most words in common. */
+export function pick(choices, text) {
+  const t = low(text).trim(); if (!t) return null;
+  const exact = choices.find(c => low(c.label) === t || low(c.value) === t); if (exact) return exact;
+  const words = t.split(/[^a-z0-9]+/).filter(w => w.length > 2);
+  const scored = choices.map(c => ({ c, n: words.filter(w => has(c.label, w)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+  return scored.length && (scored.length === 1 || scored[0].n > scored[1].n) ? scored[0].c : null;
+}
+/** Which registered process a sentence is about: the one whose own phrases it uses most. */
+export function understand(procs, text) {
+  const scored = procs.map(p => ({ p, n: (p.say || []).filter(s => has(text, s)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+  return scored.length ? scored[0].p : null;
+}
+// Words that tell the kind of maintenance work, and a kind opening for the ones people feel. A model does this better.
+const KINDS = [[/\b(cold|freezing|chilly|hot|warm|stuffy|a\/?c|air|heat|heater|thermostat)\b/i, 'HVAC'], [/leak|toilet|sink|drain|faucet|flood|water/i, 'Plumbing'], [/light|outlet|power|breaker|electric/i, 'Electrical']];
+const sorry = t => /\b(cold|freezing|chilly)\b/i.test(t) ? "I'm sorry it's cold in there. " : /\b(hot|warm|stuffy)\b/i.test(t) ? "I'm sorry it's hot in there. " : /leak|flood/i.test(t) ? "I'm sorry about the leak. " : /sick|not feeling/i.test(t) ? "I'm sorry you're not feeling well. " : '';
+/** The facts already in what the person said, for the facts this process asks for. */
+export function extract(proc, text, choices, today = new Date()) {
+  const f = {}, keys = new Set(proc.facts.map(x => x.key)), t = String(text);
+  for (const x of proc.facts) {
+    if (x.kind === 'choice' && choices[x.key]?.length) { const hit = choices[x.key].filter(c => has(t, low(c.label)) || low(c.label).split(/\s+/).filter(w => w.length > 3).some(w => has(t, w)));
+      if (hit.length === 1) f[x.key] = hit[0].value; }
+    if (x.kind === 'number') { const m = t.match(/\$\s*([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s*(?:dollars|bucks)/i); if (m) f[x.key] = (m[1] || m[2]).replace(/,/g, ''); }
+  }
+  if (keys.has('starts')) { const ds = datesIn(t, today); if (ds.length) { f.starts = ds[0]; if (ds.length > 1) f.ends = ds[ds.length - 1]; } }
+  if (keys.has('room')) { const m = t.match(/\b(?:(?:room|rm\.?)\s*[\w-]+|gym|cafeteria|library|front office|restroom|hallway)\b/i); if (m) f.room = m[0]; }
+  if (keys.has('category')) { const k = KINDS.find(([re]) => re.test(t)); if (k && choices.category?.some(c => c.value === k[1])) f.category = k[1]; }
+  if (keys.has('leave_type') && !f.leave_type) { const c = pick(choices.leave_type || [], (t.match(/sick|vacation|personal|jury|bereavement/i) || [''])[0]); if (c) f.leave_type = c.value; }
+  if (keys.has('title')) {
+    const said = t.replace(/^\s*(please\s+)?(i\s+)?(need|want|would like)\s+(to\s+)?(order|buy|purchase|get|request|submit|put in|report)?\s*(a\s+work\s?order\s*(for|to|that|about)?)?\s*/i, '').replace(/[.!?]+$/, '').trim();
+    f.title = /\b(cold|freezing|chilly)\b/i.test(t) ? 'Room is too cold' : /\b(hot|warm|stuffy)\b/i.test(t) && keys.has('room') ? 'Room is too hot' : cap(said) || undefined;
+  }
+  return Object.fromEntries(Object.entries(f).filter(([, v]) => v != null && v !== ''));
+}
+
+/** Mount the bar. ctx: { go: [{label, words, run}] places this person can go, reload() after something was sent }. */
+export function mountAssistant(root, ctx) {
+  let procs = null, flow = null;
+  root.innerHTML = `<div class="me-reply" id="asst-reply" aria-live="polite" hidden></div>
+    <form class="me-ask" id="asst-form"><label class="sr" for="asst-in">Ask or say what you need</label>
+      <input id="asst-in" type="text" autocomplete="off" placeholder="Say what you need"><button type="submit" class="primary">Ask</button></form>`;
+  const out = root.querySelector('#asst-reply'), input = root.querySelector('#asst-in');
+  const show = (said, html) => { out.hidden = false; out.innerHTML = `${said ? `<div class="small muted">You: ${esc(said)}</div>` : ''}<div class="me-said">${html}</div>`;
+    out.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => handle(b.dataset.say)));
+    out.querySelector('#asst-send')?.addEventListener('click', send); };
+  const fact = k => flow.proc.facts.find(x => x.key === k);
+  const buttons = list => `<div class="me-picks">${list.slice(0, 8).map(c => `<button type="button" class="ghost sm" data-say="${esc(c.label)}">${esc(c.label)}</button>`).join('')}</div>`;
+
+  async function load() { if (procs) return; try { const r = await rpc('my_processes'); procs = r.items || []; } catch { procs = []; } }
+  async function start(proc, text) {
+    const choices = {};
+    for (const x of proc.facts.filter(x => x.kind === 'choice')) {
+      try { choices[x.key] = (await rpc('process_step', { p_key: proc.key, p_op: 'choices', p_args: { fact: x.key } })).answer || []; } catch { choices[x.key] = []; } }
+    flow = { proc, said: text, choices, facts: extract(proc, text, choices), asking: null, lead: `${sorry(text)}I can help with that: ${low(proc.title)}.` };
+    // One choice only (a person with one department) needs no question
+    for (const [k, list] of Object.entries(choices)) if (list.length === 1 && !flow.facts[k] && !fact(k).optional) flow.facts[k] = list[0].value;
+    await next(text);
+  }
+  async function next(said) {
+    const lead = flow.lead ? flow.lead + ' ' : ''; flow.lead = '';
+    const need = flow.proc.facts.find(x => !x.optional && !flow.facts[x.key]);
+    if (need) { flow.asking = need.key; return show(said, `${esc(lead + need.ask)}${need.kind === 'choice' ? buttons(flow.choices[need.key] || []) : ''}`); }
+    let p; try { p = (await rpc('process_step', { p_key: flow.proc.key, p_op: 'preview', p_args: { facts: flow.facts } })).answer; } catch (e) { return show(said, esc(e.message)); }
+    const miss = (p?.missing || []).filter(k => fact(k) && !fact(k).optional);
+    if (miss.length) { flow.facts = { ...p.facts }; flow.asking = miss[0];
+      return show(said, `${esc(lead + fact(miss[0]).ask)}${fact(miss[0]).kind === 'choice' ? buttons(flow.choices[miss[0]] || []) : ''}`); }
+    flow.facts = p.facts || flow.facts; flow.asking = null; flow.ready = p.review?.rec?.tone !== 'bad';
+    const label = k => { const x = fact(k), v = flow.facts[k]; return x ? [x.label, (flow.choices[k] || []).find(c => c.value === v)?.label ?? v] : null; };
+    const facts = Object.keys(flow.facts).map(label).filter(Boolean);
+    show(said, `${esc(lead)}Here is what I have. Check it, then send it.
+      <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <div class="runchecks">${p.review?.rec ? rec(p.review.rec, 'Before you send') : ''}</div>
+      <div class="me-cardact">${flow.ready ? '<button type="button" class="primary" id="asst-send">Send it</button>' : ''}
+        <button type="button" class="ghost" data-say="change">Change something</button><button type="button" class="ghost" data-say="cancel">Cancel</button></div>
+      <p class="small muted">${flow.ready ? 'Nothing is sent until you press Send it.' : 'It cannot be sent as it is. Change what stopped it, or cancel.'}</p>`);
+  }
+  async function send() {
+    if (!flow?.ready) return;
+    let r; try { r = await rpc('process_step', { p_key: flow.proc.key, p_op: 'submit', p_args: { facts: flow.facts, said: flow.said } }); } catch (e) { return show(null, esc(e.message)); }
+    const title = flow.proc.title, app = flow.proc.app;
+    if (r && r.allowed === false && !r.id) return show(null, `It was not sent. ${esc(r.reason || r.note || '')}`);
+    flow = null;
+    show(null, `Done. ${esc(title)}: ${esc(r?.id ? String(r.id).slice(0, 12) : 'sent')}${r?.status ? ', ' + esc(low(r.status)) : ''}.${r?.note ? ' ' + esc(r.note) : ''} <a href="/#/${esc(app)}">Open ${esc(title.toLowerCase())} in its stack</a>`);
+    ctx.reload?.();
+  }
+  async function handle(text) {
+    const t = String(text || '').trim(); if (!t) return;
+    input.value = '';
+    await load();
+    if (flow) {
+      if (/^(cancel|never ?mind|stop|forget it)\b/i.test(t)) { flow = null; return show(t, 'Okay, I dropped that. Nothing was sent.'); }
+      if (/^(yes|yep|yeah|send|submit|ok|okay|go ahead)\b/i.test(t) && !flow.asking) return flow.ready ? send() : show(t, 'It cannot be sent as it is. Change what stopped it, or cancel.');
+      if (/^(change|edit|no)\b/i.test(t) && !flow.asking) { flow.asking = '?'; return show(t, `What should I change?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`); }
+      if (flow.asking === '?') { const x = flow.proc.facts.find(x => low(x.label) === low(t)) || flow.proc.facts.find(x => has(low(x.label), low(t)));
+        if (!x) return show(t, `Which one?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`);
+        delete flow.facts[x.key]; flow.asking = x.key; return show(t, `${esc(x.ask)}${x.kind === 'choice' ? buttons(flow.choices[x.key] || []) : ''}`); }
+      if (flow.asking) { const x = fact(flow.asking); let v = t;
+        if (x.kind === 'choice') { const c = pick(flow.choices[x.key] || [], t); if (!c) return show(t, `I did not find that one. ${esc(x.ask)}${buttons(flow.choices[x.key] || [])}`); v = c.value; }
+        if (x.kind === 'number') { const m = t.replace(/,/g, '').match(/\d+(\.\d+)?/); if (!m) return show(t, `I need a number. ${esc(x.ask)}`); v = m[0]; }
+        if (x.kind === 'date') { const ds = datesIn(t); if (!ds.length) return show(t, 'I did not catch a date. Try "Friday", "tomorrow" or "December 18".'); v = ds[0]; if (x.key === 'starts' && ds.length > 1) flow.facts.ends = ds[ds.length - 1]; }
+        // A fuller answer may carry other facts too ("Riverbend, room 204")
+        const more = extract(flow.proc, t, flow.choices); delete more.title; flow.facts = { ...more, ...flow.facts, [x.key]: v };
+        return next(t); }
+    }
+    const proc = understand(procs, t); if (proc) return start(proc, t);
+    const place = (ctx.go || []).find(g => g.words.some(w => has(t, w))); if (place) { const msg = await place.run(t); return show(t, esc(msg || `Opened ${place.label}.`)); }
+    show(t, `I can take you to ${esc((ctx.go || []).map(g => g.label).join(', '))}${procs.length ? `, or walk you through: ${esc(procs.map(p => low(p.title)).join('; '))}` : ''}. Say what you need in your own words.`);
+  }
+  root.querySelector('#asst-form').addEventListener('submit', e => { e.preventDefault(); handle(input.value); });
+  return { handle };
+}
