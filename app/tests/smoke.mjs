@@ -1435,7 +1435,10 @@ ok(await page.locator('#dlg .checks li').count() === 3 && await page.locator('#d
 ok(await page.locator('#dlg .checks li.bad .ck-fix').innerText() === 'To correct it: Assign it now so work can start.', 'App: a check that did not pass says how to correct it');
 ok(await page.locator('#dlg .checks li.ok .ck-fix').count() === 0 && /Assign now/.test(await page.locator('#dlg .rechead').innerText()), 'App: the recommendation follows the checks');
 ok(await page.locator('#dlg button:not(.x):not(#notnow), #dlg input').count() === 0, 'App: the card has no decision on it, only the way into the stack');
-{ // The checks resolve one after another (the website's movement), and all of them are shown once it settles
+{ // The checks resolve one after another (the website's movement), and all of them are shown once it settles.
+  // Their styles load with the first card (app/checks.css, ui.js needCheckCss), so wait for the file before reading a
+  // delay: read too early, every delay is 0 and this check fails on a slow runner (it did, 2026-12-11).
+  await page.waitForFunction(() => { const e = document.querySelectorAll('#dlg .checks .ck-ico svg')[1]; return e && parseFloat(getComputedStyle(e).animationDelay) > 0; }, null, { timeout: 10000 }).catch(() => {});
   const delays = await page.locator('#dlg .checks .ck-ico svg').evaluateAll(els => els.map(e => parseFloat(getComputedStyle(e).animationDelay)));
   ok(delays.length === 3 && delays[0] < delays[1] && delays[1] < delays[2], `App: each check resolves after the one before it (${delays.join(', ')}s)`);
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#dlg .rechead')).opacity === '1', null, { timeout: 6000 });
