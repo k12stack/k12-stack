@@ -1,4 +1,4 @@
--- Every database function a server function calls with its own account can be called by that account (0186).
+-- Every database function a server function calls with its own account can be called by that account (0216).
 -- A server function in supabase/functions that calls service.rpc('name') runs as service_role. A function that was
 -- revoked from public without a grant to service_role refuses it, and on the hosted database the service then
 -- answers but records nothing: "Check now" on Connectors, a finished Microsoft 365 search and the scheduled
