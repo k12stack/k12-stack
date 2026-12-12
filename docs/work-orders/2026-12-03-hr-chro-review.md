@@ -1,7 +1,7 @@
 # Work order: Human Resource Stack, fixes from the CHRO review
 
 Date: 2026-12-03. Asked for by the owner after a review of the stack as a CHRO would read it. One migration:
-`supabase/migrations/0142_hr_chro_review.sql`. Not applied to any hosted project; the owner applies it.
+`supabase/migrations/0219_hr_chro_review.sql`. Not applied to any hosted project; the owner applies it.
 
 ## What was wrong and what changed
 

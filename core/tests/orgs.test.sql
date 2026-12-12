@@ -143,7 +143,65 @@ select t_ok(not exists (
                            -- change. Read-only to staff; only migrations write them (BF-01, 0090). A district's
                            -- own accounts are records behind the wall; its edition is a settings row.
                            'fasrg_editions', 'fasrg_funds', 'fasrg_functions', 'fasrg_object_classes',
-                           'fasrg_program_intents')
+                           'fasrg_program_intents',
+                           -- Code, not data: the functions stacks registered for Core to call (0144, decision 0003).
+                           -- Written only by migrations through _register_provider; the same for every district.
+                           'core_providers',
+                           -- Universal data: what a state collection is (layout, code tables, rules), loaded only from
+                           -- the agency's published standards by migration (0145). A district's runs are behind the wall.
+                           'report_collections', 'report_collection_feeds', 'report_record_types', 'report_code_tables',
+                           'report_rules',
+                           -- Code: the notification topics stacks raise (0146). A district's wording is behind the wall.
+                           'notification_topics',
+                           -- Universal data: the IRS withholding and FICA tables and the TRS rates, the same for every
+                           -- district, loaded only by migration from P-01 and P-03 (0149). Empty until those are supplied.
+                           'tax_tables', 'trs_rates',
+                           -- Code: which domains the sync engine can sync and which provider imports each (0150).
+                           'sync_domains',
+                           -- Universal data: what the State publishes for educator appraisal (the names of each
+                           -- framework's domains, dimensions and indicators, and where each rule comes from and whether
+                           -- it is in effect), the same for every district, loaded only by migration (0186). A
+                           -- district's adopted copy, its governance record and its appraisals are behind the wall.
+                           'elv_sources', 'elv_library',
+                           -- Universal data: what Educ. Code 11.252(a) and 11.253(d) say an improvement plan provides for,
+                           -- and the sources they were read from with the day each was read (0214). The same for every
+                           -- district, written only by migrations. A district's plans and what it points at them are
+                           -- behind the wall.
+                           'pf_sources', 'pf_requirements',
+                           -- Universal data: the five paired terms 19 TAC 150.1002(g) gives for rating the performance
+                           -- of a teacher's students (0192), written only by migrations.
+                           'elv_sp_terms',
+                           -- Code: which SD3575-05 subseries each kind of Elevate record is classified under (0198),
+                           -- written only by migrations. A district's classifications are behind the wall.
+                           'elv_retention_map',
+                           -- Code: the class of every student field, the export kinds and the named shares to other
+                           -- stacks (0152), written only by migrations. A district's switches, exports and logs are
+                           -- behind the wall. The two defaults tables are suggested starting values, copied per district.
+                           'sis_fields', 'sis_export_kinds', 'sis_shares', 'sis_role_defaults', 'sis_setting_defaults',
+                           -- Universal data: kinds of building equipment and what a point on one measures (0165), named
+                           -- after Project Haystack's tags, written only by migrations. A district's equipment is behind the wall.
+                           'energy_equipment_types', 'energy_point_roles',
+                           -- Universal data: what state law requires of a school board (0167), each rule with its source
+                           -- and the date it was read, written only by migrations. A district's obligations are behind the wall.
+                           'governance_requirements',
+                           -- Universal data: where law, rules and guidance for a Texas district are published (0172), the
+                           -- same for every district, written only by migrations. A district's recorded changes are behind the wall.
+                           'governance_sources',
+                           -- Universal data: the holidays Government Code section 662.003 names (0175), written only by
+                           -- migrations. The chapter 552 rules themselves are legal_rules rows (baseline TX-2026.12.0, 0176),
+                           -- read through the pir_rules view. A district's own nonbusiness days and its counsel's readings
+                           -- are behind the wall.
+                           'pir_holidays',
+                           -- Code: the steps a person can record on a request and the rule each belongs to (0175).
+                           'pir_clock_kinds',
+                           -- Code: the connectors the software knows, what each can search and what it asks of the
+                           -- outside system (0178). A district's own connection, its health and its searches are
+                           -- behind the wall.
+                           'pir_connector_kinds',
+                           -- Code: the kinds of material review sends to a person with particular care, and the
+                           -- starter words that raise each flag (0179). Not law and not exceptions. A district's
+                           -- suggestions and decisions are behind the wall.
+                           'pir_review_categories', 'pir_review_cues')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

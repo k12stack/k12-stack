@@ -10,7 +10,14 @@ insert into iso_calls values
   ('hr', 'my_hr'), ('hr', 'my_leave'), ('hr', 'my_relations'), ('hr', 'my_time'),
   ('campus', 'campus_fill_board'), ('campus', 'campus_staff_list'), ('campus', 'integrations_state'), ('campus', 'my_day'), ('campus', 'my_sub_home'),
   ('learning', 'lms_connections_state'), ('learning', 'my_classes'), ('learning', 'my_connections'), ('learning', 'my_grading_alerts'), ('learning', 'my_progress_notices'),
-  ('student_records', 'family_registration_status'),
+  ('student_records', 'family_registration_status'), ('student_records', 'student_roster'), ('student_records', 'sis_protection_overview'), ('student_records', 'enrollment_overview'), ('student_records', 'attendance_overview'), ('student_records', 'schedule_overview'), ('student_records', 'grades_overview'), ('student_records', 'discipline_overview'), ('student_records', 'programs_overview'), ('student_records', 'my_accommodations'),
+  ('communications', 'comm_overview'),
+  ('governance', 'governance_command_center'), ('governance', 'governance_agendas'), ('governance', 'governance_calendar'), ('governance', 'governance_meeting_record'), ('governance', 'governance_directives'), ('governance', 'governance_policies'), ('governance', 'governance_policy'),
+  ('public_information', 'pir_overview'), ('public_information', 'pir_request_list'), ('public_information', 'pir_legal'), ('public_information', 'pir_department_work'), ('public_information', 'pir_discovery_overview'), ('public_information', 'pir_connectors_state'), ('public_information', 'pir_review_overview'),
+  ('elevate', 'elevate_overview'), ('elevate', 'elevate_my'), ('elevate', 'elevate_command_center'), ('elevate', 'elevate_observations'), ('elevate', 'elevate_instruction'), ('elevate', 'elevate_frameworks'), ('elevate', 'elevate_office'), ('elevate', 'elevate_rules'), ('elevate', 'elevate_plan'), ('elevate', 'elevate_resources'), ('elevate', 'elevate_coaches'),
+  ('elevate', 'elevate_curriculum'), ('elevate', 'elevate_calendar'), ('elevate', 'elevate_growth'), ('elevate', 'elevate_calibration'), ('elevate', 'elevate_trends'), ('elevate', 'elevate_tia'), ('elevate', 'elevate_retention'),
+  ('planning_funding', 'pf_overview'), ('planning_funding', 'pf_plan_list'), ('planning_funding', 'pf_funding_overview'), ('planning_funding', 'pf_progress_overview'), ('planning_funding', 'pf_requirements_overview'), ('planning_funding', 'pf_priorities_overview'), ('planning_funding', 'pf_reviews_overview'),
+  ('energy', 'energy_command_center'), ('energy', 'energy_accounts_overview'), ('energy', 'energy_bills_overview'), ('energy', 'energy_equipment_overview'), ('energy', 'energy_budget_overview'),
   ('technology', 'cyber_overview'), ('technology', 'cyber_people_options'), ('technology', 'equipment_search'), ('technology', 'net_discovery_state'),
   ('technology', 'net_overview'), ('technology', 'net_search'), ('technology', 'net_ups_list'), ('technology', 'replacement_forecast');
 create temp table iso_fail (app text, phase text, what text);

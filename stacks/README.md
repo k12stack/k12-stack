@@ -14,16 +14,19 @@ Shared things (vendors, contracts, items, accounts, assets, locations) are Core 
 | Work Order Stack | Live | `stacks/facilities` | `facilities` | COO |
 | Facility Rental Stack | Live | `stacks/rentals` | `rentals` | COO |
 | Project Management Stack | Live | `stacks/capital` | `capital` | COO |
-| Energy Management Stack | Coming soon | — | `energy` | COO |
+| Energy Management Stack | Live | `stacks/energy` | `energy` | COO |
 | Transportation Stack | Coming soon | — | `transportation` | COO |
-| Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance` | `procurement`, `finance` | CFO |
+| Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance`, `stacks/payroll` | `procurement`, `finance`, `payroll` | CFO |
+| Planning and Funding Stack | Live | `stacks/planning` | `planning`, `federal_programs` | CFO |
 | Human Resource Stack | Live | `stacks/people` | `people` | CHRO |
 | Employee Stack | Live | `stacks/employee` | `employee` | CHRO |
 | Teaching and Learning Stack | Live | `stacks/learning` | `learning` | CAO |
 | Student Records Stack | Live | `stacks/student` | `student` | CAO |
+| Elevate Stack | Live | `stacks/elevate` | `elevate` | CAO |
 | Information Technology Stack | Live | `stacks/technology` | `technology` | CTO |
-| Board and Governance Stack | Coming soon | — | `governance` | Chief of Staff |
-| Communications Stack | Coming soon | — | `communications` | CCO |
+| Board and Governance Stack | Live | `stacks/governance` | `governance` | Chief of Staff |
+| Public Information Stack | Live | `stacks/public_information` | `public_information` | Chief of Staff |
+| Communications Stack | Live | `stacks/communications` | `communications` | CCO |
 | District AI Assistant | Coming soon | — | — | — |
 <!-- /manifest:stacks -->
 

@@ -13,7 +13,7 @@ select t_ok(not t_allowed(create_organization('Demo Hack ISD', '{work_orders}', 
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-00000000000a","is_anonymous":false,"app_metadata":{"provider":"google"},"email":"gina@smalltown-isd.example","user_metadata":{"full_name":"Gina Ortiz"}}', false);
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{work_orders}', false)), 'The terms must be accepted');
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{flight_school}', true)), 'Only real stacks can be picked');
-select t_ok(not t_allowed(create_organization('Smalltown ISD', '{energy}', true)), 'Coming-soon stacks can''t be picked yet');
+select t_ok(not t_allowed(create_organization('Smalltown ISD', '{transportation}', true)), 'Coming-soon stacks can''t be picked yet');
 select t_ok(not t_allowed(create_organization('Smalltown ISD', '{purchasing}', true)), 'Purchasing is part of the Business and Finance Stack now');
 
 -- ===== Gina creates Smalltown ISD with Work Orders and Business and Finance =====
@@ -28,8 +28,8 @@ select t_ok((select value #>> '{}' from settings where key = 'district_name') = 
             and (select value #>> '{}' from settings where key = 'demo_mode') = 'false', 'The district''s name is set and demo logins are off');
 select t_ok((select count(*) from roles) >= 5 and exists (select 1 from authority_rules), 'It starts with job titles and approval rules');
 select t_ok((select count(*) from work_orders) = 0 and (select count(*) from people) = 2, 'It starts empty: none of the other districts'' records');
-select t_ok((select count(*) from org_units where kind = 'department') = 3
-            and (select count(*) from role_assignments where role = 'Director') = 3, 'Each stack has its departments, run by her Director hat');
+select t_ok((select count(*) from org_units where kind = 'department') = 4
+            and (select count(*) from role_assignments where role = 'Director') = 4, 'Each stack has its departments (Business and Finance: Purchasing, Accounts Payable, Payroll), run by her Director hat');
 select t_ok((select array_agg(id order by id) from org_units where kind = 'chief') = '{cao,cco,cfo,chro,coo,cos,cto}'
             and not exists (select 1 from org_units where kind = 'chief' and reports_to <> 'supt'),
             'All seven chief offices report to the Superintendent');
@@ -53,7 +53,7 @@ select t_ok(t_allowed(switch_hat((select (h ->> 'person')::uuid from jsonb_array
             'and to the Director again');
 
 -- Adding a stack later
-select t_ok(not t_allowed(add_stacks('{energy}')), 'A coming-soon stack can''t be added yet');
+select t_ok(not t_allowed(add_stacks('{transportation}')), 'A coming-soon stack can''t be added yet');
 select t_ok(t_allowed(add_stacks('{projects}')), 'The owner adds the Project Management Stack later');
 select t_ok(whoami() -> 'apps' ? 'projects', 'It shows up in her stacks');
 select t_ok(exists (select 1 from org_units where id = 'construction')

@@ -18,9 +18,15 @@ const short = d => d ? new Date(d).toLocaleDateString('en-US', { month: 'short',
 let current = null;   // the class open in the gradebook
 
 // A cell: the score if graded; otherwise what is happening, never a zero
-function cell(w, a) {
+// A score reads as a percent, the same scale as the average beside it, with the points underneath: 17 of 20 is 85%.
+function cell(w, a, passing) {
   if (!w) return '';
-  if (w.state === 'graded' && w.score != null) return `<b>${esc(Number(w.score))}</b>${w.late ? ' <span class="small muted">late</span>' : ''}`;
+  if (w.state === 'graded' && w.score != null) {
+    const pts = Number(a?.points), pct = pts > 0 ? Math.round(Number(w.score) / pts * 1000) / 10 : null;
+    const late = w.late ? ' <span class="small muted">late</span>' : '';
+    if (pct == null) return `<b>${esc(Number(w.score))}</b>${late}`;
+    return `<b class="${passing != null && pct < passing ? 'bad' : ''}">${pct}%</b>${late}<div class="small muted">${esc(Number(w.score))} of ${esc(pts)}</div>`;
+  }
   if (w.state === 'graded') return '✓';
   const [label, tone] = STATE[w.state] || [w.state, ''];
   if (!label) return w.override ? '<span class="small muted" title="Extra time or a new due date">⏱</span>' : '';
@@ -69,11 +75,11 @@ async function gradebook() {
           { label: 'Missing work', value: `<a href="#" id="miss">${st.reduce((n, s) => n + (+s.missing || 0), 0)}</a>` }]) +
     `<div class="tablewrap gbwrap"><table class="gb"><thead><tr><th class="sticky">Student</th><th class="num">Average</th>
       ${as.map(a => `<th class="${a.overdue ? 'overdue' : ''}" title="${esc(a.category || '')} · ${a.points ?? ''} pts · ${esc(TURNED_IN[a.submission_type] || '')}">
-        ${teacher ? `<a href="#" data-asg="${esc(a.id)}">${esc(a.title)}</a>` : esc(a.title)}<div class="small">${a.due_at ? 'Due ' + short(a.due_at) : 'No due date'}${a.status === 'draft' ? ' · draft' : ''}</div>
+        ${teacher ? `<a href="#" data-asg="${esc(a.id)}">${esc(a.title)}</a>` : esc(a.title)}<div class="small">${a.due_at ? 'Due ' + short(a.due_at) : 'No due date'}${a.points != null ? ` · ${Number(a.points)} pts` : ''}${a.status === 'draft' ? ' · draft' : ''}</div>
         ${list(a.teks).length ? `<div class="small teks">${list(a.teks).map(esc).join(', ')}</div>` : ''}${a.overdue ? '<div class="small bad">Grading overdue</div>' : ''}</th>`).join('')}</tr></thead>
     <tbody>${st.map(s => `<tr><th class="sticky">${esc(s.name)}${s.missing ? ` <span class="small bad">${s.missing} missing</span>` : ''}</th>
-      <td class="num ${s.average != null && s.average < g.passing ? 'bad' : ''}">${s.average ?? '<span class="small muted">no grades yet</span>'}</td>
-      ${as.map(a => `<td class="gbc ${teacher ? 'edit' : ''}" ${teacher ? `data-g="${esc(a.id)}|${esc(s.id)}"` : ''}>${cell(s.work?.[a.id], a)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <td class="num ${s.average != null && s.average < g.passing ? 'bad' : ''}">${s.average != null ? `<b>${s.average}%</b>` : '<span class="small muted">no grades yet</span>'}</td>
+      ${as.map(a => `<td class="gbc ${teacher ? 'edit' : ''}" ${teacher ? `data-g="${esc(a.id)}|${esc(s.id)}"` : ''}>${cell(s.work?.[a.id], a, g.passing)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <p class="small muted">Averages count only grades you've entered${'' /* plus missing work if the district counts it */}. "Not graded yet" and "Turned in" never count as zero.
       Grades reflect mastery and no minimum grade is required (TEC §28.0216). Below ${g.passing} at the end of a grading period affects extracurricular eligibility (TEC §33.081).</p>` +
     (st.some(s => list(s.mastery).length) ? card('TEKS mastery', table(st, [{ h: 'Student', v: s => s.name },

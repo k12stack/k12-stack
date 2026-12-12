@@ -35,8 +35,13 @@ test('app/styles.css uses hex only as a token value', () => {
   assert.deepEqual(bad.map(([n, l]) => n + ': ' + l.trim().slice(0, 80)), []);
 });
 
+// A stack's own stylesheet (loaded with the stack, outside the first-load budget) sets no colors of its own at all.
+test('a stack stylesheet uses the tokens, never a hex color', () => {
+  for (const f of ['app/gov.css', 'app/it.css', 'app/planning.css']) assert.doesNotMatch(read(f), /#[0-9a-fA-F]{3,6}\b/, f);
+});
+
 test('no monospace, all caps or gradients, except the network map', () => {
-  for (const f of ['app/styles.css', ...js]) {
+  for (const f of ['app/styles.css', 'app/gov.css', 'app/it.css', 'app/planning.css', ...js]) {
     if (f === 'app/pages/it-network.js') continue;
     const s = read(f);
     for (const re of [/monospace/, /text-transform:\s*uppercase/, /gradient\(/]) assert.doesNotMatch(s, re, f);

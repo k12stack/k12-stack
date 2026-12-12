@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.9.0 — 2026-12-09 (baseline TX-2026.12.1)
+**Educator appraisal.** Migration `0190_legal_baseline_tx_2026_12_1.sql`. `TX-2026.12.0` is superseded and its rows stay as they were.
+- **Added: 57 rules, educator appraisal** (`R-TX-APR-101` to `R-TX-APR-157`), from `data/appraisal_procedures.py`. Read in full on 2026-12-09: 19 TAC chapter 150 subchapters AA (150.1001-150.1008, 150.1001 as amended effective October 4, 2026), BB (150.1021-150.1028) and DD (150.1041-150.1043), from TEA's copies of the rules in effect; Education Code 21.351, 21.352, 21.3521, 21.353, 21.354, 21.3541, 21.355 and 21.356, at statutes.capitol.texas.gov through a browser, with their history lines. All 57 are VERIFIED. Each carries a `procedure` the Elevate Stack reads through the `elv_rules` view (0191). The rules proposed in the Texas Register on December 4, 2026 are not in it: proposed rules require nothing.
+- **Working days.** Subchapter AA counts working days and does not define them. The rules say so in their notes; the Elevate Stack counts the district's own calendar (its decision D14).
+- **Changed: the modules of six records rules** (`R-TX-REC-001`, `-002`, `-005`, `-007`, `-008`, `-009`) and of the settings that apply to every module, which now name the new Elevate module. Nothing else about them changed.
+- **80 rules and all 56 settings carried forward unchanged.** No rule was dropped.
+- **Sources.** `SRC-TX-TAC-150` and `SRC-TX-EDC-21H` are new.
+- **Module** `elevate` added.
+- **`pir_rules`** (0175) read every rule with a procedure; 0191 narrows it to rules that apply to the Public Information module, so chapter 552's register is what it was.
+- **`scripts/build_legal_baseline.py`**: each version's header lines and note are written once in `VERSIONS`, so `0176` is byte-for-byte what it was.
+- `core/tests/legal_baseline.test.sql` checks the supersession, that no rule was dropped, that no carried rule changed beyond its modules, and the 57 added rules.
+
+**Review.** An AI agent read the rules and statutes and drafted these rules, on the owner's instruction to complete the Elevate Stack (2026-12-09); the pull request is the person's review that `14-legal-review-and-verification.md` asks for. No attorney has reviewed the readings.
+
+## 1.8.0 — 2026-12-07 (baseline TX-2026.12.0)
+**The first new baseline version.** Migration `0176_legal_baseline_tx_2026_12_0.sql`. `TX-2026.11.0` is superseded and its rows stay as they were.
+- **Added: 46 rules, the procedures of Gov't Code chapter 552** (`R-TX-PIA-101` to `R-TX-PIA-146`), from `data/pia_procedures.py`. Subchapters D to K, §552.0031 and §662.003 were read in full at statutes.capitol.texas.gov on 2026-12-07. 42 are VERIFIED; 4 are UNVERIFIED and say what was not read (what a request to clarify does to the district's periods, the exceptions, the Attorney General's cost rules, case law). They cite nothing and count nothing, and they appear in the legal review queue.
+- **Changed: `R-TX-PIA-004`** (§552.301(a)–(b)). The section was read in full, so the rule is restated from the whole of both subsections and its note that §552.302 was "not read" is replaced. It keeps its id and its history.
+- **Changed: the modules of six records rules** (`R-TX-REC-001`, `-002`, `-005`, `-007`, `-008`, `-009`) and of eight settings, which apply to every module and so now name the new Public Information module. Nothing else about them changed.
+- **33 rules and all 56 settings carried forward unchanged.** No rule was dropped. A district's approved values are keyed by setting, not by version, and are untouched.
+- **A rule can carry a `procedure`** (`schemas/legal-rule.schema.json`): its key, its count and unit, the event it counts from, and the effective date of the last amendment its section's history shows. The Public Information Stack reads these through the `pir_rules` view (migration 0175). No day count is written anywhere else.
+- **Sources.** `SRC-TX-GOV-552` lists what was read on each day. `SRC-TX-GOV-662` is new. Four items are added to "not yet read".
+- **Module** `public_information` added.
+- **How a version is published now** (`scripts/build_legal_baseline.py`): each version has a frozen copy of the registries under `data/published/<version>/`, and its migration is built only from that copy. `--publish` freezes the live registries; `--check` fails if a migration is out of date or if the live registries differ from the newest published copy. `0068` is byte-for-byte what it was.
+- `core/tests/legal_baseline.test.sql` checks the supersession, that no rule was dropped, and exactly which carried rule changed.
+
+**Review.** An AI agent read the statute and drafted these rules. The owner chose to publish them as a baseline version on 2026-12-07; the pull request is the person's review that `14-legal-review-and-verification.md` asks for. No attorney has reviewed the readings.
+
 ## 1.7.0 — 2026-11-29
 **Phase 7 database**: migration `0074_legal_compliance.sql`.
 - **One baseline per jurisdiction.** `district_jurisdictions` records each district's state (no row means US-TX). `current_legal_baseline()` with no argument follows it, so rules, setting definitions and defaults come from the district's own baseline. Retention schedules carry a jurisdiction, and a district reads only its own jurisdiction's schedules and series, so a Texas series can't be applied elsewhere. The Superintendent sets the jurisdiction with a board reference, only to a jurisdiction with a current baseline, and not after records or legal settings use the current one.

@@ -4,6 +4,7 @@
 // Twilio handles STOP and HELP replies on its own; a sub who replies STOP is blocked by the carrier and the send fails
 // with code 21610, which turns texts off for that sub here too.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { kickAllowed } from "../_shared/kick.js";
 
 const SID = Deno.env.get("TWILIO_ACCOUNT_SID") ?? "";
 const TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN") ?? "";
@@ -37,7 +38,10 @@ async function sendOne(to: string, body: string) {
   return { ok: res.ok, status: res.status, id: out?.sid as string | undefined, code: out?.code as number | undefined, error: out?.message as string | undefined };
 }
 
-Deno.serve(async () => {
+const KICK_SECRET = Deno.env.get("KICK_SECRET") ?? "";
+
+Deno.serve(async (req: Request) => {
+  if (!kickAllowed(req.headers, KICK_SECRET)) return Response.json({ error: "Only the database starts a send run." }, { status: 401 });
   if (!SID || !TOKEN || !FROM) return Response.json({ configured: false, sent: 0 });
   await db.from("sms_outbox").update({ status: "Queued" }).eq("status", "Sending")
     .lt("next_try_at", new Date(Date.now() - 10 * 60_000).toISOString());

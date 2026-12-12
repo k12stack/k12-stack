@@ -3,7 +3,20 @@
 Work that is worth doing and is not in the current work order. One line each. Nothing here is approved to build: an item moves into a work order first.
 
 ## Core
-- Require a shared secret from pg_net when calling `email-send` and `sms-send`, so only the database can start a send run (docs/security.md › Edge Functions).
+- SR-04 First state collections (finance budget and actual, staff, payroll): need R-01, TEA's data standards. UNVERIFIED — LEGAL REVIEW REQUIRED until supplied.
+- SR-05 Reporting calendar from R-01's submission timeline; until then a district-entered due date per collection, once a collection exists.
+- Retention series for a sealed state submission (report_runs, report_files): UNVERIFIED — LEGAL REVIEW REQUIRED.
+- Signatures (0204) follow-ons, one line each, not built:
+  - The seal certificate from a public certificate authority, or one the district brings (upload a P12), so readers trust it without a step; a strict PAdES profile (ETSI.CAdES.detached, signing-certificate attribute, a timestamp and long-term validation data, as SignuDoc's pdf-ltv).
+  - Templates (roles instead of names) and send-to-many from a CSV.
+  - Correct a signer's email after sending (the old link stops, the new address gets a fresh one).
+  - Rotated pages and PDFs whose crop box differs from the media box: fields are placed and stamped on the unrotated media box today.
+  - Fonts beyond WinAnsi on the sealed copy (names in Chinese, Greek, Cyrillic): today they print as "?" (the signature image is unaffected).
+  - Post-quantum seal: the district's document seal (0206) is an RSA 2048 signature, which a future quantum computer could forge. Add an ML-DSA (FIPS 204) signature beside it once PDF readers and signing libraries support one, and keep the hash chain and SHA-256 fingerprints as the long-term proof meanwhile (docs/security.md, Post-quantum readiness).
+  - More records with Send for signature: a PDF investment report signed by the officers (today they sign in the app, Gov't Code 2256.023), board minutes, restraint reports (Transportation, not built), staff policy acknowledgments.
+  - Attach a document already filed with the record (from `documents`) instead of uploading the PDF again.
+  - A default retention series for a signed copy that has no source record: UNVERIFIED — LEGAL REVIEW REQUIRED.
+  - Add Tex. Bus. & Com. Code ch. 322 and 15 U.S.C. 7001 to the legal baseline by GOVERNANCE.md (15 U.S.C. § 7001 is on the known-gaps list until then; the inventory does not read Bus. & Com. Code citations yet).
 - Owner decision: deploy `wo-intake`, `lti`, `mcp` and `canva` with their secrets, or leave them off; if off, their screens should say "Not connected in this demo" instead of failing.
 
 ## Business and Finance
@@ -12,7 +25,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Chart of accounts: check each object code against the state's list, and load the organization codes and Appendix B matrices, now that FASRG Version 20 is in the source pack (`business-finance-sources/FASRG-20/SOURCE.md`). Today only the first digit of an object is checked, which is how the demo carried rent under 5744.
 - Bank reconciliation: when an unmatched line repeats one already matched on the same statement, say so on its own instead of "nothing in the ledger looks like this" (the demo seeds the reason as a note).
 - ACH and positive pay files (BF-10b): wait for the district's bank file specification and a known-good sample (V-19 in the source pack). Whether any column ever holds a whole account or routing number is decided there, as its own reviewed change, with the owner.
-- Payroll (PY-01 to PY-10): its own work order, after `docs/work-orders/2026-12-01-business-and-finance.md` is done, the entity owns the project and the second reviewer is named.
 
 ## Work Order
 
@@ -41,6 +53,11 @@ Work that is worth doing and is not in the current work order. One line each. No
 
 ## Student Records
 
+## Elevate
+- A dimension-to-dimension crosswalk between T-TESS and T-TESS 2, only from one TEA publishes.
+- The final T-TESS 2 rubric as a new library version when TEA publishes it; confirm the pilot's dimension count (eleven found, twelve described).
+- A Texas school attorney's review of the appraisal-law readings (decision P4); until then the screens say they are not legal advice.
+
 ## Information Technology
 
 ## Energy Management
@@ -51,17 +68,118 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Records: track whether the district has adopted its TSLAC retention schedules (and filed what TSLAC asks for). Owner decision 2026-12-02: districts are expected to have them adopted, it is not a Business and Finance concern, and if it is built it is built here.
 
 ## Communications
+- Texts for messages and alerts: need C-01 (47 U.S.C. 227, the FCC ruling on school texts, the district's directory information policy). UNVERIFIED — LEGAL REVIEW REQUIRED.
+- The family portal card for `my_family_messages()` (CM-05): the function exists; the portal does not show it yet.
+- Owner check: a guardian with a confidential address still receives messages (only the address is withheld). Confirm, or ask for the stricter reading.
 
 ## District AI Assistant
+- Assistant: suggest the vendor from the contract that covers an item and the account from the person's department budget, instead of asking for both.
+- Assistant: answer "how many" questions in words from `my_measures()`; more processes (facility rental request, IT ticket, records request) as each stack registers one.
+- The App's assistant bar is the first surface for this stack (`docs/work-orders/2026-12-10-app.md`, phase 4); the stack itself stays coming soon until that phase is built.
+- Check cards, stack by stack: name each check and add what corrects it (`name`, `fix` on every reason a `rec` carries), starting with Business and Finance's requisition and payment decisions.
+- App follow-ons, not in its work order: a notification history beyond the bell's list; benefits and tax-form pages in the employee file; on-server speech to text for a district server.
 
 ## Website
 - BF-24 follow-on (PFIA): training register and the renewal-training exception, needs Gov't Code ch. 2256 text (V-05) and TEA's current affidavit guidance.
 - BF-24 follow-on (PFIA): deposit collateral monitoring, needs Gov't Code ch. 2257 text and the district's depository contract.
 - BF-24 follow-on (PFIA): a statutory rule catalogue by section, the independent auditor's annual review rule, and holdings import templates, needs V-05.
-- BF-29 State budget file: not built; needs V-01 (the current year's TEDS finance record layouts and code tables).
-- BF-30 State actual file: not built; needs V-01.
-- UX-04 Always-ready state reporting: not built; depends on BF-29.
 - BF-32 Financial rating indicators (School FIRST): not built; needs V-13 (the current worksheet).
 - BF-31 follow-on: the AFR data feed file, needs V-02.
 - MG-01 follow-on: an import template for another system's export (Skyward, Munis, Ascender and others), only from a real sample file supplied in `MG/`.
 - MG-02 follow-on: compare the old system's budget report by line once a sample is supplied; today the old trial balance template carries an optional budget per account.
+
+## Payroll
+- PY-05, PY-06: load `tax_tables` and `trs_rates` by migration from P-01 and P-03, with P-01's worked examples as tests to the cent. Until then every run says Pause and confirm.
+- PY-03: set each earnings and deduction code's taxable and TRS flags from P-01 and P-03.
+- PY-07: deduct withholding orders by their limits and priority, needs P-06. Today they are recorded and block the run.
+- PY-08: direct deposit file, needs the bank's layout (V-19). Today every paycheck is a numbered check.
+- PY-10: TRS monthly report, the quarterly federal worksheet, W-2 data and file, the state wage report as reporting collections, needs P-03, P-04, P-05. Today a totals worksheet only.
+- PY-11: an import layout for another payroll system's register, only from a real sample (P-07).
+- HR side: an event that says whether a person is a TRS member (today Payroll records it, `set_trs_membership`).
+- Employee Stack: the W-4 and deposit forms that publish `employee.withholding.submitted` and `employee.deposit.submitted` (payroll already listens).
+- Payroll liabilities are tracked in `payroll_liabilities`; paying them to the IRS, TRS and vendors as Accounts Payable invoices is not built.
+
+## Rostering and sync
+- ClassLink's OpenID Connect issuer: confirm from ClassLink's own documentation or the district's partner settings before enabling `custom:classlink`.
+- SFTP file drops for sync (ID-06): not built.
+- More sync domains beyond vendors (staff, positions, students): each needs its owning stack's `sync_import` provider and the read-only guard on its own write functions.
+- Rosters as a sync domain with undo: today a roster pull is applied through `oneroster_import` and cannot be undone.
+- An import layout for a named vendor's export (Skyward, Ascender, Munis and others), only from a real sample in `MG/`.
+- Website screenshots: `public/screens/teaching-and-learning.jpg` and `student-records.jpg` in k12stack/WEB still show one student per class and six students. Recapture both from the demo once the class rosters are loaded.
+- Opening balances and bank reconciliation: the demo statement now opens at the cash brought over. Check the same holds for a district's first imported statement (its opening balance should be asked for when cash was brought over).
+
+- SIS safeguards: decide whether Registrar, Case Manager, Diagnostician and Nurse become catalog roles (decision 0004, S5). Today they are per-person capabilities.
+- SIS safeguards: rotate the student field encryption key (re-encrypt every highly restricted column under a new key, with a dry run).
+- SIS safeguards: second sign-in factor before a reveal, an export approval or emergency access, once Core sign-in offers step-up to staff.
+- SIS safeguards: mask the students import and the family portal's own reads the same way (they go through server functions today, but are not in `sis_fields`).
+- SIS: state reporting feeds (PEIMS/TEDS attendance, enrollment, discipline, special programs) through the Core reporting service, once R-01 and S-01 are supplied. Nothing is registered as a report feed yet.
+- SIS: TREx transfer file for records requests (S-02) and the Academic Achievement Record transcript format (S-03).
+- SIS: classify SIS tables by records series (`classify_record`) once the knowledge base maps student records series; legal-hold guards are on, retention is not.
+- SIS: family portal views for the schedule and for a special programs plan (needs a parent-rights portal area for each; 0073 has none).
+- SIS: attendance notices to families through Communications (subscribe to `student.attendance.absent`), and the compulsory-attendance notices (S-01, Tex. Educ. Code ch. 25).
+- SIS: year-end rollover (promote grades, close the year, roll enrollments forward) and a walk-in scheduler for one new student.
+- SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
+- SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
+- SIS: goal progress reports to parents on the report card cycle, and a signature captured in the family portal rather than recorded by staff.
+- SIS: import kinds for grading periods, program deadline clocks, course requests and prior-year transcript entries (migration from an old SIS).
+- Energy: natural gas and water interval detectors beyond overnight use (flow that never reaches zero, a sudden step).
+- Energy: a meter replacement screen (close one meter, open the next, keep the history joined); today the columns exist and only Import fills them.
+- Energy: the "Run the checks now" button for a visitor's sandbox is the only sweep there; the hourly job skips sandboxes on purpose.
+- Energy: bills by email (a district mailbox that files each attachment and calls `receive_bill_document`); today a person uploads.
+- Energy: when Business and Finance pays or denies the requisition, show that on the bill (listen for the procurement and finance events).
+- Energy: a tariff register (rate schedules with their charges), so a demand finding can carry a dollar figure and a bill can be recomputed.
+- Energy gateway: prove the BACnet/IP adapter on a real controller at a pilot; add segmentation, BBMD foreign-device registration and change-of-value subscriptions.
+- Energy gateway: Modbus RTU and BACnet MS/TP over serial, OPC UA, TLS to an MQTT broker, and adapters for vendor cloud APIs a pilot district actually has.
+- Energy gateway: publish the container image from CI (as netscan-image.yml does for the network collector); the owner decides when.
+- Energy: deploy the `energy-gateway` edge function to the dev project; it is in the repository and not deployed.
+- Energy: thin out `point_readings` and `meter_readings` after a district-set period (roll 15-minute data up to hourly); needs a retention decision first.
+- Energy: fetch daily temperatures from a public source on a schedule (the owner picks the source; the National Weather Service publishes one free of charge) instead of loading them by file.
+- Energy: regression baselines (use against heating and cooling degree days with a change point) for savings verification; the year-over-year comparison is the stand-in.
+- Energy: a year-end cost forecast by building (actual to date plus each remaining month's forecast) beside the full-year budget.
+
+- Governance: let a Manager in any department draft an agenda item for their own department (today Board Services drafts; other stacks reach the Board by event).
+- Governance: richer event payloads from Capital Projects and Purchasing (title, vendor name, funding source), so a proposed item starts with more than an id and an amount.
+- Governance: `procurement.contract.limit_reached` is in the stack map but nothing publishes it yet; when Purchasing does, add its handler.
+- Governance: read and verify the remaining requirements (budget hearing, tax rate, investment policy, trustee training, minutes online, the rest of §551.043 and §551.056, the closed-meeting exceptions) and move each from legal review to verified.
+- Governance: contract renewals as obligations by event, when Business and Finance announces a contract nearing its end date.
+- Governance: a drag handle to reorder items within a section (today drag moves between sections; order within a section follows placement).
+- Governance: Business and Finance's handler for `governance.item.approved` (raise the contract limit, release the held PO, stamp the board action on the award or change order); the event is now published with its source.
+- Governance: retention class for minutes, recordings and certified agendas through `classify_record`, from the records knowledge base, before any of them can be disposed of.
+- Governance: amendments to a motion as their own linked entries (today a note on the motion).
+- Governance: policy section titles (a district-entered list), cross-references between policies, and linking an agenda item to the policies it cites (today a text field).
+- Governance: first and second readings of a policy revision as steps (today the item is placed on each meeting by hand).
+- Governance: adopting a brand-new policy through the Board (today a new policy is filed after adoption); retiring a policy by a recorded motion.
+- Governance: other stacks reading the adopted policy behind a district rule (principle 5) from `governance.policy.adopted` instead of their own attested copy.
+- Governance: the worker that sends open-meeting audio to a transcription provider through `governance_transcription_gate` (decision G4 first), and a restricted store, separate from the document store, for closed-session files if counsel wants them held here rather than in the district's own vault.
+- Governance: uploading a recording as a document (today a recording is a link) with a size limit; and fingerprinting very large closed-session files in the browser (today the person pastes the fingerprint).
+- Governance: read §551.103(b) and §551.104(c) (who may open a closed record, and when) and the item list in §551.128(b-1), then decide what to enforce; today only the two-year minimum, the purpose and the log are built.
+- Governance: a retention class for recordings and closed records through `classify_record`; and for packets, trustee questions and training records.
+- Governance: phases 1 to 4 count days from the database's UTC date (`current_date`, 51 uses in 0167 to 0170); from about 6 pm to midnight Central that is a day ahead of the district's. Move them to `_gov_today()` as phase 5 does, and take "today" once in each test.
+- Energy: the setpoint detector (0165) looks only at school hours in the last 36 hours, so it is silent from Saturday night until about 10 am Monday and never sees Friday on a Monday morning. Decide whether it should look back to the last school day.
+- Core: `link_family_account` (0075) and the student link (0077) take the email from the sign-in token without checking that the provider confirmed it (`email_confirmed_at`), as staff (0143) and trustee (0171) links do. Harden both the same way.
+- Governance: the trustees import kind (`board_members`) has no oath date column, and the district's own training list has no import kind; add both (a sign-in email stays a Manager's entry, not an import).
+- Governance: monitoring a named source automatically (a feed or a page), each hit landing as a recorded change that still needs a person to verify it; policy checks against other policies, the org chart and actual practice; a district's own added sources; an import kind for past changes.
+- Governance: the AI agent from the directive (drafted briefings and agenda text behind `ai_check`, autonomy levels, provider settings); reminders and escalation to departments for items not ready; a printable meeting briefing; a district-set time for the morning notice.
+- Governance: the trustee's conflict-of-interest affidavit and the public forum (Gov't Code §551.006) in the trustee portal; trustee training required by the Education Code (read and verify first); printing a packet.
+- Other stacks' first-load CSS. Governance's styles (`app/gov.css`) and the IT inventory's (`app/it.css`, 2026-12-09) now load with their screens; move the next stack's out before the first-load files reach the 150 KB budget again.
+- Public Information: Core's "New public information request" task form still creates a bare task; send it to the stack's intake so every request gets a number and a sealed original.
+- Public Information: an import kind for past requests (a district's log from before the stack), each marked as entered late.
+- Public Information: `demo_public_information.sql` writes sample requests directly; when intake can carry a past received time without a late-entry reason for seeds, load them through `pir_intake`.
+- Public Information: read the enrolled text of H.B. 4219, H.B. 4214 and H.B. 4310 (89th Leg.) and give each rule an effective date per subsection; read the Attorney General's cost rules and the 2026 handbook; have a Texas school attorney review every reading (decision P8).
+- Public Information: count the dates for contracting information held by a contractor (§552.371), a catastrophe suspension (§552.2325), records returned by a temporary custodian (§552.233(d)) and personnel-time limits (§552.275); track the yearly notice of addresses to the Attorney General (§552.234(e)).
+- Public Information: offer the postmark date (`pir_postmark_received`, §552.301(a-1)) on the intake form; reminders before a date through notification topics; attach the letter sent to each recorded step.
+- Governance: a trustee's own right of access (Gov't Code §§552.401–552.407, added 2025) is not a public information request; give it a place in the trustee portal.
+- Public Information: let a department attach the records it found to its certification (arrives with discovery and review); an import kind for standing "where to look" notes per department.
+- Public Information: each stack registers a `records_search` provider for its own records (work orders, purchase orders, contracts, agendas and the rest); today only the titles of filed documents are searched from Discovery.
+- Public Information: prove the Microsoft 365 connector against a live tenant in a pilot (permissions, `$search` under Mail.ReadBasic.All, the region for file search, paging past 1,000); then the Google Workspace connector (decision P4).
+- Public Information: scheduled connector health checks and a notification topic when one fails; an import kind for the places a person searches (`pir_sources`); search inside the contents of filed documents.
+- Public Information: run the drafting service against a real local model and measure it on sample requests; a district's own flag words (`pir_review_cues` is the software's starter list); deciding many found items at once; applying a decision to an item's copies.
+- Public Information: a simulated search made before a connector was pointed at a live tenant still shows as that source's search on a sample request; tie a search to the connection it ran on.
+- Core: show a stack's own link on a task assignment, so a records search in Core's task list opens Department work.
+- Core: make copying a district faster. Opening a demo sandbox takes about 7 seconds on the hosted database and grows with every stack; `_clone_org` looks up keys and constraints column by column for every table. 0181 only gives it more time.
+- Core: deleting a sandbox takes about 15 seconds on the hosted database (Start over, weekly cleanup); look at the cascade order and missing indexes on org_id foreign keys.
+- Demo: seed files loaded on a later day than the demo district was seeded date their rows from the load day, so in a new sandbox those rows run ahead by the days between (0185 fixed only the rounding). Either date every seed row from `seeded_at`, or have Load demo rebuild the demo district so it has one date.
+- Core: the first-load budget went to 152 KB for the Planning and Funding entry in the manifest (2026-12-11, owner to confirm). Move Energy's list and tile styles out of `app/styles.css` (about 1.2 KB; `.exc` is also used by the ledger screen and `.tiles` by the network map, so they need a shared home or their own copies) to get back under 151.
+- Planning and Funding: put Educ. Code 11.251 to 11.253 into the legal baseline by the knowledge base's procedure and take them off the known-gaps list (decision P9); read ESEA 1112 to 1118 and 2 CFR part 200 word for word from the official sources before grants and compliance (decision P8); name the retention series (decision P7).
+- Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; reminder notices before a review or action step is due (needs a scheduled sweep); evidence files on a review.
+- Business and Finance: announce `finance.grant.saved` and spending against a grant or account, so Planning and Funding can show actual beside planned without reading finance tables.

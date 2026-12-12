@@ -1,0 +1,2517 @@
+{
+  "about": "Texas and federal baseline. Centrally maintained, versioned, read-only to districts.",
+  "baseline_version": "TX-2026.11.0",
+  "authority_levels": {
+    "federal_law": 1,
+    "federal_regulation": 1,
+    "state_law": 2,
+    "state_regulation": 2,
+    "court_order": 3,
+    "regulatory_requirement": 4,
+    "regulatory_guidance": 4,
+    "board_policy": 5,
+    "administrative_regulation": 6,
+    "department_procedure": 7,
+    "user_preference": 8,
+    "technical_standard": null
+  },
+  "rules": [
+    {
+      "rule_id": "R-TX-REC-001",
+      "rule_name": "A record is defined by content, not format",
+      "jurisdiction": "US-TX",
+      "legal_domain": "records_retention",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §201.003",
+      "source_ids": [
+        "SRC-TX-LGC-201"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.201.htm",
+      "source_revision_date": "As published on Texas Legislature Online",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Any recorded information created or received in the transaction of public business is a local government record, in any medium.",
+      "legal_significance": "Retention, holds and PIA duties attach to emails, chats, texts, video, AI output and files alike.",
+      "operational_consequence": "Every module that stores content must be able to classify it to a record series.",
+      "legal_interpretation": "Plain text of the definition; exclusions in §201.003(8) not read.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-002",
+      "rule_name": "Retention periods are minimums; districts may lengthen, never shorten",
+      "jurisdiction": "US-TX",
+      "legal_domain": "records_retention",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §203.042(b)",
+      "source_ids": [
+        "SRC-TX-LGC-203"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.203.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A district's retention period may not be less than one set by law, regulation, rule of court or a TSLAC schedule.",
+      "legal_significance": "A district setting that shortens a TSLAC period is unlawful.",
+      "operational_consequence": "The engine rejects any district or department retention value shorter than the baseline.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "records.local_extensions"
+      ],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "lengthen_only",
+      "department_override": "lengthen_within_district_limits",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-003",
+      "rule_name": "Adopted TSLAC schedules have the effect of law",
+      "jurisdiction": "US-TX",
+      "legal_domain": "records_retention",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §441.158(b)",
+      "source_ids": [
+        "SRC-TX-GOV-441"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.441.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Schedules adopted by TSLAC rule prescribe retention periods that have the same effect as if prescribed by law.",
+      "legal_significance": "Series periods in the baseline outrank district policy.",
+      "operational_consequence": "Baseline series are fixed minimums.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-004",
+      "rule_name": "Schedules must be adopted before use for destruction",
+      "jurisdiction": "US-TX",
+      "legal_domain": "records_retention",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "record_series": [],
+      "authority_type": "regulatory_guidance",
+      "authority_level": 4,
+      "citation": "TSLAC Local Government Retention Schedules (notice on index page)",
+      "source_ids": [
+        "SRC-TX-TSLAC-INDEX"
+      ],
+      "source_url": "https://www.tsl.texas.gov/slrm/localretention",
+      "source_revision_date": "Current page",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Unless a district has adopted the schedules, their periods may not be used to destroy its records.",
+      "legal_significance": "Destruction needs a recorded adoption.",
+      "operational_consequence": "Disposition is blocked for any series whose schedule the district hasn't marked adopted.",
+      "legal_interpretation": "TSLAC's notice; the statutory basis is the records control schedule and certification (LGC §203.041; Gov't Code §441.169).",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "records.schedule_sd.adopted",
+        "records.schedule_gr.adopted",
+        "records.schedule_tx.adopted",
+        "records.schedule_editions"
+      ],
+      "default_value": "needs_verification",
+      "allowed_values": [
+        "yes",
+        "no",
+        "needs_verification"
+      ],
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "REGULATORY GUIDANCE",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-005",
+      "rule_name": "Conditions for lawful destruction",
+      "jurisdiction": "US-TX",
+      "legal_domain": "destruction",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §202.001(a)",
+      "source_ids": [
+        "SRC-TX-LGC-202"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.202.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A record may be destroyed if it is on a valid records control schedule and its period expired (or it was microfilmed/stored electronically under Ch. 204-205), is on an approved obsolete-records list, or is unscheduled and TSLAC got 10 days' notice.",
+      "legal_significance": "Destruction outside these conditions is unlawful.",
+      "operational_consequence": "Gate 2 and 3 of the destruction check.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-006",
+      "rule_name": "Unscheduled records need 10 days' notice to TSLAC",
+      "jurisdiction": "US-TX",
+      "legal_domain": "destruction",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §202.001(a)(3); Tex. Gov't Code §441.169(3)",
+      "source_ids": [
+        "SRC-TX-LGC-202",
+        "SRC-TX-GOV-441"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.202.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Before destroying a record that appears on no TSLAC schedule, notify TSLAC at least 10 days ahead.",
+      "legal_significance": "Unscheduled records can't follow the normal path.",
+      "operational_consequence": "Blocked until a notice date at least 10 days old is recorded.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-007",
+      "rule_name": "No destruction while in litigation",
+      "jurisdiction": "US-TX",
+      "legal_domain": "legal_holds",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §202.002(a)",
+      "source_ids": [
+        "SRC-TX-LGC-202"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.202.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A record known by the custodian to be in litigation may not be destroyed until the litigation is settled.",
+      "legal_significance": "Litigation holds are mandatory.",
+      "operational_consequence": "An active litigation hold blocks every in-scope destruction and auto-delete.",
+      "legal_interpretation": "When litigation is 'known' and when anticipation of litigation creates a duty is not stated in the text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [
+        "holds.triggers"
+      ],
+      "downstream_impacts": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-008",
+      "rule_name": "No destruction while a PIA request is unresolved",
+      "jurisdiction": "US-TX",
+      "legal_domain": "legal_holds",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §202.002(b)",
+      "source_ids": [
+        "SRC-TX-LGC-202"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.202.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A record subject to a Public Information Act request may not be destroyed until the request is resolved.",
+      "legal_significance": "Every PIA request is a hold.",
+      "operational_consequence": "Responsive records are held automatically when a request is logged.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-009",
+      "rule_name": "No destruction during claims, audits, negotiations or reviews",
+      "jurisdiction": "US-TX",
+      "legal_domain": "legal_holds",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "record_series": [],
+      "authority_type": "state_regulation",
+      "authority_level": 2,
+      "citation": "13 TAC §7.131 (Local Schedule SD introduction)",
+      "source_ids": [
+        "SRC-TX-TAC-13-7",
+        "SRC-TX-TSLAC-SD"
+      ],
+      "source_url": "https://www.sos.texas.gov/texreg/archive/December192025/Adopted%20Rules/13.CULTURAL%20RESOURCES.html",
+      "source_revision_date": "Texas Register Dec. 19, 2025; effective Dec. 25, 2025",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A record may not be destroyed while any litigation, claim, negotiation, audit, PIA request, administrative review or other action involving it is pending, even if its period expires meanwhile.",
+      "legal_significance": "Broader than §202.002.",
+      "operational_consequence": "Hold triggers cover these categories; whether a given event qualifies is configurable.",
+      "legal_interpretation": "Schedule text read on TSLAC's web edition; which events count is a district/counsel decision.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [
+        "holds.triggers"
+      ],
+      "downstream_impacts": [
+        "core",
+        "business_office",
+        "work_orders",
+        "facility_rentals",
+        "projects",
+        "hr",
+        "technology",
+        "campus",
+        "governance",
+        "communications",
+        "transportation",
+        "energy",
+        "sis",
+        "lms",
+        "parent_portal",
+        "document_management",
+        "messaging",
+        "ai_assistant",
+        "search_analytics",
+        "integrations",
+        "backups",
+        "identity_devices"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-010",
+      "rule_name": "Restricted records: burn, pulp or shred only",
+      "jurisdiction": "US-TX",
+      "legal_domain": "secure_destruction",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "backups",
+        "technology",
+        "integrations"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §§202.003(b), 202.006(b)",
+      "source_ids": [
+        "SRC-TX-LGC-202"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.202.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Records whose access is restricted by Ch. 552 or other state law, and extra copies of them, may be destroyed only by burning, pulping or shredding.",
+      "legal_significance": "Confidential paper records have fixed methods.",
+      "operational_consequence": "Paper: only those methods selectable. Electronic: method equivalence requires counsel.",
+      "legal_interpretation": "The statute names physical methods; how it applies to electronic records is not stated.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "edisposal.methods_by_class"
+      ],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "LEGAL REVIEW REQUIRED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "backups",
+        "technology",
+        "integrations"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-011",
+      "rule_name": "Unlawful destruction is a crime",
+      "jurisdiction": "US-TX",
+      "legal_domain": "destruction",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §202.008",
+      "source_ids": [
+        "SRC-TX-LGC-202"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.202.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Knowingly or intentionally destroying a record in violation of the subtitle is a Class A misdemeanor.",
+      "legal_significance": "Personal exposure for staff.",
+      "operational_consequence": "Shown in destruction screens.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "enforcement_behavior": "inform",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-012",
+      "rule_name": "Board records program and Records Management Officer",
+      "jurisdiction": "US-TX",
+      "legal_domain": "governance",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "governance",
+        "core"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §§203.021, 203.025, 203.026",
+      "source_ids": [
+        "SRC-TX-LGC-203"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.203.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "The board establishes a records program by order and designates an RMO (entered in minutes, filed with TSLAC within 30 days).",
+      "legal_significance": "Disposition authority flows from the program.",
+      "operational_consequence": "The engine requires an RMO record before any disposition.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "records.rmo"
+      ],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "governance",
+        "core"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-013",
+      "rule_name": "Electronic storage and source-document destruction",
+      "jurisdiction": "US-TX",
+      "legal_domain": "electronic_records",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "backups"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §§205.002, 205.008",
+      "source_ids": [
+        "SRC-TX-LGC-205"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.205.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Records may be stored electronically instead of on paper; after storage under TSLAC rules the source may be destroyed, but the data and the means to read it must be kept for the full period.",
+      "legal_significance": "Scan-then-destroy is possible only under TSLAC's rules.",
+      "operational_consequence": "Scan-then-destroy stays off until the district confirms compliance with TSLAC's electronic records rules.",
+      "legal_interpretation": "TSLAC's technical rules (13 TAC Ch. 7) were not read.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "edisposal.scan_then_destroy"
+      ],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "LEGAL REVIEW REQUIRED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "backups"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-014",
+      "rule_name": "AV leaves the period to the district",
+      "jurisdiction": "US-TX",
+      "legal_domain": "av_retention",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "work_orders",
+        "projects",
+        "messaging"
+      ],
+      "record_series": [],
+      "authority_type": "state_regulation",
+      "authority_level": 2,
+      "citation": "13 TAC §7.131 (Schedule SD introduction: AV)",
+      "source_ids": [
+        "SRC-TX-TSLAC-SD"
+      ],
+      "source_url": "https://www.tsl.texas.gov/slrm/localretention/schedule_sd",
+      "source_revision_date": "Third Edition, effective May 23, 2018 (per TSLAC)",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "AV (as long as administratively valuable) gives the district discretion to set a period.",
+      "legal_significance": "AV is not authority to destroy now.",
+      "operational_consequence": "An AV series without an approved district interpretation is UNCONFIGURED and blocks automated destruction.",
+      "legal_interpretation": "Discretion is the district's; the choice must still fit the schedule and law.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "records.av_interpretations"
+      ],
+      "default_value": "UNCONFIGURED",
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "DISTRICT CONFIGURATION",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics",
+        "work_orders",
+        "projects",
+        "messaging"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-015",
+      "rule_name": "Schedule SD prevails over GR and TX",
+      "jurisdiction": "US-TX",
+      "legal_domain": "records_retention",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "record_series": [],
+      "authority_type": "state_regulation",
+      "authority_level": 2,
+      "citation": "13 TAC §7.131 (Schedule SD, Retention Note a)",
+      "source_ids": [
+        "SRC-TX-TSLAC-SD"
+      ],
+      "source_url": "https://www.tsl.texas.gov/slrm/localretention/schedule_sd",
+      "source_revision_date": "Third Edition, effective May 23, 2018 (per TSLAC)",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "When SD and GR or TX set different periods for the same record, SD controls.",
+      "legal_significance": "Conflict rule for overlapping series.",
+      "operational_consequence": "The engine resolves SD-vs-GR conflicts to SD automatically.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-016",
+      "rule_name": "Federal program records held for pending audits",
+      "jurisdiction": "US-TX",
+      "legal_domain": "legal_holds",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "business_office",
+        "sis",
+        "document_management"
+      ],
+      "record_series": [],
+      "authority_type": "state_regulation",
+      "authority_level": 2,
+      "citation": "13 TAC §7.131 (Schedule SD, Retention Note b)",
+      "source_ids": [
+        "SRC-TX-TSLAC-SD"
+      ],
+      "source_url": "https://www.tsl.texas.gov/slrm/localretention/schedule_sd",
+      "source_revision_date": "Third Edition, effective May 23, 2018 (per TSLAC)",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "If an audit questions an expenditure or a student's eligibility in a federal program, keep all affecting records until it is settled.",
+      "legal_significance": "Audit holds are mandatory for federal programs.",
+      "operational_consequence": "Audit is a hold trigger that can't be switched off.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "business_office",
+        "sis",
+        "document_management"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-017",
+      "rule_name": "Some series require destruction by a deadline",
+      "jurisdiction": "US-TX",
+      "legal_domain": "destruction",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "hr",
+        "sis",
+        "document_management"
+      ],
+      "record_series": [
+        "SD3575-11",
+        "SD3350-03"
+      ],
+      "authority_type": "state_regulation",
+      "authority_level": 2,
+      "citation": "13 TAC §7.131 (SD3575-11; SD3350-03)",
+      "source_ids": [
+        "SRC-TX-TSLAC-SD"
+      ],
+      "source_url": "https://www.tsl.texas.gov/slrm/localretention/schedule_sd",
+      "source_revision_date": "Third Edition, effective May 23, 2018 (per TSLAC)",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Criminal history checks of school employees must be destroyed within the period stated; law enforcement arrest notifications are destroyed at the end of the school year.",
+      "legal_significance": "A district extension on these series would conflict with law.",
+      "operational_consequence": "Extensions are rejected; a destroy-by task is created; holds still apply and an approver still signs.",
+      "legal_interpretation": "Plain text; interaction with holds requires counsel.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "hr",
+        "sis",
+        "document_management"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-018",
+      "rule_name": "Disposition records are permanent",
+      "jurisdiction": "US-TX",
+      "legal_domain": "destruction",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "record_series": [
+        "GR1000-40b"
+      ],
+      "authority_type": "state_regulation",
+      "authority_level": 2,
+      "citation": "13 TAC §7.126 (Schedule GR, GR1000-40b)",
+      "source_ids": [
+        "SRC-TX-TSLAC-GR"
+      ],
+      "source_url": "https://www.tsl.texas.gov/slrm/localretention/schedule_gr",
+      "source_revision_date": "Effective April 17, 2016",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Records documenting the disposition of records under the records control schedule are PERMANENT.",
+      "legal_significance": "Destruction logs can never be destroyed.",
+      "operational_consequence": "Disposition logs are append-only and excluded from all disposition.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "document_management",
+        "governance",
+        "backups",
+        "search_analytics"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-REC-019",
+      "rule_name": "Breach notification applies to districts",
+      "jurisdiction": "US-TX",
+      "legal_domain": "privacy",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "technology",
+        "core"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §205.010",
+      "source_ids": [
+        "SRC-TX-LGC-205"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.205.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A local government holding sensitive personal information must follow Bus. & Com. Code §521.053 breach notification.",
+      "legal_significance": "Incidents trigger notice duties.",
+      "operational_consequence": "Security incidents create a preservation hold and a notice task.",
+      "legal_interpretation": "Plain text; §521.053 not read.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "technology",
+        "core"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-PIA-001",
+      "rule_name": "Official-business communications on any device are public information",
+      "jurisdiction": "US-TX",
+      "legal_domain": "personal_devices",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "identity_devices",
+        "messaging",
+        "governance",
+        "ai_assistant"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.002(a-1)-(a-2)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Any electronic communication about official business is public information, on any device.",
+      "legal_significance": "Personal phones and accounts are in scope.",
+      "operational_consequence": "Device and account settings can't remove the duty to preserve.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "identity_devices",
+        "messaging",
+        "governance",
+        "ai_assistant"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-PIA-002",
+      "rule_name": "Staff must forward or preserve public information on private devices",
+      "jurisdiction": "US-TX",
+      "legal_domain": "personal_devices",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "identity_devices",
+        "hr",
+        "messaging"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.004(b)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A current or former employee keeping public information on a privately owned device must forward it to the district or preserve it in original form.",
+      "legal_significance": "Transfer procedures are required.",
+      "operational_consequence": "The district configures how staff transfer records; the duty itself can't be turned off.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "devices.record_transfer_procedure",
+        "devices.departure_procedure"
+      ],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "identity_devices",
+        "hr",
+        "messaging"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-PIA-003",
+      "rule_name": "Employees have no property right in public information",
+      "jurisdiction": "US-TX",
+      "legal_domain": "personal_devices",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "hr",
+        "identity_devices"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.233(a)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Current or former employees have no personal or property right to public information they created or received officially.",
+      "legal_significance": "Supports departure procedures.",
+      "operational_consequence": "Departure checklist includes records return.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "hr",
+        "identity_devices"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-PIA-004",
+      "rule_name": "AG decision request within 10 business days",
+      "jurisdiction": "US-TX",
+      "legal_domain": "public_information",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "governance"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §552.301(b)",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "To withhold information under an exception, ask the AG within 10 business days of receiving the written request.",
+      "legal_significance": "Missed deadlines have consequences (§552.302, not read).",
+      "operational_consequence": "PIA tasks carry the deadline.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "governance"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-PIA-005",
+      "rule_name": "Education records follow FERPA under the PIA",
+      "jurisdiction": "US-TX",
+      "legal_domain": "privacy",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "governance",
+        "sis",
+        "lms",
+        "parent_portal",
+        "search_analytics"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Gov't Code §§552.026, 552.114",
+      "source_ids": [
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "The PIA doesn't require release of education records except as FERPA allows; student records are confidential.",
+      "legal_significance": "Student data is confidential by default in disclosures.",
+      "operational_consequence": "Student-linked records carry a FERPA confidentiality class.",
+      "legal_interpretation": "Opening text read.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "governance",
+        "sis",
+        "lms",
+        "parent_portal",
+        "search_analytics"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-US-FERPA-001",
+      "rule_name": "Who is a parent under FERPA",
+      "jurisdiction": "US",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "sis",
+        "parent_portal"
+      ],
+      "record_series": [],
+      "authority_type": "federal_regulation",
+      "authority_level": 1,
+      "citation": "34 CFR §99.3 (Parent)",
+      "source_ids": [
+        "SRC-US-FERPA-99"
+      ],
+      "source_url": "https://www.ecfr.gov/current/title-34/subtitle-A/part-99",
+      "source_revision_date": "eCFR up to date as of 11/25/2026",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A parent includes a natural parent, a guardian, or someone acting as a parent in the absence of a parent or guardian.",
+      "legal_significance": "Guardians and people acting as parents have rights too.",
+      "operational_consequence": "Guardian identity types include these three.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "sis",
+        "parent_portal"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-US-FERPA-002",
+      "rule_name": "Either parent has full FERPA rights unless specifically revoked",
+      "jurisdiction": "US",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "parent_portal",
+        "sis",
+        "lms"
+      ],
+      "record_series": [],
+      "authority_type": "federal_regulation",
+      "authority_level": 1,
+      "citation": "34 CFR §99.4",
+      "source_ids": [
+        "SRC-US-FERPA-99"
+      ],
+      "source_url": "https://www.ecfr.gov/current/title-34/subtitle-A/part-99",
+      "source_revision_date": "eCFR up to date as of 11/25/2026",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "The school gives full FERPA rights to either parent unless it has evidence of a court order, state statute or legally binding document that specifically revokes them.",
+      "legal_significance": "Not having possession of the child doesn't remove records access.",
+      "operational_consequence": "Default for a verified parent is access to education records; only a documented, specific revocation changes it.",
+      "legal_interpretation": "Plain text. Interaction with Tex. Educ. Code §26.002 requires counsel (see conflict CF-001).",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "parents.default_record_access"
+      ],
+      "default_value": "grant_unless_specifically_revoked",
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "parent_portal",
+        "sis",
+        "lms"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-US-FERPA-003",
+      "rule_name": "Rights pass to the student at 18",
+      "jurisdiction": "US",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "parent_portal",
+        "sis"
+      ],
+      "record_series": [],
+      "authority_type": "federal_regulation",
+      "authority_level": 1,
+      "citation": "34 CFR §99.3 (Eligible student); §99.5 (not read)",
+      "source_ids": [
+        "SRC-US-FERPA-99"
+      ],
+      "source_url": "https://www.ecfr.gov/current/title-34/subtitle-A/part-99",
+      "source_revision_date": "eCFR up to date as of 11/25/2026",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "An eligible student is one who is 18 or attends postsecondary education. FERPA rights then belong to the student.",
+      "legal_significance": "Parent access changes at 18.",
+      "operational_consequence": "An 18th-birthday workflow re-evaluates parent access; exceptions (e.g., dependents) need counsel.",
+      "legal_interpretation": "Definition read; §99.5 and §99.31(a)(8) not read.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "parents.age18_transfer"
+      ],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "LEGAL REVIEW REQUIRED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "parent_portal",
+        "sis"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-US-FERPA-004",
+      "rule_name": "Record of disclosures",
+      "jurisdiction": "US",
+      "legal_domain": "privacy",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "parent_portal",
+        "sis",
+        "integrations",
+        "ai_assistant"
+      ],
+      "record_series": [
+        "SD3225-02a",
+        "SD3225-02b"
+      ],
+      "authority_type": "federal_regulation",
+      "authority_level": 1,
+      "citation": "34 CFR §99.32",
+      "source_ids": [
+        "SRC-US-FERPA-99",
+        "SRC-TX-TSLAC-SD"
+      ],
+      "source_url": "https://www.ecfr.gov/current/title-34/subtitle-A/part-99",
+      "source_revision_date": "eCFR up to date as of 11/25/2026",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Schools record requests for and disclosures of education records (with exceptions); Schedule SD sets how long (SD3225-02).",
+      "legal_significance": "Portal views by non-parents and data shares must be logged.",
+      "operational_consequence": "Disclosure log on every education-record view outside the student's parents and school officials.",
+      "legal_interpretation": "Only part of §99.32 was captured; exact exceptions need counsel.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "LEGAL REVIEW REQUIRED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "parent_portal",
+        "sis",
+        "integrations",
+        "ai_assistant"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-EDC-001",
+      "rule_name": "Texas definition of parent excludes people denied access by court order",
+      "jurisdiction": "US-TX",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "parent_portal",
+        "sis"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Educ. Code §26.002",
+      "source_ids": [
+        "SRC-TX-EDC-26"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/ED/htm/ED.26.htm",
+      "source_revision_date": "As published; 26.004 includes 2025 amendments (SB 12, SB 13)",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "'Parent' includes a person standing in parental relation; it excludes a person whose parent-child relationship was terminated or who is not entitled to possession of or access to the child under a court order. Rights pass to a student at 18 (with exceptions).",
+      "legal_significance": "A court order can remove Chapter 26 parental rights.",
+      "operational_consequence": "A verified court order denying possession of or access to the child marks Chapter 26 rights LEGAL REVIEW REQUIRED; it never silently removes FERPA access.",
+      "legal_interpretation": "How this interacts with 34 CFR §99.4 for education records requires counsel.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "LEGAL REVIEW REQUIRED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "parent_portal",
+        "sis"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-EDC-002",
+      "rule_name": "Parents may access all written records about their child",
+      "jurisdiction": "US-TX",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "parent_portal",
+        "sis",
+        "lms"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Educ. Code §26.004(b)",
+      "source_ids": [
+        "SRC-TX-EDC-26"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/ED/htm/ED.26.htm",
+      "source_revision_date": "As published; 26.004 includes 2025 amendments (SB 12, SB 13)",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A parent is entitled to all written district records about the child, including attendance, test scores, grades, discipline, counseling, psychological, admission, health, evaluations, behavior reports, intervention records and school library records.",
+      "legal_significance": "Discipline and counseling records are in scope for parents.",
+      "operational_consequence": "Default parent permissions include these categories unless an order or law restricts them.",
+      "legal_interpretation": "Plain text (2025 amendments add library records).",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "parent_portal",
+        "sis",
+        "lms"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-EDC-003",
+      "rule_name": "Full information and one-day criminal-offense notice",
+      "jurisdiction": "US-TX",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "parent_portal",
+        "messaging",
+        "sis"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Educ. Code §26.008(a)",
+      "source_ids": [
+        "SRC-TX-EDC-26"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/ED/htm/ED.26.htm",
+      "source_revision_date": "As published; 26.004 includes 2025 amendments (SB 12, SB 13)",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A parent is entitled to full information about the child's school activities and notice within one school business day after an employee first suspects a criminal offense against the child (subject to §38.004).",
+      "legal_significance": "Some notices can't be suppressed by preference.",
+      "operational_consequence": "Notification preferences can't switch off required notices.",
+      "legal_interpretation": "Plain text; §38.004 exception not read.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "parent_portal",
+        "messaging",
+        "sis"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-FAM-001",
+      "rule_name": "Conservator rights at all times",
+      "jurisdiction": "US-TX",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "parent_portal",
+        "sis",
+        "campus"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Fam. Code §153.073",
+      "source_ids": [
+        "SRC-TX-FAM-153"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/FA/htm/FA.153.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Unless limited by court order, a parent conservator has at all times the right to information on the child's education, access to educational records, to consult school officials, to attend school activities, and to be an emergency contact, among others.",
+      "legal_significance": "Records access, consultation, attendance and emergency contact are separate rights.",
+      "operational_consequence": "Each maps to its own permission category; an order may limit some and not others.",
+      "legal_interpretation": "Plain text; what a particular order limits needs human review.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "parent_portal",
+        "sis",
+        "campus"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-FAM-002",
+      "rule_name": "Rights during periods of possession",
+      "jurisdiction": "US-TX",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "campus",
+        "transportation",
+        "sis"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Fam. Code §153.074",
+      "source_ids": [
+        "SRC-TX-FAM-153"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/FA/htm/FA.153.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Unless limited by court order, a conservator has certain rights and duties while in possession of the child.",
+      "legal_significance": "Possession is distinct from records access.",
+      "operational_consequence": "Physical possession and pickup are their own categories.",
+      "legal_interpretation": "Opening text read.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "campus",
+        "transportation",
+        "sis"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-FAM-003",
+      "rule_name": "Sole managing conservator's exclusive education rights",
+      "jurisdiction": "US-TX",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "sis",
+        "parent_portal",
+        "lms"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Fam. Code §153.132(7)-(8)",
+      "source_ids": [
+        "SRC-TX-FAM-153"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/FA/htm/FA.153.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Unless limited by court order, a sole managing conservator has the exclusive right to make decisions about the child's education and to designate the school and enroll the child.",
+      "legal_significance": "Decision-making authority is not the same as records access.",
+      "operational_consequence": "Educational decision-making is a separate permission, set from the order.",
+      "legal_interpretation": "Joint managing conservatorship rules not read; orders vary.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "LEGAL REVIEW REQUIRED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "sis",
+        "parent_portal",
+        "lms"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-FAM-004",
+      "rule_name": "Court may order residence information removed",
+      "jurisdiction": "US-TX",
+      "legal_domain": "parental_rights",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "parent_portal",
+        "sis",
+        "transportation",
+        "messaging"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Fam. Code §153.012",
+      "source_ids": [
+        "SRC-TX-FAM-153"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/FA/htm/FA.153.htm",
+      "source_revision_date": "As published",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "A court may order the custodian of records to delete references to a conservator's residence before releasing records to another conservator.",
+      "legal_significance": "Some orders require address redaction.",
+      "operational_consequence": "A per-order address-redaction flag hides the other conservator's address everywhere.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "parents.address_redaction"
+      ],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "parent_portal",
+        "sis",
+        "transportation",
+        "messaging"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-US-IDEA-001",
+      "rule_name": "Special education information: notice and destruction on request",
+      "jurisdiction": "US",
+      "legal_domain": "destruction",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "sis",
+        "document_management",
+        "parent_portal"
+      ],
+      "record_series": [
+        "SD3250-02"
+      ],
+      "authority_type": "federal_regulation",
+      "authority_level": 1,
+      "citation": "34 CFR §300.624",
+      "source_ids": [
+        "SRC-US-IDEA-300"
+      ],
+      "source_url": "https://www.ecfr.gov/current/title-34/subtitle-B/chapter-III/part-300/subpart-F/subject-group-ECFR1d2a18271819883/section-300.624",
+      "source_revision_date": "eCFR, Title 34 current as read",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Inform parents when special education PII is no longer needed; destroy it at the parents' request, but a permanent record of name, address, phone, grades, attendance, classes, grade level and year completed may be kept.",
+      "legal_significance": "Special education disposition needs parent notice.",
+      "operational_consequence": "Disposition of SD3250-02 records creates a parent-notice task before approval.",
+      "legal_interpretation": "Plain text.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "VERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "sis",
+        "document_management",
+        "parent_portal"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TECH-NIST-001",
+      "rule_name": "NIST SP 800-88 media sanitization (technical reference)",
+      "jurisdiction": "Technical",
+      "legal_domain": "secure_destruction",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "technology",
+        "backups",
+        "document_management"
+      ],
+      "record_series": [],
+      "authority_type": "technical_standard",
+      "authority_level": null,
+      "citation": "NIST SP 800-88 Rev. 2 (Sept. 2025)",
+      "source_ids": [
+        "SRC-US-NIST-800-88"
+      ],
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/88/r2/final",
+      "source_revision_date": "September 2025; supersedes Rev. 1 (Dec. 17, 2014)",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Federal technical guidance on sanitizing media, including cryptographic erase.",
+      "legal_significance": "Not binding law for Texas districts.",
+      "operational_consequence": "Offered as the default sanitization standard; districts may choose another.",
+      "legal_interpretation": "Guidance; content not read.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "edisposal.sanitization_standard"
+      ],
+      "default_value": "NIST SP 800-88 Rev. 2",
+      "allowed_values": null,
+      "required": false,
+      "district_override": "full",
+      "department_override": "none",
+      "legal_review_required": false,
+      "verification_status": "REGULATORY GUIDANCE",
+      "dependencies": [],
+      "downstream_impacts": [
+        "technology",
+        "backups",
+        "document_management"
+      ],
+      "enforcement_behavior": "warn",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-AI-001",
+      "rule_name": "AI prompts and outputs are classified by content",
+      "jurisdiction": "US-TX",
+      "legal_domain": "ai_governance",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "ai_assistant",
+        "document_management",
+        "search_analytics"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Loc. Gov't Code §201.003; Tex. Gov't Code §552.002 (applied)",
+      "source_ids": [
+        "SRC-TX-LGC-201",
+        "SRC-TX-GOV-552"
+      ],
+      "source_url": "https://statutes.capitol.texas.gov/Docs/LG/htm/LG.201.htm",
+      "source_revision_date": "As published on Texas Legislature Online",
+      "last_verified_date": "2026-11-29",
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "No statute read addresses AI by name. AI content is a record or public information when it meets the general definitions.",
+      "legal_significance": "Neither 'all prompts are records' nor 'none are' is supportable.",
+      "operational_consequence": "Classification uses the configured factors; unclassified AI content is retained until classified.",
+      "legal_interpretation": "Application of general law to AI is an interpretation.",
+      "configuration_type": "district_configurable",
+      "setting_keys": [
+        "ai.record_classification_policy"
+      ],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "LEGAL REVIEW REQUIRED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "ai_assistant",
+        "document_management",
+        "search_analytics"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-US-COPPA-001",
+      "rule_name": "Children's online privacy (COPPA)",
+      "jurisdiction": "US",
+      "legal_domain": "ai_governance",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "ai_assistant",
+        "lms"
+      ],
+      "record_series": [],
+      "authority_type": "federal_regulation",
+      "authority_level": 1,
+      "citation": "16 CFR Part 312",
+      "source_ids": [],
+      "source_url": null,
+      "source_revision_date": null,
+      "last_verified_date": null,
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Not read. Placeholder so the requirement stays visible.",
+      "legal_significance": "May restrict AI and online tools for children under 13.",
+      "operational_consequence": "Student AI features stay off for under-13 users until reviewed.",
+      "legal_interpretation": "Not verified.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "UNVERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "ai_assistant",
+        "lms"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    },
+    {
+      "rule_id": "R-TX-PRIV-001",
+      "rule_name": "Texas student data privacy (Educ. Code Ch. 32, Subch. D)",
+      "jurisdiction": "US-TX",
+      "legal_domain": "ai_governance",
+      "applicable_departments": [
+        "All"
+      ],
+      "applicable_modules": [
+        "ai_assistant",
+        "integrations",
+        "lms"
+      ],
+      "record_series": [],
+      "authority_type": "state_law",
+      "authority_level": 2,
+      "citation": "Tex. Educ. Code Ch. 32, Subch. D",
+      "source_ids": [],
+      "source_url": null,
+      "source_revision_date": null,
+      "last_verified_date": null,
+      "effective_date": null,
+      "superseded_date": null,
+      "description": "Not read. Placeholder so the requirement stays visible.",
+      "legal_significance": "May limit vendor and AI use of student data.",
+      "operational_consequence": "Vendor AI use of student data is off by default.",
+      "legal_interpretation": "Not verified.",
+      "configuration_type": "fixed",
+      "setting_keys": [],
+      "default_value": null,
+      "allowed_values": null,
+      "required": true,
+      "district_override": "none",
+      "department_override": "none",
+      "legal_review_required": true,
+      "verification_status": "UNVERIFIED",
+      "dependencies": [],
+      "downstream_impacts": [
+        "ai_assistant",
+        "integrations",
+        "lms"
+      ],
+      "enforcement_behavior": "block",
+      "audit_requirements": "Log every evaluation that blocks or allows an action.",
+      "change_history": [
+        {
+          "date": "2026-11-29",
+          "version": "TX-2026.11.0",
+          "change": "Added to Texas baseline."
+        }
+      ]
+    }
+  ],
+  "known_conflicts": [
+    {
+      "conflict_id": "CF-001",
+      "rules": [
+        "R-US-FERPA-002",
+        "R-TX-EDC-001"
+      ],
+      "description": "FERPA gives either parent full rights unless a document specifically revokes them; Texas Educ. Code §26.002 excludes from 'parent' a person not entitled to possession of or access to the child under a court order.",
+      "consequence": "An order denying possession or access may or may not end education-record access.",
+      "resolution": "escalate",
+      "action": "Keep current education-record access, mark LEGAL REVIEW REQUIRED, open a legal review task. Never change automatically."
+    },
+    {
+      "conflict_id": "CF-002",
+      "rules": [
+        "R-TX-REC-002",
+        "R-TX-REC-017"
+      ],
+      "description": "Districts may lengthen retention, but some series require destruction by a deadline.",
+      "consequence": "An extension on SD3575-11 or SD3350-03 would keep records the law says to destroy.",
+      "resolution": "block",
+      "action": "Reject the extension; cite both rules."
+    },
+    {
+      "conflict_id": "CF-003",
+      "rules": [
+        "R-TX-REC-017",
+        "R-TX-REC-007"
+      ],
+      "description": "A destroy-by series falls under an active hold.",
+      "consequence": "Destroying violates the hold; keeping misses the deadline.",
+      "resolution": "escalate",
+      "action": "Hold wins; notify counsel; record the conflict."
+    }
+  ]
+}

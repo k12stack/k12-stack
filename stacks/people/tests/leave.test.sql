@@ -89,7 +89,7 @@ select t_ok((select charged = '{"STPB": 2}' and unpaid_days = 3 and dock_amount 
 select set_config('request.jwt.claim.sub', :'PRIN', false);
 select approve_absence(current_setting('my.a3')::uuid);
 reset role;
-select t_ok(exists (select 1 from events e join event_inbox i on i.event_id = e.id and i.stack = 'finance'
+select t_ok(exists (select 1 from events e join event_inbox i on i.event_id = e.id and i.stack = 'payroll'
   where e.name = 'people.absence.approved' and (e.payload ->> 'unpaid_days')::numeric = 3 and (e.payload ->> 'dock_amount')::numeric > 0),
   'Payroll in the CFO''s stack is told how many days to dock and at what rate');
 set role authenticated;

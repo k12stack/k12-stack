@@ -21,8 +21,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = json.loads((HERE.parent / "sources" / "source-library.json").read_text(encoding="utf-8"))
 SOURCES = {s["id"]: s for s in SRC["sources"]}
-VERIFIED_ON = "2026-11-29"
-BASELINE_VERSION = "TX-2026.11.0"
+VERIFIED_ON = "2026-11-29"          # the day the first baseline's rules were read
+FIRST_BASELINE = "TX-2026.11.0"
+PIA_VERSION = "TX-2026.12.0"        # 2026-12-07: chapter 552's procedures added (pia_procedures.py); every earlier rule carried forward unchanged
+BASELINE_VERSION = "TX-2026.12.1"   # 2026-12-09: educator appraisal added (appraisal_procedures.py); every earlier rule carried forward unchanged
+PIA_READ_ON = "2026-12-07"
+APR_READ_ON = "2026-12-09"
 
 # ---------------------------------------------------------------- authority hierarchy
 AUTHORITY_LEVELS = {
@@ -48,6 +52,7 @@ MODULES = [
     ("technology", "Information Technology", "live", "Inventory, network, cybersecurity"),
     ("campus", "Campus", "live", "Campus structure, staff, substitutes"),
     ("governance", "Board and Governance", "coming_soon", "Board, policy, PIA requests, records management"),
+    ("public_information", "Public Information", "live", "Public information requests under Gov't Code chapter 552: intake, dates, steps, the legal screen"),
     ("communications", "Communications", "coming_soon", "Public communications, social media"),
     ("transportation", "Transportation", "coming_soon", "Routes, riders, buses, bus video"),
     ("energy", "Energy Management", "coming_soon", "Utilities and energy"),
@@ -61,6 +66,7 @@ MODULES = [
     ("integrations", "Integrations", "planned", "SIS/ERP/LMS sync, Microsoft 365, Google, Canva, Claude"),
     ("backups", "Backups and Archives", "planned", "Backups, replicas, exports, archives"),
     ("identity_devices", "Authentication and Devices", "live", "Sign-in, MFA, device and session policy"),
+    ("elevate", "Elevate", "live", "Educator appraisal and professional growth: frameworks, visits, evidence, ratings, growth plans"),
 ]
 ALL = [m[0] for m in MODULES]
 
@@ -83,7 +89,7 @@ def rule(rid, name, domain, authority_type, citation, sources, description, sign
         "district_override": district_override, "department_override": department_override,
         "legal_review_required": legal_review, "verification_status": status, "dependencies": list(depends),
         "downstream_impacts": list(modules), "enforcement_behavior": enforcement, "audit_requirements": audit,
-        "change_history": [{"date": VERIFIED_ON, "version": BASELINE_VERSION, "change": "Added to Texas baseline."}],
+        "change_history": [{"date": VERIFIED_ON, "version": FIRST_BASELINE, "change": "Added to Texas baseline."}],
     }
 
 V, G, D, L, U = "VERIFIED", "REGULATORY GUIDANCE", "DISTRICT CONFIGURATION", "LEGAL REVIEW REQUIRED", "UNVERIFIED"
@@ -255,6 +261,71 @@ RULES = [
          ["SRC-TX-EDC-26"], "Not read. Placeholder so the requirement stays visible.", "May limit vendor and AI use of student data.",
          "Vendor AI use of student data is off by default.", "Not verified.", U, legal_review=True, modules=["ai_assistant", "integrations", "lms"]),
 ]
+# ---------------------------------------------------------------- chapter 552 procedures (baseline TX-2026.12.0)
+# One baseline rule per entry in pia_procedures.py. The entry's count, unit and starting event ride along in `procedure`,
+# which the Public Information Stack reads; no day count is written anywhere else. R-TX-PIA-004 was already the rule for
+# section 552.301(b), so it keeps its id and gains its `procedure`; the rest are numbered from R-TX-PIA-101 in order.
+from pia_procedures import PROCEDURES   # noqa: E402
+
+def _procedure(p):
+    return {"key": p["key"], "kind": p["kind"], "who": p["who"], "url": p["source_url"], "in_force_since": p["in_force_since"], "amended_by": p["amended_by"],
+            "note": p["note"], "params": p["params"], "counted": p["counted"], "sort": p["sort"]}
+
+_n = 100
+for _p in PROCEDURES:
+    assert _p["status"] in (V, U), _p["key"]
+    if _p["status"] == V:
+        assert _p["citation"] and _p["source_url"] and _p["read_on"] == PIA_READ_ON and _p["in_force_since"], _p["key"]
+        assert not _p["counted"] or (_p["params"].get("count") and _p["params"].get("unit") in ("business_day", "calendar_day")), _p["key"]
+    else:
+        assert not _p["citation"] and not _p["params"] and not _p["counted"], _p["key"]   # a rule that was not read has no citation and no number
+    if _p["key"] == "tx.pia.ruling_request":
+        _r = next(r for r in RULES if r["rule_id"] == "R-TX-PIA-004")
+        _r.update({"citation": _p["citation"], "description": _p["says"], "last_verified_date": PIA_READ_ON, "effective_date": _p["in_force_since"],
+                   "applicable_modules": ["governance", "public_information"], "downstream_impacts": ["governance", "public_information"],
+                   "legal_significance": "If the district does not ask in time and give the requestor what subsections (d) and (e-1) require, the information is presumed public and must be released unless there is a compelling reason to withhold it (§552.302, the rule tx.pia.presumption).",
+                   "operational_consequence": "The Public Information Stack counts the 10th business day on each request and records when the district asked.",
+                   "legal_interpretation": "Plain text of the section, read in full 2026-12-07. Not reviewed by an attorney.", "procedure": _procedure(_p)})
+        _r["change_history"].append({"date": PIA_READ_ON, "version": PIA_VERSION, "change": "Section 552.301 read in full. Restated from the whole of subsections (a) and (b); counting data added; the Public Information module added."})
+        continue
+    _n += 1
+    _mods = ["public_information", "governance"] if _p["key"] == "tx.pia.board_member_access" else ["public_information"]
+    _srcs = ["SRC-TX-GOV-552", "SRC-TX-GOV-662"] if _p["key"] in ("tx.pia.business_day", "tx.pia.optional_holiday", "tx.pia.observed_holiday") else ["SRC-TX-GOV-662"] if _p["key"] == "tx.holidays" else ["SRC-TX-GOV-552"]
+    _r = rule(f"R-TX-PIA-{_n}", _p["title"], "public_information", "state_law", _p["citation"] or "Not read", _srcs, _p["says"],
+              _p["note"] or ("States a duty or a consequence; nothing is counted from it." if not _p["counted"] else "A date is counted from it."),
+              "The Public Information Stack counts this date on each request it applies to." if _p["counted"] else "Shown on the Legal screen. Not counted.",
+              "Plain text of the subsection, read 2026-12-07. Not reviewed by an attorney." if _p["status"] == V else "Not read. UNVERIFIED — LEGAL REVIEW REQUIRED.",
+              _p["status"], legal_review=_p["status"] == U, modules=_mods, effective=_p["in_force_since"],
+              enforcement="block" if _p["key"] == "tx.pia.designated_day" else "inform",
+              audit="Every step recorded on a request is an entry in its history." if _p["kind"] != "calendar" else "Every change to the district's nonbusiness days is logged.")
+    _r.update({"last_verified_date": _p["read_on"], "procedure": _procedure(_p),
+               "change_history": [{"date": PIA_READ_ON, "version": PIA_VERSION, "change": "Added to Texas baseline: chapter 552's procedures, read in full." if _p["status"] == V else "Listed as not read."}]})
+    if _p["key"] == "tx.holidays":
+        _r["source_url"] = _p["source_url"]
+    RULES.append(_r)
+# ---------------------------------------------------------------- educator appraisal (baseline TX-2026.12.1)
+# One baseline rule per entry in appraisal_procedures.py, numbered from R-TX-APR-101 in order. The Elevate Stack reads
+# the entry's numbers from `procedure` (0191); no count is written anywhere else.
+from appraisal_procedures import PROCEDURES as APR_PROCEDURES   # noqa: E402
+_n = 100
+for _p in APR_PROCEDURES:
+    assert _p["status"] == V and _p["citation"] and _p["source_url"] and _p["read_on"] == APR_READ_ON and _p["in_force_since"], _p["key"]
+    assert not _p["counted"] or _p["params"], _p["key"]
+    _n += 1
+    _srcs = (["SRC-TX-TAC-150"] if "TAC" in _p["citation"] else []) + (["SRC-TX-EDC-21H"] if "Educ. Code" in _p["citation"] else [])
+    _r = rule(f"R-TX-APR-{_n}", _p["title"], "educator_appraisal", "state_regulation" if _srcs[0] == "SRC-TX-TAC-150" else "state_law", _p["citation"], _srcs, _p["says"],
+              _p["note"] or ("A date or check is counted from it." if _p["counted"] else "States a duty; nothing is counted from it."),
+              "The Elevate Stack counts this on each appraisal it applies to." if _p["counted"] else "Shown in the Elevate Stack beside the work it governs. Not counted.",
+              f"Plain text of the subsection, read {APR_READ_ON}. Not reviewed by an attorney.", V, modules=["elevate"], effective=_p["in_force_since"],
+              enforcement={"gate": "block", "check": "block"}.get(_p["kind"], "inform"),
+              audit="Every step recorded on an appraisal is an entry in its history.")
+    _r.update({"last_verified_date": APR_READ_ON, "source_url": _p["source_url"],
+               "procedure": {"key": _p["key"], "kind": _p["kind"], "who": _p["applies"], "url": _p["source_url"], "in_force_since": _p["in_force_since"], "amended_by": _p["amended_by"],
+                             "note": _p["note"], "params": _p["params"], "counted": _p["counted"], "sort": _p["sort"]},
+               "change_history": [{"date": APR_READ_ON, "version": BASELINE_VERSION, "change": "Added to Texas baseline: educator appraisal, 19 TAC chapter 150 and Education Code chapter 21 subchapter H, read in full."}]})
+    RULES.append(_r)
+assert len({r["rule_id"] for r in RULES}) == len(RULES) and len({r["procedure"]["key"] for r in RULES if "procedure" in r}) == len(PROCEDURES) + len(APR_PROCEDURES)
+
 # R-US-COPPA-001 and R-TX-PRIV-001 cite no source read; clear their source pointers so nothing implies verification.
 for r in RULES:
     if r["verification_status"] == U:

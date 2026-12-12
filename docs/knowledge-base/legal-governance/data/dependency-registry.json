@@ -22,6 +22,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -34,7 +35,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "disposition",
@@ -77,6 +79,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -89,7 +92,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "disposition",
@@ -132,6 +136,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -144,7 +149,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "disposition",
@@ -213,6 +219,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -225,7 +232,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "retention_calculation",
@@ -290,6 +298,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -302,7 +311,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [],
       "governing_rules": [
@@ -370,6 +380,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -382,7 +393,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "classification",
@@ -637,6 +649,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -649,7 +662,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "holds",
@@ -687,6 +701,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -699,7 +714,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "affected_workflows": [
         "holds"

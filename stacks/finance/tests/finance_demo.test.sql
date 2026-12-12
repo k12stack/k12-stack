@@ -52,4 +52,11 @@ select t_ok((select count(*) from period_blockers(:'lastm'::date)) = 1
         and (select sentence from period_blockers(:'lastm'::date)) like 'Operating account%4417%',
   'and now only the operating account is in the way, by name');
 
+-- Setup is finished in the demo: the threshold's board action, the attested investment policy and the opening balance
+select t_ok((finance_setup_checklist() ->> 'complete')::boolean, 'The setup checklist is complete: every step is done');
+select t_ok((select count(*) from opening_balance_status() where status = 'Posted' and difference = 0) = 1,
+  'The general fund''s opening balance is posted and balances');
+select t_ok((select opening_balance from bank_statements where filename = 'gulf-coast-november.csv') = 250000,
+  'and it is the opening balance on the operating account''s statement, not a deposit to match');
+
 reset role;

@@ -21,6 +21,7 @@ for (const s of M.stacks) test(`${s.id}: every key, with the right type`, () => 
   assert.equal(typeof s.inCatalog, 'boolean');
   assert.ok(s.menus && Array.isArray(s.menus.default), 'menus.default');
   assert.equal(typeof s.menuNeeds, 'object');
+  if ('menuRoles' in s) assert.equal(typeof s.menuRoles, 'string', 'menuRoles names a server function');
   assert.ok(['live', 'coming_soon'].includes(s.status), 'status');
   assert.ok(M.groups.some(g => g.id === s.group), 'group');
   assert.ok(M.chiefs.some(c => c.id === s.defaultChief), 'defaultChief');
@@ -61,4 +62,12 @@ test('each settings category belongs to Core or to one stack, and a stack with s
     seen.set(c, s.id);
   }
   for (const s of M.stacks) if (s.settingsCategories.length) assert.ok(s.menus.default.includes('Settings'), `${s.id} shows Settings`);
+});
+
+// A stack's card (the launcher and k12stack.org) lists `modules`. Each one is a screen a person can open in that stack.
+test('every screen named on a stack card is in that stack\'s menu', () => {
+  for (const s of [M.core, ...M.stacks]) {
+    const menu = new Set(Object.values(s.menus).flat());
+    for (const m of s.modules || []) assert.ok(menu.has(m), `${s.id}: "${m}" is on the card but not in a menu`);
+  }
 });

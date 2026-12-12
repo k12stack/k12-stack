@@ -1,6 +1,6 @@
 {
   "about": "Every legal and governance setting a district configures.",
-  "baseline_version": "TX-2026.11.0",
+  "baseline_version": "TX-2026.12.1",
   "categories": [
     "mandatory_legal_requirement",
     "regulatory_requirement",
@@ -45,6 +45,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -57,7 +58,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [
         "records.schedule_editions",
@@ -116,6 +118,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -128,7 +131,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [
         "records.schedule_editions",
@@ -187,6 +191,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -199,7 +204,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [
         "records.schedule_editions",
@@ -304,6 +310,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -316,7 +323,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [
         "records.series_classification_map"
@@ -403,6 +411,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -415,7 +424,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [],
       "affected_workflows": [],
@@ -513,6 +523,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -525,7 +536,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [],
       "affected_workflows": [
@@ -960,6 +972,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -972,7 +985,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [],
       "affected_workflows": [
@@ -1021,6 +1035,7 @@
         "technology",
         "campus",
         "governance",
+        "public_information",
         "communications",
         "transportation",
         "energy",
@@ -1033,7 +1048,8 @@
         "search_analytics",
         "integrations",
         "backups",
-        "identity_devices"
+        "identity_devices",
+        "elevate"
       ],
       "dependent_settings": [],
       "affected_workflows": [

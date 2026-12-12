@@ -1,0 +1,65 @@
+{
+  "about": "Architectural requirements. Not district-configurable.",
+  "safeguards": [
+    {
+      "id": "SG-01",
+      "text": "No automated destruction without a verified retention rule and required approval."
+    },
+    {
+      "id": "SG-02",
+      "text": "No destruction while an applicable hold is active."
+    },
+    {
+      "id": "SG-03",
+      "text": "No AI-only authorization for destruction or hold release."
+    },
+    {
+      "id": "SG-04",
+      "text": "No automatic assumption that AV means immediate destruction."
+    },
+    {
+      "id": "SG-05",
+      "text": "No assumption that personal-device records are outside district custody."
+    },
+    {
+      "id": "SG-06",
+      "text": "No blanket assumption that every AI prompt is a public record or that none are."
+    },
+    {
+      "id": "SG-07",
+      "text": "No single custody flag controlling every parent permission."
+    },
+    {
+      "id": "SG-08",
+      "text": "No legal setting may silently override another higher-authority rule."
+    },
+    {
+      "id": "SG-09",
+      "text": "No retroactive change to existing record disposition dates without controlled approval."
+    },
+    {
+      "id": "SG-10",
+      "text": "Every legal configuration change must be auditable."
+    },
+    {
+      "id": "SG-11",
+      "text": "Every legal rule must have a source and verification status."
+    },
+    {
+      "id": "SG-12",
+      "text": "Unresolved legal questions must remain visible."
+    },
+    {
+      "id": "SG-13",
+      "text": "District administrators must be able to see downstream impacts before approving material changes."
+    },
+    {
+      "id": "SG-14",
+      "text": "Legal holds must override routine disposition."
+    },
+    {
+      "id": "SG-15",
+      "text": "Tenant-specific legal configurations must remain isolated."
+    }
+  ]
+}

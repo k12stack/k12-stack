@@ -27,8 +27,8 @@ select t_ok((select app_id from catalog_departments where stack_id = 'student') 
             'Student records and employee self-service are separate stacks with separate modules (0099)');
 select t_ok((select name from stacks where id = 'student') = 'Student Records', 'The student module is named for what it holds');
 select t_ok(not exists (select 1 from stack_catalog where app_id = 'purchasing')
-            and (select string_agg(department_id, ',' order by sort) from catalog_departments where app_id = 'business_office') = 'purchasing,accounts_payable',
-            'Purchasing is a department of the Business and Finance Stack, not its own stack');
+            and (select string_agg(department_id, ',' order by sort) from catalog_departments where app_id = 'business_office') = 'purchasing,accounts_payable,payroll',
+            'Purchasing (and Payroll, 0142) are departments of the Business and Finance Stack, not stacks of their own');
 select t_ok(not exists (select 1 from stack_catalog c where not exists (select 1 from catalog_departments d where d.app_id = c.app_id)),
             'Every stack has at least one department');
 select t_ok((select count(*) from catalog_departments) = (select count(distinct stack_id) from catalog_departments),
@@ -61,7 +61,7 @@ select t_ok(exists (select 1 from stack_relationships where from_app = 'business
 select t_ok(exists (select 1 from stack_relationships where from_app = 'hr' and to_app = 'technology'
                     and event = 'people.employee.terminated'), 'HR tells IT to remove a departing employee''s access');
 set role anon;
-select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 13,
+select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 16,
             'Anyone can read the catalog and the relationships (they hold no district data)');
 reset role;
 select t_ok((select status from stack_catalog where app_id = 'hr') = 'live' and (select default_chief from stack_catalog where app_id = 'hr') = 'chro',

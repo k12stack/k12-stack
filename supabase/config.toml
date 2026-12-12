@@ -15,6 +15,9 @@ verify_jwt = false    # same as email-send
 [functions.net-collector]
 verify_jwt = false    # network collectors prove themselves with their own one-time setup code, then id.secret
 
+[functions.energy-gateway]
+verify_jwt = false    # energy gateways prove themselves like network collectors: a one-time setup code, then id.secret
+
 [functions.lti]
 verify_jwt = false    # LTI tools have no Supabase session; launches and tokens are signed and checked in the function
 
@@ -23,3 +26,9 @@ verify_jwt = false    # so the 401 can carry the sign-in hint; the database chec
 
 [functions.canva]
 verify_jwt = false    # Canva's callback has no session; /start and /design check the person themselves
+
+[functions.oneroster-pull]
+verify_jwt = false    # /scheduled has no session (checked by KICK_SECRET); /credentials and /rosters check the person themselves
+
+[functions.signatures]
+verify_jwt = false    # signers have no account: the database checks each link (public_signature_file); ?do=seal is checked by KICK_SECRET

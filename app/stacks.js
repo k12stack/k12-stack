@@ -5,6 +5,8 @@ import M from '../stacks/manifest.js';
 export const MANIFEST = M;
 export const CORE = M.core;
 export const CHIEFS = M.chiefs;
+// The groupings the launcher and k12stack.org both show stacks under, in order.
+export const GROUPS = M.groups;
 export const OPERATIONS = M.stacks.map(s => ({ ...s, live: s.status === 'live' }));
 export const STACK_NAMES = Object.fromEntries([CORE, ...OPERATIONS].map(s => [s.id, s.name]));
 // Old links, e.g. the Purchasing Stack is part of the Business and Finance Stack now

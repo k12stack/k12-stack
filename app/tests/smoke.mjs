@@ -72,10 +72,19 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
-ok(liveN === 10, `The first page shows the Core Stack and nine live stacks (saw ${liveN})`);
-ok(soonN === 5 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
+ok(liveN === 16, `The first page shows the Core Stack and fifteen live stacks (saw ${liveN})`);
+ok(soonN === 2 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
+{
+  const { GROUPS, OPERATIONS } = await import('file://' + join(root, 'app/stacks.js'));
+  const want = GROUPS.filter(g => OPERATIONS.some(s => s.group === g.id)).map(g => g.name);
+  const got = await page.locator('.stackgroup .grouphead').allTextContents();
+  ok(JSON.stringify(got) === JSON.stringify(want), `Layer 2 groups the stacks the way k12stack.org does (${got.join(', ')})`);
+  ok(await page.locator('.stackgroup[data-group="business"] .stack[data-s="business_office"]').count() === 1
+     && await page.locator('.stackgroup[data-group="operations"] .stack').count() === OPERATIONS.filter(s => s.group === 'operations').length,
+     'Each stack sits under its own group, not all under Operations');
+}
 ok(await page.locator('.stack[data-s="business_office"]').count() === 1
    && await page.locator('.stack[data-s="purchasing"]').count() === 0, 'Purchasing is inside the Business and Finance Stack');
 const text = await page.textContent('#app');
@@ -90,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students' };
+  const H1 = { planning_funding: 'Planning and funding overview', elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -112,6 +121,424 @@ await page.goto(base + '/#/business_office/settings'); await settled();
   ok(/Business and Finance settings/.test(t) && /State competitive procurement threshold/.test(t) && /Tex\. Educ\. Code § 44\.031\(a\)/.test(t),
      'Business and Finance › Settings shows the competitive threshold and the law behind it');
   ok(!/Rental minimum notice|lms_|Teaching and Learning/.test(t), 'and no other stack\'s settings'); }
+
+// Public Information: the overview, the requests list, one request and the intake form
+await page.goto(base + '/#/public_information/overview'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .kpi').count() >= 4 && /PIR-\d{4}-\d{4}/.test(t) && /Sample/.test(t), 'Public Information: the overview counts what is open and lists the oldest requests, labelled as sample data');
+  ok(/No coordinator/i.test(t) && await page.locator('main a[href*="requests?r="]').count() >= 1, 'Public Information: a request nobody is coordinating is called out, and every row opens its request');
+  ok(/10th business day/.test(t) && /552\.221\(d\)/.test(t) && /not legal advice/.test(t) && await page.locator('main .kpi a[href*="s=passed"]').count() === 1 && await page.locator('main .kpi a[href*="s=soon"]').count() === 1 && await page.locator('main .kpi a[href*="department-work?scope=all"]').count() === 1,
+     'Public Information: the overview shows each open request\'s 10th business day with the law behind it, says it is not legal advice, and each count opens its requests'); }
+await page.goto(base + '/#/public_information/requests'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table tbody tr').count() === 5 && /10th business day/.test(t) && await page.locator('main .tabs button').count() === 5 && await page.locator('main .tabs button.on').count() === 1 && await page.locator('main #find input[name=q]').count() === 1, 'Public Information: five open requests, with open, closed and all, and a search');
+  await page.click('main #new'); await page.waitForSelector('#dlg[open]');
+  const d = await page.locator('#dlg').innerText();
+  ok(/exactly as written/.test(d) && /does not have to give a name/.test(d) && /Do not ask why the records are wanted/.test(d), 'Public Information: intake keeps the request as written, a name is optional, and nobody is asked why');
+  await page.keyboard.press('Escape'); }
+{ const { PUBLIC_INFORMATION: PI } = await import(new URL('./public-information-fixtures.js', import.meta.url)); const id = PI.pir_request.id;
+  await page.goto(base + '/#/public_information/requests?r=' + id); await settled();
+  const t = await page.textContent('main');
+  ok(/PIR-\d{4}-\d{4}/.test(await page.textContent('main h1')) && /The request, as it arrived/.test(t) && /No one can edit it/.test(t) && /SHA-256/.test(t), 'Public Information: a request opens on its original words, which no one can edit, with their fingerprint');
+  ok(/The history only grows/.test(t) && /Received by/.test(t) && /Legal hold: H-\d+ active/.test(t) && /never from a status/.test(t), 'Public Information: the request shows its history and its legal hold, and no date is counted from a status');
+  ok(/Dates under chapter 552/.test(t) && /The 10th business day/.test(t) && /552\.301\(e\)/.test(t) && /The Attorney General's date/.test(t) && /Notify a third party/.test(t) && /not legal advice/.test(t),
+     'Public Information: a request a decision was asked for on shows the 10th and 15th business days, the third party\'s notice and the Attorney General\'s own date, each with its subsection');
+  ok(/confirmed by the district's counsel/.test(t) && /not yet confirmed by the district's counsel/.test(t) && await page.locator('main #step').count() === 1, 'Public Information: each date says whether counsel has confirmed its rule, and a person records each step');
+  await page.click('main #step'); await page.waitForSelector('#dlg[open]');
+  ok(await page.locator('#dlg select[name=kind] option').count() >= 20 && /The dates above are counted from these entries/.test(await page.locator('#dlg').innerText()), 'Public Information: the steps a person can record come from the server');
+  await page.keyboard.press('Escape');
+  ok(/The search is not complete/.test(t) && /1 of 2 asked have certified/.test(t) && /Not searched:/.test(t) && await page.locator('main .pill:text-is("Past due")').count() >= 1 && await page.locator('main #ask').count() === 1
+     && await page.locator('main [data-back]').count() === 1, 'Public Information: a request shows what each department was asked and certified, what one did not search, and that the search is not complete');
+  await shot('public-information-request'); }
+await page.goto(base + '/#/public_information/department-work'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Department work' && await page.locator('main table').first().locator('tbody tr').count() === 1 && /552\.223/.test(t) && !/Raman|Priya|parents\.example/.test(t),
+     'Public Information: a department head sees the one search asked of their department, and not who asked');
+  const { PUBLIC_INFORMATION: PI4 } = await import(new URL('./public-information-fixtures.js', import.meta.url));
+  await page.goto(base + '/#/public_information/department-work?a=' + PI4.pir_assignment.id); await settled();
+  const d = await page.textContent('main');
+  ok(/What is asked/.test(d) && /salary schedule/.test(d) && await page.locator('main #cf textarea[name=not_searched]').count() === 1 && /I have listed anything I know of that may hold records and that I did not search/.test(d)
+     && /on legal hold/.test(d) && !/Raman|Priya/.test(d), 'Public Information: the department certifies where it searched, how, what it found and what it did not search, under a statement it agrees to');
+  await shot('public-information-certify'); }
+await page.goto(base + '/#/public_information/discovery'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Discovery' && /does not collect them and it does not decide what is responsive/.test(t) && await page.locator('main .kpi a[href*="f=unexplained"]').count() === 1
+     && await page.locator('main a[href*="discovery?r="]').count() >= 5 && await page.locator('main .pill:text-is("Simulator")').count() >= 2,
+     'Public Information: Discovery lists each open request with how many of its sources are accounted for, and every count opens the requests behind it');
+  const { PUBLIC_INFORMATION: PI5 } = await import(new URL('./public-information-fixtures.js', import.meta.url));
+  await page.goto(base + '/#/public_information/discovery?r=' + PI5.pir_discovery.request.id); await settled();
+  const d = await page.textContent('main');
+  ok(/Coverage report/.test(d) && /does not say that everything was found/.test(d) && await page.locator('main .pill:text-is("Search failed")').count() === 1 && /403 ErrorAccessDenied/.test(d)
+     && await page.locator('main .pill:text-is("Searched")').count() === 2 && await page.locator('main .pill:text-is("Open")').count() === 3 && await page.locator('main [data-k12]').count() === 1,
+     'Public Information: a request\'s coverage report shows each source as searched, failed with the reason, or open');
+  ok(await page.locator('main .pill:text-is("Copy of another item")').count() === 2 && await page.locator('main .pill:text-is("1 copy elsewhere")').count() === 2 && /\(sample\)/.test(d) && /Simulator/.test(d)
+     && /A duplicate is marked, not removed/.test(d) && /2 mailboxes/.test(d), 'Public Information: found items say where they are held, duplicates are marked and kept, and simulator results are labelled');
+  await shot('public-information-discovery'); }
+await page.goto(base + '/#/public_information/review'); await settled();
+{ const { PUBLIC_INFORMATION: PI6 } = await import(new URL('./public-information-fixtures.js', import.meta.url));
+  const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Review' && /Suggestions are drafts; none decides anything/.test(t) && await page.locator('main .kpi a[href*="f=waiting"]').count() === 1
+     && await page.locator('main a[href*="review?r="]').count() >= 2 && /How the suggestions have held up/.test(t) && /Keyword rules/.test(t) && /It measures the suggestions, not the people/.test(t),
+     'Public Information: Review lists each request with found items and how many wait for a decision, and counts how the suggestions held up');
+  await page.goto(base + '/#/public_information/review?r=' + PI6.pir_review.request.id + '&f=all'); await settled();
+  const d = await page.textContent('main');
+  ok(/A person decides each item/.test(d) && await page.locator('main .pill:text-is("Keyword rules")').count() === 5 && await page.locator('main .pill:text-is("Waiting")').count() === 3
+     && await page.locator('main .pill:text-is("Responsive")').count() === 1 && await page.locator('main .pill:text-is("Not responsive")').count() === 1 && await page.locator('main [data-decide]').count() === 5
+     && /words from the request/.test(d) && /low confidence|medium confidence/.test(d), 'Public Information: each found item shows a suggestion with who made it, why and how sure, beside the person\'s own decision');
+  ok(/It names no exception and withholds nothing/.test(d) && /An item that raises a flag is not shown to a model/.test(d) && /May hold student information/.test(d) && /after the period the request covers/.test(d),
+     'Public Information: the flags are explained as reasons to look, and a decision to set an item aside shows its reason');
+  await page.click('main [data-decide] >> nth=0'); await settled();
+  ok(/The decision is yours and is kept under your name/.test(await page.textContent('#dlg')) && await page.locator('#dlg select').count() === 5, 'Public Information: deciding an item asks the person, with the flags set where the suggestion put them');
+  await page.keyboard.press('Escape');
+  await shot('public-information-review');
+  await page.goto(base + '/#/public_information/discovery?r=' + PI6.pir_review.request.id); await settled();
+  const r = await page.textContent('main');
+  ok(/A suggested reading of the request/.test(r) && /Nothing here has been searched/.test(r) && /Used with changes/.test(r) && await page.locator('main [data-term]').count() >= 2 && await page.locator('main #rdask').count() === 1,
+     'Public Information: Discovery shows the suggested reading as a draft, with words a person can choose to search for'); }
+await page.goto(base + '/#/public_information/connectors'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Connectors' && /Simulator: sample data/.test(t) && /Not built/.test(t) && /Mail\.Read/.test(t) && /Files\.Read\.All/.test(t) && /Nothing is written to the tenant/.test(t)
+     && /microsoft_365_discovery/.test(t) && await page.locator('main [data-check]').count() === 1,
+     'Public Information: Connectors shows Microsoft 365 on the simulator with what it may read and the policy that lists it, and Google Workspace as not built');
+  ok(/Filed documents \(titles, not contents\)/.test(t) && /Personnel files, HR vault/.test(t) && /Bus camera system/.test(t) && await page.locator('main [data-set]').count() === 0 && !/client secret/i.test(t.replace(/Credentials are never kept[^.]*\./, '')),
+     'Public Information: it lists what is searched inside K12 Stack and the places a person searches; only the Architect is offered the switch');
+  await shot('public-information-connectors'); }
+await page.goto(base + '/#/public_information/legal'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Legal' && /read from Government Code chapter 552 and section 662\.003 at statutes\.capitol\.texas\.gov/.test(t) && /not legal advice/.test(t),
+     'Public Information: the Legal screen says what was read, where and when, and that it is not legal advice');
+  ok(/552\.0031\(f\)/.test(t) && /Thanksgiving Day/.test(t) && /The Friday after Thanksgiving Day/.test(t) && /Winter break/.test(t) && /Sample data/.test(t), 'Public Information: the calendar lists the holidays the section names and the days the board designated, labelled sample');
+  ok(/UNVERIFIED — LEGAL REVIEW REQUIRED/.test(t) && await page.locator('main .pill:text-is("Not read")').count() >= 4 && await page.locator('main .pill:text-is("Paused")').count() === 1 && await page.locator('main .pill:text-is("Confirmed")').count() === 3,
+     'Public Information: what was not read says so, and each rule shows the district\'s reading: three confirmed, one paused with counsel\'s reason');
+  ok(await page.locator('main [data-rd]').count() >= 20 && await page.locator('main a[href^="https://statutes.capitol.texas.gov/"]').count() >= 30, 'Public Information: counsel confirms or pauses each reading, and every rule links to the statute');
+  await shot('public-information-legal'); }
+
+// Elevate: the employee's appraisal, the appraiser's command center and a draft visit, district trends, frameworks and rules
+await page.goto(base + '/#/elevate/overview'); await settled();
+{ const t = await page.textContent('main');
+  ok(/What is mine to do/.test(t) && /Do next/.test(t) && /Coaching stays between you and the teacher/.test(t) && /Campus leader/.test(t) && /Educator Effectiveness office/.test(t) && /not its content/.test(t)
+     && await page.locator('main .kpi a').count() >= 8, 'Elevate: the home screen has a section for each part a person plays, each led by what needs them, and every count opens');
+  await shot('elevate-home'); }
+await page.goto(base + '/#/elevate/my-appraisal'); await settled();
+{ const t = await page.textContent('main');
+  ok(/My appraisal, \d{4}-\d{2}/.test(t) && /version 2016/.test(t) && /Fingerprint of the approved framework/.test(t) && /Sample data/.test(t), 'Elevate: an employee sees their appraisal, their appraiser and the framework version it keeps, labelled as sample data');
+  ok(/Where it stands/.test(t) && /Acknowledging is not agreeing/.test(t) && /Shown when the summative is shared/.test(t) && !/overall (score|rating)/i.test(t.replace(/There is no overall (score|number)[^.]*\./g, '')), 'Elevate: the steps are listed, ratings wait for the summative, and there is no overall score');
+  ok(/District context/.test(t) && /Coaching only/.test(t) && await page.locator('main #evidence').count() === 1 && await page.locator('main #answer').count() === 1 && await page.locator('main [data-rate]').count() === 0,
+     'Elevate: evidence sits under dimensions with the district\'s priorities as context; the employee can add evidence and answer, and cannot rate');
+  ok(/Dates the rules set/.test(t) && /working days/.test(t) && /19 TAC §150\.1003/.test(t) && /Student performance/.test(t) && /met expected growth/.test(t) && /never refused/.test(t),
+     'Elevate: the appraisal shows the dates the rules set, each with its rule, and student performance beside its results');
+  await shot('elevate-my-appraisal'); }
+await page.goto(base + '/#/elevate/command-center'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .kpi a').count() >= 6 && /Feedback past the target/.test(t) && /Share feedback: a visit is past the district/.test(t) && await page.locator('main a[href*="command-center?e="]').count() >= 1,
+     'Elevate: the command center puts a visit past the district\'s target first, and every count and person opens');
+  await shot('elevate-command-center'); }
+{ const { ELEVATE: EL } = await import(new URL('./elevate-fixtures.js', import.meta.url));
+  await page.goto(base + '/#/elevate/visits?o=' + EL.elevate_observation.id); await settled();
+  const t = await page.textContent('main');
+  ok(/Draft, only you can see it/.test(t) && /Formative coaching/.test(t) && await page.locator('main #quick textarea').count() === 1 && await page.locator('main #fb textarea').count() === 7 && /Do not name students/.test(t),
+     'Elevate: a draft visit has a quick note box and the seven parts of feedback, and asks that students are not named');
+  ok(/Before you share/.test(t) && /not a model/.test(t) && /blocks nothing/.test(t) && /district target, not a statutory date/.test(t), 'Elevate: the feedback check is plain tests that block nothing, and the target is the district\'s own');
+  ok(/Files and voice notes/.test(t) && await page.locator('main #elv-attach').count() === 1 && await page.locator('main #elv-rec').count() === 1 && /Do not record or photograph students/.test(t),
+     'Elevate: the observer can attach a file or record a voice note on the visit, and is asked not to record students');
+  ok(/Students are never named in an evaluation/.test(t) && /Never name a student/.test(t), 'Elevate: the visit says students are never named in an evaluation');
+  await page.waitForSelector('main #elv-key', { timeout: 5000 }).catch(() => null);
+  ok(await page.locator('main #elv-key').count() === 1 && /your own AI key/i.test(await page.textContent('main')), 'Elevate: drafting help offers the observer their own AI key');
+  await shot('elevate-visit'); }
+await page.goto(base + '/#/elevate/instruction'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Not shown\./.test(t) && /They do not rank campuses/.test(t) && /never an appraisal criterion/.test(t) && !/Demo Teacher/.test(t), 'Elevate: trends are for groups, small groups are hidden, campuses are not ranked, priorities are not criteria, and no one is named');
+  await shot('elevate-instruction'); }
+await page.goto(base + '/#/elevate/frameworks'); await settled();
+{ const t = await page.textContent('main');
+  ok(/T-TESS 2 pilot/.test(t) && /Pause and confirm/.test(t) && /not a legal certification/.test(t) && /This is not a mapping/.test(t) && await page.locator('main a[href*="frameworks?f="]').count() >= 2,
+     'Elevate: the district\'s frameworks, the State library with what was read, and the two rubrics side by side without an invented mapping');
+  const { ELEVATE: EL } = await import(new URL('./elevate-fixtures.js', import.meta.url));
+  await page.goto(base + '/#/elevate/frameworks?f=' + EL.elevate_framework.id); await settled();
+  const d = await page.textContent('main');
+  ok(/Before it can be approved/.test(d) && /pilot framework/.test(d) && /proposed, not adopted/.test(d) && /A draft decides no rating/.test(d), 'Elevate: the pilot rubric cannot be approved without the pilot record, because the rules that would open it are only proposed');
+  await shot('elevate-framework'); }
+await page.goto(base + '/#/elevate/rules'); await settled();
+{ const t = await page.textContent('main');
+  ok(/2027-28/.test(t) && /Proposed/.test(t) && /November 12, 2026/.test(t) && /not legal advice/.test(t) && /R-TX-APR-101/.test(t) && /TX-2026\.12\.1/.test(t) && /never from code/.test(t)
+     && await page.locator('main a[href*="ch150aa.pdf"]').count() >= 10, 'Elevate: the rules screen shows TEA\'s three years, what is only proposed, and the appraisal rules of the legal baseline, each linked to its source');
+  await shot('elevate-rules'); }
+await page.goto(base + '/#/elevate/growth-plan'); await settled();
+{ const t = await page.textContent('main');
+  ok(/My growth plan/.test(t) && /From feedback on a visit/.test(t) && /From a goal/.test(t) && /Filed under 2\.5/.test(t) && /Filed under a district priority beside 2\.5/.test(t),
+     'Elevate: the growth plan says where each need came from and suggests resources filed under the same dimension or a priority beside it');
+  ok(/not evidence that practice changed/.test(t) && /does not count as evidence/.test(t) && await page.locator('main .kpi a').count() >= 3 && /Hollis Grant/.test(t),
+     'Elevate: learning is recorded and said plainly not to be evidence of better practice; the coach is named');
+  await page.click('main #need'); await page.waitForSelector('#dlg[open]');
+  ok(/Nothing in a plan is a rating/.test(await page.locator('#dlg').innerText()), 'Elevate: adding a need says a plan holds no rating');
+  await page.keyboard.press('Escape');
+  await shot('elevate-growth-plan'); }
+await page.goto(base + '/#/elevate/resources'); await settled();
+{ const t = await page.textContent('main');
+  ok(/holds no copy/.test(t) && /Needs and the library, by dimension/.test(t) && /Not shown\./.test(t) && /Review due/.test(t) && await page.locator('main a[href*="resources?d="]').count() >= 1,
+     'Elevate: the library links to work and says its limits; needs by dimension hide small groups; every count opens its resources');
+  await shot('elevate-resources'); }
+await page.goto(base + '/#/elevate/assignments'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Instructional coaching/.test(t) && /between the coach and the teacher/.test(t) && await page.locator('main #coach').count() === 1, 'Elevate: the office assigns coaches, and is told that coaching stays between coach and teacher');
+  await shot('elevate-assignments-coaching'); }
+
+await page.goto(base + '/#/elevate/calendar'); await settled();
+{ const t = await page.textContent('main');
+  ok(/What is due/.test(t) && /Cycle calendars/.test(t) && /Instructional calendar/.test(t) && /Administrators not appraised in 15 months/.test(t) && /21\.354\(d\)/.test(t) && await page.locator('main a[href*="command-center?e="]').count() >= 1,
+     'Elevate: the calendar lists what is due with its rule, each cycle\'s days of instruction, and administrators not appraised in 15 months');
+  await shot('elevate-calendar'); }
+await page.goto(base + '/#/elevate/student-growth'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Grade-level unit assessments/.test(t) && /At expectations/.test(t) && /150\.1002\(g\)/.test(t) && /no student is named/i.test(t), 'Elevate: growth measures say how growth is determined; the terms come from the rule; no student is named');
+  await shot('elevate-student-growth'); }
+await page.goto(base + '/#/elevate/calibration'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Grade 4 fractions lesson/.test(t) && /not a score of you/.test(t) && /no one is ranked/.test(t), 'Elevate: a calibration set, said plainly not to score or rank anyone');
+  await shot('elevate-calibration'); }
+await page.goto(base + '/#/elevate/incentive-allotment'); await settled();
+{ const t = await page.textContent('main');
+  ok(/no local designation system/.test(t), 'Elevate: with no local designation system, the Teacher Incentive Allotment workspace says so and shows nothing');
+  await shot('elevate-incentive-allotment'); }
+await page.goto(base + '/#/elevate/reports'); await settled();
+{ const t = await page.textContent('main');
+  ok(/How the records are kept/.test(t) && /SD3575-05a/.test(t) && /PERMANENT/.test(t) && /Default rules for an unscheduled record/.test(t) && /Summary for the service center/.test(t) && /Pause and confirm/.test(t) && !/average/i.test(t.replace(/No total, average or ranking[^.]*\./g, '')),
+     'Elevate: reports show how each record is kept from the verified series, a service center draft to check, and no average');
+  await shot('elevate-reports'); }
+
+// Planning and Funding: one record from priority to outcome; a sealed plan; planned is not spent; a reading aid, not a verdict
+await page.goto(base + '/#/planning_funding/overview'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Sample data/.test(await page.textContent('main .pagehead')) && await page.locator('main .pf-chain b').count() === 8, 'Planning: the overview is labelled as sample data and shows the chain from priority to outcome');
+  ok(await page.locator('main .kpi').count() === 7 && await page.locator('main .kpi a').count() === 7 && /planned, not spent/.test(t), 'Planning: every number on the strip opens its records, and planned money is called planned'); }
+await page.goto(base + '/#/planning_funding/plans?plan=demo'); await settled();
+{ const t = await page.textContent('main');
+  ok(/^District improvement plan/.test(await page.textContent('main h1')) && /Approved by .* and sealed\. Fingerprint [0-9a-f]{12}/.test(t), 'Planning: an approved plan says who approved it and shows its fingerprint');
+  ok(await page.locator('main [data-edit-goal], main [data-edit-obj], main [data-fund], main #addgoal, main #addneed').count() === 0, 'Planning: a sealed plan offers no edit to its goals, objectives, needs or funding');
+  ok(await page.locator('main [data-act]').count() >= 1 && await page.locator('main [data-measure]').count() >= 1, 'Planning: the work carries on after approval: action steps and measurements');
+  ok(/\$85,000/.test(t) && /\$25,000/.test(t) && /\$10,000/.test(t) && /\$120,000\s*planned in all/.test(t), 'Planning: one strategy shows its three funding sources and their total');
+  ok(await page.locator('main .pf-obj .pf-meter').count() >= 2 && /of the way from baseline to target/.test(t), 'Planning: an objective shows where it stands with the numbers behind the label');
+  ok(await page.locator('main .pf-law').count() === 10 && /It does not say the plan meets the law/.test(t) && !/\bcompliant\b/i.test(t), 'Planning: the plan lists the ten items of Educ. Code 11.252(a) and never calls itself compliant');
+  ok(await page.locator('main .pf-need').count() >= 3 && (await page.locator('main .pf-need').allTextContents()).every(x => /Source: /.test(x)), 'Planning: every finding in the needs assessment names its data source');
+  await shot('planning-plan'); }
+await page.goto(base + '/#/planning_funding/funding'); await settled();
+ok(/Actual spending, encumbrances and balances stay in Business and Finance/.test(await page.textContent('main')) && await page.locator('main table').count() >= 3, 'Planning: Funding shows planned amounts and says actual spending is not connected');
+await page.goto(base + '/#/planning_funding/progress'); await settled();
+{ await page.locator('main [data-m]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/Measurements are added, never changed/.test(await page.locator('#dlg').innerText()), 'Planning: recording a measurement shows the baseline and target, and that measurements only grow');
+  await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/plans?plan=demo'); await settled();
+{ const t = await page.textContent('main');
+  ok(/A change is a new version\./.test(t) && await page.locator('main #revise').count() === 1 && await page.locator('main #forward').count() === 1, 'Planning: the plan in force offers a new version and a copy to next year');
+  ok(await page.locator('main [data-rev]').count() >= 1, 'Planning: an objective links to its filed review');
+  await page.locator('main [data-rev]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/A filed review is not edited/.test(await page.locator('#dlg').innerText()) && /arithmetic, not a judgment/.test(await page.locator('#dlg').innerText()), 'Planning: a filed review shows its numbers and says the expected value is arithmetic');
+  await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/reviews'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .kpi').count() === 3 && /Neither sets dates: these are the district's own/.test(t), 'Planning: Reviews says the review dates are the district\'s choice, not the law\'s');
+  ok(await page.locator('main [data-write]').count() >= 1 && await page.locator('main [data-read]').count() >= 1 && /Nothing is reassigned by the system/.test(t), 'Planning: open reviews can be written, filed ones read, and overdue work is shown, not reassigned');
+  await page.locator('main [data-write]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/records the latest measurement on file as its actual value/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg #pfrevdraft').count() === 1, 'Planning: writing a review shows the measurement on file and offers a draft before filing');
+  await shot('planning-review'); await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/what-the-law-asks'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .pf-law').count() === 20 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 3, 'Planning: what the law asks lists twenty items, with the three statute sections linked to the State\'s page');
+  ok(/not legal advice/.test(t) && /Agency guidance/.test(t) && /Guidance, not law/.test(t), 'Planning: guidance is labelled as guidance, and the screen says no attorney has reviewed the readings'); }
+
+// Energy: the command center is a ranked list, labelled as sample data, and each item opens its evidence
+await page.goto(base + '/#/energy/command-center'); await settled();
+{ const scores = (await page.locator('main .excscore').allTextContents()).map(Number);
+  ok(scores.length >= 4 && scores.every((v, i) => i === 0 || scores[i - 1] >= v), 'Energy: the command center lists what needs attention, highest priority first');
+  ok(/Sample data/.test(await page.textContent('main .pagehead')) && await page.locator('main .exc .pill:text-is("Sample data")').count() === scores.length, 'Energy: simulated data is labelled as sample data, on the page and on every item');
+  ok((await page.locator('main .exc').allTextContents()).filter(t => /\$/.test(t)).every(t => /\(estimate\)| billed/.test(t)), 'Energy: every dollar figure on an item says whether it is an estimate or was billed');
+  ok(await page.locator('main .tiles .tile').count() === 6 && await page.locator('main .kpi a').count() >= 6, 'Energy: one tile per campus, and every number on the strip opens its records');
+  await page.locator('main .exc', { hasText: 'Overnight electricity' }).first().locator('[data-ev]').click();
+  await page.waitForSelector('#dlg svg path');
+  ok(/Likely cause/.test(await page.locator('#dlg').innerText()) && /nothing is changed at the building/.test(await page.locator('#dlg').innerText()), 'Energy: the evidence shows the load chart, the likely cause, and that nothing is controlled from here');
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/energy-evidence.png' });
+  await page.click('#dlg .x'); }
+await page.goto(base + '/#/energy/bills'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Nothing is paid from here/.test(t) && await page.locator('main #intake tbody tr').count() === 1 && await page.locator('main #expected .pill.bad').count() === 4, 'Energy: Bills shows the document waiting to be keyed and the four bills that have not come');
+  ok(await page.locator('main [data-find]').count() >= 1 && await page.locator('main [data-pay]').count() >= 1, 'Energy: a checked bill shows its findings, and a clean one can be sent for payment by a person');
+  await page.click('main [data-pay]');
+  ok(/Someone else approves it there/.test(await page.locator('#dlg').innerText()), 'Energy: sending for payment says it files a requisition someone else approves');
+  await page.click('#dlgcancel'); }
+await page.goto(base + '/#/energy/equipment'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Read only/.test(t) && /can change a setpoint, a schedule or a switch/.test(t), 'Energy: Equipment says plainly that it is read only');
+  ok(await page.locator('main #eq tbody tr').count() === 3 && await page.locator('main #un tbody tr').count() === 2 && await page.locator('main #conn .pill:text-is("Simulated")').count() === 1,
+     'Energy: three pieces of equipment, two points waiting to be named, and the simulator connection marked simulated');
+  ok(!(await page.locator('main button').allTextContents()).some(b => /set|write|override|command|turn (on|off)/i.test(b)), 'Energy: no button on the Equipment screen changes anything in a building'); }
+await page.goto(base + '/#/energy/budget-and-forecast'); await settled();
+{ const t = await page.textContent('main');
+  ok(/A forecast, not a bill/.test(t) && /Likely between/.test(t) && await page.locator('main #bud tbody tr').count() === 6 && await page.locator('main #bud .pill.bad, main #bud .pill.warn').count() >= 1,
+     'Energy: each building against its budget, and a forecast that carries its range and says it is a forecast');
+  ok(/How it was worked out/.test(t) && /times how the last three bills compare/.test(t), 'Energy: every forecast shows how it was worked out'); }
+
+// Governance: the command center, the agenda builder and the calendar
+await page.goto(base + '/#/governance/command-center'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Next meeting/.test(t) && /551\.043/.test(t) && await page.locator('main .govnext svg').count() === 1, 'Governance: the command center opens on the next meeting, its readiness and its posting deadline with the law behind it');
+  ok(await page.locator('main .govattn').count() >= 10 && /Directive/.test(t) && /has no owner/.test(t) && /was due/.test(t), 'Governance: the attention list names the overdue report, the obligation nobody owns, and the items that are not ready');
+  ok(/No record is on file for the closed section/.test(t) && await page.locator('main .govattn[href$="closed-sessions"]').count() >= 1 && await page.locator('main .kpi:has-text("Closed meetings, no record")').count() === 1, 'Governance: a closed section with no record is on the attention list and counted, with the law behind it');
+  ok(await page.locator('main .govitem').count() === 5 && /Purchase REQ-1005/.test(t) && /Why it is here/.test(t) && /on no agenda/i.test(t), 'Governance: the pipeline holds four seeded purchasing items and one the handler proposed from the demo\'s own $52,000 requisition, each with why, on no agenda');
+  ok(/not legal advice/i.test(t) && /Sample data/.test(t), 'Governance: it says it is not legal advice, and the demo is labelled sample data'); }
+await page.goto(base + '/#/governance/agendas'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Before this can be published/.test(t) && await page.locator('main #pub[disabled]').count() === 1, 'Governance: the agenda cannot be published while items are not ready, and it says which');
+  ok(/Awaiting legal review/.test(t) && /Attach the supporting documents/.test(t) && /Name the funding source/.test(t), 'Governance: each item that is not ready says what it is missing');
+  await page.click('main #pv');
+  ok(/A draft\. It is not published/.test(await page.locator('#dlg').innerText()) && /Consent agenda/.test(await page.locator('#dlg').innerText()), 'Governance: the preview shows the agenda and says it is a draft');
+  await page.click('#dlg .x'); }
+await page.goto(base + '/#/governance/meetings'); await settled();
+{ const t = await page.textContent('main');
+  ok(/DRAFT/.test(t) && /not official minutes until the Board approves them/.test(t) && /Assembled from the record\. Nothing was added/.test(t), 'Governance: draft minutes say they are a draft, assembled from the record');
+  ok(/Moved by Marcus Oyelaran \(demo\); seconded by Renata Solis \(demo\)/.test(t) && /Absent: Imani Delacroix/.test(t) && /No: Elena Whitfield/.test(t), 'Governance: the minutes name who moved, who seconded, who was absent and who voted no');
+  ok(await page.locator('main [data-motion]').count() >= 1 && await page.locator('main #mr').count() === 1, 'Governance: a person records motions and sends the minutes for review'); }
+await page.goto(base + '/#/governance/directives'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table').first().locator('tbody tr').count() === 3 && /days late/.test(t) && await page.locator('main .pill:text-is("No owner")').count() === 1, 'Governance: three open directives, one late and one nobody owns');
+  ok(/Table the routing software contract/.test(t) && /5 aye, 1 no/.test(t), 'Governance: the decisions list shows each motion and its vote'); }
+await page.goto(base + '/#/governance/policies'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table tbody tr').count() === 7 && /Section B/.test(t) && /Section G/.test(t) && /No text on file/.test(t) && /Revision: legal review/.test(t), 'Governance: seven policies by section, one with no text, one with a revision in legal review');
+  ok(/An adopted text is never edited/.test(t) && await page.locator('main input[type=search]').count() === 1 && await page.locator('main #pf').count() === 1, 'Governance: the library says adopted text is not edited, and can be searched'); }
+await page.goto(base + '/#/governance/policies?p=d9100000-0000-0000-0000-000000000001'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Not adopted\./.test(t) && /The policy in force is the adopted text/.test(t) && await page.locator('main ins.govins').count() >= 1 && await page.locator('main del.govdel').count() >= 1, 'Governance: a proposed revision is shown against the adopted text and says it is not adopted');
+  ok(await page.locator('main [data-legal]').count() === 1 && await page.locator('main #pr').count() === 0 && /does not make it binding/.test(t), 'Governance: a person records the legal review; a second revision cannot start; an origin is not binding');
+  ok(/Filed as already adopted/.test(t) && /Version 1 in force/.test(t), 'Governance: the versions list says how each version came to be'); 
+  await shot('governance-policy'); }
+await page.goto(base + '/#/governance/recordings'); await settled();
+{ const t = await page.textContent('main');
+  ok(/not the official record/.test(t) && /No provider connected/.test(t) && /Closed-session material is never sent to a provider/.test(t) && await page.locator('main button:text-is("Transcribe")').count() === 0,
+     'Governance: recordings say a transcript is not the official record, that no provider is connected, and offer no transcribe button');
+  ok(/Online archive rule/.test(t) && /Applies/.test(t) && /seven days/.test(t) && /Online [A-Z][a-z]{2} \d/.test(t) && await page.locator('main a[href*="recordings?r="]').count() >= 1, 'Governance: the archive rule says it applies, and the held meeting shows the day its recording went online');
+  ok(await page.locator('main input[type=search][name=q]').count() === 1 && await page.locator('main #nr').count() === 1, 'Governance: the captions can be searched, and a person files a recording'); }
+await page.goto(base + '/#/governance/recordings?q=bond'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .govhit').count() === 3 && await page.locator('main .govhit mark').count() >= 3 && /Item: Bond program update/.test(t), 'Governance: a search finds the three captions that say bond, each marked, with the agenda item it was said under');
+  ok(await page.locator('main .govhit a[href*="&t="]').count() === 3 && /Closed sessions are not searched/.test(t) === false, 'Governance: each hit opens the recording at that moment'); }
+await page.goto(base + '/#/governance/recordings?r=d9300000-0000-0000-0000-000000000001&t=4260'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .govcue').count() === 24 && await page.locator('main .govcue.on').count() === 1 && /3 captions left out inside a closed session/.test(t), 'Governance: a transcript shows 24 captions, marks the one the link points at, and says 3 inside a closed session were left out');
+  ok(await page.locator('main table tbody tr').count() === 6 && /1:30:00 to 1:55:00/.test(t) && /Closed session/.test(t), 'Governance: the timestamps show each item, each motion and the closed range');
+  ok(/It is not the official record: the minutes, approved by the Board, are\./.test(t) && /Not the official record/.test(t), 'Governance: the transcript says again it is not the official record');
+  ok(await page.locator('main #lc').count() === 1 && await page.locator('main #am').count() === 1 && await page.locator('main [data-fix]').count() === 24 && await page.locator('main [data-strike]').count() === 6, 'Governance: a person loads captions, adds timestamps, corrects a caption and strikes a mark');
+  await page.fill('main #tf', 'tax rate');
+  ok(await page.locator('main .govcue:visible').count() === 2 && /2 captions match/.test(await page.textContent('main')), 'Governance: the transcript can be filtered by words, and says how many captions match');
+  await page.click('main #lc');
+  ok(/read in your browser/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg #lgo[disabled]').count() === 1, 'Governance: loading a caption file reads it in the browser, and waits for a file with captions in it');
+  await page.click('#dlg .x'); }
+await page.goto(base + '/#/governance/closed-sessions'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table').first().locator('tbody tr').count() === 3 && /Held under Tex\. Gov't Code 551\.074/.test(t) && await page.locator('main .pill:text-is("No record on file")').count() === 1 && await page.locator('main .pill:text-is("No record required")').count() === 1 && await page.locator('main .pill:text-is("Certified agenda")').count() === 1,
+     'Governance: three closed sections: the attorney consultation needs no record, one has its certified agenda, one has none');
+  ok(/never holds a closed-session recording or certified agenda/.test(t) && /question this screen does not answer: ask counsel/.test(t) && /551\.103/.test(t) && /551\.104/.test(t), 'Governance: closed sessions say K12 Stack holds only a fingerprint, leave who may see a record to counsel, and cite the law');
+  ok(await page.locator('main [data-file]').count() === 3 && await page.locator('main [data-open]').count() === 1 && /Confirm the kept-until date with counsel/.test(t), 'Governance: a person files and changes records, opens one with a reason, and the log shows who looked and why');
+  await page.click('main [data-open]');
+  ok(/The reason is logged with your name/.test(await page.locator('#dlg').innerText()), 'Governance: opening a closed-session record asks for the reason first');
+  await page.click('#dlg .x');
+  await page.click('main [data-file] >> nth=2');
+  ok(/Its fingerprint is worked out in your browser\. The file is not uploaded/.test(await page.locator('#dlg').innerText()) && /two years after the meeting/.test(await page.locator('#dlg').innerText()), 'Governance: filing a record works out the fingerprint in the browser and says the file is not uploaded');
+  await page.click('#dlg .x');
+  await shot('governance-closed-sessions'); }
+// Board and Governance phase 5 (0171): packets, trustee questions, the training tracker and the public page.
+await page.goto(base + '/#/governance/packets'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Board packets/.test(await page.textContent('main h1')) && await page.locator('main .pill:text-is("Published")').count() === 1 && /counted, not named/.test(t) && /never in it/.test(t),
+     'Governance: packets lists a published packet, says closed-session items are never in it, and that opening is counted, not named');
+  ok(await page.locator('main [data-build]').count() === 1 && await page.locator('main [data-wd]').count() === 1 && await page.locator('main [data-pub]').count() === 0, 'Governance: a person builds a packet, withdraws a published one, and publishes only a draft');
+  await page.click('main [data-build]');
+  ok(/only from its open items/.test(await page.locator('#dlg').innerText()), 'Governance: building a packet says it comes from the published agenda and its open items');
+  await page.click('#dlg .x');
+  await page.click('main [data-wd]');
+  ok(/Why it is withdrawn/.test(await page.locator('#dlg').innerText()), 'Governance: withdrawing a packet asks why');
+  await page.click('#dlg .x');
+  await page.click('main a:has-text("Version 1")'); await page.waitForSelector('main h1:has-text("Packet 1")'); await settled();
+  ok(await page.locator('main table').first().locator('tbody tr').count() === 3 && /Fingerprint/.test(await page.textContent('main')) && /Sample packet|Built from agenda version/.test(await page.textContent('main')), 'Governance: a packet shows its items and its fingerprint');
+  await shot('governance-packets'); }
+await page.goto(base + '/#/governance/trustee-questions'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table tbody tr').count() === 2 && await page.locator('main [data-ans]').count() === 1 && /goes to every trustee|every trustee/.test(t), 'Governance: trustee questions lists a waiting question and an answered one, and says every trustee sees the answer');
+  await page.click('main [data-ans]');
+  ok(/Every trustee will see it/.test(await page.locator('#dlg').innerText()), 'Governance: answering a question says every trustee will see it');
+  await page.click('#dlg .x'); }
+await page.goto(base + '/#/governance/training'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Open meetings training for trustees/.test(t) && /UNVERIFIED — LEGAL REVIEW REQUIRED/.test(t) && /551\.005|statutes\.capitol/.test(await page.innerHTML('main')), 'Governance: training names the law it counts and says the Education Code training was not read');
+  ok(await page.locator('main table').first().locator('tbody tr').count() === 7 && await page.locator('main [data-rec]').count() === 7 && await page.locator('main .pill:text-is("Overdue")').count() === 2, 'Governance: seven trustees, each with a way to record training, two with something overdue');
+  await page.click('main [data-rec] >> nth=0');
+  ok(/Date completed/.test(await page.locator('#dlg').innerText()), 'Governance: recording training asks for the date, the hours and the provider');
+  await page.click('#dlg .x');
+  await page.click('main [data-acc] >> nth=0');
+  ok(/90 days for the open meetings course count from this date/.test(await page.locator('#dlg').innerText()), 'Governance: the oath date is what the 90 days count from');
+  await page.click('#dlg .x');
+  await shot('governance-training'); }
+await page.goto(base + '/#/governance/public-page'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .pill:text-is("On the K12 Stack page")').count() === 1 && await page.locator('main a[href="#/d/demo/board"]').count() === 1 && await page.locator('main a[href="#/d/demo/trustee"]').count() === 1, 'Governance: the public page says where it lives and links the public page and the trustee portal');
+  ok(/never see/.test(t) && /closed-session item/.test(t) && /Not approved yet/.test(t), 'Governance: it says what visitors never see, and the preview shows minutes as not approved yet');
+  await shot('governance-public-page'); }
+// Board and Governance phase 6 (0172): changes in law, impact assessments and the policy audit.
+await page.goto(base + '/#/governance/law-changes'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Changes in law/.test(await page.textContent('main h1')) && /Nothing here watches the internet/.test(t) && await page.locator('main table').first().locator('tbody tr').count() === 3,
+     'Governance: changes in law lists three recorded changes and says nothing watches the internet');
+  ok(/Not law\. It may change or fail\./.test(t) && /An association's suggestion\. Not law\./.test(t) && await page.locator('main .pill:text-is("Not official: a suggestion, not law")').count() === 1,
+     'Governance: a proposed bill and a model policy update are labelled as not law, and the association is listed as not official');
+  ok(await page.locator('main table').nth(1).locator('tbody tr').count() === 9 && await page.locator('main table').nth(1).locator('a[rel~=noopener]').count() === 9, 'Governance: nine named sources, each a link');
+  await page.click('#new');
+  ok(/not what a newsletter or a website says/.test(await page.locator('#dlg').innerText()) && /Day you read it/.test(await page.locator('#dlg').innerText()), 'Governance: recording a change asks where and when it was read at the source');
+  await page.click('#dlg .x');
+  await page.click('main a:has-text("SB 0000 (sample)")'); await page.waitForSelector('main h1:has-text("SB 0000")'); await settled();
+  const c = await page.textContent('main');
+  ok(/K12 Stack does not say what it requires/.test(c) && /Verified at the source by/.test(c) && /With legal review/.test(c) && await page.locator('main .pill:text-is("Matched on words")').count() === 2,
+     'Governance: a verified change shows who verified it, its assessment with legal review, and the policies matched on words');
+  ok(await page.locator('#reviewed').count() === 1 && await page.locator('#edit').count() === 0 && await page.locator('#cal').count() === 0, 'Governance: someone other than the author can record the legal review; a verified record has no edit; no calendar entry before review');
+  await page.click('#reviewed');
+  ok(/records the review; it does not perform one/.test(await page.locator('#dlg').innerText()), 'Governance: recording a legal review says the system does not perform one');
+  await page.click('#dlg .x');
+  await shot('governance-law-change'); }
+await page.goto(base + '/#/governance/policy-audit'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Policy audit/.test(await page.textContent('main h1')) && /word search/.test(t) && /does not mean a policy is lawful/.test(t) && await page.locator('main .pill:text-is("Possible")').count() === 2,
+     'Governance: the policy audit says it is a word search, that finding nothing proves nothing, and lists two possible findings');
+  ok(/Matched on the words “budgeted purchases”/.test(t) && await page.locator('main [data-answer]').count() === 2 && await page.locator('main [data-legal]').count() === 2, 'Governance: each finding quotes the passage and the words matched, and waits for a person');
+  await page.click('main [data-answer] >> nth=0');
+  ok(/records the answer; it does not give one/.test(await page.locator('#dlg').innerText()), 'Governance: recording counsel\'s answer says the system does not give one');
+  await page.click('#dlg .x');
+  await shot('governance-policy-audit'); }
+// Board and Governance phase 7 (0173): the Chief of Staff workspace, the briefing before a meeting, and packet checks.
+await page.goto(base + '/#/governance/workspace'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Workspace/.test(await page.textContent('main h1')) && /No model wrote any of it/.test(t) && /not a prediction/.test(t), 'Governance: the workspace says it is assembled from records, by no model, and predicts nothing');
+  ok(await page.locator('main .govitem details').count() === 8 && await page.locator('main .govitem .pill.bad:text-is("High")').count() === 2 && (await page.locator('main .govitem details').first().innerHTML()).includes('Rule:'),
+     'Governance: eight risks on the radar, two high, each opening to the records and the rule behind it');
+  ok(/The next meeting/.test(t) && /Dates in the next two weeks/.test(t) && /Since this time yesterday/.test(t) && /Departments that still owe something/.test(t) && /Work already scheduled/.test(t),
+     'Governance: the morning briefing has the next meeting, the dates, what changed, the departments and the scheduled work');
+  ok(await page.locator('main [data-pr]').count() === 3 && await page.locator('#npr').count() === 1, 'Governance: three priorities, each changeable, and a way to add one');
+  await page.click('#npr');
+  ok(/Strategic plan commitment/.test(await page.locator('#dlg').innerHTML()) && /Board meeting it is headed for/.test(await page.locator('#dlg').innerText()), 'Governance: a priority has a kind, an owner, a date and the meeting it is headed for');
+  await page.click('#dlg .x');
+  await shot('governance-workspace'); }
+await page.goto(base + '/#/governance/meeting-briefing'); await settled();
+{ const t = await page.textContent('main');
+  ok(/^Briefing: /.test(await page.textContent('main h1')) && /counted, never described here/.test(t) && /Decisions expected/.test(t) && await page.locator('#pick option').count() === 2,
+     'Governance: the meeting briefing opens on the next meeting, counts closed items without describing them, and can switch meetings');
+  ok(/Nothing here guesses what anyone will ask or how anyone will vote/.test(t) && /Each line is a fixed rule and a fact from the record/.test(t), 'Governance: it says the questions are the ones asked, and that each flag is a rule and a fact');
+  await shot('governance-meeting-briefing'); }
+await page.goto(base + '/#/governance/packets'); await settled();
+await page.click('main a:has-text("Version 1")'); await page.waitForSelector('main h1:has-text("Packet 1")'); await settled();
+ok(/Checks: 5 of 7 pass/.test(await page.textContent('main')) && /A person decides whether to publish/.test(await page.textContent('main')) && await page.locator('main .pill:text-is("Look again")').count() === 2,
+   'Governance: a packet shows its seven checks, the two to look at again, and says a person decides');
+await page.goto(base + '/#/governance/calendar'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Requirements register/.test(t) && await page.locator('main .pill:text-is("Verified")').count() === 14 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 14,
+     'Governance: fourteen verified requirements, each linked to its source');
+  ok(await page.locator('main .pill:text-is("Needs legal review")').count() >= 12 && /three-business-day/.test(t), 'Governance: unread requirements say they need legal review; the calendar carries the district\'s obligations'); }
 
 // Business Office: enter an invoice through the dialog
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
@@ -305,7 +732,8 @@ ok(await page.locator('#bill').count() === 1 && /Over 90 days/.test(await page.l
 await page.goto(base + '/#/business_office/activity-funds'); await settled();
 ok(await page.locator('#count').count() === 1 && /Unverified/.test(await page.locator('main').innerText()), 'Activity funds counts cash and labels the fund treatment unverified (BF-23)');
 await page.goto(base + '/#/business_office/investments'); await settled();
-ok(/No policy loaded/.test(await page.locator('main').innerText()) && await page.locator('#policy').count() === 1, 'Investments says nothing is invested until the district\'s policy is loaded (BF-24)');
+ok(/Policy loaded/.test(await page.locator('main').innerText()) && /\(demo\)/.test(await page.locator('main').innerText()) && await page.locator('#policy').count() === 1,
+   'Investments shows the demo district\'s attested policy, and the button to load a new one (BF-24)');
 await page.goto(base + '/#/business_office/grants'); await settled();
 ok(await page.locator('#newg').count() === 1 && /never enforced/.test(await page.locator('main').innerText()), 'Grants shows dates of availability without enforcing them (BF-25)');
 await page.goto(base + '/#/business_office/capital-assets'); await settled();
@@ -717,16 +1145,29 @@ ok(/Who owns what/.test(own) && /Chief of Staff/.test(own) && /Board and Governa
    'Core › Stacks lists each stack with its one chief and its departments');
 ok(/How the stacks work together/.test(own) && /rentals\.reservation\.approved/.test(own), 'Core › Stacks shows the events that connect stacks');
 
+// CM-01: the bell in a stack's top bar, its count, and the list behind it
+await page.goto(base + '/#/business_office'); await settled();
+ok(await page.locator('#bell .bellcount:not([hidden])').textContent() === '2', 'The bell shows the unread count (CM-01)');
+await page.click('#bell'); await page.waitForSelector('#dlg .notes');
+ok(/Board packet posted/.test(await page.textContent('#dlg')), 'and clicks through to the notifications');
+await page.click('#dlg #nprefs'); await page.waitForSelector('#dlg #nform');
+ok(await page.locator('#dlg input[name="payroll.pay_stub"][value=inapp][disabled]').count() === 1, 'A required notification stays in the app whatever the person chooses');
+await page.keyboard.press('Escape');
+
 // Sign up: the start page, the wizard, your organization, and hats
 await page.setViewportSize({ width: 1280, height: 900 });
-await page.goto(base + '/#/start'); await page.waitForSelector('#google');
+await page.goto(base + '/#/start'); await page.waitForSelector('.signin-box [data-provider=google]');
 ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service/.test(await page.textContent('.signin-box')), 'Signed out, the start page offers Google sign-in and links the terms');
+ok(await page.locator('.signin-box [data-provider=azure]').count() === 1 && /Microsoft/.test(await page.textContent('.signin-box [data-provider=azure]')),
+   'and a Microsoft button beside it (ID-01)');
+ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() === 1 && /not connected in this demo/.test(await page.textContent('.signin-box [data-provider=azure]')),
+   'which says "not connected in this demo" while the project has not turned Microsoft on');
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 9 && await page.locator('#wizard input[name=stack][disabled]').count() === 4,
-   'Signed in, the wizard offers the nine live stacks and shows four coming soon');
-ok(await page.locator('#wizard .pick').count() === 13, 'The wizard lists every stack in the catalog');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 15 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
+   'Signed in, the wizard offers the fifteen live stacks and shows one coming soon');
+ok(await page.locator('#wizard .pick').count() === 16, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
 await page.check('#wizard input[name=terms]');
@@ -743,7 +1184,7 @@ ok(/no student records/i.test(await page.textContent('.topbar')), 'The pilot rem
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 7 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 9 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
 ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
    'and the three portals a family or a teacher uses lead the directory as one set (0097)');
@@ -891,6 +1332,29 @@ ok(await page.locator('main table').first().locator('tbody tr').count() === 5 &&
 await page.goto(base + '/#/d/demo/jobs'); await page.waitForSelector('.joblist');
 ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for the district');
 
+// Board and Governance phase 5 (0171): the Board's public page, and the trustee portal.
+await page.goto(base + '/#/d/demo/board'); await page.waitForSelector('#app details');
+{ const t = await page.textContent('#app');
+  ok(/Board meetings/.test(await page.textContent('.hero h1')) && await page.locator('#app details').count() >= 1 && /Agenda, version 1/.test(t) && /Minutes are posted after the Board approves them/.test(t),
+     'The Board page shows a published agenda, and says minutes are posted once the Board approves them');
+  ok(await page.locator('#app a[href="https://example.com/demo/board-meeting-video"][rel~=noopener]').count() === 1 && !/packet|question|Draft minutes/i.test(t), 'and a recording the district put online, with no packet, question or draft minutes on it'); }
+await page.goto(base + '/#/d/demo/trustee'); await page.waitForSelector('form.ask', { state: 'attached' });
+{ const t = await page.textContent('#app');
+  ok(/Trustee portal/.test(await page.textContent('.hero h1')) && /Thomas Bergstrom/.test(t) && await page.locator('form.ask').count() === 2, 'The trustee portal opens for a trustee, with the upcoming meetings and a way to ask about each');
+  ok(/the answer goes to every trustee/.test(t) && await page.locator('[data-wd]').count() === 1 && /Your training/.test(t) && /Overdue/.test(t), 'It says the answer goes to every trustee, lets the trustee withdraw their waiting question, and shows their own training');
+  await page.click('#app details >> nth=0 >> summary');
+  await page.fill('form.ask >> nth=0 >> textarea', 'Can staff share the bid tabulation before the meeting?');
+  await page.click('form.ask >> nth=0 >> button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'ask_trustee_question'));
+  const ask = (await calls('ask_trustee_question'))[0].params;
+  ok(ask.p_district === 'demo' && ask.p_item === null && /bid tabulation/.test(ask.p_question) && !!ask.p_meeting, 'Asking sends the district, the meeting and the question');
+  await shot('trustee-portal');
+  // A packet has its own address, so the back link and the browser's back button both work
+  await page.goto(base + '/#/d/demo/trustee/packet/00000000-0000-0000-0000-000000000001'); await page.waitForSelector('.hero h1:has-text("Packet for the")');
+  ok(/counted, not named/.test(await page.textContent('#app')) && (await calls('trustee_packet')).some(c => c.params.p_packet === '00000000-0000-0000-0000-000000000001'), 'A packet opens at its own address and says opening is counted, not named');
+  await page.click('#app a:has-text("Back to the trustee portal")'); await page.waitForSelector('form.ask', { state: 'attached' });
+  ok(/Trustee portal/.test(await page.textContent('.hero h1')), 'and the back link returns to the trustee portal'); }
+
 // UX-07: on a phone (380 by 800): the list of what needs you, one approval and one receipt with a photo of the slip.
 await page.setViewportSize({ width: 380, height: 800 });
 await page.goto(base + '/#/business_office/overview'); await settled();
@@ -916,6 +1380,129 @@ await page.waitForFunction(() => window.__calls.some(c => c.fn === 'receive_po')
 ok(await page.evaluate(() => window.__uploads.some(u => u.bucket === 'district-documents')
      && window.__calls.some(c => c.fn === 'file_document' && /^[0-9a-f]{64}$/.test(c.params.p_sha256) && c.params.p_links?.[0]?.kind === 'purchase_order')
      && window.__calls.some(c => c.fn === 'receive_po')), 'Phone: the photo is hashed, stored, filed with the order, and the order received');
+await page.setViewportSize({ width: 1280, height: 900 });
+
+// Core › Signatures (0204): a signer opens a link with no account, adopts a signature and finishes; Verify checks a file
+await page.goto(base + '/#/sign/a0000000-0000-0000-0000-000000000001.' + 'x'.repeat(64));
+await page.waitForSelector('.sigfield.mine', { timeout: 15000 });
+ok(await page.locator('.sigfield.mine').count() === 2 && await page.locator('.sigfield.locked img').count() === 1,
+   'Signing link: the signer sees their two fields and the earlier signature, locked');
+await page.locator('.sigfield.mine:not([disabled])').first().click();
+await page.fill('#sigtext', 'Demo Operations Chief'); await page.click('#sigok');
+await page.waitForFunction(() => !document.querySelector('#finish').disabled);
+await page.click('#finish');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'public_signature_submit'), null, { timeout: 5000 }).catch(() => {});
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_submit' && /^data:image\/png;base64,/.test(c.params.p_values.signature_png) && c.params.p_values.method === 'typed')),
+   'Signing link: a typed signature is adopted and submitted as an image');
+await page.goto(base + '/#/verify/demo'); await page.waitForSelector('#pick');
+await page.setInputFiles('#pick', join(root, 'app/samples/permission-slip.pdf'));
+await page.waitForSelector('.okbox', { timeout: 5000 }).catch(() => {});
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_verify' && c.params.p_sha256 === '93cd3341384778ffecc47fe6532023859c0a9a3ec34e27adc3169a96d2f81877')),
+   'Verify: the file\'s fingerprint is computed in the browser and only the fingerprint is sent');
+
+// Send for signature from a record (0205): a contract's Signatures button shows its envelopes and opens one
+await page.goto(base + '/#/business_office/contracts'); await settled();
+await page.locator('[data-sigrec]').first().click();
+await page.waitForSelector('#dlg .sigstrip a', { timeout: 5000 }).catch(() => {});
+ok(await page.locator('#dlg .sigstrip a').count() === 1 && await page.evaluate(() => window.__calls.some(c => c.fn === 'signatures_for_record' && c.params.p_stack === 'procurement' && c.params.p_kind === 'contract')),
+   'Contracts: Signatures on a contract lists its envelopes, asked by stack, kind and record');
+await page.click('#dlg .x');
+// ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(base + '/app/me/index.html');
+await page.waitForSelector('[data-persona]');
+ok(await page.locator('.me-signin h1').innerText() === 'Sign in to your work', 'App: without a person it opens on sign-in, with the demo district\'s people to try');
+await page.evaluate(() => { window.__calls.length = 0; });
+await page.locator('[data-persona="wo_director"]').click();
+await page.waitForSelector('.me-todo');
+ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
+ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
+ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
+ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me-list button').count() === 0,
+   'App: nothing on the list can be ticked off or decided there');
+{ // Everything above the first to-do stays within a fifth of a phone screen, and the switch sits side by side
+  const top = await page.locator('.me-todo').first().evaluate(e => e.getBoundingClientRect().top);
+  ok(top <= 844 * 0.2 + 1, `App: the first to-do starts within 20% of a phone screen (${Math.round(top)}px of 844)`);
+  const [a, b] = await page.locator('.me-switch button').evaluateAll(bs => bs.map(x => x.getBoundingClientRect()));
+  ok(Math.abs(a.top - b.top) < 1 && b.left > a.left, 'App: My role and My employee file sit side by side on a phone'); }
+// Opening a to-do: a card that walks through the stack's checks, then recommends; it decides nothing
+await page.locator('a.me-todo').first().click();
+await page.waitForSelector('#dlg[open] .checks li');
+ok((await calls('my_work_review'))[0]?.params.p_key === 'WO-1042', 'App: opening a to-do asks the stack for its checks (my_work_review)');
+ok(await page.locator('#dlg .checks li').count() === 3 && await page.locator('#dlg .checks li.ok').count() === 1
+   && await page.locator('#dlg .checks li.bad').count() === 1 && await page.locator('#dlg .checks li.warn').count() === 1,
+   'App: the card shows each check as passed, needs review or stop');
+ok(await page.locator('#dlg .checks li.bad .ck-fix').innerText() === 'To correct it: Assign it now so work can start.', 'App: a check that did not pass says how to correct it');
+ok(await page.locator('#dlg .checks li.ok .ck-fix').count() === 0 && /Assign now/.test(await page.locator('#dlg .rechead').innerText()), 'App: the recommendation follows the checks');
+ok(await page.locator('#dlg button:not(.x):not(#notnow), #dlg input').count() === 0, 'App: the card has no decision on it, only the way into the stack');
+{ // The checks resolve one after another (the website's movement), and all of them are shown once it settles.
+  // Their styles load with the first card (app/checks.css, ui.js needCheckCss), so wait for the file before reading a
+  // delay: read too early, every delay is 0 and this check fails on a slow runner (it did, 2026-12-11).
+  await page.waitForFunction(() => { const e = document.querySelectorAll('#dlg .checks .ck-ico svg')[1]; return e && parseFloat(getComputedStyle(e).animationDelay) > 0; }, null, { timeout: 10000 }).catch(() => {});
+  const delays = await page.locator('#dlg .checks .ck-ico svg').evaluateAll(els => els.map(e => parseFloat(getComputedStyle(e).animationDelay)));
+  ok(delays.length === 3 && delays[0] < delays[1] && delays[1] < delays[2], `App: each check resolves after the one before it (${delays.join(', ')}s)`);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#dlg .rechead')).opacity === '1', null, { timeout: 6000 });
+  ok(true, 'App: the recommendation appears after the last check'); }
+if (SHOTS) await shot('app-me-card');
+await page.locator('#dlg .me-go').click();
+await page.waitForFunction(() => /^#\/work_orders/.test(location.hash) && document.querySelector('main h1'));
+ok(await page.evaluate(() => !window.__calls.some(c => c.fn === 'start_demo' && c.params.p_persona !== 'wo_director')), 'App: opening a to-do keeps the same person in the demo');
+await page.goto(base + '/app/me/index.html');
+await page.waitForSelector('[data-persona]');   // the mock forgets who you are on a new page; a real session does not
+await page.locator('[data-persona="wo_director"]').click();
+await page.waitForSelector('.me-todo');
+await page.locator('[data-side="file"]').click();
+await page.waitForSelector('.me-cols');
+ok(/Pay stubs/.test(await page.locator('.me-main').innerText()) && /State personal leave/.test(await page.locator('.me-nums').innerText()),
+   'App: the employee file is the Employee Stack\'s my_day(): pay stubs and leave balances');
+ok(await page.locator('.me-band.file').count() === 1, 'App: a band says which side you are on');
+if (SHOTS) await shot('app-me-file');
+await page.locator('[data-side="role"]').click();
+await page.waitForSelector('.me-todo');
+if (SHOTS) await shot('app-me-todos');
+// Dashboard: the stacks' own measures; the App computes nothing and saves only the person's choice
+await page.locator('[data-tab="dash"]').click();
+await page.waitForSelector('.me-tile');
+ok(await page.locator('.me-tile').count() === 2 && await page.locator('.me-tile b').first().innerText() === '37', 'App: the dashboard shows the measures my_measures() marks as shown');
+ok(await page.locator('.me-tile').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: every number opens the records behind it');
+ok(await page.locator('.me-count').innerText() === '3', 'App: the to-do count stays on its tab while the dashboard is open');
+if (SHOTS) await shot('app-me-dashboard');
+await page.evaluate(() => { window.__calls.length = 0; });
+await page.locator('#customize').click();
+await page.waitForSelector('[data-pick]');
+await page.locator('[data-pick="facilities.work:urgent"]').click();
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_my_measures'));
+ok(JSON.stringify((await calls('save_my_measures'))[0].params.p_ids) === JSON.stringify(['facilities.work:open', 'facilities.work:past', 'facilities.work:urgent']),
+   'App: Customize saves the person\'s choice through save_my_measures()');
+await page.locator('[data-tab="todo"]').click();
+await page.waitForSelector('.me-todo');
+// The assistant: "it's cold in here" is walked through, checked by the stack, and sent only on the person's yes
+const ask = async text => { await page.locator('#asst-in').fill(text); await page.locator('#asst-form button').click(); };
+await page.evaluate(() => { window.__calls.length = 0; });
+await ask("it's cold in here");
+await page.waitForFunction(() => /Which campus or building/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(/sorry it's cold/.test(await page.locator('#asst-reply').innerText()), 'App: the assistant answers kindly, knows it is a maintenance problem, and asks for the campus first');
+ok(!(await calls('process_step')).some(c => c.params.p_op === 'submit'), 'App: nothing is sent while it is still asking');
+await page.locator('#asst-reply [data-say="Riverbend Elementary"]').click();
+await page.waitForFunction(() => /Which room or area/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(true, 'App: it asks only for what is still missing, one question at a time');
+await ask('204');
+await page.waitForSelector('#asst-reply .checks li');
+{ const pv = (await calls('process_step')).find(c => c.params.p_op === 'preview');
+  ok(pv && pv.params.p_args.facts.location_key === 'RBE' && pv.params.p_args.facts.room === '204' && pv.params.p_args.facts.category === 'HVAC' && pv.params.p_args.facts.title === 'Room is too cold',
+     'App: it worked out the problem and the kind of work itself, and took the campus and room from the answers'); }
+ok(await page.locator('#asst-reply .checks li').count() === 3 && await page.locator('#asst-send').count() === 1, 'App: the stack\'s own checks run as a check card before anything is sent');
+ok(!(await calls('process_step')).some(c => c.params.p_op === 'submit'), 'App: still nothing sent');
+if (SHOTS) await shot('app-me-assistant');
+await page.locator('#asst-send').click();
+await page.waitForFunction(() => /Done\./.test(document.querySelector('#asst-reply')?.innerText || ''));
+{ const sb = (await calls('process_step')).filter(c => c.params.p_op === 'submit');
+  ok(sb.length === 1 && sb[0].params.p_args.said === "it's cold in here" && /WO-1050/.test(await page.locator('#asst-reply').innerText()), 'App: pressing Send it submits once, through the stack, and says what was opened'); }
+await ask('show my dashboard');
+await page.waitForSelector('.me-tile');
+ok(true, 'App: the assistant also takes a person where they ask to go');
+await page.locator('[data-tab="todo"]').click();
+await page.waitForSelector('.me-todo');
 await page.setViewportSize({ width: 1280, height: 900 });
 
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

@@ -6,6 +6,8 @@
 // pages: the stack's screen files; their default exports are merged into its screens. mounts: a screen this stack
 // shows from another file (Core's access panel, an Employee Stack screen inside HR), loaded only when opened.
 // settingsCategories: the settings registry categories (settings.category) this stack shows on its Settings screen.
+// menuNeeds: a screen shown only to holders of a capability, or of a part ("role:<part>") that the stack's menuRoles
+// server function names for the signed-in person. Focus only: the server checks every read and write.
 // status: live | coming_soon. sort and defaultChief equal stack_catalog. defaultChief is only what the setup
 // wizard suggests: a district decides who runs each stack (CLAUDE.md, Chiefs and stacks).
 export default {
@@ -83,7 +85,8 @@ export default {
       "Org chart",
       "Approval paths",
       "Settings",
-      "Bulk import",
+      "Import",
+      "Signatures",
       "Audit"
     ],
     "menus": {
@@ -94,11 +97,14 @@ export default {
         "Job titles",
         "Approval paths",
         "Settings",
+        "Sign-in",
+        "Reporting",
         "Stacks",
         "Access",
         "Integrations",
         "Connections",
         "Portals",
+        "Signatures",
         "Import",
         "Audit"
       ]
@@ -109,7 +115,10 @@ export default {
     "tryThis": "Open Approval paths to see who signs off on what, by dollar amount.",
     "pages": [
       "app/pages/core.js",
-      "app/pages/access.js"
+      "app/pages/access.js",
+      "app/pages/core-reporting.js",
+      "app/pages/core-sync.js",
+      "app/pages/signatures.js"
     ],
     "mounts": [
       {
@@ -129,9 +138,11 @@ export default {
       }
     ],
     "settingsCategories": [
+      "AI",
       "District",
       "Portals",
       "Security",
+      "Signatures",
       "Structure"
     ]
   },
@@ -164,6 +175,7 @@ export default {
           "Inspections",
           "Campus health",
           "Parts",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -213,7 +225,8 @@ export default {
         "Payments",
         "Organizations",
         "Venues",
-        "Renter portal"
+        "Book a venue",
+        "My bookings"
       ],
       "menus": {
         "default": [
@@ -224,6 +237,7 @@ export default {
           "Organizations",
           "Venues",
           "Blackouts",
+          "Signatures",
           "Settings",
           "Import"
         ],
@@ -272,13 +286,12 @@ export default {
       "defaultChief": "coo",
       "inCatalog": true,
       "modules": [
-        "Bond program",
         "Projects",
         "Change orders",
         "Pay applications",
         "RFIs and submittals",
         "Board report",
-        "Public dashboard"
+        "Funding"
       ],
       "menus": {
         "default": [
@@ -289,6 +302,7 @@ export default {
           "RFIs and submittals",
           "Board report",
           "Funding",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -326,29 +340,64 @@ export default {
     {
       "id": "energy",
       "name": "Energy Management Stack",
-      "tag": "Utilities",
-      "blurb": "Utility usage, demand monitoring and savings opportunity flagging.",
+      "tag": "Utilities and energy",
+      "blurb": "Utility accounts, meters, bills and building equipment in one place, with a command center that ranks what needs attention: overnight and weekend use, bills that are missing or wrong, equipment left running or fighting itself. Each item has its evidence and an estimated cost. Bills go to Business and Finance as requisitions when a person sends them. It monitors and recommends; it cannot control building equipment.",
       "group": "operations",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 4,
       "defaultChief": "coo",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Command center",
+        "Equipment",
+        "Accounts and meters",
+        "Bills",
+        "Budget and forecast"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Command center",
+          "Equipment",
+          "Accounts and meters",
+          "Bills",
+          "Budget and forecast",
+          "Signatures",
+          "Settings",
+          "Import"
+        ]
       },
       "menuNeeds": {},
-      "importKinds": [],
-      "settingsCategories": [],
-      "folders": [],
+      "importKinds": [
+        "utility_providers",
+        "energy_sites",
+        "utility_accounts",
+        "utility_meters",
+        "utility_bills",
+        "energy_equipment",
+        "energy_budgets",
+        "weather_days"
+      ],
+      "settingsCategories": [
+        "Energy"
+      ],
+      "folders": [
+        "stacks/energy"
+      ],
       "dbModules": [
         "energy"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/energy.js"
+      ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_energy.sql"
+      ],
+      "demoRoles": [
+        "Energy Manager",
+        "Energy Specialist"
+      ],
+      "tryThis": "As the Energy Manager, open the first item on the command center and press Evidence. The chart shows the nights that changed. Everything in the demo is sample data and says so."
     },
     {
       "id": "transportation",
@@ -389,12 +438,14 @@ export default {
       "inCatalog": true,
       "modules": [
         "Budget",
-        "Requisitions and POs",
+        "Requisitions",
+        "Purchase orders",
         "Contracts",
         "Vendors",
         "Inventory",
         "Accounts payable",
         "Payment runs",
+        "Payroll",
         "General ledger"
       ],
       "menus": {
@@ -411,6 +462,9 @@ export default {
           "Inventory",
           "Accounts payable",
           "Payment runs",
+          "Payroll",
+          "Pay runs",
+          "Payroll setup",
           "Cards and travel",
           "Payments by year",
           "Journal",
@@ -430,6 +484,7 @@ export default {
           "Bank accounts",
           "Bank reconciliation",
           "Switching over",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -452,18 +507,26 @@ export default {
         "open_invoices",
         "opening_balances",
         "history_summaries",
-        "old_trial_balance"
+        "old_trial_balance",
+        "pay_groups",
+        "deduction_codes",
+        "person_deductions",
+        "payroll_ytd",
+        "payroll_register"
       ],
       "settingsCategories": [
-        "Finance"
+        "Finance",
+        "Payroll"
       ],
       "folders": [
         "stacks/procurement",
-        "stacks/finance"
+        "stacks/finance",
+        "stacks/payroll"
       ],
       "dbModules": [
         "procurement",
-        "finance"
+        "finance",
+        "payroll"
       ],
       "pages": [
         "app/pages/money.js",
@@ -472,11 +535,13 @@ export default {
         "app/pages/money-ledger.js",
         "app/pages/money-more.js",
         "app/pages/money-assets.js",
-        "app/pages/money-switch.js"
+        "app/pages/money-switch.js",
+        "app/pages/money-payroll.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo.sql"
+        "demo.sql",
+        "demo_payroll.sql"
       ],
       "demoRoles": [
         "AP Manager",
@@ -487,6 +552,65 @@ export default {
         "Campus requester"
       ],
       "tryThis": "As the AP Clerk, try to approve an invoice. Separation of duties stops you."
+    },
+    {
+      "id": "planning_funding",
+      "name": "Planning and Funding Stack",
+      "tag": "Improvement planning",
+      "blurb": "District and campus improvement plans as one record, from priority to measured result, with the money planned behind each strategy. Approved by a second person and sealed.",
+      "group": "business",
+      "status": "live",
+      "sort": 11,
+      "defaultChief": "cfo",
+      "inCatalog": true,
+      "modules": [
+        "Plans",
+        "Funding",
+        "Progress",
+        "What the law asks",
+        "Priorities"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Plans",
+          "Funding",
+          "Progress",
+          "Reviews",
+          "What the law asks",
+          "Priorities",
+          "Settings",
+          "Import"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [
+        "planning_priorities",
+        "planning_review_windows"
+      ],
+      "settingsCategories": [
+        "Planning and Funding"
+      ],
+      "folders": [
+        "stacks/planning"
+      ],
+      "dbModules": [
+        "planning",
+        "federal_programs"
+      ],
+      "pages": [
+        "app/pages/planning.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_planning.sql"
+      ],
+      "demoRoles": [
+        "Director of Planning and Accountability",
+        "Planning Specialist",
+        "Principal"
+      ],
+      "tryThis": "As the Director, approve the plan that is waiting, then try to edit a goal: it is sealed. Everything in the demo is sample data."
     },
     {
       "id": "hr",
@@ -501,14 +625,15 @@ export default {
       "modules": [
         "People",
         "Positions",
+        "Hiring",
         "Credentials",
         "Clearances",
         "Calendars",
         "Pay rates",
         "Leave",
-        "Time and kiosk",
-        "Employee relations",
-        "Hiring and job board",
+        "Time",
+        "Kiosk",
+        "Relations",
         "Onboarding",
         "My HR"
       ],
@@ -529,13 +654,15 @@ export default {
           "Relations",
           "Onboarding",
           "My HR",
+          "Signatures",
           "Settings",
           "Import"
         ],
         "employee": [
           "My HR",
           "Jobs",
-          "My hiring"
+          "My hiring",
+          "Signatures"
         ]
       },
       "menuNeeds": {
@@ -597,11 +724,13 @@ export default {
       "inCatalog": true,
       "modules": [
         "My day",
-        "Absences and leave",
-        "Sub jobs and fill board",
-        "Substitute calendar",
-        "Campus staff",
-        "Campus access"
+        "My HR",
+        "Absences",
+        "Subs",
+        "Staff",
+        "Access",
+        "Sub jobs",
+        "My schedule"
       ],
       "menus": {
         "default": [
@@ -610,7 +739,8 @@ export default {
           "Absences",
           "Subs",
           "Staff",
-          "Access"
+          "Access",
+          "Signatures"
         ],
         "sub": [
           "Sub jobs",
@@ -670,18 +800,15 @@ export default {
       "modules": [
         "My classes",
         "Gradebook",
-        "TEKS mastery",
         "Grading alerts",
-        "Progress notices (TEC 28.022)",
-        "Eligibility (TEC 33.081)",
-        "Curriculum library (HB 1605)",
-        "LTI 1.3 tools",
-        "OneRoster",
-        "Google, Microsoft 365, Canva and Claude",
-        "Campus timeliness",
-        "Student portal",
-        "Teacher portal",
-        "Family grades"
+        "Progress notices",
+        "Eligibility",
+        "Library",
+        "TEKS coverage",
+        "Class tools",
+        "Rosters",
+        "Connections",
+        "Campus"
       ],
       "menus": {
         "default": [
@@ -700,6 +827,7 @@ export default {
           "Connections",
           "TEKS",
           "Courses",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -758,8 +886,8 @@ export default {
     {
       "id": "student_records",
       "name": "Student Records Stack",
-      "tag": "Students, families and custody",
-      "blurb": "The records a student keeps across every class and every year: the student, the adults recorded against them, identity verification, who may collect them, court orders read by counsel before anything changes, confidential addresses, family members a caregiver invites and what each may see, and a disclosure log of every read. Separate from the classroom on purpose, because transportation, nutrition, safety and child find all need a student without reaching into the LMS. This is where the SIS grows.",
+      "tag": "The student information system",
+      "blurb": "The student information system: enrollment and online registration, attendance, scheduling, report cards and transcripts, discipline and special programs, on top of the student, the adults recorded against them, custody and court orders. Restricted fields are masked until someone with the role asks with a reason, the most sensitive records are encrypted, and nothing leaves without a purpose, a destination and, for anything large or sensitive, a second person.",
       "group": "academics",
       "status": "live",
       "sort": 27,
@@ -768,28 +896,59 @@ export default {
       "modules": [
         "Students",
         "Families",
-        "Custody and court orders",
-        "Family invitations",
-        "Disclosure log"
+        "Enrollment",
+        "Attendance",
+        "Scheduling",
+        "Report cards",
+        "Discipline",
+        "Special programs",
+        "Data protection"
       ],
       "menus": {
         "default": [
           "Students",
           "Families",
+          "Enrollment",
+          "Attendance",
+          "Scheduling",
+          "Report cards",
+          "Discipline",
+          "Special programs",
+          "Data protection",
+          "Signatures",
           "Settings",
           "Import"
         ]
       },
       "menuNeeds": {
         "Students": "campus.students.view",
-        "Families": "campus.family.manage"
+        "Families": "campus.family.manage",
+        "Data protection": "campus.students.view",
+        "Enrollment": "campus.students.view",
+        "Attendance": "sis.attendance.take",
+        "Scheduling": "sis.schedule.manage",
+        "Report cards": "sis.grades.post",
+        "Discipline": "sis.discipline.report",
+        "Special programs": "sis.programs.refer"
       },
       "importKinds": [
         "students",
-        "student_families"
+        "student_families",
+        "school_calendar",
+        "enrollment_codes",
+        "registration_requirements",
+        "attendance_codes",
+        "discipline_codes",
+        "graduation_requirements"
       ],
       "settingsCategories": [
-        "Parent portal"
+        "Parent portal",
+        "Student data protection",
+        "Enrollment",
+        "Attendance",
+        "Scheduling",
+        "Grades and transcripts",
+        "Discipline"
       ],
       "folders": [
         "stacks/student"
@@ -798,17 +957,121 @@ export default {
         "student"
       ],
       "pages": [
-        "app/pages/student-records.js"
+        "app/pages/student-records.js",
+        "app/pages/sis.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo_students.sql"
+        "demo_students.sql",
+        "demo_sis.sql"
       ],
       "demoRoles": [
         "Campus office",
-        "General Counsel"
+        "General Counsel",
+        "Principal",
+        "Director of Student Services"
       ],
-      "tryThis": "As General Counsel, open a court order: nothing about the family changes until counsel has read it."
+      "tryThis": "As Principal, open Discipline and read an incident: the narrative is decrypted for you and the opening is logged against every student in it. Then open Data protection as Director of Student Services to see that log."
+    },
+    {
+      "id": "elevate",
+      "name": "Elevate Stack",
+      "tag": "Instructional effectiveness",
+      "blurb": "The record of teaching practice and growth: T-TESS and T-PESS appraisal with the Texas rules counted, coaching, feedback, student growth, growth plans, calibration and the Teacher Incentive Allotment, beside the district's priorities and standards. Rubrics are versioned and sealed. A rating is a person's judgment with its reason; nothing is scored by a machine. Not legal advice.",
+      "group": "academics",
+      "status": "live",
+      "sort": 28,
+      "defaultChief": "cao",
+      "inCatalog": true,
+      "modules": [
+        "My appraisal",
+        "Command center",
+        "Visits",
+        "Calendar",
+        "Growth plan",
+        "Resources",
+        "Student growth",
+        "Calibration",
+        "Instruction",
+        "Frameworks",
+        "Assignments",
+        "Incentive allotment",
+        "Reports",
+        "Rules"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "My appraisal",
+          "Command center",
+          "Visits",
+          "Calendar",
+          "Growth plan",
+          "Resources",
+          "Student growth",
+          "Calibration",
+          "Instruction",
+          "Frameworks",
+          "Assignments",
+          "Incentive allotment",
+          "Reports",
+          "Rules",
+          "Signatures",
+          "Settings",
+          "Import"
+        ]
+      },
+      "menuRoles": "elevate_roles",
+      "menuNeeds": {
+        "My appraisal": "role:employee",
+        "Command center": ["role:appraiser", "role:lead"],
+        "Visits": ["role:appraiser", "role:lead", "role:coach", "role:employee"],
+        "Calendar": ["role:appraiser", "role:lead", "role:office"],
+        "Growth plan": ["role:employee", "role:coach", "role:appraiser", "role:lead"],
+        "Student growth": ["role:office", "role:appraiser", "role:lead"],
+        "Calibration": ["role:office", "role:appraiser", "role:lead"],
+        "Instruction": ["role:instruction", "role:lead", "role:office"],
+        "Frameworks": ["role:office", "role:instruction"],
+        "Assignments": "role:office",
+        "Incentive allotment": ["role:office", "role:instruction"],
+        "Reports": ["role:office", "role:instruction"],
+        "Settings": "role:office",
+        "Import": "role:office"
+      },
+      "importKinds": [
+        "elevate_resources",
+        "elevate_descriptors",
+        "elevate_cycles",
+        "elevate_assignments",
+        "elevate_measures",
+        "elevate_orientations"
+      ],
+      "settingsCategories": [
+        "Elevate"
+      ],
+      "folders": [
+        "stacks/elevate"
+      ],
+      "dbModules": [
+        "elevate"
+      ],
+      "pages": [
+        "app/pages/elevate.js",
+        "app/pages/elevate-growth.js",
+        "app/pages/elevate-year.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_elevate.sql"
+      ],
+      "demoRoles": [
+        "Director of Educator Effectiveness",
+        "Principal",
+        "Teacher",
+        "Chief Academic Officer",
+        "Instructional Coach"
+      ],
+      "tryThis": "As the Principal, open the command center and an appraisal to see the dates the rules set. As the Teacher, open My appraisal, then Growth plan. As the Director of Educator Effectiveness, open Calendar."
     },
     {
       "id": "technology",
@@ -824,10 +1087,10 @@ export default {
         "Tickets",
         "Equipment",
         "Supplies",
-        "Replacement plans",
+        "Replacement plan",
         "Purchasing",
-        "Network command center",
-        "Cybersecurity compliance",
+        "Network",
+        "Cybersecurity",
         "Team"
       ],
       "menus": {
@@ -843,6 +1106,7 @@ export default {
           "Cybersecurity",
           "Team",
           "Automations",
+          "Signatures",
           "Settings"
         ]
       },
@@ -887,55 +1151,200 @@ export default {
       "id": "governance",
       "name": "Board and Governance Stack",
       "tag": "Board and policy",
-      "blurb": "Board agendas, meetings and votes, policy library, public information requests and records retention.",
+      "blurb": "The district's Board business in one place. A command center and an executive workspace say what needs attention, with the rule and the records behind each risk. The agenda builder proposes items from purchasing, finance and construction, checks what is missing and counts the posting deadline. Meetings, minutes and directives, the policy library, recordings with searchable captions, board packets and a trustee portal, changes in law with a policy audit, and a public page for agendas and approved minutes. A person publishes, approves and decides everything. Legal requirements carry their source and the date they were read.",
       "group": "governance",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 40,
       "defaultChief": "cos",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Command center",
+        "Agendas",
+        "Meetings",
+        "Directives",
+        "Policies",
+        "Recordings",
+        "Closed sessions",
+        "Packets",
+        "Trustee questions",
+        "Training",
+        "Public page",
+        "Law changes",
+        "Policy audit",
+        "Workspace",
+        "Meeting briefing",
+        "Calendar"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Command center",
+          "Workspace",
+          "Meeting briefing",
+          "Agendas",
+          "Meetings",
+          "Directives",
+          "Policies",
+          "Recordings",
+          "Closed sessions",
+          "Packets",
+          "Trustee questions",
+          "Training",
+          "Public page",
+          "Law changes",
+          "Policy audit",
+          "Calendar",
+          "Signatures",
+          "Settings",
+          "Import"
+        ]
       },
       "menuNeeds": {},
-      "importKinds": [],
-      "settingsCategories": [],
-      "folders": [],
+      "importKinds": [
+        "board_meetings",
+        "governance_obligations",
+        "board_members",
+        "board_policies"
+      ],
+      "settingsCategories": [
+        "Governance"
+      ],
+      "folders": [
+        "stacks/governance"
+      ],
       "dbModules": [
         "governance"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/governance.js",
+        "app/pages/governance-recordings.js",
+        "app/pages/governance-portal.js",
+        "app/pages/governance-watch.js",
+        "app/pages/governance-workspace.js"
+      ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_governance.sql"
+      ],
+      "demoRoles": [
+        "Board Secretary",
+        "Board Services Specialist"
+      ],
+      "tryThis": "As the Board Secretary, open the Workspace: each risk opens to the rule and the records behind it. Open Agendas and try to publish: it tells you what stands in the way, with the law behind each rule. Open Packets to see the checks on a packet, Law changes to see a change recorded from its source, and Recordings to search the captions for bond."
+    },
+    {
+      "id": "public_information",
+      "name": "Public Information Stack",
+      "tag": "Public records",
+      "blurb": "The district's file on each public information request. A request is entered exactly as it arrived, sealed with a fingerprint, and given a tracking number. It owns a core task and legal hold. No one can edit the original, and everything done is a dated entry in a history that only grows. Dates are counted from rules read from Government Code chapter 552. A coverage report lists every place searched. A person decides. It is not legal advice.",
+      "group": "governance",
+      "status": "live",
+      "sort": 41,
+      "defaultChief": "cos",
+      "inCatalog": true,
+      "modules": [
+        "Overview",
+        "Requests",
+        "Discovery",
+        "Review",
+        "Department work",
+        "Legal",
+        "Connectors"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Requests",
+          "Discovery",
+          "Review",
+          "Department work",
+          "Legal",
+          "Connectors",
+          "Signatures",
+          "Settings"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [],
+      "settingsCategories": [
+        "Public Information"
+      ],
+      "folders": [
+        "stacks/public_information"
+      ],
+      "dbModules": [
+        "public_information"
+      ],
+      "pages": [
+        "app/pages/public-information.js",
+        "app/pages/public-information-discovery.js",
+        "app/pages/public-information-review.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_public_information.sql"
+      ],
+      "demoRoles": [
+        "Public Information Officer",
+        "Records Specialist",
+        "District Counsel",
+        "Department Head"
+      ],
+      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Then open Discovery and Review."
     },
     {
       "id": "communications",
       "name": "Communications Stack",
-      "tag": "Notifications",
-      "blurb": "Templated, multi-channel district communications and notifications.",
+      "tag": "Messages and alerts",
+      "blurb": "Messages to staff and families with approval over a size the district sets, delivery reports, family messages in each family's language once a person approves the translation, and emergency alerts written ahead and sent by named people. Families are reached through Student Records with parent rights applied.",
       "group": "governance",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 50,
       "defaultChief": "cco",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Compose",
+        "Messages",
+        "Alerts",
+        "Audiences"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Overview",
+          "Compose",
+          "Messages",
+          "Alerts",
+          "Audiences",
+          "Signatures",
+          "Settings",
+          "Import"
+        ]
       },
       "menuNeeds": {},
-      "importKinds": [],
-      "settingsCategories": [],
-      "folders": [],
+      "importKinds": [
+        "comm_audiences",
+        "alert_templates"
+      ],
+      "settingsCategories": [
+        "Communications"
+      ],
+      "folders": [
+        "stacks/communications"
+      ],
       "dbModules": [
         "communications"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/comms.js"
+      ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_comms.sql"
+      ],
+      "demoRoles": [
+        "Director of Communications",
+        "Communications Specialist"
+      ],
+      "tryThis": "As the Specialist, send the Riverbend picture day message. It waits for the Director, because you drafted it."
     },
     {
       "id": "assistant",

@@ -245,3 +245,87 @@ begin
    where org_id = t and title = 'Fraction strips warm-up';
   perform set_config('k12.org', '', true);
 end $conn$;
+
+-- Classmates. Each demo class had one student, which made a gradebook of a single row. This gives every class a
+-- roster (the same eleven classmates in both Grade 3 classes, since one teacher has them all day), each with one
+-- verified primary caregiver, and grades spread the way a real class's are: most passing, one below 70 in Math 3,
+-- a couple with Practice set 2 missing, and nobody graded on the paper quiz (that is the grading-alert story).
+-- Synthetic names only. Runs once per class: a class that already has five or more students is left alone, so it
+-- also fills in a demo district that was loaded before this block existed.
+do $mates$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  sec uuid := 'd2000000-0000-0000-0000-000000000003';
+  firsts text[] := array['Ava','Noah','Zoe','Liam','Ivy','Owen','Maya','Luke','Ruby','Finn','Elena','Caleb','Nina','Theo','Lucy','Omar','Tessa','Jude','Clara','Miles',
+                         'Sofia','Ezra','Hazel','Leo','Priya','Jonah','Iris','Mateo','Willa','Reid','Amara','Silas','Naomi','Cole','Esme','Tariq','June','Wyatt','Lena','Abel',
+                         'Kira','Dean','Opal','Rhys','Talia','Hugo','Mina','Seth','Paige','Idris','Rosa','Grant','Thea','Nico','Vera','Kofi','Daisy','Emmett','Lila','Soren','Anya','Beau','Carys','Dario'];
+  lasts text[] := array['Nguyen','Brooks','Alvarez','Kim','Harper','Singh','Morales','Ellis','Tran','Bennett','Okoye','Reyes','Foster','Haddad','Castillo','Wright',
+                        'Yamada','Dawson','Mensah','Flores','Schmidt','Pham','Greene','Novak','Santos','Hughes','Ibarra','Walsh','Khan','Meyer','Ortega','Lindqvist'];
+  g record; k int; n int := 0; sid uuid; gid uuid; mates uuid[]; grade3 uuid[]; asg record; pct numeric; want int;
+begin
+  perform set_config('k12.org', t::text, true);
+  for g in select c.id as class, co.code, c.campus, s.grade, (select person from class_staff x where x.class = c.id and x.role = 'teacher' limit 1) as teacher,
+                  (select count(*) from class_enrollments e where e.class = c.id) as have
+             from classes c join courses co on co.id = c.course
+             join lateral (select st.grade from class_enrollments e join students st on st.id = e.student where e.class = c.id order by e.starts_on limit 1) s on true
+            where c.org_id = t and co.code like 'DEMO-%' order by co.code loop
+    n := n + 20;                                         -- each class draws its names from its own stretch of the lists
+    continue when g.have >= 5;
+    mates := '{}';
+    if g.code = 'DEMO-READ3' and grade3 is not null then
+      mates := grade3;                                   -- the Grade 3 homeroom: the same children as Math 3
+    else
+      want := case when g.code = 'DEMO-K' then 9 else 11 end;
+      for k in 1..want loop
+        sid := ('d5100000-0000-0000-0000-' || lpad((n + k)::text, 12, '0'))::uuid;
+        gid := ('d6100000-0000-0000-0000-' || lpad((n + k)::text, 12, '0'))::uuid;
+        insert into students (id, local_id, first_name, last_name, birth_date, grade, campus, email, org_id)
+        values (sid, 'DEMO-S' || (1000 + n + k), firsts[(n / 20 * 9 + k) % 64 + 1], lasts[(n / 20 * 5 + k * 3) % 32 + 1],
+                current_date - make_interval(years => case g.grade when 'K' then 6 else g.grade::int + 6 end, days => 30 + k * 23), g.grade, g.campus,
+                lower(firsts[(n / 20 * 9 + k) % 64 + 1] || '.' || lasts[(n / 20 * 5 + k * 3) % 32 + 1] || (n + k) || '@students.demo.example'), t)
+        on conflict (id) do nothing;
+        insert into guardians (id, full_name, email, phone, address, org_id)
+        values (gid, firsts[(n / 20 * 9 + k + 31) % 64 + 1] || ' ' || lasts[(n / 20 * 5 + k * 3) % 32 + 1],
+                'family' || (n + k) || '@demo.example', '281-555-' || lpad((1000 + n + k)::text, 4, '0'), (100 + n + k) || ' Demo Street', t)
+        on conflict (id) do nothing;
+        insert into student_guardians (student, guardian, relationship, identity_verified, verified_by, verified_at, is_primary, pickup, emergency_contact, address_confidential, org_id)
+        values (sid, gid, 'parent', true, sec, now() - interval '200 days', true, true, true, false, t)
+        on conflict (org_id, student, guardian) do nothing;
+        mates := mates || sid;
+      end loop;
+      if g.code = 'DEMO-MATH3' then grade3 := mates; end if;
+    end if;
+
+    insert into class_enrollments (class, student, starts_on, org_id)
+    select g.class, m, current_date - 120, t from unnest(mates) m
+     where not exists (select 1 from class_enrollments e where e.class = g.class and e.student = m);
+
+    -- Work and grades. The percent each classmate earns is fixed by their place on the roster, so every load is the same.
+    for asg in select a.id, a.title, a.points from assignments a where a.class = g.class and a.org_id = t
+                and a.title in ('Practice set 1', 'Unit quiz', 'Practice set 2', 'Project check-in') loop
+      for k in 1..cardinality(mates) loop
+        continue when asg.title = 'Practice set 2' and k in (4, 9);          -- two classmates have it missing
+        continue when asg.title = 'Project check-in' and k not in (2, 6, 10); -- three turned the upcoming one in early
+        continue when exists (select 1 from submissions s where s.assignment = asg.id and s.student = mates[k]);
+        if asg.title = 'Project check-in' then
+          insert into submissions (assignment, student, state, body, attempt, submitted_at, receipt, org_id)
+          values (asg.id, mates[k], 'submitted', 'Demo work turned in early (synthetic).', 1, now() - interval '1 day', repeat('b', 64), t);
+          continue;
+        end if;
+        pct := case when g.code = 'DEMO-MATH3' and k = 7 then 62
+                    else 74 + ((k * 7 + length(asg.title) * 3 + n / 20 * 5) % 25) end;       -- 74 to 98
+        insert into submissions (assignment, student, state, body, attempt, submitted_at, receipt, org_id)
+        values (asg.id, mates[k], 'returned', 'Demo work (synthetic).', 1,
+                now() - make_interval(days => case asg.title when 'Practice set 1' then 21 when 'Unit quiz' then 13 else 5 end), repeat('a', 64), t);
+        insert into grades (assignment, student, score, feedback, standard_levels, graded_by, graded_at, released_at, org_id)
+        select asg.id, mates[k], round(asg.points * pct / 100 * 2) / 2, null,
+               coalesce((select jsonb_object_agg(sid2, case when pct >= 90 then 4 when pct >= 70 then 3 else 2 end) from unnest(a.standards) sid2), '{}'),
+               g.teacher, now() - make_interval(days => case asg.title when 'Practice set 1' then 18 when 'Unit quiz' then 10 else 2 end),
+               now() - make_interval(days => case asg.title when 'Practice set 1' then 18 when 'Unit quiz' then 10 else 2 end), t
+          from assignments a where a.id = asg.id
+           and not exists (select 1 from grades x where x.assignment = asg.id and x.student = mates[k]);
+      end loop;
+    end loop;
+  end loop;
+  perform set_config('k12.org', '', true);
+end $mates$;

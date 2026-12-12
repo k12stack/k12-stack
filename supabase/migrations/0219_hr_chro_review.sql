@@ -1,4 +1,4 @@
--- 0142 Human Resource Stack: fixes from the CHRO review (docs/work-orders/2026-12-03-hr-chro-review.md).
+-- 0219 Human Resource Stack: fixes from the CHRO review (docs/work-orders/2026-12-03-hr-chro-review.md).
 --
 -- 1. Misconduct reporting follows TEC Chapter 22A (SB 571, 89th Legislature, 2025), which replaced TEC 21.006.
 --    The clock starts when the district becomes aware of the evidence, not at a finding, and it covers employees who

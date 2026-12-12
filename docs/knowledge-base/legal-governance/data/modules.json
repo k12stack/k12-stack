@@ -56,6 +56,12 @@
       "description": "Board, policy, PIA requests, records management"
     },
     {
+      "id": "public_information",
+      "name": "Public Information",
+      "status": "live",
+      "description": "Public information requests under Gov't Code chapter 552: intake, dates, steps, the legal screen"
+    },
+    {
       "id": "communications",
       "name": "Communications",
       "status": "coming_soon",
@@ -132,6 +138,12 @@
       "name": "Authentication and Devices",
       "status": "live",
       "description": "Sign-in, MFA, device and session policy"
+    },
+    {
+      "id": "elevate",
+      "name": "Elevate",
+      "status": "live",
+      "description": "Educator appraisal and professional growth: frameworks, visits, evidence, ratings, growth plans"
     }
   ]
 }

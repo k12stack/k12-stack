@@ -1,0 +1,32 @@
+/* Planning and Funding Stack. Tokens only: no colors of its own (app/tests/design.test.mjs). */
+.pf-chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 14px; color: var(--ink-muted); font-size: 13px; }
+.pf-chain b { color: var(--ink); font-weight: 600; }
+.pf-goal { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+.pf-goal:first-child { border-top: 0; padding-top: 0; }
+.pf-goal > h3 { font-size: 16px; margin: 0 0 2px; }
+.pf-obj { margin: 12px 0 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-subtle); }
+.pf-obj h4 { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; }
+.pf-nums { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-secondary); margin: 6px 0; }
+.pf-nums b { color: var(--ink); }
+.pf-meter { position: relative; height: 8px; border-radius: 4px; background: var(--track); margin: 8px 0 4px; max-width: 420px; }
+.pf-meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--brand); transition: width .5s ease; }
+.pf-meter.ok i { background: var(--success); } .pf-meter.bad i { background: var(--danger); }
+.pf-meter u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink-muted); }
+.pf-str { margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.pf-str p { margin: 0 0 6px; }
+.pf-meta { font-size: 12.5px; color: var(--ink-muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.pf-list { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13.5px; }
+.pf-list li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; flex-wrap: wrap; }
+.pf-list .amt { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 84px; }
+.pf-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pf-acts button, .pf-acts a.btn { font-size: 12.5px; padding: 4px 10px; }
+.pf-need { padding: 8px 0; border-top: 1px solid var(--line); }
+.pf-need:first-child { border-top: 0; }
+.pf-law { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: start; }
+.pf-law:first-child { border-top: 0; }
+.pf-law small { display: block; color: var(--ink-muted); }
+.pf-pick { display: grid; gap: 6px; max-height: 52vh; overflow: auto; margin: 8px 0 12px; }
+.pf-pick label { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; font-weight: 400; }
+.pf-pick small { color: var(--ink-muted); display: block; }
+@media (max-width: 640px) { .pf-law { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .pf-meter i { transition: none; } }

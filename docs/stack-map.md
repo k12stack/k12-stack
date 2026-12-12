@@ -24,16 +24,19 @@ Every department and every database module belongs to one stack. The office show
 | Work Order Stack | Live | `stacks/facilities` | `facilities` | COO |
 | Facility Rental Stack | Live | `stacks/rentals` | `rentals` | COO |
 | Project Management Stack | Live | `stacks/capital` | `capital` | COO |
-| Energy Management Stack | Coming soon | — | `energy` | COO |
+| Energy Management Stack | Live | `stacks/energy` | `energy` | COO |
 | Transportation Stack | Coming soon | — | `transportation` | COO |
-| Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance` | `procurement`, `finance` | CFO |
+| Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance`, `stacks/payroll` | `procurement`, `finance`, `payroll` | CFO |
+| Planning and Funding Stack | Live | `stacks/planning` | `planning`, `federal_programs` | CFO |
 | Human Resource Stack | Live | `stacks/people` | `people` | CHRO |
 | Employee Stack | Live | `stacks/employee` | `employee` | CHRO |
 | Teaching and Learning Stack | Live | `stacks/learning` | `learning` | CAO |
 | Student Records Stack | Live | `stacks/student` | `student` | CAO |
+| Elevate Stack | Live | `stacks/elevate` | `elevate` | CAO |
 | Information Technology Stack | Live | `stacks/technology` | `technology` | CTO |
-| Board and Governance Stack | Coming soon | — | `governance` | Chief of Staff |
-| Communications Stack | Coming soon | — | `communications` | CCO |
+| Board and Governance Stack | Live | `stacks/governance` | `governance` | Chief of Staff |
+| Public Information Stack | Live | `stacks/public_information` | `public_information` | Chief of Staff |
+| Communications Stack | Live | `stacks/communications` | `communications` | CCO |
 | District AI Assistant | Coming soon | — | — | — |
 <!-- /manifest:stacks -->
 
@@ -129,6 +132,14 @@ For each department a chief owns, the workspace shows:
 | `student.family.registered` | Student Records (family portal) | The parent's portal account is linked; messaging can reach them there |
 | `student.family.restricted_invite` | Student Records (parent portal) | The campus office is alerted that a restricted address was invited |
 | `student.rights.transferred` | Student Records (18th-birthday review) | Reviewers' queues update; parent portal access to records pauses until the review is resolved |
+| `student.enrollment.started` / `student.enrollment.ended` | Student Records (campus office, 0153) | Rosters, transportation and nutrition can add or drop the student |
+| `student.registration.submitted` / `student.registration.approved` | Student Records (family portal or campus office, 0153) | The campus office's queue updates; approval creates the student and the enrollment |
+| `student.attendance.absent` | Student Records (teacher's roll or the attendance office, 0154) | Messaging can tell the family; the payload says only student, day and excused or not |
+| `student.schedule.published` | Student Records (counselor or campus administrator, 0155) | Teaching and Learning builds its classes, teachers of record and rosters from it (`learning_on_schedule_published`) |
+| `learning.grades.posted` | Teaching and Learning (the teacher of the class, 0156) | Student Records records the grades as official for the open grading period (`student_on_grades_posted`) |
+| `student.report_cards.issued` | Student Records (closing a grading period, 0156) | The family portal shows the period's report card |
+| `student.discipline.action_assigned` | Student Records (a campus administrator, 0157) | Says only student, removal or not, first day and days; never the narrative |
+| `student.plan.finalized` | Student Records (the case manager, 0158) | Says only that a plan was finalized for a student; never the program or its content |
 | `core.legal_baseline.changed` | Core (Superintendent, with a board reference) | Every stack re-reads rules, settings and retention series from the district's new baseline |
 | `core.legal_config.approved` | Core (legal configuration) | Stacks that use the setting re-read it from its effective date (`legal_value`) |
 | `finance.board_threshold.changed` | Finance (CFO, with a board action) | Approval limits above the new threshold are lowered; open approvals are re-checked |
@@ -154,3 +165,39 @@ For each department a chief owns, the workspace shows:
 | `finance.opening_balance.posted` | Finance (0141, MG-01) | Nothing yet. Raised when a second person posts a fund's opening balance brought over from the district's current system |
 | `finance.cutover.signed` | Finance (0141, MG-03) | Nothing yet. Raised when the chief over finance signs off the cut-over checklist; the checklist is filed and hashed |
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
+| `communications.message.sent` / `communications.delivery.failed` | Communications (0147, CM-03) | Nothing yet. Raised when a message or alert goes out, and when a delivery fails |
+| `governance.item.proposed` | Board and Governance (0167) | Nothing yet. Raised when a rule proposes a Board item from another stack's event; the item is on no agenda |
+| `governance.policy.adopted` | Board and Governance (0169) | Nothing yet. Raised when a person records the carried motion that adopted a policy revision |
+| `public_information.request.received` | Public Information (0174) | Nothing yet. Raised when a request is saved; carries the tracking number, not the requestor or the words |
+| `public_information.request.closed` | Public Information (0174) | Nothing yet. Raised when a request is closed or withdrawn, with the outcome |
+| `elevate.framework.approved` | Elevate (0186) | Nothing yet. Raised when a second person approves a framework and it is sealed; carries the short name, version and effective date |
+| `elevate.evaluation.assigned` | Elevate (0186) | Nothing yet. Raised when an appraisal is assigned; carries who, the cycle and the framework version |
+| `elevate.observation.shared` / `elevate.summative.shared` | Elevate (0187) | Nothing yet. Raised when a visit or a summative is shared with the employee; carries who and what kind, never the words or a rating |
+| `elevate.evaluation.completed` | Elevate (0187) | Nothing yet (Human Resource is the intended listener). Raised when an appraisal is closed; carries the employee and the framework version, never a rating |
+| `elevate.coach.assigned` | Elevate (0188) | Nothing yet. Raised when an instructional coach is assigned; carries the coach, the educator and the first day |
+| `elevate.growth.need_named` | Elevate (0188) | Nothing yet (Teaching and Learning is the intended listener, to plan professional learning). Raised when a need is added to a growth plan; carries the educator, where it came from and the dimension, never the words or a rating |
+| `elevate.second_appraisal.requested` | Elevate (0191) | Elevate itself tells the Educator Effectiveness office (0194). Raised when a teacher asks for a second appraisal; carries the appraisal and whether it is of a visit or the summative, never the reason |
+| `elevate.observation.shared` / `elevate.summative.shared` (listened to) | Elevate (0194) | Elevate tells the employee, in a notice that says only that something waits and where |
+| `learning.standard.saved` | Teaching and Learning (0189) | Elevate keeps a reference to the standard, so professional learning and growth plan lines can name it. Raised when a standard is saved or changed; carries its code, words, subject and grade |
+| `learning.material.adopted` / `learning.material.retired` | Teaching and Learning (0189) | Elevate keeps a reference to the adopted material, and marks one the district stops using. Raised for a district-tier item whose source is adopted and that is active, and when it stops being so |
+| `learning.growth.measured` | Teaching and Learning (planned, not built) | Elevate would enter a growth result on the teacher's appraisal as counts. Until it is built a person enters results from the measure's source (0192) |
+| `governance.motion.recorded` / `governance.minutes.approved` | Board and Governance (0168) | Nothing yet. Raised when a person records a motion and its votes, and when the Board's approval of minutes is recorded |
+| `governance.change.verified` | Board and Governance (0172) | Nothing yet. Raised when a second person verifies a recorded change in law at its source |
+| `governance.impact.reviewed` | Board and Governance (0172) | Nothing yet. Raised when a person records the legal review of an impact assessment |
+| `governance.packet.published` | Board and Governance (0171) | Nothing yet. Raised when a person publishes a board packet to the trustees |
+| `governance.question.asked` / `governance.question.answered` | Board and Governance (0171) | Nothing yet. Raised when a trustee asks a question (it also becomes a core task for Board Services) and when staff answer it |
+| `governance.agenda.published` / `governance.agenda.reopened` | Board and Governance (0167) | Nothing yet. Raised when a person publishes an agenda, and when a published agenda is reopened to change it |
+| `planning.plan.submitted` / `planning.plan.returned` / `planning.plan.approved` | Planning and Funding (0214) | Nothing yet. Raised when a plan is sent for approval, sent back with a reason, or approved and sealed (the approved event carries the plan's fingerprint). Board and Governance will hear the approved event to put performance objectives before the board |
+| `planning.plan.revision_started` / `planning.review.filed` | Planning and Funding (0215) | Nothing yet. Raised when a new version of an approved plan is started, and when an objective's review is filed. The approved event now names the version it supersedes |
+| `planning.strategy.assigned` / `planning.action.assigned` / `planning.objective.measured` | Planning and Funding (0214) | Nothing yet. Raised when a person is made responsible for a strategy or an action step, and when a measurement is recorded against an objective. No event carries a student |
+| `energy.exception.raised` / `energy.bill.received` | Energy Management (0163) | Nothing yet. Raised when a detector opens a new exception, and when a utility bill is entered |
+| `energy.bill.payment_requested` | Energy Management (0164) | Nothing yet. Raised when a person sends a utility bill to Business and Finance as a requisition (through `submit_requisition`, which announces `procurement.requisition.submitted`) |
+| `core.report.sealed` / `core.report.submitted` / `core.report.finding_opened` | Core reporting (0145, SR-02, SR-03) | Nothing yet. A run sealed with its hash, the agency's receipt recorded, new would-fail findings |
+| `core.signature.sent` / `core.signature.signed` | Core signatures (0204) | Nothing yet. An envelope went out for signature; one signer signed. The payload names the source record (`source.stack`, `kind`, `id`, `ref`) |
+| `core.signature.completed` / `core.signature.sealed` | Core signatures (0204, 0206) | `sealed` carries the `documents` id, the SHA-256 of the signed copy, whether it was digitally sealed, and the signers (name, part, when). Student Records adds a plan's signers to `plan_signatures` (`student_on_signature_sealed`, 0206) |
+| `core.signature.declined` / `core.signature.voided` / `core.signature.expired` | Core signatures (0204) | Nothing yet. The envelope stopped; the source stack can reopen its record |
+| `payroll.run.released` | Payroll (0149, PY-08) | Finance posts one balanced entry: pay and the district's share to the positions' accounts, net pay to cash, withholdings to payables |
+| `payroll.check.voided` | Payroll (0149, PY-08) | Finance reverses that paycheck's lines; the Employee Stack marks the stub void |
+| `payroll.stub.issued` | Payroll (0149, PY-09) | The Employee Stack files the pay stub and notifies the employee (topic `payroll.pay_stub`, required) |
+| `payroll.cutover.signed` | Payroll (0149, PY-11) | Nothing yet. Raised when the chief over Payroll signs a parallel run with no differences |
+| `employee.withholding.submitted` / `employee.deposit.submitted` | Employee Stack (not yet published) | Payroll keeps the W-4 as written (no Social Security number) and the deposit's bank name and last four |

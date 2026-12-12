@@ -1,0 +1,167 @@
+-- A sandbox opens on the whole demo district, not only its first seed file, and still opens weeks after seeding.
+-- Opening one copies every district table and moves every date forward by the whole weeks since the district was seeded, so
+-- a seed row that copies cleanly on the day it is loaded can still stop every later visitor (0180).
+-- Run: core/tests/run.sh core/tests/sandbox_full_demo.test.sql
+\i supabase/seed/demo.sql
+\i supabase/seed/demo_it.sql
+\i supabase/seed/demo_it_network.sql
+\i supabase/seed/demo_it_cyber.sql
+\i supabase/seed/demo_hiring.sql
+\i supabase/seed/demo_campus.sql
+\i supabase/seed/demo_students.sql
+\i supabase/seed/demo_learning.sql
+\i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_comms.sql
+\i supabase/seed/demo_payroll.sql
+\i supabase/seed/demo_energy.sql
+\i supabase/seed/demo_governance.sql
+\i supabase/seed/demo_public_information.sql
+\i supabase/seed/demo_elevate.sql
+\i supabase/seed/demo_planning.sql
+\i supabase/seed/demo_signatures.sql
+\set TPL 'a0000000-0000-0000-0000-000000000001'
+select t_ok((select count(*) from energy_budgets where org_id = :'TPL') > 0 and (select count(*) from legal_holds where org_id = :'TPL' and matter_type = 'public_information_request') > 0,
+            'The demo district has monthly budgets and public information holds, the rows that stopped the copy');
+-- The seed files loaded here are the ones scripts/load-demo.sh loads.
+\set loader `grep -o "demo[a-z_]*\.sql" scripts/load-demo.sh | sort -u | tr '\n' ' '`
+\set here `grep -o "^.i supabase/seed/demo[a-z_]*\.sql" core/tests/sandbox_full_demo.test.sql | sed 's#.*/##' | sort -u | tr '\n' ' '`
+select t_ok(:'loader' = :'here' and length(:'loader') > 100, 'Every seed file the loader names is loaded here');
+
+create temp table officer_checks (box uuid, refusal text);
+create function pg_temp.visit(p_user uuid, p_days int) returns uuid language plpgsql as $$
+declare r jsonb;
+begin
+  reset role;
+  update organizations set seeded_at = now() - make_interval(days => p_days) where id = 'a0000000-0000-0000-0000-000000000001';
+  insert into auth.users (id, is_anonymous) values (p_user, true);
+  set role authenticated;
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'is_anonymous', true)::text, false);
+  r := start_demo('wo_director');
+  if not (r ->> 'allowed')::boolean or not (r ->> 'new_sandbox')::boolean then raise exception 'no sandbox: %', r; end if;
+  reset role;
+  -- still inside this visitor's sandbox: can the Public Information Officer open the office? (0182)
+  insert into officer_checks select (r ->> 'sandbox')::uuid, check_authority(p.id, 'pir.view', 'public_information_office', null, null)
+    from people p where p.org_id = (r ->> 'sandbox')::uuid and p.template_id = (select person from demo_personas where key = 'pio');
+  return (r ->> 'sandbox')::uuid;
+end $$;
+create function pg_temp.same(p_table text, p_box uuid) returns boolean language plpgsql as $$
+declare a bigint; b bigint;
+begin
+  execute format('select count(*) from %I where org_id = $1', p_table) into a using 'a0000000-0000-0000-0000-000000000001'::uuid;
+  execute format('select count(*) from %I where org_id = $1', p_table) into b using p_box;
+  return a = b and a > 0;
+end $$;
+
+select pg_temp.visit('00000000-0000-0000-0000-0000000000a0', 0) as box0 \gset
+select t_ok(pg_temp.same('energy_budgets', :'box0') and pg_temp.same('legal_holds', :'box0') and pg_temp.same('tasks', :'box0') and pg_temp.same('pir_requests', :'box0')
+        and pg_temp.same('pir_found', :'box0') and pg_temp.same('pir_reviews', :'box0') and pg_temp.same('work_orders', :'box0'),
+            'On the day it is seeded, a sandbox holds every row of the whole demo district');
+select t_ok((select count(*) = count(distinct hold_no) from legal_holds where org_id = :'box0')
+        and not exists (select 1 from legal_holds h where h.org_id = :'box0' and not exists (select 1 from tasks t where t.org_id = :'box0' and t.id = h.source_task)),
+            'Each copied hold keeps its number and points at the copied task: copying a task places no second hold');
+
+select pg_temp.visit('00000000-0000-0000-0000-0000000000a6', 6) as box6 \gset
+select pg_temp.visit('00000000-0000-0000-0000-0000000000a9', 45) as box45 \gset
+select pg_temp.visit('00000000-0000-0000-0000-0000000000af', 200) as box200 \gset
+select t_ok(pg_temp.same('energy_budgets', :'box6') and pg_temp.same('energy_budgets', :'box45') and pg_temp.same('energy_budgets', :'box200') and pg_temp.same('legal_holds', :'box200')
+        and pg_temp.same('pir_requests', :'box45'), 'Six, 45 and 200 days after seeding, a sandbox still opens with every row');
+select t_ok(not exists (select 1 from energy_budgets where org_id in (:'box6', :'box45', :'box200') and extract(day from month) <> 1)
+        and (select min(month) from energy_budgets where org_id = :'box6') = (select min(month) from energy_budgets where org_id = :'TPL')
+        and (select min(month) from energy_budgets where org_id = :'box45') = (select (min(month) + interval '1 month')::date from energy_budgets where org_id = :'TPL')
+        and (select min(month) from energy_budgets where org_id = :'box200') = (select (min(month) + interval '6 months')::date from energy_budgets where org_id = :'TPL'),
+            'A budget month stays the first of a month and moves by whole months: none after 6 days, one after 45, six after 200');
+select t_ok((select min(received_at) from pir_requests where org_id = :'box6') = (select min(received_at) from pir_requests where org_id = :'TPL')
+        and (select min(received_at) from pir_requests where org_id = :'box200') = (select min(received_at) + interval '196 days' from pir_requests where org_id = :'TPL'),
+            'Every other date moves by the whole weeks that have fully passed since seeding (0185): none after 6 days, 28 weeks after 200');
+select t_ok(not exists (select 1 from pir_events where org_id = :'box6' and at > now()) and not exists (select 1 from pir_requests where org_id = :'box6' and received_at > now()),
+            'Six days after seeding, nothing in the sandbox has happened in the future');
+select t_ok((select count(*) from legal_holds where org_id = :'TPL') = (select count(*) from legal_holds where org_id = :'box200')
+        and (select count(*) from audit_log where org_id = :'box200' and action = 'legal.hold.place') <= (select count(*) from audit_log where org_id = :'TPL' and action = 'legal.hold.place'),
+            'No hold is placed, and none is logged as placed, by the copy');
+-- A role in force in the demo district is in force in every sandbox (0182). The copy moves dates to the nearest whole week, which
+-- can be more days than have passed since seeding: a role granted on seeding day then started "next week", and its persona was refused.
+select t_ok((select count(*) from role_assignments a where a.org_id = :'TPL' and assignment_active(a)) > 40
+        and (select bool_and((select count(*) from role_assignments a where a.org_id = b and assignment_active(a))
+                           = (select count(*) from role_assignments a where a.org_id = :'TPL' and assignment_active(a)))
+             from unnest(array[:'box0', :'box6', :'box45', :'box200']::uuid[]) b),
+            'Zero, 6, 45 and 200 days after seeding, every role in force in the demo district is in force in the sandbox');
+select t_ok((select count(*) = 4 and count(refusal) = 0 from officer_checks),
+            'The Public Information Officer can open the Public Information Office in each of those sandboxes');
+-- The copy takes longer than a signed-in call is normally allowed on the hosted database (0181).
+select t_ok((select count(*) >= 1 and bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p
+              where p.pronamespace = 'public'::regnamespace and p.prosrc like '%_clone_org(%' and p.proname <> '_clone_org'),
+            'Every function that copies a district carries its own time limit');
+
+-- Loading the demo again while visitors' sandboxes exist touches only the demo district (0184). The seed linked every
+-- bank account to every cash account in the database, whichever district each belonged to, so the demo district came
+-- to hold links to records inside sandboxes; every later sandbox copied them, and none of those sandboxes could be deleted.
+reset role;
+select set_config('request.jwt.claims', '', false) \g /dev/null
+\i supabase/seed/demo.sql
+\i supabase/seed/demo_it.sql
+\i supabase/seed/demo_it_network.sql
+\i supabase/seed/demo_it_cyber.sql
+\i supabase/seed/demo_hiring.sql
+\i supabase/seed/demo_campus.sql
+\i supabase/seed/demo_students.sql
+\i supabase/seed/demo_learning.sql
+\i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_comms.sql
+\i supabase/seed/demo_payroll.sql
+\i supabase/seed/demo_energy.sql
+\i supabase/seed/demo_governance.sql
+\i supabase/seed/demo_public_information.sql
+\i supabase/seed/demo_elevate.sql
+\i supabase/seed/demo_planning.sql
+\i supabase/seed/demo_signatures.sql
+create function pg_temp.cross_org() returns table(child text, col text, parent text, n bigint) language plpgsql as $$
+declare f record; k bigint;
+begin
+  for f in select c.conrelid::regclass as ch, a.attname as col, c.confrelid::regclass as pa, pa.attname as pcol
+             from pg_constraint c
+             join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+             join pg_attribute pa on pa.attrelid = c.confrelid and pa.attnum = c.confkey[1]
+            where c.contype = 'f' and array_length(c.conkey, 1) = 1 and c.connamespace = 'public'::regnamespace
+              and c.confrelid <> 'organizations'::regclass
+              and exists (select 1 from pg_attribute x where x.attrelid = c.conrelid and x.attname = 'org_id' and not x.attisdropped)
+              and exists (select 1 from pg_attribute x where x.attrelid = c.confrelid and x.attname = 'org_id' and not x.attisdropped) loop
+    execute format('select count(*) from %s c join %s p on p.%I = c.%I where c.org_id <> p.org_id', f.ch, f.pa, f.pcol, f.col) into k;
+    if k > 0 then child := f.ch::text; col := f.col; parent := f.pa::text; n := k; return next; end if;
+  end loop;
+end $$;
+select t_ok((select count(*) from bank_cash_accounts where org_id = :'TPL') > 0 and not exists (select 1 from pg_temp.cross_org()),
+            'After the demo is loaded again beside four sandboxes, no row in any district points at a row in another');
+
+-- A sandbox can be thrown away (0183). A request's history only grows, but deleting the whole sandbox takes its history with it:
+-- "Start over" was refused, and sandboxes past their seven days were skipped by the weekly cleanup, from the day the
+-- Public Information demo data was loaded.
+create function pg_temp.start_over(p_user uuid) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin
+  set role authenticated;
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'is_anonymous', true)::text, false);
+  r := reset_sandbox();
+  reset role;
+  return r;
+end $$;
+select t_ok((select count(*) from pir_events where org_id = :'box6') > 0 and t_allowed(pg_temp.start_over('00000000-0000-0000-0000-0000000000a6')), 'A visitor with requests in the sandbox presses Start over');
+select t_ok(not exists (select 1 from organizations where id = :'box6') and not exists (select 1 from pir_events where org_id = :'box6')
+        and not exists (select 1 from pir_reviews where org_id = :'box6') and not exists (select 1 from legal_holds where org_id = :'box6'),
+            'A visitor starts over: the sandbox and its request history are gone');
+update organizations set expires_at = now() - interval '1 hour' where id = :'box45';
+select ops.purge_demo() \gset
+select t_ok(not exists (select 1 from organizations where id = :'box45') and not exists (select 1 from pir_events where org_id = :'box45'),
+            'A sandbox past its seven days is purged, history and all');
+select t_ok((select count(*) from pir_events where org_id = :'TPL') > 0 and exists (select 1 from organizations where id = :'box200'),
+            'The demo district and the other sandboxes are untouched');
+do $$ begin
+  begin delete from pir_events where org_id = 'a0000000-0000-0000-0000-000000000001'; raise exception 'history deleted';
+  exception when check_violation then null; end;
+  begin update pir_events set org_id = org_id where org_id = 'a0000000-0000-0000-0000-000000000001'; raise exception 'history edited';
+  exception when check_violation then null; end;
+end $$;
+select t_ok(true, 'In a district that still exists, a request''s history can be neither edited nor removed');
+select t_ok((select bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p where p.proname = 'reset_sandbox'),
+            'Starting over carries its own time limit, like opening a sandbox');
