@@ -327,6 +327,20 @@ await page.goto(base + '/#/planning_funding/progress'); await settled();
 { await page.locator('main [data-m]').first().click(); await page.waitForSelector('#dlg[open]');
   ok(/Measurements are added, never changed/.test(await page.locator('#dlg').innerText()), 'Planning: recording a measurement shows the baseline and target, and that measurements only grow');
   await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/plans?plan=demo'); await settled();
+{ const t = await page.textContent('main');
+  ok(/A change is a new version\./.test(t) && await page.locator('main #revise').count() === 1 && await page.locator('main #forward').count() === 1, 'Planning: the plan in force offers a new version and a copy to next year');
+  ok(await page.locator('main [data-rev]').count() >= 1, 'Planning: an objective links to its filed review');
+  await page.locator('main [data-rev]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/A filed review is not edited/.test(await page.locator('#dlg').innerText()) && /arithmetic, not a judgment/.test(await page.locator('#dlg').innerText()), 'Planning: a filed review shows its numbers and says the expected value is arithmetic');
+  await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/reviews'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .kpi').count() === 3 && /Neither sets dates: these are the district's own/.test(t), 'Planning: Reviews says the review dates are the district\'s choice, not the law\'s');
+  ok(await page.locator('main [data-write]').count() >= 1 && await page.locator('main [data-read]').count() >= 1 && /Nothing is reassigned by the system/.test(t), 'Planning: open reviews can be written, filed ones read, and overdue work is shown, not reassigned');
+  await page.locator('main [data-write]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/records the latest measurement on file as its actual value/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg #pfrevdraft').count() === 1, 'Planning: writing a review shows the measurement on file and offers a draft before filing');
+  await shot('planning-review'); await page.keyboard.press('Escape'); }
 await page.goto(base + '/#/planning_funding/what-the-law-asks'); await settled();
 { const t = await page.textContent('main');
   ok(await page.locator('main .pf-law').count() === 20 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 3, 'Planning: what the law asks lists twenty items, with the three statute sections linked to the State\'s page');

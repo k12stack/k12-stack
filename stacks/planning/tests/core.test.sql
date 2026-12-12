@@ -23,6 +23,9 @@ insert into org_units (id, name, kind, reports_to, head_person) values
   ('campus_u', 'Other Elementary', 'campus', 'supt', :'PR2');
 insert into role_assignments (person_id, department_id, role) values (:'DIR', 'improvement_planning', 'Director'), (:'SPC', 'improvement_planning', 'Specialist');
 update authority_rules set department = 'improvement_planning' where action like 'planning.%' and role_min is not null;
+update settings set value = '"America/Chicago"' where key = 'district_timezone';
+-- "today" is the district's day, taken once, so the file passes at any hour (the database's own date runs ahead in the evening)
+select (now() at time zone 'America/Chicago')::date as today \gset
 
 select t_ok((select status from stack_catalog where app_id = 'planning_funding') = 'live', 'The Planning and Funding Stack is live in the catalog');
 select t_ok((select count(*) from pf_requirements where applies_to = 'District') = 10 and (select count(*) from pf_requirements where applies_to = 'Campus') = 10
@@ -57,9 +60,9 @@ select pf_save_goal(:'dplan', null, jsonb_build_object('title', 'Every student r
 select pf_save_objective(:'dgoal', null, '{"statement":"Raise grade 3 reading at Meets or above"}') as o1 \gset
 select t_ok(t_allowed(:'o1'::jsonb) and jsonb_array_length(:'o1'::jsonb -> 'still_needs') >= 5, 'An objective is saved and says what it still needs to be measurable');
 select (:'o1'::jsonb) ->> 'id' as dobj \gset
-select t_ok(not t_allowed(pf_record_measurement(:'dobj', current_date, 60)), 'A measurement is refused until the objective is measurable');
+select t_ok(not t_allowed(pf_record_measurement(:'dobj', :'today'::date, 60)), 'A measurement is refused until the objective is measurable');
 select t_ok(jsonb_array_length(pf_save_objective(null, :'dobj', jsonb_build_object('statement', 'Raise grade 3 reading at Meets or above from 58% to 70%', 'measure', 'State reading assessment', 'population', 'All grade 3 students',
-     'unit', '%', 'baseline', 58, 'target', 70, 'starts_on', current_date - 100, 'due_on', current_date + 100, 'owner', :'SPC', 'addresses', array['TEC-11.252-a-2'])) -> 'still_needs') = 0,
+     'unit', '%', 'baseline', 58, 'target', 70, 'starts_on', :'today'::date - 100, 'due_on', :'today'::date + 100, 'owner', :'SPC', 'addresses', array['TEC-11.252-a-2'])) -> 'still_needs') = 0,
      'With a baseline, target, measure, population, date and owner it is measurable');
 select t_ok(not t_allowed(pf_submit_plan(:'dplan')), 'A plan with an objective and no strategy is not submitted');
 select pf_save_strategy(:'dobj', null, jsonb_build_object('description', 'Daily small-group reading intervention in kindergarten to grade 3', 'owner', :'TCH', 'monitoring', 'Every six weeks', 'formative', 'Benchmark results', 'addresses', array['TEC-11.252-a-3', 'TEC-11.252-a-6'])) ->> 'id' as dstr \gset
@@ -84,7 +87,7 @@ select t_ok(t_allowed(pf_submit_plan(:'dplan')), 'A returned plan is submitted a
 select set_config('request.jwt.claim.sub', :'DIR', false);
 select pf_decide_plan(:'dplan', true) as ap \gset
 select t_ok(t_allowed(:'ap'::jsonb) and length(:'ap'::jsonb ->> 'sha256') = 64, 'The Director approves it and the plan is sealed with a fingerprint');
-select t_ok(t_allowed(pf_record_board_action(:'dplan', 'Performance objectives approved 7-0', current_date)), 'The board''s action is recorded on the plan');
+select t_ok(t_allowed(pf_record_board_action(:'dplan', 'Performance objectives approved 7-0', :'today'::date)), 'The board''s action is recorded on the plan');
 
 -- sealed
 select set_config('request.jwt.claim.sub', :'SPC', false);
@@ -109,12 +112,12 @@ select t_ok(not t_allowed(pf_save_goal(:'dplan', null, '{"title":"Late goal"}'))
 -- doing the work carries on after approval
 select set_config('request.jwt.claim.sub', :'TCH', false);
 select t_ok(pf_plan(:'dplan') ->> 'status' = 'Approved', 'Any staff member can read an approved plan');
-select pf_save_action(:'dstr', null, 'Schedule the intervention blocks', :'TCH', current_date + 14) ->> 'id' as act1 \gset
+select pf_save_action(:'dstr', null, 'Schedule the intervention blocks', :'TCH', :'today'::date + 14) ->> 'id' as act1 \gset
 select t_ok(:'act1' is not null and t_allowed(pf_complete_action(:'act1', 'Done for all four grades')), 'The responsible person adds an action step and marks it done');
-select t_ok(not t_allowed(pf_record_measurement(:'dobj', current_date, 62)), 'Someone who does not own the objective cannot record its measurement');
+select t_ok(not t_allowed(pf_record_measurement(:'dobj', :'today'::date, 62)), 'Someone who does not own the objective cannot record its measurement');
 select set_config('request.jwt.claim.sub', :'SPC', false);
-select t_ok(not t_allowed(pf_record_measurement(:'dobj', current_date + 1, 62)), 'A measurement is not dated in the future');
-select pf_record_measurement(:'dobj', current_date, 64) as m1 \gset
+select t_ok(not t_allowed(pf_record_measurement(:'dobj', :'today'::date + 1, 62)), 'A measurement is not dated in the future');
+select pf_record_measurement(:'dobj', :'today'::date, 64) as m1 \gset
 select t_ok(t_allowed(:'m1'::jsonb) and (:'m1'::jsonb -> 'standing' ->> 'label') = 'On track' and (:'m1'::jsonb -> 'standing' ->> 'progress')::numeric = 0.5,
             'The owner records 64 against 58 to 70: halfway, halfway through the time, on track');
 select t_ok(t_allowed(pf_set_strategy_status(:'dstr', 'Under way')), 'A strategy''s status moves after approval');
@@ -126,7 +129,7 @@ select t_ok(:'cplan' is not null and (pf_plan(:'cplan') ->> 'owner') = :'PRN', '
 select t_ok(jsonb_array_length(pf_plan(:'cplan') -> 'requirements') = 10 and (pf_plan(:'cplan') -> 'requirements' -> 0 ->> 'cite') = '11.253(d)(1)', 'A campus plan shows the ten items of 11.253(d)');
 select t_ok(t_allowed(pf_save_need(:'cplan', null, '{"category":"Student achievement","statement":"Grade 3 reading at Meets is 52 percent","data_source":"State assessment results, spring 2026","addresses":["TEC-11.253-d-1"]}')), 'The principal records a finding');
 select pf_save_goal(:'cplan', null, '{"title":"Campus attendance"}') ->> 'id' as cg0 \gset
-select pf_save_objective(:'cg0', null, jsonb_build_object('statement', 'Raise attendance from 93 to 95 percent', 'measure', 'Attendance rate', 'population', 'All students', 'unit', '%', 'baseline', 93, 'target', 95, 'due_on', current_date + 150, 'owner', :'PRN')) ->> 'id' as cobj0 \gset
+select pf_save_objective(:'cg0', null, jsonb_build_object('statement', 'Raise attendance from 93 to 95 percent', 'measure', 'Attendance rate', 'population', 'All students', 'unit', '%', 'baseline', 93, 'target', 95, 'due_on', :'today'::date + 150, 'owner', :'PRN')) ->> 'id' as cobj0 \gset
 select t_ok(t_allowed(pf_save_strategy(:'cobj0', null, jsonb_build_object('description', 'Call home on the second absence', 'owner', :'TCH'))), 'The principal adds a goal, an objective and a strategy');
 select t_ok(not t_allowed(pf_submit_plan(:'cplan')) and (pf_submit_plan(:'cplan') ->> 'reason') like '%required for every campus%', 'A campus plan is not submitted without a goal under the district goal marked required');
 select t_ok(t_allowed(pf_save_goal(:'cplan', null, jsonb_build_object('title', 'Grade 3 reading', 'supports', :'dgoal'))), 'The campus adds a goal that supports the district goal');

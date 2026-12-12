@@ -576,13 +576,18 @@ export default {
           "Plans",
           "Funding",
           "Progress",
+          "Reviews",
           "What the law asks",
           "Priorities",
-          "Settings"
+          "Settings",
+          "Import"
         ]
       },
       "menuNeeds": {},
-      "importKinds": [],
+      "importKinds": [
+        "planning_priorities",
+        "planning_review_windows"
+      ],
       "settingsCategories": [
         "Planning and Funding"
       ],

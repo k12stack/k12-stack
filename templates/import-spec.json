@@ -3099,6 +3099,78 @@
   ]
  },
  {
+  "kind": "planning_priorities",
+  "title": "Strategic priorities",
+  "who": "Planning and Accountability (Manager and above)",
+  "description": "The district's strategic priorities. A goal in any improvement plan can serve one, so the money planned and the results under a priority add up. A row whose name is already on file updates it.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Early literacy"
+   },
+   {
+    "name": "description",
+    "required": false,
+    "type": "text",
+    "help": "What the priority means, in a sentence.",
+    "example": "Every child reads on grade level by the end of grade 3."
+   },
+   {
+    "name": "order",
+    "required": false,
+    "type": "number",
+    "help": "Where it sits in the list.",
+    "example": "1"
+   }
+  ]
+ },
+ {
+  "kind": "planning_review_windows",
+  "title": "Plan review windows",
+  "who": "Planning and Accountability (Manager and above)",
+  "description": "The dates the district reviews progress on its improvement plans: formative reviews during the year and a summative review at the end. The dates are the district's own; no law sets them. A row whose year and name are already on file updates it.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "Written like 2026-27.",
+    "example": "2026-27"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Fall formative review"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Formative | Summative",
+    "help": "",
+    "example": "Formative"
+   },
+   {
+    "name": "opens_on",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2026-11-02"
+   },
+   {
+    "name": "due_on",
+    "required": true,
+    "type": "date",
+    "help": "On or after the day it opens.",
+    "example": "2026-11-20"
+   }
+  ]
+ },
+ {
   "kind": "utility_providers",
   "title": "Utility providers",
   "who": "Energy Management (Manager and above)",
