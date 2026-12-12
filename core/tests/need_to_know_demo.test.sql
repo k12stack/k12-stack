@@ -6,20 +6,35 @@
 \i supabase/seed/demo_hiring.sql
 \i supabase/seed/demo_campus.sql
 
--- 1. No table is readable by level alone, except the nine listed in 0217 with the reason for each.
+-- 1. No table is readable by level alone, except the nine listed in 0217 and org_sign_in (0223), with the reason for each.
+-- A level-only rule has three spellings once Postgres stores it: "(SELECT current_level())", the
+-- "(SELECT coalesce(current_level(), 0))" form 0123 to 0133 used, and a bare "current_level()". 0217's guard knew only
+-- the first, which is how sixteen finance and purchasing tables stayed open (0223). This one knows all three.
+create or replace function ntk_level_term() returns text language sql immutable as $$
+  select $t$(SELECT current_level\(\) AS current_level\)|SELECT COALESCE\(current_level\(\), 0\) AS "coalesce"\)|current_level\(\))$t$
+$$;
 select t_ok(
   not exists (
     select 1 from pg_policies
      where schemaname = 'public' and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL') and roles::text like '%authenticated%'
-       and qual ~ '^[\s(]*SELECT current_level\(\) AS current_level\)\s*>= 1\)(\s*AND \(\( SELECT current_level\(\) AS current_level\) <= [56]\)\))?[\s)]*$'
+       and qual ~ ('^[\s(]*' || ntk_level_term() || '\s*>= 1\)(\s*AND [\s(]*' || ntk_level_term() || '\s*<= [56]\))?[\s)]*$')
        and tablename not in ('calendar_workdays', 'work_calendars', 'leave_types', 'pay_dates', 'credential_types', 'import_kinds',
-                             'notification_templates', 'role_capabilities', 'people')),
-  'No table is readable by every employee except the nine 0217 lists: '
+                             'notification_templates', 'role_capabilities', 'people', 'org_sign_in')),
+  'No table is readable by every employee except the nine 0217 lists and org_sign_in: '
   || coalesce((select string_agg(tablename, ', ') from pg_policies
                 where schemaname = 'public' and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL') and roles::text like '%authenticated%'
-                  and qual ~ '^[\s(]*SELECT current_level\(\) AS current_level\)\s*>= 1\)(\s*AND \(\( SELECT current_level\(\) AS current_level\) <= [56]\)\))?[\s)]*$'
+                  and qual ~ ('^[\s(]*' || ntk_level_term() || '\s*>= 1\)(\s*AND [\s(]*' || ntk_level_term() || '\s*<= [56]\))?[\s)]*$')
                   and tablename not in ('calendar_workdays', 'work_calendars', 'leave_types', 'pay_dates', 'credential_types', 'import_kinds',
-                                        'notification_templates', 'role_capabilities', 'people')), 'none'));
+                                        'notification_templates', 'role_capabilities', 'people', 'org_sign_in')), 'none'));
+
+select t_ok(
+  (select bool_and(q ~ ('^[\s(]*' || ntk_level_term() || '\s*>= 1\)(\s*AND [\s(]*' || ntk_level_term() || '\s*<= [56]\))?[\s)]*$'))
+     from unnest(array['((( SELECT current_level() AS current_level) >= 1) AND (( SELECT current_level() AS current_level) <= 5))',
+                       '((( SELECT COALESCE(current_level(), 0) AS "coalesce") >= 1) AND (( SELECT COALESCE(current_level(), 0) AS "coalesce") <= 5))',
+                       '((current_level() >= 1) AND (current_level() <= 6))', '(( SELECT current_level() AS current_level) >= 1)']) q)
+  and not ('((( SELECT current_level() AS current_level) >= 1) AND app_staff(''business_office''::text))'
+           ~ ('^[\s(]*' || ntk_level_term() || '\s*>= 1\)(\s*AND [\s(]*' || ntk_level_term() || '\s*<= [56]\))?[\s)]*$')),
+  'The guard knows every spelling of a level-only rule, and leaves a need-to-know rule alone');
 
 -- 2. Each demo person, signed in, counts what they can read.
 create temp table ntk (persona text, rel text, n int);
@@ -36,7 +51,8 @@ create temp table ntk_totals as
   union all select 'legal_holds', (select count(*) from legal_holds) union all select 'vendor_profiles', (select count(*) from vendor_profiles)
   union all select 'records:vendor', (select count(*) from records where kind = 'vendor') union all select 'records:bank_account', (select count(*) from records where kind = 'bank_account')
   union all select 'records:device', (select count(*) from records where kind = 'device') union all select 'records:location', (select count(*) from records where kind = 'location')
-  union all select 'people', (select count(*) from people) union all select 'person_capabilities', (select count(*) from person_capabilities);
+  union all select 'people', (select count(*) from people) union all select 'person_capabilities', (select count(*) from person_capabilities)
+  union all select 'budget_versions', (select count(*) from budget_versions) union all select 'coding_rules', (select count(*) from coding_rules);
 grant select on ntk_totals to authenticated;
 
 set role authenticated;
@@ -104,6 +120,16 @@ select t_ok(ntk_n('pur_requester', 'requisitions') > 0 and ntk_none('pur_request
             'A campus requester reads their department''s requisitions and no invoices, budgets or bank accounts');
 
 -- The System Architect sets up structure and reads no records
+-- 0223: the finance and purchasing tables the old guard missed.
+select t_ok((select n from ntk_totals where rel = 'budget_versions') > 0 and (select n from ntk_totals where rel = 'coding_rules') > 0,
+  'The demo has budget versions and coding rules to test with');
+select t_ok(ntk_none('campus_teacher', array['budget_versions', 'coding_rules']) and ntk_none('campus_custodian', array['budget_versions', 'coding_rules']),
+  'A teacher and a custodian read no budget versions or coding rules (0223)');
+select t_ok(ntk_none('wo_tech', array['budget_versions']) and ntk_none('it_helpdesk', array['budget_versions']), 'Budget versions stay with Business and Finance (0223)');
+select t_ok(ntk_all('bo_finance_chief', array['budget_versions', 'coding_rules']) and ntk_all('bo_ap_clerk', array['budget_versions']),
+  'Business and Finance still reads budget versions and coding rules (0223)');
+select t_ok(ntk_all('pur_requester', array['coding_rules']), 'A department requester still reads the coding rules the new requisition form offers (0223)');
+
 select t_ok(ntk_all('core', array['role_assignments', 'people'])
         and ntk_none('core', array['invoices', 'purchase_orders', 'requisitions', 'work_orders', 'it_tickets', 'change_orders', 'budget_lines', 'reservations']),
             'The System Architect reads the structure and none of the operational records');

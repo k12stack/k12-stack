@@ -234,12 +234,13 @@ const pages = {
   // BF-13: quotes, bids and proposals. The method is the district's own words; the law's timing and award factors
   // are shown, not enforced. An award by the only person who scored is refused on the server.
   async Procurements() {
-    const [sols, resp, scores, reqs, R, P, sets, micro, sat] = await Promise.all([
+    const [sols, resp, scores, reqs, R, P, sets, micro, sat, evals] = await Promise.all([
       soft(sel('solicitations', '*', q => q.order('created_at', { ascending: false })), []), soft(sel('solicitation_responses', '*'), []),
       soft(sel('solicitation_scores', '*'), []), soft(sel('requisitions', 'id,title,amount,status,solicitation,vendor', q => q.eq('status', 'Held: procurement needed')), []),
       records(['vendor']), peopleNames(),
       soft(sel('settings', 'key,value,label', q => q.in('key', ['competitive_threshold', 'board_threshold', 'quotes_required_at', 'quotes_required_count'])), []),
-      soft(rpc('federal_threshold', { p_kind: 'micro_purchase' }), null), soft(rpc('federal_threshold', { p_kind: 'simplified_acquisition' }), null)]);
+      soft(rpc('federal_threshold', { p_kind: 'micro_purchase' }), null), soft(rpc('federal_threshold', { p_kind: 'simplified_acquisition' }), null),
+      soft(sel('solicitation_evaluators', 'solicitation,person'), [])]);
     const setv = k => { const v = sets.find(x => x.key === k)?.value; return v == null ? null : +v; };
     const waiting = reqs.filter(r => !r.solicitation);
     const fed = (label, f) => `<li><b>${esc(label)}:</b> ${f?.amount == null ? 'not set' : money(f.amount)} <span class="muted small">${esc(f?.why || '')}</span></li>`;
@@ -278,13 +279,15 @@ const pages = {
       const open = x.status === 'Open';
       openDialog(`${x.id}: ${x.title}`, `<p>${esc(x.method)}${x.requisition ? ` · for ${esc(x.requisition)}` : ''} · ${status(x.status)}</p>
         <p class="small">Notices ${x.first_notice_on ? day(x.first_notice_on) : '—'} and ${x.second_notice_on ? day(x.second_notice_on) : '—'} · due ${x.due_at ? when(x.due_at) : '—'} · opened ${x.opened_at ? when(x.opened_at) : '—'}</p>
-        <p class="muted small">${esc(SOURCES.tec44031g.cite)}: ${esc(SOURCES.tec44031g.text)}</p>` +
+        <p class="muted small">${esc(SOURCES.tec44031g.cite)}: ${esc(SOURCES.tec44031g.text)}</p>
+        <p class="small"><b>Evaluation committee:</b> ${esc(evals.filter(e => e.solicitation === x.id).map(e => P[e.person] || 'Evaluator').join(', ') || 'none yet')}
+          <span class="muted">Until the award, bids and scores are read only by Purchasing and the committee, and each evaluator sees only their own scores.</span></p>` +
         table(rs, [{ h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Amount', num: true, v: r => r.amount == null ? '' : money(r.amount, true) },
           { h: 'Received', html: r => when(r.received_at) + (x.due_at && r.received_at > x.due_at ? ' ' + pill('Late', 'bad') : '') },
           { h: 'Scores', html: r => sc.filter(s => s.vendor === r.vendor).map(s => `<div class="small">${esc(s.criterion)}: <b>${num(s.score)}</b> <span class="muted">${esc(P[s.scorer] || '')}</span></div>`).join('') }],
           { search: false, empty: 'No responses recorded.' }) +
         `<p class="muted small">${esc(SOURCES.tec44031b.cite)}: ${esc(SOURCES.tec44031b.text)}</p>
-        <p class="formactions">${open ? '<button class="ghost sm" id="tl">Timeline</button> <button class="ghost sm" id="rsp">Record a response</button> <button class="ghost sm" id="scr">Score</button> <button class="ghost sm" id="awd">Award</button>' : ''}
+        <p class="formactions">${open ? '<button class="ghost sm" id="tl">Timeline</button> <button class="ghost sm" id="rsp">Record a response</button> <button class="ghost sm" id="cmt">Committee</button> <button class="ghost sm" id="scr">Score</button> <button class="ghost sm" id="awd">Award</button>' : ''}
           ${x.status === 'Awarded' ? '<button class="ghost sm" id="ctr">Record the board-approved contract</button>' : ''}
           ${['Open', 'Awarded'].includes(x.status) ? '<button class="ghost sm" id="cnl">Cancel</button>' : ''}</p>`, d => {
         const on = (id, fn) => d.querySelector(id)?.addEventListener('click', fn);
@@ -296,6 +299,9 @@ const pages = {
         on('#rsp', () => formDialog(`${x.id}: response`, [{ name: 'v', label: 'Vendor', type: 'select', options: vendors }, { name: 'a', label: 'Amount', type: 'number', step: '0.01' },
           { name: 'r', label: 'Received', type: 'datetime-local', required: true }, { name: 'n', label: 'Note', full: true }], 'Save',
           f => act('record_solicitation_response', { p_id: x.id, p_vendor_key: f.v, p_amount: f.a ? +f.a : null, p_received_at: new Date(f.r).toISOString(), p_note: f.n || null }, r => r.late ? 'Saved. It came in after the deadline.' : 'Saved')));
+        on('#cmt', () => formDialog(`${x.id}: evaluation committee`, [{ name: 'p', label: 'Add an evaluator', type: 'select',
+          options: Object.entries(P).map(([id, n]) => ({ value: id, label: n })).sort((a, b) => a.label.localeCompare(b.label)) }], 'Add',
+          f => act('add_solicitation_evaluator', { p_id: x.id, p_person: f.p }, 'Added to the committee'), 'Evaluators read the responses and score them. Anyone with a department role can sit on it.'));
         on('#scr', () => formDialog(`${x.id}: score`, [{ name: 'v', label: 'Response', type: 'select', options: rv }, { name: 'c', label: 'Criterion', required: true, placeholder: 'Purchase price' },
           { name: 's', label: 'Score', type: 'number', step: '0.01', min: 0, required: true }, { name: 'n', label: 'Note', full: true }], 'Save',
           f => act('score_solicitation_response', { p_id: x.id, p_vendor_key: f.v, p_criterion: f.c, p_score: +f.s, p_note: f.n || null }, 'Scored')));
