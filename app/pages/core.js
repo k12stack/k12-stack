@@ -171,20 +171,25 @@ export default {
 export async function settingsScreen({ categories = null, title = 'District settings',
   intro = 'Every district choice in one place, each with an owner. You can change the ones you own; the server checks the owner and the limits.' } = {}) {
   const all = await sel('settings', 'key,label,category,value,value_type,owner,options,min_value,max_value,basis,description', q => q.order('category').order('key'));
+  const units = await sel('org_units', 'id,name').catch(() => []);
   const rows = categories ? all.filter(r => categories.includes(r.category)) : all;
     const input = s => {
       const v = s.value;
-      if (s.value_type === 'boolean') return `<select name="v"><option ${v === true ? 'selected' : ''}>true</option><option ${v === false ? 'selected' : ''}>false</option></select>`;
+      if (s.value_type === 'boolean') return `<select name="v"><option value="true" ${v === true ? 'selected' : ''}>Yes</option><option value="false" ${v === false ? 'selected' : ''}>No</option></select>`;
+      // A list of named amounts (substitute pay by job) is a row per name, not JSON
+      if (amounts(v)) return `<div class="amounts">${Object.entries(v).map(([k, n]) => `<span>${esc(k)}</span><input name="amt:${esc(k)}" aria-label="${esc(k)}" type="number" step="any" min="0" value="${esc(n)}">`).join('')}</div>`;
       if (s.value_type === 'number') return `<input name="v" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
       if (s.options) return `<select name="v">${opts(s.options, v)}</select>`;
       if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" value="${esc(v ?? '')}">`;
       if (s.value_type === 'list') return `<textarea name="v" rows="2">${esc((v || []).join('\n'))}</textarea>`;
       return `<textarea name="v" rows="2">${esc(JSON.stringify(v))}</textarea>`;
     };
+    const amounts = v => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(n => typeof n === 'number');
+    const unit = id => (units.find(u => u.id === id)?.name) || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
     const parse = (s, raw) => s.value_type === 'number' ? Number(raw) : s.value_type === 'boolean' ? raw === 'true'
       : (s.value_type === 'text' || s.value_type === 'timezone') ? raw
       : s.value_type === 'list' ? raw.split('\n').map(x => x.trim()).filter(Boolean) : JSON.parse(raw);
-    const owner = o => o === 'architect' ? 'System Architect' : o === 'cfo' ? 'Finance chief' : o === 'board' ? 'Board action' : (o || '').replace('department:', 'Director or chief of ');
+    const owner = o => o === 'architect' ? 'System Architect' : o === 'cfo' ? 'Finance chief' : o === 'board' ? 'Board action' : (o || '').startsWith('department:') ? `Director or chief of ${unit(o.slice(11))}` : (o || '');
     const cats = [...new Set(rows.map(r => r.category))];
     main().innerHTML = head(title, intro) +
       (rows.length ? '' : '<div class="notice">This stack has no settings of its own yet.</div>') +
@@ -195,7 +200,9 @@ export async function settingsScreen({ categories = null, title = 'District sett
     $$('form[data-key]').forEach(f => f.addEventListener('submit', e => {
       e.preventDefault();
       const s = rows.find(r => r.key === f.dataset.key);
-      let value; try { value = parse(s, new FormData(f).get('v')); } catch { return toast('That isn’t valid JSON.', 'bad'); }
+      const fd = new FormData(f);
+      let value; try { value = amounts(s.value) ? Object.fromEntries(Object.keys(s.value).map(k => [k, Number(fd.get('amt:' + k))])) : parse(s, fd.get('v')); } catch { return toast('That isn’t valid JSON.', 'bad'); }
+      if (amounts(s.value) && Object.values(value).some(n => !Number.isFinite(n) || n < 0)) return toast('Enter an amount for each row.', 'bad');
       act('set_setting', { p_key: s.key, p_value: value }, 'Setting saved');
     }));
   }
