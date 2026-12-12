@@ -5,6 +5,7 @@
 \set PAUL '00000000-0000-0000-0000-000000000010'
 \set MIKE '00000000-0000-0000-0000-000000000006'
 \set CFO  '00000000-0000-0000-0000-000000000003'
+\set ANA  '00000000-0000-0000-0000-000000000012'
 set role authenticated;
 
 -- A purchase held for a procurement.
@@ -32,6 +33,24 @@ select t_ok(t_allowed(record_solicitation_response(:'sol', 'V-LONESTAR', 41200, 
 select t_ok((record_solicitation_response(:'sol', 'V-GCPAPER', 30000, now()) ->> 'late')::boolean, 'A response after the deadline is marked late');
 select t_ok(not t_allowed(record_solicitation_response(:'sol', 'V-NOBODY', 1)), 'An unknown vendor is refused');
 
+-- ===== Bids stay with Purchasing and the committee until award (0223) =====
+select set_config('request.jwt.claim.sub', :'MIKE', false);
+select t_ok((select count(*) from solicitation_responses where solicitation = :'sol') = 0, 'Before award, someone off the committee reads no responses');
+select t_ok(not t_allowed(score_solicitation_response(:'sol', 'V-COASTAL', 'Quality', 85)), 'and cannot score');
+select set_config('request.jwt.claim.sub', :'TOM', false);
+select t_ok((select count(*) from solicitations where id = :'sol') = 1, 'The requester sees the procurement for their requisition');
+select t_ok((select count(*) from solicitation_responses where solicitation = :'sol') = 0, 'but not the bids before award');
+select set_config('request.jwt.claim.sub', :'ANA', false);
+select t_ok((select count(*) from solicitations where id = :'sol') = 0 and (select count(*) from solicitation_responses where solicitation = :'sol') = 0,
+  'Accounts Payable reads neither the procurement nor its bids before award');
+select t_ok(not t_allowed(add_solicitation_evaluator(:'sol', :'MIKE')), 'Only purchasing sets the committee');
+select set_config('request.jwt.claim.sub', :'PIA', false);
+select t_ok(t_allowed(add_solicitation_evaluator(:'sol', :'MIKE')), 'Purchasing adds an evaluator from another department');
+select t_ok(not t_allowed(add_solicitation_evaluator(:'sol', '00000000-0000-0000-0000-000000000009')), 'Someone with no department role cannot sit on it');
+select set_config('request.jwt.claim.sub', :'MIKE', false);
+select t_ok((select count(*) from solicitation_responses where solicitation = :'sol') = 3, 'The evaluator reads the responses');
+select t_ok((select count(*) from solicitation_evaluators where solicitation = :'sol') = 1, 'and their own seat on the committee');
+
 select set_config('request.jwt.claim.sub', :'PAUL', false);
 select t_ok(t_allowed(score_solicitation_response(:'sol', 'V-COASTAL', 'Purchase price', 90)), 'The purchasing manager scores');
 select t_ok(t_allowed(score_solicitation_response(:'sol', 'V-LONESTAR', 'Purchase price', 80)), 'each response');
@@ -42,11 +61,24 @@ select t_ok(not t_allowed(award_solicitation(:'sol', 'V-COASTAL', 38500)), 'Paul
 select t_ok((award_solicitation(:'sol', 'V-COASTAL', 38500) ->> 'reason') like 'You are the only one who scored%', 'The refusal says why');
 select set_config('request.jwt.claim.sub', :'MIKE', false);
 select t_ok(t_allowed(score_solicitation_response(:'sol', 'V-COASTAL', 'Quality', 85)), 'A maintenance manager on the committee scores too');
+select t_ok((select count(*) from solicitation_scores where solicitation = :'sol') = 1, 'Before award, an evaluator reads only their own scores');
+select set_config('request.jwt.claim.sub', :'PIA', false);
+select t_ok(not t_allowed(remove_solicitation_evaluator(:'sol', :'MIKE')), 'An evaluator who has scored stays on the committee');
 select set_config('request.jwt.claim.sub', :'PIA', false);
 select t_ok(not t_allowed(award_solicitation(:'sol', 'V-COASTAL', 38500)), 'A specialist cannot award');
 select set_config('request.jwt.claim.sub', :'PAUL', false);
 select t_ok(t_allowed(award_solicitation(:'sol', 'V-COASTAL', 38500, 'Lowest responsive bid')), 'With another scorer, the manager awards');
 select t_ok((select status from requisitions where id = :'held') = 'Held: procurement needed', 'The award alone does not release the requisition');
+select set_config('request.jwt.claim.sub', :'TOM', false);
+select t_ok((select count(*) from solicitation_responses where solicitation = :'sol') = 3 and (select count(*) from solicitation_scores where solicitation = :'sol') = 3,
+  'After award, the requester reads the bids and the scores');
+select set_config('request.jwt.claim.sub', :'ANA', false);
+select t_ok((select count(*) from solicitation_responses where solicitation = :'sol') = 3, 'and so does Business and Finance');
+select set_config('request.jwt.claim.sub', :'MIKE', false);
+select t_ok((select count(*) from solicitation_scores where solicitation = :'sol') = 3, 'and the evaluators read each other''s scores');
+select set_config('request.jwt.claim.sub', :'CFO', false);
+select t_ok((select count(*) from procurement_threshold_gates) >= 0 and (select count(*) from solicitations where id = :'sol') = 1, 'The CFO, as chief over purchasing, reads it all');
+select set_config('request.jwt.claim.sub', :'PAUL', false);
 
 -- ===== Board-approved contract releases the held requisition =====
 select set_config('request.jwt.claim.sub', :'PIA', false);
