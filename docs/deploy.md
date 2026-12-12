@@ -75,6 +75,14 @@ Then the Chief of Staff lists the connections and the data each may receive in L
 ### Public Information connector service (optional, 0178)
 `supabase functions deploy pir-discovery --no-verify-jwt` (it checks each caller in the database). It needs `TOKEN_ENCRYPTION_KEY` and `ALLOWED_ORIGIN`. Until it is deployed, a search of Microsoft 365 waits where it was asked and a health check says the service did not answer; searching the records inside K12 Stack needs no function. On the simulator it never leaves the function. For a district's own tenant: register an application in Microsoft Entra with the read-only application permissions shown on the Connectors screen, have the tenant's administrator consent, enter the tenant and application ids and then the client secret on that screen, and list `microsoft_365_discovery` with `mail` and `files` in `ai.connectors`. It has not been run against a live tenant.
 
+### Phone notifications (optional; the App, 0222)
+1. Open `/app/tools/push-keys.html` on the deployed site and press **Make a new pair**. The keys are made in your browser.
+2. In Supabase, Edge Functions › Secrets, add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:` and an address IT reads).
+3. Deploy the function: `supabase functions deploy push-send`.
+4. Open `/me`, press **Notify this device**, and allow notifications. On an iPhone, add the page to the Home Screen first.
+
+Until the three secrets are set the App says phone notifications are not connected, and nothing is queued or sent.
+
 ## 3. Vercel (about 5 minutes)
 1. Sign in at vercel.com with GitHub. Click **Add New → Project** and import `k12-stack`.
 2. Settings: Framework Preset **Other**, Root Directory `./`, no build command. `vercel.json` already sends the home page to the prototype.

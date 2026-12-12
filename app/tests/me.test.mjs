@@ -9,7 +9,8 @@ const files = readdirSync(new URL('app/me/', root)).filter(f => f.endsWith('.js'
 const src = files.map(f => readFileSync(new URL('app/me/' + f, root), 'utf8')).join('\n');
 
 // Add a function here only when the demo answers it, in the same pull request that makes the App call it.
-const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'save_my_measures', 'my_processes', 'process_step']);
+const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'save_my_measures', 'my_processes', 'process_step',
+  'save_push_subscription', 'remove_push_subscription']);
 
 test('the App calls only the demo\'s own server functions', () => {
   const called = new Set([...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]));
@@ -28,7 +29,9 @@ test('the only thing the App saves is a person\'s own display choice', () => {
   const writes = [...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]).filter(f => !/^(whoami|my_|start_demo|end_demo|switch_hat)/.test(f));
   // save_my_measures keeps the person's display choice. process_step is the assistant's walk-through: it reads, and on
   // the person's own yes it runs the stack's existing function with that function's own checks (Core 0211).
-  assert.deepEqual([...new Set(writes)].sort(), ['process_step', 'save_my_measures']);
+  // save_push_subscription and remove_push_subscription turn this device's notifications on and off (Core 0222): the
+  // person's own delivery choice, like the channels they pick on the bell.
+  assert.deepEqual([...new Set(writes)].sort(), ['process_step', 'remove_push_subscription', 'save_my_measures', 'save_push_subscription']);
 });
 
 test('the assistant sends nothing without the person pressing send', () => {
@@ -49,6 +52,19 @@ test('the microphone is for the demo district only, and nothing heard is kept', 
   assert.match(a, /spoken \? show\(t, 'Press Send it/, 'a spoken yes does not send');
   assert.doesNotMatch(voice, /MediaRecorder|getUserMedia|fetch\(|rpc\(/, 'no recording, and what is heard goes nowhere but the text field');
   assert.match(voice, /localService/, 'replies are spoken only with a voice on the device');
+});
+
+test('the phone is told the stack and the ask, and the device keeps nothing', () => {
+  const sw = readFileSync(new URL('app/me/sw.js', root), 'utf8'), push = readFileSync(new URL('app/me/push.js', root), 'utf8');
+  assert.doesNotMatch(sw, /caches\.|addEventListener\('fetch'|indexedDB|importScripts/, 'the service worker stores no page and no answer, and loads no other code');
+  assert.match(sw, /openWindow\('\/me'\)/); assert.doesNotMatch(sw, /openWindow\((?!'\/me'\))/, 'a tap opens the App itself, never an address carried in the message');
+  assert.deepEqual([...push.matchAll(/fetch\(`([^`]+)`/g)].map(m => m[1]), ['${cfg().supabaseUrl}/functions/v1/push-send'], 'the only address it asks is the district\'s own sender, for the public key');
+  const m = JSON.parse(readFileSync(new URL('app/me/manifest.webmanifest', root), 'utf8'));
+  assert.equal(m.start_url, '/me'); assert.equal(m.display, 'standalone'); assert.ok(m.icons.some(i => i.sizes === '512x512'));
+  const v = JSON.parse(readFileSync(new URL('vercel.json', root), 'utf8'));
+  assert.ok(v.rewrites.some(r => r.source === '/me-sw.js' && r.destination === '/app/me/sw.js'), 'the worker is served from the root so it can cover /me');
+  const mig = readFileSync(new URL('supabase/migrations/0222_push_notifications.sql', root), 'utf8');
+  assert.match(mig, /insert into push_outbox \(subscription, topic, title, body, next_try_at\)\s+select s\.id, p_topic, w ->> 'title', w ->> 'body'/, 'what is queued for a phone is the stack and the topic\'s label, not the filled-in words');
 });
 
 test('a to-do cannot be closed from the App', () => {

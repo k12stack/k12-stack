@@ -9,6 +9,10 @@
     {
       "source": "/me",
       "destination": "/app/me/index.html"
+    },
+    {
+      "source": "/me-sw.js",
+      "destination": "/app/me/sw.js"
     }
   ],
   "headers": [

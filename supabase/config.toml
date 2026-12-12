@@ -12,6 +12,9 @@ verify_jwt = false    # called by pg_cron and pg_net, which have no session; sen
 [functions.sms-send]
 verify_jwt = false    # same as email-send
 
+[functions.push-send]
+verify_jwt = false    # same as email-send; a GET answers only the public push key, which a browser needs to subscribe
+
 [functions.net-collector]
 verify_jwt = false    # network collectors prove themselves with their own one-time setup code, then id.secret
 

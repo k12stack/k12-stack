@@ -46,6 +46,8 @@ a.me-todo b { color: var(--brand); }
 .me-mic.on { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
 .me-reply { max-height: 60vh; overflow: auto; margin-bottom: 8px; padding: 12px 14px; border-radius: 10px; background: var(--surface-subtle); font-size: 16px; line-height: 24px; }
 .me-reply .facts { margin: 8px 0; } .me-reply .rec { background: var(--surface); }
+.me-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+.me-phone span { flex: 1; min-width: 200px; } .me-phone button { min-height: 44px; }
 .me-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .me-picks button { min-height: 44px; }
 .me-cardact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 8px; }

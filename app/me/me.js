@@ -7,6 +7,7 @@ import { bellButton, wireBell } from '../notifications.js';
 import { logo, themeBtn } from '../brand.js';
 import { STACK_NAMES } from '../stacks.js';
 import { mountAssistant } from './assistant.js';
+import { worker, badge, phoneRow } from './push.js';
 
 const keep = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
@@ -104,6 +105,7 @@ const appOf = link => (String(link || '').match(/^#\/([a-z_]+)/) || [])[1];
 async function roleSide() {
   let w; try { w = await rpc('my_work'); } catch (e) { w = { items: [], count: 0, problem: e.message }; }
   const n = Number(w.count) || 0, dash = state.tab === 'dash';
+  badge(n);   // the App's icon shows the same number as the tab
   $('#main').innerHTML = `<h1 class="sr">${dash ? 'My dashboard' : 'My to-dos'}</h1>
     <div class="me-tabs"><div role="tablist" aria-label="My role">
       <button type="button" role="tab" class="me-tab" data-tab="todo" aria-selected="${!dash}">To-dos${n ? `<span class="me-count" aria-label="${n} open">${n > 99 ? '99+' : n}</span>` : ''}</button>
@@ -120,7 +122,8 @@ function toDos(w) {
   $('#pane').innerHTML = `${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
     <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
-    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p>`;
+    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p><div id="phone"></div>`;
+  phoneRow($('#phone'));
   document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
     card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));
 }
@@ -185,4 +188,4 @@ async function employeeFile() {
     </div>`;
 }
 
-if (typeof document !== 'undefined' && document.getElementById('app')) boot();
+if (typeof document !== 'undefined' && document.getElementById('app')) { worker(); boot(); }
