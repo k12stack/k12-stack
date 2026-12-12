@@ -1,7 +1,19 @@
-# Secret scan, all tests and the screen tests on every pull request and push.
+# Secret scan, the tests and the screen tests on every pull request and on every push to main.
 # Production deploys only from the release branch, which moves only when every test passes on main (audit T-05).
+#
+# A branch with a pull request is tested once, by the pull request; pushing to it no longer starts a second run.
+# A branch without one can be tested by hand (Actions > tests > Run workflow), which runs everything.
+#
+# The SQL tests take the better part of an hour, so they run only when something they read has changed
+# (scripts/ci-database-changed.sh says what that is and what it compares with). The other tests always run.
+# On main the comparison is with release, so a database change is never released without them passing, and
+# Apply migrations runs them again before anything reaches the live database.
 name: tests
-on: [pull_request, push]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -20,6 +32,8 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # a pull request's merge commit and the branch it is headed for, to see what changed
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,7 +41,11 @@ jobs:
         run: bash scripts/check-secrets.sh
       - name: Knowledge base and legal baseline checks
         run: npm run test:kb
+      - name: Did anything the SQL tests read change?
+        id: database
+        run: bash scripts/ci-database-changed.sh
       - name: SQL tests
+        if: steps.database.outputs.run != 'false'   # anything but a clear "no" runs them
         run: bash core/tests/run.sh
       - name: JavaScript tests
         run: npm run test:js

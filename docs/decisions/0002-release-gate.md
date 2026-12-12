@@ -20,4 +20,12 @@ GitHub returns 403 for branch protection on this private repository on the curre
 - **Upgrade the organization to a paid GitHub plan** that includes protected branches for private repositories (see github.com/pricing for the current per-user price). Then require the `tests` check on `main`, block direct pushes, and require one approving review from someone other than the author.
 - **Make the repository public** (decision 0001). Public repositories get branch protection on the free plan.
 
-Until both are in place, nothing stops a red `main` from shipping. The tests still run on every push and pull request, so a failure is visible before anyone merges. It does not stop an unreviewed merge; a second human reviewer (audit section 5, item 6) is the owner's call.
+Until both are in place, nothing stops a red `main` from shipping. The tests still run on every pull request and every push to `main`, so a failure is visible before anyone merges. It does not stop an unreviewed merge; a second human reviewer (audit section 5, item 6) is the owner's call.
+
+## Update, 2026-12-12: the SQL tests run only when the database changed (owner's request)
+The SQL tests build a database from every migration for each test file and take 35 to 60 minutes. They ran on every push to every branch and again on every pull request, so one pushed branch with a pull request ran them twice.
+- The workflow now starts on a pull request, on a push to `main`, and by hand. A branch with a pull request is tested once.
+- The SQL tests step runs only when something it reads has changed: a `.sql` file, `core/tests/run.sh`, `scripts/load-demo.sh` or `supabase/functions`. `scripts/ci-database-changed.sh` decides, and runs them whenever it cannot tell. Every other test still runs every time.
+- On `main` the comparison is with `release`, the last commit where every test passed. A database change therefore cannot move `release` without the SQL tests passing on `main`, and a failing one runs again on each push until it is fixed.
+- Apply migrations is unchanged: it runs the SQL tests on the commit before anything reaches the live database.
+- Editing the workflow file alone does not start the SQL tests. Run the workflow by hand to try a change to it.

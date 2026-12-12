@@ -22,7 +22,7 @@ export async function worker() {
 async function publicKey() {
   if (key !== undefined) return key;
   key = null;
-  if (!cfg().supabaseUrl) return key;
+  if (!/^https:\/\//.test(cfg().supabaseUrl || '')) return key;   // only a real project address; the screen test's stand-in is not one
   try { const r = await fetch(`${cfg().supabaseUrl}/functions/v1/push-send`, { headers: { apikey: cfg().supabaseKey || '' } }); const j = r.ok ? await r.json() : null; key = j?.publicKey || null; } catch { key = null; }
   return key;
 }
