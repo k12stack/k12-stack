@@ -184,3 +184,23 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Planning and Funding: put Educ. Code 11.251 to 11.253 into the legal baseline by the knowledge base's procedure and take them off the known-gaps list (decision P9); read ESEA 1112 to 1118 and 2 CFR part 200 word for word from the official sources before grants and compliance (decision P8); name the retention series (decision P7).
 - Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; reminder notices before a review or action step is due (needs a scheduled sweep); evidence files on a review.
 - Business and Finance: announce `finance.grant.saved` and spending against a grant or account, so Planning and Funding can show actual beside planned without reading finance tables.
+
+## Stack candidates (owner asked 2026-12-12: what else replaces a recurring subscription)
+One line each; none is built or promised. Each becomes a work order only when the owner opens one.
+- Child Nutrition: meal applications and eligibility, point of sale, menus and production records, inventory and commodity orders, claims. Federal and state rules read first.
+- Safety and Emergency Management: the emergency operations plan, drills, visitor sign-in, behavioural threat assessment records, an anonymous tip line, reunification.
+- Substitute and absence management as its own surface: the sub pool, job offers by text, fill rates (parts exist in Human Resource and Employee).
+- Forms and online registration: a district form builder with routing and signatures (Core › Signatures is built), enrollment and annual updates into Student Records.
+- Special programs casework: referrals, ARD and 504 meeting records, service logs, progress reports, intervention (MTSS) plans. Highly restricted data; needs counsel.
+- Assets and inventory: textbooks, library, devices and fixed assets with barcode check-out (IT inventory and capital assets exist).
+- Facility condition and capital planning: condition assessments, deficiencies, life-cycle costs, bond program planning feeding Project Management.
+- Athletics and activities: eligibility, rosters, physicals on file, schedules, officials, event tickets and gate receipts into activity funds.
+- Fees and payments: a family wallet for fees, fines, meals and tickets (needs a payment processor and an owning entity).
+- Records management: retention schedules, disposition approvals and the destruction log, on the Texas records knowledge base.
+- Policy and contract library: adopted policies with versions and attestations (principle 5), contracts with renewal dates.
+- Assessment data and early warning: local assessment results, state results as files, attendance and grades into one early-warning view.
+- Professional learning catalogue and registration: sessions, sign-in, credit hours (Elevate records learning; it does not schedule it).
+- Volunteer and visitor management: applications, approvals, hours.
+- Before and after school care: enrollment, attendance, billing.
+- The district website and mass notification (Communications sends; it does not host a site).
+
