@@ -62,6 +62,23 @@ select t_ok(t_allowed(record_background_check(:'PRIN', current_date - 30, 'Clear
   'The HR Specialist records clearances (date and result only)');
 select t_ok(not t_allowed(record_background_check(:'SPEC', current_date - 5, 'Cleared')), 'No one records their own clearance');
 select set_config('request.jwt.claim.sub', :'DIR', false);
+select t_ok((hire_employee(:'PRIN', 'P-1', current_date - 20)) ->> 'reason' like '%Do Not Hire Registry%TEC 22A.151%', 'Hiring without a Do Not Hire Registry check is refused (TEC 22A.151)');
+select set_config('request.jwt.claim.sub', :'CLERK', false);
+select t_ok(not t_allowed(record_registry_check(:'OTTO', current_date - 30, 'Not listed')), 'A clerk can''t record a registry check');
+select set_config('request.jwt.claim.sub', :'SPEC', false);
+select t_ok(not t_allowed(record_registry_check(:'OTTO', current_date + 1, 'Not listed')) and not t_allowed(record_registry_check(:'OTTO', current_date, 'Fine')),
+  'A registry check is Not listed or Listed, on a day that has happened');
+select t_ok(t_allowed(record_registry_check(:'PRIN', current_date - 30, 'Not listed')) and t_allowed(record_registry_check(:'TINA', current_date - 30, 'Not listed'))
+  and t_allowed(record_registry_check(:'OTTO', current_date - 30, 'Not listed')) and t_allowed(record_registry_check(:'NED', current_date - 40, 'Not listed')),
+  'The HR Specialist records registry checks');
+select t_ok((record_registry_check(:'NED', current_date - 1, 'Listed')) ->> 'warning' like '%TEC 22A.151%', 'A listed person comes back with what the law requires');
+select set_config('request.jwt.claim.sub', :'DIR', false);
+select t_ok((hire_employee(:'NED', 'T-3', current_date + 7)) ->> 'reason' like '%is on the Do Not Hire Registry%', 'A person the latest check found listed can''t be hired');
+select set_config('request.jwt.claim.sub', :'SPEC', false);
+select record_registry_check(:'NED', current_date, 'Not listed');
+select set_config('request.jwt.claim.sub', :'PRIN', false);
+select t_ok(not exists (select 1 from registry_checks), 'Only HR reads registry checks');
+select set_config('request.jwt.claim.sub', :'DIR', false);
 select t_ok(t_allowed(hire_employee(:'PRIN', 'P-1', current_date - 20)) and t_allowed(hire_employee(:'TINA', 'T-1', current_date - 20))
   and t_allowed(hire_employee(:'OTTO', 'T-2', current_date - 20)), 'With clearances on file, the Director hires');
 select t_ok((hire_employee(:'NED', 'T-3', current_date + 7)) ->> 'warning' like '%TEC 21.003%', 'Hiring without the required certificate is flagged (TEC 21.003)');
@@ -87,6 +104,45 @@ select t_ok((select status from credential_status where number = '1234567') = 'E
   and (select status from credential_status where number = '4') = 'Expired', 'Status changes at 90, 30 and 0 days');
 select t_ok((select missing_credential from position_status where code = 'T-3') and not (select missing_credential from position_status where code = 'T-1'),
   'A position filled without its required certificate is flagged');
+
+-- ===== What a missing certificate means (TEC 21.0032) =====
+select set_config('request.jwt.claim.sub', :'DIR', false);
+select t_ok((select cert_status from position_status where code = 'T-3') = 'Check' and (select cert_status from position_status where code = 'T-1') is null,
+  'A missing certificate on a position with no subject says to set the subject; a covered position says nothing');
+select t_ok(not t_allowed(set_position_subject('T-3', 'Recess', 'K-5')), 'A subject outside the list is refused');
+select t_ok(t_allowed(set_position_subject('T-3', 'Mathematics', 'K-5')), 'HR sets the subject and grades on a position');
+select t_ok((select cert_status = 'Not allowed' and cert_reason like '%TEC 21.0032%' from position_status where code = 'T-3'),
+  'A K-5 mathematics teacher without the certificate is not allowed (TEC 21.0032)');
+select t_ok(not t_allowed(record_cert_exception('T-3', 'A note from the principal')) and not t_allowed(record_cert_exception('T-3', 'School district teaching permit (TEC 21.055)')),
+  'An exception is a permit or a waiver, with where it is on file');
+select t_ok(t_allowed(record_cert_exception('T-3', 'School district teaching permit (TEC 21.055)', current_date + 200, 'Board action Aug 10, item 7')), 'HR records a permit');
+select t_ok((select cert_status = 'Allowed' and missing_credential from position_status where code = 'T-3'), 'A recorded permit makes it allowed, and it still shows as missing the certificate');
+select t_ok(t_allowed(record_cert_exception('T-3', null)), 'HR clears the permit');
+select t_ok((select cert_status from position_status where code = 'T-3') = 'Not allowed', 'Clearing the permit puts it back');
+select set_setting('hr_cert_delay_plan', 'true'::jsonb);
+select t_ok((select cert_status = 'Allowed' and cert_reason like '%approved%' from position_status where code = 'T-3'), 'The district''s approved delay plan covers foundation subjects');
+select set_setting('hr_cert_delay_plan', 'false'::jsonb);
+select set_position_subject('T-3', 'Science', '6-8');
+select t_ok((select cert_status from position_status where code = 'T-3') = 'Check',
+  'Other foundation subjects say to check the phase-in year, never a date the law doesn''t give');
+select set_config('request.jwt.claim.sub', :'CLERK', false);
+select t_ok(not t_allowed(set_position_subject('T-3', 'Mathematics', 'K-5')), 'A clerk can''t change a position''s subject');
+
+-- ===== The contract on file =====
+select set_config('request.jwt.claim.sub', :'SPEC', false);
+select t_ok(not t_allowed(save_contract(:'TINA', 'Term', current_date - 20, current_date + 300)), 'A specialist can''t record a contract');
+select set_config('request.jwt.claim.sub', :'DIR', false);
+select t_ok(not t_allowed(save_contract(:'TINA', 'Handshake', current_date - 20)) and not t_allowed(save_contract(:'TINA', 'Term', current_date - 20)),
+  'A contract has a known type, and a term contract has an end date');
+select t_ok(not t_allowed(save_contract(:'DIR', 'At-will', current_date - 20)), 'No one records their own contract');
+select t_ok(t_allowed(save_contract(:'TINA', 'Probationary', current_date - 20, current_date + 10, current_date - 30, 'Board action, item 9')),
+  'An HR Manager records a probationary contract with the board action');
+select t_ok(t_allowed(save_contract(:'TINA', 'Term', current_date - 5, current_date + 300)), 'Then a term contract');
+select t_ok((select ends = current_date - 6 from employment_contracts where person = :'TINA' and contract_type = 'Probationary')
+  and (select contract_type from hr_roster where person = :'TINA') = 'Term', 'A new contract ends the one before it; the roster shows the one in force');
+select t_ok((select contract_type from hr_roster where person = :'OTTO') is null, 'An employee with no contract recorded shows none');
+select set_config('request.jwt.claim.sub', :'OTTO', false);
+select t_ok(not exists (select 1 from employment_contracts where person = :'TINA'), 'A coworker can''t read someone else''s contract');
 
 -- ===== Who can read HR records =====
 select set_config('request.jwt.claim.sub', :'ARCH', false);

@@ -47,9 +47,11 @@ select t_ok((select count(*) from budget_lines where fiscal_year = :fy + 1) = 0,
 reset role;
 select count(*) as n101, sum(amount) filter (where account <> (select id from records where key = '199-11-6399.00-101')) as rest101
   from budget_version_lines where version = :'ver' and organization = '101' \gset
+-- The adopted budget is counted by the test itself: a principal does not read budget_lines (0217).
+select count(*) as nbl from budget_lines where fiscal_year = :fy \gset
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'PAT', false);
-select t_ok((select count(*) from budget_version_lines where version = :'ver') = :n101 and :n101 < (select count(*) from budget_lines where fiscal_year = :fy)
+select t_ok((select count(*) from budget_version_lines where version = :'ver') = :n101 and :n101 < :nbl
         and not exists (select 1 from budget_version_lines where version = :'ver' and organization <> '101'), 'The principal sees only Riverbend''s lines');
 select t_ok(t_allowed(save_budget_request(:'ver', '199-11-6399.00-101', 14500, 'Two new reading intervention groups need leveled books')),
   'and asks for more on one of them, saying why');

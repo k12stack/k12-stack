@@ -754,6 +754,7 @@ on conflict do nothing;
 
 insert into onboarding_templates (id, name, items) values ('new_hire', 'New hire', '[
   {"key": "clearance", "label": "Fingerprint clearance on file (TEC 22.0833)", "owner": "hr", "days": -1},
+  {"key": "registry", "label": "Do Not Hire Registry checked (TEC 22A.151)", "owner": "hr", "days": -1},
   {"key": "credential", "label": "Certificate or license verified (TEC 21.003)", "owner": "hr", "days": 0},
   {"key": "i9", "label": "Form I-9 completed within three business days (8 U.S.C. 1324a)", "owner": "hr", "days": 3},
   {"key": "accounts", "label": "Accounts requested from Technology", "owner": "hr", "days": 0},
@@ -854,6 +855,12 @@ begin
   ) v(n, code, title, campus, dept, cal, acct, cred, grade, boss) order by n loop
     perform pg_temp.ok(save_position(x.code, x.title, x.campus, x.dept, x.cal, 1, x.acct, x.cred, x.grade, null, x.boss), 'position ' || x.code);
   end loop;
+  -- What each teaching position teaches, so a missing certificate can be ruled on (TEC 21.0032)
+  update positions set grade_band = case when code like 'T-RBE-%' then 'K-5' when code like 'T-LMS-%' then '6-8' else '9-12' end,
+    subject_area = case when code = 'T-RBE-104' or title like '%PE%' then 'Other' when code like 'T-RBE-%' then 'Elementary, all subjects'
+      when title like '%Math%' or title like '%Algebra%' then 'Mathematics' when title like '%English%' then 'Reading and language arts'
+      when title like '%History%' then 'Social studies' else 'Science' end
+   where org_id = current_org() and code like 'T-%';
 
   -- ---------- Staff who were here before the system: employment, positions held, clearance on file ----------
   for x in select * from (values
@@ -872,7 +879,18 @@ begin
     update positions set status = 'Filled' where code = x.code and org_id = current_org();
     insert into background_checks (person, kind, checked_on, result, entered_by)
     values (x.person, 'Fingerprint (FAST)', today - x.days_ago - 14, 'Cleared', spec);
+    insert into registry_checks (person, checked_on, result, entered_by) values (x.person, today - x.days_ago - 14, 'Not listed', spec);
   end loop;
+
+  -- ---------- Contracts on file for the staff who were here before (the newer hires have none recorded yet) ----------
+  insert into employment_contracts (person, contract_type, starts, ends, board_date, board_action, entered_by)
+  select pa.person, case when t.sbec then case when pa.starts < today - 1800 then 'Continuing' else 'Term' end else 'At-will' end,
+    case when t.sbec then least(greatest(pa.starts, t_first - 45), today) else pa.starts end,
+    case when t.sbec and pa.starts >= today - 1800 then t_last + 30 end,
+    case when t.sbec then least(t_first - 75, today) end, case when t.sbec then 'Board action (demo): contracts for the school year' end, dir
+  from position_assignments pa join positions p on p.id = pa.position
+  left join credential_types t on t.org_id = p.org_id and t.id = p.credential_type
+  where pa.org_id = current_org() and pa.ends is null and pa.person <> dir;
 
   -- ---------- A mid-year hire (the demo teacher, already started) and one starting soon ----------
   late_start := greatest(t_first + 60, today - 21);
@@ -886,6 +904,8 @@ begin
   perform pg_temp.act('hr_specialist');
   perform pg_temp.ok(record_background_check(tch, least(late_start - 10, today), 'Cleared'), 'clearance, demo teacher');
   perform pg_temp.ok(record_background_check((E || '11')::uuid, today - 3, 'Cleared'), 'clearance, upcoming hire');
+  perform pg_temp.ok(record_registry_check(tch, least(late_start - 10, today), 'Not listed'), 'registry check, demo teacher');
+  perform pg_temp.ok(record_registry_check((E || '11')::uuid, today - 3, 'Not listed'), 'registry check, upcoming hire');
   perform pg_temp.act('hr_clerk');
   perform pg_temp.ok(save_credential(tch, 'SBEC-CLASS', '3100448', late_start - 400, late_start - 400 + 1826), 'credential, demo teacher');
   perform pg_temp.act('hr_director');
@@ -1104,6 +1124,8 @@ begin
     update positions set status = 'Filled' where code = x.code and org_id = current_org();
     insert into background_checks (person, kind, checked_on, result, entered_by)
     values (x.person, 'Fingerprint (FAST)', hired - 14, 'Cleared', 'd0000000-0000-0000-0000-000000000010');
+    insert into registry_checks (person, checked_on, result, entered_by)
+    values (x.person, hired - 14, 'Not listed', 'd0000000-0000-0000-0000-000000000010');
     perform pg_temp.act('hr_specialist');
     r := pg_temp.ok(enter_pay_rate(x.person, x.cal, (select first_day from work_calendars where org_id = current_org() and code = x.cal
       and today between first_day - 60 and last_day order by first_day desc limit 1), x.basis, null, x.rate), 'pay rate ' || x.code);
@@ -1226,6 +1248,10 @@ begin
   perform pg_temp.act('hr_director');
   perform pg_temp.ok(open_investigation((E || '13')::uuid, 'Harassment or discrimination', 'Comments in the workroom',
     'An anonymous report of repeated comments about a colleague''s accent.', null, false), 'investigation 2');
+
+  -- A report of harm to a student: the 48-hour report to SBEC starts when the district learns of it (TEC 22A.051)
+  perform pg_temp.ok(open_investigation((E || '09')::uuid, 'Educator misconduct', 'Messages to a student',
+    'A parent reports late-night messages to a student on a personal phone.', null, true, true, now() - interval '20 hours'), 'investigation 3');
 
   -- ---------- Grievances ----------
   perform pg_temp.act('hr_specialist');

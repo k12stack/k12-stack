@@ -33,6 +33,18 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Project Management
 
 ## Human Resource
+- From the CHRO review (docs/work-orders/2026-12-03-hr-chro-review.md), not built:
+- Counsel confirms the TEC 22A.051 and 22A.052 deadlines and which misconduct keeps seven business days; until then the rule is marked LEGAL REVIEW REQUIRED.
+- Counsel confirms what form satisfies the TEC 22A.055 affidavit; then track the form on file.
+- FMLA workweeks for part-time schedules (workdays are divided by five today), and the 50-employees-within-75-miles test.
+- TEC 21.0032 phase-in years for foundation subjects other than K-5 reading and mathematics, from a verified source.
+- Contract season: renewal and nonrenewal notices, resignation deadlines, the board list. Bulk import of contracts.
+- `complete_onboarding_item` should refuse the registry item the way it refuses clearance and credential.
+- Appraisal (T-TESS, T-PESS). Compensation plan: salary schedules, steps, creditable service, stipends; the teacher service record.
+- Benefits, TRS and retire-rehire. District-added leave types (bereavement, sick leave bank, state sick leave, comp time).
+- PEIMS/TSDS staff reporting. The personnel file, the medical file, and the employee's choice to withhold a home address.
+- Turnover, time to fill and vacancy days on the overview. Voluntary EEO and veteran information on applications (counsel first).
+- Owner decision: "Human Resource Stack" or "Human Resources Stack"; the home page says 22 employees and the demo 27; demo personas named "Demo HR Director" beside real-sounding names.
 
 ## Employee
 - The substitute events are named `student.sub.*`, from before the split. Rename to the Employee Stack's module, with a migration that moves subscriptions.
@@ -167,6 +179,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Core: make copying a district faster. Opening a demo sandbox takes about 7 seconds on the hosted database and grows with every stack; `_clone_org` looks up keys and constraints column by column for every table. 0181 only gives it more time.
 - Core: deleting a sandbox takes about 15 seconds on the hosted database (Start over, weekly cleanup); look at the cascade order and missing indexes on org_id foreign keys.
 - Demo: seed files loaded on a later day than the demo district was seeded date their rows from the load day, so in a new sandbox those rows run ahead by the days between (0185 fixed only the rounding). Either date every seed row from `seeded_at`, or have Load demo rebuild the demo district so it has one date.
+- Core: screens that still read tables directly (184 relations across the page files) should read server functions, as Student Records and Elevate do, so a screen and its read rule cannot drift apart.
 - Core: the first-load budget went to 152 KB for the Planning and Funding entry in the manifest (2026-12-11, owner to confirm). Move Energy's list and tile styles out of `app/styles.css` (about 1.2 KB; `.exc` is also used by the ledger screen and `.tiles` by the network map, so they need a shared home or their own copies) to get back under 151.
 - Planning and Funding: put Educ. Code 11.251 to 11.253 into the legal baseline by the knowledge base's procedure and take them off the known-gaps list (decision P9); read ESEA 1112 to 1118 and 2 CFR part 200 word for word from the official sources before grants and compliance (decision P8); name the retention series (decision P7).
 - Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; reminder notices before a review or action step is due (needs a scheduled sweep); evidence files on a review.

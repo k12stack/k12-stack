@@ -34,6 +34,7 @@ select save_position('T-2', 'Teacher', 'RBE', null, '187SEP');
 select save_position('T-3', 'Teacher', 'RBE', null, '187SEP', 1, null, null, null, null, 'P-1');
 select set_config('request.jwt.claim.sub', :'SPEC', false);
 select record_background_check(p, '2026-07-01', 'Cleared') from unnest(array[:'PRIN', :'TINA', :'OTTO', :'NED']::uuid[]) p;
+select record_registry_check(p, '2026-07-01', 'Not listed') from unnest(array[:'PRIN', :'TINA', :'OTTO', :'NED']::uuid[]) p;
 select set_config('request.jwt.claim.sub', :'DIR', false);
 select hire_employee(:'PRIN', 'P-1', '2026-08-03');
 select hire_employee(:'TINA', 'T-1', '2026-08-10');
@@ -104,8 +105,23 @@ select set_config('request.jwt.claim.sub', :'OTTO', false);
 select set_config('my.a4', (request_absence(:'OTTO', 'FML', '2026-10-05', '2026-10-13', null, array['STPB', 'LSL'])) ->> 'id', false);
 select t_ok((select charged = '{"STPB": 5, "LSL": 2}' and workdays = 7 from absences where id = current_setting('my.a4')::uuid),
   'Paid balances run alongside FMLA in the order the employee chose (TEC 22.003(a))');
+select t_ok((select fml_eligible is false and fml_notice_due is not null and fml_basis -> 'lines' ->> 0 like '%12 are needed (29 U.S.C. 2611(2)(A)(i))%' from absences where id = current_setting('my.a4')::uuid),
+  'A family and medical leave request is checked for eligibility: under 12 months of service is not eligible yet');
+select t_ok(not exists (select 1 from absence_status where leave_type <> 'FML' and (fml_notice_due is not null or fml_eligible is not null)), 'Other leave carries no eligibility');
+reset role;
+select t_ok(exists (select 1 from tasks t join task_assignments a on a.task_id = t.id where t.title like 'Family and medical leave: send the eligibility notice by%'),
+  'HR gets a task to send the eligibility notice within five business days (29 CFR 825.300(b))');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'OTTO', false);
+select t_ok(((fmla_eligibility(:'OTTO')) ->> 'allowed')::boolean and not ((fmla_eligibility(:'TINA')) ->> 'allowed')::boolean, 'An employee sees their own eligibility, not a coworker''s');
+select t_ok(not t_allowed(record_fmla_notice(current_setting('my.a4')::uuid, 'Eligibility')), 'An employee can''t record their own notice');
 select set_config('my.a5', (request_absence(:'OTTO', 'FML', '2027-02-01', '2027-05-14')) ->> 'id', false);
 select set_config('request.jwt.claim.sub', :'DIR', false);
+select t_ok(not t_allowed(record_fmla_notice(current_setting('my.a4')::uuid, 'Designation')), 'The designation notice follows the eligibility notice');
+select t_ok(t_allowed(record_fmla_notice(current_setting('my.a4')::uuid, 'Eligibility', current_date, true)), 'HR records the eligibility notice, and can correct eligibility when earlier service counts');
+select t_ok(t_allowed(record_fmla_notice(current_setting('my.a4')::uuid, 'Designation')), 'Then the designation notice');
+select t_ok((select fml_eligible and fml_notice_sent = current_date and fml_designation_sent = current_date from absence_status where id = current_setting('my.a4')::uuid),
+  'Both notices show on the absence');
 select t_ok(t_allowed(approve_absence(current_setting('my.a4')::uuid)), 'HR approves the first FMLA absence');
 select t_ok((approve_absence(current_setting('my.a5')::uuid)) ->> 'reason' like 'Family and medical leave allows 12 workweeks in 12 months%',
   'More than 12 workweeks of FMLA in 12 months is refused (29 U.S.C. 2612)');

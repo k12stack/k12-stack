@@ -61,7 +61,7 @@ In a given district every stack sits under exactly one chief, every department b
 | CFO (a chief) | finance | District policy and finance/legal settings: policy validation, purchasing threshold (by board action), approval limits, Social Security | Restructure the system |
 | Chiefs | COO, CFO, CHRO, CTO, Chief of Staff, CCO | Their own departments: heads, staffing, limits within the board threshold, rules, delegation, access reviews | Move departments between chiefs |
 | Dept roles | Clerk < Specialist < Manager < Assistant Director < Director | Clerk enters records. Specialist corrects anyone's entries. Manager+ approves within a limit. Director staffs the department. | Approve their own work |
-| L5 Superintendent | need to know | Executive brief, approvals named in policy, change requests | Administer the system |
+| L5 Superintendent | reads everything (owner, 2026-12-11) | Executive brief, approvals named in policy, change requests. Reads every record and may ask the assistant anything; a student or health record opens after a notice that is logged. Menus stay short. | Administer the system |
 | L0 Trustee | Trustee Portal | Forum (Gov't Code 551.006), board questions, packets, training, conflict affidavits | Read district records |
 
 Self-service sign-up (approved by the owner, Nov 2026): whoever creates an organization wears two hats, each its own staff record: System Architect (Core only, never approves) and Director of each stack they turn on. "Acting as" switches hats (`account_hats`, `switch_hat`). Each hat is checked separately.
