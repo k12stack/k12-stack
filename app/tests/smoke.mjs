@@ -349,6 +349,31 @@ await page.goto(base + '/#/planning_funding/committees?committee=demo'); await s
   await page.locator('main [data-record]').first().click(); await page.waitForSelector('#dlg[open]');
   ok(await page.locator('#dlg input[name=p]').count() >= 10 && /Approved the staff development portions/.test(await page.locator('#dlg').innerHTML()), 'Planning: recording a meeting takes attendance and what the committee did about its plan');
   await shot('planning-committee'); await page.keyboard.press('Escape'); }
+// Grants and compliance: the requirement is the record; accepted is not compliant; guidance is not law
+await page.goto(base + '/#/planning_funding/compliance'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .kpi').count() === 6 && await page.locator('main .kpi a').count() === 6 && /Sample data/.test(t), 'Grants: every number on the compliance strip opens its records, and the demo is labelled as sample data');
+  ok(/That is administrative completion\. Whether the district met the law is for the agency or an auditor to decide/.test(t) && !/\bcompliant\b/i.test(t), 'Grants: the dashboard says what accepted means and never says compliant');
+  ok(await page.locator('main .pf-meter').count() >= 3 && /Riverbend/.test(t), 'Grants: progress is shown by grant and by campus'); }
+await page.goto(base + '/#/planning_funding/grants?grant=demo'); await settled();
+{ const t = await page.textContent('main');
+  ok(/^Title I, Part A/.test(await page.textContent('main h1')) && await page.locator('main .card').count() >= 8 && /Parent and Family Engagement/.test(t), 'Grants: a grant lists its requirements by area');
+  ok(/The award of record, its budget and what has been spent are in Business and Finance/.test(t) && /as entered/.test(t), 'Grants: the award is shown as entered, and spending is left to Business and Finance');
+  ok(await page.locator('main #tmpl').count() === 1 && await page.locator('main #pack').count() === 1, 'Grants: the office can turn on a template and open the audit package');
+  await page.locator('main #tmpl').click(); await page.waitForSelector('#dlg[open]');
+  ok(/agency's guidance, not the statute/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg input[name=u]').count() >= 2, 'Grants: a template says it is guidance and asks which campuses the grant serves');
+  await page.keyboard.press('Escape');
+  await page.locator('main #pack').click(); await page.waitForSelector('#dlg[open]');
+  ok(/It is not a finding of compliance/.test(await page.locator('#dlg').innerText()) && /SHA-256 [0-9a-f]{64}/.test(await page.locator('#dlg').innerText()) && /are outstanding/.test(await page.locator('#dlg').innerText()),
+     'Grants: the audit package lists files with their fingerprints and what is outstanding, and is not a finding');
+  await shot('planning-grant'); await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/evidence?requirement=demo'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Agency guidance/.test(t) && /It is not the statute/.test(t) && /20 U\.S\.C\. 6318/.test(t) && /Where the guide and the statute differ/.test(t), 'Grants: a requirement shows it comes from guidance, the statute it cites, and where the two differ');
+  ok(/Returned/.test(t) && /Resubmitted/.test(t) && /nothing filed is removed/.test(t) && /Do not name a student/.test(t), 'Grants: a requirement keeps its whole history, and files are only ever added');
+  await shot('planning-requirement'); }
+await page.goto(base + '/#/planning_funding/requirement-library'); await settled();
+ok(await page.locator('main .pf-law').count() === 36 && /A district cannot change them/.test(await page.textContent('main')) && /Not read, so nothing is built on them/.test(await page.textContent('main')), 'Grants: the library lists the guide\'s 36 items with their sources, and names what was not read');
 await page.goto(base + '/#/planning_funding/what-the-law-asks'); await settled();
 { const t = await page.textContent('main');
   ok(await page.locator('main .pf-law').count() === 20 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 3, 'Planning: what the law asks lists twenty items, with the three statute sections linked to the State\'s page');

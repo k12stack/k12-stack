@@ -572,3 +572,11 @@ page stating district-level DIP duties was found in the one search run.
    - https://tea.texas.gov/about-tea/news-and-multimedia/correspondence/taa-letters/information-districts-campuses-and-charter
 9. **Effective Schools Framework page itself:** NOT READ.
 
+
+## The federal read of 2026-12-12
+`federal-read-2026-12-12.md` holds the live read of 20 U.S.C. 6312 to 6315, 6318 and 6321, six sections of 2 CFR
+part 200, and pages 1 to 25 of the TEA Program Compliance Self-Check Guide, V 8.2 (March 2026). Its section F8 is
+the source of `fp_library` (0221): 36 Title I, Part A items, stored as agency guidance with the citation as printed
+and a note wherever the guide adds to or differs from the statute as read. Not read, so nothing is built on them:
+the guide's pages 26 to 53, 20 U.S.C. 7901, 6311, 6320 and 6322, ESEA section 1119, the McKinney-Vento Act and the
+Title I, Part A Program Guide.

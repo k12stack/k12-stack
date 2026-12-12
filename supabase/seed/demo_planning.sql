@@ -189,3 +189,70 @@ begin
   insert into pf_committee_members (committee, person, member_name, seat, starts_on, added_by) values (dc, spec, 'Theo Vance', 'District professional staff', d0 - 110, dir);
   insert into pf_meetings (committee, held_on, starts_at, place, kind, agenda, created_by) values (dc, d0 + 12, '17:30', 'Administration building', 'Public meeting on performance', 'The district performance report; district performance objectives', dir);
 end $seed$;
+
+-- Grants and compliance (0221): a Title I, Part A grant with the TEA guide's template turned on for two campuses, and
+-- requirements at every stage. The files are titles and fingerprints only; no file is stored. All sample data.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  fed uuid := 'df000000-0000-0000-0000-000000000003'; spec uuid := 'df000000-0000-0000-0000-000000000002';
+  d0 date := current_date; yr text; g uuid; prin uuid; cs text[]; r fp_requirements; d1 uuid; d2 uuid; d3 uuid; d4 uuid; obj uuid;
+begin
+  perform set_config('k12.org', t::text, true);
+  update authority_rules set department = 'federal_programs' where org_id = t and action like 'federal.%' and role_min is not null and department is null;
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+    ('planning_federal', 'Planning and Funding Stack', 'Open Compliance: two campus requirements wait for your review and one was returned. Open the grant to see every requirement by area or by campus.', fed, 113, 'planning_funding', 'Director of Federal Programs', false)
+  on conflict (key) do nothing;
+  if exists (select 1 from fp_grants where org_id = t) or not exists (select 1 from org_units where org_id = t and id = 'campus_rbe') then return; end if;
+  yr := coalesce((select school_year from pf_plans where org_id = t and kind = 'District' order by version desc limit 1), to_char(d0 - interval '7 months', 'YYYY') || '-' || to_char(d0 + interval '5 months', 'YY'));
+  insert into role_assignments (person_id, department_id, role, org_id) values (spec, 'federal_programs', 'Specialist', t) on conflict do nothing;
+  select array_agg(id order by (id = 'campus_rbe') desc, name) into cs from (select id, name from org_units where org_id = t and kind = 'campus' and head_person is not null order by (id = 'campus_rbe') desc, name limit 2) x;
+  select head_person into prin from org_units where org_id = t and id = 'campus_rbe';
+  insert into fp_grants (name, program, agency, identifier, grant_ref, school_year, period_start, period_end, award, restrictions, director, sample, created_by)
+    values ('Title I, Part A', 'Title I, Part A', 'Texas Education Agency', 'Sample application 27-T1A', null, yr, d0 - 150, d0 + 300, 612000,
+            'Sample data. Schoolwide programs at both campuses.', fed, true, fed) returning id into g;
+  insert into fp_amendments (grant_id, on_date, change, note, entered_by) values (g, d0 - 45, 18400, 'Final entitlement (sample)', fed);
+  insert into fp_allocations (grant_id, unit, amount, note, entered_by) select g, u, case when u = 'campus_rbe' then 214000 else 188500 end, 'Sample', fed from unnest(cs) u;
+  insert into fp_requirements (grant_id, library, topic, name, asks, citation, unit, responsible, due_on, created_by)
+    select g, l.id, l.topic, l.name, l.asks, l.citation, u.u, coalesce((select head_person from org_units where org_id = t and id = u.u), case when l.topic in ('Campus Allocations', 'LEA Reservations', 'Supplement, Not Supplant') then spec else fed end),
+           d0 + case l.topic when 'Parent and Family Engagement' then 20 when 'Parents'' Right to Know' then -6 when 'Schoolwide Programs' then 9 else 45 end, fed
+      from fp_library l cross join lateral (select unnest(case when l.level = 'Campus' then cs else array[null::text] end) u) u where l.template = 'tea-self-check-8.2-title-i-a' order by l.sort;
+  insert into fp_history (requirement, by, was, became, note, at) select id, fed, null, 'Assigned', 'Made from the TEA Program Compliance Self-Check Guide: Title I, Part A, V 8.2 (March 2026)', now() - interval '40 days' from fp_requirements where grant_id = g;
+  insert into documents (title, kind, sha256, created_by) values ('Annual Title I meeting: invitation, agenda and sign-in, two sessions (sample)', 'compliance_evidence', encode(sha256('k12 sample title i meeting'), 'hex'), prin) returning id into d1;
+  insert into documents (title, kind, sha256, created_by) values ('Riverbend parent and family engagement policy with the school-parent compact (sample)', 'compliance_evidence', encode(sha256('k12 sample pfe policy'), 'hex'), prin) returning id into d2;
+  insert into documents (title, kind, sha256, created_by) values ('District parent and family engagement policy (sample)', 'compliance_evidence', encode(sha256('k12 sample district pfe'), 'hex'), fed) returning id into d3;
+  insert into documents (title, kind, sha256, created_by) values ('Right-to-know notice in the student handbook, page 14 (sample)', 'compliance_evidence', encode(sha256('k12 sample rtk'), 'hex'), spec) returning id into d4;
+  -- accepted: the annual meeting at Riverbend, after one return
+  select * into r from fp_requirements where grant_id = g and name = 'Annual Title I meeting' and unit = 'campus_rbe';
+  insert into fp_evidence (requirement, document, title, dated_on, added_by, added_at) values (r.id, d1, 'Annual Title I meeting: invitation, agenda and sign-in, two sessions (sample)', d0 - 70, prin, now() - interval '30 days');
+  update fp_requirements set status = 'Accepted', submitted_by = prin, submitted_at = now() - interval '24 days', reviewed_by = spec, reviewed_at = now() - interval '22 days' where id = r.id;
+  insert into fp_history (requirement, by, was, became, note, at) values (r.id, prin, 'Assigned', 'In progress', null, now() - interval '30 days'), (r.id, prin, 'In progress', 'Submitted', null, now() - interval '29 days'),
+    (r.id, spec, 'Submitted', 'Returned', 'The sign-in for the morning session is missing. (sample)', now() - interval '27 days'), (r.id, prin, 'Returned', 'Resubmitted', 'Both sessions are in the file now.', now() - interval '24 days'),
+    (r.id, spec, 'Resubmitted', 'Accepted', 'Complete.', now() - interval '22 days');
+  -- one file, two requirements: the campus policy and the compact; both waiting for review
+  for r in select * from fp_requirements where grant_id = g and unit = 'campus_rbe' and name in ('Campus engagement policy', 'School-parent compact') loop
+    insert into fp_evidence (requirement, document, title, dated_on, added_by, added_at) values (r.id, d2, 'Riverbend parent and family engagement policy with the school-parent compact (sample)', d0 - 90, prin, now() - interval '3 days');
+    update fp_requirements set status = 'Submitted', submitted_by = prin, submitted_at = now() - interval '2 days' where id = r.id;
+    insert into fp_history (requirement, by, was, became, at) values (r.id, prin, 'Assigned', 'In progress', now() - interval '3 days'), (r.id, prin, 'In progress', 'Submitted', now() - interval '2 days');
+  end loop;
+  -- accepted at the district; one returned; the targeted assistance items not applicable
+  select * into r from fp_requirements where grant_id = g and name = 'Written district engagement policy';
+  insert into fp_evidence (requirement, document, title, dated_on, added_by, added_at) values (r.id, d3, 'District parent and family engagement policy (sample)', d0 - 120, spec, now() - interval '20 days');
+  update fp_requirements set status = 'Accepted', responsible = spec, submitted_by = spec, submitted_at = now() - interval '19 days', reviewed_by = fed, reviewed_at = now() - interval '18 days' where id = r.id;
+  insert into fp_history (requirement, by, was, became, at) values (r.id, spec, 'Assigned', 'In progress', now() - interval '20 days'), (r.id, spec, 'In progress', 'Submitted', now() - interval '19 days'), (r.id, fed, 'Submitted', 'Accepted', now() - interval '18 days');
+  select * into r from fp_requirements where grant_id = g and name = 'Notice: teacher qualifications';
+  insert into fp_evidence (requirement, document, title, dated_on, added_by, added_at) values (r.id, d4, 'Right-to-know notice in the student handbook, page 14 (sample)', d0 - 100, spec, now() - interval '9 days');
+  update fp_requirements set status = 'Returned', responsible = spec, submitted_by = spec, submitted_at = now() - interval '8 days', reviewed_by = fed, reviewed_at = now() - interval '6 days' where id = r.id;
+  insert into fp_history (requirement, by, was, became, note, at) values (r.id, spec, 'Assigned', 'In progress', null, now() - interval '9 days'), (r.id, spec, 'In progress', 'Submitted', null, now() - interval '8 days'),
+    (r.id, fed, 'Submitted', 'Returned', 'The handbook page does not show when it was sent to families. Add the cover email or the distribution record. (sample)', now() - interval '6 days');
+  update fp_requirements set status = 'Not applicable', not_applicable_reason = 'The district only operates Schoolwide campuses. (sample)' where grant_id = g and topic = 'Targeted Assistance Programs';
+  insert into fp_history (requirement, by, was, became, note, at) select id, fed, 'Assigned', 'Not applicable', 'The district only operates Schoolwide campuses. (sample)', now() - interval '35 days' from fp_requirements where grant_id = g and topic = 'Targeted Assistance Programs';
+  -- the campus needs assessment supports an objective of the campus plan
+  select o.id into obj from pf_objectives o join pf_goals gl on gl.id = o.goal join pf_plans p on p.id = gl.plan where p.org_id = t and p.kind = 'Campus' and p.unit = 'campus_rbe' and p.status <> 'Superseded' order by p.version desc, o.seq limit 1;
+  update fp_requirements set objective = obj where grant_id = g and unit = 'campus_rbe' and name = 'Comprehensive needs assessment';
+  -- a requirement of the district's own
+  insert into fp_requirements (grant_id, topic, name, asks, citation, responsible, due_on, created_by)
+    values (g, 'Added by the district', 'Time and effort certifications, fall semester', 'Signed certifications for staff paid from this grant. (sample)', '2 CFR 200.430(g)', spec, d0 + 10, fed) returning * into r;
+  insert into fp_history (requirement, by, was, became, note) values (r.id, fed, null, 'Assigned', 'Added by the district');
+end $seed$;
+

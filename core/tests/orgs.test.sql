@@ -167,7 +167,9 @@ select t_ok(not exists (
                            -- and the sources they were read from with the day each was read (0214). The same for every
                            -- district, written only by migrations. A district's plans and what it points at them are
                            -- behind the wall.
-                           'pf_sources', 'pf_requirements',
+                           -- fp_library (0221) is the same case: an agency's published compliance items, each with its
+                           -- source, standing and version. A district's grants, requirements and files are behind the wall.
+                           'pf_sources', 'pf_requirements', 'fp_library',
                            -- Universal data: the five paired terms 19 TAC 150.1002(g) gives for rating the performance
                            -- of a teacher's students (0192), written only by migrations.
                            'elv_sp_terms',

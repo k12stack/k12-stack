@@ -22,7 +22,7 @@ they are split where a phase would be too large to review.
 | 3b | Needs data (1) | Spreadsheet import of needs data with column mapping; charts, year-on-year and disaggregated views; plan templates; milestones; reminder notices before a due date | Not started |
 | 4a | Committees (1) | The district-level committee and each campus-level committee: a roster by seat; eight checks set beside 11.251(b) to (e), 11.252(e) and 11.253(g), as a reading aid that blocks nothing; meetings with agenda, attendance and minutes, recorded once; the public meeting on performance and the day the report or rating arrived; what the committee did about its plan, including the staff development approval of 11.253(e) | Built (0220), not yet applied |
 | 4b | Publishing (3) | The board's action through Board and Governance; public plan pages and PDF with chosen public fields | Not started |
-| 5 | Grants and compliance (2) | The grant's compliance record beside finance's award; the requirement library with versions and sources; templates, the TEA guide first, stored as guidance; evidence assignments created from a template; evidence filed once and linked to many requirements; the review workflow with a reason on every return; dashboards that say "administratively complete", never "compliant"; the audit package | Not started. Needs the verbatim federal read (P8) |
+| 5 | Grants and compliance (2) | The grant's compliance record beside finance's award; the requirement library with versions and sources; templates, the TEA guide first, stored as guidance; evidence assignments created from a template; evidence filed once and linked to many requirements; the review workflow with a reason on every return; dashboards that say what accepted means, never "compliant"; the audit package as a printable index. Not in this phase: bulk loading of grants, one download of every file, evidence on a plan review, reminders, Title II onward | Built (0221), not yet applied |
 | 6 | Integration and money (3, 5) | Plan against actual spending through Business and Finance's events; unified dashboards by role; cross-module reports with exports; the ERP import frame | Not started. Needs finance to announce grant and spending events |
 | 7 | Intelligence (4) | Drafting help for needs, objectives, reviews and document reading, behind `ai_check`, naming the records it used, never deciding | Not started |
 | 8 | Records, security review and release (6) | Retention classes once verified; isolation and access tests across the stack; other states' frameworks | Not started |
@@ -32,9 +32,10 @@ they are split where a phase would be too large to review.
 - Reminder notices before a due date. Overdue work is shown on the Reviews screen and in the App's to-dos; nothing is sent on a schedule.
 - Evidence files on a review: a review names its evidence in words until evidence is built with grants and compliance.
 - Committee rosters are not bulk-loadable yet, and committee surveys are not built.
-- Publishing, evidence, AI.
+- Publishing, AI.
+- Grants: bulk loading; one download of every file in an audit package (it prints as an index); reminder notices; the guide's Title II to Title IV items; maintenance of effort, comparability and equitable services, whose law was not read.
 - Actual spending. The Funding screen shows planned amounts and says actuals are not connected.
 - Retention classes: UNVERIFIED — LEGAL REVIEW REQUIRED (decision P7).
 
-Owner steps for phase 4a: merge the pull request, run **Apply migrations** (0220), run **Load demo**. The website and the
+Owner steps for phases 4a and 5: merge the pull requests (committees first), run **Apply migrations** (0220, 0221), run **Load demo**. The website and the
 demo read `stacks/manifest.js` and follow on their own; the website's sync pull request then needs merging.
