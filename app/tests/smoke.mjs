@@ -341,6 +341,14 @@ await page.goto(base + '/#/planning_funding/reviews'); await settled();
   await page.locator('main [data-write]').first().click(); await page.waitForSelector('#dlg[open]');
   ok(/records the latest measurement on file as its actual value/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg #pfrevdraft').count() === 1, 'Planning: writing a review shows the measurement on file and offers a draft before filing');
   await shot('planning-review'); await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/committees?committee=demo'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .checks li').count() === 8 && /It does not say the committee meets the law, and it blocks nothing/.test(t), 'Planning: a committee shows eight checks beside the statute and says they are a reading aid');
+  ok(await page.locator('main .checks li.warn').count() >= 1 && /11\.251\(c\)\(4\)/.test(t), 'Planning: a community member whose residence is not recorded is something to confirm, with its subsection');
+  ok(/No address, phone or email is kept here/.test(t) && await page.locator('main [data-minutes]').count() === 2 && await page.locator('main [data-record]').count() === 1, 'Planning: held meetings open their minutes, a planned one can be recorded, and no contact details are kept');
+  await page.locator('main [data-record]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(await page.locator('#dlg input[name=p]').count() >= 10 && /Approved the staff development portions/.test(await page.locator('#dlg').innerHTML()), 'Planning: recording a meeting takes attendance and what the committee did about its plan');
+  await shot('planning-committee'); await page.keyboard.press('Escape'); }
 await page.goto(base + '/#/planning_funding/what-the-law-asks'); await settled();
 { const t = await page.textContent('main');
   ok(await page.locator('main .pf-law').count() === 20 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 3, 'Planning: what the law asks lists twenty items, with the three statute sections linked to the State\'s page');

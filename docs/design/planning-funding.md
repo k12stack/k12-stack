@@ -98,9 +98,13 @@ fiscal years a year and leaving this year's plan and measurements alone.
 one review per window (`pf_reviews`): the latest measurement on file, where a straight line would be, implementation,
 evidence, obstacles, corrective actions and recommended changes. Draft, then filed once.
 
+**Committees (0220).** `pf_committees` (one per district or campus per year), members by seat, meetings, attendance
+and what the committee did about a plan. `_pf_committee_checks` returns the same reason shape the App's check cards
+use, each with its subsection. Nothing is enforced: selection and election are board policy.
+
 ## Screens
-Overview, Plans (and one plan, opened from the list), Funding, Progress, Reviews, What the law asks, Priorities,
-Settings, Import.
+Overview, Plans (and one plan, opened from the list), Funding, Progress, Reviews, Committees, What the law asks,
+Priorities, Settings, Import.
 
 ## Security
 - Every write is a server function that calls `authorize()` and then checks the plan: the office, or the person who

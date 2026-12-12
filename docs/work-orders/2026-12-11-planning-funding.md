@@ -18,9 +18,10 @@ they are split where a phase would be too large to review.
 | 0 | Register the stack | The manifest entry, the catalog row, two modules and their departments | Applied (0213) |
 | 1 | Research, assessment and design | The sources read and dated, law and guidance kept apart; the architecture assessment; the design; the decisions | Done. Educ. Code 11.251 to 11.255 read in full at the source. The TEA guide, ESEA and 2 CFR part 200 read in paraphrase from stored copies (decision P8) |
 | 2 | Core planning (1) | Priorities; district, campus and department plans by year; needs; goals a campus inherits; measurable objectives with a gap check; strategies with a responsible person; action steps; planned funding by source and account; progress measurements; submit, approve by a second person, seal; what Educ. Code 11.252(a) and 11.253(d) ask, as data; the overview; two to-do providers; the stack goes live | Applied (0214) |
-| 3 | Versions and reviews (1) | A new version of an approved plan, with the work moving to it on approval; copy-forward to next year; district-set review windows; formative and summative reviews of each objective, filed once; overdue action steps shown to the plan's lead; import kinds for priorities and review windows; a to-do for reviews | Built (0215), not yet applied |
+| 3 | Versions and reviews (1) | A new version of an approved plan, with the work moving to it on approval; copy-forward to next year; district-set review windows; formative and summative reviews of each objective, filed once; overdue action steps shown to the plan's lead; import kinds for priorities and review windows; a to-do for reviews | Applied (0215) |
 | 3b | Needs data (1) | Spreadsheet import of needs data with column mapping; charts, year-on-year and disaggregated views; plan templates; milestones; reminder notices before a due date | Not started |
-| 4 | Committees and publishing (1, 3) | District and campus committees with the composition rules of 11.251(b) to (e); meetings, agendas, attendance, minutes; the yearly public meeting of 11.252(e) and 11.253(g); the board's action through Board and Governance; public plan pages and PDF with chosen public fields | Not started |
+| 4a | Committees (1) | The district-level committee and each campus-level committee: a roster by seat; eight checks set beside 11.251(b) to (e), 11.252(e) and 11.253(g), as a reading aid that blocks nothing; meetings with agenda, attendance and minutes, recorded once; the public meeting on performance and the day the report or rating arrived; what the committee did about its plan, including the staff development approval of 11.253(e) | Built (0220), not yet applied |
+| 4b | Publishing (3) | The board's action through Board and Governance; public plan pages and PDF with chosen public fields | Not started |
 | 5 | Grants and compliance (2) | The grant's compliance record beside finance's award; the requirement library with versions and sources; templates, the TEA guide first, stored as guidance; evidence assignments created from a template; evidence filed once and linked to many requirements; the review workflow with a reason on every return; dashboards that say "administratively complete", never "compliant"; the audit package | Not started. Needs the verbatim federal read (P8) |
 | 6 | Integration and money (3, 5) | Plan against actual spending through Business and Finance's events; unified dashboards by role; cross-module reports with exports; the ERP import frame | Not started. Needs finance to announce grant and spending events |
 | 7 | Intelligence (4) | Drafting help for needs, objectives, reviews and document reading, behind `ai_check`, naming the records it used, never deciding | Not started |
@@ -30,9 +31,10 @@ they are split where a phase would be too large to review.
 - Spreadsheet import of needs data, charts and year-on-year views; plan templates; milestones (phase 3b).
 - Reminder notices before a due date. Overdue work is shown on the Reviews screen and in the App's to-dos; nothing is sent on a schedule.
 - Evidence files on a review: a review names its evidence in words until evidence is built with grants and compliance.
-- Committees, publishing, evidence, AI.
+- Committee rosters are not bulk-loadable yet, and committee surveys are not built.
+- Publishing, evidence, AI.
 - Actual spending. The Funding screen shows planned amounts and says actuals are not connected.
 - Retention classes: UNVERIFIED — LEGAL REVIEW REQUIRED (decision P7).
 
-Owner steps for phase 3: merge the pull request, run **Apply migrations** (0215), run **Load demo**. The website and the
+Owner steps for phase 4a: merge the pull request, run **Apply migrations** (0220), run **Load demo**. The website and the
 demo read `stacks/manifest.js` and follow on their own; the website's sync pull request then needs merging.
