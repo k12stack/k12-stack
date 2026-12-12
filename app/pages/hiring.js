@@ -23,7 +23,7 @@ const AFFIDAVIT = ['Previously or currently employed by, or a service provider f
   'Ever listed on the TEA Do Not Hire Registry'];
 
 async function people() {
-  const rows = await sel('people', 'id,full_name,title,employee_id');
+  const rows = await sel('people', 'id,full_name,title');
   const by = Object.fromEntries(rows.map(p => [p.id, p]));
   by.$name = id => strip(by[id]?.full_name || '');
   by.$opts = () => rows.slice().sort((a, b) => a.full_name.localeCompare(b.full_name)).map(p => ({ value: p.id, label: `${strip(p.full_name)}${p.title ? ' · ' + p.title : ''}` }));

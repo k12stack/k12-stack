@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-203 functions:
+212 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -34,6 +34,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ai_check`
 - `answer_legal_review`
 - `app_departments`
+- `app_staff`
 - `approve_destruction`
 - `approve_legal_change`
 - `approve_message_version`
@@ -62,6 +63,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `confirm_lti_deletion`
 - `connection_check`
 - `control_account`
+- `core_admin`
 - `court_orders_due_for_review`
 - `create_task`
 - `current_guardian_id`
@@ -73,6 +75,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `current_student_id`
 - `delegate_authority`
 - `demo_mode`
+- `dept_head`
+- `dept_staff`
 - `disconnect_provider`
 - `disposition_gates`
 - `drop_student`
@@ -84,6 +88,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `elevate_resource_curriculum`
 - `elevate_roles`
 - `eligible_for_disposition`
+- `employee_id_of`
 - `end_supplemental_agreement`
 - `enroll_in_school`
 - `enroll_student`
@@ -116,6 +121,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `legal_review_analytics`
 - `legal_review_queue`
 - `legal_settings_overview`
+- `legal_staff`
 - `legal_value`
 - `line_uncommitted`
 - `link_job_description`
@@ -124,6 +130,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `load_payroll_ytd`
 - `load_weather_day`
 - `match_bank_lines`
+- `module_staff`
 - `my_budget_orgs`
 - `my_family_messages`
 - `my_guardian_profile`
@@ -131,6 +138,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_todo`
 - `my_training`
 - `nearby_it_tickets`
+- `office_staff`
 - `on_task`
 - `open_age18_reviews`
 - `parent_permissions`
@@ -202,6 +210,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `sis_can`
 - `sis_key_ready`
 - `sis_protector`
+- `sis_reader`
 - `start_onboarding`
 - `student_campus_scope`
 - `student_schedule`
