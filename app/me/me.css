@@ -42,6 +42,8 @@ a.me-todo b { color: var(--brand); }
 .me-ask { display: flex; gap: 8px; }
 .me-ask input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
 .me-ask button { min-height: 48px; }
+.me-mic { min-width: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.me-mic.on { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
 .me-reply { max-height: 60vh; overflow: auto; margin-bottom: 8px; padding: 12px 14px; border-radius: 10px; background: var(--surface-subtle); font-size: 16px; line-height: 24px; }
 .me-reply .facts { margin: 8px 0; } .me-reply .rec { background: var(--surface); }
 .me-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
