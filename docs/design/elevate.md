@@ -197,7 +197,8 @@ them, and the observer removes one only while the visit is a draft. A voice note
 through `elevate-assist /transcribe` with the observer's own OpenAI key, and says which model drafted it. A person's own
 AI key (Core, `ai_personal_keys`) turns on model drafting for their own visits; the district can turn personal keys off.
 Nothing identifying goes to a model (0203): names, IDs, campuses, emails and phone numbers are removed first, and a
-recording is never sent, so voice-note transcripts are typed.
+recording is never sent, so voice-note transcripts are typed. Students are never named in an evaluation: every box says
+so, and the feedback check flags text that looks like it names one (0207, P12).
 
 **A home for each part (0202).** `elevate_roles()` names the parts a person plays from the records (being appraised,
 appraiser, coach, campus leader, chief over instruction, office), and the menu shows each screen only to the parts that

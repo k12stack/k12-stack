@@ -1,4 +1,4 @@
--- Need-to-know reads (0207, work order 2026-12-10 tasks 1 and 2).
+-- Need-to-know reads (0217, work order 2026-12-10 tasks 1 and 2).
 -- Runs on the demo district: each demo person asks the database directly, as a browser could, and reads only what
 -- their job needs. The first half is structural and fails the release if a table is opened to "any staff" again.
 \i supabase/seed/demo.sql
@@ -6,7 +6,7 @@
 \i supabase/seed/demo_hiring.sql
 \i supabase/seed/demo_campus.sql
 
--- 1. No table is readable by level alone, except the nine listed in 0207 with the reason for each.
+-- 1. No table is readable by level alone, except the nine listed in 0217 with the reason for each.
 select t_ok(
   not exists (
     select 1 from pg_policies
@@ -14,7 +14,7 @@ select t_ok(
        and qual ~ '^[\s(]*SELECT current_level\(\) AS current_level\)\s*>= 1\)(\s*AND \(\( SELECT current_level\(\) AS current_level\) <= [56]\)\))?[\s)]*$'
        and tablename not in ('calendar_workdays', 'work_calendars', 'leave_types', 'pay_dates', 'credential_types', 'import_kinds',
                              'notification_templates', 'role_capabilities', 'people')),
-  'No table is readable by every employee except the nine 0207 lists: '
+  'No table is readable by every employee except the nine 0217 lists: '
   || coalesce((select string_agg(tablename, ', ') from pg_policies
                 where schemaname = 'public' and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL') and roles::text like '%authenticated%'
                   and qual ~ '^[\s(]*SELECT current_level\(\) AS current_level\)\s*>= 1\)(\s*AND \(\( SELECT current_level\(\) AS current_level\) <= [56]\)\))?[\s)]*$'
@@ -108,7 +108,7 @@ select t_ok(ntk_all('core', array['role_assignments', 'people'])
         and ntk_none('core', array['invoices', 'purchase_orders', 'requisitions', 'work_orders', 'it_tickets', 'change_orders', 'budget_lines', 'reservations']),
             'The System Architect reads the structure and none of the operational records');
 
--- The employee ID is not part of the staff directory (0208)
+-- The employee ID is not part of the staff directory (0218)
 set role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', md5('ntk' || 'campus_teacher')::uuid, 'is_anonymous', true)::text, false);
 do $$ begin

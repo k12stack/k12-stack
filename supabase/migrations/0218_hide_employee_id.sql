@@ -1,6 +1,6 @@
--- 0208 The employee ID is not part of the staff directory (owner decision, 2026-12-11: "Hide the employee ID").
+-- 0218 The employee ID is not part of the staff directory (owner decision, 2026-12-11: "Hide the employee ID").
 --
--- 0207 left the staff directory (people: name, title, work email) readable by every employee, and employee_id rode
+-- 0217 left the staff directory (people: name, title, work email) readable by every employee, and employee_id rode
 -- along with it. An employee ID is what a kiosk punch and a payroll record are keyed by, so it is now read by Human
 -- Resources, Payroll, the superintendent, and the person it belongs to. Nobody else.
 --
@@ -42,14 +42,14 @@ begin
   loop
     def := pg_get_viewdef(v.oid);
     first := position('p.employee_id' in def);
-    if first = 0 then raise exception 'View % no longer selects p.employee_id; review 0208', v.relname; end if;
+    if first = 0 then raise exception 'View % no longer selects p.employee_id; review 0218', v.relname; end if;
     def := substr(def, 1, first - 1) || 'employee_id_of(p.id) AS employee_id'
         || replace(substr(def, first + length('p.employee_id')), 'p.employee_id', 'employee_id_of(p.id)');
     execute format('create or replace view %I with (security_invoker = true) as %s', v.relname, def);
   end loop;
   if exists (select 1 from pg_class c where c.relkind = 'v' and c.relnamespace = 'public'::regnamespace
               and pg_get_viewdef(c.oid) ~ '\mp\.employee_id\M') then
-    raise exception 'A view still selects people.employee_id directly; add it to 0208';
+    raise exception 'A view still selects people.employee_id directly; add it to 0218';
   end if;
 end $$;
 

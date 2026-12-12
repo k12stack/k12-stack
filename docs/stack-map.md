@@ -27,6 +27,7 @@ Every department and every database module belongs to one stack. The office show
 | Energy Management Stack | Live | `stacks/energy` | `energy` | COO |
 | Transportation Stack | Coming soon | — | `transportation` | COO |
 | Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance`, `stacks/payroll` | `procurement`, `finance`, `payroll` | CFO |
+| Planning and Funding Stack | Live | `stacks/planning` | `planning`, `federal_programs` | CFO |
 | Human Resource Stack | Live | `stacks/people` | `people` | CHRO |
 | Employee Stack | Live | `stacks/employee` | `employee` | CHRO |
 | Teaching and Learning Stack | Live | `stacks/learning` | `learning` | CAO |
@@ -186,6 +187,9 @@ For each department a chief owns, the workspace shows:
 | `governance.packet.published` | Board and Governance (0171) | Nothing yet. Raised when a person publishes a board packet to the trustees |
 | `governance.question.asked` / `governance.question.answered` | Board and Governance (0171) | Nothing yet. Raised when a trustee asks a question (it also becomes a core task for Board Services) and when staff answer it |
 | `governance.agenda.published` / `governance.agenda.reopened` | Board and Governance (0167) | Nothing yet. Raised when a person publishes an agenda, and when a published agenda is reopened to change it |
+| `planning.plan.submitted` / `planning.plan.returned` / `planning.plan.approved` | Planning and Funding (0214) | Nothing yet. Raised when a plan is sent for approval, sent back with a reason, or approved and sealed (the approved event carries the plan's fingerprint). Board and Governance will hear the approved event to put performance objectives before the board |
+| `planning.plan.revision_started` / `planning.review.filed` | Planning and Funding (0215) | Nothing yet. Raised when a new version of an approved plan is started, and when an objective's review is filed. The approved event now names the version it supersedes |
+| `planning.strategy.assigned` / `planning.action.assigned` / `planning.objective.measured` | Planning and Funding (0214) | Nothing yet. Raised when a person is made responsible for a strategy or an action step, and when a measurement is recorded against an objective. No event carries a student |
 | `energy.exception.raised` / `energy.bill.received` | Energy Management (0163) | Nothing yet. Raised when a detector opens a new exception, and when a utility bill is entered |
 | `energy.bill.payment_requested` | Energy Management (0164) | Nothing yet. Raised when a person sends a utility bill to Business and Finance as a requisition (through `submit_requisition`, which announces `procurement.requisition.submitted`) |
 | `core.report.sealed` / `core.report.submitted` / `core.report.finding_opened` | Core reporting (0145, SR-02, SR-03) | Nothing yet. A run sealed with its hash, the agency's receipt recorded, new would-fail findings |

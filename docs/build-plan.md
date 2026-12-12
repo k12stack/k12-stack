@@ -42,10 +42,23 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    owner's and counsel's review (decisions P4, P7, P8, P10).
 8. Need-to-know reads and the role-based home screen (`docs/work-orders/2026-12-10-role-home-and-need-to-know.md`, opened
    2026-12-10 by the owner from the demo audit; it runs beside Elevate at the owner's direction). Part A tasks 1 and 2
-   (0207 and 0208, built 2026-12-10 and 2026-12-11): 81 of the 90 tables that any employee
+   (0217 and 0218, built 2026-12-10 and 2026-12-11): 81 of the 90 tables that any employee
    could read are now read by the owning stack's staff, the departments and people named on the record and the chief
    over them; a per-role read test guards it, and the employee ID is out of the staff directory. Task 3 (menu rules for eight stacks), 3a (the superintendent reads everything) and 3b (a notice before protected
    records) are not started. The home screen itself is the App work order (`docs/work-orders/2026-12-10-app.md`).
+
+8. The App (`docs/work-orders/2026-12-10-app.md`, opened 2026-12-10; phase 1, my work, built in 0208 on branch
+   `app/phase-1`, not yet applied; phase 2, the shell at `/me`, built on branch `app/phase-2`; phase 3, the dashboard, built in 0209 on branch
+   `app/phase-3`; phase 4, check cards, built in 0210 on branch `app/phase-4`; none applied yet): a phone-first screen for a
+   person's work, with role to-dos, a dashboard, the employee file and an assistant bar. It is only an interface: every
+   row and action is the demo's own (`docs/design/app.md`). Paused on 2026-12-11 for Planning and Funding; Elevate waits on review.
+
+9. Planning and Funding (`docs/work-orders/2026-12-11-planning-funding.md`, opened 2026-12-11; phase 0 applied in 0213;
+   phase 1, research and design, done; phase 2, core planning, applied in 0214; phase 3, versions and reviews, built in
+   0215 on branch `planning-funding/3-versions-reviews`, not yet applied): district, campus and department improvement plans from priority to measured outcome, approved by a
+   second person and sealed, with planned funding and what Educ. Code 11.252(a) and 11.253(d) ask as data. Live from
+   phase 2. Grants and compliance, committees, publishing, actual spending and drafting help are later phases.
+   This is the current work order; the App waits.
 
 ## In order from here
 0. **Apply Wave 1** after the owner merges `w1/wave-1`: Apply migrations, Load demo, the owner steps in the summary.

@@ -554,6 +554,65 @@ export default {
       "tryThis": "As the AP Clerk, try to approve an invoice. Separation of duties stops you."
     },
     {
+      "id": "planning_funding",
+      "name": "Planning and Funding Stack",
+      "tag": "Improvement planning",
+      "blurb": "District and campus improvement plans as one record, from priority to measured result, with the money planned behind each strategy. Approved by a second person and sealed.",
+      "group": "business",
+      "status": "live",
+      "sort": 11,
+      "defaultChief": "cfo",
+      "inCatalog": true,
+      "modules": [
+        "Plans",
+        "Funding",
+        "Progress",
+        "What the law asks",
+        "Priorities"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Plans",
+          "Funding",
+          "Progress",
+          "Reviews",
+          "What the law asks",
+          "Priorities",
+          "Settings",
+          "Import"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [
+        "planning_priorities",
+        "planning_review_windows"
+      ],
+      "settingsCategories": [
+        "Planning and Funding"
+      ],
+      "folders": [
+        "stacks/planning"
+      ],
+      "dbModules": [
+        "planning",
+        "federal_programs"
+      ],
+      "pages": [
+        "app/pages/planning.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_planning.sql"
+      ],
+      "demoRoles": [
+        "Director of Planning and Accountability",
+        "Planning Specialist",
+        "Principal"
+      ],
+      "tryThis": "As the Director, approve the plan that is waiting, then try to edit a goal: it is sealed. Everything in the demo is sample data."
+    },
+    {
       "id": "hr",
       "name": "Human Resource Stack",
       "tag": "People and positions",

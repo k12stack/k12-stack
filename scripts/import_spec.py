@@ -561,6 +561,20 @@ KINDS = [
     col("subject", True, "text", "", "Mathematics"),
     col("credits", True, "number", "", "4"),
     col("basis", False, "text", "The rule or policy the district cites.", "")]},
+ {"kind": "planning_priorities", "title": "Strategic priorities", "who": "Planning and Accountability (Manager and above)",
+  "description": "The district's strategic priorities. A goal in any improvement plan can serve one, so the money planned and the results under a priority add up. A row whose name is already on file updates it.",
+  "columns": [
+    col("name", True, "text", "", "Early literacy"),
+    col("description", False, "text", "What the priority means, in a sentence.", "Every child reads on grade level by the end of grade 3."),
+    col("order", False, "number", "Where it sits in the list.", "1")]},
+ {"kind": "planning_review_windows", "title": "Plan review windows", "who": "Planning and Accountability (Manager and above)",
+  "description": "The dates the district reviews progress on its improvement plans: formative reviews during the year and a summative review at the end. The dates are the district's own; no law sets them. A row whose year and name are already on file updates it.",
+  "columns": [
+    col("school_year", True, "text", "Written like 2026-27.", "2026-27"),
+    col("name", True, "text", "", "Fall formative review"),
+    col("kind", True, "Formative | Summative", "", "Formative"),
+    col("opens_on", True, "date", "", "2026-11-02"),
+    col("due_on", True, "date", "On or after the day it opens.", "2026-11-20")]},
  {"kind": "utility_providers", "title": "Utility providers", "who": "Energy Management (Manager and above)",
   "description": "The companies and cities the district buys electricity, gas, water and other utilities from. The vendor key links a provider to the vendor Business and Finance pays.",
   "columns": [

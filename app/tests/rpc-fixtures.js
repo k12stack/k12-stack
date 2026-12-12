@@ -24,6 +24,7 @@ const supply = (key, name, used90, onHand, cover, verdict, tone) => ({ key, item
 
 import { SIS } from './sis-fixtures.js';
 import { ENERGY } from './energy-fixtures.js';
+import { PLANNING } from './planning-fixtures.js';
 import { GOVERNANCE } from './governance-fixtures.js';
 import { PUBLIC_INFORMATION } from './public-information-fixtures.js';
 import { ELEVATE } from './elevate-fixtures.js';
@@ -31,10 +32,42 @@ import { ELEVATE } from './elevate-fixtures.js';
 export const RPC = {
   ...SIS,
   ...ENERGY,
+  ...PLANNING,
   ...GOVERNANCE,
   ...PUBLIC_INFORMATION,
   ...ELEVATE,
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },
+  // The App (app/me/): my_work() as the Director of Maintenance, shaped as 0208 answers
+  my_work: { allowed: true, count: 3, unavailable: [], items: [
+    { source: 'facilities.assign', stack: 'facilities', key: 'WO-1042', title: 'Assign WO-1042: Room 204 is too cold', detail: 'Medium priority · Riverbend Elementary (demo)', due: null, link: '#/work_orders/work-orders' },
+    { source: 'people.absences', stack: 'people', key: 'a1', title: "Decide Carl Ames (synthetic)'s leave request", detail: 'State personal leave · Dec 17', due: '2026-12-17', link: '#/campus/absences' },
+    { source: 'core.tasks', stack: 'core', key: 't1', title: 'Send the gym key log', detail: 'For the facilities audit.', due: '2026-12-14', link: null }] },
+  my_work_review: { allowed: true, item: {}, review: {
+    facts: [['Work order', 'WO-1042'], ['Priority', 'Medium'], ['Kind', 'Corrective']],
+    rec: { verdict: 'Assign now', tone: 'bad', summary: '1 of 3 checks stopped.', reasons: [
+      { name: 'Location', ok: true, text: 'At Riverbend Elementary.' },
+      { name: 'Response deadline', ok: false, text: 'Past its deadline of Dec 10, 2:00 PM.', fix: 'Assign it now so work can start.' },
+      { name: 'Assignment', ok: null, text: 'Nobody has this work order yet.', fix: 'Choose who takes it on the Work orders screen.' }] } } },
+  // The assistant's walk-throughs (Core 0211), as a Maintenance Director is offered them
+  my_processes: { allowed: true, items: [
+    { key: 'facilities.request', title: 'Report a maintenance problem', app: 'work_orders', say: ['work order', 'repair', 'broken', 'leak', 'cold', 'hot'], facts: [
+      { key: 'title', label: 'Problem', ask: 'What is the problem?', kind: 'text' }, { key: 'location_key', label: 'Campus or building', ask: 'Which campus or building is it in?', kind: 'choice' },
+      { key: 'room', label: 'Room or area', ask: 'Which room or area?', kind: 'text' }, { key: 'category', label: 'Kind of work', ask: 'What kind of work is it?', kind: 'choice', optional: true },
+      { key: 'priority', label: 'Priority', ask: 'How urgent is it?', kind: 'choice', optional: true }] },
+    { key: 'procurement.requisition', title: 'Request a purchase', app: 'business_office', say: ['order', 'buy', 'purchase', 'requisition'], facts: [
+      { key: 'title', label: 'What you need', ask: 'What do you need to buy?', kind: 'text' }, { key: 'amount', label: 'Amount', ask: 'About how much will it cost, in dollars?', kind: 'number' },
+      { key: 'vendor_key', label: 'Vendor', ask: 'Which vendor?', kind: 'choice' }, { key: 'account_key', label: 'Budget account', ask: 'Which budget account pays for it?', kind: 'choice' },
+      { key: 'department', label: 'Department', ask: 'Which of your departments is this for?', kind: 'choice' }] }] },
+  'process_step/choices': { allowed: true, answer: [{ value: 'RBE', label: 'Riverbend Elementary' }, { value: 'LKM', label: 'Lakeview Middle' }, { value: 'HVAC', label: 'HVAC' }, { value: 'Plumbing', label: 'Plumbing' }] },
+  'process_step/preview': { allowed: true, answer: { facts: { title: 'Room is too cold', location_key: 'RBE', room: '204', category: 'HVAC', priority: 'Medium' }, missing: [],
+    review: { facts: [['Priority', 'Medium']], rec: { verdict: 'Ready to send', tone: 'ok', summary: 'All 3 checks passed.', reasons: [
+      { name: 'Where it is', ok: true, text: 'Riverbend Elementary, 204.' }, { name: 'The problem', ok: true, text: 'Room is too cold. Kind of work: HVAC.' },
+      { name: 'Already reported', ok: true, text: 'No open request like this at that building in the last 7 days.' }] } } } },
+  'process_step/submit': { allowed: true, id: 'WO-1050' },
+  my_measures: { allowed: true, chosen: false, max: 12, unavailable: [], items: [
+    { id: 'facilities.work:open', label: 'Open work orders', value: '37', tone: '', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },
+    { id: 'facilities.work:past', label: 'Past deadline', value: '4', tone: 'bad', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },
+    { id: 'facilities.work:urgent', label: 'Emergency and high priority', value: '6', tone: 'warn', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: false }] },
   my_notifications: { unread: 2, items: [{ id: 'n1', topic: 'core.notice', title: 'Board packet posted', body: 'The December packet is on the portal.', link: '#/core', created_at: '2026-12-03T15:00:00Z', read_at: null, channels: ['inapp', 'email'] }, { id: 'n2', topic: 'payroll.pay_stub', title: 'Your pay stub for Dec 15, 2026', body: 'Your pay stub for Dec 15, 2026 is ready to view.', link: null, created_at: '2026-12-03T14:00:00Z', read_at: null, channels: ['inapp'] }], topics: [{ topic: 'core.notice', label: 'General notices', required: false, default_channels: ['inapp', 'email'] }, { topic: 'payroll.pay_stub', label: 'Your pay stub', required: true, default_channels: ['inapp', 'email'] }], prefs: [] },
   reporting_overview: { collections: [], would_fail: 0, warnings: 0 },
   period_checklist: { allowed: true, month: '2026-10-01', ended: true, closed: false, draft_runs: 0, ready_unpaid: 1, invoices_open: 4, transfers_waiting: 0, pos_not_received: 2, ledger_entries: 31, expense_total: 196880 },

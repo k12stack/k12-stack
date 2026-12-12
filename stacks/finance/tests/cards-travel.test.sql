@@ -49,7 +49,7 @@ select set_config('request.jwt.claim.sub', :'MIKE', false);
 select decide_expense_report(:'er', true) as d \gset
 select t_ok(t_allowed(:'d'::jsonb) and (:'d'::jsonb ->> 'total')::numeric = 415, 'His supervisor approves it: $415 to reimburse');
 select :'d'::jsonb ->> 'invoice' as reimb \gset
--- Read as the test itself: this person does not read invoices (0207, need-to-know reads).
+-- Read as the test itself: this person does not read invoices (0217, need-to-know reads).
 reset role;
 select t_ok((select status from invoices where id = :'reimb') = 'Ready to pay', 'and it waits for a payment run');
 set role authenticated;

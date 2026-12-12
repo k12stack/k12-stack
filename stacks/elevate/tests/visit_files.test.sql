@@ -127,6 +127,14 @@ select elevate_visit_file_add(jsonb_build_object('observation', :'o2', 'kind', '
 select elevate_visit_file_remove(:'f3') ->> 'path' as gone \gset
 select t_ok(:'gone' = :'p3' and jsonb_array_length(elevate_observation(:'o2') -> 'files') = 0, 'A file on a draft is removed by its observer');
 
+-- ===== students are never named (0207) =====
+select pg_temp.as_user(:'PRN');
+select t_ok((select count(*) from jsonb_array_elements_text(elevate_observation(:'o2') -> 'notes') n where n like '%name a student%') = 0, 'Nothing flags a draft with no student named');
+select elevate_observation_save(:'o2', jsonb_build_object('feedback', jsonb_build_object('observed', 'Tia Cole asked a question; the student Maria answered first and Jaylen explained his method.'))) ->> 'id' as ok \gset
+select t_ok(exists (select 1 from jsonb_array_elements_text(elevate_observation(:'o2') -> 'notes') n where n like '%name a student ("Maria")%'), 'The check flags a likely student name, and says to write "a student"');
+select elevate_observation_save(:'o2', jsonb_build_object('feedback', jsonb_build_object('observed', 'Tia asked a question; a student answered first and another explained a method. She said to compare.'))) ->> 'id' as ok \gset
+select t_ok((select count(*) from jsonb_array_elements_text(elevate_observation(:'o2') -> 'notes') n where n like '%name a student%') = 0, 'A staff member''s name or a pronoun is not flagged');
+
 -- ===== records =====
 reset role;
 select t_ok((select count(*) from elv_retention_map where table_name = 'elv_visit_files') = 2

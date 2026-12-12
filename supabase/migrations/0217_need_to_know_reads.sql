@@ -1,4 +1,4 @@
--- 0207 Need-to-know reads (work order 2026-12-10, tasks 1 and 2; owner decision 2026-12-10: "Everyone should only
+-- 0217 Need-to-know reads (work order 2026-12-10, tasks 1 and 2; owner decision 2026-12-10: "Everyone should only
 -- have access to what they need to see").
 --
 -- Until now 90 district tables carried a read rule that said only "staff, level 1 to 5": any employee's sign-in could

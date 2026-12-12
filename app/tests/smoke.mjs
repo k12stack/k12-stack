@@ -72,7 +72,7 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
-ok(liveN === 15, `The first page shows the Core Stack and fourteen live stacks (saw ${liveN})`);
+ok(liveN === 16, `The first page shows the Core Stack and fifteen live stacks (saw ${liveN})`);
 ok(soonN === 2 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
+  const H1 = { planning_funding: 'Planning and funding overview', elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -241,6 +241,7 @@ await page.goto(base + '/#/elevate/command-center'); await settled();
   ok(/Before you share/.test(t) && /not a model/.test(t) && /blocks nothing/.test(t) && /district target, not a statutory date/.test(t), 'Elevate: the feedback check is plain tests that block nothing, and the target is the district\'s own');
   ok(/Files and voice notes/.test(t) && await page.locator('main #elv-attach').count() === 1 && await page.locator('main #elv-rec').count() === 1 && /Do not record or photograph students/.test(t),
      'Elevate: the observer can attach a file or record a voice note on the visit, and is asked not to record students');
+  ok(/Students are never named in an evaluation/.test(t) && /Never name a student/.test(t), 'Elevate: the visit says students are never named in an evaluation');
   await page.waitForSelector('main #elv-key', { timeout: 5000 }).catch(() => null);
   ok(await page.locator('main #elv-key').count() === 1 && /your own AI key/i.test(await page.textContent('main')), 'Elevate: drafting help offers the observer their own AI key');
   await shot('elevate-visit'); }
@@ -304,6 +305,46 @@ await page.goto(base + '/#/elevate/reports'); await settled();
   ok(/How the records are kept/.test(t) && /SD3575-05a/.test(t) && /PERMANENT/.test(t) && /Default rules for an unscheduled record/.test(t) && /Summary for the service center/.test(t) && /Pause and confirm/.test(t) && !/average/i.test(t.replace(/No total, average or ranking[^.]*\./g, '')),
      'Elevate: reports show how each record is kept from the verified series, a service center draft to check, and no average');
   await shot('elevate-reports'); }
+
+// Planning and Funding: one record from priority to outcome; a sealed plan; planned is not spent; a reading aid, not a verdict
+await page.goto(base + '/#/planning_funding/overview'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Sample data/.test(await page.textContent('main .pagehead')) && await page.locator('main .pf-chain b').count() === 8, 'Planning: the overview is labelled as sample data and shows the chain from priority to outcome');
+  ok(await page.locator('main .kpi').count() === 7 && await page.locator('main .kpi a').count() === 7 && /planned, not spent/.test(t), 'Planning: every number on the strip opens its records, and planned money is called planned'); }
+await page.goto(base + '/#/planning_funding/plans?plan=demo'); await settled();
+{ const t = await page.textContent('main');
+  ok(/^District improvement plan/.test(await page.textContent('main h1')) && /Approved by .* and sealed\. Fingerprint [0-9a-f]{12}/.test(t), 'Planning: an approved plan says who approved it and shows its fingerprint');
+  ok(await page.locator('main [data-edit-goal], main [data-edit-obj], main [data-fund], main #addgoal, main #addneed').count() === 0, 'Planning: a sealed plan offers no edit to its goals, objectives, needs or funding');
+  ok(await page.locator('main [data-act]').count() >= 1 && await page.locator('main [data-measure]').count() >= 1, 'Planning: the work carries on after approval: action steps and measurements');
+  ok(/\$85,000/.test(t) && /\$25,000/.test(t) && /\$10,000/.test(t) && /\$120,000\s*planned in all/.test(t), 'Planning: one strategy shows its three funding sources and their total');
+  ok(await page.locator('main .pf-obj .pf-meter').count() >= 2 && /of the way from baseline to target/.test(t), 'Planning: an objective shows where it stands with the numbers behind the label');
+  ok(await page.locator('main .pf-law').count() === 10 && /It does not say the plan meets the law/.test(t) && !/\bcompliant\b/i.test(t), 'Planning: the plan lists the ten items of Educ. Code 11.252(a) and never calls itself compliant');
+  ok(await page.locator('main .pf-need').count() >= 3 && (await page.locator('main .pf-need').allTextContents()).every(x => /Source: /.test(x)), 'Planning: every finding in the needs assessment names its data source');
+  await shot('planning-plan'); }
+await page.goto(base + '/#/planning_funding/funding'); await settled();
+ok(/Actual spending, encumbrances and balances stay in Business and Finance/.test(await page.textContent('main')) && await page.locator('main table').count() >= 3, 'Planning: Funding shows planned amounts and says actual spending is not connected');
+await page.goto(base + '/#/planning_funding/progress'); await settled();
+{ await page.locator('main [data-m]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/Measurements are added, never changed/.test(await page.locator('#dlg').innerText()), 'Planning: recording a measurement shows the baseline and target, and that measurements only grow');
+  await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/plans?plan=demo'); await settled();
+{ const t = await page.textContent('main');
+  ok(/A change is a new version\./.test(t) && await page.locator('main #revise').count() === 1 && await page.locator('main #forward').count() === 1, 'Planning: the plan in force offers a new version and a copy to next year');
+  ok(await page.locator('main [data-rev]').count() >= 1, 'Planning: an objective links to its filed review');
+  await page.locator('main [data-rev]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/A filed review is not edited/.test(await page.locator('#dlg').innerText()) && /arithmetic, not a judgment/.test(await page.locator('#dlg').innerText()), 'Planning: a filed review shows its numbers and says the expected value is arithmetic');
+  await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/reviews'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .kpi').count() === 3 && /Neither sets dates: these are the district's own/.test(t), 'Planning: Reviews says the review dates are the district\'s choice, not the law\'s');
+  ok(await page.locator('main [data-write]').count() >= 1 && await page.locator('main [data-read]').count() >= 1 && /Nothing is reassigned by the system/.test(t), 'Planning: open reviews can be written, filed ones read, and overdue work is shown, not reassigned');
+  await page.locator('main [data-write]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/records the latest measurement on file as its actual value/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg #pfrevdraft').count() === 1, 'Planning: writing a review shows the measurement on file and offers a draft before filing');
+  await shot('planning-review'); await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/what-the-law-asks'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .pf-law').count() === 20 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 3, 'Planning: what the law asks lists twenty items, with the three statute sections linked to the State\'s page');
+  ok(/not legal advice/.test(t) && /Agency guidance/.test(t) && /Guidance, not law/.test(t), 'Planning: guidance is labelled as guidance, and the screen says no attorney has reviewed the readings'); }
 
 // Energy: the command center is a ranked list, labelled as sample data, and each item opens its evidence
 await page.goto(base + '/#/energy/command-center'); await settled();
@@ -1124,9 +1165,9 @@ ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() ===
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 14 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
-   'Signed in, the wizard offers the fourteen live stacks and shows one coming soon');
-ok(await page.locator('#wizard .pick').count() === 15, 'The wizard lists every stack in the catalog');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 15 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
+   'Signed in, the wizard offers the fifteen live stacks and shows one coming soon');
+ok(await page.locator('#wizard .pick').count() === 16, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
 await page.check('#wizard input[name=terms]');
@@ -1366,6 +1407,103 @@ await page.waitForSelector('#dlg .sigstrip a', { timeout: 5000 }).catch(() => {}
 ok(await page.locator('#dlg .sigstrip a').count() === 1 && await page.evaluate(() => window.__calls.some(c => c.fn === 'signatures_for_record' && c.params.p_stack === 'procurement' && c.params.p_kind === 'contract')),
    'Contracts: Signatures on a contract lists its envelopes, asked by stack, kind and record');
 await page.click('#dlg .x');
+// ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(base + '/app/me/index.html');
+await page.waitForSelector('[data-persona]');
+ok(await page.locator('.me-signin h1').innerText() === 'Sign in to your work', 'App: without a person it opens on sign-in, with the demo district\'s people to try');
+await page.evaluate(() => { window.__calls.length = 0; });
+await page.locator('[data-persona="wo_director"]').click();
+await page.waitForSelector('.me-todo');
+ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
+ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
+ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
+ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me-list button').count() === 0,
+   'App: nothing on the list can be ticked off or decided there');
+{ // Everything above the first to-do stays within a fifth of a phone screen, and the switch sits side by side
+  const top = await page.locator('.me-todo').first().evaluate(e => e.getBoundingClientRect().top);
+  ok(top <= 844 * 0.2 + 1, `App: the first to-do starts within 20% of a phone screen (${Math.round(top)}px of 844)`);
+  const [a, b] = await page.locator('.me-switch button').evaluateAll(bs => bs.map(x => x.getBoundingClientRect()));
+  ok(Math.abs(a.top - b.top) < 1 && b.left > a.left, 'App: My role and My employee file sit side by side on a phone'); }
+// Opening a to-do: a card that walks through the stack's checks, then recommends; it decides nothing
+await page.locator('a.me-todo').first().click();
+await page.waitForSelector('#dlg[open] .checks li');
+ok((await calls('my_work_review'))[0]?.params.p_key === 'WO-1042', 'App: opening a to-do asks the stack for its checks (my_work_review)');
+ok(await page.locator('#dlg .checks li').count() === 3 && await page.locator('#dlg .checks li.ok').count() === 1
+   && await page.locator('#dlg .checks li.bad').count() === 1 && await page.locator('#dlg .checks li.warn').count() === 1,
+   'App: the card shows each check as passed, needs review or stop');
+ok(await page.locator('#dlg .checks li.bad .ck-fix').innerText() === 'To correct it: Assign it now so work can start.', 'App: a check that did not pass says how to correct it');
+ok(await page.locator('#dlg .checks li.ok .ck-fix').count() === 0 && /Assign now/.test(await page.locator('#dlg .rechead').innerText()), 'App: the recommendation follows the checks');
+ok(await page.locator('#dlg button:not(.x):not(#notnow), #dlg input').count() === 0, 'App: the card has no decision on it, only the way into the stack');
+{ // The checks resolve one after another (the website's movement), and all of them are shown once it settles.
+  // Their styles load with the first card (app/checks.css, ui.js needCheckCss), so wait for the file before reading a
+  // delay: read too early, every delay is 0 and this check fails on a slow runner (it did, 2026-12-11).
+  await page.waitForFunction(() => { const e = document.querySelectorAll('#dlg .checks .ck-ico svg')[1]; return e && parseFloat(getComputedStyle(e).animationDelay) > 0; }, null, { timeout: 10000 }).catch(() => {});
+  const delays = await page.locator('#dlg .checks .ck-ico svg').evaluateAll(els => els.map(e => parseFloat(getComputedStyle(e).animationDelay)));
+  ok(delays.length === 3 && delays[0] < delays[1] && delays[1] < delays[2], `App: each check resolves after the one before it (${delays.join(', ')}s)`);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#dlg .rechead')).opacity === '1', null, { timeout: 6000 });
+  ok(true, 'App: the recommendation appears after the last check'); }
+if (SHOTS) await shot('app-me-card');
+await page.locator('#dlg .me-go').click();
+await page.waitForFunction(() => /^#\/work_orders/.test(location.hash) && document.querySelector('main h1'));
+ok(await page.evaluate(() => !window.__calls.some(c => c.fn === 'start_demo' && c.params.p_persona !== 'wo_director')), 'App: opening a to-do keeps the same person in the demo');
+await page.goto(base + '/app/me/index.html');
+await page.waitForSelector('[data-persona]');   // the mock forgets who you are on a new page; a real session does not
+await page.locator('[data-persona="wo_director"]').click();
+await page.waitForSelector('.me-todo');
+await page.locator('[data-side="file"]').click();
+await page.waitForSelector('.me-cols');
+ok(/Pay stubs/.test(await page.locator('.me-main').innerText()) && /State personal leave/.test(await page.locator('.me-nums').innerText()),
+   'App: the employee file is the Employee Stack\'s my_day(): pay stubs and leave balances');
+ok(await page.locator('.me-band.file').count() === 1, 'App: a band says which side you are on');
+if (SHOTS) await shot('app-me-file');
+await page.locator('[data-side="role"]').click();
+await page.waitForSelector('.me-todo');
+if (SHOTS) await shot('app-me-todos');
+// Dashboard: the stacks' own measures; the App computes nothing and saves only the person's choice
+await page.locator('[data-tab="dash"]').click();
+await page.waitForSelector('.me-tile');
+ok(await page.locator('.me-tile').count() === 2 && await page.locator('.me-tile b').first().innerText() === '37', 'App: the dashboard shows the measures my_measures() marks as shown');
+ok(await page.locator('.me-tile').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: every number opens the records behind it');
+ok(await page.locator('.me-count').innerText() === '3', 'App: the to-do count stays on its tab while the dashboard is open');
+if (SHOTS) await shot('app-me-dashboard');
+await page.evaluate(() => { window.__calls.length = 0; });
+await page.locator('#customize').click();
+await page.waitForSelector('[data-pick]');
+await page.locator('[data-pick="facilities.work:urgent"]').click();
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_my_measures'));
+ok(JSON.stringify((await calls('save_my_measures'))[0].params.p_ids) === JSON.stringify(['facilities.work:open', 'facilities.work:past', 'facilities.work:urgent']),
+   'App: Customize saves the person\'s choice through save_my_measures()');
+await page.locator('[data-tab="todo"]').click();
+await page.waitForSelector('.me-todo');
+// The assistant: "it's cold in here" is walked through, checked by the stack, and sent only on the person's yes
+const ask = async text => { await page.locator('#asst-in').fill(text); await page.locator('#asst-form button').click(); };
+await page.evaluate(() => { window.__calls.length = 0; });
+await ask("it's cold in here");
+await page.waitForFunction(() => /Which campus or building/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(/sorry it's cold/.test(await page.locator('#asst-reply').innerText()), 'App: the assistant answers kindly, knows it is a maintenance problem, and asks for the campus first');
+ok(!(await calls('process_step')).some(c => c.params.p_op === 'submit'), 'App: nothing is sent while it is still asking');
+await page.locator('#asst-reply [data-say="Riverbend Elementary"]').click();
+await page.waitForFunction(() => /Which room or area/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(true, 'App: it asks only for what is still missing, one question at a time');
+await ask('204');
+await page.waitForSelector('#asst-reply .checks li');
+{ const pv = (await calls('process_step')).find(c => c.params.p_op === 'preview');
+  ok(pv && pv.params.p_args.facts.location_key === 'RBE' && pv.params.p_args.facts.room === '204' && pv.params.p_args.facts.category === 'HVAC' && pv.params.p_args.facts.title === 'Room is too cold',
+     'App: it worked out the problem and the kind of work itself, and took the campus and room from the answers'); }
+ok(await page.locator('#asst-reply .checks li').count() === 3 && await page.locator('#asst-send').count() === 1, 'App: the stack\'s own checks run as a check card before anything is sent');
+ok(!(await calls('process_step')).some(c => c.params.p_op === 'submit'), 'App: still nothing sent');
+if (SHOTS) await shot('app-me-assistant');
+await page.locator('#asst-send').click();
+await page.waitForFunction(() => /Done\./.test(document.querySelector('#asst-reply')?.innerText || ''));
+{ const sb = (await calls('process_step')).filter(c => c.params.p_op === 'submit');
+  ok(sb.length === 1 && sb[0].params.p_args.said === "it's cold in here" && /WO-1050/.test(await page.locator('#asst-reply').innerText()), 'App: pressing Send it submits once, through the stack, and says what was opened'); }
+await ask('show my dashboard');
+await page.waitForSelector('.me-tile');
+ok(true, 'App: the assistant also takes a person where they ask to go');
+await page.locator('[data-tab="todo"]').click();
+await page.waitForSelector('.me-todo');
+await page.setViewportSize({ width: 1280, height: 900 });
 
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);
