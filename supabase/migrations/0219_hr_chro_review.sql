@@ -323,7 +323,7 @@ end $$;
 
 -- The roster gains the contract in force and the latest registry check (HR sees the check; others see nothing).
 create or replace view hr_roster with (security_invoker = true) as
-select e.person, p.full_name, p.employee_id, p.title, e.hire_date, e.employment_type, e.pay_type, e.flsa, e.status, e.last_day,
+select e.person, p.full_name, employee_id_of(p.id) as employee_id, p.title, e.hire_date, e.employment_type, e.pay_type, e.flsa, e.status, e.last_day,
   pos.code as position_code, pos.title as position_title, pos.campus, pos.calendar_code,
   hr_supervisor(e.person) as supervisor,
   (select count(*) from employee_credentials c where c.person = e.person
@@ -505,7 +505,7 @@ begin
 end $$;
 
 create or replace view er_case_status with (security_invoker = true) as
-select c.id, c.case_no, c.kind, c.person, p.full_name, p.employee_id, c.title, c.status, c.opened_on, c.due, c.closed_on,
+select c.id, c.case_no, c.kind, c.person, p.full_name, employee_id_of(p.id) as employee_id, c.title, c.status, c.opened_on, c.due, c.closed_on,
   c.assigned_to, a.full_name as assigned_name, c.category, c.step, _er_step_name(c.step) as step_name, c.days_suspended, c.dock_amount,
   c.board_action, c.expires_on, c.acknowledged_at, c.allegation, c.involves_student, c.finding, c.sbec_report_due, c.event_date,
   c.level, c.untimely, c.basis, c.granted, c.review_on, c.outcome,
@@ -645,7 +645,7 @@ begin
 end $$;
 
 create or replace view absence_status with (security_invoker = true) as
-select a.id, a.person, p.full_name, p.employee_id, a.leave_type, t.name as leave_name, t.counts, a.starts, a.ends, a.partial_days,
+select a.id, a.person, p.full_name, employee_id_of(p.id) as employee_id, a.leave_type, t.name as leave_name, t.counts, a.starts, a.ends, a.partial_days,
   a.workdays, a.calendar_days, a.charged, a.unpaid_days, a.dock_amount, a.status, a.note, a.requested_at, a.decided_at, a.decision_note,
   hr_supervisor(a.person) as supervisor,
   a.fml_eligible, a.fml_basis, a.fml_notice_due, a.fml_notice_sent, a.fml_designation_sent
@@ -682,4 +682,6 @@ begin
 end $$;
 grant select on position_status, hr_roster, er_case_status, absence_status to authenticated;
 
+-- The three views above show the employee ID through employee_id_of() (0218): it is read by Human Resources, Payroll,
+-- the superintendent and its owner, and the staff directory's grant no longer includes the column.
 select _hand_functions_to_app();

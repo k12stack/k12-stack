@@ -40,6 +40,12 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    report and release under Educ. Code 21.355; calibration and trends; the Teacher Incentive Allotment workspace;
    drafting help behind `ai_check`; records under SD3575-05. The module is complete as specified; what remains is the
    owner's and counsel's review (decisions P4, P7, P8, P10).
+8. Need-to-know reads and the role-based home screen (`docs/work-orders/2026-12-10-role-home-and-need-to-know.md`, opened
+   2026-12-10 by the owner from the demo audit; it runs beside Elevate at the owner's direction). Part A tasks 1 and 2
+   (0217 and 0218, built 2026-12-10 and 2026-12-11): 81 of the 90 tables that any employee
+   could read are now read by the owning stack's staff, the departments and people named on the record and the chief
+   over them; a per-role read test guards it, and the employee ID is out of the staff directory. Task 3 (menu rules for eight stacks), 3a (the superintendent reads everything) and 3b (a notice before protected
+   records) are not started. The home screen itself is the App work order (`docs/work-orders/2026-12-10-app.md`).
 
 8. The App (`docs/work-orders/2026-12-10-app.md`, opened 2026-12-10; phase 1, my work, built in 0208 on branch
    `app/phase-1`, not yet applied; phase 2, the shell at `/me`, built on branch `app/phase-2`; phase 3, the dashboard, built in 0209 on branch

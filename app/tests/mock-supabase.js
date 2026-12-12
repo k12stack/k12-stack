@@ -71,6 +71,7 @@ export function createClient() {
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };
       const fk = [`${fn}#${params?.p_id}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too
       if (fk) return { data: structuredClone(RPC[fk]), error: null };
+      if (fn === 'employee_ids') return { data: (T.people || []).filter(p => p.employee_id).map(p => ({ person: p.id, employee_id: p.employee_id })), error: null };
       if (fn === 'my_capabilities') return { data: (T.capabilities || []).filter(c => c.app_id === params.p_app).map(c => c.key), error: null };
       if (fn === 'public_bond_dashboard') return { data: T.__public, error: null };
 if (fn === 'my_hr') return { data: T.__my_hr || { allowed: true }, error: null };
