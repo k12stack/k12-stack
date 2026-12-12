@@ -103,6 +103,8 @@ recommendation and connection. The website, the demo and the App follow the same
 - The count on the To-dos tab, the bell and the phone's icon badge all show the same number from the same function.
 - The phone is notified through Core notifications as one more channel beside in the app, email and text.
 - Lock-screen text names the stack and the ask. It never carries pay, leave or anything from an employee file.
+  Built in 0222: a push is the stack's name and the topic's label, set where it is queued; the service worker
+  (`app/me/sw.js`) keeps nothing on the phone.
 
 ## Look and motion
 - Tokens, type and components are the design system's, as in the demo. The red count uses the `danger` token; that is

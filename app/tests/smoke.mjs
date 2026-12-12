@@ -1509,6 +1509,8 @@ ok(JSON.stringify((await calls('save_my_measures'))[0].params.p_ids) === JSON.st
    'App: Customize saves the person\'s choice through save_my_measures()');
 await page.locator('[data-tab="todo"]').click();
 await page.waitForSelector('.me-todo');
+await page.waitForFunction(() => /Phone notifications are not connected in this demo|Notify this device|iPhone/.test(document.querySelector('#phone')?.innerText || '') || document.querySelector('#phone')?.innerHTML === '');
+ok(await page.locator('link[rel=manifest]').count() === 1 && await page.locator('#phone #push-on').count() === 0, 'App: it can be added to a phone, and with no push keys set it offers nothing it cannot do');
 // The assistant: "it's cold in here" is walked through, checked by the stack, and sent only on the person's yes
 const ask = async text => { await page.locator('#asst-in').fill(text); await page.locator('#asst-form button[type=submit]').click(); };
 await page.evaluate(() => { window.__calls.length = 0; });

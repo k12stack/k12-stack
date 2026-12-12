@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K12 Stack · Make push keys</title>
+<meta name="robots" content="noindex">
+<script src="/app/theme.js"></script>
+<link rel="stylesheet" href="/app/styles.css">
+</head>
+<body>
+<main style="max-width:640px;margin:0 auto;padding:24px 16px">
+<h1>Make push keys</h1>
+<p>Phone notifications need one pair of keys for this deployment. This page makes the pair in your browser. Nothing is sent anywhere, and the page keeps nothing: when you close it the keys are gone.</p>
+<p><button class="primary" id="make" type="button">Make a new pair</button></p>
+<div id="out" hidden>
+  <p><b>1. VAPID_PUBLIC_KEY</b> (not secret)</p><p><textarea id="pub" rows="3" readonly style="width:100%"></textarea><button class="ghost" data-copy="pub" type="button">Copy</button></p>
+  <p><b>2. VAPID_PRIVATE_KEY</b> (secret: paste it only into the function's secrets)</p><p><textarea id="priv" rows="2" readonly style="width:100%"></textarea><button class="ghost" data-copy="priv" type="button">Copy</button></p>
+  <p><b>3. VAPID_SUBJECT</b>: type <code>mailto:</code> followed by an address the district's IT office reads. A push service uses it only to reach you if something is wrong.</p>
+  <p class="small muted">Making a new pair later turns off every device that was turned on with the old one. People turn them on again.</p>
+</div>
+</main>
+<script type="module" src="/app/tools/push-keys.js"></script>
+</body>
+</html>
