@@ -39,6 +39,17 @@
   the two departments, campus heads, chiefs, the superintendent, and staff assigned to a strategy or action. No second
   role system is added.
 
+- **D16. The plan in force stays in force.** A new version is a draft copy. The approved version stays sealed and in
+  use until the new one is approved by a second person; then it is superseded, and the action steps, measurements,
+  reviews and strategy statuses move to the new version. Totals never count a superseded version.
+- **D17. A goal keeps its identity across versions** (its line), so a campus goal that supports a district goal still
+  does after the district plan is revised. A copy to next year starts new lines.
+- **D18. Review dates are the district's.** Educ. Code 11.252(a)(8) and 11.253(d)(7), as read, ask for formative
+  criteria and periodic measurement and set no dates. A review's actual value is the latest measurement on file, not
+  typed in; "expected by now" is a straight line and is labelled as arithmetic. A filed review is not edited.
+- **D19. Overdue work is shown, never reassigned.** After the district's number of days an overdue action step is
+  shown to whoever leads the plan.
+
 ## Open (the owner's)
 - **P0. Order of work.** Settled by D8: this is the current work order and the App waits. Say so if the App should
   come first.

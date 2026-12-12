@@ -37,19 +37,26 @@ const lawPicker = (title, reqs, chosen, save) => openDialog(title, `<p class="mu
 });
 
 async function onePlan(id) {
-  const p = await soft(rpc('pf_plan', { p_id: id }), null);
+  const [p, more] = await Promise.all([soft(rpc('pf_plan', { p_id: id }), null), soft(rpc('pf_plan_more', { p_id: id }), {})]);
   if (!p) { main().innerHTML = head('Plan', 'This plan is not one you can open, or it does not exist. ' + go('plans', 'Back to plans')); return; }
   const E = p.can_edit, L = p.leads, reqs = p.requirements || [], cites = Object.fromEntries(reqs.map(r => [r.code, r.cite]));
   const addr = (kind, x) => (x.addresses || []).map(c => pill(cites[c] || c)).join(' ') + (E && reqs.length ? ` <a href="#" data-law="${kind}:${x.id}">${(x.addresses || []).length ? 'change' : 'Point at what the law asks'}</a>` : '');
   const gapList = (p.gaps || []).map(g => ({ ok: false, text: g }));
   const flow = p.status === 'Approved'
-    ? `Approved by ${esc(p.approved_by || '')} on ${day(p.approved_at)} and sealed. Fingerprint ${esc((p.sha256 || '').slice(0, 12))}. A change is a new version, which is not built yet.`
+    ? `Approved by ${esc(p.approved_by || '')} on ${day(p.approved_at)} and sealed. Fingerprint ${esc((p.sha256 || '').slice(0, 12))}. A change is a new version.`
+    : p.status === 'Superseded' ? `This is version ${esc(p.version)}, replaced by a newer version. It is kept as it was approved, fingerprint ${esc((p.sha256 || '').slice(0, 12))}, and does not change.`
     : p.status === 'Submitted' ? `Submitted by ${esc(p.submitted_by || '')} on ${day(p.submitted_at)}. It is approved by someone other than the person who submitted it.`
     : p.status === 'Returned' ? `Returned: ${esc(p.return_reason || '')}` : 'A draft decides nothing. Submit it when the list below is clear.';
   const buttons = [
     E ? `<button id="submit" class="primary" ${gapList.length ? 'disabled title="Clear the list first"' : ''}>Submit for approval</button>` : '',
     p.can_approve ? '<button id="approve" class="primary">Approve and seal</button><button id="return">Return with a reason</button>' : '',
-    p.can_board ? '<button id="board">Record the board\'s action</button>' : ''].join(' ');
+    p.can_board && p.status !== 'Superseded' ? '<button id="board">Record the board\'s action</button>' : '',
+    more.can_revise ? '<button id="revise">Start a new version</button>' : '',
+    more.can_copy_forward ? '<button id="forward">Copy to next year</button>' : ''].join(' ');
+  const versions = more.versions || [], filed = more.reviews || [];
+  const versionNote = (more.draft_version ? `<p>${pill('New version in draft', 'warn')} Version ${esc(more.draft_version.version)} is being drafted. This version stays in force until that one is approved. ${planLink(more.draft_version.id, 'Open the draft')}</p>` : '') +
+    (p.revises ? `<p class="muted">This is version ${esc(p.version)}. ${p.status === 'Approved' ? 'It replaced' : 'When approved it replaces'} ${planLink(p.revises, 'version ' + (p.version - 1))}${p.status === 'Approved' ? '' : ', and the action steps, measurements and reviews move across'}.</p>` : '') +
+    (more.copied_from ? `<p class="muted">Copied forward from ${planLink(more.copied_from, esc(more.copied_from_title || 'last year\'s plan'))}. Dates and fiscal years were moved a year. Check each baseline against this year's data before submitting.</p>` : '');
 
   const strategy = (o, s) => `<div class="pf-str"><p>${esc(s.description)}</p>
     <div class="pf-meta"><span>${status(s.status)}</span><span>Responsible: <b>${esc(s.owner_name || 'no one yet')}</b></span>${s.department ? `<span>${esc(s.department)}</span>` : ''}
@@ -72,11 +79,12 @@ async function onePlan(id) {
     <div class="pf-meta">${addr('objective', o)}</div>
     <div class="pf-acts">${E ? `<button data-edit-obj="${o.id}" data-goal="${g.id}">Edit</button><button data-add-str="${o.id}">Add a strategy</button>` : ''}
       ${!(o.still_needs || []).length && (L || o.owner === p.me) ? `<button data-measure="${o.id}">Record a measurement</button>` : ''}
-      ${(o.measurements || []).length ? `<a href="#" data-hist="${o.id}">${o.measurements.length} measurement${o.measurements.length === 1 ? '' : 's'}</a>` : ''}</div>
+      ${(o.measurements || []).length ? `<a href="#" data-hist="${o.id}">${o.measurements.length} measurement${o.measurements.length === 1 ? '' : 's'}</a>` : ''}
+      ${filed.filter(r => r.objective === o.id).map((r, i) => `<a href="#" data-rev="${o.id}:${i}">${esc(r.window_name)}</a>`).join(' ')}</div>
     ${(o.strategies || []).map(s => strategy(o, s)).join('') || '<p class="muted small">No strategy yet.</p>'}</div>`;
 
   main().innerHTML = head(p.title, `${status(p.status)} ${p.kind === 'District' ? 'District plan' : esc(p.kind) + ' plan for ' + esc(p.unit_name)}, ${esc(p.school_year)}. Owner: ${esc(p.owner_name || 'no one')}. ${p.sample ? SAMPLE : ''} ${go('plans', 'All plans')}`, buttons) + CHAIN +
-    card('Where this plan stands', `<p>${flow}</p>${p.board_action ? `<p class="muted">Board action recorded: ${esc(p.board_action)}, ${day(p.board_action_on)}. Educ. Code 11.251(a) has the board approve performance objectives each year.</p>` : ''}
+    card('Where this plan stands', `<p>${flow}</p>${versionNote}${p.board_action ? `<p class="muted">Board action recorded: ${esc(p.board_action)}, ${day(p.board_action_on)}. Educ. Code 11.251(a) has the board approve performance objectives each year.</p>` : ''}
       ${E || p.status === 'Submitted' ? (gapList.length ? `<p><b>Before it can be submitted:</b></p>${checks(gapList)}` : checks([{ ok: true, text: 'Nothing is missing. Every objective is measurable and every strategy has a responsible person.' }])) : ''}
       ${!E && p.edit_note && p.status !== 'Approved' ? `<p class="muted">${esc(p.edit_note)}</p>` : ''}`) +
     card('Needs assessment', ((p.needs || []).map(n => `<div class="pf-need">${pill(n.kind, n.kind === 'Strength' ? 'ok' : 'warn')} ${n.priority ? pill('Priority') : ''} <b>${esc(n.category)}</b>
@@ -92,12 +100,19 @@ async function onePlan(id) {
     (reqs.length ? card('What the law asks of this plan', `<p class="muted">Educ. Code ${p.kind === 'District' ? '11.252(a)' : '11.253(d)'}, read on the State's page on Dec 11, 2026. This shows what a person pointed a finding, objective or strategy at.
       It does not say the plan meets the law, and no attorney has reviewed the reading. ${go('what-the-law-asks', 'Sources')}</p>` +
       reqs.map(r => `<div class="pf-law"><span class="muted">${esc(r.cite)}</span><span><b>${esc(r.label)}</b><small>${esc(r.asks)}</small></span>
-        <span>${r.addressed_by ? pill(`${r.addressed_by} pointed here`, 'ok') : pill('Nothing points here', 'warn')}</span></div>`).join('')) : '');
+        <span>${r.addressed_by ? pill(`${r.addressed_by} pointed here`, 'ok') : pill('Nothing points here', 'warn')}</span></div>`).join('')) : '') +
+    (versions.length > 1 ? card('Versions', table(versions, [{ h: 'Version', html: v => v.id === p.id ? `<b>Version ${esc(v.version)}</b> (this one)` : planLink(v.id, 'Version ' + esc(v.version)) },
+      { h: 'Status', html: v => status(v.status === 'Approved' ? 'In force' : v.status) }, { h: 'Approved', v: v => v.approved_at ? `${day(v.approved_at)} by ${v.approved_by || ''}` : '' },
+      { h: 'Fingerprint', v: v => (v.sha256 || '').slice(0, 12) }], { search: false })) : '');
 
   const all = (p.goals || []).flatMap(g => (g.objectives || []).map(o => ({ g, o })));
   const findObj = oid => all.find(x => x.o.id === oid)?.o, findStr = sid => all.flatMap(x => x.o.strategies || []).find(s => s.id === sid);
   const who = people(p.people || []);
   bind('#submit', 'click', () => act('pf_submit_plan', { p_id: id }, 'Submitted for approval'));
+  const openNew = async (fn, done) => { try { const r = await rpc(fn, { p_id: id }); toast(done(r), 'ok'); location.hash = '#/planning_funding/plans?plan=' + r.id; } catch (e) { toast(e.message, 'bad'); } };
+  bind('#revise', 'click', () => { if (confirm('Start a new version? You get a draft copy to change. This version stays in force and sealed until the new one is approved; then the action steps, measurements and reviews move to it.')) openNew('pf_revise_plan', r => `Version ${r.version} started`); });
+  bind('#forward', 'click', () => { if (confirm('Copy this plan to next school year as a draft? Dates and fiscal years move a year. This year\'s plan and its measurements are not touched.')) openNew('pf_copy_plan_forward', r => `Copied to ${r.school_year}`); });
+  bind('[data-rev]', 'click', (e, b) => { e.preventDefault(); const [oid, i] = b.dataset.rev.split(':'), o = findObj(oid), r = filed.filter(x => x.objective === oid)[+i]; reviewCard(o, r); });
   bind('#approve', 'click', () => { if (confirm('Approve this plan? Its needs, goals, objectives, strategies and planned funding are sealed and cannot be edited afterwards.')) act('pf_decide_plan', { p_id: id, p_approve: true }, 'Approved and sealed'); });
   bind('#return', 'click', () => formDialog('Return this plan', [{ name: 'reason', label: 'What needs to change', type: 'textarea', required: true, full: true }], 'Return',
     f => act('pf_decide_plan', { p_id: id, p_approve: false, p_reason: f.reason }, 'Returned'), 'The person who submitted it reads this.'));
@@ -171,13 +186,21 @@ async function onePlan(id) {
     lawPicker('What does this address?', reqs, x.addresses || [], codes => act('pf_set_addresses', { p_kind: kind, p_id: xid, p_codes: codes }, 'Saved')); });
 }
 
+// A filed review, read-only: the numbers on file when it was filed and what the reviewer wrote.
+const reviewCard = (o, r) => openDialog(`${r.window_name || r.kind + ' review'}`, `<p>${esc(o.statement)}</p>
+  <div class="pf-nums"><span>Expected by now <b>${esc(val(r.expected, o.unit)) || '—'}</b></span><span>Latest measurement on file <b>${esc(val(r.actual, o.unit)) || 'none'}</b>${r.actual_on ? ' on ' + day(r.actual_on) : ''}</span>
+    <span>Target <b>${esc(val(o.target, o.unit))}</b></span><span>Implementation <b>${esc(r.implementation || '—')}</b></span></div>
+  ${[['Evidence', r.evidence], ['Obstacles', r.obstacles], ['Corrective actions', r.corrective], ['Recommended changes', r.changes]].filter(x => x[1]).map(x => `<p><b>${x[0]}.</b> ${esc(x[1])}</p>`).join('')}
+  <p class="muted small">${r.status === 'Filed' ? `Filed ${day(r.filed_at)} by ${esc(r.reviewer || '')}. A filed review is not edited.` : 'Draft, not filed.'}${r.next_review_on ? ' Next review ' + day(r.next_review_on) + '.' : ''}
+    "Expected by now" is a straight line from baseline to target; it is arithmetic, not a judgment.</p>`);
+
 const measureForm = o => formDialog('Record a measurement', [
   { name: 'value', label: `Value${o.unit ? ' (' + o.unit + ')' : ''}`, type: 'number', step: 'any', required: true }, { name: 'on', label: 'Measured on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') },
   { name: 'note', label: 'Where the number comes from', full: true }], 'Save',
   f => act('pf_record_measurement', { p_objective: o.id, p_on_date: f.on, p_value: Number(f.value), p_note: f.note || null }, r => `Recorded. ${r.standing?.label || ''}`),
   `${esc(o.statement)} Baseline ${esc(val(o.baseline, o.unit))}, target ${esc(val(o.target, o.unit))}. Measurements are added, never changed.`);
 
-const planCols = [{ h: 'Plan', html: p => planLink(p.id, esc(p.title)) + (p.sample ? ' ' + SAMPLE : '') }, { h: 'For', k: 'unit_name' }, { h: 'Year', k: 'school_year' }, { h: 'Status', html: p => status(p.status) },
+const planCols = [{ h: 'Plan', html: p => planLink(p.id, esc(p.title)) + (p.version > 1 ? ` <span class="muted">version ${esc(p.version)}</span>` : '') + (p.sample ? ' ' + SAMPLE : '') }, { h: 'For', k: 'unit_name' }, { h: 'Year', k: 'school_year' }, { h: 'Status', html: p => status(p.status) },
   { h: 'Owner', k: 'owner_name' }, { h: 'Objectives', num: true, html: p => planLink(p.id, num(p.objectives)) }, { h: 'Strategies', num: true, html: p => planLink(p.id, num(p.strategies)) },
   { h: 'Planned', num: true, html: p => planLink(p.id, esc(money(p.planned))) }];
 
@@ -248,6 +271,54 @@ const pages = {
         { h: 'Target', num: true, v: r => val(r.target, r.unit) }, { h: 'By', v: r => day(r.due_on) }, { h: 'Standing', html: r => standing(r) + (r.standing?.stale && !['Met', 'Not measurable yet'].includes(r.standing?.label) ? ' ' + pill('Needs an update', 'warn') : '') },
         { h: 'Responsible', k: 'owner_name' }, { h: '', html: r => r.can_measure && r.standing?.label !== 'Not measurable yet' ? `<button data-m="${r.id}">Record</button>` : '' }], { empty: 'No objectives yet.' }));
     bind('[data-m]', 'click', (e, b) => measureForm(rows.find(r => r.id === b.dataset.m)));
+  },
+
+  async Reviews() {
+    const o = await soft(rpc('pf_reviews_overview'), null);
+    if (!o) { main().innerHTML = head('Reviews', NOT_YOURS); return; }
+    const rows = o.reviews || [], wins = o.windows || [], due = rows.filter(r => r.status !== 'Filed'), mineDue = due.filter(r => r.can_write);
+    main().innerHTML = head('Reviews', `Formative and summative reviews of each objective, on the dates the district sets. ${o.sample ? SAMPLE : ''}`,
+      o.can_manage ? '<button id="addwin" class="primary">Add a review window</button>' : '') +
+      `<p class="muted">Educ. Code 11.252(a)(8) asks a district plan for formative evaluation criteria and 11.253(d)(7) asks a campus to measure progress periodically. Neither sets dates: these are the district's own.</p>` +
+      kpis([{ label: 'Reviews for you to write', value: mineDue.length, tone: mineDue.length ? 'warn' : 'ok', sub: `${mineDue.filter(r => r.late).length} past due` },
+        { label: 'Filed', value: rows.length - due.length, sub: `of ${rows.length} open reviews` },
+        { label: 'Action steps long overdue', value: (o.overdue || []).length, tone: (o.overdue || []).length ? 'bad' : 'ok', sub: `${esc(o.escalate_days)} days or more past due` }]) +
+      card('Reviews', table(rows, [{ h: 'Review', html: r => `<b>${esc(r.window_name)}</b><div class="muted small">${esc(r.kind)}, due ${day(r.due_on)}</div>` },
+        { h: 'Objective', html: r => planLink(r.plan, esc(r.statement)) + `<div class="muted small">${esc(r.unit_name)} · ${esc(r.owner_name || 'no owner')}</div>` },
+        { h: 'Expected by now', num: true, v: r => val(r.expected, r.unit) }, { h: 'Latest measurement', num: true, html: r => r.actual == null ? '<span class="muted">none</span>' : esc(val(r.actual, r.unit)) + `<div class="muted small">${day(r.actual_on)}</div>` },
+        { h: 'Status', html: r => r.status === 'Filed' ? pill('Filed', 'ok') : (r.late ? pill('Past due', 'bad') + ' ' : '') + pill(r.status, r.status === 'Draft' ? 'warn' : '') },
+        { h: '', html: (r, i) => r.status === 'Filed' ? `<button data-read="${rows.indexOf(r)}">Read</button>` : r.can_write ? `<button data-write="${rows.indexOf(r)}">${r.status === 'Draft' ? 'Continue' : 'Write'}</button>` : '' }],
+        { empty: wins.length ? 'No review is open yet.' : 'No review windows yet. Planning and Accountability sets them.' })) +
+      card('Review windows', table(wins, [{ h: 'Window', html: w => `<b>${esc(w.name)}</b>${w.sample ? ' ' + SAMPLE : ''}` }, { h: 'Year', k: 'school_year' }, { h: 'Kind', k: 'kind' }, { h: 'Opens', v: w => day(w.opens_on) }, { h: 'Due', v: w => day(w.due_on) },
+        { h: 'Filed', num: true, v: w => w.open ? `${w.filed} of ${w.objectives}` : 'not open yet' }, { h: '', html: w => o.can_manage ? `<button data-win="${w.id}">Edit</button>` : '' }], { empty: 'No review windows yet.', search: false })) +
+      card('Action steps long overdue in plans you lead', table(o.overdue || [], [{ h: 'Step', html: x => planLink(x.plan, esc(x.title)) }, { h: 'Assigned to', k: 'owner_name' }, { h: 'Due', v: x => day(x.due_on) },
+        { h: 'Days late', num: true, k: 'days' }, { h: 'Plan', k: 'plan_title' }], { empty: 'Nothing is long overdue.', search: false }) + '<p class="muted small">Shown to whoever leads the plan. Nothing is reassigned by the system.</p>');
+    const winForm = w => formDialog(w ? 'Edit this review window' : 'Add a review window', [{ name: 'name', label: 'Name', required: true, value: w?.name, placeholder: 'Fall formative review' },
+      { name: 'year', label: 'School year', required: true, value: w?.school_year || o.this_year }, { name: 'kind', label: 'Kind', type: 'select', options: ['Formative', 'Summative'], value: w?.kind || 'Formative' },
+      { name: 'opens', label: 'Opens', type: 'date', required: true, value: w?.opens_on }, { name: 'due', label: 'Due', type: 'date', required: true, value: w?.due_on }], 'Save',
+      f => act('pf_save_review_window', { p_id: w?.id || null, p_school_year: f.year, p_name: f.name, p_kind: f.kind, p_opens_on: f.opens, p_due_on: f.due }, 'Saved'),
+      'The dates are the district\'s choice. Every objective in an approved plan for that year gets a review in the window.');
+    bind('#addwin', 'click', () => winForm(null));
+    bind('[data-win]', 'click', (e, b) => winForm(wins.find(w => w.id === b.dataset.win)));
+    bind('[data-read]', 'click', (e, b) => { const r = rows[+b.dataset.read]; reviewCard(r, r); });
+    bind('[data-write]', 'click', (e, b) => { const r = rows[+b.dataset.write];
+      openDialog(`${r.window_name}`, `<p>${esc(r.statement)}</p>
+        <div class="pf-nums"><span>Baseline <b>${esc(val(r.baseline, r.unit))}</b></span><span>Expected by now <b>${esc(val(r.expected, r.unit)) || '—'}</b></span>
+          <span>Latest measurement on file <b>${r.actual == null ? 'none' : esc(val(r.actual, r.unit))}</b>${r.actual_on ? ' on ' + day(r.actual_on) : ''}</span><span>Target <b>${esc(val(r.target, r.unit))}</b></span></div>
+        <p class="muted small">The review records the latest measurement on file as its actual value. To change it, record a new measurement first. ${r.actual == null ? '<b>No measurement is on file for this objective.</b>' : ''}</p>
+        <form class="grid2" id="pfrev">
+          <label>Implementation<select name="implementation"><option value="">Choose</option>${['Not started', 'Under way', 'Done', 'Stopped'].map(x => `<option ${r.implementation === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+          <label>Next review<input type="date" name="next_review_on" value="${esc(r.next_review_on || '')}"></label>
+          <label class="full">Evidence the review rests on<textarea name="evidence" rows="2">${esc(r.evidence || '')}</textarea><small>The report, benchmark or record. Needed to file.</small></label>
+          <label class="full">Obstacles<textarea name="obstacles" rows="2">${esc(r.obstacles || '')}</textarea></label>
+          <label class="full">Corrective actions<textarea name="corrective" rows="2">${esc(r.corrective || '')}</textarea></label>
+          <label class="full">Recommended changes to the plan<textarea name="changes" rows="2">${esc(r.changes || '')}</textarea><small>A change to an approved plan is made in a new version.</small></label>
+          <div class="full formactions"><button type="button" class="ghost" id="pfrevcancel">Cancel</button><button type="button" class="ghost" id="pfrevdraft">Save draft</button><button class="primary">File the review</button></div></form>`, d => {
+        const send = file => act('pf_save_review', { p_objective: r.objective, p_window: r.window, p_fields: Object.fromEntries(new FormData(d.querySelector('#pfrev')).entries()), p_file: file }, file ? 'Filed. It is not edited from here on.' : 'Draft saved');
+        d.querySelector('#pfrevcancel').addEventListener('click', closeDialog);
+        d.querySelector('#pfrevdraft').addEventListener('click', () => send(false));
+        d.querySelector('#pfrev').addEventListener('submit', e => { e.preventDefault(); if (confirm('File this review? A filed review is not edited.')) send(true); });
+      }); });
   },
 
   async 'What the law asks'() {

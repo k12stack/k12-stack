@@ -116,3 +116,32 @@ begin
     values (o, 'Family reading nights each nine weeks, with books to take home.', prin, d0 - 60, d0 + 160, 'After each event', 'Attendance and books checked out', '{TEC-11.253-d-9}', 2, prin);
   update pf_plans set status = 'Submitted', submitted_by = prin, submitted_at = now() - interval '2 days' where id = cplan;
 end $seed$;
+
+-- Phase 3 (0215): review windows, one filed review and one in draft. A block of its own, guarded on its own rows, so a
+-- demo district that already has the plans gets the reviews added.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  dir uuid := 'df000000-0000-0000-0000-000000000001';
+  spec uuid := 'df000000-0000-0000-0000-000000000002';
+  d0 date := current_date; yr text; w1 uuid; o record; n int := 0;
+begin
+  perform set_config('k12.org', t::text, true);
+  update authority_rules set department = 'improvement_planning' where org_id = t and action like 'planning.%' and role_min is not null and department is null;
+  if exists (select 1 from pf_review_windows where org_id = t) or not exists (select 1 from pf_plans where org_id = t and kind = 'District' and status = 'Approved') then return; end if;
+  select school_year into yr from pf_plans where org_id = t and kind = 'District' and status = 'Approved' order by school_year desc limit 1;
+  insert into pf_review_windows (school_year, name, kind, opens_on, due_on, sample, created_by) values (yr, 'Fall formative review', 'Formative', d0 - 12, d0 + 9, true, dir) returning id into w1;
+  insert into pf_review_windows (school_year, name, kind, opens_on, due_on, sample, created_by) values
+    (yr, 'Spring formative review', 'Formative', d0 + 75, d0 + 96, true, dir), (yr, 'Summative review', 'Summative', d0 + 170, d0 + 190, true, dir);
+  for o in select ob.*, (select value from pf_measurements m where m.objective = ob.id order by on_date desc, created_at desc limit 1) latest,
+                  (select on_date from pf_measurements m where m.objective = ob.id order by on_date desc, created_at desc limit 1) latest_on
+             from pf_objectives ob join pf_goals g on g.id = ob.goal join pf_plans p on p.id = g.plan
+            where p.org_id = t and p.kind = 'District' and p.status = 'Approved' and p.school_year = yr order by g.seq, ob.seq limit 2 loop
+    n := n + 1;
+    insert into pf_reviews (objective, review_window, status, expected, actual, actual_on, implementation, evidence, obstacles, corrective, changes, next_review_on, reviewer, filed_at)
+    values (o.id, w1, case when n = 1 then 'Filed' else 'Draft' end, _pf_expected(o.baseline, o.target, o.starts_on, o.due_on, d0), o.latest, o.latest_on, 'Under way',
+      case when n = 1 then 'Middle-of-year benchmark report, all elementary campuses (sample data)' else 'Six-weeks attendance report (sample data)' end,
+      case when n = 1 then 'Two campuses started the intervention block three weeks late.' else 'Family meetings on the fifth absence are not happening at two campuses.' end,
+      case when n = 1 then 'Both campuses now have the block on the master schedule.' end, null, d0 + 75, spec, case when n = 1 then now() - interval '3 days' end);
+  end loop;
+end $seed$;

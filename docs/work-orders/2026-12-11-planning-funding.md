@@ -17,20 +17,22 @@ they are split where a phase would be too large to review.
 |---|---|---|---|
 | 0 | Register the stack | The manifest entry, the catalog row, two modules and their departments | Applied (0213) |
 | 1 | Research, assessment and design | The sources read and dated, law and guidance kept apart; the architecture assessment; the design; the decisions | Done. Educ. Code 11.251 to 11.255 read in full at the source. The TEA guide, ESEA and 2 CFR part 200 read in paraphrase from stored copies (decision P8) |
-| 2 | Core planning (1) | Priorities; district, campus and department plans by year; needs; goals a campus inherits; measurable objectives with a gap check; strategies with a responsible person; action steps; planned funding by source and account; progress measurements; submit, approve by a second person, seal; what Educ. Code 11.252(a) and 11.253(d) ask, as data; the overview; two to-do providers; the stack goes live | Built (0214), not yet applied |
-| 3 | Core planning, finished (1) | A new version of an approved plan; plan templates and copy-forward from last year; formative and summative review cycles with configurable dates; milestones, reminders and escalation; spreadsheet import of needs data with column mapping, charts and year-on-year views; import kinds for priorities and plans | Not started |
+| 2 | Core planning (1) | Priorities; district, campus and department plans by year; needs; goals a campus inherits; measurable objectives with a gap check; strategies with a responsible person; action steps; planned funding by source and account; progress measurements; submit, approve by a second person, seal; what Educ. Code 11.252(a) and 11.253(d) ask, as data; the overview; two to-do providers; the stack goes live | Applied (0214) |
+| 3 | Versions and reviews (1) | A new version of an approved plan, with the work moving to it on approval; copy-forward to next year; district-set review windows; formative and summative reviews of each objective, filed once; overdue action steps shown to the plan's lead; import kinds for priorities and review windows; a to-do for reviews | Built (0215), not yet applied |
+| 3b | Needs data (1) | Spreadsheet import of needs data with column mapping; charts, year-on-year and disaggregated views; plan templates; milestones; reminder notices before a due date | Not started |
 | 4 | Committees and publishing (1, 3) | District and campus committees with the composition rules of 11.251(b) to (e); meetings, agendas, attendance, minutes; the yearly public meeting of 11.252(e) and 11.253(g); the board's action through Board and Governance; public plan pages and PDF with chosen public fields | Not started |
 | 5 | Grants and compliance (2) | The grant's compliance record beside finance's award; the requirement library with versions and sources; templates, the TEA guide first, stored as guidance; evidence assignments created from a template; evidence filed once and linked to many requirements; the review workflow with a reason on every return; dashboards that say "administratively complete", never "compliant"; the audit package | Not started. Needs the verbatim federal read (P8) |
 | 6 | Integration and money (3, 5) | Plan against actual spending through Business and Finance's events; unified dashboards by role; cross-module reports with exports; the ERP import frame | Not started. Needs finance to announce grant and spending events |
 | 7 | Intelligence (4) | Drafting help for needs, objectives, reviews and document reading, behind `ai_check`, naming the records it used, never deciding | Not started |
 | 8 | Records, security review and release (6) | Retention classes once verified; isolation and access tests across the stack; other states' frameworks | Not started |
 
-## Phase 2: not built
-- A new version of an approved plan. An approved plan is sealed; until phase 3 a change means a new plan.
-- Bulk loading. Nothing in this phase has an import kind yet (CLAUDE.md asks for one for anything a district sets up).
-- Review cycles, committees, publishing, evidence, AI.
+## Phases 2 and 3: not built
+- Spreadsheet import of needs data, charts and year-on-year views; plan templates; milestones (phase 3b).
+- Reminder notices before a due date. Overdue work is shown on the Reviews screen and in the App's to-dos; nothing is sent on a schedule.
+- Evidence files on a review: a review names its evidence in words until evidence is built with grants and compliance.
+- Committees, publishing, evidence, AI.
 - Actual spending. The Funding screen shows planned amounts and says actuals are not connected.
 - Retention classes: UNVERIFIED — LEGAL REVIEW REQUIRED (decision P7).
 
-Owner steps for phase 2: merge the pull request, run **Apply migrations** (0214), run **Load demo**. The website and the
+Owner steps for phase 3: merge the pull request, run **Apply migrations** (0215), run **Load demo**. The website and the
 demo read `stacks/manifest.js` and follow on their own; the website's sync pull request then needs merging.

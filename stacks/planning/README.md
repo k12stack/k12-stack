@@ -4,7 +4,8 @@ The Planning and Funding Stack (`planning_funding`; modules `planning` and `fede
 and Accountability, and Federal Programs). Work order `docs/work-orders/2026-12-11-planning-funding.md`; design
 `docs/design/planning-funding.md`; decisions `docs/decisions/0009-planning-funding.md`; sources
 `docs/knowledge-base/planning-funding/`; the owner's directive `docs/design/planning-funding-directive.md`.
-0213 registered the stack. Phase 2 (0214) is core planning and makes it live. `federal_programs` has no tables yet.
+0213 registered the stack. Phase 2 (0214) is core planning and makes it live. Phase 3 (0215) is versions, copy-forward,
+review windows and reviews, overdue work and bulk loading. `federal_programs` has no tables yet.
 
 One record from a district priority to a measured outcome: priority, goal, performance objective, strategy, action
 step, person, planned funding, measurement.
@@ -13,8 +14,16 @@ step, person, planned funding, measurement.
 - **A draft decides nothing.** A plan is submitted, then approved by someone other than the person who submitted it
   (`pf_decide_plan` passes the submitter to `authorize()` as the creator).
 - **Approved means sealed.** Approval fingerprints the plan's content (`_pf_tree`, SHA-256). Triggers refuse any edit
-  to an approved plan's needs, goals, objectives, strategies and planned funding, whoever asks. A change is a new
-  version (not built yet).
+  to an approved plan's needs, goals, objectives, strategies and planned funding, whoever asks.
+- **A change is a new version** (`pf_revise_plan`). The approved plan stays in force and sealed while a draft copy is
+  changed. When the copy is approved the old version is Superseded, and its action steps, measurements, reviews and
+  strategy statuses move to the new one (`copied_from`). A superseded plan never changes and is never counted
+  (`_pf_can_count`). A goal's `line` keeps a campus goal under its district goal across versions.
+- **Next year starts from this year** (`pf_copy_plan_forward`): a draft with dates and fiscal years moved a year.
+  This year's plan and its measurements are not touched.
+- **A review is filed once.** The district sets the windows; no law sets the dates. A review's actual value is the
+  latest measurement on file; a person writes the rest and names the evidence. A filed review is not edited.
+- **Overdue work is shown, never reassigned**, to whoever leads the plan, after `planning_escalate_days`.
 - **Doing the work is not editing the plan.** Action steps, a strategy's status and measurements carry on after
   approval.
 - **An objective is measurable or it says what is missing** (`_pf_objective_gaps`). A plan with an objective that is
@@ -38,24 +47,29 @@ step, person, planned funding, measurement.
 
 ## Data
 District tables (behind the wall, legal-hold guarded): `pf_priorities`, `pf_plans`, `pf_needs`, `pf_goals`,
-`pf_objectives`, `pf_strategies`, `pf_actions`, `pf_funding`, `pf_measurements`.
+`pf_objectives`, `pf_strategies`, `pf_actions`, `pf_funding`, `pf_measurements`, `pf_review_windows`, `pf_reviews`.
 Universal tables (global, written only by migrations): `pf_sources`, `pf_requirements`.
 A plan names its school year as text and its campus or department by org unit id, so the stack runs alone.
 Retention: not classified. No series is verified for improvement plans. UNVERIFIED — LEGAL REVIEW REQUIRED.
 
 ## Events
 Published: `planning.plan.submitted`, `planning.plan.returned`, `planning.plan.approved` (with the fingerprint),
-`planning.strategy.assigned`, `planning.action.assigned`, `planning.objective.measured`. It listens to nothing yet.
-Notices: `planning.assigned`, `planning.plan_decided`. The App: to-dos `planning.action` and `planning.approve`.
+`planning.plan.revision_started`, `planning.strategy.assigned`, `planning.action.assigned`,
+`planning.objective.measured`, `planning.review.filed`. It listens to nothing yet.
+Notices: `planning.assigned`, `planning.plan_decided`. The App: to-dos `planning.action`, `planning.approve`, `planning.review`.
+Import kinds: `planning_priorities`, `planning_review_windows`.
 
 ## Settings
 `planning_progress_stale_days` (category Planning and Funding): days without a measurement before an objective is
-listed as needing an update. A district choice; no law sets it.
+listed as needing an update. `planning_escalate_days`: days overdue before an action step is shown to the plan's lead.
+Both are district choices; no law sets them.
 
 ## Tests
 `stacks/planning/tests/core.test.sql`: who may start, edit, submit, approve and read; the gap lists; the seal at the
 database; three funding sources on one strategy; measurements and standing; the campus rule; events, notices, refusals.
+`stacks/planning/tests/versions_reviews.test.sql`: a new version and what moves on approval; superseded plans; the
+campus rule across versions; copy-forward; review windows and reviews; overdue work; bulk loading.
 
 ## Not built
-See the work order. In short: new versions, bulk loading, review cycles, committees, publishing, grants and
-compliance, actual spending, drafting help, retention.
+See the work order. In short: needs-data import and charts, templates, reminder notices, committees, publishing,
+grants and compliance, actual spending, drafting help, retention.

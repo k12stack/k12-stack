@@ -88,8 +88,19 @@ Full notes: `docs/knowledge-base/planning-funding/README.md`. The points that sh
 - **ESEA sections 1112, 1114, 1115, 1116, 1118 and 2 CFR part 200** were read only in paraphrase from stored copies.
   Nothing is counted from them yet.
 
-## Screens (phase 2)
-Overview, Plans (and one plan, opened from the list), Funding, Progress, What the law asks, Priorities, Settings.
+**Versions (0215).** A change to an approved plan is a new version: a draft copy (`_pf_copy_tree`) that names the
+plan it revises. The approved one stays in force. On approval of the new version the old one becomes Superseded and
+the work moves across by each row's `copied_from`. `_pf_can_count` keeps a superseded version out of every total.
+A goal's `line` is its identity across versions. `pf_copy_plan_forward` makes next year's draft, moving dates and
+fiscal years a year and leaving this year's plan and measurements alone.
+
+**Reviews (0215).** The district sets review windows (`pf_review_windows`). Each objective in an approved plan gets
+one review per window (`pf_reviews`): the latest measurement on file, where a straight line would be, implementation,
+evidence, obstacles, corrective actions and recommended changes. Draft, then filed once.
+
+## Screens
+Overview, Plans (and one plan, opened from the list), Funding, Progress, Reviews, What the law asks, Priorities,
+Settings, Import.
 
 ## Security
 - Every write is a server function that calls `authorize()` and then checks the plan: the office, or the person who

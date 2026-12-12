@@ -48,8 +48,8 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    row and action is the demo's own (`docs/design/app.md`). Paused on 2026-12-11 for Planning and Funding; Elevate waits on review.
 
 9. Planning and Funding (`docs/work-orders/2026-12-11-planning-funding.md`, opened 2026-12-11; phase 0 applied in 0213;
-   phase 1, research and design, done; phase 2, core planning, built in 0214 on branch `planning-funding/2-core`, not
-   yet applied): district, campus and department improvement plans from priority to measured outcome, approved by a
+   phase 1, research and design, done; phase 2, core planning, applied in 0214; phase 3, versions and reviews, built in
+   0215 on branch `planning-funding/3-versions-reviews`, not yet applied): district, campus and department improvement plans from priority to measured outcome, approved by a
    second person and sealed, with planned funding and what Educ. Code 11.252(a) and 11.253(d) ask as data. Live from
    phase 2. Grants and compliance, committees, publishing, actual spending and drafting help are later phases.
    This is the current work order; the App waits.

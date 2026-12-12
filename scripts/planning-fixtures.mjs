@@ -9,6 +9,8 @@ const CALLS = [
   ['pf_overview', 'planning_director', 'pf_overview()'],
   ['pf_plan_list', 'planning_director', 'pf_plan_list()'],
   ['pf_plan', 'planning_director', "pf_plan((select (p ->> 'id')::uuid from jsonb_array_elements(pf_plan_list() -> 'plans') p where p ->> 'kind' = 'District' limit 1))"],
+  ['pf_plan_more', 'planning_director', "pf_plan_more((select (p ->> 'id')::uuid from jsonb_array_elements(pf_plan_list() -> 'plans') p where p ->> 'kind' = 'District' limit 1))"],
+  ['pf_reviews_overview', 'planning_specialist', 'pf_reviews_overview()'],
   ['pf_funding_overview', 'planning_director', 'pf_funding_overview()'],
   ['pf_progress_overview', 'planning_director', 'pf_progress_overview()'],
   ['pf_requirements_overview', 'planning_director', 'pf_requirements_overview()'],
