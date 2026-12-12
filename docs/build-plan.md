@@ -60,19 +60,44 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    phase 2. Grants and compliance, committees, publishing, actual spending and drafting help are later phases.
    This is the current work order; the App waits.
 
+## Where things stand (2026-12-12)
+Everything through migration 0221 is applied to the demo database and the demo data is loaded; where an item above
+still says "not yet applied", this section is the newer word. Sixteen stacks are live in the demo: Core, Work Order,
+Facility Rental, Project Management, Energy Management, Business and Finance, Planning and Funding, Human Resource,
+Employee, Teaching and Learning, Student Records, Elevate, Information Technology, Board and Governance, Public
+Information and Communications. Transportation and the District AI Assistant are coming soon. The demo runs on
+synthetic data. Nothing here is ready for a district's real records: see "Before any pilot" below.
+
+| Work order | State | What is left |
+|---|---|---|
+| The App (`2026-12-10-app.md`) | **Current.** Phases 1 to 5 and 7 live; phase 8 (phone notifications, 0222) built, waiting on the owner; phase 9 closed | 6 Gemma (decided 2026-12-12), 10 sign-in and alignment; the push keys and the `push-send` deployment |
+| Role home and need-to-know (`2026-12-10-role-home-and-need-to-know.md`) | Part A tasks 1 and 2 applied (0217, 0218) | Menu rules for eight stacks; the superintendent reads everything; the notice before FERPA and health records; sign-in lands on the App; ask anything; more to-do providers; the employee file for everyone |
+| Planning and Funding (`2026-12-11-planning-funding.md`) | Phases 0 to 3, 4a and 5 applied (0213 to 0215, 0220, 0221) | 3b needs data and templates; 4b publishing; grants follow-ons; 6 actual spending (needs finance events); 7 drafting help |
+| Elevate (`2026-12-09-elevate.md`) | Complete as specified | The owner's and counsel's review (P4, P7, P8, P10) |
+| Public Information (`2026-12-06-public-information.md`) | Phases 1 to 6 | 7 redaction and legal approval; 8 public portal; 9 memory and analytics; 10 security review |
+| Energy Management (`2026-12-05-energy.md`) | Built through its early phases | The later phases in its table |
+| Business and Finance, Wave 1 | Applied | The source files listed in items 5 and 6 above (state files, TRS and federal tables, report layouts) |
+
 ## In order from here
-0. **Apply Wave 1** after the owner merges `w1/wave-1`: Apply migrations, Load demo, the owner steps in the summary.
-1. **Finish the realign work order's owner decisions**: apply migrations, which cited laws become baseline rules
-   (`docs/audits/rule-coverage.md`), which unused functions to close (`docs/audits/api-unused.md`), which Edge
-   Functions to deploy, the branch and project cleanup (`docs/audits/2026-12-cleanup-list.md`), and the GoDaddy
-   domain check.
-2. **Review each live stack as its customer would**: screens, decisions and the recommendation behind each one
-   (a recommendation grounded in local policy, procedure, industry standard or law, or a recommendation to pause and
-   research). One stack per work order.
-3. **Coming-soon stacks, one at a time**, each by "Adding a stack" in `stacks/README.md`: Transportation, Energy
-   Management, Board and Governance, Communications, then the District AI Assistant.
-4. **The SIS inside Student Records**: attendance, discipline, fees, scheduling, immunisations, special programs,
-   PEIMS and transcripts.
+One work order at a time. The order puts trust before breadth: a district believes a product whose access, records and
+sign-in are right before it cares how many stacks there are.
+
+1. **Finish the App** (current): phone notifications live with keys; sign-in lands on the App; Gemma (phase 6); the
+   Orbit sign-in and alignment with the website (phase 10).
+2. **Finish need-to-know**: the three access tasks and the notice before protected records. This is the largest
+   open trust item and it gates every customer review.
+3. **Customer reviews, one stack per work order**, in the order of who is looking: Business and Finance (TASBO),
+   Human Resource (the CHRO's review), then Work Order, Project Management and Energy Management (the owner's own
+   field). Each ends with the stack's decisions carrying a recommendation grounded in policy, procedure, standard or
+   law.
+4. **Close the open stacks**: Public Information phases 7 to 10; Planning and Funding 3b and 4b; Energy's later phases.
+5. **Transportation** (coming soon): the next new stack, and the owner's own field.
+6. **New stacks**, each replacing a recurring subscription, in `docs/backlog.md` › Stack candidates. First two:
+   Child Nutrition, then Safety and Emergency Management.
+7. **The SIS's unbuilt parts** (fees, immunisations, state reporting) as their sources are supplied.
+
+Owner steps that no work order can do: the source files above; counsel's review of Elevate and the records
+questions marked UNVERIFIED; the push keys; "Allow GitHub Actions to create pull requests" in the WEB repository.
 
 Before any pilot with real data: the entity that takes ownership, a second human reviewer for anything touching
 money, production following `release` (decision 0002) and branch protection.
