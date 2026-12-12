@@ -4,6 +4,7 @@
 // yes, through process_step, which runs the stack's own function. This file understands words; a model (Gemma, on the
 // device or on the district's server) can take over understand() and extract() without changing anything below them.
 import { rpc, esc, rec } from '../ui.js';
+import { canListen, listen, speak, hush, wordsOf } from './voice.js';
 
 const low = s => String(s || '').toLowerCase();
 const has = (text, phrase) => new RegExp(`(^|[^a-z])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i').test(text);
@@ -58,16 +59,21 @@ export function extract(proc, text, choices, today = new Date()) {
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v != null && v !== ''));
 }
 
-/** Mount the bar. ctx: { go: [{label, words, run}] places this person can go, reload() after something was sent }. */
+const MIC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>';
+/** Mount the bar. ctx: { go: [{label, words, run}] places this person can go, reload() after something was sent,
+ *  voice: true only in the demo district (voice.js says why) }. */
 export function mountAssistant(root, ctx) {
-  let procs = null, flow = null;
+  let procs = null, flow = null, spoken = false, agreed = false, stop = null;
+  const mic = !!ctx.voice && canListen();
   root.innerHTML = `<div class="me-reply" id="asst-reply" aria-live="polite" hidden></div>
     <form class="me-ask" id="asst-form"><label class="sr" for="asst-in">Ask or say what you need</label>
-      <input id="asst-in" type="text" autocomplete="off" placeholder="Say what you need"><button type="submit" class="primary">Ask</button></form>`;
+      <input id="asst-in" type="text" autocomplete="off" placeholder="Say what you need">${mic ? `<button type="button" class="ghost me-mic" id="asst-mic" aria-label="Speak" aria-pressed="false" title="Speak">${MIC}</button>` : ''}<button type="submit" class="primary">Ask</button></form>`;
   const out = root.querySelector('#asst-reply'), input = root.querySelector('#asst-in');
   const show = (said, html) => { out.hidden = false; out.innerHTML = `${said ? `<div class="small muted">You: ${esc(said)}</div>` : ''}<div class="me-said">${html}</div>`;
     out.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => handle(b.dataset.say)));
-    out.querySelector('#asst-send')?.addEventListener('click', send); };
+    out.querySelector('#asst-send')?.addEventListener('click', send);
+    out.querySelector('#asst-mic-ok')?.addEventListener('click', () => { agreed = true; out.hidden = true; hear(); });
+    if (spoken) speak(wordsOf(out.querySelector('.me-said'))); };
   const fact = k => flow.proc.facts.find(x => x.key === k);
   const buttons = list => `<div class="me-picks">${list.slice(0, 8).map(c => `<button type="button" class="ghost sm" data-say="${esc(c.label)}">${esc(c.label)}</button>`).join('')}</div>`;
 
@@ -110,11 +116,13 @@ export function mountAssistant(root, ctx) {
   }
   async function handle(text) {
     const t = String(text || '').trim(); if (!t) return;
-    input.value = '';
+    input.value = ''; hush();
     await load();
     if (flow) {
       if (/^(cancel|never ?mind|stop|forget it)\b/i.test(t)) { flow = null; return show(t, 'Okay, I dropped that. Nothing was sent.'); }
-      if (/^(yes|yep|yeah|send|submit|ok|okay|go ahead)\b/i.test(t) && !flow.asking) return flow.ready ? send() : show(t, 'It cannot be sent as it is. Change what stopped it, or cancel.');
+      // A heard "yes" is not a pressed button: speech can be misheard, so a spoken request is sent only by pressing Send it
+      if (/^(yes|yep|yeah|send|submit|ok|okay|go ahead)\b/i.test(t) && !flow.asking) return !flow.ready ? show(t, 'It cannot be sent as it is. Change what stopped it, or cancel.')
+        : spoken ? show(t, 'Press Send it when it looks right. I do not send on a spoken yes.') : send();
       if (/^(change|edit|no)\b/i.test(t) && !flow.asking) { flow.asking = '?'; return show(t, `What should I change?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`); }
       if (flow.asking === '?') { const x = flow.proc.facts.find(x => low(x.label) === low(t)) || flow.proc.facts.find(x => has(low(x.label), low(t)));
         if (!x) return show(t, `Which one?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`);
@@ -131,6 +139,26 @@ export function mountAssistant(root, ctx) {
     const place = (ctx.go || []).find(g => g.words.some(w => has(t, w))); if (place) { const msg = await place.run(t); return show(t, esc(msg || `Opened ${place.label}.`)); }
     show(t, `I can take you to ${esc((ctx.go || []).map(g => g.label).join(', '))}${procs.length ? `, or walk you through: ${esc(procs.map(p => low(p.title)).join('; '))}` : ''}. Say what you need in your own words.`);
   }
-  root.querySelector('#asst-form').addEventListener('submit', e => { e.preventDefault(); handle(input.value); });
+  // The microphone: the words land in the field as they are heard, then are asked exactly as if typed
+  const micBtn = root.querySelector('#asst-mic');
+  const listening = on => { micBtn.setAttribute('aria-pressed', String(on)); micBtn.classList.toggle('on', on); input.placeholder = on ? 'Listening' : 'Say what you need'; };
+  function hear() {
+    hush(); listening(true);
+    stop = listen({ text: words => { input.value = words; },
+      end: (why, words) => { stop = null; listening(false);
+        if (why === 'heard' && words) { spoken = true; return handle(words); }
+        spoken = false;
+        show(null, why === 'blocked' ? 'The microphone is turned off for this page. Allow it in your browser, or type what you need.'
+          : why === 'silence' ? 'I did not hear anything. Press the microphone and try again, or type what you need.' : 'The microphone did not work this time. Type what you need.'); } });
+  }
+  micBtn?.addEventListener('click', () => {
+    if (stop) return stop();
+    if (agreed) return hear();
+    spoken = false;
+    show(null, `Before you speak: in this demo your browser turns speech into text, and it may send the sound to the browser's maker. The demo district is made up. Do not say anything real about a person.
+      <div class="me-cardact"><button type="button" class="primary" id="asst-mic-ok">Turn on the microphone</button></div>
+      <p class="small muted">Nothing is recorded or kept by K12 Stack. A spoken question gets a spoken reply. A request is sent only when you press Send it.</p>`);
+  });
+  root.querySelector('#asst-form').addEventListener('submit', e => { e.preventDefault(); spoken = false; handle(input.value); });
   return { handle };
 }

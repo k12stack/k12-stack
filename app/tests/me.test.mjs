@@ -38,6 +38,19 @@ test('the assistant sends nothing without the person pressing send', () => {
   assert.match(a, /async function send\(\) \{\s*if \(!flow\?\.ready\) return;/, 'and only for a draft whose checks did not stop');
 });
 
+test('the microphone is for the demo district only, and nothing heard is kept', () => {
+  const v = JSON.parse(readFileSync(new URL('vercel.json', root), 'utf8'));
+  const pp = v.headers.flatMap(h => h.headers).find(h => h.key === 'Permissions-Policy').value;
+  assert.match(pp, /microphone=\(self\)/, 'the App itself may use the microphone');
+  assert.match(pp, /camera=\(\)/, 'and nothing else was opened with it');
+  const me = readFileSync(new URL('app/me/me.js', root), 'utf8'), a = readFileSync(new URL('app/me/assistant.js', root), 'utf8'), voice = readFileSync(new URL('app/me/voice.js', root), 'utf8');
+  assert.match(me, /voice: !state\.me\.signed_in/, 'a signed-in district gets no microphone until transcription runs on its own server (decision D3)');
+  assert.match(a, /const mic = !!ctx\.voice && canListen\(\)/);
+  assert.match(a, /spoken \? show\(t, 'Press Send it/, 'a spoken yes does not send');
+  assert.doesNotMatch(voice, /MediaRecorder|getUserMedia|fetch\(|rpc\(/, 'no recording, and what is heard goes nowhere but the text field');
+  assert.match(voice, /localService/, 'replies are spoken only with a voice on the device');
+});
+
 test('a to-do cannot be closed from the App', () => {
   assert.doesNotMatch(src, /type="checkbox"|complete_assignment|approve_|deny_/, 'no tick box and no decision: the stack\'s own screen does the work');
 });

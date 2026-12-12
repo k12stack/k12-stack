@@ -1510,7 +1510,7 @@ ok(JSON.stringify((await calls('save_my_measures'))[0].params.p_ids) === JSON.st
 await page.locator('[data-tab="todo"]').click();
 await page.waitForSelector('.me-todo');
 // The assistant: "it's cold in here" is walked through, checked by the stack, and sent only on the person's yes
-const ask = async text => { await page.locator('#asst-in').fill(text); await page.locator('#asst-form button').click(); };
+const ask = async text => { await page.locator('#asst-in').fill(text); await page.locator('#asst-form button[type=submit]').click(); };
 await page.evaluate(() => { window.__calls.length = 0; });
 await ask("it's cold in here");
 await page.waitForFunction(() => /Which campus or building/.test(document.querySelector('#asst-reply')?.innerText || ''));
@@ -1536,6 +1536,34 @@ await page.waitForSelector('.me-tile');
 ok(true, 'App: the assistant also takes a person where they ask to go');
 await page.locator('[data-tab="todo"]').click();
 await page.waitForSelector('.me-todo');
+// Voice: the microphone asks first, types what it hears, replies aloud, and never sends on a spoken yes
+await page.addInitScript(() => {
+  window.__spoken = [];
+  window.SpeechRecognition = class { start() { window.__rec = this; } stop() { this.onend?.(); } };
+  window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, getVoices: () => [{ localService: true, lang: 'en-US' }], speak: u => window.__spoken.push(u.text) } });
+});
+await page.goto(base + '/app/me/index.html'); await page.waitForSelector('[data-persona]');
+await page.locator('[data-persona="wo_director"]').click(); await page.waitForSelector('#asst-mic');
+const hearSay = text => page.evaluate(t => { const r = window.__rec; r.onresult({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }); r.onend(); }, text);
+await page.locator('#asst-mic').click();
+ok(/may send the sound to the browser's maker/.test(await page.locator('#asst-reply').innerText()) && await page.evaluate(() => !window.__rec), 'App: the microphone says where the sound may go before it listens');
+await page.locator('#asst-mic-ok').click();
+await page.waitForFunction(() => document.querySelector('#asst-mic')?.getAttribute('aria-pressed') === 'true');
+await page.evaluate(() => { window.__calls.length = 0; });
+await hearSay("it's cold in here");
+await page.waitForFunction(() => /Which campus or building/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(/You: it's cold in here/.test(await page.locator('#asst-reply').innerText()) && (await page.evaluate(() => window.__spoken)).some(t => /Which campus or building/.test(t) && !/Riverbend/.test(t)),
+   'App: what was heard is asked as if typed, and the question is spoken without reading out the buttons');
+await page.locator('#asst-reply [data-say="Riverbend Elementary"]').click();
+await page.waitForFunction(() => /Which room or area/.test(document.querySelector('#asst-reply')?.innerText || ''));
+await page.locator('#asst-mic').click(); await hearSay('room 204');
+await page.waitForSelector('#asst-send');
+await page.locator('#asst-mic').click(); await hearSay('yes send it');
+await page.waitForFunction(() => /I do not send on a spoken yes/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok((await calls('process_step')).every(c => c.params.p_op !== 'submit'), 'App: a spoken yes sends nothing; the person presses Send it');
+await page.locator('#asst-mic').click(); await hearSay('cancel');
+await page.waitForFunction(() => /Nothing was sent/.test(document.querySelector('#asst-reply')?.innerText || ''));
 await page.setViewportSize({ width: 1280, height: 900 });
 
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

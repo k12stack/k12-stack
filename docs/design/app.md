@@ -95,6 +95,9 @@ recommendation and connection. The website, the demo and the App follow the same
 - Scope follows the switch: on My role it reads role work; in the employee file it reads that person's own pay and
   leave. Employee-file data is never used to answer a role-side question.
 - Voice: the microphone turns speech into the same text a person would type; a spoken question gets a spoken reply.
+  Built for the demo district only (`app/me/voice.js`): the browser's own recognition may send sound to the browser's
+  maker, so a signed-in district has no microphone until transcription runs on its own server. The first press says
+  so before it listens. A request made by voice is sent only by pressing Send it, never on a spoken yes.
 
 ## Notifications
 - The count on the To-dos tab, the bell and the phone's icon badge all show the same number from the same function.

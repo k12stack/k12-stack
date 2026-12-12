@@ -91,7 +91,8 @@ async function shell() {
   // One bar per person, kept across screens so what it said stays on screen when it takes you somewhere
   if (bar.person === me.person.id) return $('#asst').replaceWith(bar.el);
   bar = { person: me.person.id, el: $('#asst') };
-  mountAssistant(bar.el, { reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
+  // Voice is for the demo district only: the browser's own speech recognition may send audio away (voice.js, decision D3)
+  mountAssistant(bar.el, { voice: !state.me.signed_in, reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
     { label: 'your to-dos', words: ['to-do', 'to-dos', 'todo', 'todos', 'tasks', 'due', 'waiting on me'], run: to('role', 'todo') },
     { label: 'your dashboard', words: ['dashboard', 'measures', 'numbers', 'how many'], run: to('role', 'dash') },
     { label: 'your employee file', words: ['employee file', 'pay stub', 'pay stubs', 'paystub', 'leave balance', 'my pay', 'paid'], run: to('file') }] });
