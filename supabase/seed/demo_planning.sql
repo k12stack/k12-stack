@@ -145,3 +145,47 @@ begin
       case when n = 1 then 'Both campuses now have the block on the master schedule.' end, null, d0 + 75, spec, case when n = 1 then now() - interval '3 days' end);
   end loop;
 end $seed$;
+
+-- Phase 4a (0220): the Riverbend campus-level committee and the district-level committee. Its own guarded block.
+-- Parents, community members and business representatives are invented names with no contact details.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  dir uuid := 'df000000-0000-0000-0000-000000000001'; spec uuid := 'df000000-0000-0000-0000-000000000002';
+  d0 date := current_date; yr text; prin uuid; c uuid; dc uuid; m1 uuid; m2 uuid; cplan uuid; r record; n int := 0;
+begin
+  perform set_config('k12.org', t::text, true);
+  update authority_rules set department = 'improvement_planning' where org_id = t and action like 'planning.%' and role_min is not null and department is null;
+  if exists (select 1 from pf_committees where org_id = t) or not exists (select 1 from pf_plans where org_id = t and kind = 'Campus' and unit = 'campus_rbe') then return; end if;
+  select school_year, id into yr, cplan from pf_plans where org_id = t and kind = 'Campus' and unit = 'campus_rbe' and status <> 'Superseded' order by version desc limit 1;
+  select head_person into prin from org_units where org_id = t and id = 'campus_rbe';
+  insert into pf_committees (kind, unit, school_year, name, report_received_on, sample, created_by)
+    values ('Campus', 'campus_rbe', yr, 'Riverbend Elementary campus-level committee', d0 - 75, true, prin) returning id into c;
+  for r in select ra.person_id, ra.role, p.full_name from role_assignments ra join people p on p.id = ra.person_id
+            where ra.org_id = t and ra.department_id = 'campus_rbe' and ra.role in ('Teacher', 'Counselor', 'Assistant Principal') order by (ra.role = 'Teacher') desc, p.full_name limit 5 loop
+    n := n + 1;
+    insert into pf_committee_members (committee, person, member_name, seat, elected, special_education, starts_on, added_by)
+      values (c, r.person_id, r.full_name, case when r.role = 'Teacher' then 'Classroom teacher' else 'Campus professional staff' end, true, n = 2, d0 - 110, prin);
+  end loop;
+  insert into pf_committee_members (committee, person, member_name, seat, starts_on, added_by) values (c, spec, 'Theo Vance', 'District professional staff', d0 - 110, prin);
+  insert into pf_committee_members (committee, member_name, seat, lives_in_district, adult, starts_on, added_by) values
+    (c, 'Marisol Peña (sample)', 'Parent', null, null, d0 - 110, prin), (c, 'Darnell Brooks (sample)', 'Parent', null, null, d0 - 110, prin),
+    (c, 'Helen Tran (sample)', 'Community member', true, true, d0 - 110, prin), (c, 'Oscar Ruiz (sample)', 'Community member', null, null, d0 - 40, prin),
+    (c, 'Gulf Coast Credit Union, Priya Shah (sample)', 'Business representative', null, null, d0 - 110, prin);
+  insert into pf_meetings (committee, held_on, starts_at, place, kind, agenda, minutes, status, public_notice, recorded_by, recorded_at, created_by)
+    values (c, d0 - 60, '17:30', 'Riverbend library', 'Public meeting on performance', 'The campus rating; performance objectives for the year',
+            'The principal presented the campus rating and the three performance objectives. Eleven families attended. Questions about the reading block were answered. (sample data)',
+            'Held', 'Posted on the campus website and sent home in backpacks two weeks before', prin, now() - interval '59 days', prin) returning id into m1;
+  insert into pf_meetings (committee, held_on, starts_at, place, kind, agenda, minutes, status, recorded_by, recorded_at, created_by)
+    values (c, d0 - 18, '16:00', 'Riverbend library', 'Regular', 'Draft campus improvement plan; staff development',
+            'Reviewed the draft plan goal by goal. Approved the staff development portions 9-0. Asked for a family reading night each nine weeks. (sample data)', 'Held', prin, now() - interval '17 days', prin) returning id into m2;
+  insert into pf_meetings (committee, held_on, starts_at, place, kind, agenda, created_by) values (c, d0 + 24, '16:00', 'Riverbend library', 'Regular', 'Fall formative review results', prin);
+  insert into pf_meeting_attendance (meeting, member, present) select m1, id, true from pf_committee_members where committee = c and starts_on <= d0 - 60;
+  insert into pf_meeting_attendance (meeting, member, present) select m2, id, seat <> 'Business representative' from pf_committee_members where committee = c and starts_on <= d0 - 18;
+  insert into pf_committee_actions (meeting, plan, kind, detail, recorded_by) values
+    (m2, cplan, 'Reviewed the plan', 'Goal by goal', prin), (m2, cplan, 'Approved the staff development portions of the plan', '9-0', prin),
+    (m2, cplan, 'Recommendation', 'A family reading night each nine weeks', prin);
+  insert into pf_committees (kind, unit, school_year, name, sample, created_by) values ('District', null, yr, 'District-level committee', true, dir) returning id into dc;
+  insert into pf_committee_members (committee, person, member_name, seat, starts_on, added_by) values (dc, spec, 'Theo Vance', 'District professional staff', d0 - 110, dir);
+  insert into pf_meetings (committee, held_on, starts_at, place, kind, agenda, created_by) values (dc, d0 + 12, '17:30', 'Administration building', 'Public meeting on performance', 'The district performance report; district performance objectives', dir);
+end $seed$;

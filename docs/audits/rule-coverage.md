@@ -43,9 +43,9 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | 47 U.S.C. § 254 | `supabase/migrations/0038_it_cyber_catalog.sql:28`, `supabase/migrations/0038_it_cyber_catalog.sql:29`, `supabase/migrations/0038_it_cyber_catalog.sql:30` |
 | Educ. Code § 7.056 | `app/pages/hr.js:25`, `supabase/migrations/0219_hr_chro_review.sql:133`, `supabase/migrations/0219_hr_chro_review.sql:169` and 1 more |
 | Educ. Code § 11.175 | `app/pages/it-cyber.js:365`, `supabase/migrations/0038_it_cyber_catalog.sql:7`, `supabase/migrations/0038_it_cyber_catalog.sql:8` and 7 more |
-| Educ. Code § 11.251 | `app/pages/planning.js:87`, `app/pages/planning.js:122`, `supabase/migrations/0214_planning_core.sql:20` and 1 more |
-| Educ. Code § 11.252 | `app/pages/planning.js:245`, `app/pages/planning.js:282`, `app/pages/planning.js:332` and 2 more |
-| Educ. Code § 11.253 | `app/pages/planning.js:332`, `supabase/migrations/0214_planning_core.sql:42`, `supabase/migrations/0214_planning_core.sql:88` |
+| Educ. Code § 11.251 | `app/pages/planning.js:87`, `app/pages/planning.js:126`, `app/pages/planning.js:214` and 15 more |
+| Educ. Code § 11.252 | `app/pages/planning.js:318`, `app/pages/planning.js:355`, `app/pages/planning.js:427` and 2 more |
+| Educ. Code § 11.253 | `app/pages/planning.js:427`, `supabase/migrations/0214_planning_core.sql:42`, `supabase/migrations/0214_planning_core.sql:88` and 1 more |
 | Educ. Code § 21.003 | `app/pages/hr.js:124`, `app/pages/hr.js:151`, `app/pages/hr.js:178` and 12 more |
 | Educ. Code § 21.006 | `supabase/migrations/0022_hr_relations.sql:16`, `supabase/migrations/0022_hr_relations.sql:403`, `supabase/migrations/0219_hr_chro_review.sql:3` |
 | Educ. Code § 21.0032 | `app/pages/hr.js:124`, `app/pages/hr.js:166`, `supabase/migrations/0219_hr_chro_review.sql:10` and 7 more |

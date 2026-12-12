@@ -20,8 +20,8 @@
 .pf-list .amt { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 84px; }
 .pf-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .pf-acts button, .pf-acts a.btn { font-size: 12.5px; padding: 4px 10px; }
-.pf-need { padding: 8px 0; border-top: 1px solid var(--line); }
-.pf-need:first-child { border-top: 0; }
+.pf-need, .pf-row { padding: 8px 0; border-top: 1px solid var(--line); }
+.pf-need:first-child, .pf-row:first-child { border-top: 0; }
 .pf-law { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: start; }
 .pf-law:first-child { border-top: 0; }
 .pf-law small { display: block; color: var(--ink-muted); }

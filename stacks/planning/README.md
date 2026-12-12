@@ -23,6 +23,9 @@ step, person, planned funding, measurement.
   This year's plan and its measurements are not touched.
 - **A review is filed once.** The district sets the windows; no law sets the dates. A review's actual value is the
   latest measurement on file; a person writes the rest and names the evidence. A filed review is not edited.
+- **Committees** (0220). A roster by seat, meetings recorded once, and eight checks beside Educ. Code 11.251(b) to
+  (e), 11.252(e) and 11.253(g) (`_pf_committee_checks`): true is what the record shows, false is what it shows
+  otherwise, null is for a person to look at. They block nothing. A non-staff member is a name and a seat.
 - **Overdue work is shown, never reassigned**, to whoever leads the plan, after `planning_escalate_days`.
 - **Doing the work is not editing the plan.** Action steps, a strategy's status and measurements carry on after
   approval.
@@ -47,7 +50,8 @@ step, person, planned funding, measurement.
 
 ## Data
 District tables (behind the wall, legal-hold guarded): `pf_priorities`, `pf_plans`, `pf_needs`, `pf_goals`,
-`pf_objectives`, `pf_strategies`, `pf_actions`, `pf_funding`, `pf_measurements`, `pf_review_windows`, `pf_reviews`.
+`pf_objectives`, `pf_strategies`, `pf_actions`, `pf_funding`, `pf_measurements`, `pf_review_windows`, `pf_reviews`,
+`pf_committees`, `pf_committee_members`, `pf_meetings`, `pf_meeting_attendance`, `pf_committee_actions`.
 Universal tables (global, written only by migrations): `pf_sources`, `pf_requirements`.
 A plan names its school year as text and its campus or department by org unit id, so the stack runs alone.
 Retention: not classified. No series is verified for improvement plans. UNVERIFIED — LEGAL REVIEW REQUIRED.
@@ -55,7 +59,7 @@ Retention: not classified. No series is verified for improvement plans. UNVERIFI
 ## Events
 Published: `planning.plan.submitted`, `planning.plan.returned`, `planning.plan.approved` (with the fingerprint),
 `planning.plan.revision_started`, `planning.strategy.assigned`, `planning.action.assigned`,
-`planning.objective.measured`, `planning.review.filed`. It listens to nothing yet.
+`planning.objective.measured`, `planning.review.filed`, `planning.committee.met`. It listens to nothing yet.
 Notices: `planning.assigned`, `planning.plan_decided`. The App: to-dos `planning.action`, `planning.approve`, `planning.review`.
 Import kinds: `planning_priorities`, `planning_review_windows`.
 
@@ -69,6 +73,8 @@ Both are district choices; no law sets them.
 database; three funding sources on one strategy; measurements and standing; the campus rule; events, notices, refusals.
 `stacks/planning/tests/versions_reviews.test.sql`: a new version and what moves on approval; superseded plans; the
 campus rule across versions; copy-forward; review windows and reviews; overdue work; bulk loading.
+`stacks/planning/tests/committees.test.sql`: who keeps and sees a committee; each check against its subsection; seats
+ended, not deleted; meetings recorded once; the public meeting after the rating; the staff development approval.
 
 ## Not built
 See the work order. In short: needs-data import and charts, templates, reminder notices, committees, publishing,

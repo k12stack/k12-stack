@@ -37,7 +37,7 @@ const lawPicker = (title, reqs, chosen, save) => openDialog(title, `<p class="mu
 });
 
 async function onePlan(id) {
-  const [p, more] = await Promise.all([soft(rpc('pf_plan', { p_id: id }), null), soft(rpc('pf_plan_more', { p_id: id }), {})]);
+  const [p, more, com] = await Promise.all([soft(rpc('pf_plan', { p_id: id }), null), soft(rpc('pf_plan_more', { p_id: id }), {}), soft(rpc('pf_plan_committee', { p_plan: id }), {})]);
   if (!p) { main().innerHTML = head('Plan', 'This plan is not one you can open, or it does not exist. ' + go('plans', 'Back to plans')); return; }
   const E = p.can_edit, L = p.leads, reqs = p.requirements || [], cites = Object.fromEntries(reqs.map(r => [r.code, r.cite]));
   const addr = (kind, x) => (x.addresses || []).map(c => pill(cites[c] || c)).join(' ') + (E && reqs.length ? ` <a href="#" data-law="${kind}:${x.id}">${(x.addresses || []).length ? 'change' : 'Point at what the law asks'}</a>` : '');
@@ -101,6 +101,10 @@ async function onePlan(id) {
       It does not say the plan meets the law, and no attorney has reviewed the reading. ${go('what-the-law-asks', 'Sources')}</p>` +
       reqs.map(r => `<div class="pf-law"><span class="muted">${esc(r.cite)}</span><span><b>${esc(r.label)}</b><small>${esc(r.asks)}</small></span>
         <span>${r.addressed_by ? pill(`${r.addressed_by} pointed here`, 'ok') : pill('Nothing points here', 'warn')}</span></div>`).join('')) : '') +
+    (com && (com.committee || (com.actions || []).length) ? card('The committee and this plan', ((com.actions || []).map(x => `<div class="pf-row"><b>${esc(x.kind)}</b>${x.detail ? ' · ' + esc(x.detail) : ''}
+        <div class="muted small">${esc(x.meeting_kind)} meeting, ${day(x.held_on)}</div></div>`).join('') || '<p class="muted">No committee action on this plan is recorded yet.</p>') +
+      `<p class="muted small">Educ. Code ${p.kind === 'District' ? '11.252(a): the superintendent develops the district plan with the district-level committee' : '11.253(e): the campus-level committee approves the parts of the campus plan that address campus staff development needs'}.
+        ${com.committee ? go('committees?committee=' + com.committee.id, esc(com.committee.name)) : ''}</p>`) : '') +
     (versions.length > 1 ? card('Versions', table(versions, [{ h: 'Version', html: v => v.id === p.id ? `<b>Version ${esc(v.version)}</b> (this one)` : planLink(v.id, 'Version ' + esc(v.version)) },
       { h: 'Status', html: v => status(v.status === 'Approved' ? 'In force' : v.status) }, { h: 'Approved', v: v => v.approved_at ? `${day(v.approved_at)} by ${v.approved_by || ''}` : '' },
       { h: 'Fingerprint', v: v => (v.sha256 || '').slice(0, 12) }], { search: false })) : '');
@@ -193,6 +197,75 @@ const reviewCard = (o, r) => openDialog(`${r.window_name || r.kind + ' review'}`
   ${[['Evidence', r.evidence], ['Obstacles', r.obstacles], ['Corrective actions', r.corrective], ['Recommended changes', r.changes]].filter(x => x[1]).map(x => `<p><b>${x[0]}.</b> ${esc(x[1])}</p>`).join('')}
   <p class="muted small">${r.status === 'Filed' ? `Filed ${day(r.filed_at)} by ${esc(r.reviewer || '')}. A filed review is not edited.` : 'Draft, not filed.'}${r.next_review_on ? ' Next review ' + day(r.next_review_on) + '.' : ''}
     "Expected by now" is a straight line from baseline to target; it is arithmetic, not a judgment.</p>`);
+
+const SEATS = ['Classroom teacher', 'Campus professional staff', 'District professional staff', 'Parent', 'Community member', 'Business representative', 'Other'];
+const yn = v => v === true ? 'Yes' : v === false ? 'No' : 'Not recorded';
+
+async function oneCommittee(id) {
+  const c = await soft(rpc('pf_committee', { p_id: id }), null);
+  if (!c) { main().innerHTML = head('Committee', 'This committee is not one you can open, or it does not exist. ' + go('committees', 'Back to committees')); return; }
+  const K = c.can_keep, mem = c.members || [], cur = mem.filter(m => !m.ended_on), meets = c.meetings || [], who = (c.people || []).map(p => ({ value: p.id, label: p.name + (p.title ? ', ' + p.title : '') }));
+  const law = c.kind === 'District' ? '11.252(e)' : '11.253(g)', rpt = c.kind === 'District' ? 'district performance report' : 'campus rating';
+  const flags = m => [m.elected ? pill('Elected') : '', m.special_education ? pill('Special education') : '', m.seat === 'Parent' && m.district_employee ? pill('District employee', 'bad') : '',
+    m.seat === 'Community member' && m.also_parent ? pill('Also a parent', 'bad') : '',
+    m.seat === 'Community member' ? `<span class="muted small">Lives in district: ${yn(m.lives_in_district)} · 18 or older: ${yn(m.adult)}</span>` : ''].join(' ');
+  main().innerHTML = head(c.name, `${esc(c.kind)}-level committee, ${esc(c.school_year)}. ${c.sample ? SAMPLE : ''} ${go('committees', 'All committees')}`,
+      K ? '<button id="addmem" class="primary">Add a member</button> <button id="addmeet">Plan a meeting</button> <button id="rpt">Record when the ' + (c.kind === 'District' ? 'report' : 'rating') + ' arrived</button>' : '') +
+    card('What the roster and the meetings show', `<p class="muted">Set beside Educ. Code 11.251 and ${law}, read on the State's page on Dec 11, 2026. This is a reading aid. It does not say the committee meets the law, and it blocks nothing:
+      how members are nominated, elected and selected is the board's policy, which this system has not read.</p>` + checks(c.checks)) +
+    card('Members', table(mem, [{ h: 'Member', html: m => `<b>${esc(m.name)}</b>${m.ended_on ? ` <span class="muted">seat ended ${day(m.ended_on)}</span>` : ''}${m.note ? `<div class="muted small">${esc(m.note)}</div>` : ''}` },
+      { h: 'Seat', k: 'seat' }, { h: '', html: flags }, { h: 'Since', v: m => day(m.starts_on) },
+      { h: '', html: m => K && !m.ended_on ? `<button data-editmem="${m.id}">Edit</button> <button data-endmem="${m.id}">End seat</button>` : '' }], { empty: 'No members yet.', search: false }) +
+      '<p class="muted small">A parent or community member is a name and a seat. No address, phone or email is kept here.</p>') +
+    card('Meetings', table(meets, [{ h: 'Date', html: t => `<b>${day(t.held_on)}</b>${t.starts_at ? ' ' + esc(String(t.starts_at).slice(0, 5)) : ''}${t.place ? `<div class="muted small">${esc(t.place)}</div>` : ''}` },
+      { h: 'Kind', html: t => t.kind === 'Regular' ? 'Regular' : pill('Public meeting on performance') }, { h: 'Status', html: t => status(t.status) },
+      { h: 'Attendance', num: true, v: t => t.status === 'Held' ? `${t.present} of ${t.expected}` : '' },
+      { h: 'What the committee did', html: t => (t.actions || []).map(a => `<div>${esc(a.kind)}${a.detail ? ' · ' + esc(a.detail) : ''}</div>`).join('') },
+      { h: '', html: t => t.status === 'Held' ? `<button data-minutes="${t.id}">Minutes</button>` : K && t.status === 'Planned' ? `<button data-record="${t.id}">Record</button> <button data-editmeet="${t.id}">Edit</button>` : '' }],
+      { empty: 'No meetings yet.', search: false }) +
+      `<p class="muted small">Educ. Code ${law}: at least one public meeting a year, held after the ${rpt} arrives from the agency${c.report_received_on ? ` (recorded as ${day(c.report_received_on)})` : ' (not recorded yet)'}. A meeting that was held is not edited.</p>`);
+  const memForm = m => formDialog(m ? 'Edit this seat' : 'Add a member', [
+    { name: 'seat', label: 'Seat', type: 'select', options: SEATS, value: m?.seat || 'Classroom teacher' },
+    { name: 'person', label: 'Staff member', type: 'select', blank: 'Not staff', options: who, value: m?.person || '', help: 'Required for a professional staff seat.' },
+    { name: 'member_name', label: 'Name, if not staff', value: m && !m.person ? m.name : '', help: 'A name only. No address, phone or email.' },
+    { name: 'elected', label: 'Elected by professional staff', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes' }], value: String(!!m?.elected) },
+    { name: 'special_education', label: 'Primary responsibility is students with disabilities', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes' }], value: String(!!m?.special_education) },
+    { name: 'district_employee', label: 'A parent who works for the district', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes' }], value: String(!!m?.district_employee) },
+    { name: 'also_parent', label: 'A community seat held by a parent', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes' }], value: String(!!m?.also_parent) },
+    { name: 'lives_in_district', label: 'Community member lives in the district', type: 'select', blank: 'Not recorded', options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }], value: m?.lives_in_district == null ? '' : String(m.lives_in_district) },
+    { name: 'adult', label: 'Community member is 18 or older', type: 'select', blank: 'Not recorded', options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }], value: m?.adult == null ? '' : String(m.adult) },
+    { name: 'note', label: 'Note', full: true, value: m?.note }], 'Save',
+    f => { const b = k => f[k] === '' ? null : f[k] === 'true';
+      return act('pf_save_committee_member', { p_committee: id, p_id: m?.id || null, p_fields: { seat: f.seat, person: f.person || null, member_name: f.member_name || null, elected: b('elected'), special_education: b('special_education'),
+        district_employee: b('district_employee'), also_parent: b('also_parent'), lives_in_district: b('lives_in_district'), adult: b('adult'), note: f.note || null } }, 'Saved'); },
+    'Educ. Code 11.251(c): a parent who is a district employee is not a parent representative; a parent is not a community-member representative; a community member lives in the district and is at least 18.');
+  bind('#addmem', 'click', () => memForm(null));
+  bind('[data-editmem]', 'click', (e, b) => memForm(mem.find(m => m.id === b.dataset.editmem)));
+  bind('[data-endmem]', 'click', (e, b) => formDialog('End this seat', [{ name: 'note', label: 'Why', full: true }], 'End seat', f => act('pf_end_committee_member', { p_id: b.dataset.endmem, p_note: f.note || null }, 'Seat ended'), 'The seat stays on the roster with its end date. It is not deleted.'));
+  bind('#rpt', 'click', () => formDialog(`When the ${rpt} arrived`, [{ name: 'on', label: 'Date it arrived from the agency', type: 'date', required: true, value: c.report_received_on || '' }], 'Save',
+    f => act('pf_save_committee', { p_id: id, p_kind: null, p_unit: null, p_school_year: null, p_name: null, p_report_received_on: f.on }, 'Saved'), `Educ. Code ${law} holds the public meeting after this day.`));
+  const meetForm = t => formDialog(t ? 'Edit this meeting' : 'Plan a meeting', [{ name: 'held_on', label: 'Date', type: 'date', required: true, value: t?.held_on }, { name: 'starts_at', label: 'Time', type: 'time', value: t?.starts_at ? String(t.starts_at).slice(0, 5) : '' },
+    { name: 'place', label: 'Place', value: t?.place }, { name: 'kind', label: 'Kind', type: 'select', options: ['Regular', 'Public meeting on performance'], value: t?.kind || 'Regular' },
+    { name: 'agenda', label: 'Agenda', type: 'textarea', full: true, value: t?.agenda }, { name: 'public_notice', label: 'How the public was told', full: true, value: t?.public_notice, help: 'For a public meeting. In the district\'s own words.' },
+    ...(t ? [{ name: 'cancelled', label: 'Cancelled', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes, cancel it' }], value: 'false' }] : [])], 'Save',
+    f => act('pf_save_meeting', { p_committee: id, p_id: t?.id || null, p_fields: { ...f, cancelled: f.cancelled === 'true' } }, 'Saved'));
+  bind('#addmeet', 'click', () => meetForm(null));
+  bind('[data-editmeet]', 'click', (e, b) => meetForm(meets.find(t => t.id === b.dataset.editmeet)));
+  bind('[data-minutes]', 'click', (e, b) => { const t = meets.find(x => x.id === b.dataset.minutes);
+    openDialog(`Meeting of ${day(t.held_on)}`, `${t.agenda ? `<p><b>Agenda.</b> ${esc(t.agenda)}</p>` : ''}<p><b>Minutes.</b> ${esc(t.minutes || '')}</p>${t.public_notice ? `<p><b>Public notice.</b> ${esc(t.public_notice)}</p>` : ''}
+      ${(t.actions || []).map(a => `<p><b>${esc(a.kind)}.</b> ${esc(a.detail || '')}${a.plan_title ? ` <span class="muted">${esc(a.plan_title)}</span>` : ''}</p>`).join('')}
+      <p class="muted small">${t.present} of ${t.expected} members present. Recorded ${day(t.recorded_at)} by ${esc(t.recorded_by || '')}. A recorded meeting is not edited.</p>`); });
+  bind('[data-record]', 'click', (e, b) => { const t = meets.find(x => x.id === b.dataset.record), plan = (c.plans || [])[0];
+    openDialog(`Record the meeting of ${day(t.held_on)}`, `<form id="pfrec"><p class="muted">Tick who was present.</p><div class="pf-pick">${cur.map(m => `<label><input type="checkbox" name="p" value="${m.id}" checked><span>${esc(m.name)} <span class="muted">${esc(m.seat)}</span></span></label>`).join('')}</div>
+      <div class="grid2"><label class="full">Minutes, or a summary of them<textarea name="minutes" rows="4" required></textarea></label>
+      ${plan ? `<label class="full">What the committee did about ${esc(plan.title)}<select name="kind"><option value="">Nothing to record</option><option>Reviewed the plan</option>${c.kind === 'Campus' ? '<option>Approved the staff development portions of the plan</option>' : ''}<option>Recommendation</option></select></label>
+      <label class="full">Detail, such as the vote<input name="detail"></label>` : ''}</div>
+      <div class="formactions"><button type="button" class="ghost" id="pfreccancel">Cancel</button><button class="primary">Record the meeting</button></div></form>`, d => {
+      d.querySelector('#pfreccancel').addEventListener('click', closeDialog);
+      d.querySelector('#pfrec').addEventListener('submit', ev => { ev.preventDefault(); const fd = new FormData(ev.target);
+        if (!confirm('Record this meeting? Its record is not edited afterwards.')) return;
+        act('pf_record_meeting', { p_id: t.id, p_minutes: fd.get('minutes'), p_present: fd.getAll('p'), p_actions: fd.get('kind') ? [{ kind: fd.get('kind'), plan: plan.id, detail: fd.get('detail') || null }] : [] }, 'Recorded'); }); }); });
+}
 
 const measureForm = o => formDialog('Record a measurement', [
   { name: 'value', label: `Value${o.unit ? ' (' + o.unit + ')' : ''}`, type: 'number', step: 'any', required: true }, { name: 'on', label: 'Measured on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') },
@@ -319,6 +392,28 @@ const pages = {
         d.querySelector('#pfrevdraft').addEventListener('click', () => send(false));
         d.querySelector('#pfrev').addEventListener('submit', e => { e.preventDefault(); if (confirm('File this review? A filed review is not edited.')) send(true); });
       }); });
+  },
+
+  async Committees() {
+    const cid = decodeURIComponent(location.hash.split('?committee=')[1] || '');
+    if (cid) return oneCommittee(cid);
+    const o = await soft(rpc('pf_committees_overview'), null);
+    if (!o) { main().innerHTML = head('Committees', NOT_YOURS); return; }
+    const units = o.units || [], rows = o.committees || [];
+    main().innerHTML = head('Committees', `The district-level committee and each campus-level committee: who is on it, when it met and what it did. ${o.sample ? SAMPLE : ''}`,
+      o.office || units.length ? '<button id="newcom" class="primary">Set up a committee</button>' : '') +
+      card('', table(rows, [{ h: 'Committee', html: c => go('committees?committee=' + c.id, esc(c.name)) + (c.sample ? ' ' + SAMPLE : '') }, { h: 'Year', k: 'school_year' },
+        { h: 'Members', num: true, html: c => go('committees?committee=' + c.id, num(c.members)) }, { h: 'Meetings held', num: true, html: c => go('committees?committee=' + c.id, num(c.held)) },
+        { h: 'Next meeting', v: c => day(c.next) }, { h: 'To look at', html: c => c.to_look_at ? go('committees?committee=' + c.id, pill(`${c.to_look_at} to look at`, 'warn')) : pill('Nothing flagged', 'ok') }],
+        { empty: 'No committees yet.' }));
+    bind('#newcom', 'click', () => formDialog('Set up a committee', [
+      { name: 'what', label: 'Committee for', type: 'select', required: true, options: [...(o.office ? [{ value: 'District:', label: 'The district (district-level committee)' }] : []),
+        ...units.map(u => ({ value: 'Campus:' + u.id, label: u.name + ' (campus-level committee)' }))] },
+      { name: 'year', label: 'School year', required: true, value: o.this_year }], 'Set up',
+      async f => { const [kind, unit] = f.what.split(':');
+        try { const r = await rpc('pf_save_committee', { p_id: null, p_kind: kind, p_unit: unit || null, p_school_year: f.year }); closeDialog(); toast('Committee set up', 'ok'); location.hash = '#/planning_funding/committees?committee=' + r.id; }
+        catch (e) { toast(e.message, 'bad'); } },
+      'Educ. Code 11.251(b): each committee includes professional staff, parents of enrolled students, business representatives and community members. How members are nominated, elected and selected is set by board policy.'));
   },
 
   async 'What the law asks'() {

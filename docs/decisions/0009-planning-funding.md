@@ -50,6 +50,12 @@
 - **D19. Overdue work is shown, never reassigned.** After the district's number of days an overdue action step is
   shown to whoever leads the plan.
 
+- **D20. Committee checks are a reading aid and block nothing.** Each check says what the roster or the meetings
+  show and names its subsection of Educ. Code 11.251, 11.252(e) or 11.253(g). How members are nominated, elected and
+  selected is board policy (11.251(e)), which the system has not read, so nothing is enforced.
+- **D21. A parent or community member is a name and a seat.** No address, phone or email is kept. A seat is ended,
+  never deleted; a held meeting's record is written once.
+
 ## Open (the owner's)
 - **P0. Order of work.** Settled by D8: this is the current work order and the App waits. Say so if the App should
   come first.

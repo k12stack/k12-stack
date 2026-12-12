@@ -577,6 +577,7 @@ export default {
           "Funding",
           "Progress",
           "Reviews",
+          "Committees",
           "What the law asks",
           "Priorities",
           "Settings",

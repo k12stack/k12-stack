@@ -3,27 +3,27 @@ export const PLANNING = {
  "pf_overview": {
   "mine": [
    {
-    "id": "c8ec599e-22f5-4c17-aaa3-4a28f29b74a0",
-    "due": "2027-04-10",
+    "id": "49e2d4c2-dffd-475a-86d0-a10e47029e6a",
+    "due": "2027-04-11",
     "kind": "Measurement due",
     "late": false,
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "title": "Raise the share of grade 8 families who attend a course-planning night from 35 percent to 60 percent.",
     "plan_title": "District improvement plan, 2026-27"
    },
    {
-    "id": "490dd672-5a3a-4ebf-81fe-3a47f31d4345",
-    "due": "2027-06-09",
+    "id": "7c3ea72e-6b8d-4ce0-87f5-fc2d4a1e4330",
+    "due": "2027-06-10",
     "kind": "Measurement due",
     "late": false,
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "title": "Raise the district attendance rate from 93.1 percent to 95 percent.",
     "plan_title": "District improvement plan, 2026-27"
    }
   ],
   "plans": [
    {
-    "id": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "id": "7be4770f-2554-4521-830c-932c0440f896",
     "kind": "District",
     "unit": null,
     "goals": 3,
@@ -37,12 +37,12 @@ export const PLANNING = {
     "objectives": 3,
     "owner_name": "Imani Brooks",
     "strategies": 4,
-    "approved_at": "2026-09-08T18:07:03.359077-05:00",
+    "approved_at": "2026-09-09T08:33:52.231764-05:00",
     "school_year": "2026-27",
-    "submitted_at": "2026-09-06T18:07:03.359077-05:00"
+    "submitted_at": "2026-09-07T08:33:52.231764-05:00"
    },
    {
-    "id": "a22303e9-8345-4dd3-9391-305b0923ac17",
+    "id": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
     "kind": "Campus",
     "unit": "campus_rbe",
     "goals": 1,
@@ -58,7 +58,7 @@ export const PLANNING = {
     "strategies": 2,
     "approved_at": null,
     "school_year": "2026-27",
-    "submitted_at": "2026-12-09T18:07:03.359077-06:00"
+    "submitted_at": "2026-12-10T08:33:52.231764-06:00"
    }
   ],
   "stale": 3,
@@ -69,7 +69,7 @@ export const PLANNING = {
   "planned": 161000,
   "waiting": [
    {
-    "id": "a22303e9-8345-4dd3-9391-305b0923ac17",
+    "id": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
     "kind": "Campus",
     "unit": "campus_rbe",
     "goals": 1,
@@ -85,7 +85,7 @@ export const PLANNING = {
     "strategies": 2,
     "approved_at": null,
     "school_year": "2026-27",
-    "submitted_at": "2026-12-09T18:07:03.359077-06:00"
+    "submitted_at": "2026-12-10T08:33:52.231764-06:00"
    }
   ],
   "unfunded": 3,
@@ -106,7 +106,7 @@ export const PLANNING = {
  "pf_plan_list": {
   "plans": [
    {
-    "id": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "id": "7be4770f-2554-4521-830c-932c0440f896",
     "kind": "District",
     "unit": null,
     "goals": 3,
@@ -120,12 +120,12 @@ export const PLANNING = {
     "objectives": 3,
     "owner_name": "Imani Brooks",
     "strategies": 4,
-    "approved_at": "2026-09-08T18:07:03.359077-05:00",
+    "approved_at": "2026-09-09T08:33:52.231764-05:00",
     "school_year": "2026-27",
-    "submitted_at": "2026-09-06T18:07:03.359077-05:00"
+    "submitted_at": "2026-09-07T08:33:52.231764-05:00"
    },
    {
-    "id": "a22303e9-8345-4dd3-9391-305b0923ac17",
+    "id": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
     "kind": "Campus",
     "unit": "campus_rbe",
     "goals": 1,
@@ -141,7 +141,7 @@ export const PLANNING = {
     "strategies": 2,
     "approved_at": null,
     "school_year": "2026-27",
-    "submitted_at": "2026-12-09T18:07:03.359077-06:00"
+    "submitted_at": "2026-12-10T08:33:52.231764-06:00"
    }
   ],
   "units": [
@@ -256,23 +256,23 @@ export const PLANNING = {
   "this_year": "2026-27"
  },
  "pf_plan": {
-  "id": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+  "id": "7be4770f-2554-4521-830c-932c0440f896",
   "me": "df000000-0000-0000-0000-000000000001",
   "gaps": [],
   "kind": "District",
   "unit": null,
   "goals": [
    {
-    "id": "304d12ef-a133-4bf1-84f0-08c094af5608",
+    "id": "23f963b7-7cc3-41d2-a986-5b496a24a188",
     "title": "Every student reads on grade level",
-    "priority": "16728fb9-f3e1-43f2-b972-77f66b07c43a",
+    "priority": "48f03029-3e3a-473e-92aa-18da826784d6",
     "supports": null,
     "objectives": [
      {
-      "id": "6d2384f4-e854-41a6-94dd-e99490799ada",
+      "id": "31882fe2-0e94-4dd7-82ed-8ee740a6418a",
       "unit": "%",
       "owner": "df000000-0000-0000-0000-000000000002",
-      "due_on": "2027-06-09",
+      "due_on": "2027-06-10",
       "target": 70,
       "measure": "State reading assessment, percent at Meets or above",
       "baseline": 58,
@@ -282,59 +282,59 @@ export const PLANNING = {
        "latest": 64,
        "elapsed": 0.4,
        "progress": 0.5,
-       "latest_on": "2026-11-21"
+       "latest_on": "2026-11-22"
       },
       "addresses": [
        "TEC-11.252-a-2"
       ],
-      "starts_on": "2026-08-13",
+      "starts_on": "2026-08-14",
       "statement": "Raise grade 3 reading at Meets or above from 58 percent to 70 percent.",
       "owner_name": "Theo Vance",
       "population": "All grade 3 students",
       "strategies": [
        {
-        "id": "38434c94-d994-4361-884a-714108e659c7",
+        "id": "c9a931f3-b937-4d23-8715-e85d7ebf44f0",
         "owner": "df000000-0000-0000-0000-000000000002",
         "status": "Under way",
         "actions": [
          {
-          "id": "6b9c01d1-a60a-45bd-af84-811c256bb7be",
+          "id": "5dd76225-d28a-4bc3-a037-f4bb18e63ccd",
           "late": true,
           "note": null,
           "owner": "d2000000-0000-0000-0000-000000000001",
           "title": "Schedule a 30-minute intervention block at every elementary campus",
-          "due_on": "2026-11-21",
+          "due_on": "2026-11-22",
           "status": "Open",
           "done_at": null,
           "owner_name": "Carmen Ruiz (synthetic)"
          },
          {
-          "id": "20d523ec-333a-4adf-b0b4-571bb5cae23c",
+          "id": "00c5bac0-8423-448c-adbc-63a7c4ab2e87",
           "late": false,
           "note": null,
           "owner": "df000000-0000-0000-0000-000000000002",
           "title": "Share middle-of-year benchmark results with principals",
-          "due_on": "2027-01-01",
+          "due_on": "2027-01-02",
           "status": "Open",
           "done_at": null,
           "owner_name": "Theo Vance"
          },
          {
-          "id": "23edbbab-5ece-4781-a3fd-0357e2e66ba6",
+          "id": "bc04932c-d754-4d55-8914-24d1924d8fe8",
           "late": false,
           "note": "Two sessions, 31 staff",
           "owner": "df000000-0000-0000-0000-000000000002",
           "title": "Train interventionists on the adopted reading materials",
-          "due_on": "2026-09-22",
+          "due_on": "2026-09-23",
           "status": "Done",
-          "done_at": "2026-09-20T18:07:03.359077-05:00",
+          "done_at": "2026-09-21T08:33:52.231764-05:00",
           "owner_name": "Theo Vance"
          }
         ],
-        "ends_on": "2027-05-30",
+        "ends_on": "2027-05-31",
         "funding": [
          {
-          "id": "2140b824-94f6-4f64-818a-ca2b3488c4e1",
+          "id": "ec8bdf45-ccc9-47f5-a93e-27a164f2d0f9",
           "note": "Interventionist stipends and materials",
           "source": "General Fund",
           "planned": 85000,
@@ -344,7 +344,7 @@ export const PLANNING = {
           "account_name": "199-11-6399.00-999 Instructional supplies (demo)"
          },
          {
-          "id": "bc9da928-bba0-450b-a366-b91e952e187d",
+          "id": "9323e99b-ddae-4000-b163-8be61df40b0c",
           "note": "Supplemental materials at Title I campuses",
           "source": "Title I, Part A",
           "planned": 25000,
@@ -354,7 +354,7 @@ export const PLANNING = {
           "account_name": null
          },
          {
-          "id": "8e657b9c-b769-4360-abb6-b398713afd31",
+          "id": "924689b6-eec4-4979-b0d2-fccbaddf047e",
           "note": "Interventionist training",
           "source": "Title II, Part A",
           "planned": 10000,
@@ -372,25 +372,25 @@ export const PLANNING = {
          "TEC-11.252-a-8"
         ],
         "formative": "Benchmark results at the start, middle and end of year",
-        "starts_on": "2026-08-23",
+        "starts_on": "2026-08-24",
         "department": "Curriculum and Instruction",
         "monitoring": "Every six weeks, at the campus data meeting",
         "owner_name": "Theo Vance",
         "description": "Daily small-group reading intervention in kindergarten to grade 3, taught by trained interventionists."
        },
        {
-        "id": "e7540309-854e-419a-9915-70f36a2b8c23",
+        "id": "6cb1d15b-53c9-428d-a697-483350ed1720",
         "owner": "df000000-0000-0000-0000-000000000001",
         "status": "Not started",
         "actions": [],
-        "ends_on": "2027-06-29",
+        "ends_on": "2027-06-30",
         "funding": [],
         "planned": 0,
         "addresses": [
          "TEC-11.252-a-3"
         ],
         "formative": "Entry and exit screening",
-        "starts_on": "2027-05-10",
+        "starts_on": "2027-05-11",
         "department": "Curriculum and Instruction",
         "monitoring": "Weekly during the program",
         "owner_name": "Imani Brooks",
@@ -403,13 +403,13 @@ export const PLANNING = {
         "by": "Theo Vance",
         "note": "Middle-of-year benchmark (sample data)",
         "value": 64,
-        "on_date": "2026-11-21"
+        "on_date": "2026-11-22"
        },
        {
         "by": "Theo Vance",
         "note": "Beginning-of-year benchmark (sample data)",
         "value": 58,
-        "on_date": "2026-09-02"
+        "on_date": "2026-09-03"
        }
       ]
      }
@@ -420,16 +420,16 @@ export const PLANNING = {
     "required_for_campuses": true
    },
    {
-    "id": "61cc8978-49d3-4010-a8aa-df154563a5a1",
+    "id": "be1368c0-352f-40f3-9a3a-a23ed939ab5f",
     "title": "Students are in school every day",
-    "priority": "ca243517-5851-4310-ae0b-d4683fdbba1c",
+    "priority": "083985f6-cd93-4cf3-b19b-f8be9fb4c073",
     "supports": null,
     "objectives": [
      {
-      "id": "490dd672-5a3a-4ebf-81fe-3a47f31d4345",
+      "id": "7c3ea72e-6b8d-4ce0-87f5-fc2d4a1e4330",
       "unit": "%",
       "owner": "df000000-0000-0000-0000-000000000001",
-      "due_on": "2027-06-09",
+      "due_on": "2027-06-10",
       "target": 95,
       "measure": "Attendance rate, year to date",
       "baseline": 93.1,
@@ -439,25 +439,25 @@ export const PLANNING = {
        "latest": 93.3,
        "elapsed": 0.4,
        "progress": 0.105,
-       "latest_on": "2026-09-27"
+       "latest_on": "2026-09-28"
       },
       "addresses": [
        "TEC-11.252-a-2"
       ],
-      "starts_on": "2026-08-13",
+      "starts_on": "2026-08-14",
       "statement": "Raise the district attendance rate from 93.1 percent to 95 percent.",
       "owner_name": "Imani Brooks",
       "population": "All students",
       "strategies": [
        {
-        "id": "57872525-1286-4ef5-acf3-ba8f77751148",
+        "id": "d871e392-d9eb-42d3-8980-8d63e90e6702",
         "owner": "df000000-0000-0000-0000-000000000001",
         "status": "Under way",
         "actions": [],
-        "ends_on": "2027-05-30",
+        "ends_on": "2027-05-31",
         "funding": [
          {
-          "id": "adb9cb8d-9e71-4d52-ba5f-88c7138cfd04",
+          "id": "0091d5d8-7b33-400f-9169-dd8e7ebb6a19",
           "note": "Attendance liaison hours",
           "source": "General Fund",
           "planned": 18000,
@@ -475,7 +475,7 @@ export const PLANNING = {
          "TEC-11.252-a-8"
         ],
         "formative": "Attendance rate by campus and grade",
-        "starts_on": "2026-08-23",
+        "starts_on": "2026-08-24",
         "department": "Student Services",
         "monitoring": "Monthly",
         "owner_name": "Imani Brooks",
@@ -488,13 +488,13 @@ export const PLANNING = {
         "by": "Theo Vance",
         "note": "First six weeks (sample data)",
         "value": 93.3,
-        "on_date": "2026-09-27"
+        "on_date": "2026-09-28"
        },
        {
         "by": "Theo Vance",
         "note": "Prior-year rate (sample data)",
         "value": 93.1,
-        "on_date": "2026-09-07"
+        "on_date": "2026-09-08"
        }
       ]
      }
@@ -505,16 +505,16 @@ export const PLANNING = {
     "required_for_campuses": false
    },
    {
-    "id": "f8a56f8f-50d1-417a-9002-71f6809a597c",
+    "id": "7eb8ae80-23ab-4c2c-ab33-fd3c2b1abf8d",
     "title": "Families know their choices",
-    "priority": "d2d17042-c6b4-4c82-ab61-44ba0202ac9f",
+    "priority": "291a3d5d-7d40-46e0-970a-6dddc1037d7a",
     "supports": null,
     "objectives": [
      {
-      "id": "c8ec599e-22f5-4c17-aaa3-4a28f29b74a0",
+      "id": "49e2d4c2-dffd-475a-86d0-a10e47029e6a",
       "unit": "%",
       "owner": "df000000-0000-0000-0000-000000000001",
-      "due_on": "2027-04-10",
+      "due_on": "2027-04-11",
       "target": 60,
       "measure": "Sign-in sheets against grade 8 enrollment",
       "baseline": 35,
@@ -529,17 +529,17 @@ export const PLANNING = {
       "addresses": [
        "TEC-11.252-a-2"
       ],
-      "starts_on": "2026-08-13",
+      "starts_on": "2026-08-14",
       "statement": "Raise the share of grade 8 families who attend a course-planning night from 35 percent to 60 percent.",
       "owner_name": "Imani Brooks",
       "population": "Grade 8 families",
       "strategies": [
        {
-        "id": "81d62608-6e9c-4045-b8b0-36ace78ef5f6",
+        "id": "06977489-dada-4ab4-a570-253f9b205058",
         "owner": "df000000-0000-0000-0000-000000000001",
         "status": "Not started",
         "actions": [],
-        "ends_on": "2027-03-21",
+        "ends_on": "2027-03-22",
         "funding": [],
         "planned": 0,
         "addresses": [
@@ -547,7 +547,7 @@ export const PLANNING = {
          "TEC-11.252-a-6"
         ],
         "formative": "Attendance and a short exit survey",
-        "starts_on": "2026-11-11",
+        "starts_on": "2026-11-12",
         "department": "Student Services",
         "monitoring": "After each event",
         "owner_name": "Imani Brooks",
@@ -567,7 +567,7 @@ export const PLANNING = {
   "leads": true,
   "needs": [
    {
-    "id": "a7725b10-4b3d-40c7-b930-b6192411060b",
+    "id": "dffd88c9-e90c-4261-8323-a80525f48973",
     "kind": "Need",
     "category": "Attendance",
     "priority": true,
@@ -579,7 +579,7 @@ export const PLANNING = {
     "data_source": "Attendance report, prior year (sample data)"
    },
    {
-    "id": "4ddf5352-0b7f-453f-8e48-b3722633f04e",
+    "id": "3ae96795-25be-4cde-8909-a5d09558ae0e",
     "kind": "Need",
     "category": "Student achievement",
     "priority": true,
@@ -591,7 +591,7 @@ export const PLANNING = {
     "data_source": "State assessment results, spring (sample data)"
    },
    {
-    "id": "dabf625b-1831-48c3-91fa-70c7e3f676c8",
+    "id": "afd4b4cf-e798-43fa-87ee-e73633ccd914",
     "kind": "Strength",
     "category": "Staffing",
     "priority": false,
@@ -601,7 +601,7 @@ export const PLANNING = {
     "data_source": "Human Resource staffing report (sample data)"
    },
    {
-    "id": "f35fe744-61f8-4081-b2db-3021d5683797",
+    "id": "98001608-efb8-44c0-8799-516deafb79bd",
     "kind": "Need",
     "category": "Stakeholder feedback",
     "priority": false,
@@ -859,7 +859,7 @@ export const PLANNING = {
    }
   ],
   "sample": true,
-  "sha256": "72231cf19d751dca86da1c05cfcc4907eab089a70f56f74f756527f5a2be16c2",
+  "sha256": "0053cb300c9028752be88ec3c4562b2af9ff538ff8dbfb7235f258fe99a41769",
   "status": "Approved",
   "allowed": true,
   "planned": 138000,
@@ -872,20 +872,20 @@ export const PLANNING = {
   "owner_name": "Imani Brooks",
   "priorities": [
    {
-    "id": "16728fb9-f3e1-43f2-b972-77f66b07c43a",
+    "id": "48f03029-3e3a-473e-92aa-18da826784d6",
     "name": "Early literacy"
    },
    {
-    "id": "ca243517-5851-4310-ae0b-d4683fdbba1c",
+    "id": "083985f6-cd93-4cf3-b19b-f8be9fb4c073",
     "name": "Every day counts"
    },
    {
-    "id": "d2d17042-c6b4-4c82-ab61-44ba0202ac9f",
+    "id": "291a3d5d-7d40-46e0-970a-6dddc1037d7a",
     "name": "Ready for what comes next"
    }
   ],
   "strategies": 4,
-  "approved_at": "2026-09-08T18:07:03.359077-05:00",
+  "approved_at": "2026-09-09T08:33:52.231764-05:00",
   "approved_by": "Imani Brooks",
   "can_approve": false,
   "school_year": "2026-27",
@@ -962,11 +962,11 @@ export const PLANNING = {
     "addressed_by": 0
    }
   ],
-  "submitted_at": "2026-09-06T18:07:03.359077-05:00",
+  "submitted_at": "2026-09-07T08:33:52.231764-05:00",
   "submitted_by": "Theo Vance",
   "return_reason": null,
   "district_goals": [],
-  "board_action_on": "2026-09-12"
+  "board_action_on": "2026-09-13"
  },
  "pf_plan_more": {
   "allowed": true,
@@ -978,25 +978,25 @@ export const PLANNING = {
     "changes": null,
     "evidence": "Middle-of-year benchmark report, all elementary campuses (sample data)",
     "expected": 62.8,
-    "filed_at": "2026-12-08T18:07:03.400067-06:00",
+    "filed_at": "2026-12-09T08:33:52.278309-06:00",
     "reviewer": "Theo Vance",
-    "actual_on": "2026-11-21",
-    "objective": "6d2384f4-e854-41a6-94dd-e99490799ada",
+    "actual_on": "2026-11-22",
+    "objective": "31882fe2-0e94-4dd7-82ed-8ee740a6418a",
     "obstacles": "Two campuses started the intervention block three weeks late.",
     "corrective": "Both campuses now have the block on the master schedule.",
     "window_name": "Fall formative review",
     "implementation": "Under way",
-    "next_review_on": "2027-02-24"
+    "next_review_on": "2027-02-25"
    }
   ],
   "revises": null,
   "versions": [
    {
-    "id": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
-    "sha256": "72231cf19d751dca86da1c05cfcc4907eab089a70f56f74f756527f5a2be16c2",
+    "id": "7be4770f-2554-4521-830c-932c0440f896",
+    "sha256": "0053cb300c9028752be88ec3c4562b2af9ff538ff8dbfb7235f258fe99a41769",
     "status": "Approved",
     "version": 1,
-    "approved_at": "2026-09-08T18:07:03.359077-05:00",
+    "approved_at": "2026-09-09T08:33:52.231764-05:00",
     "approved_by": "Imani Brooks"
    }
   ],
@@ -1011,11 +1011,11 @@ export const PLANNING = {
   "allowed": true,
   "overdue": [
    {
-    "id": "6b9c01d1-a60a-45bd-af84-811c256bb7be",
+    "id": "5dd76225-d28a-4bc3-a037-f4bb18e63ccd",
     "days": 20,
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "title": "Schedule a 30-minute intervention block at every elementary campus",
-    "due_on": "2026-11-21",
+    "due_on": "2026-11-22",
     "strategy": "Daily small-group reading intervention in kindergarten to grade 3, taught by trained interventionists.",
     "owner_name": "Carmen Ruiz (synthetic)",
     "plan_title": "District improvement plan, 2026-27"
@@ -1026,22 +1026,22 @@ export const PLANNING = {
     "kind": "Formative",
     "late": false,
     "mine": false,
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "unit": "%",
     "actual": 93.3,
-    "due_on": "2026-12-20",
+    "due_on": "2026-12-21",
     "status": "Draft",
     "target": 95,
-    "window": "2182665a-c465-4673-b689-48eba48707f1",
+    "window": "145ec74e-dcde-442c-a16f-91ba7e6291c5",
     "changes": null,
     "baseline": 93.1,
     "evidence": "Six-weeks attendance report (sample data)",
     "expected": 93.86,
     "filed_at": null,
     "reviewer": "Theo Vance",
-    "actual_on": "2026-09-27",
+    "actual_on": "2026-09-28",
     "can_write": true,
-    "objective": "490dd672-5a3a-4ebf-81fe-3a47f31d4345",
+    "objective": "7c3ea72e-6b8d-4ce0-87f5-fc2d4a1e4330",
     "obstacles": "Family meetings on the fifth absence are not happening at two campuses.",
     "statement": "Raise the district attendance rate from 93.1 percent to 95 percent.",
     "unit_name": "District",
@@ -1050,19 +1050,19 @@ export const PLANNING = {
     "plan_title": "District improvement plan, 2026-27",
     "window_name": "Fall formative review",
     "implementation": "Under way",
-    "next_review_on": "2027-02-24"
+    "next_review_on": "2027-02-25"
    },
    {
     "kind": "Formative",
     "late": false,
     "mine": false,
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "unit": "%",
     "actual": null,
-    "due_on": "2026-12-20",
+    "due_on": "2026-12-21",
     "status": "Not started",
     "target": 60,
-    "window": "2182665a-c465-4673-b689-48eba48707f1",
+    "window": "145ec74e-dcde-442c-a16f-91ba7e6291c5",
     "changes": null,
     "baseline": 35,
     "evidence": null,
@@ -1071,7 +1071,7 @@ export const PLANNING = {
     "reviewer": null,
     "actual_on": null,
     "can_write": true,
-    "objective": "c8ec599e-22f5-4c17-aaa3-4a28f29b74a0",
+    "objective": "49e2d4c2-dffd-475a-86d0-a10e47029e6a",
     "obstacles": null,
     "statement": "Raise the share of grade 8 families who attend a course-planning night from 35 percent to 60 percent.",
     "unit_name": "District",
@@ -1086,22 +1086,22 @@ export const PLANNING = {
     "kind": "Formative",
     "late": false,
     "mine": true,
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "unit": "%",
     "actual": 64,
-    "due_on": "2026-12-20",
+    "due_on": "2026-12-21",
     "status": "Filed",
     "target": 70,
-    "window": "2182665a-c465-4673-b689-48eba48707f1",
+    "window": "145ec74e-dcde-442c-a16f-91ba7e6291c5",
     "changes": null,
     "baseline": 58,
     "evidence": "Middle-of-year benchmark report, all elementary campuses (sample data)",
     "expected": 62.8,
-    "filed_at": "2026-12-08T18:07:03.400067-06:00",
+    "filed_at": "2026-12-09T08:33:52.278309-06:00",
     "reviewer": "Theo Vance",
-    "actual_on": "2026-11-21",
+    "actual_on": "2026-11-22",
     "can_write": true,
-    "objective": "6d2384f4-e854-41a6-94dd-e99490799ada",
+    "objective": "31882fe2-0e94-4dd7-82ed-8ee740a6418a",
     "obstacles": "Two campuses started the intervention block three weeks late.",
     "statement": "Raise grade 3 reading at Meets or above from 58 percent to 70 percent.",
     "unit_name": "District",
@@ -1110,45 +1110,45 @@ export const PLANNING = {
     "plan_title": "District improvement plan, 2026-27",
     "window_name": "Fall formative review",
     "implementation": "Under way",
-    "next_review_on": "2027-02-24"
+    "next_review_on": "2027-02-25"
    }
   ],
   "windows": [
    {
-    "id": "2182665a-c465-4673-b689-48eba48707f1",
+    "id": "145ec74e-dcde-442c-a16f-91ba7e6291c5",
     "kind": "Formative",
     "name": "Fall formative review",
     "open": true,
     "filed": 1,
-    "due_on": "2026-12-20",
+    "due_on": "2026-12-21",
     "sample": true,
-    "opens_on": "2026-11-29",
+    "opens_on": "2026-11-30",
     "past_due": false,
     "objectives": 3,
     "school_year": "2026-27"
    },
    {
-    "id": "7ce5964a-50ab-4fba-8052-d321ab418f18",
+    "id": "c7386ae4-a1fd-4555-a49b-cf0c372a8748",
     "kind": "Formative",
     "name": "Spring formative review",
     "open": false,
     "filed": 0,
-    "due_on": "2027-03-17",
+    "due_on": "2027-03-18",
     "sample": true,
-    "opens_on": "2027-02-24",
+    "opens_on": "2027-02-25",
     "past_due": false,
     "objectives": 3,
     "school_year": "2026-27"
    },
    {
-    "id": "a88b7e10-a621-4e38-86ad-aa2a97a9baae",
+    "id": "42eed213-9238-49c9-8e8a-05298ab3539c",
     "kind": "Summative",
     "name": "Summative review",
     "open": false,
     "filed": 0,
-    "due_on": "2027-06-19",
+    "due_on": "2027-06-20",
     "sample": true,
-    "opens_on": "2027-05-30",
+    "opens_on": "2027-05-31",
     "past_due": false,
     "objectives": 3,
     "school_year": "2026-27"
@@ -1158,12 +1158,634 @@ export const PLANNING = {
   "can_manage": false,
   "escalate_days": 7
  },
+ "pf_plan_committee": {
+  "actions": [
+   {
+    "kind": "Reviewed the plan",
+    "detail": "Goal by goal",
+    "held_on": "2026-11-24",
+    "meeting_kind": "Regular"
+   },
+   {
+    "kind": "Approved the staff development portions of the plan",
+    "detail": "9-0",
+    "held_on": "2026-11-24",
+    "meeting_kind": "Regular"
+   },
+   {
+    "kind": "Recommendation",
+    "detail": "A family reading night each nine weeks",
+    "held_on": "2026-11-24",
+    "meeting_kind": "Regular"
+   }
+  ],
+  "allowed": true,
+  "committee": {
+   "id": "bb04047f-687c-42d5-8f21-0b909b6d46d0",
+   "name": "Riverbend Elementary campus-level committee"
+  }
+ },
+ "pf_committees_overview": {
+  "units": [
+   {
+    "id": "campus_fhs",
+    "name": "Founders High"
+   },
+   {
+    "id": "campus_lms",
+    "name": "Lakeview Middle"
+   },
+   {
+    "id": "campus_rbe",
+    "name": "Riverbend Elementary"
+   }
+  ],
+  "office": true,
+  "sample": true,
+  "allowed": true,
+  "this_year": "2026-27",
+  "committees": [
+   {
+    "id": "48be07d5-4b0a-4c55-ad21-4992b167e6be",
+    "held": 0,
+    "kind": "District",
+    "name": "District-level committee",
+    "next": "2026-12-24",
+    "sample": true,
+    "members": 1,
+    "unit_name": "District",
+    "to_look_at": 6,
+    "school_year": "2026-27"
+   },
+   {
+    "id": "bb04047f-687c-42d5-8f21-0b909b6d46d0",
+    "held": 2,
+    "kind": "Campus",
+    "name": "Riverbend Elementary campus-level committee",
+    "next": "2027-01-05",
+    "sample": true,
+    "members": 11,
+    "unit_name": "Riverbend Elementary",
+    "to_look_at": 1,
+    "school_year": "2026-27"
+   }
+  ]
+ },
+ "pf_committee": {
+  "id": "bb04047f-687c-42d5-8f21-0b909b6d46d0",
+  "kind": "Campus",
+  "name": "Riverbend Elementary campus-level committee",
+  "unit": "campus_rbe",
+  "plans": [
+   {
+    "id": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
+    "title": "Riverbend Elementary campus improvement plan, 2026-27",
+    "status": "Submitted",
+    "version": 1
+   }
+  ],
+  "today": "2026-12-12",
+  "checks": [
+   {
+    "ok": true,
+    "fix": null,
+    "name": "Who is on it",
+    "text": "6 professional staff, 2 parents, 2 community members, 1 business representative. Educ. Code 11.251(b) names all four."
+   },
+   {
+    "ok": true,
+    "fix": null,
+    "name": "Classroom teachers",
+    "text": "4 of the 5 elected professional staff representatives are classroom teachers. Educ. Code 11.251(e) asks for at least two-thirds."
+   },
+   {
+    "ok": true,
+    "fix": null,
+    "name": "Campus and district staff",
+    "text": "1 campus-level and 1 district-level professional staff other than classroom teachers. Educ. Code 11.251(e): the rest of the staff representatives include both."
+   },
+   {
+    "ok": true,
+    "fix": null,
+    "name": "Special education",
+    "text": "1 staff representative is with the primary responsibility of educating students with disabilities."
+   },
+   {
+    "ok": true,
+    "fix": null,
+    "name": "Parent seats",
+    "text": "No parent representative is recorded as a district employee."
+   },
+   {
+    "ok": null,
+    "fix": "Confirm residence and age and record them.",
+    "name": "Community seats",
+    "text": "1 community member is not recorded as living in the district and at least 18. Educ. Code 11.251(c)(4) requires both."
+   },
+   {
+    "ok": true,
+    "fix": null,
+    "name": "Public meeting on performance",
+    "text": "Held on October 13, 2026, after the campus rating arrived on September 28, 2026. Educ. Code 11.253(g)."
+   },
+   {
+    "ok": true,
+    "fix": null,
+    "name": "Regular meetings",
+    "text": "2 meetings recorded as held this year. Educ. Code 11.251(b): the board sets a procedure for the committees to meet regularly. No law sets a number."
+   }
+  ],
+  "people": [
+   {
+    "id": "d1000000-0000-0000-0000-000000000014",
+    "name": "Aaron Fisher (synthetic)",
+    "title": "Teacher, Chemistry"
+   },
+   {
+    "id": "d2000000-0000-0000-0000-000000000018",
+    "name": "Ana Delgado (synthetic)",
+    "title": "Substitute"
+   },
+   {
+    "id": "db000000-0000-0000-0000-000000000001",
+    "name": "Avery Brooks",
+    "title": "Director of Payroll"
+   },
+   {
+    "id": "de000000-0000-0000-0000-000000000001",
+    "name": "Avery Nolan",
+    "title": "Energy Manager"
+   },
+   {
+    "id": "d2000000-0000-0000-0000-000000000015",
+    "name": "Ben Alvarez (synthetic)",
+    "title": "Substitute"
+   },
+   {
+    "id": "d2000000-0000-0000-0000-000000000005",
+    "name": "Bettye Morales (synthetic)",
+    "title": "Cafeteria Worker, Riverbend Elementary"
+   },
+   {
+    "id": "e1e00000-0000-0000-0000-000000000002",
+    "name": "Caleb Nguyen",
+    "title": "Appraisal Specialist"
+   },
+   {
+    "id": "d2000000-0000-0000-0000-000000000016",
+    "name": "Carla Reyes (synthetic)",
+    "title": "Substitute"
+   },
+   {
+    "id": "d2000000-0000-0000-0000-000000000001",
+    "name": "Carmen Ruiz (synthetic)",
+    "title": "Assistant Principal, Riverbend Elementary"
+   },
+   {
+    "id": "d2000000-0000-0000-0000-000000000002",
+    "name": "Dana Whitfield (synthetic)",
+    "title": "Counselor, Riverbend Elementary"
+   },
+   {
+    "id": "d1000000-0000-0000-0000-000000000013",
+    "name": "David Chen (synthetic)",
+    "title": "Teacher, U.S. History"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-00000000000a",
+    "name": "Demo AP Clerk",
+    "title": "AP Clerk"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000004",
+    "name": "Demo AP Manager",
+    "title": "Accounts Payable Manager"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-00000000000b",
+    "name": "Demo Buyer",
+    "title": "Buyer"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000008",
+    "name": "Demo Construction Director",
+    "title": "Director of Construction"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000041",
+    "name": "Demo Director of Student Services",
+    "title": "Director of Student Services"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000040",
+    "name": "Demo District Counsel",
+    "title": "General Counsel"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000016",
+    "name": "Demo Field Technician",
+    "title": "Field Technician"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000002",
+    "name": "Demo Finance Chief",
+    "title": "Chief Financial Officer"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-00000000000e",
+    "name": "Demo HR Chief",
+    "title": "Chief Human Resources Officer"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000011",
+    "name": "Demo HR Clerk",
+    "title": "HR Clerk"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-00000000000f",
+    "name": "Demo HR Director",
+    "title": "Director of Human Resources"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000010",
+    "name": "Demo HR Specialist",
+    "title": "HR Specialist"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000009",
+    "name": "Demo HVAC Technician",
+    "title": "HVAC Technician"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000018",
+    "name": "Demo Help Desk Clerk",
+    "title": "Help Desk Clerk"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000014",
+    "name": "Demo IT Director",
+    "title": "Director of Technology"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000017",
+    "name": "Demo IT Purchaser",
+    "title": "Technology Purchasing Specialist"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000013",
+    "name": "Demo Instructional Aide",
+    "title": "Instructional Aide"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000006",
+    "name": "Demo Maintenance Director",
+    "title": "Director of Maintenance"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000015",
+    "name": "Demo Network Administrator",
+    "title": "Network Administrator"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000003",
+    "name": "Demo Operations Chief",
+    "title": "Chief Operations Officer"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-00000000000d",
+    "name": "Demo Project Manager",
+    "title": "Project Manager"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000005",
+    "name": "Demo Purchasing Manager",
+    "title": "Purchasing Manager"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-00000000000c",
+    "name": "Demo Rentals Coordinator",
+    "title": "Rentals Coordinator"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000007",
+    "name": "Demo Rentals Director",
+    "title": "Director of Facility Rentals"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000012",
+    "name": "Demo Teacher",
+    "title": "Teacher, Grade 3"
+   },
+   {
+    "id": "d0000000-0000-0000-0000-000000000019",
+    "name": "Demo Technology Chief",
+    "title": "Chief Technology Officer"
+   },
+   {
+    "id": "d9000000-0000-0000-0000-000000000002",
+    "name": "Devon Abara",
+    "title": "Board Services Specialist"
+   },
+   {
+    "id": "d2000000-0000-0000-0000-000000000030",
+    "name": "Dr. Alicia Grant (synthetic)",
+    "title": "Chief Academic Officer"
+   },
+   {
+    "id": "d1000000-0000-0000-0000-000000000011",
+    "name": "Elena Vasquez (synthetic)",
+    "title": "Teacher, Math 8"
+   },
+   {
+    "id": "d2000000-0000-0000-0000-000000000019",
+    "name": "Gary Stone (synthetic)",
+    "title": "Substitute"
+   },
+   {
+    "id": "d2000000-0000-0000-0000-000000000003",
+    "name": "Gloria Pham (synthetic)",
+    "title": "Administrative Assistant, Riverbend Elementary"
+   },
+   {
+    "id": "d1000000-0000-0000-0000-000000000007",
+    "name": "Grace Kim (synthetic)",
+    "title": "Teacher, Math 7"
+   },
+   {
+    "id": "d1000000-0000-0000-0000-000000000012",
+    "name": "Hannah Lee (synthetic)",
+    "title": "Teacher, Biology"
+   },
+   {
+    "id": "e1e00000-0000-0000-0000-000000000003",
+    "name": "Hollis Grant",
+    "title": "Instructional Coach"
+   },
+   {
+    "id": "df000000-0000-0000-0000-000000000001",
+    "name": "Imani Brooks",
+    "title": "Director of Planning and Accountability"
+   },
+   {
+    "id": "e1e00000-0000-0000-0000-000000000001",
+    "name": "Imani Okoro",
+    "title": "Director of Educator Effectiveness"
+   },
+   {
+    "id": "d7000000-0000-0000-0000-000000000002",
+    "name": "Isaac Mbeki",
+    "title": "Records Specialist"
+   }
+  ],
+  "sample": true,
+  "allowed": true,
+  "members": [
+   {
+    "id": "d4beb222-1845-46a8-a677-106f997c1641",
+    "name": "Demo Teacher",
+    "note": null,
+    "seat": "Classroom teacher",
+    "adult": null,
+    "person": "d0000000-0000-0000-0000-000000000012",
+    "elected": true,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": false
+   },
+   {
+    "id": "c8f386be-35bb-4fa4-a5d4-09d6757b6372",
+    "name": "Jordan Patel (synthetic)",
+    "note": null,
+    "seat": "Classroom teacher",
+    "adult": null,
+    "person": "d1000000-0000-0000-0000-000000000004",
+    "elected": true,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": true
+   },
+   {
+    "id": "154f9e28-5314-4e68-8891-5188d823980b",
+    "name": "Lena Ortiz (synthetic)",
+    "note": null,
+    "seat": "Classroom teacher",
+    "adult": null,
+    "person": "d1000000-0000-0000-0000-000000000005",
+    "elected": true,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": false
+   },
+   {
+    "id": "c1828be0-0dee-43d2-aca1-b0a6786d38eb",
+    "name": "Sam Rivera (synthetic)",
+    "note": null,
+    "seat": "Classroom teacher",
+    "adult": null,
+    "person": "d1000000-0000-0000-0000-000000000006",
+    "elected": true,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": false
+   },
+   {
+    "id": "d0519064-67a3-44e7-91b5-2c07ad73a223",
+    "name": "Carmen Ruiz (synthetic)",
+    "note": null,
+    "seat": "Campus professional staff",
+    "adult": null,
+    "person": "d2000000-0000-0000-0000-000000000001",
+    "elected": true,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": false
+   },
+   {
+    "id": "906953a7-b739-49f0-beb7-8d700cbc39d2",
+    "name": "Theo Vance",
+    "note": null,
+    "seat": "District professional staff",
+    "adult": null,
+    "person": "df000000-0000-0000-0000-000000000002",
+    "elected": false,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": false
+   },
+   {
+    "id": "8ee3ad24-4d94-4861-9be9-fc4784d23d60",
+    "name": "Darnell Brooks (sample)",
+    "note": null,
+    "seat": "Parent",
+    "adult": null,
+    "person": null,
+    "elected": false,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": false
+   },
+   {
+    "id": "0fbce142-e9e0-4215-8ea4-6b69db818f0d",
+    "name": "Marisol Peña (sample)",
+    "note": null,
+    "seat": "Parent",
+    "adult": null,
+    "person": null,
+    "elected": false,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": false
+   },
+   {
+    "id": "c12357ff-bdc7-4cd1-a59b-e2f5753e4c63",
+    "name": "Helen Tran (sample)",
+    "note": null,
+    "seat": "Community member",
+    "adult": true,
+    "person": null,
+    "elected": false,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": true,
+    "special_education": false
+   },
+   {
+    "id": "015e4c8b-0a38-476e-9890-01b464b2fadf",
+    "name": "Oscar Ruiz (sample)",
+    "note": null,
+    "seat": "Community member",
+    "adult": null,
+    "person": null,
+    "elected": false,
+    "ended_on": null,
+    "starts_on": "2026-11-02",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": false
+   },
+   {
+    "id": "d14d8b1e-974f-4dc5-9016-7882d1d7449a",
+    "name": "Gulf Coast Credit Union, Priya Shah (sample)",
+    "note": null,
+    "seat": "Business representative",
+    "adult": null,
+    "person": null,
+    "elected": false,
+    "ended_on": null,
+    "starts_on": "2026-08-24",
+    "also_parent": false,
+    "district_employee": false,
+    "lives_in_district": null,
+    "special_education": false
+   }
+  ],
+  "can_keep": true,
+  "meetings": [
+   {
+    "id": "39b64308-35c1-4258-8a66-085aa8e80470",
+    "kind": "Regular",
+    "place": "Riverbend library",
+    "agenda": "Fall formative review results",
+    "status": "Planned",
+    "actions": [],
+    "held_on": "2027-01-05",
+    "minutes": null,
+    "present": 0,
+    "expected": 0,
+    "starts_at": "16:00:00",
+    "recorded_at": null,
+    "recorded_by": null,
+    "public_notice": null
+   },
+   {
+    "id": "11341714-096b-4732-b1d9-a92165d6a817",
+    "kind": "Regular",
+    "place": "Riverbend library",
+    "agenda": "Draft campus improvement plan; staff development",
+    "status": "Held",
+    "actions": [
+     {
+      "kind": "Reviewed the plan",
+      "plan": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
+      "detail": "Goal by goal",
+      "plan_title": "Riverbend Elementary campus improvement plan, 2026-27"
+     },
+     {
+      "kind": "Approved the staff development portions of the plan",
+      "plan": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
+      "detail": "9-0",
+      "plan_title": "Riverbend Elementary campus improvement plan, 2026-27"
+     },
+     {
+      "kind": "Recommendation",
+      "plan": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
+      "detail": "A family reading night each nine weeks",
+      "plan_title": "Riverbend Elementary campus improvement plan, 2026-27"
+     }
+    ],
+    "held_on": "2026-11-24",
+    "minutes": "Reviewed the draft plan goal by goal. Approved the staff development portions 9-0. Asked for a family reading night each nine weeks. (sample data)",
+    "present": 10,
+    "expected": 11,
+    "starts_at": "16:00:00",
+    "recorded_at": "2026-11-25T08:33:52.284089-06:00",
+    "recorded_by": "Maya Ellison (synthetic)",
+    "public_notice": null
+   },
+   {
+    "id": "14f53c39-df3d-4433-83f3-d61c3bda8b01",
+    "kind": "Public meeting on performance",
+    "place": "Riverbend library",
+    "agenda": "The campus rating; performance objectives for the year",
+    "status": "Held",
+    "actions": [],
+    "held_on": "2026-10-13",
+    "minutes": "The principal presented the campus rating and the three performance objectives. Eleven families attended. Questions about the reading block were answered. (sample data)",
+    "present": 10,
+    "expected": 10,
+    "starts_at": "17:30:00",
+    "recorded_at": "2026-10-14T08:33:52.284089-05:00",
+    "recorded_by": "Maya Ellison (synthetic)",
+    "public_notice": "Posted on the campus website and sent home in backpacks two weeks before"
+   }
+  ],
+  "unit_name": "Riverbend Elementary",
+  "school_year": "2026-27",
+  "report_received_on": "2026-09-28"
+ },
  "pf_funding_overview": {
   "lines": [
    {
-    "id": "2140b824-94f6-4f64-818a-ca2b3488c4e1",
+    "id": "ec8bdf45-ccc9-47f5-a93e-27a164f2d0f9",
     "fund": "199",
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "source": "General Fund",
     "planned": 85000,
     "strategy": "Daily small-group reading intervention in kindergarten to grade 3, taught by trained interventionists.",
@@ -1173,9 +1795,9 @@ export const PLANNING = {
     "fiscal_year": 2027
    },
    {
-    "id": "adb9cb8d-9e71-4d52-ba5f-88c7138cfd04",
+    "id": "0091d5d8-7b33-400f-9169-dd8e7ebb6a19",
     "fund": null,
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "source": "General Fund",
     "planned": 18000,
     "strategy": "Call home on the second absence, and meet with the family on the fifth.",
@@ -1185,9 +1807,9 @@ export const PLANNING = {
     "fiscal_year": 2027
    },
    {
-    "id": "bc9da928-bba0-450b-a366-b91e952e187d",
+    "id": "9323e99b-ddae-4000-b163-8be61df40b0c",
     "fund": null,
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "source": "Title I, Part A",
     "planned": 25000,
     "strategy": "Daily small-group reading intervention in kindergarten to grade 3, taught by trained interventionists.",
@@ -1197,9 +1819,9 @@ export const PLANNING = {
     "fiscal_year": 2027
    },
    {
-    "id": "8e657b9c-b769-4360-abb6-b398713afd31",
+    "id": "924689b6-eec4-4979-b0d2-fccbaddf047e",
     "fund": null,
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "source": "Title II, Part A",
     "planned": 10000,
     "strategy": "Daily small-group reading intervention in kindergarten to grade 3, taught by trained interventionists.",
@@ -1209,9 +1831,9 @@ export const PLANNING = {
     "fiscal_year": 2027
    },
    {
-    "id": "19a6c527-e2e3-465a-87d9-dbdf30217639",
+    "id": "c26ead81-b3e5-41aa-977c-ef4094f78dde",
     "fund": "199",
-    "plan": "a22303e9-8345-4dd3-9391-305b0923ac17",
+    "plan": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
     "source": "General Fund",
     "planned": 14000,
     "strategy": "A 30-minute intervention block every day in grades 1 to 3, grouped by benchmark results.",
@@ -1221,9 +1843,9 @@ export const PLANNING = {
     "fiscal_year": 2027
    },
    {
-    "id": "eaee829f-78e5-4a29-ad68-4f4eb0f7e91b",
+    "id": "9032ecc6-aa66-45f8-bd6c-6d67de7b3f56",
     "fund": null,
-    "plan": "a22303e9-8345-4dd3-9391-305b0923ac17",
+    "plan": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
     "source": "Title I, Part A",
     "planned": 9000,
     "strategy": "A 30-minute intervention block every day in grades 1 to 3, grouped by benchmark results.",
@@ -1237,14 +1859,14 @@ export const PLANNING = {
   "allowed": true,
   "by_plan": [
    {
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "title": "District improvement plan, 2026-27",
     "planned": 138000,
     "unit_name": "District",
     "school_year": "2026-27"
    },
    {
-    "plan": "a22303e9-8345-4dd3-9391-305b0923ac17",
+    "plan": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
     "title": "Riverbend Elementary campus improvement plan, 2026-27",
     "planned": 23000,
     "unit_name": "Riverbend Elementary",
@@ -1254,19 +1876,19 @@ export const PLANNING = {
   "planned": 161000,
   "unfunded": [
    {
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "strategy": "A summer reading program for students entering grades 1 to 3 who are below benchmark.",
     "owner_name": "Imani Brooks",
     "plan_title": "District improvement plan, 2026-27"
    },
    {
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "strategy": "Hold a course-planning night at each middle school with counselors, covering admissions and financial aid.",
     "owner_name": "Imani Brooks",
     "plan_title": "District improvement plan, 2026-27"
    },
    {
-    "plan": "a22303e9-8345-4dd3-9391-305b0923ac17",
+    "plan": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
     "strategy": "Family reading nights each nine weeks, with books to take home.",
     "owner_name": "Maya Ellison (synthetic)",
     "plan_title": "Riverbend Elementary campus improvement plan, 2026-27"
@@ -1295,11 +1917,11 @@ export const PLANNING = {
   "allowed": true,
   "objectives": [
    {
-    "id": "6d2384f4-e854-41a6-94dd-e99490799ada",
+    "id": "31882fe2-0e94-4dd7-82ed-8ee740a6418a",
     "goal": "Every student reads on grade level",
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "unit": "%",
-    "due_on": "2027-06-09",
+    "due_on": "2027-06-10",
     "target": 70,
     "measure": "State reading assessment, percent at Meets or above",
     "baseline": 58,
@@ -1309,7 +1931,7 @@ export const PLANNING = {
      "latest": 64,
      "elapsed": 0.4,
      "progress": 0.5,
-     "latest_on": "2026-11-21"
+     "latest_on": "2026-11-22"
     },
     "statement": "Raise grade 3 reading at Meets or above from 58 percent to 70 percent.",
     "unit_name": "District",
@@ -1319,11 +1941,11 @@ export const PLANNING = {
     "plan_status": "Approved"
    },
    {
-    "id": "490dd672-5a3a-4ebf-81fe-3a47f31d4345",
+    "id": "7c3ea72e-6b8d-4ce0-87f5-fc2d4a1e4330",
     "goal": "Students are in school every day",
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "unit": "%",
-    "due_on": "2027-06-09",
+    "due_on": "2027-06-10",
     "target": 95,
     "measure": "Attendance rate, year to date",
     "baseline": 93.1,
@@ -1333,7 +1955,7 @@ export const PLANNING = {
      "latest": 93.3,
      "elapsed": 0.4,
      "progress": 0.105,
-     "latest_on": "2026-09-27"
+     "latest_on": "2026-09-28"
     },
     "statement": "Raise the district attendance rate from 93.1 percent to 95 percent.",
     "unit_name": "District",
@@ -1343,11 +1965,11 @@ export const PLANNING = {
     "plan_status": "Approved"
    },
    {
-    "id": "c8ec599e-22f5-4c17-aaa3-4a28f29b74a0",
+    "id": "49e2d4c2-dffd-475a-86d0-a10e47029e6a",
     "goal": "Families know their choices",
-    "plan": "fd18aa44-48cb-4c12-8d9b-890a86eabce3",
+    "plan": "7be4770f-2554-4521-830c-932c0440f896",
     "unit": "%",
-    "due_on": "2027-04-10",
+    "due_on": "2027-04-11",
     "target": 60,
     "measure": "Sign-in sheets against grade 8 enrollment",
     "baseline": 35,
@@ -1367,11 +1989,11 @@ export const PLANNING = {
     "plan_status": "Approved"
    },
    {
-    "id": "15f8b8d8-01cd-46ab-a9b3-c8df6427a710",
+    "id": "893924cb-b589-453d-820c-688fd9d1e55f",
     "goal": "Riverbend readers",
-    "plan": "a22303e9-8345-4dd3-9391-305b0923ac17",
+    "plan": "4e94cdea-0c28-45ad-83ca-8984d764b4ee",
     "unit": "%",
-    "due_on": "2027-06-09",
+    "due_on": "2027-06-10",
     "target": 64,
     "measure": "State reading assessment, percent at Meets or above",
     "baseline": 52,
@@ -1381,7 +2003,7 @@ export const PLANNING = {
      "latest": 52,
      "elapsed": 0.357,
      "progress": 0,
-     "latest_on": "2026-09-07"
+     "latest_on": "2026-09-08"
     },
     "statement": "Raise grade 3 reading at Meets or above from 52 percent to 64 percent.",
     "unit_name": "Riverbend Elementary",
@@ -1649,7 +2271,7 @@ export const PLANNING = {
   "can_manage": true,
   "priorities": [
    {
-    "id": "16728fb9-f3e1-43f2-b972-77f66b07c43a",
+    "id": "48f03029-3e3a-473e-92aa-18da826784d6",
     "name": "Early literacy",
     "sort": 1,
     "goals": 2,
@@ -1659,7 +2281,7 @@ export const PLANNING = {
     "description": "Every child reads on grade level by the end of grade 3."
    },
    {
-    "id": "ca243517-5851-4310-ae0b-d4683fdbba1c",
+    "id": "083985f6-cd93-4cf3-b19b-f8be9fb4c073",
     "name": "Every day counts",
     "sort": 2,
     "goals": 1,
@@ -1669,7 +2291,7 @@ export const PLANNING = {
     "description": "Students are in school and engaged every day."
    },
    {
-    "id": "d2d17042-c6b4-4c82-ab61-44ba0202ac9f",
+    "id": "291a3d5d-7d40-46e0-970a-6dddc1037d7a",
     "name": "Ready for what comes next",
     "sort": 3,
     "goals": 1,
