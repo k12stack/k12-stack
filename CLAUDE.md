@@ -107,3 +107,4 @@ Each stack has its own tests. Run only the touched stack's tests for small chang
 ## Build order
 The build plan is `docs/build-plan.md`. The stack list is `stacks/manifest.js`. A stack is done when
 `stacks/tests/contract.test.mjs` passes for it. To add one, follow "Adding a stack" in `stacks/README.md`.
+A new stack starts with research and a game plan before any code: `docs/stack-playbook.md` (owner's rule, 2026-12-12).
