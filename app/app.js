@@ -4,6 +4,7 @@ import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table
 import { providerButtons, wireProviders } from './signin.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
+import { logo, themeBtn } from './brand.js';
 
 export { esc, table, rangeStart } from './ui.js';
 // A stack's screens load when it is opened, not before (work order task 7). stacks/manifest.js lists each stack's
@@ -72,12 +73,14 @@ async function boot() {
   if (/^#\/public(?![\w-])/.test(location.hash)) return publicDashboard();   // no sign-in
   if (/^#\/(careers|reference)\b/.test(location.hash)) return (await import('./careers.js')).careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
   if (/^#\/d\//.test(location.hash)) return (await import('./portal.js')).portalRoute({ logo, themeBtn }); // a district's portals: linked from its own website
+  if (/^#\/(sign|verify|signatures)\b/.test(location.hash)) return (await import('./sign.js')).route({ logo, themeBtn }); // signing links, Verify: no account
   if (/^#\/accept\//.test(location.hash)) return (await import('./pages/campus.js')).acceptRoute(decodeURIComponent(location.hash.slice('#/accept/'.length)), { logo, themeBtn }); // a sub's one-time job link: no sign-in
   try { await ensureSession(); } catch (e) { return launcher(e.message); }
   if (/^#\/start/.test(location.hash)) return startPage();
   if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,description,stack,role_label,is_default,sort,person', q => q.order('sort')); } catch { /* not set up */ } }
   const want = route();
-  const viaLink = followedLink; followedLink = false;
+  // Arriving from the App (app/me/) is a step in that person's work too: keep the same person.
+  const viaLink = followedLink || later.get('k12.from') === 'app'; followedLink = false; later.del('k12.from');
   try { state.me = await rpc('whoami'); } catch { state.me = {}; }
   // The district's sign-in rules (ID-02): a staff sign-in outside them is refused on the server; say why and sign out.
   if (state.me.signed_in) {
@@ -86,6 +89,8 @@ async function boot() {
   // Back from Google or Microsoft: carry on where the visitor was headed
   const after = later.get('k12.after');
   if (after && state.me.signed_in) { later.del('k12.after'); location.hash = after; return; }
+  // Signed in from the App's own sign-in screen: go back to it (only ever to /me)
+  if (later.get('k12.after.path') === '/me' && state.me.signed_in) { later.del('k12.after.path'); location.href = '/me'; return; }
   if (!want.stack) return launcher();
   if (isDistrict(state.me)) {
     // Your own organization: Core as the System Architect, every other stack as your Director hat
@@ -126,7 +131,14 @@ async function boot() {
   let menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : isSub ? 'campus_sub' : want.stack] || ['Overview'];
   // Some screens need a permission (Network); people without it don't see them in the menu
   const needs = MENU_NEEDS[want.stack];
-  if (needs) { let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ } menu = menu.filter(v => !needs[v] || [].concat(needs[v]).some(c => mine.includes(c))); }
+  // A stack can also show screens by the part a person plays in it (manifest menuRoles: a server function that names
+  // them; menuNeeds "role:<part>"). That is for focus only: every server function still checks who may see what.
+  if (needs) {
+    let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ }
+    const rolesFn = OPERATIONS.find(x => x.id === want.stack)?.menuRoles;
+    if (rolesFn) { try { mine = mine.concat((await rpc(rolesFn)).map(r => 'role:' + r)); } catch { /* none */ } }
+    menu = menu.filter(v => !needs[v] || [].concat(needs[v]).some(c => mine.includes(c)));
+  }
   state.view = menu.find(v => slug(v) === want.view) || menu[0];
   state.menu = menu;
   renderShell(want.stack, menu);
@@ -176,7 +188,7 @@ function launcher(problem = null) {
       <h1>Just keep stacking.</h1>
       <p>Pick a stack and work in it. You get your own private copy of the demo district: submit a work order, turn a requisition into a purchase order, approve a change order. Nobody else sees your changes. Every screen runs on the real server rules: approval limits, separation of duties, Texas procurement thresholds and the audit log. The district is synthetic; nothing here is real data.</p>
       ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}
-      <p><a class="cta" href="#/start">Start your district's free pilot</a></p></section>
+      <p><a class="cta" href="#/start">Start your district's free pilot</a> <a class="cta ghost" href="/me">Open the app: your to-dos and your employee file</a></p></section>
     <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 1</span><h2>Core Stack</h2><p>The foundation every other stack plugs into.</p></div>
       <button class="stack core ${has('core') ? 'live' : 'soon'}" data-s="core" ${has('core') ? '' : 'disabled'}>
         <div class="stacktop"><span class="no">00</span><span class="badge live">System administrator</span></div>
@@ -196,11 +208,6 @@ function launcher(problem = null) {
     $('.hero').insertAdjacentHTML('beforeend', '<div class="notice dark">No demo logins are set up. Run <code>supabase/seed/demo.sql</code> in the demo project.</div>');
   }
 }
-// K12 Stack wordmark ("K12" stacked on "STACK"), same as k12stack.org. K12 takes the text color, STACK the brand blue.
-const logo = () => `<svg viewBox="0 26.7 171.9 119.9" role="img" aria-label="K12 Stack"><path fill="currentColor" d="M0 100V27.7H20.2V56.9L41.1 27.7H63L43.1 55.3L66.2 100H45.3L29.2 69.5L20.2 81.1V100ZM82.1 100V48.9H70.1V38.7Q76.1 38.7 80.1 37.3Q84.1 35.9 86.4 33.4Q88.6 31 89.1 27.7H101.6V100ZM114 100V91.4V87Q114 81.5 116 77.6Q118 73.6 121.4 70.7Q124.7 67.8 128.7 65.6Q132.7 63.4 136.7 61.7Q140.7 59.9 144.1 58.2Q147.4 56.5 149.4 54.5Q151.5 52.5 151.5 49.9Q151.5 46.6 149.2 44.5Q147 42.4 143 42.4Q139 42.4 135.7 44.8Q132.3 47.2 131.2 53.2H112.9Q112.9 45.7 116.2 39.7Q119.5 33.7 126.2 30.2Q133 26.7 143.4 26.7Q152.2 26.7 158.6 29.6Q165 32.5 168.4 37.7Q171.9 42.8 171.9 49.7Q171.9 55.1 169.9 59Q168 62.9 164.7 65.5Q161.5 68.2 157.6 70.2Q153.8 72.1 149.9 73.6Q146.1 75.1 142.8 76.5Q139.6 78 137.6 79.8Q135.7 81.5 135.7 84H171.4V100Z"/><path fill="var(--brand)" d="M15.1 146.6Q12.4 146.6 9.9 146Q7.3 145.3 5.1 144Q3 142.7 1.6 140.6Q0.2 138.6 0 135.8H9.3Q9.6 137 10.3 137.9Q11.1 138.7 12.4 139.2Q13.8 139.6 15.6 139.6Q16.7 139.6 17.9 139.4Q19 139.1 19.8 138.5Q20.5 137.8 20.5 136.7Q20.5 135.2 19.3 134.7Q18.1 134.1 16.4 133.8L10.6 132.8Q7.6 132.2 5.4 130.9Q3.2 129.7 2.1 127.6Q1 125.5 1 122.6Q1 119.2 2.9 116.8Q4.8 114.3 8 113.1Q11.3 111.8 15.4 111.8Q19.8 111.8 22.9 113.1Q26 114.5 27.7 116.9Q29.4 119.3 29.4 122.5H20.4Q20.2 121.2 19.6 120.4Q18.9 119.6 17.8 119.2Q16.7 118.8 15.1 118.8Q12.6 118.8 11.6 119.7Q10.6 120.6 10.6 121.6Q10.6 122.7 11.4 123.4Q12.2 124.2 14.4 124.5L19.4 125.4Q23 125.9 25.2 127.3Q27.5 128.7 28.6 130.9Q29.7 133 29.7 135.7Q29.7 139 27.7 141.5Q25.8 143.9 22.5 145.3Q19.2 146.6 15.1 146.6ZM43.4 146.2V120.2H33.8V112.2H62.3V120.2H52.6V146.2ZM65.3 146.2 77.3 112.2H86.7L98.7 146.2H89.7L87.4 139.6H76.7L74.4 146.2ZM78.6 131.8H85.3L82 120.9ZM119.2 146.6Q114.3 146.6 110.7 144.3Q107 142 105 138Q103 133.9 103 128.7Q103 123.6 105 119.8Q107 115.9 110.6 113.8Q114.3 111.7 119.2 111.7Q123.3 111.7 126.5 113.3Q129.7 114.9 131.6 117.7Q133.6 120.5 134 124.2H124.4Q124.2 122.6 123.5 121.5Q122.8 120.3 121.6 119.7Q120.5 119.1 118.9 119.1Q117.2 119.1 115.9 120Q114.5 120.8 113.8 123Q113 125.1 113 128.9Q113 134.5 114.7 136.9Q116.3 139.3 118.9 139.3Q120.5 139.3 121.6 138.5Q122.8 137.7 123.5 136.4Q124.2 135.1 124.4 133.5H134Q133.6 136.1 132.8 138.5Q132 140.9 130.3 142.7Q128.7 144.6 126 145.6Q123.3 146.6 119.2 146.6ZM140.7 146.2V112.2H150.2V125.9L160.1 112.2H170.3L161 125.2L171.9 146.2H162L154.5 131.8L150.2 137.3V146.2Z"/></svg>`;
-// Light/dark switch; index.html handles the click and remembers the choice.
-const themeBtn = `<button class="themebtn" type="button" data-theme-toggle aria-label="Switch between light and dark mode"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>`;
-
 // ---------- your organization's launcher ----------
 function districtLauncher(problem) {
   const me = state.me, on = new Set(me.apps || []);
@@ -332,6 +339,7 @@ async function render() {
   const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
   const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
+    : state.view === 'Signatures' ? (await import('./pages/signatures.js')).default.Signatures
     : (await pagesFor(ctx.stack))[state.view];
   try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx); }
   catch (e) { main().innerHTML = head(state.view) + `<div class="notice">${esc(e.message)}</div>`; }

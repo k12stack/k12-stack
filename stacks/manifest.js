@@ -6,6 +6,8 @@
 // pages: the stack's screen files; their default exports are merged into its screens. mounts: a screen this stack
 // shows from another file (Core's access panel, an Employee Stack screen inside HR), loaded only when opened.
 // settingsCategories: the settings registry categories (settings.category) this stack shows on its Settings screen.
+// menuNeeds: a screen shown only to holders of a capability, or of a part ("role:<part>") that the stack's menuRoles
+// server function names for the signed-in person. Focus only: the server checks every read and write.
 // status: live | coming_soon. sort and defaultChief equal stack_catalog. defaultChief is only what the setup
 // wizard suggests: a district decides who runs each stack (CLAUDE.md, Chiefs and stacks).
 export default {
@@ -84,6 +86,7 @@ export default {
       "Approval paths",
       "Settings",
       "Import",
+      "Signatures",
       "Audit"
     ],
     "menus": {
@@ -101,6 +104,7 @@ export default {
         "Integrations",
         "Connections",
         "Portals",
+        "Signatures",
         "Import",
         "Audit"
       ]
@@ -113,7 +117,8 @@ export default {
       "app/pages/core.js",
       "app/pages/access.js",
       "app/pages/core-reporting.js",
-      "app/pages/core-sync.js"
+      "app/pages/core-sync.js",
+      "app/pages/signatures.js"
     ],
     "mounts": [
       {
@@ -133,9 +138,11 @@ export default {
       }
     ],
     "settingsCategories": [
+      "AI",
       "District",
       "Portals",
       "Security",
+      "Signatures",
       "Structure"
     ]
   },
@@ -168,6 +175,7 @@ export default {
           "Inspections",
           "Campus health",
           "Parts",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -229,6 +237,7 @@ export default {
           "Organizations",
           "Venues",
           "Blackouts",
+          "Signatures",
           "Settings",
           "Import"
         ],
@@ -293,6 +302,7 @@ export default {
           "RFIs and submittals",
           "Board report",
           "Funding",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -351,6 +361,7 @@ export default {
           "Accounts and meters",
           "Bills",
           "Budget and forecast",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -473,6 +484,7 @@ export default {
           "Bank accounts",
           "Bank reconciliation",
           "Switching over",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -542,6 +554,65 @@ export default {
       "tryThis": "As the AP Clerk, try to approve an invoice. Separation of duties stops you."
     },
     {
+      "id": "planning_funding",
+      "name": "Planning and Funding Stack",
+      "tag": "Improvement planning",
+      "blurb": "District and campus improvement plans as one record, from priority to measured result, with the money planned behind each strategy. Approved by a second person and sealed.",
+      "group": "business",
+      "status": "live",
+      "sort": 11,
+      "defaultChief": "cfo",
+      "inCatalog": true,
+      "modules": [
+        "Plans",
+        "Funding",
+        "Progress",
+        "What the law asks",
+        "Priorities"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "Plans",
+          "Funding",
+          "Progress",
+          "Reviews",
+          "What the law asks",
+          "Priorities",
+          "Settings",
+          "Import"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [
+        "planning_priorities",
+        "planning_review_windows"
+      ],
+      "settingsCategories": [
+        "Planning and Funding"
+      ],
+      "folders": [
+        "stacks/planning"
+      ],
+      "dbModules": [
+        "planning",
+        "federal_programs"
+      ],
+      "pages": [
+        "app/pages/planning.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_planning.sql"
+      ],
+      "demoRoles": [
+        "Director of Planning and Accountability",
+        "Planning Specialist",
+        "Principal"
+      ],
+      "tryThis": "As the Director, approve the plan that is waiting, then try to edit a goal: it is sealed. Everything in the demo is sample data."
+    },
+    {
       "id": "hr",
       "name": "Human Resource Stack",
       "tag": "People and positions",
@@ -583,13 +654,15 @@ export default {
           "Relations",
           "Onboarding",
           "My HR",
+          "Signatures",
           "Settings",
           "Import"
         ],
         "employee": [
           "My HR",
           "Jobs",
-          "My hiring"
+          "My hiring",
+          "Signatures"
         ]
       },
       "menuNeeds": {
@@ -666,7 +739,8 @@ export default {
           "Absences",
           "Subs",
           "Staff",
-          "Access"
+          "Access",
+          "Signatures"
         ],
         "sub": [
           "Sub jobs",
@@ -753,6 +827,7 @@ export default {
           "Connections",
           "TEKS",
           "Courses",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -840,6 +915,7 @@ export default {
           "Discipline",
           "Special programs",
           "Data protection",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -898,6 +974,106 @@ export default {
       "tryThis": "As Principal, open Discipline and read an incident: the narrative is decrypted for you and the opening is logged against every student in it. Then open Data protection as Director of Student Services to see that log."
     },
     {
+      "id": "elevate",
+      "name": "Elevate Stack",
+      "tag": "Instructional effectiveness",
+      "blurb": "The record of teaching practice and growth: T-TESS and T-PESS appraisal with the Texas rules counted, coaching, feedback, student growth, growth plans, calibration and the Teacher Incentive Allotment, beside the district's priorities and standards. Rubrics are versioned and sealed. A rating is a person's judgment with its reason; nothing is scored by a machine. Not legal advice.",
+      "group": "academics",
+      "status": "live",
+      "sort": 28,
+      "defaultChief": "cao",
+      "inCatalog": true,
+      "modules": [
+        "My appraisal",
+        "Command center",
+        "Visits",
+        "Calendar",
+        "Growth plan",
+        "Resources",
+        "Student growth",
+        "Calibration",
+        "Instruction",
+        "Frameworks",
+        "Assignments",
+        "Incentive allotment",
+        "Reports",
+        "Rules"
+      ],
+      "menus": {
+        "default": [
+          "Overview",
+          "My appraisal",
+          "Command center",
+          "Visits",
+          "Calendar",
+          "Growth plan",
+          "Resources",
+          "Student growth",
+          "Calibration",
+          "Instruction",
+          "Frameworks",
+          "Assignments",
+          "Incentive allotment",
+          "Reports",
+          "Rules",
+          "Signatures",
+          "Settings",
+          "Import"
+        ]
+      },
+      "menuRoles": "elevate_roles",
+      "menuNeeds": {
+        "My appraisal": "role:employee",
+        "Command center": ["role:appraiser", "role:lead"],
+        "Visits": ["role:appraiser", "role:lead", "role:coach", "role:employee"],
+        "Calendar": ["role:appraiser", "role:lead", "role:office"],
+        "Growth plan": ["role:employee", "role:coach", "role:appraiser", "role:lead"],
+        "Student growth": ["role:office", "role:appraiser", "role:lead"],
+        "Calibration": ["role:office", "role:appraiser", "role:lead"],
+        "Instruction": ["role:instruction", "role:lead", "role:office"],
+        "Frameworks": ["role:office", "role:instruction"],
+        "Assignments": "role:office",
+        "Incentive allotment": ["role:office", "role:instruction"],
+        "Reports": ["role:office", "role:instruction"],
+        "Settings": "role:office",
+        "Import": "role:office"
+      },
+      "importKinds": [
+        "elevate_resources",
+        "elevate_descriptors",
+        "elevate_cycles",
+        "elevate_assignments",
+        "elevate_measures",
+        "elevate_orientations"
+      ],
+      "settingsCategories": [
+        "Elevate"
+      ],
+      "folders": [
+        "stacks/elevate"
+      ],
+      "dbModules": [
+        "elevate"
+      ],
+      "pages": [
+        "app/pages/elevate.js",
+        "app/pages/elevate-growth.js",
+        "app/pages/elevate-year.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_elevate.sql"
+      ],
+      "demoRoles": [
+        "Director of Educator Effectiveness",
+        "Principal",
+        "Teacher",
+        "Chief Academic Officer",
+        "Instructional Coach"
+      ],
+      "tryThis": "As the Principal, open the command center and an appraisal to see the dates the rules set. As the Teacher, open My appraisal, then Growth plan. As the Director of Educator Effectiveness, open Calendar."
+    },
+    {
       "id": "technology",
       "name": "Information Technology Stack",
       "tag": "Help desk and devices",
@@ -930,6 +1106,7 @@ export default {
           "Cybersecurity",
           "Team",
           "Automations",
+          "Signatures",
           "Settings"
         ]
       },
@@ -1016,6 +1193,7 @@ export default {
           "Law changes",
           "Policy audit",
           "Calendar",
+          "Signatures",
           "Settings",
           "Import"
         ]
@@ -1081,6 +1259,7 @@ export default {
           "Department work",
           "Legal",
           "Connectors",
+          "Signatures",
           "Settings"
         ]
       },
@@ -1135,6 +1314,7 @@ export default {
           "Messages",
           "Alerts",
           "Audiences",
+          "Signatures",
           "Settings",
           "Import"
         ]

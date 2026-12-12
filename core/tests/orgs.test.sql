@@ -158,6 +158,22 @@ select t_ok(not exists (
                            'tax_tables', 'trs_rates',
                            -- Code: which domains the sync engine can sync and which provider imports each (0150).
                            'sync_domains',
+                           -- Universal data: what the State publishes for educator appraisal (the names of each
+                           -- framework's domains, dimensions and indicators, and where each rule comes from and whether
+                           -- it is in effect), the same for every district, loaded only by migration (0186). A
+                           -- district's adopted copy, its governance record and its appraisals are behind the wall.
+                           'elv_sources', 'elv_library',
+                           -- Universal data: what Educ. Code 11.252(a) and 11.253(d) say an improvement plan provides for,
+                           -- and the sources they were read from with the day each was read (0214). The same for every
+                           -- district, written only by migrations. A district's plans and what it points at them are
+                           -- behind the wall.
+                           'pf_sources', 'pf_requirements',
+                           -- Universal data: the five paired terms 19 TAC 150.1002(g) gives for rating the performance
+                           -- of a teacher's students (0192), written only by migrations.
+                           'elv_sp_terms',
+                           -- Code: which SD3575-05 subseries each kind of Elevate record is classified under (0198),
+                           -- written only by migrations. A district's classifications are behind the wall.
+                           'elv_retention_map',
                            -- Code: the class of every student field, the export kinds and the named shares to other
                            -- stacks (0152), written only by migrations. A district's switches, exports and logs are
                            -- behind the wall. The two defaults tables are suggested starting values, copied per district.

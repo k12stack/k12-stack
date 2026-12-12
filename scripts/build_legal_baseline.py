@@ -29,10 +29,18 @@ LG = ROOT / "docs/knowledge-base/legal-governance"
 RM = ROOT / "docs/knowledge-base/texas-records-management"
 PUB = LG / "data/published"
 REGISTRIES = ["texas-baseline-rules.json", "settings-registry.json", "dependency-registry.json", "modules.json", "parent-permissions.json", "platform-safeguards.json"]
-# version -> (migration, published on, the version it supersedes)
+# version -> (migration, published on, the version it supersedes, what it adds: the header lines and the note on its
+# legal_baselines row). A version's text is written here once and never changed, so its migration never changes.
 VERSIONS = {
-    "TX-2026.11.0": ("0068_legal_baseline_data.sql", "2026-11-29", None),
-    "TX-2026.12.0": ("0176_legal_baseline_tx_2026_12_0.sql", "2026-12-07", "TX-2026.11.0"),
+    "TX-2026.11.0": ("0068_legal_baseline_data.sql", "2026-11-29", None, None, None),
+    "TX-2026.12.0": ("0176_legal_baseline_tx_2026_12_0.sql", "2026-12-07", "TX-2026.11.0",
+                     "-- The added rules are the procedures of Gov't Code chapter 552 (docs/knowledge-base/legal-governance/data/pia_procedures.py),\n"
+                     "-- read at the Legislature's site on 2026-12-07.",
+                     "Adds the procedures of Gov''t Code chapter 552, read 2026-12-07."),
+    "TX-2026.12.1": ("0190_legal_baseline_tx_2026_12_1.sql", "2026-12-09", "TX-2026.12.0",
+                     "-- The added rules are educator appraisal: 19 TAC chapter 150 subchapters AA, BB and DD, and Education Code sections\n"
+                     "-- 21.351 to 21.356 (docs/knowledge-base/legal-governance/data/appraisal_procedures.py), read on 2026-12-09.",
+                     "Adds educator appraisal (19 TAC chapter 150; Educ. Code 21.351-21.356), read 2026-12-09."),
 }
 MIG = ROOT / "supabase/migrations"
 TAG = "$k12json$"
@@ -141,7 +149,7 @@ def build_next(ver):
     """A later version: supersede the one before, then load every rule, conflict and setting under the new version.
     Sources and modules are not versioned, so the ones that are new or changed are written over. Parent permission
     categories and safeguards are not versioned either; this build stops if they changed, because that needs its own design."""
-    out, on, prev = VERSIONS[ver]
+    out, on, prev, what, note = VERSIONS[ver]
     p, q = published(ver), published(prev)
     assert p["rules"]["baseline_version"] == ver and p["settings"]["baseline_version"] == ver
     assert p["perms"] == q["perms"] and p["guards"] == q["guards"], "parent permissions or safeguards changed: not handled by a version bump"
@@ -157,12 +165,11 @@ def build_next(ver):
 -- Texas legal baseline {ver}, published {on}. It supersedes {prev}, whose rows stay as they were.
 -- {len(rules)} rules: {len(added)} added, {len(changed)} changed ({", ".join(changed)}), {len(rules) - len(added) - len(changed)} carried forward unchanged.
 -- {len(p["settings"]["settings"])} settings, carried forward{"" if p["settings"]["settings"] == q["settings"]["settings"] else " (affected modules updated)"}; a district's approved values are keyed by setting and are untouched.
--- The added rules are the procedures of Gov't Code chapter 552 (docs/knowledge-base/legal-governance/data/pia_procedures.py),
--- read at the Legislature's site on 2026-12-07. Not legal advice; no attorney has reviewed the readings.
+{what} Not legal advice; no attorney has reviewed the readings.
 
 update legal_baselines set status = 'superseded' where version = '{prev}' and status = 'current';
 insert into legal_baselines (version, jurisdiction, status, published_on, notes)
-values ('{ver}', 'US-TX', 'current', date '{on}', 'Supersedes {prev}. Adds the procedures of Gov''t Code chapter 552, read {on}. Not legal advice; see docs/knowledge-base/legal-governance.');
+values ('{ver}', 'US-TX', 'current', date '{on}', 'Supersedes {prev}. {note} Not legal advice; see docs/knowledge-base/legal-governance.');
 
 insert into legal_sources (id, tier, authority_type, title, url, revision, last_checked, read, status, note)
 select x->>'id', (x->>'tier')::int, x->>'authority_type', x->>'title', x->>'url', x->>'revision',

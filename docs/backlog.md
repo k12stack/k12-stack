@@ -6,6 +6,17 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SR-04 First state collections (finance budget and actual, staff, payroll): need R-01, TEA's data standards. UNVERIFIED — LEGAL REVIEW REQUIRED until supplied.
 - SR-05 Reporting calendar from R-01's submission timeline; until then a district-entered due date per collection, once a collection exists.
 - Retention series for a sealed state submission (report_runs, report_files): UNVERIFIED — LEGAL REVIEW REQUIRED.
+- Signatures (0204) follow-ons, one line each, not built:
+  - The seal certificate from a public certificate authority, or one the district brings (upload a P12), so readers trust it without a step; a strict PAdES profile (ETSI.CAdES.detached, signing-certificate attribute, a timestamp and long-term validation data, as SignuDoc's pdf-ltv).
+  - Templates (roles instead of names) and send-to-many from a CSV.
+  - Correct a signer's email after sending (the old link stops, the new address gets a fresh one).
+  - Rotated pages and PDFs whose crop box differs from the media box: fields are placed and stamped on the unrotated media box today.
+  - Fonts beyond WinAnsi on the sealed copy (names in Chinese, Greek, Cyrillic): today they print as "?" (the signature image is unaffected).
+  - Post-quantum seal: the district's document seal (0206) is an RSA 2048 signature, which a future quantum computer could forge. Add an ML-DSA (FIPS 204) signature beside it once PDF readers and signing libraries support one, and keep the hash chain and SHA-256 fingerprints as the long-term proof meanwhile (docs/security.md, Post-quantum readiness).
+  - More records with Send for signature: a PDF investment report signed by the officers (today they sign in the app, Gov't Code 2256.023), board minutes, restraint reports (Transportation, not built), staff policy acknowledgments.
+  - Attach a document already filed with the record (from `documents`) instead of uploading the PDF again.
+  - A default retention series for a signed copy that has no source record: UNVERIFIED — LEGAL REVIEW REQUIRED.
+  - Add Tex. Bus. & Com. Code ch. 322 and 15 U.S.C. 7001 to the legal baseline by GOVERNANCE.md (15 U.S.C. § 7001 is on the known-gaps list until then; the inventory does not read Bus. & Com. Code citations yet).
 - Owner decision: deploy `wo-intake`, `lti`, `mcp` and `canva` with their secrets, or leave them off; if off, their screens should say "Not connected in this demo" instead of failing.
 
 ## Business and Finance
@@ -30,6 +41,11 @@ Work that is worth doing and is not in the current work order. One line each. No
 
 ## Student Records
 
+## Elevate
+- A dimension-to-dimension crosswalk between T-TESS and T-TESS 2, only from one TEA publishes.
+- The final T-TESS 2 rubric as a new library version when TEA publishes it; confirm the pilot's dimension count (eleven found, twelve described).
+- A Texas school attorney's review of the appraisal-law readings (decision P4); until then the screens say they are not legal advice.
+
 ## Information Technology
 
 ## Energy Management
@@ -45,6 +61,11 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Owner check: a guardian with a confidential address still receives messages (only the address is withheld). Confirm, or ask for the stricter reading.
 
 ## District AI Assistant
+- Assistant: suggest the vendor from the contract that covers an item and the account from the person's department budget, instead of asking for both.
+- Assistant: answer "how many" questions in words from `my_measures()`; more processes (facility rental request, IT ticket, records request) as each stack registers one.
+- The App's assistant bar is the first surface for this stack (`docs/work-orders/2026-12-10-app.md`, phase 4); the stack itself stays coming soon until that phase is built.
+- Check cards, stack by stack: name each check and add what corrects it (`name`, `fix` on every reason a `rec` carries), starting with Business and Finance's requisition and payment decisions.
+- App follow-ons, not in its work order: a notification history beyond the bell's list; benefits and tax-form pages in the employee file; on-server speech to text for a district server.
 
 ## Website
 - BF-24 follow-on (PFIA): training register and the renewal-training exception, needs Gov't Code ch. 2256 text (V-05) and TEA's current affidavit guidance.
@@ -128,7 +149,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: monitoring a named source automatically (a feed or a page), each hit landing as a recorded change that still needs a person to verify it; policy checks against other policies, the org chart and actual practice; a district's own added sources; an import kind for past changes.
 - Governance: the AI agent from the directive (drafted briefings and agenda text behind `ai_check`, autonomy levels, provider settings); reminders and escalation to departments for items not ready; a printable meeting briefing; a district-set time for the morning notice.
 - Governance: the trustee's conflict-of-interest affidavit and the public forum (Gov't Code §551.006) in the trustee portal; trustee training required by the Education Code (read and verify first); printing a packet.
-- Governance: other stacks' first-load CSS. Governance's styles now load with the stack (`app/gov.css`, `app/gov-style.js`); move the next stack's out before the first-load files reach the 150 KB budget again.
+- Other stacks' first-load CSS. Governance's styles (`app/gov.css`) and the IT inventory's (`app/it.css`, 2026-12-09) now load with their screens; move the next stack's out before the first-load files reach the 150 KB budget again.
 - Public Information: Core's "New public information request" task form still creates a bare task; send it to the stack's intake so every request gets a number and a sealed original.
 - Public Information: an import kind for past requests (a district's log from before the stack), each marked as entered late.
 - Public Information: `demo_public_information.sql` writes sample requests directly; when intake can carry a past received time without a late-entry reason for seeds, load them through `pir_intake`.
@@ -146,3 +167,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Core: make copying a district faster. Opening a demo sandbox takes about 7 seconds on the hosted database and grows with every stack; `_clone_org` looks up keys and constraints column by column for every table. 0181 only gives it more time.
 - Core: deleting a sandbox takes about 15 seconds on the hosted database (Start over, weekly cleanup); look at the cascade order and missing indexes on org_id foreign keys.
 - Demo: seed files loaded on a later day than the demo district was seeded date their rows from the load day, so in a new sandbox those rows run ahead by the days between (0185 fixed only the rounding). Either date every seed row from `seeded_at`, or have Load demo rebuild the demo district so it has one date.
+- Core: the first-load budget went to 152 KB for the Planning and Funding entry in the manifest (2026-12-11, owner to confirm). Move Energy's list and tile styles out of `app/styles.css` (about 1.2 KB; `.exc` is also used by the ledger screen and `.tiles` by the network map, so they need a shared home or their own copies) to get back under 151.
+- Planning and Funding: put Educ. Code 11.251 to 11.253 into the legal baseline by the knowledge base's procedure and take them off the known-gaps list (decision P9); read ESEA 1112 to 1118 and 2 CFR part 200 word for word from the official sources before grants and compliance (decision P8); name the retention series (decision P7).
+- Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; reminder notices before a review or action step is due (needs a scheduled sweep); evidence files on a review.
+- Business and Finance: announce `finance.grant.saved` and spending against a grant or account, so Planning and Funding can show actual beside planned without reading finance tables.

@@ -3099,6 +3099,78 @@
   ]
  },
  {
+  "kind": "planning_priorities",
+  "title": "Strategic priorities",
+  "who": "Planning and Accountability (Manager and above)",
+  "description": "The district's strategic priorities. A goal in any improvement plan can serve one, so the money planned and the results under a priority add up. A row whose name is already on file updates it.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Early literacy"
+   },
+   {
+    "name": "description",
+    "required": false,
+    "type": "text",
+    "help": "What the priority means, in a sentence.",
+    "example": "Every child reads on grade level by the end of grade 3."
+   },
+   {
+    "name": "order",
+    "required": false,
+    "type": "number",
+    "help": "Where it sits in the list.",
+    "example": "1"
+   }
+  ]
+ },
+ {
+  "kind": "planning_review_windows",
+  "title": "Plan review windows",
+  "who": "Planning and Accountability (Manager and above)",
+  "description": "The dates the district reviews progress on its improvement plans: formative reviews during the year and a summative review at the end. The dates are the district's own; no law sets them. A row whose year and name are already on file updates it.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "Written like 2026-27.",
+    "example": "2026-27"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Fall formative review"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Formative | Summative",
+    "help": "",
+    "example": "Formative"
+   },
+   {
+    "name": "opens_on",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2026-11-02"
+   },
+   {
+    "name": "due_on",
+    "required": true,
+    "type": "date",
+    "help": "On or after the day it opens.",
+    "example": "2026-11-20"
+   }
+  ]
+ },
+ {
   "kind": "utility_providers",
   "title": "Utility providers",
   "who": "Energy Management (Manager and above)",
@@ -3695,6 +3767,320 @@
     "type": "text",
     "help": "Where this copy came from.",
     "example": "Policy manual, August 2024"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_resources",
+  "title": "Professional learning resources",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The library of professional learning: what each resource is, where it comes from, who it is for, and the dimensions it speaks to. A resource with the same title is loaded again as a second resource, so load each once.",
+  "columns": [
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Checks for understanding that reach every student"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Course | Workshop | Conference | Online learning | Video | Article or guide | Coaching cycle | PLC protocol | Observation of a colleague | Other",
+    "help": "",
+    "example": "Workshop"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Who made it: the district, an education service center, a publisher.",
+    "example": "District curriculum office"
+   },
+   {
+    "name": "description",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "url",
+    "required": false,
+    "type": "https link",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "roles",
+    "required": false,
+    "type": "list separated by ;",
+    "help": "Who it is for. Blank means anyone.",
+    "example": "Teacher; Instructional Coach"
+   },
+   {
+    "name": "dimensions",
+    "required": false,
+    "type": "SHORT NAME:CODE separated by ;",
+    "help": "The dimensions it speaks to, from the district's frameworks.",
+    "example": "T-TESS:2.5"
+   },
+   {
+    "name": "owner_email",
+    "required": false,
+    "type": "email",
+    "help": "Who keeps it current. Blank means whoever loads it.",
+    "example": ""
+   },
+   {
+    "name": "published_on",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "review_on",
+    "required": false,
+    "type": "date",
+    "help": "When to look at it again.",
+    "example": ""
+   },
+   {
+    "name": "accessibility",
+    "required": false,
+    "type": "text",
+    "help": "Captions, transcripts, formats.",
+    "example": "Captioned video; slides as PDF"
+   },
+   {
+    "name": "licence",
+    "required": false,
+    "type": "text",
+    "help": "Any licensing or usage restriction.",
+    "example": "District staff only"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_descriptors",
+  "title": "Framework descriptors",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The descriptor text for one performance level of one dimension, entered from the published rubric into a framework that is still a draft. An approved framework is sealed and does not take them.",
+  "columns": [
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "version",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2016"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "dimension code",
+    "help": "",
+    "example": "2.5"
+   },
+   {
+    "name": "level",
+    "required": true,
+    "type": "number",
+    "help": "The rank of the level, highest is the highest level.",
+    "example": "3"
+   },
+   {
+    "name": "text",
+    "required": true,
+    "type": "text",
+    "help": "Paste it from the published rubric.",
+    "example": "Paste the descriptor for this level from the published rubric."
+   }
+  ]
+ },
+ {
+  "kind": "elevate_cycles",
+  "title": "Appraisal cycles",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. T-TESS dates are counted from the district's instructional calendar, which every module shares (load it in Student Records); a cycle keeps only the day its appraisal calendar was given to teachers.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2027-28"
+   },
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2027-08-01"
+   },
+   {
+    "name": "ends",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2028-06-15"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Planned | Open",
+    "help": "Default Open.",
+    "example": "Planned"
+   },
+   {
+    "name": "calendar_given_on",
+    "required": false,
+    "type": "date",
+    "help": "The day the appraisal calendar was given to teachers (19 TAC 150.1003(d)).",
+    "example": "2027-08-20"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_assignments",
+  "title": "Who appraises whom",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "One row per appraisal: the employee, the appraiser and the approved framework version, in a cycle. Each row passes the same checks as one entered by hand: no one appraises themselves, and the appraiser needs an authorization on file where the district asks for one.",
+  "columns": [
+   {
+    "name": "cycle",
+    "required": true,
+    "type": "cycle name",
+    "help": "",
+    "example": "2027-28"
+   },
+   {
+    "name": "employee_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "ana.teacher@district.example"
+   },
+   {
+    "name": "appraiser_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "paz.principal@district.example"
+   },
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "version",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2016"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_measures",
+  "title": "Student growth measures",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The district's student growth measures, each loaded as a draft. Someone other than the person who loads them approves each one on the Student growth screen before it is used.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Grade-level unit assessments"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Student learning objective | Portfolio | District assessment | Teacher-created assessment | Third-party assessment, third-party targets | Third-party assessment, district targets | Other",
+    "help": "",
+    "example": "District assessment"
+   },
+   {
+    "name": "method",
+    "required": true,
+    "type": "text",
+    "help": "How growth is determined.",
+    "example": "A pre-test and a post-test on each unit; growth is the change in band between them."
+   },
+   {
+    "name": "expected",
+    "required": true,
+    "type": "text",
+    "help": "What met expected growth means.",
+    "example": "A gain of at least one band."
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where the data come from.",
+    "example": "District assessment platform"
+   },
+   {
+    "name": "applies_to",
+    "required": false,
+    "type": "text",
+    "help": "Subjects and grades.",
+    "example": "Grades 3 to 5, mathematics"
+   },
+   {
+    "name": "for",
+    "required": false,
+    "type": "Teacher | Principal",
+    "help": "Default Teacher. Principal for campus growth.",
+    "example": "Teacher"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_orientations",
+  "title": "T-TESS orientations held",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "One row per orientation held. A teacher new to T-TESS in the district is not formally observed until two weeks after it (19 TAC 150.1003(d)(1); 150.1006).",
+  "columns": [
+   {
+    "name": "employee_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "ana.teacher@district.example"
+   },
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "held_on",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2027-08-18"
+   },
+   {
+    "name": "how",
+    "required": false,
+    "type": "Face to face | Online | Other",
+    "help": "Default Face to face.",
+    "example": "Face to face"
    }
   ]
  }

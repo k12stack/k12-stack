@@ -24,15 +24,50 @@ const supply = (key, name, used90, onHand, cover, verdict, tone) => ({ key, item
 
 import { SIS } from './sis-fixtures.js';
 import { ENERGY } from './energy-fixtures.js';
+import { PLANNING } from './planning-fixtures.js';
 import { GOVERNANCE } from './governance-fixtures.js';
 import { PUBLIC_INFORMATION } from './public-information-fixtures.js';
+import { ELEVATE } from './elevate-fixtures.js';
 
 export const RPC = {
   ...SIS,
   ...ENERGY,
+  ...PLANNING,
   ...GOVERNANCE,
   ...PUBLIC_INFORMATION,
+  ...ELEVATE,
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },
+  // The App (app/me/): my_work() as the Director of Maintenance, shaped as 0208 answers
+  my_work: { allowed: true, count: 3, unavailable: [], items: [
+    { source: 'facilities.assign', stack: 'facilities', key: 'WO-1042', title: 'Assign WO-1042: Room 204 is too cold', detail: 'Medium priority · Riverbend Elementary (demo)', due: null, link: '#/work_orders/work-orders' },
+    { source: 'people.absences', stack: 'people', key: 'a1', title: "Decide Carl Ames (synthetic)'s leave request", detail: 'State personal leave · Dec 17', due: '2026-12-17', link: '#/campus/absences' },
+    { source: 'core.tasks', stack: 'core', key: 't1', title: 'Send the gym key log', detail: 'For the facilities audit.', due: '2026-12-14', link: null }] },
+  my_work_review: { allowed: true, item: {}, review: {
+    facts: [['Work order', 'WO-1042'], ['Priority', 'Medium'], ['Kind', 'Corrective']],
+    rec: { verdict: 'Assign now', tone: 'bad', summary: '1 of 3 checks stopped.', reasons: [
+      { name: 'Location', ok: true, text: 'At Riverbend Elementary.' },
+      { name: 'Response deadline', ok: false, text: 'Past its deadline of Dec 10, 2:00 PM.', fix: 'Assign it now so work can start.' },
+      { name: 'Assignment', ok: null, text: 'Nobody has this work order yet.', fix: 'Choose who takes it on the Work orders screen.' }] } } },
+  // The assistant's walk-throughs (Core 0211), as a Maintenance Director is offered them
+  my_processes: { allowed: true, items: [
+    { key: 'facilities.request', title: 'Report a maintenance problem', app: 'work_orders', say: ['work order', 'repair', 'broken', 'leak', 'cold', 'hot'], facts: [
+      { key: 'title', label: 'Problem', ask: 'What is the problem?', kind: 'text' }, { key: 'location_key', label: 'Campus or building', ask: 'Which campus or building is it in?', kind: 'choice' },
+      { key: 'room', label: 'Room or area', ask: 'Which room or area?', kind: 'text' }, { key: 'category', label: 'Kind of work', ask: 'What kind of work is it?', kind: 'choice', optional: true },
+      { key: 'priority', label: 'Priority', ask: 'How urgent is it?', kind: 'choice', optional: true }] },
+    { key: 'procurement.requisition', title: 'Request a purchase', app: 'business_office', say: ['order', 'buy', 'purchase', 'requisition'], facts: [
+      { key: 'title', label: 'What you need', ask: 'What do you need to buy?', kind: 'text' }, { key: 'amount', label: 'Amount', ask: 'About how much will it cost, in dollars?', kind: 'number' },
+      { key: 'vendor_key', label: 'Vendor', ask: 'Which vendor?', kind: 'choice' }, { key: 'account_key', label: 'Budget account', ask: 'Which budget account pays for it?', kind: 'choice' },
+      { key: 'department', label: 'Department', ask: 'Which of your departments is this for?', kind: 'choice' }] }] },
+  'process_step/choices': { allowed: true, answer: [{ value: 'RBE', label: 'Riverbend Elementary' }, { value: 'LKM', label: 'Lakeview Middle' }, { value: 'HVAC', label: 'HVAC' }, { value: 'Plumbing', label: 'Plumbing' }] },
+  'process_step/preview': { allowed: true, answer: { facts: { title: 'Room is too cold', location_key: 'RBE', room: '204', category: 'HVAC', priority: 'Medium' }, missing: [],
+    review: { facts: [['Priority', 'Medium']], rec: { verdict: 'Ready to send', tone: 'ok', summary: 'All 3 checks passed.', reasons: [
+      { name: 'Where it is', ok: true, text: 'Riverbend Elementary, 204.' }, { name: 'The problem', ok: true, text: 'Room is too cold. Kind of work: HVAC.' },
+      { name: 'Already reported', ok: true, text: 'No open request like this at that building in the last 7 days.' }] } } } },
+  'process_step/submit': { allowed: true, id: 'WO-1050' },
+  my_measures: { allowed: true, chosen: false, max: 12, unavailable: [], items: [
+    { id: 'facilities.work:open', label: 'Open work orders', value: '37', tone: '', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },
+    { id: 'facilities.work:past', label: 'Past deadline', value: '4', tone: 'bad', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },
+    { id: 'facilities.work:urgent', label: 'Emergency and high priority', value: '6', tone: 'warn', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: false }] },
   my_notifications: { unread: 2, items: [{ id: 'n1', topic: 'core.notice', title: 'Board packet posted', body: 'The December packet is on the portal.', link: '#/core', created_at: '2026-12-03T15:00:00Z', read_at: null, channels: ['inapp', 'email'] }, { id: 'n2', topic: 'payroll.pay_stub', title: 'Your pay stub for Dec 15, 2026', body: 'Your pay stub for Dec 15, 2026 is ready to view.', link: null, created_at: '2026-12-03T14:00:00Z', read_at: null, channels: ['inapp'] }], topics: [{ topic: 'core.notice', label: 'General notices', required: false, default_channels: ['inapp', 'email'] }, { topic: 'payroll.pay_stub', label: 'Your pay stub', required: true, default_channels: ['inapp', 'email'] }], prefs: [] },
   reporting_overview: { collections: [], would_fail: 0, warnings: 0 },
   period_checklist: { allowed: true, month: '2026-10-01', ended: true, closed: false, draft_runs: 0, ready_unpaid: 1, invoices_open: 4, transfers_waiting: 0, pos_not_received: 2, ledger_entries: 31, expense_total: 196880 },
@@ -273,3 +308,39 @@ RPC.finance_setup_checklist = {"done": 5, "steps": [{"how": "Use the Chart of ac
 RPC.parallel_run_diff = [{"ours": 18320.0, "theirs": 0, "entries": ["JE-11", "JE-3", "JE-4"], "difference": 18320.0, "account_key": "199-1110", "budget_ours": null, "account_name": "199-00-1110.00-999 Cash and cash equivalents", "budget_theirs": null, "budget_difference": null}, {"ours": 3741400.0, "theirs": 0, "entries": ["JE-10", "JE-6", "JE-8"], "difference": 3741400.0, "account_key": "616-1110", "budget_ours": null, "account_name": "616-00-1110.00-999 Cash and cash equivalents", "budget_theirs": null, "budget_difference": null}, {"ours": 8258600.0, "theirs": 0, "entries": null, "difference": 8258600.0, "account_key": "BOND-A", "budget_ours": 40000000.0, "account_name": "616-81-6629.00-999 Bond Proposition A (demo)", "budget_theirs": null, "budget_difference": null}, {"ours": -12000000.0, "theirs": 0, "entries": null, "difference": -12000000.0, "account_key": "BONDP", "budget_ours": null, "account_name": "616-00-7911.00-999 Issuance of bonds (demo)", "budget_theirs": null, "budget_difference": null}];   // MG-02, recorded from the demo (first rows)
 RPC.opening_balance_status = [{"fund": "199", "entry": "JE-9001", "as_of": "2026-07-01", "status": "Draft", "debits": 250000, "credits": 249160, "difference": 840, "lines": 2, "saved_by": null}];   // MG-01, synthetic: one fund loaded and out of balance
 RPC.payroll_overview = { allowed: true, people: 21, no_group: 0, runs_open: 1, blocking: 21, tax_loaded: false, trs_loaded: false, social_security: 'unknown', release_enabled: false, demo: true, cutover: null };   // PY-01 to PY-11, recorded from the demo
+RPC.signature_envelopes = { allowed: true, oversee: true, envelopes: [   // Core › Signatures (0204), synthetic
+  { id: '5a9e0000-0000-4000-8000-000000000001', title: 'Vendor agreement: Coastal HVAC (demo)', status: 'Sent', sample: true, my_turn: true, mine: false, from: 'Paul Ortiz (demo)',
+    source: { stack: 'procurement', kind: 'contract', id: 'C-100', ref: '#/business_office/contracts' }, sent_at: '2026-12-09T10:00:00-06:00', signed: 1, signers: 2, waiting_on: ['Owen Park (demo)'] },
+  { id: '5a9e0000-0000-4000-8000-000000000002', title: 'Field trip permission: Grade 5 museum (demo)', status: 'Completed', sample: true, my_turn: false, mine: true, from: 'Owen Park (demo)',
+    source: {}, sent_at: '2026-12-01T09:00:00-06:00', signed: 1, signers: 1, waiting_on: [] }] };
+const SIG_PNG = 'data:image/png;base64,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';
+RPC.public_signature_open = { allowed: true, state: 'sign', district: 'Demo ISD (synthetic)', title: 'Vendor agreement: Coastal HVAC (demo)', from: 'Demo Purchasing Manager',
+  message: 'Preventive maintenance for calendar 2027. The vendor has signed; the district signs last.', expires_at: '2027-01-08T10:00:00-06:00', sealed: false,
+  me: { name: 'Demo Operations Chief', title: 'Chief Operations Officer', role: 'Signer', consented: true },
+  consent_text: 'Before you sign, please read this. You agree to receive this document and sign it electronically (Texas Business and Commerce Code 322.007).',
+  verify_url: 'https://app.k12stack.org/#/verify/demo', file: { name: 'vendor-agreement.pdf', pages: [{ w: 612, h: 792 }, { w: 612, h: 792 }], sample: 'vendor-agreement.pdf' },
+  fields: [
+    { id: 'f1', kind: 'Signature', page: 2, x: 0.098, y: 0.13, w: 0.3, h: 0.05, required: true, mine: false, value: 'signed', image: SIG_PNG },
+    { id: 'f2', kind: 'Text', page: 2, x: 0.2, y: 0.212, w: 0.3, h: 0.025, required: true, label: 'Vendor ID', mine: false, value: 'V-CHVAC-0193' },
+    { id: 'f3', kind: 'Signature', page: 2, x: 0.098, y: 0.297, w: 0.3, h: 0.05, required: true, mine: true },
+    { id: 'f4', kind: 'Date signed', page: 2, x: 0.55, y: 0.322, w: 0.16, h: 0.025, required: true, mine: true }] };   // Core › Signatures (0204), synthetic
+RPC.signature_envelope = { allowed: true, id: '5a9e0000-0000-4000-8000-000000000001', title: 'Vendor agreement: Coastal HVAC (demo)', status: 'Sent', sample: true, mine: false, my_turn: true,
+  from: 'Demo Purchasing Manager', message: null, source: { stack: 'procurement', kind: 'contract', id: 'C-2027-HVAC', ref: '#/business_office/contracts' },
+  file: { name: 'vendor-agreement.pdf', path: 'sample:vendor-agreement.pdf', sha256: '433ac3d8f97324d7e0a949322da752f7f6beea43367b4063ef89dda96f98d1ab', bytes: 3178, pages: [{ w: 612, h: 792 }, { w: 612, h: 792 }] },
+  link_days: 30, reminder_days: 3, sent_at: '2026-12-08T10:00:00-06:00', expires_at: '2027-01-07T10:00:00-06:00', signed: 1, signers: 2, waiting_on: ['Demo Operations Chief'],
+  sealed: {}, chain_ok: true,
+  recipients: [
+    { id: 'r1', role: 'Signer', step: 1, name: 'Casey Morgan (synthetic)', email: 'casey@coastalhvac.example', title: 'Vendor', verify: 'Email code', status: 'Signed', signed_at: '2026-12-08T14:00:00-06:00', signature_png: SIG_PNG },
+    { id: 'r2', role: 'Signer', step: 2, person: 'd0000000-0000-0000-0000-000000000003', name: 'Demo Operations Chief', email: 'coo@demo.k12stack.org', title: 'Chief Operations Officer', verify: 'Sign-in', status: 'Notified', notified_at: '2026-12-08T14:00:00-06:00' }],
+  fields: [
+    { id: 'f1', recipient: 'r1', kind: 'Signature', page: 2, x: 0.098, y: 0.13, w: 0.3, h: 0.05, value: 'signed' },
+    { id: 'f2', recipient: 'r1', kind: 'Text', page: 2, x: 0.2, y: 0.212, w: 0.3, h: 0.025, label: 'Vendor ID', value: 'V-CHVAC-0193' },
+    { id: 'f3', recipient: 'r2', kind: 'Signature', page: 2, x: 0.098, y: 0.297, w: 0.3, h: 0.05 },
+    { id: 'f4', recipient: 'r2', kind: 'Date signed', page: 2, x: 0.55, y: 0.322, w: 0.16, h: 0.025 }],
+  events: [
+    { seq: 1, at: '2026-12-08T10:00:00-06:00', event: 'created', by: 'Demo Purchasing Manager', detail: 'Vendor agreement: Coastal HVAC (demo)', hash: '9f2c4e1a7b3d5f8a0c2e4b6d8f1a3c5e7b9d2f4a6c8e0b1d3f5a7c9e2b4d6f8a' },
+    { seq: 2, at: '2026-12-08T14:00:00-06:00', event: 'signed', by: 'Casey Morgan (synthetic)', detail: 'Casey Morgan (synthetic) signed (drawn signature)', ip: '198.51.100.24', hash: '1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6e8b0d1f3a5c7e9b2d4f6a8c0e1b3d' }] };
+RPC.public_signature_verify = { found: true, match: 'sealed', district: 'Demo ISD (synthetic)', title: 'Field trip permission: Grade 5 museum (demo)', sealed_at: '2026-12-02T09:00:00-06:00',
+  signers: [{ name: 'Gina Alvarez (synthetic)', signed_at: '2026-12-02T08:55:00-06:00' }], chain_ok: true };
+RPC.signatures_for_record = { allowed: true, envelopes: [{ id: '5a9e0000-0000-4000-8000-000000000001', title: 'Vendor agreement: Coastal HVAC (demo)', status: 'Sent', signed: 1, signers: 2, sealed: false, digital_seal: false }] };   // 0205, synthetic
+RPC.signature_seal_certificate = { allowed: true, subject: 'Demo ISD (synthetic) document seal', fingerprint: 'c54e4ce91a6ec943a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718', not_after: '2036-12-10T00:00:00Z', cert_pem: '-----BEGIN CERTIFICATE-----\nDEMO\n-----END CERTIFICATE-----\n' };

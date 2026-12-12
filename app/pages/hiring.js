@@ -2,6 +2,7 @@
 // applicants from the K12 Stack job board, screening, the hiring manager's review, interviews with one guide for every
 // candidate, references, the offer and the hire. Every write is a server function (supabase/migrations/0023_hr_hiring.sql).
 // Letters and emails come from the district's templates and brand, which the Communications Stack will own once it ships.
+import { sigStrip } from '../sigsend.js';
 import { sb, main, esc, money, day, when, sel, rpc, act, bind, pill, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast } from '../ui.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
@@ -127,6 +128,9 @@ async function applicationDialog(id, ctxIn = {}) {
       ${hr && a.status === 'Recommended' ? '<button class="primary" id="offer">Make offer</button>' : ''}
       ${hr && a.status === 'Offer' && a.offer?.response === 'Accepted' ? '<button class="primary" id="hire">Hire</button>' : ''}
       <button class="ghost danger" id="reject">Not selected</button></div>` : ''}
+    ${hr && a.offer ? sigStrip({ title: `Offer letter: ${strip(s.full_name)}, ${job?.title || ''}`, stack: 'people', kind: 'offer', id: a.id, ref: '#/hr/hiring',
+        label: 'Send the offer letter for signature', why: 'The candidate signs the offer letter; attach the letter as a PDF.',
+        recipients: s.email ? [{ name: strip(s.full_name), email: s.email, title: 'Candidate', step: 2, verify: 'Email code' }] : [] }) : ''}
     <div class="cols2">
       <section><h3>Candidate</h3><p><b>${esc(strip(s.full_name))}</b>${s.headline ? ` · ${esc(s.headline)}` : ''}<br><span class="small">${esc([s.email, s.phone, [s.city, s.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</span></p>
         ${s.certifications ? `<p class="small"><b>Certification:</b> ${esc(s.certifications)}</p>` : ''}${s.years_experience != null ? `<p class="small"><b>Experience:</b> ${esc(s.years_experience)} years</p>` : ''}

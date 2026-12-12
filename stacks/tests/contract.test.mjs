@@ -1,6 +1,6 @@
 // The stack contract (work order 2026-12-01, task 5). Every live stack in stacks/manifest.js must have:
 //   1. its folders, each with a README.md and a tests/ folder holding at least one .test.sql
-//   2. its page files, which together define a screen for every view in its menus (Import and Settings are shared)
+//   2. its page files, which together define a screen for every view in its menus (Import, Settings and Signatures are shared)
 //   3. demo data: its seed files exist, scripts/load-demo.sh loads them, and a seed adds a demo persona for it
 //   4. a walk in the app smoke test (app/tests/smoke.mjs walks every live stack in the manifest)
 //   5. its database modules registered in a migration, and no module claimed by two stacks
@@ -19,7 +19,7 @@ const live = M.stacks.filter(s => s.status === 'live');
 const migrations = readdirSync(new URL('supabase/migrations/', root)).map(f => read('supabase/migrations/' + f)).join('\n');
 const loadDemo = read('scripts/load-demo.sh');
 const smoke = read('app/tests/smoke.mjs');
-const SHARED = new Set(['Import', 'Settings']);
+const SHARED = new Set(['Import', 'Settings', 'Signatures']);
 
 for (const s of live) {
   test(`${s.id}: folders, README and SQL tests`, () => {

@@ -23,8 +23,10 @@ SRC = json.loads((HERE.parent / "sources" / "source-library.json").read_text(enc
 SOURCES = {s["id"]: s for s in SRC["sources"]}
 VERIFIED_ON = "2026-11-29"          # the day the first baseline's rules were read
 FIRST_BASELINE = "TX-2026.11.0"
-BASELINE_VERSION = "TX-2026.12.0"   # 2026-12-07: chapter 552's procedures added (pia_procedures.py); every earlier rule carried forward unchanged
+PIA_VERSION = "TX-2026.12.0"        # 2026-12-07: chapter 552's procedures added (pia_procedures.py); every earlier rule carried forward unchanged
+BASELINE_VERSION = "TX-2026.12.1"   # 2026-12-09: educator appraisal added (appraisal_procedures.py); every earlier rule carried forward unchanged
 PIA_READ_ON = "2026-12-07"
+APR_READ_ON = "2026-12-09"
 
 # ---------------------------------------------------------------- authority hierarchy
 AUTHORITY_LEVELS = {
@@ -64,6 +66,7 @@ MODULES = [
     ("integrations", "Integrations", "planned", "SIS/ERP/LMS sync, Microsoft 365, Google, Canva, Claude"),
     ("backups", "Backups and Archives", "planned", "Backups, replicas, exports, archives"),
     ("identity_devices", "Authentication and Devices", "live", "Sign-in, MFA, device and session policy"),
+    ("elevate", "Elevate", "live", "Educator appraisal and professional growth: frameworks, visits, evidence, ratings, growth plans"),
 ]
 ALL = [m[0] for m in MODULES]
 
@@ -283,7 +286,7 @@ for _p in PROCEDURES:
                    "legal_significance": "If the district does not ask in time and give the requestor what subsections (d) and (e-1) require, the information is presumed public and must be released unless there is a compelling reason to withhold it (§552.302, the rule tx.pia.presumption).",
                    "operational_consequence": "The Public Information Stack counts the 10th business day on each request and records when the district asked.",
                    "legal_interpretation": "Plain text of the section, read in full 2026-12-07. Not reviewed by an attorney.", "procedure": _procedure(_p)})
-        _r["change_history"].append({"date": PIA_READ_ON, "version": BASELINE_VERSION, "change": "Section 552.301 read in full. Restated from the whole of subsections (a) and (b); counting data added; the Public Information module added."})
+        _r["change_history"].append({"date": PIA_READ_ON, "version": PIA_VERSION, "change": "Section 552.301 read in full. Restated from the whole of subsections (a) and (b); counting data added; the Public Information module added."})
         continue
     _n += 1
     _mods = ["public_information", "governance"] if _p["key"] == "tx.pia.board_member_access" else ["public_information"]
@@ -296,11 +299,32 @@ for _p in PROCEDURES:
               enforcement="block" if _p["key"] == "tx.pia.designated_day" else "inform",
               audit="Every step recorded on a request is an entry in its history." if _p["kind"] != "calendar" else "Every change to the district's nonbusiness days is logged.")
     _r.update({"last_verified_date": _p["read_on"], "procedure": _procedure(_p),
-               "change_history": [{"date": PIA_READ_ON, "version": BASELINE_VERSION, "change": "Added to Texas baseline: chapter 552's procedures, read in full." if _p["status"] == V else "Listed as not read."}]})
+               "change_history": [{"date": PIA_READ_ON, "version": PIA_VERSION, "change": "Added to Texas baseline: chapter 552's procedures, read in full." if _p["status"] == V else "Listed as not read."}]})
     if _p["key"] == "tx.holidays":
         _r["source_url"] = _p["source_url"]
     RULES.append(_r)
-assert len({r["rule_id"] for r in RULES}) == len(RULES) and len({r["procedure"]["key"] for r in RULES if "procedure" in r}) == len(PROCEDURES)
+# ---------------------------------------------------------------- educator appraisal (baseline TX-2026.12.1)
+# One baseline rule per entry in appraisal_procedures.py, numbered from R-TX-APR-101 in order. The Elevate Stack reads
+# the entry's numbers from `procedure` (0191); no count is written anywhere else.
+from appraisal_procedures import PROCEDURES as APR_PROCEDURES   # noqa: E402
+_n = 100
+for _p in APR_PROCEDURES:
+    assert _p["status"] == V and _p["citation"] and _p["source_url"] and _p["read_on"] == APR_READ_ON and _p["in_force_since"], _p["key"]
+    assert not _p["counted"] or _p["params"], _p["key"]
+    _n += 1
+    _srcs = (["SRC-TX-TAC-150"] if "TAC" in _p["citation"] else []) + (["SRC-TX-EDC-21H"] if "Educ. Code" in _p["citation"] else [])
+    _r = rule(f"R-TX-APR-{_n}", _p["title"], "educator_appraisal", "state_regulation" if _srcs[0] == "SRC-TX-TAC-150" else "state_law", _p["citation"], _srcs, _p["says"],
+              _p["note"] or ("A date or check is counted from it." if _p["counted"] else "States a duty; nothing is counted from it."),
+              "The Elevate Stack counts this on each appraisal it applies to." if _p["counted"] else "Shown in the Elevate Stack beside the work it governs. Not counted.",
+              f"Plain text of the subsection, read {APR_READ_ON}. Not reviewed by an attorney.", V, modules=["elevate"], effective=_p["in_force_since"],
+              enforcement={"gate": "block", "check": "block"}.get(_p["kind"], "inform"),
+              audit="Every step recorded on an appraisal is an entry in its history.")
+    _r.update({"last_verified_date": APR_READ_ON, "source_url": _p["source_url"],
+               "procedure": {"key": _p["key"], "kind": _p["kind"], "who": _p["applies"], "url": _p["source_url"], "in_force_since": _p["in_force_since"], "amended_by": _p["amended_by"],
+                             "note": _p["note"], "params": _p["params"], "counted": _p["counted"], "sort": _p["sort"]},
+               "change_history": [{"date": APR_READ_ON, "version": BASELINE_VERSION, "change": "Added to Texas baseline: educator appraisal, 19 TAC chapter 150 and Education Code chapter 21 subchapter H, read in full."}]})
+    RULES.append(_r)
+assert len({r["rule_id"] for r in RULES}) == len(RULES) and len({r["procedure"]["key"] for r in RULES if "procedure" in r}) == len(PROCEDURES) + len(APR_PROCEDURES)
 
 # R-US-COPPA-001 and R-TX-PRIV-001 cite no source read; clear their source pointers so nothing implies verification.
 for r in RULES:

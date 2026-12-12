@@ -17,10 +17,12 @@ Shared things (vendors, contracts, items, accounts, assets, locations) are Core 
 | Energy Management Stack | Live | `stacks/energy` | `energy` | COO |
 | Transportation Stack | Coming soon | — | `transportation` | COO |
 | Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance`, `stacks/payroll` | `procurement`, `finance`, `payroll` | CFO |
+| Planning and Funding Stack | Live | `stacks/planning` | `planning`, `federal_programs` | CFO |
 | Human Resource Stack | Live | `stacks/people` | `people` | CHRO |
 | Employee Stack | Live | `stacks/employee` | `employee` | CHRO |
 | Teaching and Learning Stack | Live | `stacks/learning` | `learning` | CAO |
 | Student Records Stack | Live | `stacks/student` | `student` | CAO |
+| Elevate Stack | Live | `stacks/elevate` | `elevate` | CAO |
 | Information Technology Stack | Live | `stacks/technology` | `technology` | CTO |
 | Board and Governance Stack | Live | `stacks/governance` | `governance` | Chief of Staff |
 | Public Information Stack | Live | `stacks/public_information` | `public_information` | Chief of Staff |
