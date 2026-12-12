@@ -579,6 +579,10 @@ export default {
           "Reviews",
           "Committees",
           "What the law asks",
+          "Compliance",
+          "Grants",
+          "Evidence",
+          "Requirement library",
           "Priorities",
           "Settings",
           "Import"
@@ -600,7 +604,8 @@ export default {
         "federal_programs"
       ],
       "pages": [
-        "app/pages/planning.js"
+        "app/pages/planning.js",
+        "app/pages/grants.js"
       ],
       "mounts": [],
       "seeds": [

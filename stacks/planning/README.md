@@ -5,7 +5,7 @@ and Accountability, and Federal Programs). Work order `docs/work-orders/2026-12-
 `docs/design/planning-funding.md`; decisions `docs/decisions/0009-planning-funding.md`; sources
 `docs/knowledge-base/planning-funding/`; the owner's directive `docs/design/planning-funding-directive.md`.
 0213 registered the stack. Phase 2 (0214) is core planning and makes it live. Phase 3 (0215) is versions, copy-forward,
-review windows and reviews, overdue work and bulk loading. `federal_programs` has no tables yet.
+review windows and reviews, overdue work and bulk loading. `federal_programs` holds grants and compliance (0221).
 
 One record from a district priority to a measured outcome: priority, goal, performance objective, strategy, action
 step, person, planned funding, measurement.
@@ -26,6 +26,11 @@ step, person, planned funding, measurement.
 - **Committees** (0220). A roster by seat, meetings recorded once, and eight checks beside Educ. Code 11.251(b) to
   (e), 11.252(e) and 11.253(g) (`_pf_committee_checks`): true is what the record shows, false is what it shows
   otherwise, null is for a person to look at. They block nothing. A non-staff member is a name and a seat.
+- **Grants and compliance** (0221). The requirement is the record: campus, responsible person, date, files, history.
+  The library (`fp_library`) is the TEA Self-Check Guide's Title I, Part A items, stored as agency guidance beside
+  the statute each cites. A file is a Core document linked to every requirement it answers. Review is by a second
+  person; a return needs a reason. "Accepted" is administrative completion; nothing says compliant. The award's
+  money stays in Business and Finance. Tests: `tests/federal.test.sql`.
 - **Overdue work is shown, never reassigned**, to whoever leads the plan, after `planning_escalate_days`.
 - **Doing the work is not editing the plan.** Action steps, a strategy's status and measurements carry on after
   approval.

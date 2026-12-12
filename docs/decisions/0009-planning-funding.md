@@ -55,6 +55,23 @@
   selected is board policy (11.251(e)), which the system has not read, so nothing is enforced.
 - **D21. A parent or community member is a name and a seat.** No address, phone or email is kept. A seat is ended,
   never deleted; a held meeting's record is written once.
+- **D22. The requirement is the record, not the folder.** A requirement carries its campus, its responsible person,
+  its date, its files and its history. "By area" and "by campus" are two listings of the same rows.
+- **D23. The library is universal data and guidance stays guidance.** `fp_library` holds the 36 Title I, Part A
+  items of the TEA Program Compliance Self-Check Guide, V 8.2 (March 2026), read from the agency's PDF on
+  2026-12-12, each marked "Agency guidance" with the citation as the guide prints it, the statute read beside it,
+  and a note wherever the two differ. A district cannot change it and adds requirements of its own on a grant. A
+  newer version is new rows.
+- **D24. Accepted is not compliant.** A reviewer who did not submit the documentation accepts or returns it; a
+  return needs a reason; every step is kept. Screens count accepted requirements and say that is administrative
+  completion. No screen, percentage or export says a grant or campus is compliant.
+- **D25. A file is stored once.** Evidence is a link from a requirement to a Core document (one per SHA-256). The
+  same file answers many requirements. Nothing filed is removed; a correction is a new file beside the old one.
+- **D26. The award's money stays in Business and Finance.** The compliance record keeps the award, amendments and
+  campus allocations as a person entered them, labelled so, with finance's grant id beside them. Nothing is
+  calculated: no ranking, no 125 percent test, no reservation.
+- **D27. Due dates are the district's.** The guide sets none, so none is invented. "Due soon" is a district
+  setting (`federal_due_soon_days`).
 
 ## Open (the owner's)
 - **P0. Order of work.** Settled by D8: this is the current work order and the App waits. Say so if the App should
@@ -78,3 +95,11 @@
   are not yet rules in the legal baseline, so phase 2 adds them to `core/tests/rule_coverage.baseline.json`, which
   needs the owner's agreement. Merging the phase 2 pull request is taken as that agreement. The proper home is the
   baseline, by the knowledge base's procedure, as Elevate did in its phase 4; that is in phase 3.
+- **P10. Federal citations as known gaps.** 20 U.S.C. 6312 to 6315, 6318, 6321 and 7901 are cited on screens and
+  were added to `core/tests/rule_coverage.baseline.json` as known gaps, as P9 did for Educ. Code 11.251 to 11.253.
+  They are sources read, not rules in the legal baseline. Say so if they should go through the baseline instead.
+- **P11. Who reviews.** Default: a Federal Programs Specialist or above, never the person who submitted. A district
+  may want review at Manager or above.
+- **P12. Retention of compliance evidence.** UNVERIFIED — LEGAL REVIEW REQUIRED. 2 CFR 200.334 was read (three
+  years from the final financial report, with exceptions); no TSLAC series was matched, so nothing is ever disposed
+  of and no date is computed.

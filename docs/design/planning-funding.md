@@ -102,9 +102,18 @@ evidence, obstacles, corrective actions and recommended changes. Draft, then fil
 and what the committee did about a plan. `_pf_committee_checks` returns the same reason shape the App's check cards
 use, each with its subsection. Nothing is enforced: selection and election are board policy.
 
+**Grants and compliance (0221, module `federal_programs`).** `fp_library` is universal: the compliance items of a
+published template with source, standing and version. Behind the wall: `fp_grants` (the compliance record beside
+finance's award), `fp_amendments`, `fp_allocations`, `fp_requirements` (one per district item and one per campus for
+a campus item; or the district's own), `fp_evidence` (a link to a Core document) and `fp_history` (every change of
+status). Statuses: Assigned, In progress, Submitted, Under review, Accepted, Returned, Resubmitted, Not applicable,
+Archived. `fp_review` passes the submitter to `authorize()` as the creator, so no one accepts their own submission.
+`fp_audit_package` returns one grant, or one campus of it, as a printable index.
+
 ## Screens
 Overview, Plans (and one plan, opened from the list), Funding, Progress, Reviews, Committees, What the law asks,
-Priorities, Settings, Import.
+Compliance, Grants (and one grant, by area or by campus), Evidence (a person's own list, and one requirement),
+Requirement library, Priorities, Settings, Import. The grants screens are their own page file (`app/pages/grants.js`).
 
 ## Security
 - Every write is a server function that calls `authorize()` and then checks the plan: the office, or the person who
