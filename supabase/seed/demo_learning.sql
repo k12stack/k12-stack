@@ -246,6 +246,40 @@ begin
   perform set_config('k12.org', '', true);
 end $conn$;
 
+-- The App's assistant bar (app/me/gemma.js): the open copy of Gemma that runs on the person's own device, as if the
+-- district had approved it through Legal settings. It is listed as district hosted because nothing is sent anywhere:
+-- the sentence is read on the phone. A newer approved version of ai.approved_vendors that keeps every vendor already
+-- approved and adds this one. Runs once: a district whose list already names it is left alone, so it also fills in a
+-- demo district that was loaded before this block existed.
+do $gemma$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001'; cos uuid := 'd2000000-0000-0000-0000-000000000030';
+  name text := 'Gemma on this device'; cur jsonb; vid uuid; today date;
+begin
+  perform set_config('k12.org', t::text, true);
+  if not exists (select 1 from people where org_id = t and id = cos) then perform set_config('k12.org', '', true); return; end if;
+  if not exists (select 1 from ai_vendors where org_id = t and ai_vendors.name = 'Gemma on this device') then
+    insert into ai_vendors (name, dpa_reference, district_hosted, zero_retention, trains_on_data, data_residency, notes, recorded_by, org_id)
+    values (name, 'Gemma Terms of Use (open model, no agreement needed: synthetic)', true, true, false, 'us',
+            'Runs in the browser on the person''s own device. What they type is never sent to a vendor.', cos, t);
+  end if;
+  -- The list in force now, and its date. The new version takes the same date (and a higher number, which is what puts
+  -- it in force): a sandbox moves every date forward by the same whole weeks, so wherever the earlier approval is in
+  -- force, this one is too, however long after seeding the demo is loaded again.
+  select v.value, c.effective_date into cur, today from legal_config_values v join legal_config_versions c on c.id = v.version_id
+   where c.org_id = t and v.setting_key = 'ai.approved_vendors' and c.status = 'approved' and c.effective_date <= current_date
+   order by c.effective_date desc, c.version desc limit 1;
+  if today is null then select least(current_date, coalesce(seeded_at::date, current_date)) into today from organizations where id = t; end if;
+  if coalesce(cur, '[]'::jsonb) ? name then perform set_config('k12.org', '', true); return; end if;
+  insert into legal_config_versions (version, baseline_version, setting_key, status, effective_date, change_reason, impact, proposed_by, decided_at, org_id)
+  values ((select coalesce(max(version), 0) + 1 from legal_config_versions where org_id = t), current_legal_baseline(), 'ai.approved_vendors', 'approved',
+          today, 'Approve the model that runs on the device for the App''s assistant bar (demo)', '{}', cos, today, t)
+  returning id into vid;
+  insert into legal_config_values (version_id, setting_key, value, decision_reference, org_id)
+  values (vid, 'ai.approved_vendors', coalesce(cur, '[]'::jsonb) || to_jsonb(name), 'Demo board item (synthetic)', t);
+  perform set_config('k12.org', '', true);
+end $gemma$;
+
 -- Classmates. Each demo class had one student, which made a gradebook of a single row. This gives every class a
 -- roster (the same eleven classmates in both Grade 3 classes, since one teacher has them all day), each with one
 -- verified primary caregiver, and grades spread the way a real class's are: most passing, one below 70 in Math 3,

@@ -39,7 +39,7 @@ async function signIn(problem = null) {
   // The Orbit (docs/design/app.md, Look and motion): a core with four tilted rings, on true black in both themes
   $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin" data-theme="dark"><div>
     <div class="me-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
-    <a class="logo" href="/">${logo()}</a>
+    <a class="logo" href="/#/">${logo()}</a>
     <h1>Sign in to your work</h1>
     <p class="lead">One sign-in opens your to-dos for your role and your own employee file.</p>
     ${problem ? `<div class="notice">${esc(problem)}</div>` : ''}
@@ -68,7 +68,7 @@ async function shell() {
     : state.personas.filter(p => p.person && p.stack !== 'core').map(p => ({ v: 'persona:' + p.key, t: `${p.role_label || p.label} · ${STACK_NAMES[p.stack] || ''}`, on: p.key === me.persona }));
   const title = strip(me.person.title || me.role_label || '');
   $('#app').innerHTML = `<div class="me-wrap">
-    <header class="me-head"><a class="logo" href="/" aria-label="K12 Stack: all stacks">${logo()}</a>
+    <header class="me-head"><a class="logo" href="/#/" aria-label="K12 Stack: all stacks">${logo()}</a>
       <div class="me-switch" role="group" aria-label="Switch between your role and your employee file">
         <button type="button" data-side="role" aria-pressed="${!file}">My role</button>
         <button type="button" data-side="file" aria-pressed="${file}">My employee file</button></div></header>

@@ -37,6 +37,7 @@ if (typeof window !== 'undefined') window.addEventListener('hashchange', () => b
 // A link clicked inside a screen is a step in the current person's work, not a choice of role. Remember that it was
 // a link, so the demo keeps the same person instead of signing in as the other stack's default role (see boot).
 let followedLink = false;
+let door = true;
 if (typeof document !== 'undefined') document.addEventListener('click', e => {
   const a = e.target.closest?.('main a[href^="#/"]');
   if (a && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey) followedLink = true;
@@ -70,6 +71,7 @@ function bindAccount() { $('#signout')?.addEventListener('click', signOut); }
 
 async function boot() {
   closeDialog();
+  const first = door; door = false;
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
   if (/^#\/public(?![\w-])/.test(location.hash)) return publicDashboard();   // no sign-in
   if (/^#\/(careers|reference)\b/.test(location.hash)) return (await import('./careers.js')).careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
@@ -92,6 +94,7 @@ async function boot() {
   if (after && state.me.signed_in) { later.del('k12.after'); location.hash = after; return; }
   // Signed in from the App's own sign-in screen: go back to it (only ever to /me)
   if (later.get('k12.after.path') === '/me' && state.me.signed_in) { later.del('k12.after.path'); location.href = '/me'; return; }
+  if (first && !location.hash && state.me.person?.level < 6) { location.replace('/me'); return; }
   if (!want.stack) return launcher();
   if (isDistrict(state.me)) {
     // Your own organization: Core as the System Architect, every other stack as your Director hat
@@ -189,7 +192,7 @@ function launcher(problem = null) {
       <h1>Just keep stacking.</h1>
       <p>Pick a stack and work in it. You get your own private copy of the demo district: submit a work order, turn a requisition into a purchase order, approve a change order. Nobody else sees your changes. Every screen runs on the real server rules: approval limits, separation of duties, Texas procurement thresholds and the audit log. The district is synthetic; nothing here is real data.</p>
       ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}
-      <p><a class="cta" href="#/start">Start your district's free pilot</a> <a class="cta ghost" href="/me">Open the app: your to-dos and your employee file</a></p></section>
+      <p><a class="cta" href="#/start">Start your district's free pilot</a> <a class="cta ghost" href="/me">Sign in as a person</a></p></section>
     <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 1</span><h2>Core Stack</h2><p>The foundation every other stack plugs into.</p></div>
       <button class="stack core ${has('core') ? 'live' : 'soon'}" data-s="core" ${has('core') ? '' : 'disabled'}>
         <div class="stacktop"><span class="no">00</span><span class="badge live">System administrator</span></div>
@@ -221,7 +224,8 @@ function districtLauncher(problem) {
     <section class="hero"><div class="eyebrow">Your organization · cloud pilot</div>
       <h1>${esc(me.org.name)}</h1>
       <p>Core sets up your people, org chart, approval paths and settings. Open a stack to work in it. The cloud pilot is for operations data: please don't load student records.</p>
-      ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}</section>
+      ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}
+      <p><a class="cta ghost" href="/me">Your to-dos</a></p></section>
     <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 1</span><h2>Core Stack</h2><p>You set this up as the System Architect.</p></div>
       <button class="stack core live" data-s="core"><div class="stacktop"><span class="no">00</span><span class="badge live">System Architect</span></div>
         <h3>${esc(CORE.name)}</h3><div class="tag">${esc(CORE.tag)}</div><p>${esc(CORE.blurb)}</p><span class="open">Open Core</span></button></section>
