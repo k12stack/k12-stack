@@ -1,0 +1,57 @@
+# The iPhone and iPad app (ios/): unit tests for the part that needs no screen, then an unsigned build
+# for the simulator. It needs no Apple account, no signing and no secret, and it publishes nothing.
+# It runs only when the app's own files change, so the web App's pull requests do not wait on a Mac.
+name: ios
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tool versions
+        run: xcodebuild -version && swift --version
+      - name: K12StackCore unit tests
+        working-directory: ios/Packages/K12StackCore
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee "$RUNNER_TEMP/core-tests.log" | grep -Ev '^\[[0-9]+/[0-9]+\]' | tail -150
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+      - name: Build the app for the simulator (unsigned)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          status=0
+          xcodebuild build -project K12Stack.xcodeproj -scheme K12Stack \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || status=$?
+          grep -E 'error:|warning: .*(deprecated|concurrency)|BUILD (SUCCEEDED|FAILED)' "$RUNNER_TEMP/build.log" | sort -u | head -150 || true
+          exit "$status"
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-logs
+          path: |
+            ${{ runner.temp }}/core-tests.log
+            ${{ runner.temp }}/build.log
+          if-no-files-found: ignore

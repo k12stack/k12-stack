@@ -1,0 +1,19 @@
+// Signing and the build's own server address. Nothing secret or personal belongs in this file.
+//
+// Your Apple Developer Team ID goes in Config/Signing.local.xcconfig (git-ignored), as one line:
+//   K12STACK_TEAM_ID = ABCDE12345
+//
+// A build can carry its district's server so nobody types it in. Those three lines go in
+// Config/Server.local.xcconfig (git-ignored). Write the two slashes of https:// as /$()/ because
+// an xcconfig file reads // as the start of a comment:
+//   K12_SERVER_URL = https:/$()/your-project.supabase.co
+//   K12_SERVER_KEY = the publishable key the web App uses
+//   K12_WEB_URL = https:/$()/your-district.k12stack.org
+// Left empty, the app asks for the address on first open, or takes it from a setup link or from
+// the district's device management.
+K12STACK_TEAM_ID =
+K12_SERVER_URL =
+K12_SERVER_KEY =
+K12_WEB_URL =
+#include? "Signing.local.xcconfig"
+#include? "Server.local.xcconfig"

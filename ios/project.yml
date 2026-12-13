@@ -1,0 +1,66 @@
+# XcodeGen spec for the K12 Stack iPhone and iPad app. Generate the Xcode project with: xcodegen generate
+# The project file itself is not committed. This file and the sources are all there is.
+# Signing: put your Apple team in Config/Signing.local.xcconfig (K12STACK_TEAM_ID), never in this file.
+name: K12Stack
+
+options:
+  bundleIdPrefix: org.k12stack
+  deploymentTarget:
+    iOS: "27.0"
+  xcodeVersion: "27.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: $(K12STACK_TEAM_ID)
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    GENERATE_INFOPLIST_FILE: NO
+
+packages:
+  K12StackCore:
+    path: Packages/K12StackCore
+
+targets:
+  K12Stack:
+    type: application
+    platform: iOS
+    sources:
+      - path: K12Stack
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.k12stack.app
+        INFOPLIST_FILE: Config/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - package: K12StackCore
+        product: K12StackCore
+      - sdk: AppIntents.framework
+      - sdk: AuthenticationServices.framework
+      - sdk: Security.framework
+
+schemes:
+  K12Stack:
+    build:
+      targets:
+        K12Stack: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: K12StackCore/K12StackCoreTests
+    archive:
+      config: Release

@@ -1,0 +1,8 @@
+K12Stack.xcodeproj/
+Config/Signing.local.xcconfig
+Config/Server.local.xcconfig
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+build/

@@ -1,0 +1,156 @@
+import XCTest
+@testable import K12StackCore
+
+final class ServerTests: XCTestCase {
+    private func address() throws -> ServerAddress {
+        try ServerAddress(url: "https://db.example-district.org/", key: "sb_publishable_test", web: "https://stack.example-district.org")
+    }
+
+    // MARK: Where the server is
+
+    func testAnAddressIsCleanedAndMustBeHTTPS() throws {
+        let address = try address()
+        XCTAssertEqual(address.url.absoluteString, "https://db.example-district.org")
+        XCTAssertEqual(address.web?.absoluteString, "https://stack.example-district.org")
+        XCTAssertThrowsError(try ServerAddress(url: "http://db.example-district.org", key: "sb_publishable_test")) { error in
+            XCTAssertEqual(error as? ServerAddress.Problem, .notHTTPS)
+        }
+        XCTAssertThrowsError(try ServerAddress(url: "not an address", key: "sb_publishable_test"))
+        XCTAssertThrowsError(try ServerAddress(url: "https://db.example-district.org", key: "  ")) { error in
+            XCTAssertEqual(error as? ServerAddress.Problem, .missingKey)
+        }
+    }
+
+    func testASecretKeyIsRefused() {
+        XCTAssertThrowsError(try ServerAddress(url: "https://db.example-district.org", key: "sb_secret_abc")) { error in
+            XCTAssertEqual(error as? ServerAddress.Problem, .secretKey)
+        }
+        // An old-style key whose middle part says role service_role. The parts are made up and sign nothing.
+        let payload = PKCE.base64URL(Data(#"{"role":"service_role"}"#.utf8))
+        XCTAssertThrowsError(try ServerAddress(url: "https://db.example-district.org", key: "aaa.\(payload).bbb")) { error in
+            XCTAssertEqual(error as? ServerAddress.Problem, .secretKey)
+        }
+        let anon = PKCE.base64URL(Data(#"{"role":"anon"}"#.utf8))
+        XCTAssertNoThrow(try ServerAddress(url: "https://db.example-district.org", key: "aaa.\(anon).bbb"))
+    }
+
+    func testASetupLinkCarriesTheAddress() throws {
+        var parts = URLComponents()
+        parts.scheme = "k12stack"
+        parts.host = "setup"
+        parts.queryItems = [
+            URLQueryItem(name: "url", value: "https://db.example-district.org"),
+            URLQueryItem(name: "key", value: "sb_publishable_test"),
+            URLQueryItem(name: "web", value: "https://stack.example-district.org"),
+        ]
+        let link = try XCTUnwrap(parts.url)
+        XCTAssertEqual(ServerAddress(setupLink: link), try address())
+        XCTAssertNil(ServerAddress(setupLink: try XCTUnwrap(URL(string: "k12stack://auth-callback?code=abc"))))
+        XCTAssertNil(ServerAddress(setupLink: try XCTUnwrap(URL(string: "https://setup?url=https://x.example&key=k"))))
+        XCTAssertNil(ServerAddress(setupLink: try XCTUnwrap(URL(string: "k12stack://setup?url=https://x.example&key=sb_secret_abc"))))
+    }
+
+    func testAPathInsideK12StackOpensOnTheDistrictsWebAddress() throws {
+        let address = try address()
+        XCTAssertEqual(address.webLink("#/business_office/inventory")?.absoluteString, "https://stack.example-district.org/#/business_office/inventory")
+        XCTAssertNil(address.webLink("https://elsewhere.example/"), "only a path inside K12 Stack is opened")
+        XCTAssertNil(address.webLink(nil))
+        XCTAssertNil(try ServerAddress(url: "https://db.example-district.org", key: "sb_publishable_test").webLink("#/hr"))
+    }
+
+    // MARK: What the app may call
+
+    func testTheAppCallsOnlyTheseFunctions() {
+        XCTAssertEqual(Set(ServerCall.allCases.map(\.rawValue)), [
+            "whoami", "check_sign_in", "switch_hat", "start_demo", "end_demo",
+            "my_work", "my_measures", "my_processes", "process_step", "my_answers", "answer_step",
+        ])
+    }
+
+    func testAServerFunctionIsCalledAsTheSignedInPerson() throws {
+        let requests = ServerRequests(address: try address())
+        let request = requests.rpc(.answer_step, args: json(#"{"p_key": "procurement.stock", "p_op": "answer", "p_args": {"facts": {}}}"#), accessToken: "token-1")
+        XCTAssertEqual(request.url?.absoluteString, "https://db.example-district.org/rest/v1/rpc/answer_step")
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "apikey"), "sb_publishable_test")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer token-1")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+        let body = try JSONValue.parse(try XCTUnwrap(request.httpBody))
+        XCTAssertEqual(body["p_key"]?.string, "procurement.stock")
+        XCTAssertEqual(body["p_args"], json(#"{"facts": {}}"#))
+    }
+
+    func testAFunctionWithNoArgumentsSendsAnEmptyObject() throws {
+        let request = ServerRequests(address: try address()).rpc(.whoami, args: .null, accessToken: "t")
+        XCTAssertEqual(String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self), "{}")
+    }
+
+    func testTheOnlyTableReadIsTheDemoList() throws {
+        let request = ServerRequests(address: try address()).demoPersonas(accessToken: "t")
+        XCTAssertEqual(request.httpMethod, "GET")
+        XCTAssertEqual(request.url?.path, "/rest/v1/demo_personas")
+        XCTAssertNil(request.httpBody)
+    }
+
+    // MARK: Sign-in
+
+    func testTheSignInPageAsksForACodeNotAToken() throws {
+        let requests = ServerRequests(address: try address())
+        let url = requests.authorizeURL(provider: "google", codeChallenge: "challenge-1")
+        let items = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+        func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
+        XCTAssertEqual(url.path, "/auth/v1/authorize")
+        XCTAssertEqual(value("provider"), "google")
+        XCTAssertEqual(value("redirect_to"), "k12stack://auth-callback")
+        XCTAssertEqual(value("code_challenge"), "challenge-1")
+        XCTAssertEqual(value("code_challenge_method"), "s256")
+        XCTAssertNil(value("scopes"))
+        let microsoft = requests.authorizeURL(provider: "azure", codeChallenge: "c")
+        XCTAssertTrue(microsoft.absoluteString.contains("scopes=email"))
+    }
+
+    func testTheCodeIsReadFromTheCallback() throws {
+        let requests = ServerRequests(address: try address())
+        XCTAssertEqual(try requests.authorizationCode(from: try XCTUnwrap(URL(string: "k12stack://auth-callback?code=abc123"))), "abc123")
+        XCTAssertThrowsError(try requests.authorizationCode(from: try XCTUnwrap(URL(string: "k12stack://auth-callback?error=access_denied&error_description=You+cancelled")))) { error in
+            XCTAssertEqual((error as? ServerError)?.message, "You cancelled")
+        }
+        XCTAssertThrowsError(try requests.authorizationCode(from: try XCTUnwrap(URL(string: "https://evil.example/auth-callback?code=abc123"))))
+        XCTAssertThrowsError(try requests.authorizationCode(from: try XCTUnwrap(URL(string: "k12stack://auth-callback"))))
+    }
+
+    func testTheCodeIsTradedWithItsVerifier() throws {
+        let request = ServerRequests(address: try address()).pkceToken(code: "abc123", verifier: "verifier-1")
+        XCTAssertEqual(request.url?.absoluteString, "https://db.example-district.org/auth/v1/token?grant_type=pkce")
+        XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+        let body = try JSONValue.parse(try XCTUnwrap(request.httpBody))
+        XCTAssertEqual(body, json(#"{"auth_code": "abc123", "code_verifier": "verifier-1"}"#))
+    }
+
+    func testASessionIsReadFromTheTokenAnswer() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let session = SessionTokens(tokenReply: json(#"{"access_token": "a", "refresh_token": "r", "expires_in": 3600, "user": {"is_anonymous": true, "email": ""}}"#), now: now)
+        XCTAssertEqual(session?.accessToken, "a")
+        XCTAssertEqual(session?.refreshToken, "r")
+        XCTAssertEqual(session?.isAnonymous, true)
+        XCTAssertNil(session?.email)
+        XCTAssertEqual(session?.needsRefresh(now: now), false)
+        XCTAssertEqual(session?.needsRefresh(now: now.addingTimeInterval(3550)), true)
+        XCTAssertNil(SessionTokens(tokenReply: json(#"{"error": "invalid_grant"}"#)))
+    }
+
+    func testAnErrorBodyBecomesAPlainMessage() {
+        let missing = ServerError.from(status: 404, body: Data(#"{"code": "PGRST202", "message": "Could not find the function public.my_answers"}"#.utf8))
+        XCTAssertTrue(missing.isMissingFunction)
+        let auth = ServerError.from(status: 400, body: Data(#"{"error": "invalid_grant", "error_description": "Invalid Refresh Token"}"#.utf8))
+        XCTAssertEqual(auth.message, "Invalid Refresh Token")
+        XCTAssertFalse(auth.isMissingFunction)
+        XCTAssertEqual(ServerError.from(status: 500, body: Data()).message, "K12 Stack answered with an error (500).")
+        XCTAssertEqual(ServerError.signedOut.message, "Open K12 Stack and sign in first.")
+    }
+
+    func testVerifierEncodingHasNoPaddingOrSlashes() {
+        XCTAssertEqual(PKCE.verifier(fromRandomBytes: [0xfb, 0xff, 0xfe]), "-__-")
+        XCTAssertEqual(PKCE.base64URL(Data([0x00])), "AA")
+    }
+}

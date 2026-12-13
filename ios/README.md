@@ -1,0 +1,72 @@
+# K12 Stack for iPhone and iPad
+
+The native app. Its first job is voice: with the app closed, a person says "Hey Siri, ask K12 Stack" and what
+they need, and K12 Stack's own server answers as that person.
+
+- "Am I low on any stock" and "Is there money in this account" are answers the stacks publish (`my_answers`, `answer_step`).
+- "It's cold in my room" starts the maintenance request the Work Order Stack publishes (`my_processes`, `process_step`).
+  Siri reads it back and sends it only after a yes.
+
+The design that binds this code is `docs/design/voice.md`. The work order is `docs/work-orders/2026-12-13-voice.md`.
+
+## What is here
+
+| Path | What it is |
+|---|---|
+| `Packages/K12StackCore` | Everything that needs no screen: placing a sentence, the questions, the server requests. Foundation only, with unit tests |
+| `K12Stack/Services` | The one door to the network (`Backend`), the Keychain, and the few settings kept on the phone |
+| `K12Stack/App`, `K12Stack/Views` | The app's own screen: what is waiting on you, and a place to ask |
+| `K12Stack/Intents` | The Siri shortcuts. Every one requires an unlocked phone |
+| `project.yml` | The XcodeGen spec. The Xcode project is generated, never committed |
+
+The app is only an interface, like the web App. It calls the same server functions as the signed-in person and
+keeps no student, staff or money record on the phone. The functions it may call are listed in `ServerCall`, and
+`app/tests/ios.test.mjs` fails if that list grows past what the web App may call.
+
+## Building it without a Mac
+
+Two build machines can build it. Neither needs anything installed on your own computer.
+
+1. **GitHub Actions** (`.github/workflows/ios.yml`) runs the unit tests and an unsigned simulator build on every pull
+   request that touches `ios/`. It needs no Apple account and no secret.
+2. **Codemagic** (`codemagic.yaml` at the repository root) has two workflows, both started by hand:
+   - `ios-compile-check`: the same tests and unsigned build.
+   - `ios-testflight`: a signed build sent to TestFlight.
+
+## The owner's steps for a build on a real iPhone
+
+These are done in your own accounts. Nothing in this repository does them for you.
+
+1. **Apple Developer Program.** The membership must be active.
+2. **App record.** In App Store Connect, create the app with the bundle ID `org.k12stack.app` and the name K12 Stack.
+3. **App Store Connect API key.** Create one and add it in Codemagic's team settings under the name
+   `K12 Stack App Store Connect key`, the name `codemagic.yaml` looks for.
+4. **Codemagic.** Add this repository as an app. Add a variable group named `k12stack_server` with `K12_SERVER_URL`,
+   `K12_SERVER_KEY` (the publishable key the web App uses, never a secret key) and `K12_WEB_URL`.
+5. **Sign-in address.** In the project's sign-in settings, add `k12stack://auth-callback` to the allowed redirect
+   addresses. Without it, Google and Microsoft sign-in from the phone are refused. The demo people need no change.
+6. **Start the build.** Run `ios-testflight` in Codemagic, then install from TestFlight on an iPhone with iOS 27.
+7. **Apple's questions.** App Store Connect asks about encryption and about data collection. The answers are yours to
+   give. For reference: the app uses only the system's own HTTPS and Keychain, and it sends data only to the
+   district's own K12 Stack server. Dayline's Info.plist answers the encryption question with the key
+   `ITSAppUsesNonExemptEncryption`. This app leaves that key out so the answer stays yours.
+
+## Running it on a Mac
+
+    brew install xcodegen
+    cd ios && xcodegen generate
+    open K12Stack.xcodeproj
+
+Put your team in `Config/Signing.local.xcconfig` as `K12STACK_TEAM_ID = …`. The file is ignored by git.
+
+## Pointing the app at a server
+
+In this order: the district's device management (managed app configuration keys `K12ServerURL`, `K12ServerKey`,
+`K12WebURL`), an address typed on the setup screen or taken from a setup link
+(`k12stack://setup?url=…&key=…&web=…`, which the app shows and asks about before using), then the address the build
+carries. The app refuses a secret key.
+
+## What has and has not been tested
+
+Read the pull request and `docs/work-orders/2026-12-13-voice.md` for the current state. Siri behaviour can only be
+tested on a real iPhone.
