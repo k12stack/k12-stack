@@ -35,7 +35,9 @@ async function boot() {
 // ---------- sign-in: the demo's own providers, or one of the demo district's people ----------
 async function signIn(problem = null) {
   const people = state.personas.filter(p => p.person && p.stack !== 'core');
-  $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin"><div>
+  // The Orbit (docs/design/app.md, Look and motion): a core with four tilted rings, on true black in both themes
+  $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin" data-theme="dark"><div>
+    <div class="me-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
     <a class="logo" href="/">${logo()}</a>
     <h1>Sign in to your work</h1>
     <p class="lead">One sign-in opens your to-dos for your role and your own employee file.</p>

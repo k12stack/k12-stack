@@ -77,3 +77,12 @@ test('the App is served at /me and is published with the demo', () => {
   const html = readFileSync(new URL('app/me/index.html', root), 'utf8');
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/, 'no inline script (the content policy forbids it)');
 });
+
+test('the sign-in screen carries the Orbit, on black, and it stops for people who ask for less motion', () => {
+  const me = readFileSync(new URL('app/me/me.js', root), 'utf8'), css = readFileSync(new URL('app/me/me.css', root), 'utf8');
+  assert.match(me, /<main class="me-signin" data-theme="dark">/, 'the dark tokens, whichever theme the person uses (true black, docs/design/app.md)');
+  assert.match(me, /<div class="me-orbit" aria-hidden="true"><i><\/i><i><\/i><i><\/i><i><\/i><b><\/b><\/div>/, 'a core with four rings, and a screen reader skips it');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.me-orbit i, \.me-orbit b \{ animation: none; \} \}/);
+  assert.equal([...css.matchAll(/animation:(?! none)/g)].length, 2, 'the rings and the core are the only things in the App that move');
+  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,6}\b/, 'the App\'s stylesheet sets no color of its own, the Orbit included');
+});

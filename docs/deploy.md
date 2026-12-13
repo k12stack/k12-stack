@@ -78,7 +78,7 @@ Then the Chief of Staff lists the connections and the data each may receive in L
 ### Phone notifications (optional; the App, 0222)
 1. Open `/app/tools/push-keys.html` on the deployed site and press **Make a new pair**. The keys are made in your browser.
 2. In Supabase, Edge Functions › Secrets, add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:` and an address IT reads).
-3. Deploy the function: `supabase functions deploy push-send`.
+3. Deploy the function: `supabase functions deploy push-send` (the hosted demo already has it; a new project does this once).
 4. Open `/me`, press **Notify this device**, and allow notifications. On an iPhone, add the page to the Home Screen first.
 
 Until the three secrets are set the App says phone notifications are not connected, and nothing is queued or sent.

@@ -76,8 +76,9 @@ recommendation and connection. The website, the demo and the App follow the same
   three checks the requisition screen runs (contract, competitive threshold under TEC 44.031(a) and CH(LOCAL), budget).
   Nothing is sent until the person presses Send it, and a request a check has stopped cannot be sent from the bar.
   Send runs the stack's own function, with that function's authority checks, limits and audit trail.
-- **Reporting.** A question about the person's numbers opens their dashboard, where every number opens its records.
-  Answering in words ("you have 12 open work orders, 3 past deadline") from `my_measures()` is the next step.
+- **Reporting.** A "how many" question that names one of the person's measures is answered in words, with the number a
+  stack already publishes for them in `my_measures()` and a link that opens its records. Nothing is counted in the
+  App. A question that names no measure opens their dashboard, where every number opens its records.
 - **Gemma is part of the App (owner direction, 2026-12-11).** The model's job is understanding: which process or
   place a sentence means, and which facts are already in it. It replaces two functions in `app/me/assistant.js`
   (`understand`, `extract`); everything after them is unchanged, and without a model the bar still works by matching

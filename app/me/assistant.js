@@ -37,6 +37,23 @@ export function understand(procs, text) {
   const scored = procs.map(p => ({ p, n: (p.say || []).filter(s => has(text, s)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
   return scored.length ? scored[0].p : null;
 }
+// "How many" questions (work order 2026-12-10, phase 6): the answer is a number a stack already publishes for this
+// person (my_measures, Core 0209), said in words. Nothing is counted here.
+const SMALL = new Set(['how', 'many', 'much', 'what', 'whats', 'are', 'the', 'our', 'does', 'have', 'has', 'there', 'for', 'and', 'right', 'now', 'number', 'count', 'any', 'total', 'currently', 'today', 'that', 'need', 'still', 'left', 'did', 'were', 'was', 'this', 'with']);
+const stem = w => w.replace(/ies$/, 'y').replace(/s$/, '');
+const wordsIn = s => low(s).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !SMALL.has(w)).map(stem);
+/** Whether a sentence asks for a number rather than for something to be done. */
+export const asksCount = text => /\b(how many|how much|number of|count of|what(?:'s| is| are) (?:my|the|our))\b/i.test(String(text || ''));
+/** The published measures a "how many" question is about. A word that is the measure's own (in its label, not in its
+ *  group's name) counts most, so "emergency work orders" finds the emergency count among the work order measures.
+ *  One when it is clear, up to three when it is a tie. */
+export function measuresFor(items, text) {
+  if (!asksCount(text)) return [];
+  const words = [...new Set(wordsIn(text))];
+  const scored = (items || []).map(x => { const lab = wordsIn(x.label), grp = wordsIn(x.group);
+    return { x, n: 3 * words.filter(w => lab.includes(w) && !grp.includes(w)).length + words.filter(w => lab.includes(w) || grp.includes(w)).length }; }).filter(s => s.n > 0).sort((a, b) => b.n - a.n);
+  return scored.filter(s => s.n === scored[0].n).slice(0, 3).map(s => s.x);
+}
 // Words that tell the kind of maintenance work, and a kind opening for the ones people feel. A model does this better.
 const KINDS = [[/\b(cold|freezing|chilly|hot|warm|stuffy|a\/?c|air|heat|heater|thermostat)\b/i, 'HVAC'], [/leak|toilet|sink|drain|faucet|flood|water/i, 'Plumbing'], [/light|outlet|power|breaker|electric/i, 'Electrical']];
 const sorry = t => /\b(cold|freezing|chilly)\b/i.test(t) ? "I'm sorry it's cold in there. " : /\b(hot|warm|stuffy)\b/i.test(t) ? "I'm sorry it's hot in there. " : /leak|flood/i.test(t) ? "I'm sorry about the leak. " : /sick|not feeling/i.test(t) ? "I'm sorry you're not feeling well. " : '';
@@ -114,6 +131,15 @@ export function mountAssistant(root, ctx) {
     show(null, `Done. ${esc(title)}: ${esc(r?.id ? String(r.id).slice(0, 12) : 'sent')}${r?.status ? ', ' + esc(low(r.status)) : ''}.${r?.note ? ' ' + esc(r.note) : ''} <a href="/#/${esc(app)}">Open ${esc(title.toLowerCase())} in its stack</a>`);
     ctx.reload?.();
   }
+  // A count question is answered from the person's own measures, in words; the number opens its records
+  async function count(t) {
+    let m; try { m = await rpc('my_measures'); } catch { return false; }
+    const hits = measuresFor(m?.items, t); if (!hits.length) return false;
+    show(t, `From your dashboard${hits.length > 1 ? ', the closest ones' : ''}:
+      <dl class="facts">${hits.map(x => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>
+      <p class="small">${hits.map(x => x.link ? `<a href="/${esc(x.link)}">Open ${esc(low(x.label))}</a>` : '').filter(Boolean).join(' · ')}</p>`);
+    return true;
+  }
   async function handle(text) {
     const t = String(text || '').trim(); if (!t) return;
     input.value = ''; hush();
@@ -135,6 +161,7 @@ export function mountAssistant(root, ctx) {
         const more = extract(flow.proc, t, flow.choices); delete more.title; flow.facts = { ...more, ...flow.facts, [x.key]: v };
         return next(t); }
     }
+    if (!flow && asksCount(t) && await count(t)) return;
     const proc = understand(procs, t); if (proc) return start(proc, t);
     const place = (ctx.go || []).find(g => g.words.some(w => has(t, w))); if (place) { const msg = await place.run(t); return show(t, esc(msg || `Opened ${place.label}.`)); }
     show(t, `I can take you to ${esc((ctx.go || []).map(g => g.label).join(', '))}${procs.length ? `, or walk you through: ${esc(procs.map(p => low(p.title)).join('; '))}` : ''}. Say what you need in your own words.`);

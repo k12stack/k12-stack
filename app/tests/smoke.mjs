@@ -1445,6 +1445,8 @@ await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(base + '/app/me/index.html');
 await page.waitForSelector('[data-persona]');
 ok(await page.locator('.me-signin h1').innerText() === 'Sign in to your work', 'App: without a person it opens on sign-in, with the demo district\'s people to try');
+ok(await page.locator('.me-signin[data-theme="dark"] .me-orbit[aria-hidden="true"] i').count() === 4 && await page.evaluate(() => getComputedStyle(document.querySelector('.me-signin')).backgroundColor) === 'rgb(0, 0, 0)',
+   'App: the sign-in screen carries the Orbit, a core with four rings, on black in either theme');
 await page.evaluate(() => { window.__calls.length = 0; });
 await page.locator('[data-persona="wo_director"]').click();
 await page.waitForSelector('.me-todo');
@@ -1533,6 +1535,11 @@ await page.locator('#asst-send').click();
 await page.waitForFunction(() => /Done\./.test(document.querySelector('#asst-reply')?.innerText || ''));
 { const sb = (await calls('process_step')).filter(c => c.params.p_op === 'submit');
   ok(sb.length === 1 && sb[0].params.p_args.said === "it's cold in here" && /WO-1050/.test(await page.locator('#asst-reply').innerText()), 'App: pressing Send it submits once, through the stack, and says what was opened'); }
+await ask('how many work orders are past deadline');
+await page.waitForFunction(() => /From your dashboard/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok(await page.locator('#asst-reply dl.facts dd').count() === 1 && await page.locator('#asst-reply dl.facts dd').innerText() === '4' && /Past deadline/.test(await page.locator('#asst-reply dl.facts dt').innerText())
+   && await page.locator('.me-tile').count() === 0 && (await calls('process_step')).filter(c => c.params.p_op === 'submit').length === 1,
+   'App: a "how many" question is answered in words with the number my_measures() publishes, where the person is, and sends nothing');
 await ask('show my dashboard');
 await page.waitForSelector('.me-tile');
 ok(true, 'App: the assistant also takes a person where they ask to go');
