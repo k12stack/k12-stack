@@ -72,8 +72,8 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
-ok(liveN === 16, `The first page shows the Core Stack and fifteen live stacks (saw ${liveN})`);
-ok(soonN === 2 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
+ok(liveN === 17, `The first page shows the Core Stack and sixteen live stacks (saw ${liveN})`);
+ok(soonN === 1 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
 {
@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { planning_funding: 'Planning and funding overview', elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
+  const H1 = { transportation: 'Transportation overview', planning_funding: 'Planning and funding overview', elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -378,6 +378,35 @@ await page.goto(base + '/#/planning_funding/what-the-law-asks'); await settled()
 { const t = await page.textContent('main');
   ok(await page.locator('main .pf-law').count() === 20 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 3, 'Planning: what the law asks lists twenty items, with the three statute sections linked to the State\'s page');
   ok(/not legal advice/.test(t) && /Agency guidance/.test(t) && /Guidance, not law/.test(t), 'Planning: guidance is labelled as guidance, and the screen says no attorney has reviewed the readings'); }
+
+// Transportation: who rides which run; a home and stop open one rider at a time, with a reason; the rules as read, never a verdict
+await page.goto(base + '/#/transportation/overview'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Sample data/.test(await page.textContent('main .pagehead')) && await page.locator('main .kpi').count() === 8 && await page.locator('main .kpi a').count() === 8,
+     'Transportation: the overview is labelled as sample data, and every number on the strip opens its records');
+  ok(/more riders assigned than the vehicle has seats/.test(t) && /545\.426/.test(t) && /nothing here decides state funding/.test(t),
+     'Transportation: a run over its seats is a warning beside what the statute says, and the overview says what is not built'); }
+await page.goto(base + '/#/transportation/riders'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table tbody tr').count() >= 10 && await page.locator('main [data-reveal]').count() >= 10 && !/Sample (Oak|Creek|Prairie|Depot|Orchard|Quarry|Ridge)/.test(t) && !/\b31\.0\d{4}\b/.test(t),
+     'Transportation: the riders list shows names and runs, and no home, stop or point');
+  ok(/Pause and confirm/.test(t) && /A Manager or above confirms it/.test(t) && !/\b(compliant|eligible for funding)\b/i.test(t), 'Transportation: a category waits for a person to confirm it, and the list never says a rider counts for funding');
+  await page.locator('main [data-reveal]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/Why are you opening it\?/.test(await page.locator('#dlg').innerText()) && /restricted/.test(await page.locator('#dlg').innerText()), 'Transportation: opening a rider\'s home and stop asks for a reason first');
+  await page.locator('#dlg textarea').fill('Checking the stop for a parent phone call'); await page.locator('#dlgform button.primary').click();
+  await page.waitForSelector('#dlg #trclose');
+  ok(/This opening is on record/.test(await page.locator('#dlg').innerText()) && (await page.evaluate(() => window.__calls)).some(c => c.fn === 'tr_rider_reveal' && /parent phone call/.test(c.params.p_reason)),
+     'Transportation: the reason goes to the server with the opening, and the screen says it is on record');
+  await shot('transportation-rider'); await page.locator('#dlg #trclose').click(); }
+await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Route 1, Riverbend north/.test(t) && /Built by hand: there is no map yet/.test(t) && await page.locator('main [data-board]').count() >= 4, 'Transportation: routes list their runs, each run opens who boards, and the screen says there is no map yet');
+  await shot('transportation-routes'); }
+await page.goto(base + '/#/transportation/fleet'); await settled();
+ok(/Not recorded/.test(await page.textContent('main')) && await page.locator('main [data-vehicle]').count() >= 5, 'Transportation: a vehicle with no answer on three-point belts says Not recorded, never a guess');
+await page.goto(base + '/#/transportation/what-the-rules-ask'); await settled();
+{ const t = await page.textContent('main');
+  ok(/never says the district meets a rule/.test(t) && !/\bcompliant\b/i.test(t) && /could not be read/.test(t), 'Transportation: what the rules ask shows what was read and what could not be, and never calls the district compliant'); }
 
 // Energy: the command center is a ranked list, labelled as sample data, and each item opens its evidence
 await page.goto(base + '/#/energy/command-center'); await settled();

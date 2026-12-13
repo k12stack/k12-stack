@@ -9,7 +9,7 @@ begin
     ('facility_rentals', 'Facility Rental Stack', 'live', 2, 'coo'),
     ('projects', 'Project Management Stack', 'live', 3, 'coo'),
     ('energy', 'Energy Management Stack', 'live', 4, 'coo'),
-    ('transportation', 'Transportation Stack', 'coming_soon', 5, 'coo'),
+    ('transportation', 'Transportation Stack', 'live', 5, 'coo'),
     ('business_office', 'Business and Finance Stack', 'live', 10, 'cfo'),
     ('planning_funding', 'Planning and Funding Stack', 'live', 11, 'cfo'),
     ('hr', 'Human Resource Stack', 'live', 20, 'chro'),

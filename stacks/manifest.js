@@ -403,28 +403,55 @@ export default {
       "id": "transportation",
       "name": "Transportation Stack",
       "tag": "Routes and fleet",
-      "blurb": "Routing, fleet and rider-cost intelligence for student transportation.",
+      "blurb": "Riders, stops, runs and routes built by hand, with drivers and the fleet. A rider's home and stop open one rider at a time, with a reason that is kept.",
       "group": "operations",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 5,
       "defaultChief": "coo",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Riders",
+        "Stops and routes",
+        "Drivers",
+        "Fleet",
+        "What the rules ask"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Overview",
+          "Riders",
+          "Stops and routes",
+          "Drivers",
+          "Fleet",
+          "What the rules ask",
+          "Import"
+        ]
       },
       "menuNeeds": {},
-      "importKinds": [],
+      "importKinds": [
+        "transportation_vehicles",
+        "transportation_stops",
+        "transportation_runs"
+      ],
       "settingsCategories": [],
-      "folders": [],
+      "folders": [
+        "stacks/transportation"
+      ],
       "dbModules": [
         "transportation"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/transportation.js"
+      ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_transportation.sql"
+      ],
+      "demoRoles": [
+        "Director of Transportation",
+        "Routing Specialist"
+      ],
+      "tryThis": "As the Routing Specialist, open Riders and assign a rider to a run. Then open that rider's home and stop: it asks for a reason and keeps it. Everything in the demo is sample data."
     },
     {
       "id": "business_office",

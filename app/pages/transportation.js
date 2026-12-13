@@ -1,0 +1,267 @@
+// Transportation Stack, phase 2 (0227): riders, stops, runs, routes, drivers and the fleet, built by hand.
+// Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
+// A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
+import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast } from '../ui.js';
+
+const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
+const go = (v, n) => `<a href="#/transportation/${v}">${n}</a>`;
+const SAMPLE = pill('Sample data', 'warn');
+const sampleNote = 'These buses, stops, runs and points are made up for the demo. They are sample data.';
+const NOT_YOURS = 'Your role does not include the Transportation office screens.';
+const READING = 'This is what was read at the source, shown beside the record. It is a reading aid, not a finding, and no attorney has reviewed it.';
+const blank = v => v === '' || v == null ? null : v;
+const rule = r => r ? `<p class="muted small"><b>${esc(r.citation || '')}${r.cite ? ', ' + esc(r.cite) : ''}.</b> ${esc(r.asks || '')}${r.confirm ? ' <i>Confirm first: ' + esc(r.confirm) + '</i>' : ''}</p>` : '';
+const point = x => x.lat == null ? '<span class="muted">No point yet</span>' : `${esc(x.lat)}, ${esc(x.lng)}`;
+const belts = v => v === true ? pill('Yes', 'ok') : v === false ? pill('No') : pill('Not recorded', 'warn');
+const options = (list, label = x => x.name) => list.map(x => ({ value: x.id, label: label(x) }));
+
+// ---------- riders ----------
+const elig = r => { const e = r.eligibility;
+  if (!e) return '<span class="muted">Not assessed</span>';
+  return `${pill(e.category)} ${pill(e.state, e.state === 'Confirmed' ? 'ok' : 'warn')}
+    <div class="muted small">${e.distance != null ? `${esc(e.distance)} miles, ${esc(String(e.measured_how).toLowerCase())}. ` : ''}${e.cite ? `As read: ${esc(e.citation || '')}, ${esc(e.cite)}. ` : ''}${
+      e.state === 'Confirmed' ? `Confirmed by ${esc(e.confirmed_by || '')}.` : 'A Manager or above confirms it.'}</div>`; };
+const runCell = (r, k, can) => { const a = r[k];
+  return a ? `${esc(a.run)}${can ? ` <a href="#" data-end="${a.assignment}" class="small">end</a>` : ''}` : '<span class="muted">None</span>'; };
+
+async function reveal(r, can) {
+  formDialog('Open this rider\'s home and stop', [{ name: 'reason', label: 'Why are you opening it?', type: 'textarea', required: true, full: true,
+    help: 'A few words someone could read later. Your name, the time and this reason are kept.' }], 'Open', async f => {
+    try {
+      const x = await rpc('tr_rider_reveal', { p_rider: r.id, p_reason: f.reason });
+      openDialog(x.name || 'Rider', `<p class="muted">Opened for: ${esc(f.reason)}. This opening is on record.</p>
+        ${table([{ k: 'Address on file in Student Records', v: x.address || x.address_note || 'None' },
+          { k: 'Home point', v: x.home_lat == null ? 'No point yet' : `${x.home_lat}, ${x.home_lng} (${x.home_source})` },
+          { k: 'Adults who may pick up', v: (x.pickup_adults || []).join(', ') || 'None listed' },
+          ...(x.stops || []).map(s => ({ k: s.direction, v: `${s.run}: ${s.stop}${s.at ? ' at ' + s.at : ''}` }))],
+          [{ h: 'What', k: 'k' }, { h: 'On record', k: 'v' }], { search: false })}
+        <div class="formactions">${can ? '<button id="trhome">Set the home point</button>' : ''}<button class="primary" id="trclose">Close</button></div>`, d => {
+        d.querySelector('#trclose').addEventListener('click', closeDialog);
+        d.querySelector('#trhome')?.addEventListener('click', () => formDialog('Set the home point', [
+          { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: x.home_lat, help: 'Decimal degrees. Leave both blank to clear the point.' },
+          { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: x.home_lng }], 'Save',
+          g => act('tr_set_home_point', { p_rider: r.id, p_lat: blank(g.lat), p_lng: blank(g.lng), p_source: 'Entered by a person' }, 'Home point saved'),
+          'The point is entered by a person. This system does not look an address up on a map yet.'));
+      });
+    } catch (e) { toast(e.message, 'bad'); }
+  }, 'A rider\'s home, stop and pickup adults are restricted. They are not shown in any list.');
+}
+
+const pages = {
+  async Overview() {
+    const o = await soft(rpc('tr_overview'), null);
+    if (!o) { main().innerHTML = head('Transportation overview', NOT_YOURS); return; }
+    main().innerHTML = head('Transportation overview', `Who rides, from which stop, on which run, on which bus, with which driver. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) +
+      kpis([
+        { label: 'Riders with no run', value: go('riders', num(o.unassigned)), tone: o.unassigned ? 'warn' : 'ok', sub: `${num(o.assigned)} of ${num(o.riders)} riders have a run` },
+        { label: 'For a person to look at', value: go('riders', num(o.to_review)), tone: o.to_review ? 'bad' : 'ok', sub: 'a campus change or a reviewed court order' },
+        { label: 'Waiting to be confirmed', value: go('riders', num(o.to_confirm)), tone: o.to_confirm ? 'warn' : 'ok', sub: `${num(o.not_assessed)} riders not assessed yet` },
+        { label: 'Runs over their seats', value: go('stops-and-routes', num(o.runs_over)), tone: o.runs_over ? 'bad' : 'ok', sub: `of ${num(o.runs)} runs` },
+        { label: 'Routes with no driver', value: go('stops-and-routes', num(o.routes_no_driver)), tone: o.routes_no_driver ? 'warn' : 'ok', sub: `${num(o.routes_no_vehicle)} with no vehicle, of ${num(o.routes)} routes` },
+        { label: 'Vehicles in service', value: go('fleet', num(o.vehicles)), sub: `${num(o.vehicles_out)} out of service` },
+        { label: 'Seat belts not recorded', value: go('fleet', num(o.belts_unrecorded)), tone: o.belts_unrecorded ? 'warn' : 'ok', sub: 'vehicles with no answer on three-point belts' },
+        { label: 'Active drivers', value: go('drivers', num(o.drivers)), sub: `${num(o.stops)} stops in use` }]) +
+      (o.runs_over ? card('More riders than seats', `<p>${num(o.runs_over)} run${o.runs_over === 1 ? ' has' : 's have'} more riders assigned than the vehicle has seats. ${go('stops-and-routes', 'Open stops and routes')}</p>${rule(o.capacity_rule)}`) : '') +
+      card('What this does not do yet', `<p class="muted">Routes are built by hand. There is no map, no measured distance, no live bus position and no state report here yet. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
+  },
+
+  async Riders() {
+    const [o, rt] = await Promise.all([soft(rpc('tr_riders'), null), soft(rpc('tr_routes'), {})]);
+    if (!o) { main().innerHTML = head('Riders', NOT_YOURS); return; }
+    const riders = o.riders || [], by = Object.fromEntries(riders.map(r => [r.id, r]));
+    const runs = (rt.routes || []).filter(x => x.active).flatMap(x => (x.runs || []).filter(n => n.active).map(n => ({ ...n, route: x.name })));
+    const acts = r => [
+      o.can_record ? `<button data-cat="${r.id}">Category</button>` : '',
+      o.can_confirm && r.eligibility?.state === 'Pause and confirm' ? `<button data-confirm="${r.id}">Confirm</button>` : '',
+      o.can_route && r.enrolled ? `<button data-assign="${r.id}">Assign</button>` : '',
+      o.can_reveal ? `<button data-reveal="${r.id}">Home and stop</button>` : '',
+      o.can_route && r.review ? `<button data-clear="${r.id}">Checked</button>` : ''].join(' ');
+    main().innerHTML = head('Riders', `Each rider is a student in Student Records. Names are read from there when this screen opens; nothing is copied. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
+      o.can_route ? '<button id="sync">Bring in enrolled students</button>' : '') +
+      (o.share_on ? '' : card('Names are not shared', `<p>${esc(o.share_note || '')} Student Records turns the share on. Until then this list shows riders without names, and no new student becomes a rider by this button.</p>`)) +
+      card('Riders', table(riders, [
+        { h: 'Rider', html: r => `${r.name ? esc(r.name) : '<span class="muted">Name not shared</span>'}${r.enrolled ? '' : ' ' + pill('No longer enrolled', 'warn')}${
+          r.review ? `<div class="small">${pill('Look at this', 'bad')} ${esc(r.review)}</div>` : ''}` },
+        { h: 'Grade', k: 'grade' }, { h: 'Campus', k: 'campus_name' },
+        { h: 'Category', html: elig },
+        { h: 'To school', html: r => runCell(r, 'to_school', o.can_route) }, { h: 'From school', html: r => runCell(r, 'from_school', o.can_route) },
+        { h: 'Home point', html: r => r.has_home ? pill('On file') : '<span class="muted">None</span>' },
+        { h: '', html: acts }], { empty: 'No riders yet. A student becomes a rider when Student Records enrolls them, once the share is on.' })) +
+      card('About the category', `<p class="muted">The category is a person's answer: what it rests on, the measurement and how it was made. It says "Pause and confirm" until a Manager or above confirms it. A built-in estimate is never enough to confirm. Plan-required transportation and school of origin are not recorded here yet. ${READING}</p>`);
+    bind('#sync', 'click', () => act('tr_sync_riders', {}, r => `${r.added} added, ${r.ended} ended`));
+    bind('[data-cat]', 'click', (e, el) => { const r = by[el.dataset.cat], c = r.eligibility || {};
+      formDialog('Record the category', [
+        { name: 'category', label: 'Category', type: 'select', options: o.categories || [], value: c.category, required: true },
+        { name: 'distance', label: 'Distance in miles', type: 'number', step: '0.01', min: 0, value: c.distance, help: 'Along the shortest route on public roads. Leave blank if it was not measured.' },
+        { name: 'how', label: 'How it was measured', type: 'select', blank: 'Not measured', options: o.measures || [], value: c.measured_how },
+        { name: 'note', label: 'Note', type: 'textarea', value: c.note, full: true }], 'Record',
+        f => act('tr_record_eligibility', { p_rider: r.id, p_category: f.category, p_distance: blank(f.distance), p_measured_how: blank(f.how), p_note: blank(f.note) }, 'Recorded. It waits for a Manager or above to confirm.'),
+        'Recording replaces the current answer and keeps the earlier ones.'); });
+    bind('[data-confirm]', 'click', (e, el) => { const r = by[el.dataset.confirm];
+      formDialog('Confirm the category', [{ name: 'basis', label: 'What it rests on', type: 'textarea', full: true,
+        help: r.eligibility.category === 'Hazardous area' ? 'Name the area in the board\'s hazardous-area policy.' : 'Optional: the document or check you relied on.' }], 'Confirm',
+        f => act('tr_confirm_eligibility', { p_rider: r.id, p_basis: blank(f.basis) }, 'Confirmed'),
+        `${esc(r.eligibility.category)}${r.eligibility.distance != null ? `, ${esc(r.eligibility.distance)} miles, ${esc(String(r.eligibility.measured_how).toLowerCase())}` : ''}. Your name goes on it.`); });
+    bind('[data-assign]', 'click', (e, el) => { const r = by[el.dataset.assign];
+      const choices = runs.filter(n => n.campus === r.campus).flatMap(n => (n.stops || []).map(s => ({ value: n.id + '|' + s.stop, label: `${n.name} (${n.direction}): ${s.name}${s.at ? ' at ' + s.at : ''}` })));
+      if (!choices.length) { toast('No run with stops serves this rider\'s campus yet. Add one on Stops and routes.', 'bad'); return; }
+      formDialog('Assign to a run and a stop', [{ name: 'pick', label: 'Run and stop', type: 'select', options: choices, required: true, full: true }], 'Assign',
+        f => { const [run, stop] = f.pick.split('|'); return act('tr_assign_rider', { p_rider: r.id, p_run: run, p_stop: stop }, 'Assigned'); },
+        'Only runs that serve the rider\'s campus are listed. Assigning again in the same direction moves the rider and keeps the earlier assignment on record.'); });
+    bind('[data-end]', 'click', (e, el) => formDialog('End this assignment', [{ name: 'reason', label: 'Why does it end?', type: 'textarea', required: true, full: true }], 'End it',
+      f => act('tr_end_assignment', { p_id: el.dataset.end, p_on: null, p_reason: f.reason }, 'Ended')));
+    bind('[data-reveal]', 'click', (e, el) => reveal(by[el.dataset.reveal], o.can_route));
+    bind('[data-clear]', 'click', (e, el) => formDialog('Say what you checked', [{ name: 'note', label: 'What did you check?', type: 'textarea', required: true, full: true }], 'Clear the flag',
+      f => act('tr_clear_review', { p_rider: el.dataset.clear, p_note: f.note }, 'Cleared'), esc(by[el.dataset.clear].review)));
+  },
+
+  async 'Stops and routes'() {
+    const o = await soft(rpc('tr_routes'), null);
+    if (!o) { main().innerHTML = head('Stops and routes', NOT_YOURS); return; }
+    const E = o.can_route, routes = o.routes || [], stops = o.stops || [], tiers = o.tiers || [];
+    const runBy = Object.fromEntries(routes.flatMap(r => (r.runs || []).map(n => [n.id, { ...n, route: r.id }])));
+    const routeBy = Object.fromEntries(routes.map(r => [r.id, r])), stopBy = Object.fromEntries(stops.map(s => [s.id, s])), tierBy = Object.fromEntries(tiers.map(t => [t.id, t]));
+    const seats = n => n.seats == null ? `${num(n.riders)} riders, no vehicle` : `${num(n.riders)} of ${num(n.seats)} seats${n.over ? ' ' + pill('Over', 'bad') : ''}`;
+    const route = r => card(r.name, `<p>${r.active ? '' : pill('Not in use') + ' '}Vehicle: <b>${esc(r.vehicle_number || 'none yet')}</b>. Driver: <b>${esc(r.driver_name || 'none yet')}</b>. Depot: <b>${esc(r.depot_name || 'none')}</b>.</p>` +
+      table(r.runs || [], [{ h: 'Run', html: n => `${esc(n.name)}${n.active ? '' : ' ' + pill('Not in use')}` }, { h: 'Direction', k: 'direction' }, { h: 'Campus', k: 'campus_name' }, { h: 'Tier', k: 'tier_name' },
+        { h: 'Riders', html: seats },
+        { h: 'Stops, in order', html: n => (n.stops || []).map(s => `${s.at ? esc(s.at) + ' ' : ''}${esc(s.name)}`).join(' › ') || '<span class="muted">No stops yet</span>' },
+        { h: '', html: n => `<button data-board="${n.id}">Who boards</button>${E ? ` <button data-run="${n.id}">Edit</button> <button data-rstops="${n.id}">Stops</button>` : ''}` }],
+        { empty: 'No runs yet. A run is one bus, one direction, one bell.', search: false }),
+      E ? `<span><button data-route="${r.id}">Edit route</button> <button data-addrun="${r.id}">Add a run</button></span>` : '');
+    main().innerHTML = head('Stops and routes', `A route is one vehicle's day. A run is one bus, one direction, one bell. Built by hand: there is no map yet. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
+      E ? '<button id="addroute" class="primary">Add a route</button> <button id="addstop">Add a stop</button> <button id="addtier">Add a tier</button>' : '') +
+      (routes.map(route).join('') || card('Routes', '<div class="empty">No routes yet.</div>')) +
+      card('Stops', table(stops, [{ h: 'Stop', html: s => `${esc(s.name)}${s.active ? '' : ' ' + pill('Not in use')}` }, { h: 'Where the bus stops', k: 'description' }, { h: 'Point', html: point },
+        { h: 'Runs', v: s => num(s.runs), num: true }, { h: '', html: s => E ? `<button data-stop="${s.id}">Edit</button>` : '' }], { empty: 'No stops yet.' }) +
+        '<p class="muted small">A stop\'s name and description never carry a student\'s name or a home address.</p>') +
+      card('Tiers', table(tiers, [{ h: 'Tier', k: 'name' }, { h: 'Morning bell', k: 'morning_bell' }, { h: 'Afternoon bell', k: 'afternoon_bell' },
+        { h: 'Campuses', v: t => (t.campus_names || []).join(', ') }, { h: 'Note', k: 'note' }, { h: '', html: t => E ? `<button data-tier="${t.id}">Edit</button>` : '' }],
+        { empty: 'No tiers yet. A tier is a group of campuses that share bell times.', search: false }) +
+        '<p class="muted small">Bell times here are entered by Transportation. Campus bell schedules are not in the system yet, so check them with each campus.</p>');
+
+    const routeForm = r => formDialog(r ? 'Edit route' : 'Add a route', [
+      { name: 'name', label: 'Name', value: r?.name, required: true },
+      { name: 'vehicle', label: 'Vehicle', type: 'select', blank: 'None yet', options: (o.vehicles || []).map(v => ({ value: v.id, label: v.label })), value: r?.vehicle },
+      { name: 'driver', label: 'Driver', type: 'select', blank: 'None yet', options: options(o.drivers || []), value: r?.driver },
+      { name: 'depot', label: 'Depot', type: 'select', blank: 'None', options: options(o.depots || []), value: r?.depot },
+      { name: 'active', label: 'In use', type: 'select', options: ['Yes', 'No'], value: r && !r.active ? 'No' : 'Yes' }], 'Save',
+      f => act('tr_save_route', { p_id: r?.id || null, p_name: f.name, p_vehicle: blank(f.vehicle), p_driver: blank(f.driver), p_depot: blank(f.depot), p_active: f.active === 'Yes' }));
+    const runForm = (routeId, n) => formDialog(n ? 'Edit run' : 'Add a run', [
+      { name: 'name', label: 'Name', value: n?.name, required: true },
+      { name: 'direction', label: 'Direction', type: 'select', options: ['To school', 'From school'], value: n?.direction },
+      { name: 'campus', label: 'Campus', type: 'select', options: options(o.campuses || []), value: n?.campus, required: true },
+      { name: 'tier', label: 'Tier', type: 'select', blank: 'None', options: options(tiers), value: n?.tier, help: 'The campus has to be in the tier.' },
+      { name: 'active', label: 'In use', type: 'select', options: ['Yes', 'No'], value: n && !n.active ? 'No' : 'Yes' }], 'Save',
+      f => act('tr_save_run', { p_id: n?.id || null, p_route: routeId, p_name: f.name, p_direction: f.direction, p_tier: blank(f.tier), p_campus: f.campus, p_active: f.active === 'Yes' }));
+    const stopForm = s => formDialog(s ? 'Edit stop' : 'Add a stop', [
+      { name: 'name', label: 'Name', value: s?.name, required: true, help: 'What drivers and the office call it. Never a student\'s name.' },
+      { name: 'description', label: 'Where the bus stops', value: s?.description },
+      { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: s?.lat, help: 'Decimal degrees.' }, { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: s?.lng },
+      { name: 'active', label: 'In use', type: 'select', options: ['Yes', 'No'], value: s && !s.active ? 'No' : 'Yes' }], 'Save',
+      f => act('tr_save_stop', { p_id: s?.id || null, p_name: f.name, p_description: blank(f.description), p_lat: blank(f.lat), p_lng: blank(f.lng), p_active: f.active === 'Yes' }));
+    const tierForm = t => openDialog(t ? 'Edit tier' : 'Add a tier', `<form class="grid2" id="trtier">
+      <label>Name<input name="name" value="${esc(t?.name ?? '')}" required></label><label>Note<input name="note" value="${esc(t?.note ?? '')}"></label>
+      <label>Morning bell<input name="morning" type="time" value="${esc(t?.morning_bell ?? '')}"></label><label>Afternoon bell<input name="afternoon" type="time" value="${esc(t?.afternoon_bell ?? '')}"></label>
+      <fieldset class="full"><legend>Campuses in this tier</legend>${(o.campuses || []).map(c => `<label><input type="checkbox" name="c" value="${esc(c.id)}" ${(t?.campuses || []).includes(c.id) ? 'checked' : ''}> ${esc(c.name)}</label>`).join(' ')}</fieldset>
+      <div class="full formactions"><button type="button" class="ghost" id="trcancel">Cancel</button><button class="primary">Save</button></div></form>`, d => {
+      d.querySelector('#trcancel').addEventListener('click', closeDialog);
+      d.querySelector('#trtier').addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target);
+        act('tr_save_tier', { p_id: t?.id || null, p_name: f.get('name'), p_morning: blank(f.get('morning')), p_afternoon: blank(f.get('afternoon')), p_campuses: f.getAll('c'), p_note: blank(f.get('note')) }); });
+    });
+    // The run's stops: give each stop the run makes its place in the order, and a time.
+    const stopsForm = n => { const on = Object.fromEntries((n.stops || []).map((s, i) => [s.stop, { i: i + 1, at: s.at }]));
+      openDialog(`Stops of ${n.name}`, `<p class="muted">Number the stops this run makes, in the order the bus makes them. Leave a stop without a number to leave it off.</p>
+        <form id="trstops"><div class="tablewrap"><table><thead><tr><th>Order</th><th>Stop</th><th>Time</th></tr></thead><tbody>${stops.filter(s => s.active || on[s.id]).map(s => `<tr>
+          <td><input type="number" min="1" name="o:${esc(s.id)}" value="${on[s.id]?.i ?? ''}" aria-label="Order of ${esc(s.name)}"></td><td>${esc(s.name)}</td>
+          <td><input type="time" name="t:${esc(s.id)}" value="${esc(on[s.id]?.at ?? '')}" aria-label="Time at ${esc(s.name)}"></td></tr>`).join('')}</tbody></table></div>
+        <div class="formactions"><button type="button" class="ghost" id="trcancel">Cancel</button><button class="primary">Save the stops</button></div></form>`, d => {
+        d.querySelector('#trcancel').addEventListener('click', closeDialog);
+        d.querySelector('#trstops').addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target);
+          const list = stops.map(s => ({ stop: s.id, n: +f.get('o:' + s.id) || 0, at: f.get('t:' + s.id) || null })).filter(x => x.n > 0).sort((a, b) => a.n - b.n);
+          act('tr_set_run_stops', { p_run: n.id, p_stops: list.map(x => ({ stop: x.stop, at: x.at })) }, 'Stops saved'); });
+      }); };
+    bind('#addroute', 'click', () => routeForm(null)); bind('#addstop', 'click', () => stopForm(null)); bind('#addtier', 'click', () => tierForm(null));
+    bind('[data-route]', 'click', (e, el) => routeForm(routeBy[el.dataset.route])); bind('[data-addrun]', 'click', (e, el) => runForm(el.dataset.addrun, null));
+    bind('[data-run]', 'click', (e, el) => runForm(runBy[el.dataset.run].route, runBy[el.dataset.run])); bind('[data-rstops]', 'click', (e, el) => stopsForm(runBy[el.dataset.rstops]));
+    bind('[data-stop]', 'click', (e, el) => stopForm(stopBy[el.dataset.stop])); bind('[data-tier]', 'click', (e, el) => tierForm(tierBy[el.dataset.tier]));
+    bind('[data-board]', 'click', async (e, el) => { const x = await soft(rpc('tr_run', { p_id: el.dataset.board }), null);
+      if (!x) { toast('That run could not be opened.', 'bad'); return; }
+      openDialog(x.name, `<p>${esc(x.direction)}, ${esc(x.campus_name || '')}. Vehicle ${esc(x.vehicle_number || 'none yet')}${x.seats != null ? `, ${num(x.seats)} seats` : ''}. Driver: ${esc(x.driver_name || 'none yet')}.
+        ${num(x.riders)} rider${x.riders === 1 ? '' : 's'} assigned${x.seats != null && x.riders > x.seats ? ' ' + pill('Over its seats', 'bad') : ''}.</p>${x.seats != null && x.riders > x.seats ? rule(x.capacity_rule) : ''}
+        ${table(x.stops || [], [{ h: 'Order', k: 'seq' }, { h: 'Time', k: 'at' }, { h: 'Stop', k: 'name' }, { h: 'Where', k: 'description' }, { h: 'Riders boarding', v: s => num(s.riders), num: true }], { empty: 'No stops yet.', search: false })}
+        <p class="muted small">This shows how many board at each stop. Which rider boards where opens on the Riders screen, one rider at a time, with a reason.</p>`); });
+  },
+
+  async Drivers() {
+    const o = await soft(rpc('tr_drivers'), null);
+    if (!o) { main().innerHTML = head('Drivers', NOT_YOURS); return; }
+    const E = o.can_drivers, by = Object.fromEntries((o.drivers || []).map(d => [d.id, d]));
+    main().innerHTML = head('Drivers', `A driver is a person in the Transportation department. The name comes from Human Resource; nothing is copied. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
+      E ? '<button id="adddriver" class="primary">Name a driver</button>' : '') +
+      card('Drivers', table(o.drivers || [], [{ h: 'Driver', k: 'name' }, { h: 'Title', k: 'title' }, { h: 'Depot', k: 'depot_name' }, { h: 'Route', html: d => d.route ? esc(d.route) : '<span class="muted">None</span>' },
+        { h: 'Status', html: d => pill(d.status, d.status === 'Active' ? 'ok' : '') }, { h: 'Note', k: 'note' }, { h: '', html: d => E ? `<button data-driver="${d.id}">Edit</button>` : '' }],
+        { empty: 'No drivers named yet.' })) +
+      card('What was read about drivers', `<p class="muted">Licences, certificates, physicals and record checks stay in Human Resource. This screen does not show them and does not say whether a driver may drive: that check is not built yet. ${READING}</p>` +
+        (o.rules || []).map(rule).join(''));
+    bind('#adddriver', 'click', () => { if (!(o.people || []).length) { toast('Everyone in the Transportation department is already a driver. Human Resource adds a person to the department first.', 'bad'); return; }
+      formDialog('Name a driver', [
+        { name: 'person', label: 'Person', type: 'select', options: (o.people || []).map(p => ({ value: p.id, label: p.name + (p.title ? ', ' + p.title : '') })), required: true },
+        { name: 'depot', label: 'Depot', type: 'select', blank: 'None', options: options(o.depots || []) }], 'Name as a driver',
+        f => act('tr_save_driver', { p_id: null, p_person: f.person, p_depot: blank(f.depot) }, 'Driver named'), 'Only people who work in the Transportation department are listed.'); });
+    bind('[data-driver]', 'click', (e, el) => { const d = by[el.dataset.driver];
+      formDialog(`Edit ${d.name}`, [
+        { name: 'depot', label: 'Depot', type: 'select', blank: 'None', options: options(o.depots || []), value: d.depot },
+        { name: 'status', label: 'Status', type: 'select', options: ['Active', 'Inactive'], value: d.status },
+        { name: 'note', label: 'Note', type: 'textarea', value: d.note, full: true, help: 'Nothing about health or credentials goes here.' }], 'Save',
+        f => act('tr_save_driver', { p_id: d.id, p_person: d.person, p_depot: blank(f.depot), p_status: f.status, p_note: blank(f.note) })); });
+  },
+
+  async Fleet() {
+    const o = await soft(rpc('tr_fleet'), null);
+    if (!o) { main().innerHTML = head('Fleet', NOT_YOURS); return; }
+    const E = o.can_fleet, vBy = Object.fromEntries((o.vehicles || []).map(v => [v.id, v])), dBy = Object.fromEntries((o.depots || []).map(d => [d.id, d]));
+    main().innerHTML = head('Fleet', `The vehicles that carry students, and where they are kept. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
+      E ? '<button id="addvehicle" class="primary">Add a vehicle</button> <button id="adddepot">Add a depot</button>' : '') +
+      card('Vehicles', table(o.vehicles || [], [{ h: 'Number', k: 'number' }, { h: 'Kind', k: 'kind' }, { h: 'Seats', v: v => num(v.capacity), num: true },
+        { h: 'Wheelchair positions', v: v => num(v.wheelchair_positions), num: true }, { h: 'Three-point belts', html: v => belts(v.three_point_belts) }, { h: 'Model year', k: 'model_year' },
+        { h: 'Depot', k: 'depot_name' }, { h: 'Route', html: v => v.route ? esc(v.route) : '<span class="muted">None</span>' },
+        { h: 'Status', html: v => pill(v.status, v.status === 'In service' ? 'ok' : v.status === 'Out of service' ? 'warn' : '') }, { h: '', html: v => E ? `<button data-vehicle="${v.id}">Edit</button>` : '' }],
+        { empty: 'No vehicles yet. Add one, or load a sheet on Import.' }) +
+        `<p class="muted small">${READING}</p>${rule(o.rule)}${rule(o.kinds_rule)}`) +
+      card('Depots', table(o.depots || [], [{ h: 'Depot', html: d => `${esc(d.name)}${d.active ? '' : ' ' + pill('Not in use')}` }, { h: 'Address', k: 'address' }, { h: 'Point', html: point },
+        { h: 'Vehicles', v: d => num(d.vehicles), num: true }, { h: '', html: d => E ? `<button data-depot="${d.id}">Edit</button>` : '' }], { empty: 'No depots yet.', search: false }));
+    const vehicleForm = v => formDialog(v ? `Edit vehicle ${v.number}` : 'Add a vehicle', [
+      { name: 'number', label: 'Number', value: v?.number, required: true }, { name: 'kind', label: 'Kind', type: 'select', options: o.kinds || [], value: v?.kind || 'School bus' },
+      { name: 'capacity', label: 'Seats', type: 'number', min: 1, value: v?.capacity, required: true, help: 'Passengers the maker designed it for.' },
+      { name: 'wheelchair_positions', label: 'Wheelchair positions', type: 'number', min: 0, value: v?.wheelchair_positions ?? 0 },
+      { name: 'three_point_belts', label: 'Three-point seat belts', type: 'select', blank: 'Not recorded', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }],
+        value: v?.three_point_belts === true ? 'yes' : v?.three_point_belts === false ? 'no' : '', help: 'Leave it as not recorded when you do not know.' },
+      { name: 'model_year', label: 'Model year', type: 'number', value: v?.model_year }, { name: 'make', label: 'Make', value: v?.make }, { name: 'plate', label: 'Plate', value: v?.plate },
+      { name: 'depot', label: 'Depot', type: 'select', blank: 'None', options: options(o.depots || []), value: v?.depot },
+      { name: 'status', label: 'Status', type: 'select', options: ['In service', 'Out of service', 'Retired'], value: v?.status || 'In service' },
+      { name: 'note', label: 'Note', type: 'textarea', value: v?.note, full: true }], 'Save', f => act('tr_save_vehicle', { p_id: v?.id || null, p_fields: f }));
+    const depotForm = d => formDialog(d ? 'Edit depot' : 'Add a depot', [
+      { name: 'name', label: 'Name', value: d?.name, required: true }, { name: 'address', label: 'Address', value: d?.address },
+      { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: d?.lat, help: 'Decimal degrees.' }, { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: d?.lng },
+      { name: 'active', label: 'In use', type: 'select', options: ['Yes', 'No'], value: d && !d.active ? 'No' : 'Yes' }], 'Save',
+      f => act('tr_save_depot', { p_id: d?.id || null, p_name: f.name, p_address: blank(f.address), p_lat: blank(f.lat), p_lng: blank(f.lng), p_active: f.active === 'Yes' }));
+    bind('#addvehicle', 'click', () => vehicleForm(null)); bind('#adddepot', 'click', () => depotForm(null));
+    bind('[data-vehicle]', 'click', (e, el) => vehicleForm(vBy[el.dataset.vehicle])); bind('[data-depot]', 'click', (e, el) => depotForm(dBy[el.dataset.depot]));
+  },
+
+  async 'What the rules ask'() {
+    const o = await soft(rpc('tr_rules_overview'), null);
+    if (!o) { main().innerHTML = head('What the rules ask', NOT_YOURS); return; }
+    const list = t => (o.requirements || []).filter(r => r.topic === t).map(r => ({ ...r, where: `${r.citation}, ${r.cite}` }));
+    main().innerHTML = head('What the rules ask', 'What Texas and federal sources ask of student transportation, as read at the source, with the ones that could not be read marked.') +
+      `<p class="muted">This is a reading aid, not a finding. It never says the district meets a rule or that a rider counts for funding. No attorney has reviewed these readings and they are not legal advice. Pause and confirm with your board policy and counsel.</p>` +
+      (o.not_read ? card('Not read', `<p>${pill(o.not_read + ' not read', 'warn')} ${num(o.not_read)} of ${num((o.sources || []).length)} sources could not be read at the source by this build. Each says NOT READ below. Nothing in the system rests on them.</p>`) : '') +
+      (o.topics || []).map(t => card(t, table(list(t), [{ h: 'Where', k: 'where' }, { h: 'Item', html: r => `<b>${esc(r.label)}</b><div class="small">${esc(r.asks)}</div>` },
+        { h: 'Confirm before relying on it', html: r => r.confirm ? esc(r.confirm) : '<span class="muted">Read in full</span>' }], { empty: 'Nothing read on this yet.', search: false }))).join('') +
+      card('Sources, and what was read', table(o.sources || [], [{ h: 'Source', html: s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.citation)}</a><div class="muted small">${esc(s.title)}</div>` },
+        { h: 'Standing', html: s => pill(s.kind, s.kind === 'Agency guidance' || s.kind === 'Provider terms' ? 'warn' : '') },
+        { h: 'Read on', html: s => s.read_on ? day(s.read_on) : pill('Not read', 'warn') }, { h: 'What was read', k: 'read' }, { h: 'What the system takes from it', k: 'says' }], { search: false }));
+  },
+};
+export default pages;
