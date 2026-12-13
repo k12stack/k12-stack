@@ -85,7 +85,9 @@ test('a request is sent by voice only after the read-back is confirmed', () => {
   const text = read('ios/K12Stack/Intents/Conversation.swift');
   const confirm = text.indexOf('requestConfirmation(');
   const send = text.indexOf('assistant.send(');
-  assert.ok(confirm > 0 && send > confirm, 'the send must come after the confirmation');
+  const waits = text.indexOf('try await confirm(');
+  assert.ok(confirm > 0 && waits > 0 && send > waits, 'the send must come after the confirmation');
+  assert.ok(!/try\?\s*await confirm\(/.test(text), 'a refused confirmation must stop the request');
   assert.equal(text.split('assistant.send(').length - 1, 1, 'there is one place a voice request is sent');
   for (const file of appSwift) {
     if (file.endsWith('/Intents/Conversation.swift') || file.endsWith('/App/AppModel.swift')) continue;

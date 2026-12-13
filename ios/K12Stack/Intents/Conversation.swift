@@ -36,6 +36,20 @@ struct VoiceCard: View {
     }
 }
 
+/// The request as it is shown while Siri waits for a yes.
+struct ConfirmCard: View {
+    let card: CheckCard
+
+    nonisolated init(card: CheckCard) {
+        self.card = card
+    }
+
+    var body: some View {
+        CheckCardView(card: card)
+            .padding(.horizontal)
+    }
+}
+
 /// Carries one ask from the first sentence to its end with the app closed. It uses the same assistant as the
 /// app's own screen. Every answer and every request goes through the district's server as the signed-in
 /// person, so Siri can reach exactly what that person can reach and nothing more.
@@ -58,6 +72,20 @@ enum Conversation {
         guard (2...4).contains(labels.count) else { return question.text }
         let list = labels.dropLast().joined(separator: ", ") + " or " + (labels.last ?? "")
         return "\(question.text) You can say \(list)."
+    }
+
+    /// Reads a request back, shows it, and waits for a yes. It throws when the person says no, cancels or
+    /// does not answer, so the caller never reaches its send. It runs off the main actor because the system
+    /// takes the card's builder across to its own process.
+    nonisolated static func confirm<I: AppIntent>(_ card: CheckCard, saying dialog: IntentDialog, for intent: I) async throws {
+        try await intent.requestConfirmation(
+            conditions: [],
+            actionName: .send,
+            dialog: dialog,
+            showDialogAsPrompt: true
+        ) {
+            ConfirmCard(card: card)
+        }
     }
 
     /// Takes a turn to its end: asks what is missing, reads a request back, and sends only after a yes.
@@ -95,15 +123,7 @@ enum Conversation {
             }
             // The request is read back and shown. It goes only after a yes. A no, or no answer, ends here
             // with nothing sent, because the line below throws before the send is reached.
-            try await intent.requestConfirmation(
-                conditions: [],
-                actionName: .send,
-                dialog: dialog(opening + card.readBack),
-                showDialogAsPrompt: true
-            ) {
-                CheckCardView(card: card)
-                    .padding(.horizontal)
-            }
+            try await confirm(card, saying: dialog(opening + card.readBack), for: intent)
             switch await assistant.send(pending) {
             case let .sent(result):
                 return Spoken(dialog: result.sentence, card: .sent(result))
