@@ -192,7 +192,7 @@ struct HomeView: View {
                     Text(model.cardLead)
                 }
                 CheckCardView(card: card)
-                Text(card.ready ? "Press Send it when it looks right." : "It cannot be sent as it is. Change what stopped it, or cancel.")
+                Text(card.ready ? "Press Send it, or answer yes, when it looks right." : "It cannot be sent as it is. Change what stopped it, or cancel.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 HStack {

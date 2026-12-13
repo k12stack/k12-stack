@@ -247,6 +247,13 @@ public enum Understand {
         Pattern.test("^\\s*(cancel|never ?mind|stop|forget it)\\b", text)
     }
 
+    /// Words that mean "send it", said to a request that has been read back. A yes with a second thought in it
+    /// ("okay but change the room") is not a yes.
+    public static func isYes(_ text: String) -> Bool {
+        Pattern.test("^\\s*(yes|yep|yeah|send|submit|ok|okay|go ahead)\\b", text)
+            && !Pattern.test("\\b(no|not|don'?t|change|edit|wait|cancel|but|except|instead)\\b", text)
+    }
+
     // MARK: "How many" questions
 
     /// Whether a sentence asks for a number rather than for something to be done.

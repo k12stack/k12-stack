@@ -252,8 +252,8 @@ public struct Assistant: Sendable {
         let said = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if Understand.isCancel(said) { return .dropped(Self.droppedText(pending)) }
         guard let fact = pending.askingFact else {
-            // Nothing is open: the check card is waiting for a press, not for more words.
-            return .refused(pending.ready ? "It is ready. Send it, or cancel." : "It cannot be sent as it is. Change what stopped it, or cancel.")
+            // Nothing is open: the check card is waiting for a yes or a press, not for more words.
+            return .refused(pending.ready ? "It is ready. Say yes to send it, or cancel." : "It cannot be sent as it is. Change what stopped it, or cancel.")
         }
         let today = now()
         let list = pending.choices[fact.key] ?? []

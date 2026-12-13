@@ -271,7 +271,11 @@ final class AppModel {
         busy = true
         defer { busy = false }
         entries.append(Entry(body: .said(said)))
-        if let pending {
+        if let pending, pending.ready, pending.askingFact == nil, card != nil, Understand.isYes(said) {
+            // The request is on the screen. A yes sends it, as it does with Siri.
+            take(await assistant.send(pending), afterSend: true)
+            await reload()
+        } else if let pending {
             take(await assistant.reply(said, to: pending), afterSend: false)
         } else {
             take(await assistant.start(said), afterSend: false)
@@ -293,7 +297,7 @@ final class AppModel {
         await submit(choice.label)
     }
 
-    /// Send, pressed on the check card. Nothing is sent any other way from the app.
+    /// Send, pressed on the check card. The only other way a request goes is a yes to that card, in `submit`.
     func send() async {
         guard let pending, pending.ready, !busy else { return }
         busy = true

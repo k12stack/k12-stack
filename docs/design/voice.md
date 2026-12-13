@@ -71,11 +71,13 @@ A spoken answer can be overheard.
   silence sends nothing.
 - A check the stack stops (tone "bad") cannot be sent by voice or by press.
 - If the app cannot tell whether a send arrived, it says so and does not try again by itself.
-- Inside the app, a request goes only on a press of Send it.
+- Inside the app, a request goes on a press of Send it, or on a yes typed or dictated into the ask bar while the
+  check card is showing.
 
-## Where this differs from the App
-- **A spoken yes.** The web App does not send on a spoken yes. By voice through Siri, the read-back waits for a
-  yes, spoken or tapped, as the master plan set out. Owner decision V1 in the work order.
+## The same rule as the App
+The owner settled the one difference on 2026-12-13: "The app should act like Siri and respond on a spoken yes." A
+request is read back or shown first, and a yes then sends it: by Siri, in the native app, and by the web App's
+microphone. A request a check has stopped is not sent on any yes.
 
 ## The cloud builds
 The app is built on hosted Macs: an unsigned build and the unit tests on every pull request that touches `ios/`,

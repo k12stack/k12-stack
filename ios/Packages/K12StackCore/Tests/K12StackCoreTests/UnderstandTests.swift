@@ -163,6 +163,17 @@ final class UnderstandTests: XCTestCase {
         XCTAssertFalse(Understand.isCancel("the cancel button is broken"))
     }
 
+    func testYesWords() {
+        XCTAssertTrue(Understand.isYes("yes"))
+        XCTAssertTrue(Understand.isYes("Yes, send it"))
+        XCTAssertTrue(Understand.isYes("go ahead"))
+        XCTAssertFalse(Understand.isYes("no"))
+        XCTAssertFalse(Understand.isYes("is that a yes"))
+        XCTAssertFalse(Understand.isYes("yesterday it was cold"))
+        XCTAssertFalse(Understand.isYes("okay but change the room"))
+        XCTAssertFalse(Understand.isYes("yes, wait"))
+    }
+
     // MARK: How many
 
     func testACountQuestionFindsItsMeasure() {
