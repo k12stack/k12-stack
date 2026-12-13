@@ -8,6 +8,7 @@ import { logo, themeBtn } from '../brand.js';
 import { STACK_NAMES } from '../stacks.js';
 import { mountAssistant } from './assistant.js';
 import { worker, badge, phoneRow } from './push.js';
+import { modelRow } from './gemma.js';
 
 const keep = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
@@ -95,7 +96,7 @@ async function shell() {
   if (bar.person === me.person.id) return $('#asst').replaceWith(bar.el);
   bar = { person: me.person.id, el: $('#asst') };
   // Voice is for the demo district only: the browser's own speech recognition may send audio away (voice.js, decision D3)
-  mountAssistant(bar.el, { voice: !state.me.signed_in, reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
+  mountAssistant(bar.el, { voice: !state.me.signed_in, model: () => modelRow($('#model')), reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
     { label: 'your to-dos', words: ['to-do', 'to-dos', 'todo', 'todos', 'tasks', 'due', 'waiting on me'], run: to('role', 'todo') },
     { label: 'your dashboard', words: ['dashboard', 'measures', 'numbers', 'how many'], run: to('role', 'dash') },
     { label: 'your employee file', words: ['employee file', 'pay stub', 'pay stubs', 'paystub', 'leave balance', 'my pay', 'paid'], run: to('file') }] });
@@ -124,8 +125,8 @@ function toDos(w) {
   $('#pane').innerHTML = `${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
     <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
-    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p><div id="phone"></div>`;
-  phoneRow($('#phone'));
+    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p><div id="phone"></div><div id="model"></div>`;
+  phoneRow($('#phone')); modelRow($('#model'));
   document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
     card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));
 }

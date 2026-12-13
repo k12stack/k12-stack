@@ -10,7 +10,7 @@ const src = files.map(f => readFileSync(new URL('app/me/' + f, root), 'utf8')).j
 
 // Add a function here only when the demo answers it, in the same pull request that makes the App call it.
 const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'save_my_measures', 'my_processes', 'process_step',
-  'save_push_subscription', 'remove_push_subscription']);
+  'save_push_subscription', 'remove_push_subscription', 'ai_check']);
 
 test('the App calls only the demo\'s own server functions', () => {
   const called = new Set([...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]));
@@ -21,7 +21,8 @@ test('the App calls only the demo\'s own server functions', () => {
 test('the App reads no table of record and writes nothing', () => {
   const tables = new Set([...src.matchAll(/\bsel\(\s*'([a-z_]+)'/g)].map(m => m[1]));
   assert.deepEqual([...tables], ['demo_personas'], 'the only table it reads is the demo district\'s list of people to try');
-  assert.doesNotMatch(src, /\.from\(|\.insert\(|\.update\(|\.delete\(|\.upsert\(/, 'no direct table access');
+  // caches.delete is the browser's own storage on the phone: taking the downloaded model off the device (gemma.js)
+  assert.doesNotMatch(src, /\.from\(|\.insert\(|\.update\(|(?<!\bcaches)\.delete\(|\.upsert\(/, 'no direct table access');
   assert.doesNotMatch(src, /localStorage/, 'a person\'s choices are kept in Core, not only in the browser');
 });
 
@@ -31,7 +32,9 @@ test('the only thing the App saves is a person\'s own display choice', () => {
   // the person's own yes it runs the stack's existing function with that function's own checks (Core 0211).
   // save_push_subscription and remove_push_subscription turn this device's notifications on and off (Core 0222): the
   // person's own delivery choice, like the channels they pick on the bell.
-  assert.deepEqual([...new Set(writes)].sort(), ['process_step', 'remove_push_subscription', 'save_my_measures', 'save_push_subscription']);
+  // ai_check (Core 0072) asks whether the district allows the model on this device. It saves nothing the person chose:
+  // the district's server logs that the question was asked and what it answered (app/tests/gemma.test.mjs).
+  assert.deepEqual([...new Set(writes)].sort(), ['ai_check', 'process_step', 'remove_push_subscription', 'save_my_measures', 'save_push_subscription']);
 });
 
 test('the assistant sends nothing without the person pressing send', () => {

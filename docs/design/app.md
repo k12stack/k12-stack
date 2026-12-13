@@ -80,7 +80,7 @@ recommendation and connection. The website, the demo and the App follow the same
   stack already publishes for them in `my_measures()` and a link that opens its records. Nothing is counted in the
   App. A question that names no measure opens their dashboard, where every number opens its records.
 - **Gemma is part of the App (owner direction, 2026-12-11).** The model's job is understanding: which process or
-  place a sentence means, and which facts are already in it. It replaces two functions in `app/me/assistant.js`
+  place a sentence means, and which facts are already in it. It stands behind two functions in `app/me/assistant.js`
   (`understand`, `extract`); everything after them is unchanged, and without a model the bar still works by matching
   the words each stack registered. Two places the model can run, and a district can use both:
   on the device (FunctionGemma, Gemma 3 270M tuned for function calling, in the browser, so what the person says
@@ -90,7 +90,38 @@ recommendation and connection. The website, the demo and the App follow the same
 - **Setup pulls the model (owner direction, 2026-12-11).** A district does not ship or copy model files. On a district
   server, setup pulls Gemma from its published source and the provider switch points at it. On the device, the App
   downloads the small model once on first use, shows the size before it starts, keeps it on the phone and works
-  without it until it has arrived. Both need the owner's word on decision D2 before they are built.
+  without it until it has arrived. Decision D2 (owner, 2026-12-12) settled both; the one on the device is built.
+- **The model on the device, as built (`app/me/gemma.js`).**
+  - *Which copy and which license.* The App uses `onnx-community/functiongemma-270m-it-ONNX` on Hugging Face: the
+    open conversion of Google's FunctionGemma for browsers. Google's own page for the model
+    (`google/functiongemma-270m-it`) asks each person to sign in and accept Google's license before a file can be
+    fetched, which a phone cannot do on first use; the open copy asks for nothing (owner, 2026-12-12: "Open copy on
+    the phone"). Both are under the **Gemma Terms of Use** (ai.google.dev/gemma/terms), which include Google's
+    prohibited use policy. K12 Stack does not host, copy or change the model: each device fetches it from Hugging
+    Face, and the offer to download names Gemma and links the terms. A district that turns it on is using Gemma
+    under those terms.
+  - *Size and what it needs.* The copy's smallest build is `q4f16`: 426 MB, plus a 20 MB word list, plus the 27 MB
+    runtime from this site (`app/vendor/`), about 475 MB once. It runs on the device's graphics chip, so it needs a
+    browser with WebGPU and half-precision numbers: a recent phone or computer. (The 290 MB in earlier notes was a
+    build for Android apps that this copy does not carry.) Where it cannot run, nothing is offered and the bar
+    works by word matching.
+  - *Words first, model second.* The word matching still runs first and its answers win. The model is asked only
+    for a sentence the words could not place, and for needed facts the words missed. Its answer is kept only where
+    it can be checked (`settle`): a choice must be one the stack offers, a number or a room must be in what the
+    person said, and a date or the title never comes from the model. The check card says which facts the model
+    filled in, and nothing is sent without the person pressing Send it.
+  - *What leaves the phone.* Nothing the person says. The model's files come down once, on the person's own
+    press, after the size and the terms are shown. Every use first asks `ai_check` (vendor "Gemma on this device",
+    model `functiongemma-270m-it`, use `classification_suggestions`), which logs that it was asked and what it
+    answered; the sentence is not part of that question. A district allows it by adding that vendor to its
+    approved list. A row under the to-dos lets the person take the model off the device.
+  - *The browser policy.* Two openings in `vercel.json`: `'wasm-unsafe-eval'` in `script-src`, so the runtime (a
+    WebAssembly file served by this site) may be compiled, and `https://huggingface.co https://*.hf.co` in
+    `connect-src`, because Hugging Face hands the large files to its own storage hosts. No script comes from
+    outside this site.
+  - *Not proven yet.* The model has not been run on the bar's sentences: it cannot be run in the tests, and Google
+    describes the base model as one meant to be tuned for its task. The first real run is on a phone, on the
+    deployed demo. If it guesses badly, the next step is a version tuned on the processes the stacks register.
 - A person's name and anything else that identifies them is withheld from what is sent to a model (the rule 0203
   applies to Elevate), and every request passes `ai_check`.
 - Scope follows the switch: on My role it reads role work; in the employee file it reads that person's own pay and
