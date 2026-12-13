@@ -40,7 +40,23 @@ export function geo(data) {
   };
 }
 
-export const fileOk = u => typeof u === 'string' && /^https:\/\/[^\s"'<>]+\.pmtiles$/.test(u);
+// A district map file is read only from this site or from the district's own project (its storage), over https, at a
+// plain address: no query and no fragment, so nothing signed and nothing another host could stand behind.
+export function fileOk(u, origins) {
+  if (typeof u !== 'string' || !/^https:\/\/[^\s"'<>?#]+\.pmtiles$/.test(u)) return false;
+  let o; try { o = new URL(u).origin; } catch { return false; }
+  return (origins || []).includes(o);
+}
+// The two places a map file may live: this site, and the project the app is connected to.
+export function own() {
+  const out = [];
+  for (const u of [globalThis.location?.origin, globalThis.K12_CONFIG?.supabaseUrl]) {
+    try { const o = new URL(u).origin; if (o.startsWith('https://') && !out.includes(o)) out.push(o); } catch { /* not set */ }
+  }
+  return out;
+}
+// What a map file asks to be credited with, as plain words: a file's own text is never put on the page as markup.
+export const credit = meta => String(meta?.attribution || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
 
 // The street layers this screen knows how to draw, bottom to top, in the two common namings of a street map file
 // (Protomaps and OpenMapTiles). A layer the file has and this list does not is left out.
@@ -67,9 +83,9 @@ export function streetLayers(ids, C) {
 }
 
 // The map's style. With no district map file it is a plain background and names no address at all.
-export function style(C, tiles) {
+export function style(C, tiles, origins = own()) {
   const bg = { id: 'bg', type: 'background', paint: { 'background-color': C.land } };
-  if (!tiles || !fileOk(tiles.file)) return { version: 8, sources: {}, layers: [bg] };
+  if (!tiles || !fileOk(tiles.file, origins)) return { version: 8, sources: {}, layers: [bg] };
   return { version: 8, sources: { streets: { type: 'vector', url: 'pmtiles://' + tiles.file } }, layers: [bg, ...streetLayers(tiles.layers, C)] };
 }
 
@@ -103,23 +119,24 @@ function reader() {
 }
 // Opens the district's map file far enough to learn which layers it has and where it is. Null when it cannot be read.
 async function streets(ml, file) {
-  if (!fileOk(file)) return null;
+  if (!fileOk(file, own())) return null;
   const pm = await reader();
   if (!protocol) { protocol = new pm.Protocol(); ml.addProtocol('pmtiles', protocol.tile); }
   const p = new pm.PMTiles(file); protocol.add(p);
   const [h, meta] = await Promise.all([p.getHeader(), p.getMetadata()]);
   const layers = (meta?.vector_layers || []).map(l => l.id);
   const box = [h.minLon, h.minLat, h.maxLon, h.maxLat].every(Number.isFinite) && h.maxLon > h.minLon ? [[h.minLon, h.minLat], [h.maxLon, h.maxLat]] : null;
-  return { file, layers, box };
+  return { file, layers, box, credit: credit(meta) };
 }
 
+const ELSEWHERE = 'The map file is not on this site or in the district\'s own storage, so it was not read. The map shows a plain background.';
 const PLAIN = 'The district map file could not be read, so the map shows a plain background.';
 let live = null;        // the one map on the page
 const views = {};       // where each map was last left, so saving a change does not jump it back
 
 // Draws a map into el. data is what tr_map returns (depots, stops, runs, tiles).
 // opt: key (the view is remembered under it; with none it is not), selected (a stop id), onPick(stopId),
-// onDrag({lat, lng}), onNote(text), and mark ({lat, lng}): one more place to show, which the map opens on. A mark is
+// onDrag({lat, lng}), onNote(text), onCredit(text: what the map file asks to be credited with), and mark ({lat, lng}): one more place to show, which the map opens on. A mark is
 // the only way anything but a depot, a stop or a run reaches a map, and the screen that passes one answers for it.
 // Returns { ok: true, select, move, cancel, show, remove } or { ok: false, note } when no map can be drawn.
 export async function draw(el, data, opt = {}) {
@@ -130,7 +147,8 @@ export async function draw(el, data, opt = {}) {
   if (!el.isConnected) return { ok: false, note: '' };
   const C = colours(), g = geo(data);
   let tiles = null;
-  if (data?.tiles?.file) { try { tiles = await streets(ml, data.tiles.file); if (!tiles) note(PLAIN); } catch { note(PLAIN); } }
+  if (data?.tiles?.file && !fileOk(data.tiles.file, own())) note(ELSEWHERE);
+  else if (data?.tiles?.file) { try { tiles = await streets(ml, data.tiles.file); if (!tiles) note(PLAIN); } catch { note(PLAIN); } }
   if (tiles && !tiles.layers.some(n => KNOWN.some(k => k[0] === n))) { note('The district map file holds no street layers this screen knows, so the map shows a plain background.'); tiles = null; }
   const mark = placed(opt.mark) ? at(opt.mark) : null, view = opt.key ? views[opt.key] : null, box = bounds(g.points) || tiles?.box || null;
   if (!mark && !view && !box) return { ok: false, note: 'Nothing has a point yet. Give a stop or a depot a point by typing it, and the map opens there.' };
@@ -139,11 +157,15 @@ export async function draw(el, data, opt = {}) {
   try {
     map = new ml.Map({ container: el, style: style(C, tiles), attributionControl: false, dragRotate: false, pitchWithRotate: false, maxPitch: 0,
       ...(mark ? { center: mark, zoom: 15 } : view ? { center: view.center, zoom: view.zoom } : { bounds: box, fitBoundsOptions: { padding: 48, maxZoom: 15 } }) });
-  } catch { return { ok: false, note: 'This device could not draw the map. Everything below still works without it.' }; }
-  if (mark) new ml.Marker({ color: C.ink }).setLngLat(mark).addTo(map);
-  map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
-  if (map.touchZoomRotate?.disableRotation) map.touchZoomRotate.disableRotation();
-  if (map.keyboard?.disableRotation) map.keyboard.disableRotation();   // north stays up: these maps are read like a street list, not flown over
+    if (mark) new ml.Marker({ color: C.ink }).setLngLat(mark).addTo(map);
+    map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
+    if (map.touchZoomRotate?.disableRotation) map.touchZoomRotate.disableRotation();
+    if (map.keyboard?.disableRotation) map.keyboard.disableRotation();   // north stays up: these maps are read like a street list, not flown over
+  } catch {
+    try { map?.remove(); } catch { /* it never opened */ }
+    return { ok: false, note: 'This device could not draw the map. Everything below still works without it.' };
+  }
+  if (tiles?.credit && opt.onCredit) opt.onCredit(tiles.credit);   // the file's own credit line, as plain words
   map.on('error', () => note(tiles ? 'Part of the district map file could not be read. Stops and runs are still drawn.' : 'Part of the map could not be drawn.'));
   if (opt.key) map.on('moveend', () => { const c = map.getCenter(); views[opt.key] = { center: [c.lng, c.lat], zoom: map.getZoom() }; });
 

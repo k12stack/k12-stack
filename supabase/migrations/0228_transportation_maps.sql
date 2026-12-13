@@ -32,7 +32,7 @@ select o.id, v.key, v.value, v.basis, 'Transportation', v.label, v.description, 
   ('transportation_map_file', '""'::jsonb,
    'A district choice. No law sets it. The file is a street map and holds nothing about a student.',
    'Address of the district map file',
-   'The https address of a PMTiles street map file in the district''s own storage, ending in .pmtiles. Used only when the map background is District map file.',
+   'The https address of a PMTiles street map file in the district''s own storage, ending in .pmtiles, with no question mark and no # in it. A file on any other host is not read. Used only when the map background is District map file.',
    null::jsonb)
   ) v(key, value, basis, label, description, options)
  where not exists (select 1 from settings s where s.org_id = o.id and s.key = v.key);
@@ -55,6 +55,13 @@ select _legal_hold_guard_on('tr_versions');
 create index on tr_versions (org_id, at desc); create index on tr_versions (stop); create index on tr_versions (run);
 revoke select on tr_versions from authenticated;
 
+-- What the undo of a change is called. Undoing an undo reads as doing the change again, not as "Undid: Undid: ...".
+create or replace function _tr_undo_label(p_label text) returns text language sql immutable set search_path = public as $$
+  select case when p_label like 'Undid: %' then 'Redid: ' || substr(p_label, 8)
+              when p_label like 'Redid: %' then 'Undid: ' || substr(p_label, 8)
+              else 'Undid: ' || p_label end
+$$;
+
 -- A stop's version is written by the table itself, so the screen, the import and an undo all leave one.
 create or replace function _tr_stop_versioned() returns trigger language plpgsql security definer set search_path = public as $$
 declare was jsonb; is_ jsonb; lbl text; undo_ uuid := nullif(current_setting('k12.tr_undoing', true), '')::uuid; v uuid;
@@ -68,13 +75,14 @@ begin
       when old.active and not new.active then 'Took ' || new.name || ' out of use'
       when not old.active and new.active then 'Put ' || new.name || ' back in use'
       when old.name = new.name and old.description is not distinct from new.description and old.lat is null and new.lat is not null then 'Placed ' || new.name || ' on the map'
+      when old.name = new.name and old.description is not distinct from new.description and old.lat is not null and new.lat is null then 'Took ' || new.name || ' off the map'
       when old.name = new.name and old.description is not distinct from new.description then 'Moved ' || new.name
       when old.name <> new.name and (old.lat, old.lng) is not distinct from (new.lat, new.lng) then 'Renamed ' || old.name || ' to ' || new.name
       else 'Changed ' || new.name end;
   else
     lbl := 'Added ' || new.name;
   end if;
-  if undo_ is not null then lbl := 'Undid: ' || (select label from tr_versions where id = undo_); end if;
+  if undo_ is not null then lbl := _tr_undo_label((select label from tr_versions where id = undo_)); end if;
   insert into tr_versions (org_id, stop, label, before, after, person, undoes) values (new.org_id, new.id, lbl, was, is_, current_person_id(), undo_) returning id into v;
   if undo_ is not null then update tr_versions set undone_by = v where id = undo_; end if;
   perform set_config('k12.tr_version', v::text, true);
@@ -101,7 +109,7 @@ create or replace function _tr_apply_run_stops(p_run uuid, p_stops jsonb, p_undo
 language plpgsql security definer set search_path = public as $$
 declare s jsonb := coalesce(p_stops, '[]'); left_ text; n tr_runs; bs uuid[]; bt text[]; as_ uuid[]; at_ text[]; v uuid; lbl text; h text;
 begin
-  select * into n from tr_runs where id = p_run;
+  select * into n from tr_runs where id = p_run for update;        -- one edit of a run's stops at a time
   if n.id is null then return refuse('transportation.route.manage', 'No such run.'); end if;
   if jsonb_typeof(s) <> 'array' then return refuse('transportation.route.manage', 'Send the stops as a list.'); end if;
   if exists (select 1 from jsonb_array_elements(s) x where not exists (select 1 from tr_stops t where t.id::text = x ->> 'stop' and t.active)) then
@@ -125,7 +133,7 @@ begin
     raise;
   end;
   insert into tr_run_stops (run, stop, seq, at) select p_run, (x.v ->> 'stop')::uuid, x.n, _tr_time(x.v ->> 'at') from jsonb_array_elements(s) with ordinality x(v, n);
-  lbl := case when p_undoes is not null then 'Undid: ' || (select label from tr_versions where id = p_undoes) else 'Changed the stops of ' || n.name end;
+  lbl := case when p_undoes is not null then _tr_undo_label((select label from tr_versions where id = p_undoes)) else 'Changed the stops of ' || n.name end;
   insert into tr_versions (org_id, run, label, before_stops, after_stops, before_times, after_times, person, undoes)
     values (n.org_id, p_run, lbl, bs, as_, bt, at_, current_person_id(), p_undoes) returning id into v;
   if p_undoes is not null then update tr_versions set undone_by = v where id = p_undoes; end if;
@@ -142,41 +150,59 @@ begin
   return a || r;
 end $$;
 
-create or replace function tr_undo(p_version uuid) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('transportation.route.manage', 'transportation'); v tr_versions; s tr_stops; now_ jsonb; cs uuid[]; ct text[]; r jsonb; stops jsonb;
+-- Why a change cannot be undone now, or null when it can. tr_undo refuses with this sentence and the map offers Undo
+-- only where this is null, so the screen never offers an undo that the server would refuse.
+create or replace function _tr_undo_refusal(v tr_versions) returns text language plpgsql stable security definer set search_path = public as $$
+declare s tr_stops; cs uuid[]; ct text[]; left_ text;
 begin
-  if not (a ->> 'allowed')::boolean then return a; end if;
-  select * into v from tr_versions where id = p_version;
-  if v.id is null then return refuse('transportation.route.manage', 'No such change.'); end if;
-  if v.undone_by is not null then return refuse('transportation.route.manage', 'That change was already undone.'); end if;
-
+  if v.undone_by is not null then return 'That change was already undone.'; end if;
   if v.stop is not null then
     select * into s from tr_stops where id = v.stop;
-    now_ := jsonb_build_object('name', s.name, 'description', s.description, 'lat', s.lat, 'lng', s.lng, 'active', s.active);
-    if now_ <> v.after then return refuse('transportation.route.manage', format('%s was changed again after this. Undo the later change first.', s.name)); end if;
-    if v.before is null or not (v.before ->> 'active')::boolean then
-      if exists (select 1 from tr_assignments where stop = s.id and ends_on is null) then return refuse('transportation.route.manage', 'Riders board at this stop. Move them first.'); end if;
-    end if;
-    if v.before is null and exists (select 1 from tr_run_stops where stop = s.id) then
-      return refuse('transportation.route.manage', 'This stop is on a run. Take it off the run first.'); end if;
+    if jsonb_build_object('name', s.name, 'description', s.description, 'lat', s.lat, 'lng', s.lng, 'active', s.active) <> v.after then
+      return format('%s was changed again after this. Undo the later change first.', s.name); end if;
+    if v.before is null and not s.active then return format('%s is already out of use, so there is nothing to undo.', s.name); end if;
+    if (v.before is null or not (v.before ->> 'active')::boolean) and exists (select 1 from tr_assignments where stop = s.id and ends_on is null) then
+      return 'Riders board at this stop. Move them first.'; end if;
+    if v.before is null and exists (select 1 from tr_run_stops where stop = s.id) then return 'This stop is on a run. Take it off the run first.'; end if;
     if v.before is not null and exists (select 1 from tr_stops where lower(name) = lower(v.before ->> 'name') and id <> s.id) then
-      return refuse('transportation.route.manage', format('Another stop is now named %s. Rename one of them first.', v.before ->> 'name')); end if;
+      return format('Another stop is now named %s. Rename one of them first.', v.before ->> 'name'); end if;
+    return null;
+  end if;
+  select coalesce(array_agg(rs.stop order by rs.seq), '{}'), coalesce(array_agg(to_char(rs.at, 'HH24:MI') order by rs.seq), '{}') into cs, ct from tr_run_stops rs where rs.run = v.run;
+  if cs is distinct from v.after_stops or ct is distinct from v.after_times then
+    return format('The stops of %s were changed again after this. Undo the later change first.', (select name from tr_runs where id = v.run)); end if;
+  if exists (select 1 from unnest(v.before_stops) x(s) where not exists (select 1 from tr_stops t where t.id = x.s and t.active)) then
+    return 'A run stops only at stops that are on file and in use.'; end if;
+  select t.name into left_ from tr_assignments x join tr_stops t on t.id = x.stop where x.run = v.run and x.ends_on is null and not (x.stop = any (v.before_stops)) limit 1;
+  if left_ is not null then return format('Riders board at %s on this run. Move them before taking the stop off.', left_); end if;
+  return null;
+end $$;
+
+create or replace function tr_undo(p_version uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a jsonb := authorize('transportation.route.manage', 'transportation'); v tr_versions; why text; r jsonb; stops jsonb;
+begin
+  if not (a ->> 'allowed')::boolean then return a; end if;
+  -- The change and the thing it changed are held until this ends, so two people cannot undo past each other.
+  select * into v from tr_versions where id = p_version for update;
+  if v.id is null then return refuse('transportation.route.manage', 'No such change.'); end if;
+  if v.stop is not null then perform 1 from tr_stops where id = v.stop for update; else perform 1 from tr_runs where id = v.run for update; end if;
+  why := _tr_undo_refusal(v);
+  if why is not null then return refuse('transportation.route.manage', why); end if;
+
+  if v.stop is not null then
     perform set_config('k12.tr_version', '', true);
     perform set_config('k12.tr_undoing', v.id::text, true);
     if v.before is null then
-      update tr_stops set active = false where id = s.id;             -- an added stop goes out of use. Nothing is erased.
+      update tr_stops set active = false where id = v.stop;           -- an added stop goes out of use. Nothing is erased.
     else
       update tr_stops set name = v.before ->> 'name', description = v.before ->> 'description', lat = (v.before ->> 'lat')::numeric, lng = (v.before ->> 'lng')::numeric,
-             active = (v.before ->> 'active')::boolean where id = s.id;
+             active = (v.before ->> 'active')::boolean where id = v.stop;
     end if;
     perform set_config('k12.tr_undoing', '', true);
-    return a || jsonb_build_object('id', s.id, 'version', nullif(current_setting('k12.tr_version', true), ''));
+    return a || jsonb_build_object('id', v.stop, 'version', nullif(current_setting('k12.tr_version', true), ''));
   end if;
 
-  select coalesce(array_agg(rs.stop order by rs.seq), '{}'), coalesce(array_agg(to_char(rs.at, 'HH24:MI') order by rs.seq), '{}') into cs, ct from tr_run_stops rs where rs.run = v.run;
-  if cs is distinct from v.after_stops or ct is distinct from v.after_times then
-    return refuse('transportation.route.manage', format('The stops of %s were changed again after this. Undo the later change first.', (select name from tr_runs where id = v.run))); end if;
   select coalesce(jsonb_agg(jsonb_build_object('stop', x.s, 'at', v.before_times[x.n]) order by x.n), '[]') into stops from unnest(v.before_stops) with ordinality x(s, n);
   r := _tr_apply_run_stops(v.run, stops, v.id);
   if not (r ->> 'allowed')::boolean then return r; end if;
@@ -184,13 +210,16 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ reads
+-- The shape of the address is checked here. That the file sits on this site or in the district's own project is
+-- checked in the browser (app/maps.js, fileOk and own), because the database does not know the project's address.
+-- A file anywhere else is never read, whatever this setting holds.
 create or replace function _tr_tiles() returns jsonb language sql stable security definer set search_path = public as $$
   select case
     when coalesce(x.b, 'None') <> 'District map file' then jsonb_build_object('provider', 'None', 'file', null)
     when coalesce(x.f, '') = '' then jsonb_build_object('provider', x.b, 'file', null,
            'problem', 'The map background is set to District map file, and no map file address is set. Stops and runs are shown on a plain background.')
-    when x.f !~ '^https://[^[:space:]"''<>]+\.pmtiles$' then jsonb_build_object('provider', x.b, 'file', null,
-           'problem', 'The map file address has to be an https address that ends in .pmtiles. Stops and runs are shown on a plain background.')
+    when x.f !~ '^https://[^[:space:]"''<>?#]+\.pmtiles$' then jsonb_build_object('provider', x.b, 'file', null,
+           'problem', 'The map file address has to be a plain https address that ends in .pmtiles, with no question mark and no # in it. Stops and runs are shown on a plain background.')
     else jsonb_build_object('provider', x.b, 'file', x.f) end
     from (select _setting('transportation_map_background') #>> '{}' as b, trim(_setting('transportation_map_file') #>> '{}') as f) x
 $$;
@@ -215,11 +244,11 @@ create or replace function tr_map() returns jsonb language sql stable security d
               where n.active and r.active),
     'history', (select coalesce(jsonb_agg(h.j order by h.at desc), '[]')
                   from (select v.at, jsonb_build_object('id', v.id, 'label', v.label, 'at', v.at, 'by', _tr_person(v.person), 'what', case when v.stop is not null then 'stop' else 'run' end,
-                                 'undone', v.undone_by is not null, 'can_undo', v.undone_by is null and _tr_can('transportation.route.manage')) as j
+                                 'undone', v.undone_by is not null, 'can_undo', _tr_can('transportation.route.manage') and _tr_undo_refusal(v) is null) as j
                           from tr_versions v order by v.at desc limit 40) h))
    where _tr_can('transportation.view')
 $$;
 
-revoke all on function _tr_stop_versioned(), _tr_apply_run_stops(uuid, jsonb, uuid), _tr_tiles() from public, anon, authenticated;
+revoke all on function _tr_undo_label(text), _tr_undo_refusal(tr_versions), _tr_stop_versioned(), _tr_apply_run_stops(uuid, jsonb, uuid), _tr_tiles() from public, anon, authenticated;
 
 select _hand_functions_to_app();

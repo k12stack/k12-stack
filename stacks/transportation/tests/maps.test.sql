@@ -99,6 +99,7 @@ set role authenticated;
 select t_ok(not t_allowed(tr_undo((:'mv'::jsonb ->> 'version')::uuid)) and tr_undo((:'mv'::jsonb ->> 'version')::uuid) ->> 'reason' like '%already%', 'A change is undone once');
 select t_allowed(tr_undo((:'un'::jsonb ->> 'version')::uuid)) as redo \gset
 select t_ok(:'redo'::boolean and (tr_map() -> 'stops')::text like '%29.611111%', 'Undoing the undo moves it again');
+select t_ok(tr_map() #>> '{history,0,label}' = 'Redid: Moved Elm and 3rd', 'An undo that is undone reads as done again, not as an undo of an undo');
 select tr_move_stop(:'s2', 29.622, -95.622) as mv2 \gset
 select t_allowed(tr_move_stop(:'s2', 29.623, -95.623)) as did \gset
 select t_ok(:'did'::boolean and not t_allowed(tr_undo((:'mv2'::jsonb ->> 'version')::uuid)) and tr_undo((:'mv2'::jsonb ->> 'version')::uuid) ->> 'reason' like '%changed again%',
@@ -138,6 +139,36 @@ select t_ok(:'did'::boolean and (select not active from tr_stops where id = :'s4
 select t_ok(not exists (select 1 from tr_versions where label ~* 'Ava|29\.51') and not exists (select 1 from information_schema.columns where table_name = 'tr_versions' and column_name ~ 'rider|student|home'),
             'The history is about stops and runs. It holds nothing about a rider');
 
+-- ------------------------------------------------------------------ what a change is called, and which can be undone
+set role authenticated;
+select tr_save_stop(null, 'Pine Row', null, null, null) ->> 'id' as s5 \gset
+select t_allowed(tr_save_stop(:'s5', 'Pine Row', null, 29.65, -95.65)) as placed \gset
+select t_allowed(tr_save_stop(:'s5', 'Pine Row East', null, 29.65, -95.65)) as renamed \gset
+select t_allowed(tr_save_stop(:'s5', 'Pine Row East', null, 29.65, -95.65, false)) as retired \gset
+select t_allowed(tr_save_stop(:'s5', 'Pine Row East', null, 29.65, -95.65, true)) as back \gset
+select t_allowed(tr_save_stop(:'s5', 'Pine Row East', null, null, null, true)) as cleared \gset
+reset role;
+select t_ok(:'placed'::boolean and :'renamed'::boolean and :'retired'::boolean and :'back'::boolean and :'cleared'::boolean
+            and (select array_agg(label order by at) from tr_versions where stop = :'s5')
+                = array['Added Pine Row', 'Placed Pine Row on the map', 'Renamed Pine Row to Pine Row East', 'Took Pine Row East out of use', 'Put Pine Row East back in use', 'Took Pine Row East off the map'],
+            'Each kind of change to a stop is named for what it did');
+set role authenticated;
+select t_ok((select count(*) = 6 and count(*) filter (where (h ->> 'can_undo')::boolean) = 1
+                    and bool_and((h ->> 'can_undo')::boolean = (h ->> 'label' = 'Took Pine Row East off the map'))
+               from jsonb_array_elements(tr_map() -> 'history') h where h ->> 'label' like '%Pine Row%'),
+            'Undo is offered on the newest change to a stop, and not on the ones under it');
+select t_ok((select bool_and(not (h ->> 'can_undo')::boolean) and count(*) = 2 from jsonb_array_elements(tr_map() -> 'history') h
+              where h ->> 'id' in (:'mv2'::jsonb ->> 'version', :'rs2'::jsonb ->> 'version')),
+            'Undo is not offered where it would be refused: a stop moved again since, and a run whose undo would strand riders');
+select tr_save_stop(null, 'Spare corner', null, null, null, false) ->> 'id' as s6 \gset
+reset role;
+select id as v6 from tr_versions where stop = :'s6' \gset
+set role authenticated;
+select t_ok(not t_allowed(tr_undo(:'v6')) and tr_undo(:'v6') ->> 'reason' like '%already out of use%'
+            and not (select (h ->> 'can_undo')::boolean from jsonb_array_elements(tr_map() -> 'history') h where h ->> 'id' = :'v6'),
+            'An undo that would change nothing is refused and not offered');
+reset role;
+
 -- ------------------------------------------------------------------ the district's map file
 select set_config('request.jwt.claims', '', false) \g /dev/null
 update settings set value = '"District map file"' where key = 'transportation_map_background';
@@ -151,18 +182,32 @@ update settings set value = '"http://example.com/x.pmtiles"' where key = 'transp
 set role authenticated;
 select t_ok(tr_map() #>> '{tiles,file}' is null and tr_map() #>> '{tiles,problem}' like '%https%', 'A map file address that is not https is not handed to the screen, and the map says why');
 
+reset role;
+update settings set value = '"https://example.supabase.co/storage/v1/object/public/maps/d?token=a&f=.pmtiles"' where key = 'transportation_map_file';
+set role authenticated;
+select tr_map() -> 'tiles' as q1 \gset
+reset role;
+update settings set value = '"https://example.supabase.co/storage/v1/object/public/maps/d.pmtiles#x.pmtiles"' where key = 'transportation_map_file';
+set role authenticated;
+select t_ok(:'q1'::jsonb ->> 'file' is null and :'q1'::jsonb ->> 'problem' like '%question mark%' and tr_map() #>> '{tiles,file}' is null,
+            'A map file address with a query or a fragment is not handed to the screen: nothing signed, nothing hidden after the name');
+
 select coalesce(tr_map() ->> 'sample', 'missing') as before_sample \gset
 reset role;
 update tr_stops set sample = true where id = :'s1';
 set role authenticated;
 select t_ok(:'before_sample' = 'false' and (tr_map() ->> 'sample') = 'true', 'The map says when its stops are sample data');
 
--- ------------------------------------------------------------------ a second district, and a sandbox copy
+-- ------------------------------------------------------------------ a second district (a sandbox copy is in core/tests/sandbox_full_demo.test.sql)
 reset role;
 \set B 'b0000000-0000-0000-0000-00000000007c'
 insert into organizations (id, name, slug) values (:'B', 'Second ISD (synthetic)', 'second-maps');
 select set_config('k12.org', :'B', false);
 set role k12_app;
 select t_ok((select count(*) from tr_versions) = 0, 'Another district sees none of this history');
+with u as (update tr_stops set lat = 1.0 where id = :'s1' returning 1) select count(*) as touched from u \gset
+select t_ok(:touched = 0 and not exists (select 1 from tr_stops where id = :'s1') and not exists (select 1 from tr_versions where id = (:'mv'::jsonb ->> 'version')::uuid),
+            'From another district, the first district''s stop and its changes are not there to move or undo, even by id');
 reset role;
+select t_ok((select lat <> 1.0 from tr_stops where id = :'s1'), 'and the stop is where the first district left it');
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);

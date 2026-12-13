@@ -414,7 +414,7 @@ await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
   const t = await page.textContent('main');
   ok(/No rider is on this map/.test(t) && /not the road the bus takes/.test(t) && await page.locator('main [data-show]').count() === 9 && !/\b30\.95\d{2}\b/.test(t),
      'Transportation: the map screen lists every stop beside the map, says its lines are not the road, and carries no rider\'s point');
-  ok(/Moved Sample Ridge Court/.test(t) && /Sam Whitfield/.test(t) && await page.locator('main [data-undo]').count() >= 1, 'Transportation: recent changes name who moved what, and each can be undone');
+  ok(/Moved Sample Ridge Court/.test(t) && /Sam Whitfield/.test(t) && await page.locator('main [data-undo]').count() >= 1, 'Transportation: recent changes name who moved what, and the newest can be undone');
   await page.waitForFunction(() => document.querySelector('#trmap canvas') || !document.querySelector('#trmap'), null, { timeout: 20000 }).catch(() => {});
   const drawn = await page.locator('#trmap canvas').count() === 1;
   ok(drawn || /without it/.test(await page.textContent('#trmapnote')), `Transportation: the map draws, or the screen says it could not and carries on (${drawn ? 'drawn' : 'not drawn here'})`);

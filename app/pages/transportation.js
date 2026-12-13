@@ -45,8 +45,12 @@ async function reveal(r, can) {
         d.querySelector('#trclose').addEventListener('click', closeDialog);
         // The home point goes on a map only here: after the opening above is on record, for this one rider, and the view is not remembered.
         const box = d.querySelector('#trhomemap'), homeNote = t => { const n = d.querySelector('#trhomenote'); if (n && t) n.textContent = t; };
-        if (box) soft(rpc('tr_map'), {}).then(m => draw(box, m, { mark: { lat: x.home_lat, lng: x.home_lng }, onNote: homeNote }))
-          .then(m => { if (m.ok) d.addEventListener('close', () => m.remove(), { once: true }); else { box.remove(); homeNote(m.note); } }).catch(() => box.remove());
+        if (box) soft(rpc('tr_map'), {}).then(m => draw(box, m, { mark: { lat: x.home_lat, lng: x.home_lng }, onNote: homeNote,
+          onCredit: t => { const n = d.querySelector('#trhomenote'); if (n && t) n.textContent = `${n.textContent} Map background: ${t}`.trim(); } }))
+          .then(m => {
+            if (m.ok && (!d.open || !box.isConnected)) { m.remove(); return; }   // closed while the map was loading: the home point does not stay drawn
+            if (m.ok) d.addEventListener('close', () => m.remove(), { once: true }); else { box.remove(); homeNote(m.note); }
+          }).catch(() => { box.remove(); homeNote('The map did not load. Everything here still works without it.'); });
         d.querySelector('#trhome')?.addEventListener('click', () => formDialog('Set the home point', [
           { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: x.home_lat, help: 'Decimal degrees. Leave both blank to clear the point.' },
           { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: x.home_lng }], 'Save',
@@ -72,7 +76,7 @@ const pages = {
         { label: 'Seat belts not recorded', value: go('fleet', num(o.belts_unrecorded)), tone: o.belts_unrecorded ? 'warn' : 'ok', sub: 'vehicles with no answer on three-point belts' },
         { label: 'Active drivers', value: go('drivers', num(o.drivers)), sub: `${num(o.stops)} stops in use` }]) +
       (o.runs_over ? card('More riders than seats', `<p>${num(o.runs_over)} run${o.runs_over === 1 ? ' has' : 's have'} more riders assigned than the vehicle has seats. ${go('stops-and-routes', 'Open stops and routes')}</p>${rule(o.capacity_rule)}`) : '') +
-      card('What this does not do yet', `<p class="muted">Routes are built by hand. There is no map, no measured distance, no live bus position and no state report here yet. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
+      card('What this does not do yet', `<p class="muted">Routes are built by hand. The map draws straight lines between stops, not roads. There is no measured distance, no live bus position and no state report here yet. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
   },
 
   async Riders() {
@@ -211,6 +215,7 @@ const pages = {
     main().innerHTML = head('Map', `Depots, stops and runs. No rider is on this map: a rider's home and stop open one rider at a time, from ${go('riders', 'Riders')}. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) +
       card('', `<div id="trmap" aria-label="Map of depots, stops and runs" style="height:460px;${MAPBOX}"></div>
         <p id="trmapnote" class="muted small" role="status">${esc(o.tiles?.problem || '')}</p>
+        <p id="trmapcredit" class="muted small"></p>
         <p class="muted small">${esc(o.line_note || '')}${without ? ` ${num(without)} ${without === 1 ? 'stop has' : 'stops have'} no point yet and ${without === 1 ? 'is' : 'are'} not drawn.` : ''} Everything the map does is also in the lists below.</p>
         <div id="trstop"></div>`) +
       card('Stops', table(stops, [{ h: 'Stop', k: 'name' }, { h: 'Where the bus stops', k: 'description' }, { h: 'Point', html: point },
@@ -245,9 +250,12 @@ const pages = {
     bind('[data-undo]', 'click', (e, el) => act('tr_undo', { p_version: el.dataset.undo }, 'Undone'));
 
     const box = document.querySelector('#trmap');
-    const m = await draw(box, o, { key: 'transportation', selected: mapStop, onPick: pick, onNote: say,
-      onDrag: p => { const first = !pin; pin = p; if (first) panel(); else { const el = document.querySelector('#trpin'); if (el) el.textContent = `${p.lat}, ${p.lng}`; } } });
-    if (m.ok) { map = m; panel(); } else if (box.isConnected) { box.remove(); say(m.note); }
+    const credit = t => { const n = document.querySelector('#trmapcredit'); if (n) n.textContent = t ? `Map background: ${t}` : ''; };
+    // Whatever goes wrong in the map, the lists below stay: a failed drawing is a note, never the whole screen.
+    const m = await draw(box, o, { key: 'transportation', selected: mapStop, onPick: pick, onNote: say, onCredit: credit,
+      onDrag: p => { const first = !pin; pin = p; if (first) panel(); else { const el = document.querySelector('#trpin'); if (el) el.textContent = `${p.lat}, ${p.lng}`; } } })
+      .catch(() => ({ ok: false, note: 'The map did not load. Everything below still works without it.' }));
+    if (m.ok) { map = m; if (mapStop) map.select(mapStop); panel(); } else if (box.isConnected) { box.remove(); say(m.note); }
   },
 
   async Drivers() {

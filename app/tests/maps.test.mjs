@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { bounds, geo, style, streetLayers, fileOk, VENDOR } from '../maps.js';
+import { bounds, geo, style, streetLayers, fileOk, credit, VENDOR } from '../maps.js';
 
 const root = new URL('../../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
@@ -47,7 +47,8 @@ test('with no background the style names no source and no address: nothing is fe
 });
 
 test('with a district map file the style reads that one file and nothing else', () => {
-  const s = style(C, { file: 'https://x.supabase.co/storage/v1/object/public/maps/d.pmtiles', layers: ['earth', 'water', 'roads', 'buildings', 'mystery'] });
+  const s = style(C, { file: 'https://x.supabase.co/storage/v1/object/public/maps/d.pmtiles', layers: ['earth', 'water', 'roads', 'buildings', 'mystery'] }, ['https://x.supabase.co']);
+  assert.deepEqual(style(C, { file: 'https://x.supabase.co/storage/v1/object/public/maps/d.pmtiles', layers: ['earth'] }, ['https://other.example']).sources, {}, 'a file from elsewhere is never a source');
   assert.deepEqual(Object.keys(s.sources), ['streets']);
   assert.equal(s.sources.streets.url, 'pmtiles://https://x.supabase.co/storage/v1/object/public/maps/d.pmtiles');
   assert.equal(s.sources.streets.type, 'vector');
@@ -67,9 +68,31 @@ test('streets are drawn from the layers the file says it has, in either common n
 });
 
 test('only an https .pmtiles address is ever handed to the map', () => {
-  assert.ok(fileOk('https://x.supabase.co/storage/v1/object/public/maps/d.pmtiles'));
+  const own = ['https://x.supabase.co', 'https://x.example', 'http://x.example'];
+  assert.ok(fileOk('https://x.supabase.co/storage/v1/object/public/maps/d.pmtiles', own));
   for (const bad of ['http://x.example/d.pmtiles', 'https://x.example/d.json', 'javascript:alert(1)', '', null, 'https://x.example/a b.pmtiles', 'pmtiles://https://x.example/d.pmtiles'])
-    assert.ok(!fileOk(bad), String(bad));
+    assert.ok(!fileOk(bad, own), String(bad));
+});
+
+test('a map file is read only from the district\'s own storage or this site, never another host', () => {
+  const own = ['https://k12.example', 'https://abc.supabase.co'];
+  assert.ok(fileOk('https://abc.supabase.co/storage/v1/object/public/maps/d.pmtiles', own));
+  assert.ok(fileOk('https://k12.example/maps/d.pmtiles', own));
+  for (const bad of ['https://other.supabase.co/storage/v1/object/public/maps/d.pmtiles', 'https://huggingface.co/x/d.pmtiles',
+    'https://abc.supabase.co.evil.example/d.pmtiles', 'https://abc.supabase.co@evil.example/d.pmtiles',
+    'https://abc.supabase.co/x?token=a&f=.pmtiles', 'https://abc.supabase.co/x?t=1#.pmtiles', 'https://abc.supabase.co/d.pmtiles#x.pmtiles'])
+    assert.ok(!fileOk(bad, own), bad);
+  assert.ok(!fileOk('https://abc.supabase.co/d.pmtiles', []), 'no known origin, no file');
+  assert.ok(!fileOk('https://abc.supabase.co/d.pmtiles'), 'no origins given, no file');
+});
+
+test('the credit a map file asks for is shown as plain words', () => {
+  assert.equal(credit({ attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> contributors' }), '© OpenStreetMap contributors');
+  assert.equal(credit({ attribution: '  ' }), '');
+  assert.equal(credit({}), '');
+  assert.equal(credit(null), '');
+  assert.ok(credit({ attribution: 'x'.repeat(900) }).length <= 200);
+  assert.ok(!/[<>]/.test(credit({ attribution: '<img src=x onerror=1>Map <b>data' })));
 });
 
 test('the map library in app/vendor is the published one, unchanged, and loads only from this site', () => {

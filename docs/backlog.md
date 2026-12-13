@@ -67,6 +67,11 @@ Work that is worth doing and is not in the current work order. One line each. No
   screens check on GitHub. Read the screenshot `transportation-map` there before the owner relies on it.
 - A street background for the demo: build a map file for the demo's area, place it in the project's storage, set the
   two settings (owner's yes; a live change). Until then the map is stops and runs on a plain ground.
+- Map, smaller things from the review of phase 3: the rider's home map opens as one pin unless a stop is near (fit
+  it to the home and the rider's stop); the map keeps its colours when the theme changes while it is open; the map
+  boxes carry a label with no role and the stop panel does not announce itself to a screen reader; "Show" does
+  nothing while a pin is down; a pin off screen is not brought into view; the map file's header is read again on
+  each redraw, with no time limit; no check yet for the import leaving a version or for the legal-hold refusal.
 - Versions cover a stop and a run's stops. A route's and a run's own fields (name, vehicle, driver, tier) are not
   versioned yet (phase 5, with scenarios).
 - The first load is 84 bytes under its 153 KB cap after the Map and Settings menu entries. The next menu entry needs

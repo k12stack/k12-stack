@@ -46,14 +46,19 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
 - **Every stop and run-stop edit is a version** (`tr_versions`, design principle: undo). A trigger on `tr_stops`
   writes one for an add, a move, a rename, taking out of use and putting back; `tr_set_run_stops` writes one for a
   run's stops and times. `tr_undo` puts back what a change replaced, only while the thing is still as that change
-  left it, and is itself a version that can be undone. Undoing an added stop takes it out of use; nothing is
-  deleted. Route and run header fields are not versioned yet (phase 5).
+  left it, and is itself a version that can be undone ("Redid: ..."). Undoing an added stop takes it out of use;
+  nothing is deleted. One rule (`_tr_undo_refusal`) both refuses an undo and decides where the screen offers one, so
+  Undo is shown only where it will work. Route and run header fields are not versioned yet (phase 5).
 - **A stop is moved by picking it, dragging one pin and pressing save** (`tr_move_stop`), or by typing a point from
   the list, which is the keyboard path. The map is north up. When the map library or the device cannot draw, the
   screen says so and the lists still do everything.
 - **The background is the district's own file or nothing** (decision T1). `transportation_map_background` is None by
-  default: stops and runs on a plain ground. With District map file, `transportation_map_file` must be an https
-  address ending `.pmtiles` in the project's own storage, so the content policy does not change. The map library
+  default: stops and runs on a plain ground. With District map file, `transportation_map_file` must be a plain https
+  address ending `.pmtiles` (no query, no fragment), so the content policy does not change. The browser reads the
+  file only from this site or from the district's own project (`fileOk` and `own` in `app/maps.js`); a file on any
+  other host is not read, whatever the setting holds, because the content policy allows other hosts for other
+  features. The database checks the shape of the address and does not know the project's address. The credit a map
+  file asks for is printed under the map as plain words. The map library
   (MapLibre, in `app/vendor/`) is loaded only by the Map screen and the reveal dialog, and fetches nothing else.
 - **Screens read server functions.** `authenticated` has no select on any district `tr_` table.
 - **What the rules ask is data** (0226): `tr_sources`, `tr_requirements`. Nine sources were not read and say so.
@@ -94,10 +99,11 @@ Category Transportation, owned by the department (Manager and above open the scr
 `tests/foundation.test.sql` (0227): who opens what; depots, vehicles, drivers; tiers, stops, routes, runs; riders by
 share and by event; no copied names; the reveal and its log; eligibility and its refusals; assignments, the event's
 payload, capacity; campus change and court order; the three import kinds.
-`tests/maps.test.sql` (0228): the two settings; a version for each kind of stop edit and for a run's stops; undo and
-its refusals; the map carries no rider; the file address rule; a second district sees nothing.
-`app/tests/maps.test.mjs`: the map's shapes and style, the vendored files' checksums, that nothing loads the map
-library at first load. The Map screen itself is exercised only by `app/tests/smoke.mjs` on GitHub.
+`tests/maps.test.sql` (0228): the two settings; a version for each kind of stop edit and for a run's stops; undo, its
+refusals and where it is offered; the map carries no rider; the file address rule; a second district sees nothing.
+Not checked there: the import leaving a version, the legal-hold refusal on a run's stops, two people undoing at once.
+`app/tests/maps.test.mjs`: the map's shapes and style, that a map file is read only from the district's own storage
+or this site, the vendored files' checksums, that nothing loads the map library at first load. The Map screen itself is exercised only by `app/tests/smoke.mjs` on GitHub.
 
 ## Not built
 A street background for the demo (needs a map file in storage). Runs drawn along roads, measured distance,

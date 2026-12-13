@@ -99,7 +99,7 @@ begin
   update tr_stops set lat = lat + 0.0006, lng = lng - 0.0004 where id = s[9];
   update tr_versions v set person = spec,
          at = case when v.label like 'Moved %' then now() - interval '6 days'
-                   else now() - interval '75 days' + (select count(*) from tr_stops x where x.name <= st.name) * interval '2 minutes' end
+                   else now() - interval '75 days' + (select count(*) from tr_stops x where x.org_id = t and x.name <= st.name) * interval '2 minutes' end
     from tr_stops st where st.id = v.stop and v.org_id = t;
 
   -- ---------------------------------------------------------------- routes and runs
