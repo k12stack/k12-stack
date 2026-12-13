@@ -76,10 +76,23 @@ begin
           counsel, now() - interval '118 days', 'Demo: possession schedule §4 limits pickup by Daniel; §9 keeps Maria''s residence confidential.',
           current_date - 120, current_date + 25, true, array[g_rivera_m], current_date - 5, t)
   on conflict (id) do nothing;
-  insert into court_order_effects (court_order, guardian, permission, effect, conditions, order_reference, org_id) values
-    (o1, g_rivera_d, 'authorized_pickup', 'deny', null, '§4', t),
-    (o1, g_rivera_d, 'contact_restrictions', 'limit', 'Contact through the campus office only', '§9', t)
-  on conflict do nothing;
+  -- The effects table has no key to conflict on, so "on conflict do nothing" added these rows again on every load.
+  -- Clear the extra copies earlier loads left in the demo district (exact copies only, one of each kept; sandboxes
+  -- are not touched), then add an effect only where the order has none for that parent and permission.
+  delete from court_order_effects e
+   where e.org_id = t and e.court_order in (o1, o2)
+     and exists (select 1 from court_order_effects k
+                  where k.org_id = t and k.court_order = e.court_order and k.guardian = e.guardian
+                    and k.permission = e.permission and k.effect = e.effect
+                    and k.conditions is not distinct from e.conditions
+                    and k.order_reference is not distinct from e.order_reference and k.id < e.id);
+  insert into court_order_effects (court_order, guardian, permission, effect, conditions, order_reference, org_id)
+  select o1, x.g, x.perm, x.eff, x.cond, x.ref, t
+    from (values
+      (g_rivera_d, 'authorized_pickup', 'deny', null::text, '§4'),
+      (g_rivera_d, 'contact_restrictions', 'limit', 'Contact through the campus office only', '§9')) x(g, perm, eff, cond, ref)
+   where not exists (select 1 from court_order_effects e
+                      where e.org_id = t and e.court_order = o1 and e.guardian = x.g and e.permission = x.perm);
   insert into record_classifications (table_name, record_id, series_number, source, org_id)
   values ('court_orders', o1::text, 'SD3200-03', 'default_map', t) on conflict do nothing;
 
@@ -89,9 +102,10 @@ begin
   values (o2, 2, s_jay, repeat('2', 64), 'Demo County District Court', 'DEMO-FAM-0002', 'uploaded', sec, now() - interval '2 days',
           current_date - 2, null, t)
   on conflict (id) do nothing;
-  insert into court_order_effects (court_order, guardian, permission, effect, order_reference, org_id) values
-    (o2, g_chen_b, 'educational_decisions', 'unclear', '§3 (joint managing conservators?)', t)
-  on conflict do nothing;
+  insert into court_order_effects (court_order, guardian, permission, effect, order_reference, org_id)
+  select o2, g_chen_b, 'educational_decisions', 'unclear', '§3 (joint managing conservators?)', t
+   where not exists (select 1 from court_order_effects e
+                      where e.org_id = t and e.court_order = o2 and e.guardian = g_chen_b and e.permission = 'educational_decisions');
   insert into record_classifications (table_name, record_id, series_number, source, org_id)
   values ('court_orders', o2::text, 'SD3200-03', 'default_map', t) on conflict do nothing;
 

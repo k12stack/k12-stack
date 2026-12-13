@@ -120,6 +120,15 @@ select set_config('request.jwt.claims', '', false) \g /dev/null
 -- list, so a seed that adds its logins only on the first load loses them: the Communications logins went that way on
 -- the hosted demo.
 create temp table logins_before as select key from demo_personas;
+-- Court order effects have no key to conflict on, and the seed once added its three again on every load: the hosted
+-- demo came to hold 48 rows for 3. Leave the demo district as those loads left it, and one sandbox too; the load below
+-- must bring the demo district back to three and leave the sandbox as it is.
+create temp table effects_first as select court_order, guardian, permission, effect, conditions, order_reference
+  from court_order_effects where org_id = :'TPL';
+insert into court_order_effects (court_order, guardian, permission, effect, conditions, order_reference, org_id)
+select e.court_order, e.guardian, e.permission, e.effect, e.conditions, e.order_reference, e.org_id
+  from court_order_effects e, generate_series(1, 15) where e.org_id in (:'TPL', :'box200');
+create temp table effects_box as select id from court_order_effects where org_id = :'box200';
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql
 \i supabase/seed/demo_it_network.sql
@@ -155,6 +164,15 @@ end $$;
 select t_ok((select count(*) from logins_before) > 60 and exists (select 1 from logins_before where key = 'comm_director')
         and not exists (select key from logins_before except select key from demo_personas),
             'After the demo is loaded again, every demo login is still there, the Communications ones included');
+select t_ok((select count(*) from effects_first) = 3 and (select count(*) from court_order_effects where org_id = :'TPL') = 3
+        and not exists (select court_order, guardian, permission, effect, conditions, order_reference from effects_first
+                        except select court_order, guardian, permission, effect, conditions, order_reference
+                                 from court_order_effects where org_id = :'TPL'),
+            'After the demo is loaded again, its two court orders have their three effects once each, extra copies cleared');
+select t_ok((select count(*) from effects_box) > 0
+        and not exists (select id from effects_box except select id from court_order_effects where org_id = :'box200')
+        and (select count(*) from court_order_effects where org_id = :'box200') = (select count(*) from effects_box),
+            'Clearing the extra copies in the demo district leaves a visitor''s sandbox as it was');
 select t_ok((select count(*) from bank_cash_accounts where org_id = :'TPL') > 0 and not exists (select 1 from pg_temp.cross_org()),
             'After the demo is loaded again beside four sandboxes, no row in any district points at a row in another');
 
