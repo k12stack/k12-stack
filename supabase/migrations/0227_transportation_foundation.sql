@@ -30,7 +30,7 @@ update stack_catalog set status = 'live' where app_id = 'transportation';
 insert into authority_rules (action, role_min, level_min, note, org_id)
 select x.a, x.r, x.l, x.n, o.id from organizations o, (values
   ('transportation.view',               'Specialist', null::int, 'Transportation office staff see riders, routes, drivers and the fleet. A driver holds the Clerk role and opens no office screen'),
-  ('transportation.view',               null, 4, 'Chiefs and the superintendent read the Transportation screens. They do not open a rider''s home or stop'),
+  ('transportation.view',               null, 4, 'Chiefs and the superintendent read the Transportation screens. Reading is not leave to open a rider''s home or stop: that takes the role below, or the chief Transportation reports to'),
   ('transportation.fleet.manage',       'Specialist', null, 'Transportation Specialist and above keep depots and vehicles'),
   ('transportation.driver.manage',      'Manager', null, 'Transportation Manager and above name who drives'),
   ('transportation.route.manage',       'Specialist', null, 'Transportation Specialist and above keep tiers, stops, routes and runs, and assign riders'),
@@ -104,7 +104,8 @@ create table tr_riders (
   enrolled boolean not null default true,
   home_lat numeric(9,6), home_lng numeric(9,6),                    -- restricted: never in a list, an event or a notification
   home_source text check (home_source in ('Entered by a person', 'Imported with the address', 'Made up for the demo')),
-  review text,                                                     -- why a person has to look at this rider; null when nothing is waiting
+  review text,                                                     -- what a person is asked to look at; shown in the list, so it never says why when the why is restricted
+  review_detail text,                                              -- the why, when it is restricted (a court order). Opens only with the rider, for a written reason
   review_note text, review_cleared_by uuid references people(id), review_cleared_at timestamptz,
   sample boolean not null default false, created_at timestamptz not null default now(),
   check ((home_lat is null) = (home_lng is null))
@@ -209,7 +210,7 @@ begin
   if r.campus is distinct from p_campus then
     update tr_assignments set ends_on = greatest(starts_on, d - 1), end_reason = 'Changed campus' where rider = r.id and ends_on is null;
     update tr_riders set campus = p_campus, enrolled = true, review = 'Student Records moved this rider to another campus. The old runs ended. Assign a run for the new campus.',
-           review_note = null, review_cleared_by = null, review_cleared_at = null where id = r.id;
+           review_detail = null, review_note = null, review_cleared_by = null, review_cleared_at = null where id = r.id;
   elsif not r.enrolled then
     update tr_riders set enrolled = true where id = r.id;
   end if;
@@ -234,7 +235,8 @@ begin
   elsif e.name = 'student.enrollment.ended' then
     perform _tr_rider_gone(e.org_id, s, nullif(e.payload ->> 'on', '')::date);
   elsif e.name = 'student.court_order.reviewed' then
-    update tr_riders set review = 'A court order was reviewed in Student Records. Check this rider''s stop and who may pick up before the next run.',
+    update tr_riders set review = 'Student Records asked for a check of this rider''s stop and who may pick up before the next run. Open the rider to see why.',
+           review_detail = 'A court order was reviewed in Student Records. Check this rider''s stop and who may pick up before the next run.',
            review_note = null, review_cleared_by = null, review_cleared_at = null where org_id = e.org_id and student = s;
   end if;
 end $$;
@@ -477,7 +479,7 @@ declare a jsonb := authorize('transportation.route.manage', 'transportation'); i
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if length(trim(coalesce(p_note, ''))) < 5 then return refuse('transportation.route.manage', 'Say what you checked.'); end if;
-  update tr_riders set review = null, review_note = trim(p_note), review_cleared_by = current_person_id(), review_cleared_at = now() where id = p_rider and review is not null returning id into id_;
+  update tr_riders set review = null, review_detail = null, review_note = trim(p_note), review_cleared_by = current_person_id(), review_cleared_at = now() where id = p_rider and review is not null returning id into id_;
   if id_ is null then return refuse('transportation.route.manage', 'Nothing is waiting on this rider.'); end if;
   return a || jsonb_build_object('id', id_);
 end $$;
@@ -508,6 +510,8 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into e from tr_eligibility where rider = p_rider and current;
   if not found or e.state <> 'Pause and confirm' then return refuse('transportation.eligibility.confirm', 'Nothing is waiting to be confirmed for this rider.'); end if;
+  a := authorize('transportation.eligibility.confirm', 'transportation', null, array[e.recorded_by]);   -- no one confirms what they recorded
+  if not (a ->> 'allowed')::boolean then return a; end if;
   if e.category = 'Two or more miles' then
     if e.distance_miles is null then return refuse('transportation.eligibility.confirm', 'Record the distance and how it was measured first.'); end if;
     if e.measured_how = 'Built-in estimate' then
@@ -568,7 +572,7 @@ begin
     'address_note', case when not (sh ->> 'allowed')::boolean then sh ->> 'reason' when one is null then 'Student Records does not list this student as enrolled.'
                          when one ->> 'address' is null then 'Student Records holds no address it may share for this student.' end,
     'pickup_adults', coalesce(one -> 'pickup_adults', '[]'),
-    'home_lat', r.home_lat, 'home_lng', r.home_lng, 'home_source', r.home_source,
+    'home_lat', r.home_lat, 'home_lng', r.home_lng, 'home_source', r.home_source, 'review_detail', r.review_detail,
     'stops', (select coalesce(jsonb_agg(jsonb_build_object('direction', x.direction, 'run', n.name, 'stop', t.name, 'at', to_char(rs.at, 'HH24:MI')) order by x.direction desc), '[]')
                 from tr_assignments x join tr_runs n on n.id = x.run join tr_stops t on t.id = x.stop left join tr_run_stops rs on rs.run = x.run and rs.stop = x.stop
                where x.rider = r.id and x.ends_on is null));

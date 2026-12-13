@@ -33,6 +33,9 @@ select t_ok(not t_allowed(tr_save_depot(null, 'North yard')), 'and cannot add a 
 \set WHO :DRV
 :as
 select t_ok(tr_overview() is null and tr_riders() is null, 'A driver holds the Clerk role and opens no office screen');
+\set WHO :PRIN
+:as
+select t_ok(tr_overview() is null and tr_riders() is null and tr_routes() is null, 'A campus principal opens nothing in Transportation yet');
 \set WHO :SUPT
 :as
 select t_ok(tr_overview() is not null and not (tr_overview() ->> 'can_route')::boolean, 'The superintendent reads the overview and changes nothing');
@@ -137,8 +140,18 @@ select t_ok((tr_rider_reveal(:'r_ava', 'Checking the stop for a parent call') ->
 \set WHO :SUPT
 :as
 select t_ok(not t_allowed(tr_rider_reveal(:'r_ava', 'Curious about this rider')), 'Reading the list is not leave to open a home: the superintendent is refused');
+\set WHO :PRIN
+:as
+select t_ok(not t_allowed(tr_rider_reveal(:'r_ava', 'The rider goes to my campus')), 'The rider''s own principal is refused too, until the campus view is built');
+\set WHO :TCH
+:as
+select t_ok(not t_allowed(tr_rider_reveal(:'r_ava', 'The rider is in my class')), 'and a teacher');
+\set WHO :DRV
+:as
+select t_ok(not t_allowed(tr_rider_reveal(:'r_ava', 'I drive this rider''s bus')), 'and a driver');
 reset role;
 select t_ok((select count(*) from tr_reveals where rider = :'r_ava' and person = :'ROU' and reason = 'Checking the stop for a parent call') = 2, 'Each opening is written down with who and why');
+select t_ok((select count(*) from tr_reveals) = 2, 'A refusal, or a reason too short to read later, opens nothing and writes nothing');
 set role authenticated;
 
 -- ------------------------------------------------------------------ eligibility waits for a person
@@ -151,23 +164,40 @@ select t_ok(tr_record_eligibility(:'r_ava', 'Two or more miles') ->> 'state' = '
 \set WHO :DIRT
 :as
 select t_ok(not t_allowed(tr_confirm_eligibility(:'r_ava')), 'Two or more miles cannot be confirmed with no distance on record');
-select t_ok(t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'Built-in estimate')) and not t_allowed(tr_confirm_eligibility(:'r_ava'))
-            and tr_confirm_eligibility(:'r_ava') ->> 'reason' like '%estimate%', 'An estimate is never enough to confirm');
-select t_ok(t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 1.2, 'Measured on a map by a person')) and not t_allowed(tr_confirm_eligibility(:'r_ava')), 'A measured distance under two miles does not fit the category');
-select t_ok(t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'Measured on a map by a person', 'Along Elm and Mill')), 'A measured distance is recorded with how it was measured');
 \set WHO :ROU
 :as
-select t_ok(not t_allowed(tr_confirm_eligibility(:'r_ava')), 'A Specialist records; confirming takes a Manager or above');
+select t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'Built-in estimate')) as did \gset
+\set WHO :DIRT
+:as
+select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_ava'))
+            and tr_confirm_eligibility(:'r_ava') ->> 'reason' like '%estimate%', 'An estimate is never enough to confirm');
+\set WHO :ROU
+:as
+select t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 1.2, 'Measured on a map by a person')) as did \gset
+\set WHO :DIRT
+:as
+select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_ava')), 'A measured distance under two miles does not fit the category');
+select t_ok(t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'Measured on a map by a person', 'Along Elm and Mill')), 'A measured distance is recorded with how it was measured');
+select t_ok(not t_allowed(tr_confirm_eligibility(:'r_ava')) and tr_confirm_eligibility(:'r_ava') ->> 'reason' like '%own work%', 'No one confirms a category they recorded themselves: the director is refused');
+\set WHO :ROU
+:as
+select t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'Measured on a map by a person', 'Along Elm and Mill')) as did \gset
+select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_ava')), 'A Specialist records; confirming takes a Manager or above');
 \set WHO :DIRT
 :as
 select t_allowed(tr_confirm_eligibility(:'r_ava')) as did \gset
 reset role;
-select t_ok(:'did'::boolean and (select state = 'Confirmed' and confirmed_by = :'DIRT' from tr_eligibility where rider = :'r_ava' and current), 'The director confirms it, by name');
+select t_ok(:'did'::boolean and (select state = 'Confirmed' and confirmed_by = :'DIRT' and recorded_by = :'ROU' from tr_eligibility where rider = :'r_ava' and current), 'The director confirms what the specialist recorded, by name');
 set role authenticated;
-select t_ok(t_allowed(tr_record_eligibility(:'r_cal', 'Hazardous area')) and not t_allowed(tr_confirm_eligibility(:'r_cal')) and t_allowed(tr_confirm_eligibility(:'r_cal', 'Area 3 in the board''s policy: no sidewalk on Mill Lane')),
+\set WHO :ROU
+:as
+select t_allowed(tr_record_eligibility(:'r_cal', 'Hazardous area')) as did \gset
+\set WHO :DIRT
+:as
+select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_cal')) and t_allowed(tr_confirm_eligibility(:'r_cal', 'Area 3 in the board''s policy: no sidewalk on Mill Lane')),
             'A hazardous area is confirmed only with the area in the board''s policy named');
 reset role;
-select t_ok((select count(*) from tr_eligibility where rider = :'r_ava') = 4 and (select count(*) from tr_eligibility where rider = :'r_ava' and current) = 1, 'Earlier answers are kept; one is current');
+select t_ok((select count(*) from tr_eligibility where rider = :'r_ava') = 5 and (select count(*) from tr_eligibility where rider = :'r_ava' and current) = 1, 'Earlier answers are kept; one is current');
 set role authenticated;
 select t_ok(exists (select 1 from jsonb_array_elements(tr_riders() -> 'riders') x where x ->> 'id' = :'r_ava' and x #>> '{eligibility,category}' = 'Two or more miles'
               and x #>> '{eligibility,cite}' = '48.151(b)(1)' and x #>> '{eligibility,state}' = 'Confirmed' and x #>> '{eligibility,measured_how}' = 'Measured on a map by a person'),
@@ -204,6 +234,27 @@ select t_allowed(tr_end_assignment(:'asg_cal', current_date, 'Parent pickup in t
 select t_ok(:'did'::boolean
             and (tr_overview() ->> 'runs_over')::int = 1, 'An assignment is ended with a reason');
 
+-- ------------------------------------------------------------------ the wrong role changes nothing
+reset role;
+select id as asg_ava from tr_assignments where rider = :'r_ava' and run = :'run' and ends_on is null \gset
+set role authenticated;
+\set WHO :DRV
+:as
+select t_ok(not t_allowed(tr_assign_rider(:'r_cal', :'run', :'s2')) and not t_allowed(tr_end_assignment(:'asg_ava', current_date, 'Not mine to end'))
+            and not t_allowed(tr_set_home_point(:'r_cal', 29.6, -95.6, 'Entered by a person')) and not t_allowed(tr_record_eligibility(:'r_cal', 'Not eligible'))
+            and not t_allowed(tr_confirm_eligibility(:'r_cal')) and not t_allowed(tr_clear_review(:'r_cal', 'Looked at it')) and not t_allowed(tr_sync_riders())
+            and tr_run(:'run') is null, 'A driver assigns, ends, measures, records, confirms and clears nothing, and opens no run');
+\set WHO :PRIN
+:as
+select t_ok(not t_allowed(tr_assign_rider(:'r_cal', :'run', :'s2')) and not t_allowed(tr_set_home_point(:'r_cal', 29.6, -95.6, 'Entered by a person'))
+            and not t_allowed(tr_record_eligibility(:'r_cal', 'Not eligible')) and tr_run(:'run') is null, 'and neither does a campus principal');
+\set WHO :SUPT
+:as
+select t_ok(not t_allowed(tr_assign_rider(:'r_cal', :'run', :'s2')) and not t_allowed(tr_confirm_eligibility(:'r_cal')) and not t_allowed(tr_sync_riders()), 'The superintendent reads and does not assign or confirm');
+reset role;
+select t_ok((select count(*) from tr_assignments where rider = :'r_ava' and ends_on is null) = 2 and (select home_lat from tr_riders where id = :'r_cal') is null, 'and nothing changed');
+set role authenticated;
+
 -- ------------------------------------------------------------------ what Student Records announces changes the rider
 \set WHO :STUD
 :as
@@ -213,12 +264,18 @@ select t_ok((select campus = :'OAK' and review like '%campus%' from tr_riders wh
             and (select count(*) from tr_assignments where rider = :'r_ava' and end_reason = 'Changed campus') = 2,
             'The rider follows: the old runs end and the rider is listed for a person to look at');
 select _publish('student.court_order.reviewed', jsonb_build_object('student', :'CAL', 'status', 'Verified'), null) \g /dev/null
-select t_ok((select review like '%court order%' from tr_riders where id = :'r_cal'), 'A reviewed court order lists the rider for a person to look at');
+select t_ok((select review is not null and review !~* 'court' from tr_riders where id = :'r_cal'), 'A reviewed court order lists the rider for a person to look at');
 set role authenticated;
+\set WHO :SUPT
+:as
+select t_ok(tr_riders()::text !~* 'court' and exists (select 1 from jsonb_array_elements(tr_riders() -> 'riders') x where x ->> 'id' = :'r_cal' and x ->> 'review' like '%Student Records asked%'),
+            'The list says Student Records asked for a check, and never why');
 \set WHO :ROU
 :as
+select t_ok(tr_rider_reveal(:'r_cal', 'Checking the stop after the flag') ->> 'review_detail' like '%court order%', 'Why opens with the rider, for a written reason');
 select ((tr_overview() ->> 'to_review')::int = 2 and not t_allowed(tr_clear_review(:'r_cal', '')) and t_allowed(tr_clear_review(:'r_cal', 'Stop and pickup checked with the campus office'))) as did \gset
 select t_ok(:'did'::boolean and (tr_overview() ->> 'to_review')::int = 1, 'A person clears the flag and says what they checked');
+select t_ok(tr_rider_reveal(:'r_cal', 'Checking the flag is gone') ->> 'review_detail' is null, 'and the reason for the flag goes with it');
 \set WHO :STUD
 :as
 select t_ok(t_allowed(withdraw_student(:'BEN', current_date, null, 'Moved')), 'Student Records withdraws another student');
@@ -258,3 +315,28 @@ set role authenticated;
 \set WHO :TCH
 :as
 select t_ok((import_rows('transportation_stops', '[{"name":"Nope","latitude":"29.6","longitude":"-95.6"}]', true) ->> 'errors')::int = 1, 'The import asks the same permission as the screen');
+
+-- ------------------------------------------------------------------ wording, and a second district
+reset role;
+select t_ok(not exists (select 1 from tr_requirements where (label || ' ' || asks || ' ' || coalesce(confirm, '')) ~* '\mcompliant\M|eligible for funding|qualif(y|ies) for funding'),
+            'Nothing that was read says the district is compliant or that a rider counts for funding');
+\set B 'b0000000-0000-0000-0000-00000000007b'
+insert into organizations (id, name, slug) values (:'B', 'Second ISD (synthetic)', 'second-transportation');
+select set_config('k12.org', :'B', false);
+insert into tr_depots (name) values ('North yard');
+insert into tr_vehicles (number, kind, capacity) values ('14', 'School bus', 48);
+insert into tr_stops (name, lat, lng) values ('Their corner', 30.1, -96.1);
+insert into tr_routes (name) values ('Their route');
+select t_ok((select count(*) from tr_depots where lower(name) = 'north yard' and org_id = :'B') = 1 and (select count(*) from tr_vehicles where number = '14' and org_id = :'B') = 1
+            and (select count(distinct org_id) from tr_depots where lower(name) = 'north yard') = 2,
+            'Two districts may each have a North yard and a bus 14');
+select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
+set role k12_app;
+select t_ok((select count(*) from tr_stops where name = 'Their corner') = 0 and (select count(*) from tr_routes where name = 'Their route') = 0
+            and (select count(*) from tr_depots where lower(name) = 'north yard') = 1 and (select count(*) from tr_riders) > 0,
+            'Inside one district, even the server functions'' own role sees nothing of another district''s transportation');
+select set_config('k12.org', :'B', false);
+select t_ok((select count(*) from tr_riders) = 0 and (select count(*) from tr_reveals) = 0 and (select count(*) from tr_assignments) = 0 and (select count(*) from tr_eligibility) = 0,
+            'and the second district sees no rider, opening, assignment or category of the first');
+reset role;
+select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);

@@ -1227,8 +1227,8 @@ ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() ===
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 15 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
-   'Signed in, the wizard offers the fifteen live stacks and shows one coming soon');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 16 && await page.locator('#wizard input[name=stack][disabled]').count() === 0,
+   'Signed in, the wizard offers the sixteen live stacks, and none is coming soon');
 ok(await page.locator('#wizard .pick').count() === 16, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');

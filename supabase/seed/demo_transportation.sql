@@ -129,7 +129,7 @@ begin
           insert into tr_eligibility (rider, category, distance_miles, measured_how, note, recorded_by) values (run_, 'Hazardous area', 1.2 + (n % 5) * 0.1, 'Measured on a map by a person', 'Crossing at Sample Depot Street (sample data)', spec);
         elsif n % 5 = 0 then
           insert into tr_eligibility (rider, category, distance_miles, measured_how, note, recorded_by, state, basis, confirmed_by, confirmed_at)
-            values (run_, 'District choice', 1.1 + (n % 4) * 0.2, 'Measured on a map by a person', 'Seat available on the run (sample data)', spec, 'Confirmed', 'Local decision; not claimed for state funding (sample data)', dir, now() - interval '20 days');
+            values (run_, 'District choice', 1.1 + (n % 4) * 0.2, 'Measured on a map by a person', 'Seat available on the run (sample data)', spec, 'Confirmed', 'Local decision of the district (sample data)', dir, now() - interval '20 days');
         elsif n % 3 = 0 then
           insert into tr_eligibility (rider, category, distance_miles, measured_how, recorded_by, state, basis, confirmed_by, confirmed_at)
             values (run_, 'Two or more miles', 2.3 + (n % 9) * 0.4, 'Measured on a map by a person', spec, 'Confirmed', 'Read off the district map, nearest practical route (sample data)', dir, now() - interval '30 days');

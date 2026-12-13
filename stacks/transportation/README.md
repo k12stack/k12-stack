@@ -43,10 +43,16 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   Nothing rests on them. No attorney has reviewed any reading.
 
 ## Authority (department Transportation)
-`transportation.view` Specialist and above, and chiefs and the superintendent (level 4), who read and do not open a
-rider's home or stop. `transportation.fleet.manage`, `transportation.route.manage`, `transportation.rider.reveal`,
+`transportation.view` Specialist and above, and chiefs and the superintendent (level 4). Reading is not leave to open a
+rider's home or stop: that takes `transportation.rider.reveal`, which the chief Transportation reports to also holds,
+as the chain of command gives it everywhere. No one confirms a category they recorded themselves. `transportation.fleet.manage`, `transportation.route.manage`, `transportation.rider.reveal`,
 `transportation.eligibility.record`: Specialist. `transportation.driver.manage`,
 `transportation.eligibility.confirm`: Manager.
+
+## After it is applied
+Load the demo seeds once more after 0227 (`scripts/load-demo.sh`, by the owner's yes: a reload is not additions
+only). The seed makes the demo district's Transportation department and ties the role rules to it. A new district
+copies its role rules from the demo district, so until the reload a district that picks this stack gets none.
 
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
