@@ -78,6 +78,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - The App's assistant bar is the first surface for this stack (`docs/work-orders/2026-12-10-app.md`, phase 4); the stack itself stays coming soon until that phase is built.
 - Check cards, stack by stack: name each check and add what corrects it (`name`, `fix` on every reason a `rec` carries), starting with Business and Finance's requisition and payment decisions.
 - App follow-ons, not in its work order: a notification history beyond the bell's list; benefits and tax-form pages in the employee file; on-server speech to text for a district server.
+- App follow-ons from 0225: check cards (`review` providers) for the four new to-do sources (finance approvals, tickets, appraisal steps, directives and priorities); demo employee records for the 49 demo staff who have none, so their employee file is not empty (it changes Human Resource and Payroll demo totals, so it is its own piece of work); a district setting naming the starting measures for each role (owner decision D8); "Ask anything" from the bar (role-home work order, task 5; needs a design first); measuring the Elevate to-do source on the hosted database.
 
 ## Website
 - BF-24 follow-on (PFIA): training register and the renewal-training exception, needs Gov't Code ch. 2256 text (V-05) and TEA's current affidavit guidance.

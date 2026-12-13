@@ -116,6 +116,10 @@ select t_ok((select count(*) >= 1 and bool_and(exists (select 1 from unnest(p.pr
 -- to hold links to records inside sandboxes; every later sandbox copied them, and none of those sandboxes could be deleted.
 reset role;
 select set_config('request.jwt.claims', '', false) \g /dev/null
+-- Every demo login the first load made must still be there after the second. demo.sql clears the logins it does not
+-- list, so a seed that adds its logins only on the first load loses them: the Communications logins went that way on
+-- the hosted demo.
+create temp table logins_before as select key from demo_personas;
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql
 \i supabase/seed/demo_it_network.sql
@@ -148,6 +152,9 @@ begin
     if k > 0 then child := f.ch::text; col := f.col; parent := f.pa::text; n := k; return next; end if;
   end loop;
 end $$;
+select t_ok((select count(*) from logins_before) > 60 and exists (select 1 from logins_before where key = 'comm_director')
+        and not exists (select key from logins_before except select key from demo_personas),
+            'After the demo is loaded again, every demo login is still there, the Communications ones included');
 select t_ok((select count(*) from bank_cash_accounts where org_id = :'TPL') > 0 and not exists (select 1 from pg_temp.cross_org()),
             'After the demo is loaded again beside four sandboxes, no row in any district points at a row in another');
 

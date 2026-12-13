@@ -32,11 +32,27 @@ tab with `my_measures()`. This work order does not build it twice. What the audi
 
 | # | For the App work order | State |
 |---|---|---|
-| 4 | **Sign-in lands on the App.** The demo still opens on the stack launcher; "Sign in as" a person should land on `/me`, with the launcher kept as "All stacks". | Not started |
-| 5 | **Ask anything.** Owner, 2026-12-11: the superintendent "should be able to ASK any question of the chat and no answer should be locked from him." The assistant bar answers from what the asker may read, through server functions, so for the superintendent that is every record. An answer that draws on a protected record shows the task 3b notice first. For everyone else it answers only from what their role reads, and says so when it holds something back. | Not started |
-| 6 | **More to-do providers.** Business and Finance `needs_me()`, `elevate_home()`, IT My work, Governance Workspace and Public Information Department work are not providers yet. | Not started |
-| 7 | **The employee file for everyone.** `my_day()` for every person with a staff record, not only Employee Stack roles. | Not started |
-| 8 | **Small defects.** Duplicate favorite subs on My day; Communications demo roles on the hosted demo. | Not started |
+| 4 | **Sign-in lands on the App.** The demo still opens on the stack launcher; "Sign in as" a person should land on `/me`, with the launcher kept as "All stacks". | Built (no migration). Arriving signed in opens the App; the wordmark and "All stacks" open the launcher. Not seen in a browser from the build environment |
+| 5 | **Ask anything.** Owner, 2026-12-11: the superintendent "should be able to ASK any question of the chat and no answer should be locked from him." The assistant bar answers from what the asker may read, through server functions, so for the superintendent that is every record. An answer that draws on a protected record shows the task 3b notice first. For everyone else it answers only from what their role reads, and says so when it holds something back. | Not started. The bar today walks through three requests and answers "how many" from a person's published measures; it reads no record to answer a free question. This needs a design the owner approves first: which server functions the bar may answer from, and how the task 3b notice sits in a spoken answer |
+| 6 | **More to-do providers.** Business and Finance `needs_me()`, `elevate_home()`, IT My work, Governance Workspace and Public Information Department work are not providers yet. | Built (0225), not applied. Four providers: `finance.needs_me`, `technology.tickets`, `elevate.appraisal`, `governance.owned`. Public Information needs none: each department assignment already opens a Core task, which `my_work()` lists, so a provider would show it twice. Notes below |
+| 7 | **The employee file for everyone.** `my_day()` for every person with a staff record, not only Employee Stack roles. | Already so, now tested: `my_day()` answers for every staff level (0063), and the Employee demo test proves it for a director with no campus role. In the demo 49 of 76 staff have no employee record, so their file opens with empty sections; filling that in is demo data, in `docs/backlog.md` |
+| 8 | **Small defects.** Duplicate favorite subs on My day; Communications demo roles on the hosted demo. | Built (0225 and two seeds), not applied. Favorite subs: duplicates removed and a substitute can be a person's or a campus's favorite once. Communications: the two demo logins were added only on the first demo load and cleared by every later one; the seed now adds them each time. The hosted demo gets them back when "Load demo district" next runs |
+
+## Task 6 notes (0225)
+- **Business and Finance** lists what `needs_me()` (0124) already answers: requisitions, invoices, payment runs, budget
+  changes, journal entries and vendor changes waiting on the person. `needs_me()` asks `check_authority`, which reads
+  and writes nothing, so the list leaves no audit row (the Finance demo test counts the audit log before and after).
+  The authority model is unchanged and decision D7 of the App work order is not needed for these.
+- **Technology** lists the tickets assigned to the person that are not resolved or closed, the same rule as My work
+  in the stack.
+- **Elevate** lists a person's own open appraisal steps and a summative waiting for their acknowledgement, and for an
+  appraiser the steps due soon or overdue, drafts to finish or share, and conferences in the next 14 days: the
+  `elevate_home()` queue, row for row. Answering shared feedback is not listed; it is a reply, not a deadline.
+- **Board and Governance** lists open directives a person is responsible for and active priorities they own.
+- Each row is a link to its stack's screen. No check card (`review` provider) was added for these four; that is in
+  `docs/backlog.md`.
+- The Elevate source runs the stack's deadline rules once for each appraisal the person appraises. Its speed on the
+  hosted database has not been measured.
 
 ## Decisions taken in task 1, for the owner to confirm or change
 - **The staff directory stays open to employees** (`people`: name, title, work email). Every screen uses it to show who did what. The employee ID is hidden from it (0218, owner 2026-12-11).

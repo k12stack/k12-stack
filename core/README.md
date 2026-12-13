@@ -48,8 +48,11 @@ its module (`people.staff`, `student.guardians`). Core's own: `core.staff` (staf
 assignments, then the rows of every `todo` provider whose stack the district has turned on, with the count the App's
 badge shows. A `todo` provider answers for the signed-in person only, applies its stack's own rule for who the ask
 waits on, and never writes: listing an ask is not a decision. Nothing closes an ask from the list; a row leaves when
-its stack stops returning it. Registered so far: `facilities.assign` (open work orders nobody has) and
-`people.absences` (leave requests waiting on a supervisor). A provider that fails is named in `unavailable` and the
+its stack stops returning it. Registered so far: `facilities.assign` (open work orders nobody has),
+`people.absences` (leave requests waiting on a supervisor), and from `0225` `finance.needs_me` (the approvals
+Business and Finance's `needs_me()` lists), `technology.tickets` (tickets assigned to me), `elevate.appraisal`
+(appraisal steps waiting on me) and `governance.owned` (directives and priorities I own). Public Information
+assignments arrive as Core tasks and need no provider. A provider that fails is named in `unavailable` and the
 rest of the list still shows.
 
 **Processes (`0211`).** `my_processes()` lists what the signed-in person can ask the assistant to start, from the
