@@ -1,0 +1,75 @@
+# Codemagic cloud Mac builds for the K12 Stack iPhone and iPad app (ios/). No Mac needed.
+# Nothing here runs by itself: every workflow is started by hand from Codemagic.
+# Workflow 1 needs no Apple account. Workflow 2 needs the Apple Developer Program and an
+# App Store Connect API key added in Codemagic's team settings (never in this repository).
+# The server address a build carries comes from a Codemagic variable group named k12stack_server
+# (K12_SERVER_URL, K12_SERVER_KEY, K12_WEB_URL). The key is the publishable one the web App uses.
+workflows:
+  ios-compile-check:
+    name: K12 Stack app, compile and test (no signing)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    triggering:
+      events: []   # run by hand from Codemagic only
+    scripts:
+      - name: Tool versions
+        script: xcodebuild -version && swift --version
+      - name: K12StackCore unit tests (macOS)
+        script: |
+          set -o pipefail
+          cd ios/Packages/K12StackCore && swift test 2>&1 | tee ../../../core-tests.log
+      - name: Generate Xcode project
+        script: brew install xcodegen && cd ios && xcodegen generate
+      - name: Build the app for the simulator (unsigned)
+        script: |
+          set -o pipefail
+          cd ios
+          xcodebuild build -project K12Stack.xcodeproj -scheme K12Stack \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../build.log | grep -E 'error:|BUILD (SUCCEEDED|FAILED)' | head -60
+    artifacts:
+      - build.log
+      - core-tests.log
+
+  ios-testflight:
+    name: K12 Stack app, signed build to TestFlight (needs Apple Developer account)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: K12 Stack App Store Connect key   # created in Codemagic team settings
+    environment:
+      xcode: latest
+      groups:
+        - k12stack_server
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: org.k12stack.app
+    triggering:
+      events: []   # run by hand from Codemagic only
+    scripts:
+      - name: Write the build's server address
+        script: |
+          # xcconfig reads // as a comment, so the slashes of https:// are written as /$()/
+          esc() { printf '%s' "$1" | sed 's#//#/$()/#g'; }
+          {
+            echo "K12_SERVER_URL = $(esc "${K12_SERVER_URL:-}")"
+            echo "K12_SERVER_KEY = ${K12_SERVER_KEY:-}"
+            echo "K12_WEB_URL = $(esc "${K12_WEB_URL:-}")"
+          } > ios/Config/Server.local.xcconfig
+      - name: Generate Xcode project
+        script: brew install xcodegen && cd ios && xcodegen generate
+      - name: Use the fetched signing profiles
+        script: xcode-project use-profiles --project ios/K12Stack.xcodeproj
+      - name: Build IPA
+        script: |
+          cd ios
+          xcode-project build-ipa --project K12Stack.xcodeproj --scheme K12Stack \
+            --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO CURRENT_PROJECT_VERSION=$PROJECT_BUILD_NUMBER"
+    artifacts:
+      - ios/build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

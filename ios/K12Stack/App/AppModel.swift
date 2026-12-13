@@ -1,0 +1,399 @@
+import Foundation
+import K12StackCore
+import Observation
+
+/// Who the server says is holding the phone. Read from whoami every time. Never decided here.
+struct Me: Equatable, Sendable {
+    var name: String
+    var roleLabel: String
+    var district: String
+    var signedIn: Bool
+    var email: String?
+}
+
+/// One line of the conversation on the home screen.
+struct Entry: Identifiable, Equatable {
+    enum Body: Equatable {
+        case said(String)
+        case text(String)
+        case problem(String)
+        case answer(AnswerReply, title: String)
+        case measures([Measure])
+        case sent(SentResult)
+    }
+
+    let id = UUID()
+    let body: Body
+
+    static func == (a: Entry, b: Entry) -> Bool { a.id == b.id }
+}
+
+/// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
+/// from the server, as the signed-in person, and is asked for again each time.
+@MainActor
+@Observable
+final class AppModel {
+    enum Phase: Equatable {
+        case loading, setup, signIn, ready
+    }
+
+    private(set) var phase: Phase = .loading
+    private(set) var me: Me?
+    /// Why the sign-in screen is showing, when there is something to say.
+    private(set) var note: String?
+    private(set) var providers: Set<String> = []
+    private(set) var demoPeople: [DemoPerson] = []
+    private(set) var entries: [Entry] = []
+    private(set) var work: [WorkItem] = []
+    private(set) var offers: [Offer] = []
+    /// The request or question that is open, with what the server needs next.
+    private(set) var pending: Pending?
+    private(set) var question: Question?
+    private(set) var card: CheckCard?
+    private(set) var cardLead: String = ""
+    private(set) var busy = false
+    /// A server address from a setup link, waiting for the person to accept it.
+    private(set) var offered: ServerAddress?
+    /// The campuses the facilities stack offers, for the My room setting.
+    private(set) var campuses: [Choice] = []
+
+    private let backend = Backend.shared
+
+    var serverAddress: ServerAddress? { LocalSettings.serverAddress }
+    var addressIsManaged: Bool { LocalSettings.managedAddress != nil }
+
+    private var assistant: Assistant {
+        Assistant(server: backend, myRoom: myRoom)
+    }
+
+    // MARK: Start
+
+    func boot() async {
+        guard LocalSettings.serverAddress != nil else {
+            phase = .setup
+            return
+        }
+        await refresh()
+    }
+
+    /// Asks the server who this is, the way the web App does when it opens.
+    func refresh() async {
+        if await backend.session() == nil {
+            // A visitor session lets the demo district list its people. A district's own server may refuse it.
+            try? await backend.signInAsVisitor()
+        }
+        guard await backend.session() != nil else {
+            await showSignIn(nil)
+            return
+        }
+        do {
+            var who = try await backend.call(.whoami, .object([:]))
+            let signedIn = who["signed_in"]?.bool == true
+            if signedIn {
+                // The district's own sign-in rules (allowed domains, a closed account) are checked by the server.
+                if let check = try? await backend.call(.check_sign_in, .object([:])), check["allowed"]?.bool == false {
+                    await backend.signOut()
+                    await showSignIn(check["reason"]?.string ?? "This account cannot sign in here.")
+                    return
+                }
+            }
+            let isDistrict = signedIn && who["org"]?["kind"]?.string == "district"
+            if isDistrict, !Self.hasPerson(who),
+               let hat = (who["hats"]?.array ?? []).first(where: { ($0["level"]?.number ?? 0) < 6 }),
+               let person = hat["person"], !person.isNull {
+                _ = try await backend.call(.switch_hat, .object(["p_person": person]))
+                who = try await backend.call(.whoami, .object([:]))
+            }
+            guard Self.hasPerson(who) else {
+                await showSignIn(signedIn
+                    ? "You are signed in, but no staff record is linked to this account yet. Ask your district's System Architect, or try the demo below."
+                    : nil)
+                return
+            }
+            let session = await backend.session()
+            me = Me(
+                name: who["person"]?["name"]?.string ?? "",
+                roleLabel: who["role_label"]?.string ?? who["person"]?["title"]?.string ?? "",
+                district: who["org"]?["name"]?.string ?? who["district"]?.string ?? "",
+                signedIn: signedIn,
+                email: who["email"]?.string ?? session?.email
+            )
+            note = nil
+            phase = .ready
+            await reload()
+        } catch {
+            await showSignIn(Assistant.message(error))
+        }
+    }
+
+    private static func hasPerson(_ who: JSONValue) -> Bool {
+        guard let person = who["person"], !person.isNull else { return false }
+        return (person["level"]?.number ?? 0) < 6
+    }
+
+    private func showSignIn(_ why: String?) async {
+        me = nil
+        entries = []
+        work = []
+        offers = []
+        clearPending()
+        note = why
+        providers = await backend.providers()
+        demoPeople = await backend.demoPeople()
+        phase = .signIn
+    }
+
+    /// What is waiting on the person and what they can ask, fresh from the server.
+    func reload() async {
+        if let reply = try? await backend.call(.my_work, .object([:])) {
+            work = WorkItem.list(from: reply)
+        }
+        if let found = try? await assistant.offers() {
+            offers = found
+        }
+    }
+
+    // MARK: Setup
+
+    /// Saves where the district's server is. Returns what is wrong with it, or nil when it is saved.
+    func saveAddress(url: String, key: String, web: String) async -> String? {
+        guard !addressIsManaged else { return "Your district set the server for this phone." }
+        do {
+            let address = try ServerAddress(url: url, key: key, web: web.isEmpty ? nil : web)
+            await use(address)
+            return nil
+        } catch let problem as ServerAddress.Problem {
+            return problem.message
+        } catch {
+            return "That is not a server address."
+        }
+    }
+
+    /// A setup link a district handed out. It is shown to the person first and used only when they agree,
+    /// because a link can come from anyone.
+    func offer(_ link: URL) {
+        guard !addressIsManaged, let address = ServerAddress(setupLink: link), address != LocalSettings.serverAddress else { return }
+        offered = address
+    }
+
+    func acceptOffer() async {
+        guard let address = offered else { return }
+        offered = nil
+        await use(address)
+    }
+
+    func declineOffer() {
+        offered = nil
+    }
+
+    private func use(_ address: ServerAddress) async {
+        if address != LocalSettings.serverAddress {
+            // A session belongs to one server. It is never carried to another.
+            await backend.forget()
+            LocalSettings.myRoom = nil
+            myRoom = nil
+        }
+        LocalSettings.serverAddress = address
+        phase = .loading
+        await refresh()
+    }
+
+    func forgetServer() async {
+        guard !addressIsManaged else { return }
+        await backend.signOut()
+        LocalSettings.serverAddress = nil
+        LocalSettings.myRoom = nil
+        myRoom = nil
+        me = nil
+        entries = []
+        work = []
+        offers = []
+        clearPending()
+        phase = .setup
+    }
+
+    // MARK: Sign-in
+
+    func beginSignIn(provider: String) async -> Backend.WebSignIn? {
+        do {
+            return try await backend.beginWebSignIn(provider: provider)
+        } catch {
+            note = Assistant.message(error)
+            return nil
+        }
+    }
+
+    func finishSignIn(callback: URL, verifier: String) async {
+        phase = .loading
+        do {
+            try await backend.finishWebSignIn(callback: callback, verifier: verifier)
+            await refresh()
+        } catch {
+            await showSignIn("Sign-in did not finish. \(Assistant.message(error))")
+        }
+    }
+
+    func signInFailed(_ why: String) {
+        note = why
+    }
+
+    func startDemo(_ person: DemoPerson) async {
+        phase = .loading
+        do {
+            try await backend.signInAsVisitor()
+            let reply = try await backend.call(.start_demo, .object(["p_persona": .string(person.key)]))
+            if reply["allowed"]?.bool == false {
+                await showSignIn(reply["reason"]?.string ?? "The demo is not available right now.")
+                return
+            }
+            await refresh()
+        } catch {
+            await showSignIn(Assistant.message(error))
+        }
+    }
+
+    func signOut() async {
+        phase = .loading
+        if me?.signedIn == true {
+            await backend.signOut()
+        } else {
+            _ = try? await backend.call(.end_demo, .object([:]))
+        }
+        await refresh()
+    }
+
+    // MARK: Asking
+
+    /// Takes what the person typed or dictated: a reply when a question is open, a new ask otherwise.
+    func submit(_ text: String) async {
+        let said = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !said.isEmpty, !busy else { return }
+        busy = true
+        defer { busy = false }
+        entries.append(Entry(body: .said(said)))
+        if let pending {
+            take(await assistant.reply(said, to: pending), afterSend: false)
+        } else {
+            take(await assistant.start(said), afterSend: false)
+        }
+    }
+
+    /// One of the things the server offers this person, pressed on the home screen.
+    func open(_ offer: Offer) async {
+        guard !busy, pending == nil else { return }
+        busy = true
+        defer { busy = false }
+        entries.append(Entry(body: .said(offer.title)))
+        // The title is not the person's own sentence, so no fact is read out of it.
+        take(await assistant.open(offer.kind, key: offer.key, said: ""), afterSend: false)
+    }
+
+    /// A choice pressed under a question.
+    func choose(_ choice: Choice) async {
+        await submit(choice.label)
+    }
+
+    /// Send, pressed on the check card. Nothing is sent any other way from the app.
+    func send() async {
+        guard let pending, pending.ready, !busy else { return }
+        busy = true
+        defer { busy = false }
+        take(await assistant.send(pending), afterSend: true)
+        await reload()
+    }
+
+    func change(_ fact: String) {
+        guard let pending, !busy else { return }
+        take(assistant.change(fact, in: pending), afterSend: false)
+    }
+
+    func cancel() {
+        guard let pending else { return }
+        entries.append(Entry(body: .text(pending.offer.kind == .process ? "Okay, I dropped that. Nothing was sent." : "Okay, I dropped that.")))
+        clearPending()
+    }
+
+    func clearConversation() {
+        entries = []
+        clearPending()
+    }
+
+    private func clearPending() {
+        pending = nil
+        question = nil
+        card = nil
+        cardLead = ""
+    }
+
+    private func take(_ turn: Turn, afterSend: Bool) {
+        switch turn {
+        case let .answer(reply, offer):
+            clearPending()
+            entries.append(Entry(body: .answer(reply, title: offer.title)))
+        case let .ask(asked, open):
+            pending = open
+            question = asked
+            card = nil
+            cardLead = ""
+            entries.append(Entry(body: .text(asked.text)))
+        case let .check(checked, lead, open):
+            pending = open
+            question = nil
+            card = checked
+            cardLead = lead
+        case let .sent(result):
+            clearPending()
+            entries.append(Entry(body: .sent(result)))
+        case let .measures(found):
+            clearPending()
+            entries.append(Entry(body: .measures(found)))
+        case let .unknown(text):
+            entries.append(Entry(body: .text(text)))
+        case let .refused(text):
+            // After a send that may or may not have arrived, the request is put away so it cannot go twice.
+            if afterSend { clearPending() }
+            entries.append(Entry(body: .problem(text)))
+        case let .dropped(text):
+            clearPending()
+            entries.append(Entry(body: .text(text)))
+        }
+    }
+
+    // MARK: Settings
+
+    private(set) var myRoom: MyRoom? = LocalSettings.myRoom
+    private(set) var sayAmounts: Bool = LocalSettings.sayAmounts
+
+    /// The campuses come from the facilities stack's own list, for this person.
+    func loadCampuses() async {
+        let args: JSONValue = .object([
+            "p_key": .string("facilities.request"),
+            "p_op": .string("choices"),
+            "p_args": .object(["fact": .string("location_key")]),
+        ])
+        guard let reply = try? await backend.call(.process_step, args), reply["allowed"]?.bool != false else {
+            campuses = []
+            return
+        }
+        campuses = Choice.list(from: reply["answer"])
+    }
+
+    func saveMyRoom(campus: Choice?, room: String) {
+        let room = room.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let campus, !room.isEmpty {
+            myRoom = MyRoom(locationKey: campus.valueText, locationLabel: campus.label, room: String(room.prefix(80)))
+        } else {
+            myRoom = nil
+        }
+        LocalSettings.myRoom = myRoom
+    }
+
+    func setSayAmounts(_ on: Bool) {
+        sayAmounts = on
+        LocalSettings.sayAmounts = on
+    }
+
+    func webLink(_ path: String?) -> URL? {
+        LocalSettings.serverAddress?.webLink(path)
+    }
+}
