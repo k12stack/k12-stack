@@ -403,7 +403,7 @@ export default {
       "id": "transportation",
       "name": "Transportation Stack",
       "tag": "Routes and fleet",
-      "blurb": "Riders, stops, runs and routes built by hand, with drivers and the fleet. A rider's home and stop open one rider at a time, with a reason that is kept.",
+      "blurb": "Riders, stops, runs and routes built by hand and drawn on a map, with drivers and the fleet. A rider's home and stop open one rider at a time, with a reason that is kept.",
       "group": "operations",
       "status": "live",
       "sort": 5,
@@ -412,6 +412,7 @@ export default {
       "modules": [
         "Riders",
         "Stops and routes",
+        "Map",
         "Drivers",
         "Fleet",
         "What the rules ask"
@@ -421,10 +422,12 @@ export default {
           "Overview",
           "Riders",
           "Stops and routes",
+          "Map",
           "Drivers",
           "Fleet",
           "What the rules ask",
-          "Import"
+          "Import",
+          "Settings"
         ]
       },
       "menuNeeds": {},
@@ -433,7 +436,9 @@ export default {
         "transportation_stops",
         "transportation_runs"
       ],
-      "settingsCategories": [],
+      "settingsCategories": [
+        "Transportation"
+      ],
       "folders": [
         "stacks/transportation"
       ],

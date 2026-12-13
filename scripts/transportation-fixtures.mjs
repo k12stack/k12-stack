@@ -9,6 +9,7 @@ const CALLS = [
   ['tr_overview', 'transportation_director', 'tr_overview()'],
   ['tr_riders', 'transportation_specialist', 'tr_riders()'],
   ['tr_routes', 'transportation_specialist', 'tr_routes()'],
+  ['tr_map', 'transportation_specialist', 'tr_map()'],
   ['tr_run', 'transportation_specialist', "tr_run((select (u ->> 'id')::uuid from jsonb_array_elements(tr_routes() -> 'routes') r, jsonb_array_elements(r -> 'runs') u where (u ->> 'riders')::int > 0 order by r ->> 'name', u ->> 'name' limit 1))"],
   ['tr_drivers', 'transportation_director', 'tr_drivers()'],
   ['tr_fleet', 'transportation_director', 'tr_fleet()'],

@@ -63,6 +63,14 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Energy Management
 
 ## Transportation
+- The Map screen (0228) has run in no browser: no test browser installs where it was built. Its first run is the
+  screens check on GitHub. Read the screenshot `transportation-map` there before the owner relies on it.
+- A street background for the demo: build a map file for the demo's area, place it in the project's storage, set the
+  two settings (owner's yes; a live change). Until then the map is stops and runs on a plain ground.
+- Versions cover a stop and a run's stops. A route's and a run's own fields (name, vehicle, driver, tier) are not
+  versioned yet (phase 5, with scenarios).
+- The first load is 84 bytes under its 153 KB cap after the Map and Settings menu entries. The next menu entry needs
+  the cap moved or the manifest's menus loaded with the stack.
 
 ## Board and Governance
 - Records: track whether the district has adopted its TSLAC retention schedules (and filed what TSLAC asks for). Owner decision 2026-12-02: districts are expected to have them adopted, it is not a Business and Finance concern, and if it is built it is built here.

@@ -289,6 +289,24 @@ select t_ok(not (record_notice('student') ->> 'needs_ack')::boolean and (select 
   'Acknowledging the notice opens nothing by itself: the technician still reads no student');
 commit;
 
+-- ------------------------------------------------------------------ the Transportation map's history (0228), in the demo
+begin;
+select set_config('request.jwt.claims', sr_claim('transportation_specialist'), true);
+select tr_map() as trm \gset
+select set_config('request.jwt.claims', sr_claim('supt_transportation'), true);
+select tr_map() as trs \gset
+select t_ok((:'trm'::jsonb ->> 'sample')::boolean and jsonb_array_length(:'trm'::jsonb -> 'stops') = 9 and (:'trm'::jsonb ->> 'stops_without_point')::int = 0
+            and (select count(*) from jsonb_array_elements(:'trm'::jsonb -> 'history') h where h ->> 'label' like 'Added Sample %') = 9
+            and (select count(*) from jsonb_array_elements(:'trm'::jsonb -> 'history') h where h ->> 'label' like 'Moved Sample %' and (h ->> 'can_undo')::boolean) = 1
+            and :'trm'::jsonb #>> '{history,0,label}' like 'Moved Sample %'
+            and not exists (select 1 from jsonb_array_elements(:'trm'::jsonb -> 'history') h where h ->> 'by' is distinct from 'Sam Whitfield')
+            and not exists (select 1 from tr_versions where person is null),
+  'In the demo the map''s history reads as the routing specialist''s work: nine sample stops added and one moved, newest first, each with a name on it');
+select t_ok(jsonb_array_length(:'trs'::jsonb -> 'history') = 10 and not (:'trs'::jsonb ->> 'can_route')::boolean
+            and not exists (select 1 from jsonb_array_elements(:'trs'::jsonb -> 'history') h where (h ->> 'can_undo')::boolean),
+  'The superintendent reads the map and its history, and is offered no undo');
+commit;
+
 -- ------------------------------------------------------------------ the part a person plays in a stack
 create temp table sr_parts (persona text, stack text, parts jsonb);
 grant all on sr_parts to authenticated;

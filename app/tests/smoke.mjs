@@ -397,11 +397,50 @@ await page.goto(base + '/#/transportation/riders'); await settled();
   await page.waitForSelector('#dlg #trclose');
   ok(/This opening is on record/.test(await page.locator('#dlg').innerText()) && (await page.evaluate(() => window.__calls)).some(c => c.fn === 'tr_rider_reveal' && /parent phone call/.test(c.params.p_reason)),
      'Transportation: the reason goes to the server with the opening, and the screen says it is on record');
+  // the home point is drawn on a small map only here, after the opening is on record; where no map can be drawn the dialog says so
+  await page.waitForFunction(() => document.querySelector('#dlg #trhomemap canvas') || !document.querySelector('#dlg #trhomemap'), null, { timeout: 20000 }).catch(() => {});
+  ok(await page.locator('#dlg #trhomemap canvas').count() === 1 || /without it/.test(await page.textContent('#dlg #trhomenote')),
+     'Transportation: the opened rider\'s home point is on a small map, or the dialog says the map could not be drawn');
   await shot('transportation-rider'); await page.locator('#dlg #trclose').click(); }
 await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
 { const t = await page.textContent('main');
-  ok(/Route 1, Riverbend north/.test(t) && /Built by hand: there is no map yet/.test(t) && await page.locator('main [data-board]').count() >= 4, 'Transportation: routes list their runs, each run opens who boards, and the screen says there is no map yet');
+  ok(/Route 1, Riverbend north/.test(t) && /drawn on the Map/.test(t) && await page.locator('main [data-board]').count() >= 4, 'Transportation: routes list their runs, each run opens who boards, and the screen points to the map');
   await shot('transportation-routes'); }
+// The map (phase 3): stops and runs, no rider; a stop moves by dragging or by typing, every move is kept and can be undone;
+// and with no district map file the screen asks nothing of any other site.
+{ const outside = [], watch = r => { const u = r.url(); if (!u.startsWith(base) && !/^(data|blob):/.test(u) && !/fonts\.g/.test(u)) outside.push(u); };
+  page.on('request', watch);
+  await page.goto(base + '/#/transportation/map'); await settled();
+  const t = await page.textContent('main');
+  ok(/No rider is on this map/.test(t) && /not the road the bus takes/.test(t) && await page.locator('main [data-show]').count() === 9 && !/\b30\.95\d{2}\b/.test(t),
+     'Transportation: the map screen lists every stop beside the map, says its lines are not the road, and carries no rider\'s point');
+  ok(/Moved Sample Ridge Court/.test(t) && /Sam Whitfield/.test(t) && await page.locator('main [data-undo]').count() >= 1, 'Transportation: recent changes name who moved what, and each can be undone');
+  await page.waitForFunction(() => document.querySelector('#trmap canvas') || !document.querySelector('#trmap'), null, { timeout: 20000 }).catch(() => {});
+  const drawn = await page.locator('#trmap canvas').count() === 1;
+  ok(drawn || /without it/.test(await page.textContent('#trmapnote')), `Transportation: the map draws, or the screen says it could not and carries on (${drawn ? 'drawn' : 'not drawn here'})`);
+  if (drawn) { await page.waitForTimeout(1500);
+    ok((await page.textContent('#trmapnote')).trim() === '', `Transportation: the drawn map reports no problem (${(await page.textContent('#trmapnote')).trim() || 'none'})`); }
+  await page.locator('main [data-show]').first().click();
+  ok(/Sample Creek Road at Mill/.test(await page.textContent('#trstop')) && await page.locator('#trstop #trtype').count() === 1, 'Transportation: picking a stop in the list shows it, with a way to move it by typing');
+  if (drawn) { await page.locator('#trstop #trmove').click();
+    ok(await page.locator('#trmap .maplibregl-marker').count() === 1 && /Drag the pin/.test(await page.textContent('#trstop')), 'Transportation: moving a stop on the map puts one pin down to drag, and nothing is saved yet');
+    ok((await calls('tr_move_stop')).length === 0, 'Transportation: a pin on the map is not a move until the person saves it');
+    await shot('transportation-map');
+    await page.locator('#trstop #trcancel').click();
+    ok(await page.locator('#trmap .maplibregl-marker').count() === 0, 'Transportation: cancelling takes the pin away'); }
+  await page.locator('#trstop #trtype').click(); await page.waitForSelector('#dlg[open] #dlgform');
+  await page.locator('#dlgform [name=lat]').fill('30.9712'); await page.locator('#dlgform [name=lng]').fill('-96.9588'); await page.locator('#dlgform button.primary').click();
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_move_stop')); await settled();
+  ok((await calls('tr_move_stop')).some(c => c.params.p_lat === 30.9712 && c.params.p_lng === -96.9588 && c.params.p_stop), 'Transportation: a move typed as a point goes to the server as numbers, for that stop');
+  await page.locator('main [data-undo]').first().click();
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_undo')); await settled();
+  ok((await calls('tr_undo')).some(c => c.params.p_version), 'Transportation: undo names the change to put back and goes to the server');
+  await page.waitForTimeout(500); page.off('request', watch);
+  ok(outside.length === 0, `Transportation: with no district map file the map screen asks nothing of any other site (${outside.slice(0, 3).join(', ') || 'none'})`); }
+await page.goto(base + '/#/transportation/settings'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Transportation settings/.test(t) && /Map background/.test(t) && /Address of the district map file/.test(t) && !/competitive procurement/.test(t),
+     'Transportation › Settings shows the map background and the map file, and no other stack\'s settings'); }
 await page.goto(base + '/#/transportation/fleet'); await settled();
 ok(/Not recorded/.test(await page.textContent('main')) && await page.locator('main [data-vehicle]').count() >= 5, 'Transportation: a vehicle with no answer on three-point belts says Not recorded, never a guess');
 await page.goto(base + '/#/transportation/what-the-rules-ask'); await settled();

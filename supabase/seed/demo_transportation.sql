@@ -94,6 +94,13 @@ begin
      order by v.n returning id, name)
   select array_agg(id order by name) into s from x;
   -- s is in name order: Creek, Depot, Oak 1st, Oak 4th, Orchard, Prairie CR12, Prairie Elm, Quarry, Ridge.
+  -- The Map's history (0228). Every stop above left an "Added" line; one stop is then moved, so Recent changes has a
+  -- move to read and to undo. The lines carry the routing specialist's name and dates in the past, as if entered by hand.
+  update tr_stops set lat = lat + 0.0006, lng = lng - 0.0004 where id = s[9];
+  update tr_versions v set person = spec,
+         at = case when v.label like 'Moved %' then now() - interval '6 days'
+                   else now() - interval '75 days' + (select count(*) from tr_stops x where x.name <= st.name) * interval '2 minutes' end
+    from tr_stops st where st.id = v.stop and v.org_id = t;
 
   -- ---------------------------------------------------------------- routes and runs
   insert into tr_routes (name, vehicle, driver, depot, sample, created_by) values ('Route 1, Riverbend north', b101, dr1, barn, true, spec) returning id into rt1;

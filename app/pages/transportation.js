@@ -1,7 +1,9 @@
 // Transportation Stack, phase 2 (0227): riders, stops, runs, routes, drivers and the fleet, built by hand.
+// Phase 3 (0228): the Map. Stops move by dragging or by typing a point; every move is kept and can be undone.
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
-import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast } from '../ui.js';
+import { draw } from '../maps.js';   // small; the map library itself loads only when a map is drawn
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/transportation/${v}">${n}</a>`;
@@ -14,6 +16,8 @@ const rule = r => r ? `<p class="muted small"><b>${esc(r.citation || '')}${r.cit
 const point = x => x.lat == null ? '<span class="muted">No point yet</span>' : `${esc(x.lat)}, ${esc(x.lng)}`;
 const belts = v => v === true ? pill('Yes', 'ok') : v === false ? pill('No') : pill('Not recorded', 'warn');
 const options = (list, label = x => x.name) => list.map(x => ({ value: x.id, label: label(x) }));
+const MAPBOX = 'border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-subtle)';
+let mapStop = null;   // the stop picked on the Map screen, kept while the screen redraws after a save
 
 // ---------- riders ----------
 const elig = r => { const e = r.eligibility;
@@ -36,8 +40,13 @@ async function reveal(r, can) {
           ...(x.review_detail ? [{ k: 'Why this rider is listed to look at', v: x.review_detail }] : []),
           ...(x.stops || []).map(s => ({ k: s.direction, v: `${s.run}: ${s.stop}${s.at ? ' at ' + s.at : ''}` }))],
           [{ h: 'What', k: 'k' }, { h: 'On record', k: 'v' }], { search: false })}
+        ${x.home_lat == null ? '' : `<div id="trhomemap" aria-label="Map of this rider's home point, with the stops around it" style="height:240px;margin-top:12px;${MAPBOX}"></div><p id="trhomenote" class="muted small" role="status"></p>`}
         <div class="formactions">${can ? '<button id="trhome">Set the home point</button>' : ''}<button class="primary" id="trclose">Close</button></div>`, d => {
         d.querySelector('#trclose').addEventListener('click', closeDialog);
+        // The home point goes on a map only here: after the opening above is on record, for this one rider, and the view is not remembered.
+        const box = d.querySelector('#trhomemap'), homeNote = t => { const n = d.querySelector('#trhomenote'); if (n && t) n.textContent = t; };
+        if (box) soft(rpc('tr_map'), {}).then(m => draw(box, m, { mark: { lat: x.home_lat, lng: x.home_lng }, onNote: homeNote }))
+          .then(m => { if (m.ok) d.addEventListener('close', () => m.remove(), { once: true }); else { box.remove(); homeNote(m.note); } }).catch(() => box.remove());
         d.querySelector('#trhome')?.addEventListener('click', () => formDialog('Set the home point', [
           { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: x.home_lat, help: 'Decimal degrees. Leave both blank to clear the point.' },
           { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: x.home_lng }], 'Save',
@@ -130,7 +139,7 @@ const pages = {
         { h: '', html: n => `<button data-board="${n.id}">Who boards</button>${E ? ` <button data-run="${n.id}">Edit</button> <button data-rstops="${n.id}">Stops</button>` : ''}` }],
         { empty: 'No runs yet. A run is one bus, one direction, one bell.', search: false }),
       E ? `<span><button data-route="${r.id}">Edit route</button> <button data-addrun="${r.id}">Add a run</button></span>` : '');
-    main().innerHTML = head('Stops and routes', `A route is one vehicle's day. A run is one bus, one direction, one bell. Built by hand: there is no map yet. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
+    main().innerHTML = head('Stops and routes', `A route is one vehicle's day. A run is one bus, one direction, one bell. Built by hand here, and drawn on the ${go('map', 'Map')}. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
       E ? '<button id="addroute" class="primary">Add a route</button> <button id="addstop">Add a stop</button> <button id="addtier">Add a tier</button>' : '') +
       (routes.map(route).join('') || card('Routes', '<div class="empty">No routes yet.</div>')) +
       card('Stops', table(stops, [{ h: 'Stop', html: s => `${esc(s.name)}${s.active ? '' : ' ' + pill('Not in use')}` }, { h: 'Where the bus stops', k: 'description' }, { h: 'Point', html: point },
@@ -192,6 +201,53 @@ const pages = {
         ${num(x.riders)} rider${x.riders === 1 ? '' : 's'} assigned${x.seats != null && x.riders > x.seats ? ' ' + pill('Over its seats', 'bad') : ''}.</p>${x.seats != null && x.riders > x.seats ? rule(x.capacity_rule) : ''}
         ${table(x.stops || [], [{ h: 'Order', k: 'seq' }, { h: 'Time', k: 'at' }, { h: 'Stop', k: 'name' }, { h: 'Where', k: 'description' }, { h: 'Riders boarding', v: s => num(s.riders), num: true }], { empty: 'No stops yet.', search: false })}
         <p class="muted small">This shows how many board at each stop. Which rider boards where opens on the Riders screen, one rider at a time, with a reason.</p>`); });
+  },
+
+  async Map() {
+    const o = await soft(rpc('tr_map'), null);
+    if (!o) { main().innerHTML = head('Map', NOT_YOURS); return; }
+    const E = o.can_route, stops = o.stops || [], by = Object.fromEntries(stops.map(s => [s.id, s])), without = Number(o.stops_without_point || 0);
+    if (!by[mapStop]) mapStop = null;
+    main().innerHTML = head('Map', `Depots, stops and runs. No rider is on this map: a rider's home and stop open one rider at a time, from ${go('riders', 'Riders')}. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) +
+      card('', `<div id="trmap" aria-label="Map of depots, stops and runs" style="height:460px;${MAPBOX}"></div>
+        <p id="trmapnote" class="muted small" role="status">${esc(o.tiles?.problem || '')}</p>
+        <p class="muted small">${esc(o.line_note || '')}${without ? ` ${num(without)} ${without === 1 ? 'stop has' : 'stops have'} no point yet and ${without === 1 ? 'is' : 'are'} not drawn.` : ''} Everything the map does is also in the lists below.</p>
+        <div id="trstop"></div>`) +
+      card('Stops', table(stops, [{ h: 'Stop', k: 'name' }, { h: 'Where the bus stops', k: 'description' }, { h: 'Point', html: point },
+        { h: 'Riders boarding', v: s => num(s.boarding), num: true }, { h: 'Runs', v: s => num(s.runs), num: true },
+        { h: '', html: s => `<button data-show="${s.id}">Show</button>${E ? ` <button data-type="${s.id}">Move by typing</button>` : ''}` }], { empty: 'No stops yet. Add them on Stops and routes.' })) +
+      card('Recent changes', table(o.history || [], [{ h: 'Change', html: h => `${esc(h.label)}${h.undone ? ' ' + pill('Undone') : ''}` }, { h: 'By', k: 'by' }, { h: 'When', v: h => when(h.at) },
+        { h: '', html: h => h.can_undo ? `<button data-undo="${h.id}">Undo</button>` : '' }], { empty: 'No changes yet.', search: false }) +
+        '<p class="muted small">Every move of a stop and every change to a run\'s stops is kept here, with who made it. Undo puts it back as it was, and the undo is kept too. A change is undone only while the stop or run is still as that change left it.</p>');
+
+    let map = null, pin = null;   // pin: where the dragged pin sits now, not saved until the person says so
+    const say = t => { const n = document.querySelector('#trmapnote'); if (n && t) n.textContent = t; };
+    const typed = s => formDialog(`Move ${s.name}`, [
+      { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: s.lat, required: true, help: 'Decimal degrees.' },
+      { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: s.lng, required: true }], 'Save',
+      f => act('tr_move_stop', { p_stop: s.id, p_lat: Number(f.lat), p_lng: Number(f.lng) }, 'Moved'),
+      `${Number(s.boarding) ? `${num(s.boarding)} ${Number(s.boarding) === 1 ? 'rider boards' : 'riders board'} here, so this moves where they wait. ` : ''}The move is kept in Recent changes and can be undone.`);
+    const panel = () => { const el = document.querySelector('#trstop'), s = by[mapStop]; if (!el) return;
+      const boards = s && Number(s.boarding) ? `${num(s.boarding)} ${Number(s.boarding) === 1 ? 'rider boards' : 'riders board'} here` : 'No rider boards here';
+      el.innerHTML = !s ? `<p class="muted">Pick a stop on the map or in the list${E ? ' to see it or move it' : ''}.</p>`
+        : pin ? `<p><b>Moving ${esc(s.name)}.</b> Drag the pin to where the bus stops, then save. ${Number(s.boarding) ? esc(boards) + ', so this moves where they wait. ' : ''}The pin is at <span id="trpin">${esc(pin.lat)}, ${esc(pin.lng)}</span>.</p>
+            <div class="formactions"><button id="trcancel">Cancel</button><button id="trsave" class="primary">Save this place</button></div>`
+        : `<p><b>${esc(s.name)}.</b> ${s.description ? esc(s.description) + '. ' : ''}${esc(boards)}, on ${num(s.runs)} ${Number(s.runs) === 1 ? 'run' : 'runs'}. Point: ${point(s)}.</p>
+            ${E ? `<div class="formactions">${map ? '<button id="trmove" class="primary">Move this stop on the map</button>' : ''}<button id="trtype">Move by typing a point</button></div>` : ''}`;
+      el.querySelector('#trmove')?.addEventListener('click', () => map.move(s.id));
+      el.querySelector('#trtype')?.addEventListener('click', () => typed(s));
+      el.querySelector('#trcancel')?.addEventListener('click', () => { map.cancel(); pin = null; panel(); });
+      el.querySelector('#trsave')?.addEventListener('click', () => act('tr_move_stop', { p_stop: s.id, p_lat: pin.lat, p_lng: pin.lng }, 'Moved')); };
+    const pick = id => { if (pin) return; mapStop = id; if (map) map.select(id); panel(); };
+    panel();
+    bind('[data-show]', 'click', (e, el) => { pick(el.dataset.show); document.querySelector('#trmap')?.scrollIntoView({ block: 'nearest' }); });
+    bind('[data-type]', 'click', (e, el) => typed(by[el.dataset.type]));
+    bind('[data-undo]', 'click', (e, el) => act('tr_undo', { p_version: el.dataset.undo }, 'Undone'));
+
+    const box = document.querySelector('#trmap');
+    const m = await draw(box, o, { key: 'transportation', selected: mapStop, onPick: pick, onNote: say,
+      onDrag: p => { const first = !pin; pin = p; if (first) panel(); else { const el = document.querySelector('#trpin'); if (el) el.textContent = `${p.lat}, ${p.lng}`; } } });
+    if (m.ok) { map = m; panel(); } else if (box.isConnected) { box.remove(); say(m.note); }
   },
 
   async Drivers() {

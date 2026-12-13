@@ -3,9 +3,10 @@
 The Transportation Stack (`transportation`; module `transportation`; department Transportation). Work order
 `docs/work-orders/2026-12-12-transportation.md`; design `docs/design/transportation.md`; sources
 `docs/knowledge-base/transportation/`. Phase 1 (0226) is the rules, read. Phase 2 (0227) is the foundation and makes
-the stack live.
+the stack live. Phase 3 (0228) is the map: stops and runs drawn, a stop moved by dragging, every edit a version with
+undo.
 
-Who rides, from which stop, on which run, on which bus, with which driver. Built by hand in this phase.
+Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
     depot -> vehicle and driver -> route (a bus's day) -> run (one bus, one direction, one bell) -> stop -> rider
 
@@ -38,6 +39,22 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   545.426, `road.door_capacity`). A person reads it.
 - **One vehicle, one route. One driver, one route.** A route in use does not share its vehicle or its driver.
   A run with riders is not moved to another campus, direction or route until they are moved.
+- **The map carries no rider** (0228). `tr_map` returns depots, stops with a boarding count, runs as straight lines
+  between their stops in order, and the recent changes. No rider, home point or address is in it. A straight line is
+  not the road the bus drives and the screen says so. A rider's home point reaches a map only inside the reveal
+  dialog, after the opening is on record, and that view is not remembered.
+- **Every stop and run-stop edit is a version** (`tr_versions`, design principle: undo). A trigger on `tr_stops`
+  writes one for an add, a move, a rename, taking out of use and putting back; `tr_set_run_stops` writes one for a
+  run's stops and times. `tr_undo` puts back what a change replaced, only while the thing is still as that change
+  left it, and is itself a version that can be undone. Undoing an added stop takes it out of use; nothing is
+  deleted. Route and run header fields are not versioned yet (phase 5).
+- **A stop is moved by picking it, dragging one pin and pressing save** (`tr_move_stop`), or by typing a point from
+  the list, which is the keyboard path. The map is north up. When the map library or the device cannot draw, the
+  screen says so and the lists still do everything.
+- **The background is the district's own file or nothing** (decision T1). `transportation_map_background` is None by
+  default: stops and runs on a plain ground. With District map file, `transportation_map_file` must be an https
+  address ending `.pmtiles` in the project's own storage, so the content policy does not change. The map library
+  (MapLibre, in `app/vendor/`) is loaded only by the Map screen and the reveal dialog, and fetches nothing else.
 - **Screens read server functions.** `authenticated` has no select on any district `tr_` table.
 - **What the rules ask is data** (0226): `tr_sources`, `tr_requirements`. Nine sources were not read and say so.
   Nothing rests on them. No attorney has reviewed any reading.
@@ -50,13 +67,16 @@ as the chain of command gives it everywhere. No one confirms a category they rec
 `transportation.eligibility.confirm`: Manager.
 
 ## After it is applied
-Load the demo seeds once more after 0227 (`scripts/load-demo.sh`, by the owner's yes: a reload is not additions
-only). The seed makes the demo district's Transportation department and ties the role rules to it. A new district
+Load the demo seeds once more after 0227 and 0228 (`scripts/load-demo.sh`, by the owner's yes: a reload is not
+additions only). The reload also writes the demo's map history (ten changes, one sample move of a stop). A street
+background for the demo is a separate step: a map file built for the demo's area and placed in the project's
+storage, then the two settings. Until then the demo map shows stops and runs on a plain ground. The seed makes the demo district's Transportation department and ties the role rules to it. A new district
 copies its role rules from the demo district, so until the reload a district that picks this stack gets none.
 
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
-`tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`.
+`tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
+`tr_versions` (0228; holds no ids inside its before and after, so a sandbox copy renumbers it).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
@@ -66,17 +86,23 @@ Published: `transportation.rider.assigned` `{rider, run, direction, on}`. Listen
 Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation_runs`.
 
 ## Settings
-None yet. Settings is off the menu until there is one.
+Category Transportation, owned by the department (Manager and above open the screen): `transportation_map_background`
+(None, District map file) and `transportation_map_file`.
 
 ## Tests
 `tests/rules.test.sql` (0226): the sources and items, and that nothing unread is counted.
 `tests/foundation.test.sql` (0227): who opens what; depots, vehicles, drivers; tiers, stops, routes, runs; riders by
 share and by event; no copied names; the reveal and its log; eligibility and its refusals; assignments, the event's
 payload, capacity; campus change and court order; the three import kinds.
+`tests/maps.test.sql` (0228): the two settings; a version for each kind of stop edit and for a run's stops; undo and
+its refusals; the map carries no rider; the file address rule; a second district sees nothing.
+`app/tests/maps.test.mjs`: the map's shapes and style, the vendored files' checksums, that nothing loads the map
+library at first load. The Map screen itself is exercised only by `app/tests/smoke.mjs` on GitHub.
 
 ## Not built
-Maps and dragging a stop (phase 3). Measured distance, hazardous areas tied to board policy, geocoding (phase 4).
-Scenarios, versions and undo of a route edit, optimisation (phase 5). Live positions, Dispatch, the parent card
+A street background for the demo (needs a map file in storage). Runs drawn along roads, measured distance,
+hazardous areas tied to board policy, geocoding (phase 4). Scenarios, versions of a route's own fields,
+optimisation (phase 5). Live positions, Dispatch, the parent card
 (phase 6). Inspections, credential expiry from Human Resource, "may this driver drive" (phase 7). Trips (phase 8).
 Special transportation, school of origin and incidents (phase 9, after counsel). State reports and cost (phase 10).
 The campus's own view of its riders (decision T7) and a separate Fleet department. The one-time seat belt report
