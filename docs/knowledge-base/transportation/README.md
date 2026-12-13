@@ -69,24 +69,41 @@ are inefficient mostly because of driver shortages, fixed bell schedules and com
   Resource. Transportation adds no second inventory, vendor or personnel file.
 - **No per-student or per-bus fee, and no map bill** when the district runs the open map stack (section 6).
 
-## 5. The rules (standing: NOT YET READ in full; phase 1 reads them)
-What today's reading found, each to be confirmed on the official page before it is used:
+## 5. The rules (phase 1 reading, 2026-12-13)
+Read on the official pages on 2026-12-13 and recorded as universal data in `tr_sources` and `tr_requirements`
+(migration 0226): each source with the day read, what was read and how; each item a paraphrase of the cited text,
+with what a person has to confirm where the reading was partial. **Law, agency rules, agency guidance and provider
+terms are kept apart.** The section 5 table of session 1 is replaced by this one.
 
-| Source | What it appears to govern | Read today |
-|---|---|---|
-| Educ. Code ch. 34 (34.001 to 34.015) | Purchase of vehicles, safety standards (DPS), evacuation training (34.0021), use of buses for activities (34.010), seat belt policy (34.013), reporting of collisions (34.015) | Headings only, from DPS's reference chart; 34.013's text on a secondary site. The official page did not load |
-| Educ. Code 48.151 | The transportation allotment: regular eligible students (two or more miles, measured along the shortest route on public roads, per the bill text seen), special, CTE and private routes, hazardous and high-risk areas up to 10 percent | Secondary copies and TEA's one-pager |
-| 19 TAC 61.1016 | Hazardous and high-risk-of-violence funding; the board policy that must be on file | Secondary copies |
-| TEA School Transportation Allotment Handbook | Eligibility, mileage, rider counts, records to keep, both reports | Contents page only. **Agency guidance, not law** |
-| TEA School Transportation Funding page | Route Services Report due August 1; Operations Report due December 1; both required for funding; filed in the FSP system; templates for route descriptions and rider rosters; a Bus Accident Reporting System is listed | Fetched (stored copy) |
-| Trans. Code chs. 521, 545, 547; 37 TAC ch. 14 | Driver qualification, operation of a school bus, equipment, DPS standards and driver certification | NOT READ |
-| IDEA related services; McKinney-Vento; Section 504 | Transportation written into a student's plan; school-of-origin transportation | NOT READ |
-| FMCSA: CDL, drug and alcohol testing, the Clearinghouse | Driver licensing and testing | NOT READ |
-| National School Transportation Specifications and Procedures | Named by 34.0021 as the basis of evacuation training (per the bill text seen) | NOT READ |
+| Source | Standing | How it was read | What the stack takes from it |
+|---|---|---|---|
+| Educ. Code ch. 34 (34.001 to 34.015) | Statute | In full, official statutes site, in a browser | Vehicles by number of students (34.003), no standing (34.004), the board's system and certified drivers (34.007), child-care and grandparent stops (34.007(b)(2)), contracts (34.008), seat belts worn where fitted (34.013), the yearly collision report to TEA (34.015), the DPS safety standards and the loss of the allotment for not meeting them (34.002) |
+| Educ. Code 48.151 | Statute | (a) to (n), official statutes site, in a browser | Regular eligible student: two or more miles by the shortest route on public roads, or homeless; special education student who could not attend without special transportation; hazardous and high-risk areas up to 10 percent with the board naming the areas; CTE, private, bus pass; rates set in the appropriations act |
+| 19 TAC 61.1016 | Regulation | TEA's copy of the chapter, **through a summary, not word for word** | The board's hazardous area policy filed before the school year; hazardous miles by August 1; the 10 percent limit |
+| TEA School Transportation Allotment Handbook (effective 2023-2024) | **Agency guidance, not law** | Sections 1 to 13, **through a summary**; section 14 and appendices not read | Special-program rider by the student's plan; how distance is measured; two rider counts in two months; Route Services Report August 1; Operations Report December 1 with four mileage groups; records to keep for each route |
+| Trans. Code 547.701, 547.7011, 547.7012, 547.7015 | Statute | In full, official statutes site | Lamps, stop arm, warning lights, advertising, three-point belts unless the board finds the budget does not permit, the one-time seat belt report, DPS rules part of every contract |
+| Trans. Code 521.022 | Statute | In full except (h)(1) | Driver: 18 or older, right licence, yearly physical, yearly record check, ten-year bar after four intoxication offenses, safety certificate, criminal history check before hiring |
+| Trans. Code 545.2535, 545.426 | Statute | In full | Railroad crossing stop (15 to 50 feet), door closed, not over design capacity, no standing or sitting on the floor |
+| 37 TAC ch. 14 (DPS), 14.11, 14.12, 14.14, 14.35 | Regulation | In full, Secretary of State's rules site; the point tables of 14.14 are a picture and were not read | What a district checks before hiring a driver and every twelve months; ten or more penalty points is ineligible; the three-year certificate and how it renews |
 
-TEA's one-pager gave rates (regular $1.00 a mile; special $1.13 or last year's cost per mile if less; private $0.25 a
-mile capped at $816 a pupil). **Rates are set by the Legislature and change; the system stores a rate as a dated
-value the district confirms, never as a constant.**
+**Found in the reading, and worth the owner's eye**
+- **Educ. Code 34.0021 is not on the official chapter 34 page.** Session 1's note of evacuation training rested on a
+  bill text. Nothing is built on it.
+- **A one-time seat belt report.** Trans. Code 547.701(f), added in 2025 (S.B. 546): a board that finds its budget
+  does not permit three-point belts reports its bus counts and the cost to TEA and at a public meeting, not later
+  than the end of the 2025-2026 school year; the requirement expires January 1, 2028. Recorded as an item a person
+  confirms.
+- **Statute and handbook differ on the CTE rate basis** as read (48.151(f): the district's extracurricular per-mile
+  rate; the handbook's summary: last year's regular cost per mile). Not reconciled. The item says Pause and confirm.
+- **Rates are not stored.** 48.151(c) and (g) send the reader to the General Appropriations Act, which was not read.
+
+**NOT READ, and recorded as not read** (a source row with no day; no item rests on it): the General Appropriations
+Act rates; Educ. Code 29.003 and ch. 22; Penal Code ch. 49; 42 U.S.C. 11434a and the school-of-origin rule; 49 CFR
+391.41 and 391.43; federal CDL and drug and alcohol testing rules; federal law on transportation in a student's
+plan; the DPS 2025 school bus specifications and 37 TAC ch. 14 subchapters A, D and E, with 14.13, 14.31 to 14.34
+and 14.36; Trans. Code ch. 545 on passing a stopped bus, school bus speed limits, the driver's seat belt and
+wireless devices (seen in part, section numbers not confirmed); the National School Transportation Specifications
+and Procedures. **Where the stack reaches one of these, the screen says "Pause and confirm".**
 
 ## 6. Maps, routing and GPS: what is free, what is not
 | Need | Open choice | Standing and limits |
@@ -95,8 +112,8 @@ value the district confirms, never as a constant.**
 | Map tiles | OpenFreeMap public tiles: no key, no registration | Its own terms call the public service as-is and subject to change; for operations, self-host. Protomaps (one PMTiles file in the district's storage) is the self-hosted form. OpenStreetMap attribution is required on the map |
 | Road distance and drive time | OSRM or Valhalla on OpenStreetMap data, run on the district's server | No fee. Needs a server process; a Supabase function cannot run it |
 | Route optimisation ("AI routing") | VROOM (BSD-2-Clause): capacity, time windows, several depots, mixed fleets; works with OSRM, Valhalla and Openrouteservice | An optimiser, not a language model. It proposes; a person publishes |
-| Addresses to points | UNDECIDED (owner decision T2). Candidates not read today: the U.S. Census Geocoder, a self-hosted Nominatim or Pelias | Student addresses leave the district only by a decision recorded in settings |
-| Google Maps | Pay as you go by product; free monthly events per product (10,000 for Essentials, 5,000 Pro, 1,000 Enterprise) replaced the old $200 credit in March 2025 | The district's own key and bill. Its terms on showing Google results on a non-Google map and on storing results were NOT READ; read before building the adapter |
+| Addresses to points | Still the owner's decision T2; default: not built. Terms read 2026-12-13 through summaries: the U.S. Census Geocoder is public, needs no key, takes batches of up to 10,000 addresses, and its page states no terms or rate limit; the public Nominatim service allows at most one request a second, discourages bulk use and tells heavier users to run their own copy | Student addresses leave the district only by a decision recorded in settings. A district that wants Nominatim runs its own |
+| Google Maps | Pay as you go by product; free monthly events per product (10,000 for Essentials, 5,000 Pro, 1,000 Enterprise) replaced the old $200 credit in March 2025 | The district's own key and bill. Service Specific Terms read 2026-12-13 through a summary of the Spanish edition (last modified October 15, 2026): Geocoding, Routes and Route Optimization content may not be used with a non-Google map (B.6.2, B.19.2, B.18.2), and geocoded coordinates may be cached 30 days (B.6.3.1). So Google's results and the open map do not mix: decision T5 stays not built. Read the English terms in force before any adapter |
 | Bus location | Zonar's API (formerly OMI): HTTPS requests to Ground Traffic Control returning XML, JSON or CSV; `showposition` with `current` (all assets now), `path` and `pathsummary` (history); Z Pass ridership events are listed in the API portal | Credentials travel in the request's query string, so the call is made only from the server and the account is a read-only one. Rate limits NOT READ |
 
 **AI routing, said plainly.** What vendors call AI routing is mostly an optimisation solver. K12 Stack uses an open
@@ -122,3 +139,11 @@ findlaw and public.law (Educ. Code 34.013, 48.151); capitol.texas.gov bill texts
 lbb.texas.gov primers; support.zonarsystems.net (API introduction, Export a Path, Path Summary, glossary, API
 portal); developers.google.com (pricing overview and FAQ); openfreemap.org, protomaps.com, MapLibre guides;
 VROOM's README; the OpenStreetMap wiki on OSRM and routing.
+
+## 9. Sources read on 2026-12-13 (phase 1)
+statutes.capitol.texas.gov (Educ. Code ch. 34 and 48.151; Trans. Code 521.022, 545.2535, 545.426, 547.701 to
+547.7015), in a browser; texas-sos.appianportalsgov.com (37 TAC 14.11, 14.12, 14.14, 14.35), in a browser;
+tea.texas.gov (19 TAC ch. 61 subchapter AA as the agency posts it; the 2023-2024 allotment handbook; the
+transportation funding page), through a tool that summarises; geocoding.geo.census.gov (API documentation),
+operations.osmfoundation.org (Nominatim usage policy) and cloud.google.com (Maps Platform Service Specific Terms),
+through the same tool. What each row of `tr_sources` says under "read" is the record.
