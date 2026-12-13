@@ -9,6 +9,21 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select start_demo('bo_ap_manager') as s \gset
 select t_ok(t_allowed(:'s'::jsonb), 'The accounts payable manager opens the Business and Finance Stack in a private sandbox');
 
+-- 0. What needs her is on her work in the App (0225): the stack's own list, row for row, each with a link to its screen
+select t_ok((select count(*) from needs_me()) > 0
+        and (select count(*) from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'finance.needs_me') = (select count(*) from needs_me())
+        and (select bool_and(exists (select 1 from jsonb_array_elements(my_work() -> 'items') x
+                                      where x ->> 'source' = 'finance.needs_me' and x ->> 'key' = n.kind || ':' || n.id and x ->> 'detail' = n.why
+                                        and x ->> 'link' = '#/business_office/' || n.link and (x ->> 'due')::date is not distinct from n.due)) from needs_me() n),
+  'My work holds what needs the accounts payable manager, as the Overview lists it');
+reset role;
+select count(*) as audit_before from audit_log \gset
+set role authenticated;
+select my_work() \g /dev/null
+reset role;
+select t_ok((select count(*) from audit_log) = :audit_before, 'and reading the list logs nothing');
+set role authenticated;
+
 -- 1. Cash
 select t_ok((select balance from cash_by_fund where fund = '199') > 0,
   'The general fund holds cash: more has been banked than paid out');

@@ -95,15 +95,38 @@ select t_ok((select count(*) from capabilities where app_id = 'student_records' 
 
 -- The reviewed views that only read and write a log line or a refusal: the only ones that carry the reading mark. The API
 -- runs them where a change is possible (they write the log), so the mark is what lets the superintendent read there.
+-- A marked view is a wrapper that turns the mark on for the length of the call around its body, kept as _<name>_body.
+create temp view sr_marked as
+  select p.proname::text as name from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.proname not like '\_%'
+     and p.prosrc like '%set_config(''k12.reading'', ''on'', true)%'
+     and exists (select 1 from pg_proc b where b.pronamespace = p.pronamespace and b.proname = '_' || p.proname || '_body'
+                   and b.proargtypes = p.proargtypes);
 select t_ok(
-  (select coalesce(array_agg(p.proname::text order by p.proname), '{}') from pg_proc p
-    where p.pronamespace = 'public'::regnamespace and exists (select 1 from unnest(p.proconfig) c where c like 'k12.reading=%'))
+  (select coalesce(array_agg(name order by name), '{}') from sr_marked)
   = array['campus_absences', 'campus_fill_board', 'campus_grading_timeliness', 'campus_job_subs', 'campus_overview', 'campus_staff_list',
           'class_gradebook', 'cyber_audit_run', 'cyber_overview', 'eligibility_watch', 'family_registration_status', 'hr_subs',
           'incident_detail', 'net_discovered_list', 'net_discovery_state', 'program_case_detail', 'restraint_detail', 'reveal_student_field'],
   'Only the reviewed views that read and log carry the reading mark: '
-  || (select coalesce(string_agg(p.proname, ', ' order by p.proname), 'none') from pg_proc p
-       where p.pronamespace = 'public'::regnamespace and exists (select 1 from unnest(p.proconfig) c where c like 'k12.reading=%')));
+  || (select coalesce(string_agg(name, ', ' order by name), 'none') from sr_marked));
+
+-- The live database applies migrations as a role that is not a superuser, and Postgres lets only a superuser (or a
+-- role a superuser has granted it to) attach a setting of the application's own (k12.anything) to a function. The test
+-- databases run as a superuser and would let it through, so it is refused here: the mark above is carried by the
+-- wrapper, never by "alter function ... set" (0224 failed to apply that way on 2026-12-13).
+select t_ok(not exists (select 1 from pg_proc p, unnest(p.proconfig) c
+                         where p.pronamespace = 'public'::regnamespace and split_part(c, '=', 1) like '%.%'),
+  'No function carries a setting of the application''s own, which the live database would refuse to apply: '
+  || coalesce((select string_agg(distinct p.proname || ' (' || split_part(c, '=', 1) || ')', ', ') from pg_proc p, unnest(p.proconfig) c
+                where p.pronamespace = 'public'::regnamespace and split_part(c, '=', 1) like '%.%'), 'none'));
+
+-- The body keeps what the view had: who may call it, and the wrapper keeps its place in the API
+select t_ok(not exists (select 1 from pg_proc b where b.pronamespace = 'public'::regnamespace and b.proname ~ '^_.*_body$'
+                          and (has_function_privilege('authenticated', b.oid, 'execute') or has_function_privilege('anon', b.oid, 'execute')))
+            and (select bool_and(has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
+                                 and p.prosecdef and pg_get_userbyid(p.proowner) = 'k12_app')
+                   from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in (select name from sr_marked)),
+  'A marked view is called as before by signed-in staff, and its body cannot be called around the wrapper');
 
 -- A view that writes the audit log on a read that is allowed cannot be declared read-only: the API would run it in a
 -- read-only transaction and the log line, and so the read, would fail.
@@ -161,6 +184,12 @@ select t_ok(t_allowed(campus_staff_list()) and t_allowed(hr_subs()) and t_allowe
 select t_ok(not t_allowed(class_gradebook(:'sr_class')) and not t_allowed(eligibility_watch()) and not t_allowed(campus_grading_timeliness())
             and not t_allowed(family_registration_status()),
   'Before the notice the views that show students stay closed: gradebook, eligibility, grading timeliness, family registration');
+begin;
+select t_ok(t_allowed(hr_subs()) and t_allowed(cyber_overview()), 'In one transaction the superintendent reads two of those views');
+select t_ok(not reading_only() and not reads_all() and coalesce(current_setting('k12.reading', true), '') <> 'on'
+            and not payroll_staff() and (select count(*) from pay_runs) = 0,
+  'The mark ends with the view: afterwards the same transaction is not reading, and no gate stays open');
+commit;
 select t_ok(not t_allowed(acknowledge_record_notice('payroll')), 'Only the two classes of protected record have a notice');
 select t_ok(t_allowed(acknowledge_record_notice('student')), 'The superintendent acknowledges the student-record notice');
 reset role;
@@ -307,3 +336,31 @@ select t_ok(sr_p('pir_counsel', 'public_information') = '["counsel"]' and not sr
 select t_ok(sr_p('bo_finance_chief', 'governance') ? 'cabinet' and not sr_p('bo_finance_chief', 'governance') ? 'staff'
             and not sr_p('wo_director', 'work_orders') ? 'cabinet' and not sr_p('supt_work_orders', 'governance') ? 'cabinet',
   'A chief is cabinet in a stack that is not theirs, and nobody below a chief is: ' || sr_pt('bo_finance_chief', 'governance'));
+
+-- ------------------------------------------------------------------ the mark itself, on a throwaway view
+reset role;
+create function sr_probe(p_fail boolean default false, p_note text default 'x') returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_fail then raise exception 'probe failed'; end if;
+  return jsonb_build_object('reading', reading_only(), 'note', p_note);
+end $$;
+select _mark_reading('sr_probe(boolean, text)');
+select t_ok((sr_probe() ->> 'reading')::boolean and sr_probe(p_note => 'named') ->> 'note' = 'named' and not reading_only(),
+  'Inside a marked view the transaction counts as reading, its arguments and their defaults are kept, and the mark is off again after it');
+do $$ begin perform sr_probe(true); exception when others then null; end $$;
+select t_ok(not reading_only() and coalesce(current_setting('k12.reading', true), '') <> 'on',
+  'A marked view that fails leaves no mark behind');
+select set_config('k12.reading', 'on', false);
+select t_ok((sr_probe() ->> 'reading')::boolean and current_setting('k12.reading', true) = 'on',
+  'A marked view called from inside another leaves the outer mark as it found it');
+select set_config('k12.reading', '', false);
+select _mark_reading('sr_probe(boolean, text)');
+select t_ok((select count(*) from pg_proc where proname = '_sr_probe_body') = 1 and (sr_probe() ->> 'reading')::boolean
+            and (select prosrc like '%probe failed%' from pg_proc where proname = '_sr_probe_body'),
+  'Marking a view twice changes nothing: its body is still the view''s own');
+create function sr_rows() returns setof int language sql as $$ select 1 $$;
+do $$ declare refused boolean := false; begin
+  begin perform _mark_reading('sr_rows()'); exception when others then refused := true; end;
+  perform t_ok(refused, 'A view that returns rows is refused by the mark instead of being wrapped wrongly');
+end $$;

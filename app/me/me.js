@@ -8,6 +8,7 @@ import { logo, themeBtn } from '../brand.js';
 import { STACK_NAMES } from '../stacks.js';
 import { mountAssistant } from './assistant.js';
 import { worker, badge, phoneRow } from './push.js';
+import { modelRow } from './gemma.js';
 
 const keep = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
@@ -35,8 +36,10 @@ async function boot() {
 // ---------- sign-in: the demo's own providers, or one of the demo district's people ----------
 async function signIn(problem = null) {
   const people = state.personas.filter(p => p.person && p.stack !== 'core');
-  $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin"><div>
-    <a class="logo" href="/">${logo()}</a>
+  // The Orbit (docs/design/app.md, Look and motion): a core with four tilted rings, on true black in both themes
+  $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin" data-theme="dark"><div>
+    <div class="me-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+    <a class="logo" href="/#/">${logo()}</a>
     <h1>Sign in to your work</h1>
     <p class="lead">One sign-in opens your to-dos for your role and your own employee file.</p>
     ${problem ? `<div class="notice">${esc(problem)}</div>` : ''}
@@ -65,7 +68,7 @@ async function shell() {
     : state.personas.filter(p => p.person && p.stack !== 'core').map(p => ({ v: 'persona:' + p.key, t: `${p.role_label || p.label} · ${STACK_NAMES[p.stack] || ''}`, on: p.key === me.persona }));
   const title = strip(me.person.title || me.role_label || '');
   $('#app').innerHTML = `<div class="me-wrap">
-    <header class="me-head"><a class="logo" href="/" aria-label="K12 Stack: all stacks">${logo()}</a>
+    <header class="me-head"><a class="logo" href="/#/" aria-label="K12 Stack: all stacks">${logo()}</a>
       <div class="me-switch" role="group" aria-label="Switch between your role and your employee file">
         <button type="button" data-side="role" aria-pressed="${!file}">My role</button>
         <button type="button" data-side="file" aria-pressed="${file}">My employee file</button></div></header>
@@ -93,7 +96,7 @@ async function shell() {
   if (bar.person === me.person.id) return $('#asst').replaceWith(bar.el);
   bar = { person: me.person.id, el: $('#asst') };
   // Voice is for the demo district only: the browser's own speech recognition may send audio away (voice.js, decision D3)
-  mountAssistant(bar.el, { voice: !state.me.signed_in, reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
+  mountAssistant(bar.el, { voice: !state.me.signed_in, model: () => modelRow($('#model')), reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
     { label: 'your to-dos', words: ['to-do', 'to-dos', 'todo', 'todos', 'tasks', 'due', 'waiting on me'], run: to('role', 'todo') },
     { label: 'your dashboard', words: ['dashboard', 'measures', 'numbers', 'how many'], run: to('role', 'dash') },
     { label: 'your employee file', words: ['employee file', 'pay stub', 'pay stubs', 'paystub', 'leave balance', 'my pay', 'paid'], run: to('file') }] });
@@ -122,8 +125,8 @@ function toDos(w) {
   $('#pane').innerHTML = `${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
     <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
-    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p><div id="phone"></div>`;
-  phoneRow($('#phone'));
+    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p><div id="phone"></div><div id="model"></div>`;
+  phoneRow($('#phone')); modelRow($('#model'));
   document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
     card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));
 }

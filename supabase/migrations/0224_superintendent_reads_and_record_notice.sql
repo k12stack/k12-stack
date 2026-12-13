@@ -8,7 +8,7 @@
 --    STABLE; a function that can change something is VOLATILE and runs read-write, where reads_all() is false and the
 --    superintendent is whoever their roles and the approval rules say they are, as before. So no approval, payment,
 --    grade or setting opens with this migration. The few reviewed functions that read one protected record and log
---    that they did are listed in section 6: they carry "set k12.reading = on", and a test pins the list.
+--    that they did are listed in sections 6 and 7: _mark_reading marks each one as reading, and a test pins the list.
 --
 -- 2. Protected records open after a notice. Two classes: "student" (a student education record: every Student Records
 --    and classroom table that names a student) and "health" (a health record: no table holds one yet; the nurse's
@@ -289,14 +289,53 @@ comment on function stack_parts(text) is
   'The parts the signed-in person plays in a stack (0224): reader, cabinet, counsel, staff, manager, head, chief, and work:<department> for each office they work in. For menus only; every read and write is checked where it happens.';
 
 -- ------------------------------------------------------------------ 6. reading one protected record, logged
+-- The reading mark. A marked view counts as reading for the length of the call: its own definition moves to
+-- _<name>_body, which nobody calls directly, and the view becomes a wrapper that turns k12.reading on around it.
+-- (Postgres would do the same with "alter function ... set k12.reading", but only for a superuser, and the role
+-- that applies migrations to a hosted database is not one. A test refuses that form.)
+create or replace function _mark_reading(p_fn regprocedure) returns void
+language plpgsql set search_path = public as $$
+declare f pg_proc; v_body text := '_' || (select proname from pg_proc where oid = p_fn) || '_body';
+        v_def text := pg_get_functiondef(p_fn); v_head text; v_result text := pg_get_function_result(p_fn);
+begin
+  select * into f from pg_proc where oid = p_fn;
+  v_head := 'CREATE OR REPLACE FUNCTION ' || format('%I.%I(', 'public', f.proname);
+  if f.pronamespace <> 'public'::regnamespace or f.prokind <> 'f' or f.proretset or f.provolatile <> 'v'
+     or f.proname like '\_%' or left(v_def, length(v_head)) <> v_head then
+    raise exception 'The reading mark is for a view in the API that returns one value and is declared volatile, not %', p_fn;
+  end if;
+  if f.prosrc like '%set_config(''k12.reading'', ''on'', true)%' then return; end if;   -- marked already
+  execute 'CREATE OR REPLACE FUNCTION ' || format('%I.%I(', 'public', v_body) || substr(v_def, length(v_head) + 1);
+  execute format('alter function public.%I(%s) owner to %I', v_body, pg_get_function_identity_arguments(p_fn), pg_get_userbyid(f.proowner));
+  execute format('revoke execute on function public.%I(%s) from public, anon, authenticated', v_body, pg_get_function_identity_arguments(p_fn));
+  execute format('comment on function public.%I(%s) is %L', v_body, pg_get_function_identity_arguments(p_fn),
+                 'What ' || f.proname || ' does. Called only through it, which marks the call as reading (0224).');
+  execute format($w$
+    create or replace function public.%I(%s) returns %s
+    language plpgsql %s set search_path = public as $wrapper$
+    declare was text := coalesce(current_setting('k12.reading', true), ''); r %s;
+    begin
+      -- Reading, for this call only (0224): the mark goes back to what it was when the call returns. A failure undoes it
+      -- with everything else the failed statement did.
+      perform set_config('k12.reading', 'on', true);
+      r := public.%I(%s);
+      perform set_config('k12.reading', was, true);
+      return r;
+    end $wrapper$ $w$,
+    f.proname, pg_get_function_arguments(p_fn), v_result, case when f.prosecdef then 'security definer' else '' end, v_result,
+    v_body, (select coalesce(string_agg('$' || i, ', ' order by i), '') from generate_series(1, f.pronargs) i));
+end $$;
+comment on function _mark_reading(regprocedure) is
+  'Marks one reviewed read-and-log view as reading (0224): moves its definition to _<name>_body and wraps it. Run again after the view is replaced. For migrations only.';
+
 -- These four open one student's discipline, restraint or special-program record, or reveal one masked field, and
 -- write the access log as they do. They change nothing else (read 2026-12-13), so the superintendent may open them
 -- after the notice: inside them reading_only() is true. A function replaced later loses the mark, and the test that
--- pins this list fails until it is reviewed again.
-alter function program_case_detail(uuid) set k12.reading = 'on';
-alter function incident_detail(uuid) set k12.reading = 'on';
-alter function restraint_detail(uuid) set k12.reading = 'on';
-alter function reveal_student_field(text, text, uuid, text) set k12.reading = 'on';
+-- pins this list fails until it is reviewed and marked again.
+select _mark_reading('program_case_detail(uuid)');
+select _mark_reading('incident_detail(uuid)');
+select _mark_reading('restraint_detail(uuid)');
+select _mark_reading('reveal_student_field(text, text, uuid, text)');
 
 -- ------------------------------------------------------------------ 7. views that write a log line or a refusal
 -- The API runs a function declared stable in a read-only transaction. Three views were declared stable and yet write
@@ -311,20 +350,20 @@ alter function eligibility_watch(uuid) volatile;
 -- the control catalog the first time). They run where a change is possible, so the mark is what lets the
 -- superintendent read them; the ones that show students still wait for the notice, because the capability they ask
 -- for is a student-record capability. team_locations is left out: where staff are is theirs to share.
-alter function class_gradebook(uuid) set k12.reading = 'on';
-alter function campus_grading_timeliness(text) set k12.reading = 'on';
-alter function eligibility_watch(uuid) set k12.reading = 'on';
-alter function family_registration_status(text) set k12.reading = 'on';
-alter function campus_overview(date) set k12.reading = 'on';
-alter function campus_absences(date, date) set k12.reading = 'on';
-alter function campus_fill_board(date, date) set k12.reading = 'on';
-alter function campus_job_subs(uuid) set k12.reading = 'on';
-alter function campus_staff_list() set k12.reading = 'on';
-alter function hr_subs() set k12.reading = 'on';
-alter function net_discovery_state() set k12.reading = 'on';
-alter function net_discovered_list(uuid, text, text, integer, integer) set k12.reading = 'on';
-alter function cyber_overview() set k12.reading = 'on';
-alter function cyber_audit_run(uuid) set k12.reading = 'on';
+select _mark_reading('class_gradebook(uuid)');
+select _mark_reading('campus_grading_timeliness(text)');
+select _mark_reading('eligibility_watch(uuid)');
+select _mark_reading('family_registration_status(text)');
+select _mark_reading('campus_overview(date)');
+select _mark_reading('campus_absences(date, date)');
+select _mark_reading('campus_fill_board(date, date)');
+select _mark_reading('campus_job_subs(uuid)');
+select _mark_reading('campus_staff_list()');
+select _mark_reading('hr_subs()');
+select _mark_reading('net_discovery_state()');
+select _mark_reading('net_discovered_list(uuid, text, text, integer, integer)');
+select _mark_reading('cyber_overview()');
+select _mark_reading('cyber_audit_run(uuid)');
 
 -- ------------------------------------------------------------------ 8. finance views ask who is reading
 -- Fourteen functions behind the Receipts, Bank reconciliation, General ledger and Grants screens ran with the owner's

@@ -1,10 +1,13 @@
 // The assistant bar (docs/design/app.md, Assistant). A person says what they need and it walks them through it.
 // What it can do is whatever the stacks registered for this person (my_processes, Core 0211) plus where they can go.
 // It asks only for what is missing, shows the stack's own checks as a check card, and submits only on the person's
-// yes, through process_step, which runs the stack's own function. This file understands words; a model (Gemma, on the
-// device or on the district's server) can take over understand() and extract() without changing anything below them.
+// yes, through process_step, which runs the stack's own function. This file understands words. Where a small model is
+// on the device (gemma.js) it reads what the words could not place: which process a sentence means, and the facts the
+// words missed. Words go first and win; what the model adds is kept only where it can be checked (settle), is named on
+// the check card, and changes nothing below understand() and extract().
 import { rpc, esc, rec } from '../ui.js';
 import { canListen, listen, speak, hush, wordsOf } from './voice.js';
+import { GEMMA, canRun, onPhone, allowed, load as loadModel, ready, ask, procOf } from './gemma.js';
 
 const low = s => String(s || '').toLowerCase();
 const has = (text, phrase) => new RegExp(`(^|[^a-z])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i').test(text);
@@ -37,6 +40,23 @@ export function understand(procs, text) {
   const scored = procs.map(p => ({ p, n: (p.say || []).filter(s => has(text, s)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
   return scored.length ? scored[0].p : null;
 }
+// "How many" questions (work order 2026-12-10, phase 6): the answer is a number a stack already publishes for this
+// person (my_measures, Core 0209), said in words. Nothing is counted here.
+const SMALL = new Set(['how', 'many', 'much', 'what', 'whats', 'are', 'the', 'our', 'does', 'have', 'has', 'there', 'for', 'and', 'right', 'now', 'number', 'count', 'any', 'total', 'currently', 'today', 'that', 'need', 'still', 'left', 'did', 'were', 'was', 'this', 'with']);
+const stem = w => w.replace(/ies$/, 'y').replace(/s$/, '');
+const wordsIn = s => low(s).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !SMALL.has(w)).map(stem);
+/** Whether a sentence asks for a number rather than for something to be done. */
+export const asksCount = text => /\b(how many|how much|number of|count of|what(?:'s| is| are) (?:my|the|our))\b/i.test(String(text || ''));
+/** The published measures a "how many" question is about. A word that is the measure's own (in its label, not in its
+ *  group's name) counts most, so "emergency work orders" finds the emergency count among the work order measures.
+ *  One when it is clear, up to three when it is a tie. */
+export function measuresFor(items, text) {
+  if (!asksCount(text)) return [];
+  const words = [...new Set(wordsIn(text))];
+  const scored = (items || []).map(x => { const lab = wordsIn(x.label), grp = wordsIn(x.group);
+    return { x, n: 3 * words.filter(w => lab.includes(w) && !grp.includes(w)).length + words.filter(w => lab.includes(w) || grp.includes(w)).length }; }).filter(s => s.n > 0).sort((a, b) => b.n - a.n);
+  return scored.filter(s => s.n === scored[0].n).slice(0, 3).map(s => s.x);
+}
 // Words that tell the kind of maintenance work, and a kind opening for the ones people feel. A model does this better.
 const KINDS = [[/\b(cold|freezing|chilly|hot|warm|stuffy|a\/?c|air|heat|heater|thermostat)\b/i, 'HVAC'], [/leak|toilet|sink|drain|faucet|flood|water/i, 'Plumbing'], [/light|outlet|power|breaker|electric/i, 'Electrical']];
 const sorry = t => /\b(cold|freezing|chilly)\b/i.test(t) ? "I'm sorry it's cold in there. " : /\b(hot|warm|stuffy)\b/i.test(t) ? "I'm sorry it's hot in there. " : /leak|flood/i.test(t) ? "I'm sorry about the leak. " : /sick|not feeling/i.test(t) ? "I'm sorry you're not feeling well. " : '';
@@ -58,12 +78,25 @@ export function extract(proc, text, choices, today = new Date()) {
   }
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v != null && v !== ''));
 }
+/** What a model read out of a sentence, kept only where it can be checked. A choice must be one the stack offers; a
+ *  number or a room must be in what the person said. A date and the title never come from a model: dates are worked
+ *  out from the calendar, and the title is the person's own words. */
+export function settle(proc, args, text, choices = {}) {
+  const f = {}, t = low(text), nums = (t.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).map(Number);
+  for (const x of proc.facts) {
+    const v = args?.[x.key] == null ? '' : String(args[x.key]).trim(); if (!v || x.kind === 'date' || x.key === 'title') continue;
+    if (x.kind === 'choice') { const c = pick(choices[x.key] || [], v); if (c) f[x.key] = c.value; }
+    else if (x.kind === 'number') { const n = Number(v.replace(/[$,]/g, '')); if (Number.isFinite(n) && nums.includes(n)) f[x.key] = String(n); }
+    else if (v.length <= 80 && t.includes(low(v))) f[x.key] = v;
+  }
+  return f;
+}
 
 const MIC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>';
 /** Mount the bar. ctx: { go: [{label, words, run}] places this person can go, reload() after something was sent,
- *  voice: true only in the demo district (voice.js says why) }. */
+ *  voice: true only in the demo district (voice.js says why), model() after the model arrived on this device }. */
 export function mountAssistant(root, ctx) {
-  let procs = null, flow = null, spoken = false, agreed = false, stop = null;
+  let procs = null, flow = null, spoken = false, agreed = false, stop = null, offered = false, gave = false;
   const mic = !!ctx.voice && canListen();
   root.innerHTML = `<div class="me-reply" id="asst-reply" aria-live="polite" hidden></div>
     <form class="me-ask" id="asst-form"><label class="sr" for="asst-in">Ask or say what you need</label>
@@ -73,16 +106,43 @@ export function mountAssistant(root, ctx) {
     out.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => handle(b.dataset.say)));
     out.querySelector('#asst-send')?.addEventListener('click', send);
     out.querySelector('#asst-mic-ok')?.addEventListener('click', () => { agreed = true; out.hidden = true; hear(); });
+    out.querySelector('#asst-gemma-get')?.addEventListener('click', get);
     if (spoken) speak(wordsOf(out.querySelector('.me-said'))); };
   const fact = k => flow.proc.facts.find(x => x.key === k);
   const buttons = list => `<div class="me-picks">${list.slice(0, 8).map(c => `<button type="button" class="ghost sm" data-say="${esc(c.label)}">${esc(c.label)}</button>`).join('')}</div>`;
 
   async function load() { if (procs) return; try { const r = await rpc('my_processes'); procs = r.items || []; } catch { procs = []; } }
-  async function start(proc, text) {
+  // The model on this device, for one sentence. It is asked only when it is already on the phone, and only when the
+  // district's own check allows it (ai_check logs every answer). It never downloads here: that takes a press (get).
+  async function model(list, t, choices) {
+    if (gave || !(ready() || (await canRun() && await onPhone())) || !(await allowed())) return null;
+    try { if (!ready()) { show(t, 'One moment. I am reading that on this device.'); await loadModel(); }
+      const r = await ask(list, t, choices); return r && procOf(list, r.name) ? r : null; } catch { gave = true; return null; }
+  }
+  // The offer to put the model on this device: once a visit, only where it can run and the district allows it
+  async function offer() {
+    if (offered || !procs.length) return ''; offered = true;
+    if (!(await canRun()) || await onPhone() || !(await allowed('download'))) return '';
+    return `<p class="small">I can understand more of what you say with a small model that runs on this device. It is a one-time download of about ${GEMMA.megabytes} MB, so Wi-Fi is best. What you say stays on this device. The model is Gemma, from Google, under the <a href="${GEMMA.terms}" target="_blank" rel="noopener">Gemma terms of use</a>.</p>
+      <div class="me-cardact"><button type="button" class="ghost" id="asst-gemma-get">Download the model</button></div>`;
+  }
+  async function get() {
+    spoken = false; show(null, 'Downloading the model. Keep this page open. <span id="asst-gemma-pct">0%</span>');
+    let at = 0;
+    try { await loadModel(p => { const el = out.querySelector('#asst-gemma-pct'); if (el && p >= at + 10) { at = p - p % 10; el.textContent = `${at}%`; } });
+      show(null, 'The model is on this device now. Say what you need.'); ctx.model?.(); }
+    catch { gave = true; show(null, 'The model did not load on this device. I will keep working without it.'); }
+  }
+  async function start(proc, text, guess) {
     const choices = {};
     for (const x of proc.facts.filter(x => x.kind === 'choice')) {
       try { choices[x.key] = (await rpc('process_step', { p_key: proc.key, p_op: 'choices', p_args: { fact: x.key } })).answer || []; } catch { choices[x.key] = []; } }
-    flow = { proc, said: text, choices, facts: extract(proc, text, choices), asking: null, lead: `${sorry(text)}I can help with that: ${low(proc.title)}.` };
+    const facts = extract(proc, text, choices);
+    // What the words missed, the model may have read: asked only when something needed is still open
+    const open = proc.facts.some(x => !x.optional && !facts[x.key] && x.kind !== 'date' && x.key !== 'title');
+    const more = settle(proc, guess?.args || (open ? (await model([proc], text, choices))?.args : null), text, choices);
+    flow = { proc, said: text, choices, facts: { ...more, ...facts }, guessed: Object.keys(more).filter(k => !(k in facts)), asking: null,
+      lead: guess ? `I think this is what you need: ${low(proc.title)}.` : `${sorry(text)}I can help with that: ${low(proc.title)}.` };
     // One choice only (a person with one department) needs no question
     for (const [k, list] of Object.entries(choices)) if (list.length === 1 && !flow.facts[k] && !fact(k).optional) flow.facts[k] = list[0].value;
     await next(text);
@@ -98,8 +158,10 @@ export function mountAssistant(root, ctx) {
     flow.facts = p.facts || flow.facts; flow.asking = null; flow.ready = p.review?.rec?.tone !== 'bad';
     const label = k => { const x = fact(k), v = flow.facts[k]; return x ? [x.label, (flow.choices[k] || []).find(c => c.value === v)?.label ?? v] : null; };
     const facts = Object.keys(flow.facts).map(label).filter(Boolean);
+    const read = (flow.guessed || []).filter(k => flow.facts[k] != null && fact(k)).map(k => low(fact(k).label));
     show(said, `${esc(lead)}Here is what I have. Check it, then send it.
       <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${read.length ? `<p class="small">The model on this device filled in ${esc(read.join(', '))} from what you said. Check ${read.length > 1 ? 'them' : 'it'}.</p>` : ''}
       <div class="runchecks">${p.review?.rec ? rec(p.review.rec, 'Before you send') : ''}</div>
       <div class="me-cardact">${flow.ready ? '<button type="button" class="primary" id="asst-send">Send it</button>' : ''}
         <button type="button" class="ghost" data-say="change">Change something</button><button type="button" class="ghost" data-say="cancel">Cancel</button></div>
@@ -114,6 +176,15 @@ export function mountAssistant(root, ctx) {
     show(null, `Done. ${esc(title)}: ${esc(r?.id ? String(r.id).slice(0, 12) : 'sent')}${r?.status ? ', ' + esc(low(r.status)) : ''}.${r?.note ? ' ' + esc(r.note) : ''} <a href="/#/${esc(app)}">Open ${esc(title.toLowerCase())} in its stack</a>`);
     ctx.reload?.();
   }
+  // A count question is answered from the person's own measures, in words; the number opens its records
+  async function count(t) {
+    let m; try { m = await rpc('my_measures'); } catch { return false; }
+    const hits = measuresFor(m?.items, t); if (!hits.length) return false;
+    show(t, `From your dashboard${hits.length > 1 ? ', the closest ones' : ''}:
+      <dl class="facts">${hits.map(x => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>
+      <p class="small">${hits.map(x => x.link ? `<a href="/${esc(x.link)}">Open ${esc(low(x.label))}</a>` : '').filter(Boolean).join(' · ')}</p>`);
+    return true;
+  }
   async function handle(text) {
     const t = String(text || '').trim(); if (!t) return;
     input.value = ''; hush();
@@ -126,7 +197,7 @@ export function mountAssistant(root, ctx) {
       if (/^(change|edit|no)\b/i.test(t) && !flow.asking) { flow.asking = '?'; return show(t, `What should I change?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`); }
       if (flow.asking === '?') { const x = flow.proc.facts.find(x => low(x.label) === low(t)) || flow.proc.facts.find(x => has(low(x.label), low(t)));
         if (!x) return show(t, `Which one?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`);
-        delete flow.facts[x.key]; flow.asking = x.key; return show(t, `${esc(x.ask)}${x.kind === 'choice' ? buttons(flow.choices[x.key] || []) : ''}`); }
+        delete flow.facts[x.key]; flow.guessed = (flow.guessed || []).filter(k => k !== x.key); flow.asking = x.key; return show(t, `${esc(x.ask)}${x.kind === 'choice' ? buttons(flow.choices[x.key] || []) : ''}`); }
       if (flow.asking) { const x = fact(flow.asking); let v = t;
         if (x.kind === 'choice') { const c = pick(flow.choices[x.key] || [], t); if (!c) return show(t, `I did not find that one. ${esc(x.ask)}${buttons(flow.choices[x.key] || [])}`); v = c.value; }
         if (x.kind === 'number') { const m = t.replace(/,/g, '').match(/\d+(\.\d+)?/); if (!m) return show(t, `I need a number. ${esc(x.ask)}`); v = m[0]; }
@@ -135,9 +206,12 @@ export function mountAssistant(root, ctx) {
         const more = extract(flow.proc, t, flow.choices); delete more.title; flow.facts = { ...more, ...flow.facts, [x.key]: v };
         return next(t); }
     }
+    if (!flow && asksCount(t) && await count(t)) return;
     const proc = understand(procs, t); if (proc) return start(proc, t);
     const place = (ctx.go || []).find(g => g.words.some(w => has(t, w))); if (place) { const msg = await place.run(t); return show(t, esc(msg || `Opened ${place.label}.`)); }
-    show(t, `I can take you to ${esc((ctx.go || []).map(g => g.label).join(', '))}${procs.length ? `, or walk you through: ${esc(procs.map(p => low(p.title)).join('; '))}` : ''}. Say what you need in your own words.`);
+    // The words did not place it. The model on this device may: its answer is a guess, said as one, and checked like any other
+    const guess = procs.length ? await model(procs, t) : null; if (guess) return start(procOf(procs, guess.name), t, guess);
+    show(t, `I can take you to ${esc((ctx.go || []).map(g => g.label).join(', '))}${procs.length ? `, or walk you through: ${esc(procs.map(p => low(p.title)).join('; '))}` : ''}. Say what you need in your own words.${await offer()}`);
   }
   // The microphone: the words land in the field as they are heard, then are asked exactly as if typed
   const micBtn = root.querySelector('#asst-mic');

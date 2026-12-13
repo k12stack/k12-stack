@@ -77,6 +77,24 @@ select t_ok(:'pr1' is not null, 'The Chief of Staff adds a priority');
 select pg_temp.as_user(:'DIR');
 select t_ok(t_allowed(save_priority(null, jsonb_build_object('kind', 'Major project', 'title', 'New elementary school', 'due_on', :'today'::date + 9))), 'So does the head of Board Services');
 select t_ok(jsonb_array_length(governance_workspace() -> 'priorities') = 2 and (governance_workspace() -> 'priorities' -> 0 ->> 'owner_name') = 'Bea Marsh', 'Both are listed, the one with the earlier date first, with its owner');
+-- The priority she owns is on her work in the App (0225); the one with no owner is on nobody's
+select t_ok((select count(*) from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'governance.owned') = 1
+        and exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'governance.owned' and x ->> 'key' = 'priority:' || :'pr1'
+                      and x ->> 'title' = 'Board priority: Third-grade literacy' and (x ->> 'due')::date = :'today'::date - 1 and x ->> 'link' = '#/governance/workspace'),
+            'My work holds the priority she owns, with its day and a link to the Workspace');
+select pg_temp.as_user(:'SUP');
+select t_ok(not exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'governance.owned'), 'and it is on nobody else''s work');
+-- Someone who cannot open the stack is shown nothing from it, even when a priority names them
+reset role;
+update governance_priorities set owner = :'OUT' where id = :'pr1';
+set role authenticated;
+select pg_temp.as_user(:'OUT');
+select t_ok(t_allowed(my_work()) and not exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'governance.owned'),
+            'A priority that names someone outside Board Services is not put on their work: they could not open it');
+reset role;
+update governance_priorities set owner = :'DIR' where id = :'pr1';
+set role authenticated;
+select pg_temp.as_user(:'DIR');
 
 -- ===== the risk radar: each risk names its rule and the records behind it =====
 select t_ok((select bool_and(length(r ->> 'rule') > 20 and jsonb_array_length(r -> 'evidence') > 0 and r ->> 'severity' in ('High', 'Medium') and r ->> 'link' is not null) and count(*) = 9

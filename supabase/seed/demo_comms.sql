@@ -26,6 +26,15 @@ begin
    where org_id = t and action in ('communications.message.district', 'communications.message.approve', 'communications.alert.template');
   update settings set value = '["morgan.ellis@demo.example"]' where org_id = t and key = 'comm_alert_senders';
 
+  -- The demo logins come before the early return below. demo.sql clears every login it does not list each time the
+  -- demo is loaded, so a login added only on the first load is gone after the second, and nobody can open this stack.
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+    ('comm_director', 'Communications Stack',
+     'Approve messages others drafted, send an approved emergency alert, and see every delivery.', dir, 90, 'communications', 'Director of Communications', true),
+    ('comm_specialist', 'Communications Stack',
+     'Draft messages and alerts. Anything over the approval size waits for someone else.', spec, 91, 'communications', 'Communications Specialist', false)
+  on conflict (key) do nothing;
+
   if exists (select 1 from comm_messages where org_id = t) then return; end if;
 
   insert into comm_audiences (name, kind, ref, saved_by, org_id) values
@@ -63,10 +72,4 @@ begin
     ('CLOSURE', 'District closed today', 'All campuses and offices are closed today. Watch for updates.', spec, null, null, t)
   on conflict do nothing;
 
-  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
-    ('comm_director', 'Communications Stack',
-     'Approve messages others drafted, send an approved emergency alert, and see every delivery.', dir, 90, 'communications', 'Director of Communications', true),
-    ('comm_specialist', 'Communications Stack',
-     'Draft messages and alerts. Anything over the approval size waits for someone else.', spec, 91, 'communications', 'Communications Specialist', false)
-  on conflict (key) do nothing;
 end $seed$;

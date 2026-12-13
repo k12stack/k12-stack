@@ -150,8 +150,12 @@ begin
     on conflict (person) do nothing;
   end loop;
   insert into sub_unavailable (person, day, org_id) values (subs[3], wd[2], t), (subs[3], wd[3], t), (subs[10], wd[1], t) on conflict do nothing;
-  insert into sub_favorites (sub, owner_person, org_id) values (subs[1], teacher, t), (subs[2], sam, t);
-  insert into sub_favorites (sub, campus, org_id) values (subs[1], rbe, t), (subs[7], rbe, t);
+  insert into sub_favorites (sub, owner_person, org_id)
+  select x.sub, x.owner, t from (values (subs[1], teacher), (subs[2], sam)) x(sub, owner)
+   where not exists (select 1 from sub_favorites f where f.org_id = t and f.sub = x.sub and f.owner_person = x.owner);
+  insert into sub_favorites (sub, campus, org_id)
+  select x.sub, rbe, t from (values (subs[1]), (subs[7])) x(sub)
+   where not exists (select 1 from sub_favorites f where f.org_id = t and f.sub = x.sub and f.campus = rbe);
 
   -- Pay stubs from each person's approved pay rate and the paydays on their calendar (Texas districts in TRS often don't withhold
   -- Social Security; TRS member contribution is 8.25%)

@@ -102,8 +102,19 @@ select t_ok((governance_command_center() -> 'directives' ->> 'overdue')::int = 1
             'An overdue directive with no owner is counted and is on the command center''s attention list');
 select t_ok(exists (select 1 from jsonb_array_elements(governance_command_center() -> 'attention') x where x ->> 'kind' = 'Minutes' and x ->> 'title' like '%not drafted'), 'So are minutes not yet drafted for the latest meeting');
 select t_ok(not t_allowed(save_directive(:'dv', '{"status":"Done"}')), 'Closing a directive needs how it was completed');
+-- An open directive is on the work of the person responsible for it (0225), and leaves when it is done
+select save_directive(:'dv', jsonb_build_object('responsible', :'BEA')) \g /dev/null
+select set_config('request.jwt.claim.sub', :'BEA', false);
+select t_ok(exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'governance.owned' and x ->> 'key' = 'directive:' || :'dv'
+                      and x ->> 'title' like 'Board directive: Administration to return with a cost analysis%' and (x ->> 'due')::date = current_date - 3 and x ->> 'link' = '#/governance/directives'),
+            'My work holds the directive for the person responsible, with its day and a link to Directives');
+select set_config('request.jwt.claim.sub', :'CLK', false);
+select t_ok(not exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'key' = 'directive:' || :'dv'), 'and for nobody else');
 select save_directive(:'dv', jsonb_build_object('status', 'Done', 'note', 'Cost analysis presented at the next meeting.', 'responsible', :'BEA')) \g /dev/null
 select t_ok((governance_command_center() -> 'directives' ->> 'open')::int = 0 and (select d ->> 'status' = 'Done' from jsonb_array_elements(governance_directives() -> 'directives') d), 'Done, it leaves the open count and stays in the history');
+select set_config('request.jwt.claim.sub', :'BEA', false);
+select t_ok(not exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'key' = 'directive:' || :'dv'), 'and it leaves the work of the person who was responsible');
+select set_config('request.jwt.claim.sub', :'CLK', false);
 select t_ok(jsonb_array_length(governance_directives() -> 'decisions') = 2, 'The decisions list holds the two motions that stand');
 do $$ begin
   begin perform 1 from board_votes; raise exception 'FAIL - the browser read board_votes'; exception when insufficient_privilege then null; end;

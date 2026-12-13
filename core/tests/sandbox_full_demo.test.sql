@@ -88,6 +88,24 @@ select t_ok((select count(*) from role_assignments a where a.org_id = :'TPL' and
             'Zero, 6, 45 and 200 days after seeding, every role in force in the demo district is in force in the sandbox');
 select t_ok((select count(*) = 4 and count(refusal) = 0 from officer_checks),
             'The Public Information Officer can open the Public Information Office in each of those sandboxes');
+-- The model on the device (the App's assistant bar, app/me/gemma.js): the demo district approved it. The approval
+-- carries the date of the vendor approval before it and a higher version number, so the copy moves both by the same
+-- weeks and the newer list is the one in force wherever the older one is. (This test seeds today and then says the
+-- district is 200 days old, so in the later sandboxes both dates are still ahead; what matters there is the order.)
+select t_ok((select bool_and(coalesce((select v.value from legal_config_values v join legal_config_versions c on c.id = v.version_id
+                               where c.org_id = b and v.setting_key = 'ai.approved_vendors' and c.status = 'approved'
+                               order by c.effective_date desc, c.version desc limit 1) ?& array['Anthropic', 'Gemma on this device'], false)
+                         and exists (select 1 from ai_vendors a where a.org_id = b and a.name = 'Gemma on this device' and a.district_hosted and not a.blocked))
+               from unnest(array[:'TPL', :'box0', :'box6', :'box45', :'box200']::uuid[]) b),
+            'The demo district and each of those sandboxes list the model on the device as approved, beside the vendor approved before it');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a6","is_anonymous":true}', false) \g /dev/null
+set role authenticated;
+select t_ok(current_org() = :'box6' and t_allowed(ai_check('Gemma on this device', 'functiongemma-270m-it', 'classification_suggestions', 'suggest', '{}'))
+        and t_allowed(ai_check('Gemma on this device', 'functiongemma-270m-it', 'classification_suggestions', 'download', '{}'))
+        and t_allowed(ai_check('Anthropic', 'claude', 'drafting', 'draft', '{}'))
+        and not t_allowed(ai_check('Some other model', 'x', 'classification_suggestions', 'suggest', '{}')),
+            'A staff member in a sandbox may use the model on the device and the vendor approved before it, and no vendor the district has not approved');
+reset role;
 -- The copy takes longer than a signed-in call is normally allowed on the hosted database (0181).
 select t_ok((select count(*) >= 1 and bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p
               where p.pronamespace = 'public'::regnamespace and p.prosrc like '%_clone_org(%' and p.proname <> '_clone_org'),
@@ -98,6 +116,10 @@ select t_ok((select count(*) >= 1 and bool_and(exists (select 1 from unnest(p.pr
 -- to hold links to records inside sandboxes; every later sandbox copied them, and none of those sandboxes could be deleted.
 reset role;
 select set_config('request.jwt.claims', '', false) \g /dev/null
+-- Every demo login the first load made must still be there after the second. demo.sql clears the logins it does not
+-- list, so a seed that adds its logins only on the first load loses them: the Communications logins went that way on
+-- the hosted demo.
+create temp table logins_before as select key from demo_personas;
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql
 \i supabase/seed/demo_it_network.sql
@@ -130,6 +152,9 @@ begin
     if k > 0 then child := f.ch::text; col := f.col; parent := f.pa::text; n := k; return next; end if;
   end loop;
 end $$;
+select t_ok((select count(*) from logins_before) > 60 and exists (select 1 from logins_before where key = 'comm_director')
+        and not exists (select key from logins_before except select key from demo_personas),
+            'After the demo is loaded again, every demo login is still there, the Communications ones included');
 select t_ok((select count(*) from bank_cash_accounts where org_id = :'TPL') > 0 and not exists (select 1 from pg_temp.cross_org()),
             'After the demo is loaded again beside four sandboxes, no row in any district points at a row in another');
 

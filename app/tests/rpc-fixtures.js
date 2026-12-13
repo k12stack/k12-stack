@@ -68,6 +68,8 @@ export const RPC = {
       { name: 'Where it is', ok: true, text: 'Riverbend Elementary, 204.' }, { name: 'The problem', ok: true, text: 'Room is too cold. Kind of work: HVAC.' },
       { name: 'Already reported', ok: true, text: 'No open request like this at that building in the last 7 days.' }] } } } },
   'process_step/submit': { allowed: true, id: 'WO-1050' },
+  // The district's AI check (Core 0072), as the demo answers for the model on the device until the district approves it
+  ai_check: { allowed: false, reasons: ['Vendor "Gemma on this device" isn\'t approved by the district (ai.approved_vendors).'], note: 'AI output is a draft.' },
   my_measures: { allowed: true, chosen: false, max: 12, unavailable: [], items: [
     { id: 'facilities.work:open', label: 'Open work orders', value: '37', tone: '', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },
     { id: 'facilities.work:past', label: 'Past deadline', value: '4', tone: 'bad', link: '#/work_orders/work-orders', starter: true, stack: 'facilities', group: 'Work orders', shown: true },

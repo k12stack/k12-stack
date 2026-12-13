@@ -78,10 +78,19 @@ Then the Chief of Staff lists the connections and the data each may receive in L
 ### Phone notifications (optional; the App, 0222)
 1. Open `/app/tools/push-keys.html` on the deployed site and press **Make a new pair**. The keys are made in your browser.
 2. In Supabase, Edge Functions › Secrets, add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:` and an address IT reads).
-3. Deploy the function: `supabase functions deploy push-send`.
+3. Deploy the function: `supabase functions deploy push-send` (the hosted demo already has it; a new project does this once).
 4. Open `/me`, press **Notify this device**, and allow notifications. On an iPhone, add the page to the Home Screen first.
 
 Until the three secrets are set the App says phone notifications are not connected, and nothing is queued or sent.
+
+### The model on the device (optional; the App's assistant bar)
+Nothing to deploy: the library and its runtime are in `app/vendor/` and are published with the site. The model itself
+(FunctionGemma, the open copy named in `docs/design/app.md`, under Google's Gemma Terms of Use) is fetched by each
+person's own device from Hugging Face, about 475 MB once, only after they press **Download the model**.
+A district turns it on the way it approves any AI vendor (Core 0072): record the vendor "Gemma on this device" with
+its terms, marked district hosted, and propose a change to `ai.approved_vendors` that adds that name. Until both are
+done `ai_check` says no, the App never offers the download, and the bar works by word matching. The hosted demo does
+not have the approval yet. A district that does not want devices fetching from Hugging Face leaves it unapproved.
 
 ## 3. Vercel (about 5 minutes)
 1. Sign in at vercel.com with GitHub. Click **Add New → Project** and import `k12-stack`.

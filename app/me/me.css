@@ -1,5 +1,6 @@
 /* The App (docs/design/app.md). Tokens and components come from app/styles.css; this file only lays the shell out.
-   Everything above the first to-do stays within about a fifth of a phone screen. Nothing here moves. */
+   Everything above the first to-do stays within about a fifth of a phone screen. Nothing here moves, except the Orbit
+   on the sign-in screen (the owner's choice, decision D6), which stops under prefers-reduced-motion. */
 body.me { background: var(--canvas); }
 .me .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .me-wrap { min-height: 100vh; display: flex; flex-direction: column; }
@@ -61,7 +62,22 @@ a.me-todo b { color: var(--brand); }
 .me-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .me-nums b { display: block; font-size: 28px; line-height: 34px; font-weight: 600; }
 .me-nums span { font-size: 14px; color: var(--ink-secondary); }
-.me-signin { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
+/* Sign-in is on true black in both themes: data-theme="dark" on the screen gives it the dark tokens, so no color is set here */
+.me-signin { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; overflow: hidden; background: var(--canvas); color: var(--ink); }
+.me-orbit { position: relative; height: 240px; display: flex; align-items: center; justify-content: center; perspective: 800px; }
+.me-orbit i { position: absolute; border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent); border-radius: 50%;
+  transform: rotateZ(var(--a)) rotateX(68deg); animation: me-orbit linear infinite; }
+.me-orbit i::after { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
+  background: var(--ink); box-shadow: 0 0 12px 3px var(--brand); }
+.me-orbit i:nth-child(1) { width: 88px; height: 88px; --a: 20deg; animation-duration: 7s; }
+.me-orbit i:nth-child(2) { width: 136px; height: 136px; --a: -35deg; animation-duration: 11s; }
+.me-orbit i:nth-child(3) { width: 184px; height: 184px; --a: 70deg; animation-duration: 16s; }
+.me-orbit i:nth-child(4) { width: 232px; height: 232px; --a: -80deg; animation-duration: 23s; }
+.me-orbit b { width: 28px; height: 28px; border-radius: 50%; background: var(--brand);
+  box-shadow: 0 0 40px 10px color-mix(in srgb, var(--brand) 55%, transparent); animation: me-breath 3s ease-in-out infinite alternate; }
+@keyframes me-orbit { from { transform: rotateZ(var(--a)) rotateX(68deg) rotateZ(0deg); } to { transform: rotateZ(var(--a)) rotateX(68deg) rotateZ(360deg); } }
+@keyframes me-breath { to { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .me-orbit i, .me-orbit b { animation: none; } }
 .me-signin > div { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
 .me-signin .logo svg { height: 64px; }
 .me-signin h1 { margin: 8px 0 0; font-size: 32px; line-height: 38px; font-weight: 600; }
