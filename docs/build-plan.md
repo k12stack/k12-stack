@@ -71,7 +71,7 @@ synthetic data. Nothing here is ready for a district's real records: see "Before
 | Work order | State | What is left |
 |---|---|---|
 | The App (`2026-12-10-app.md`) | **Current.** Phases 1 to 5 and 7 live; phase 8 (phone notifications, 0222) built, waiting on the owner; phase 9 closed | 6 Gemma (decided 2026-12-12), 10 sign-in and alignment; the push keys and the `push-send` deployment |
-| Role home and need-to-know (`2026-12-10-role-home-and-need-to-know.md`) | Part A tasks 1 and 2 applied (0217, 0218) | Menu rules for eight stacks; the superintendent reads everything; the notice before FERPA and health records; sign-in lands on the App; ask anything; more to-do providers; the employee file for everyone |
+| Role home and need-to-know (`2026-12-10-role-home-and-need-to-know.md`) | Part A tasks 1 to 2b applied (0217, 0218, 0223); 3, 3a and 3b built (0224: menu rules for eight stacks, the superintendent reads everything, the notice before protected records), not applied | Applying 0224 and counsel's answers on the notice; sign-in lands on the App; ask anything; more to-do providers; the employee file for everyone |
 | Planning and Funding (`2026-12-11-planning-funding.md`) | Phases 0 to 3, 4a and 5 applied (0213 to 0215, 0220, 0221) | 3b needs data and templates; 4b publishing; grants follow-ons; 6 actual spending (needs finance events); 7 drafting help |
 | Elevate (`2026-12-09-elevate.md`) | Complete as specified | The owner's and counsel's review (P4, P7, P8, P10) |
 | Public Information (`2026-12-06-public-information.md`) | Phases 1 to 6 | 7 redaction and legal approval; 8 public portal; 9 memory and analytics; 10 security review |

@@ -1,12 +1,14 @@
 -- Every setting a server function reads is a registered setting, with an owner and a type (work order 2026-12-01,
 -- task 10). A district choice that isn't in the registry can't be seen, changed or explained (CLAUDE.md: district
--- choices go in the settings registry, not in code). Session values (k12.org, k12.cloning, k12.purging) are not
--- settings and are skipped; legal settings live in legal_setting_defs.
+-- choices go in the settings registry, not in code). Session values (k12.org, k12.cloning, k12.purging, and
+-- Postgres's own transaction_read_only, which reading_only() asks through current_setting) are not settings and are
+-- skipped; legal settings live in legal_setting_defs.
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 create temp table reads as
   select distinct m[2] as key, p.proname as fn
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public',
          regexp_matches(p.prosrc, '(setting_num|_setting|it_setting|_er_setting|hr_setting_int|legal_value)\(\s*''([a-z0-9_]+)''', 'g') m
+   where m[2] <> 'transaction_read_only'
   union
   select distinct m[1], p.proname
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public',

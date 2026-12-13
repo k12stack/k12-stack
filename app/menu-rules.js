@@ -1,0 +1,81 @@
+// Need to know on the menu (work order 2026-12-10, tasks 3, 3a and 3b). The app loads this when a stack is opened
+// (app/need-to-know.js), not with the first page. Focus only: the server checks every read and write, so a screen
+// left off a menu is not a screen locked.
+//
+// needs: a screen shown only to people who play a part in the stack. The Core function stack_parts(stack) names the
+//   parts of the signed-in person: staff (works in a department that runs the stack), manager, head, chief,
+//   cabinet (a chief of any office), counsel, and work:<department> for each department they work in. Several in a
+//   list: any one opens the screen. A screen with no entry is open to everyone the stack opens for. These add to the
+//   capability and role needs in stacks/manifest.js (menuNeeds), which stay where they are.
+// brief: the short menu a reader starts on. A reader is the superintendent, who reads every screen; "All screens"
+//   shows the rest.
+// notice: the screens that open a protected record, each with its class ("student" or "health"). The app shows the
+//   district's notice and logs the acknowledgement before the screen opens (migration 0224).
+const ST = 'part:staff', MG = 'part:manager';
+const FIN = ['part:work:accounts_payable', 'part:work:purchasing'];   // the ledger side of the business office
+const PAY = 'part:work:payroll';
+const PROJ = [ST, ...FIN];                                            // construction, and the offices that pay for it
+const CAB = [ST, 'part:cabinet'];
+const LEGAL = [ST, 'part:counsel'];
+const each = (need, screens) => Object.fromEntries(screens.map(v => [v, need]));
+const student = screens => each('student', screens);
+
+export default {
+  work_orders: {
+    needs: { ...each(ST, ['Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import']), Settings: MG },
+    brief: ['Overview', 'Work orders', 'Campus health'],
+  },
+  facility_rentals: {
+    needs: { ...each(ST, ['Calendar', 'Payments', 'Organizations', 'Venues', 'Blackouts', 'Import']), Settings: MG },
+    brief: ['Overview', 'Requests', 'Calendar'],
+  },
+  projects: {
+    needs: { ...each(PROJ, ['Projects', 'Pay applications', 'Board report', 'Funding']),
+      ...each(ST, ['Change orders', 'RFIs and submittals', 'Import']), Settings: MG },
+    brief: ['Overview', 'Projects', 'Board report', 'Funding'],
+  },
+  energy: {
+    needs: { ...each(CAB, ['Equipment', 'Accounts and meters', 'Bills', 'Budget and forecast']), Import: ST, Settings: MG },
+    brief: ['Command center', 'Bills', 'Budget and forecast'],
+  },
+  // Open to every requester and budget owner: Overview, Budget, Next year's budget, Requisitions, Purchase orders,
+  // Procurements, Cards and travel, Activity funds, Investments, Grants, Capital assets, Signatures.
+  business_office: {
+    needs: { ...each(FIN, ['Chart of accounts', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs',
+      'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Receipts', 'Receivables', 'Leases',
+      'Debt', 'Working papers', 'Board report', 'Bank accounts', 'Bank reconciliation', 'Switching over']),
+      ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup']), Import: ST, Settings: MG },
+    brief: ['Overview', 'Budget', 'Financial statements', 'Grants', 'Board report'],
+  },
+  planning_funding: { brief: ['Overview', 'Plans', 'Progress', 'Compliance'] },
+  hr: { brief: ['Overview', 'People', 'Positions', 'Hiring'] },
+  campus: { brief: ['My day', 'Absences', 'Staff'] },
+  learning: {
+    brief: ['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage'],
+    notice: student(['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',
+      'Class tools', 'Rosters']),
+  },
+  student_records: {
+    brief: ['Students', 'Enrollment', 'Attendance', 'Discipline'],
+    notice: student(['Students', 'Families', 'Enrollment', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
+      'Special programs', 'Data protection']),
+  },
+  elevate: { brief: ['Overview', 'Command center', 'Reports'] },
+  technology: { brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'] },
+  // Closed sessions stays with the board office's managers on the menu; the server decides who reads one.
+  governance: {
+    needs: { ...each(CAB, ['Workspace', 'Meeting briefing', 'Agendas']),
+      ...each(ST, ['Meetings', 'Directives', 'Policies', 'Recordings', 'Packets', 'Trustee questions', 'Training', 'Public page',
+        'Law changes', 'Policy audit', 'Calendar', 'Import']),
+      'Closed sessions': MG, Settings: MG },
+    brief: ['Command center', 'Meeting briefing', 'Agendas', 'Directives'],
+  },
+  public_information: {
+    needs: { ...each(LEGAL, ['Requests', 'Review', 'Legal']), ...each(ST, ['Discovery', 'Connectors']), Settings: MG },
+    brief: ['Overview', 'Requests', 'Legal'],
+  },
+  communications: {
+    needs: { Audiences: ST, Import: ST, Settings: MG },
+    brief: ['Overview', 'Messages', 'Alerts'],
+  },
+};
