@@ -21,6 +21,7 @@ export async function pagesFor(id) {
   return (pageCache[id] = out);
 }
 const state = { me: null, personas: [], view: null };
+let ntk = null;   // need-to-know.js, loaded with the first stack opened
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 // ---------- routing: #/<stack>/<screen> ----------
@@ -129,15 +130,15 @@ async function boot() {
   // In the Campus stack, a substitute sees the sub screens
   const isSub = want.stack === 'campus' && (state.me.roles || []).some(r => r.base === 'Substitute');
   let menu = MENUS[state.me.renter_org ? 'facility_rentals_renter' : hrSelf ? 'hr_employee' : isSub ? 'campus_sub' : want.stack] || ['Overview'];
-  // Some screens need a permission (Network); people without it don't see them in the menu
-  const needs = MENU_NEEDS[want.stack];
-  // A stack can also show screens by the part a person plays in it (manifest menuRoles: a server function that names
-  // them; menuNeeds "role:<part>"). That is for focus only: every server function still checks who may see what.
-  if (needs) {
-    let mine = []; try { mine = await rpc('my_capabilities', { p_app: want.stack }); } catch { /* none */ }
-    const rolesFn = OPERATIONS.find(x => x.id === want.stack)?.menuRoles;
-    if (rolesFn) { try { mine = mine.concat((await rpc(rolesFn)).map(r => 'role:' + r)); } catch { /* none */ } }
-    menu = menu.filter(v => !needs[v] || [].concat(needs[v]).some(c => mine.includes(c)));
+  // Some screens need a permission (Network) or a part the person plays in the stack; people without it don't see
+  // them in the menu, and the superintendent starts on a short one (need-to-know.js, menu-rules.js). That is for
+  // focus only: every server function still checks who may see what.
+  const def = OPERATIONS.find(x => x.id === want.stack);
+  state.shown = null;
+  if (def) {
+    ntk ||= await import('./need-to-know.js');
+    state.shown = await ntk.menuFor({ stack: want.stack, menu, own: MENU_NEEDS[want.stack], rolesFn: def.menuRoles, staff: !!state.me.person, view: want.view });
+    menu = state.shown.menu;
   }
   state.view = menu.find(v => slug(v) === want.view) || menu[0];
   state.menu = menu;
@@ -304,6 +305,7 @@ function renderShell(stack, menu) {
       <a class="back" href="#/">← All stacks</a>
       <div class="stackname">${esc(STACK_NAMES[stack] || '')}</div>
       <nav id="nav">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}">${esc(v)}</a>`).join('')}</nav>
+      ${ntk?.allScreens(state.shown) || ''}
       <div class="actas"><label>Acting as<select id="role">${roles.map(r => `<option value="${esc(r.key)}" ${r.key === acting ? 'selected' : ''}>${esc(r.role_label)}</option>`).join('')}</select></label>
         <small>${esc(roles.find(r => r.key === acting)?.description || '')}</small>
         <small class="who">${esc(me.person?.name || me.renter_org?.name || '')}</small></div>
@@ -322,6 +324,7 @@ function renderShell(stack, menu) {
     catch (err) { toast(err.message, 'bad'); }
   });
   $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
+  ntk?.wireAllScreens(state.shown, boot);
   wireBell();   // CM-01
   $('#fsearch')?.addEventListener('submit', async e => {   // UX-05
     e.preventDefault(); const q = $('#fq').value.trim(); if (!q) return;
@@ -338,6 +341,7 @@ async function render() {
   document.body.classList.remove('navopen');
   const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
+  if (await ntk?.noticeFirst(ctx.stack, state.view, render)) return;   // the notice before a protected record
   const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
     : state.view === 'Signatures' ? (await import('./pages/signatures.js')).default.Signatures
     : (await pagesFor(ctx.stack))[state.view];

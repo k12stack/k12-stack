@@ -58,11 +58,14 @@ insert into people (id, full_name, title, level, email, demo) values
   ('d0000000-0000-0000-0000-00000000000a','Demo AP Clerk','AP Clerk',2,'apclerk@demo.k12stack.org',true),
   ('d0000000-0000-0000-0000-00000000000b','Demo Buyer','Buyer',2,'buyer@demo.k12stack.org',true),
   ('d0000000-0000-0000-0000-00000000000c','Demo Rentals Coordinator','Rentals Coordinator',2,'rentcoord@demo.k12stack.org',true),
-  ('d0000000-0000-0000-0000-00000000000d','Demo Project Manager','Project Manager',3,'pm@demo.k12stack.org',true)
+  ('d0000000-0000-0000-0000-00000000000d','Demo Project Manager','Project Manager',3,'pm@demo.k12stack.org',true),
+  -- The superintendent reads every record (0224, work order 2026-12-10 task 3a)
+  ('d0000000-0000-0000-0000-0000000000f5','Demo Superintendent','Superintendent',5,'supt@demo.k12stack.org',true)
 on conflict (id) do update set full_name = excluded.full_name, title = excluded.title, level = excluded.level, demo = true;
 
 update org_units set head_person = 'd0000000-0000-0000-0000-000000000002' where id = 'cfo' and head_person is null;
 update org_units set head_person = 'd0000000-0000-0000-0000-000000000003' where id = 'coo' and head_person is null;
+update org_units set head_person = 'd0000000-0000-0000-0000-0000000000f5' where id = 'supt' and head_person is null;
 
 insert into role_assignments (person_id, department_id, role, supervisor) values
   ('d0000000-0000-0000-0000-000000000004','accounts_payable','Manager','d0000000-0000-0000-0000-000000000002'),
@@ -330,7 +333,9 @@ from project_budget b where b.project like 'CP-DEMO%'
 delete from renter_accounts where demo;
 delete from demo_sessions;
 delete from demo_personas where key not in ('core','bo_ap_manager','bo_ap_clerk','bo_finance_chief','pur_manager','pur_buyer','pur_requester',
-  'wo_director','wo_tech','wo_chief','fr_director','fr_coordinator','fr_renter','pm_director','pm_manager','pm_chief');
+  'wo_director','wo_tech','wo_chief','fr_director','fr_coordinator','fr_renter','pm_director','pm_manager','pm_chief',
+  'supt_business_office','supt_work_orders','supt_facility_rentals','supt_projects','supt_hr','supt_technology','supt_campus','supt_student_records','su
+  pt_communications','supt_learning','supt_energy','supt_governance','supt_public_information','supt_planning_funding','supt_elevate');
 insert into demo_personas (key, stack, role_label, is_default, label, description, person, renter_org, sort) values
   ('core','core','System Architect',true,'Core Stack','Accounts, org chart, departments to chiefs, job titles, approval paths, settings, bulk import','d0000000-0000-0000-0000-000000000001',null,1),
   ('bo_ap_manager','business_office','AP Manager',true,'Business and Finance Stack','Approves invoices and builds payment runs','d0000000-0000-0000-0000-000000000004',null,10),
@@ -347,7 +352,23 @@ insert into demo_personas (key, stack, role_label, is_default, label, descriptio
   ('fr_renter','facility_rentals','Outside renter',false,'Facility Rental Stack','A community group booking a gym',null,'d0000000-0000-0000-0000-0000000000a1',42),
   ('pm_director','projects','Director of Construction',true,'Project Management Stack','Bond program, budgets, transfers, commitments','d0000000-0000-0000-0000-000000000008',null,50),
   ('pm_manager','projects','Project Manager',false,'Project Management Stack','Project budgets, requisitions and commitments','d0000000-0000-0000-0000-00000000000d',null,51),
-  ('pm_chief','projects','Operations chief',false,'Project Management Stack','Program oversight','d0000000-0000-0000-0000-000000000003',null,52)
+  ('pm_chief','projects','Operations chief',false,'Project Management Stack','Program oversight','d0000000-0000-0000-0000-000000000003',null,52),
+  -- One superintendent, shown under every stack so the same person keeps their seat when they move between stacks
+  ('supt_business_office','business_office','Superintendent',false,'Business and Finance Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,900),
+  ('supt_work_orders','work_orders','Superintendent',false,'Work Order Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,901),
+  ('supt_facility_rentals','facility_rentals','Superintendent',false,'Facility Rental Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,902),
+  ('supt_projects','projects','Superintendent',false,'Project Management Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,903),
+  ('supt_hr','hr','Superintendent',false,'Human Resource Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,904),
+  ('supt_technology','technology','Superintendent',false,'Information Technology Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,905),
+  ('supt_campus','campus','Superintendent',false,'Employee Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,906),
+  ('supt_student_records','student_records','Superintendent',false,'Student Records Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,907),
+  ('supt_communications','communications','Superintendent',false,'Communications Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,908),
+  ('supt_learning','learning','Superintendent',false,'Teaching and Learning Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,909),
+  ('supt_energy','energy','Superintendent',false,'Energy Management Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,910),
+  ('supt_governance','governance','Superintendent',false,'Board and Governance Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,911),
+  ('supt_public_information','public_information','Superintendent',false,'Public Information Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,912),
+  ('supt_planning_funding','planning_funding','Superintendent',false,'Planning and Funding Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,913),
+  ('supt_elevate','elevate','Superintendent',false,'Elevate Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,914)
 on conflict (key) do update set stack = excluded.stack, role_label = excluded.role_label, is_default = excluded.is_default,
   label = excluded.label, description = excluded.description, person = excluded.person, renter_org = excluded.renter_org, sort = excluded.sort;
 

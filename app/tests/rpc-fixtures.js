@@ -36,6 +36,10 @@ export const RPC = {
   ...GOVERNANCE,
   ...PUBLIC_INFORMATION,
   ...ELEVATE,
+  // Need to know (Core 0224): the walked persona holds every part a menu asks about except the
+  // superintendent's reading part, so every screen stays on the menu; no record notice is waiting.
+  stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],
+  record_notice: { needs_ack: false },
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },
   // The App (app/me/): my_work() as the Director of Maintenance, shaped as 0208 answers
   my_work: { allowed: true, count: 3, unavailable: [], items: [

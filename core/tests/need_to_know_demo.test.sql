@@ -155,3 +155,58 @@ select t_ok(:hr_ids = (select count(*) from people where employee_id is not null
 select t_ok(:wo_ids = 0, 'A maintenance director is given no one else''s employee ID');
 select t_ok(not exists (select 1 from pg_class c where c.relkind = 'v' and c.relnamespace = 'public'::regnamespace and pg_get_viewdef(c.oid) ~ '\mp\.employee_id\M'),
             'No view selects the employee ID column directly');
+
+-- Finance views ask who is reading (0224). Fourteen functions that the receipts, bank reconciliation, month-end and
+-- grant screens call ran with the owner's rights and asked nobody's role, so any signed-in person read undeposited
+-- receipts (payer and amount), bank matching and the month's totals through them while the tables refused the same
+-- person. Each now asks before it answers; a function replaced later without the question fails here.
+select t_ok(not exists (
+  select 1 from pg_proc where pronamespace = 'public'::regnamespace
+     and proname in ('undeposited_receipts', 'stranded_deposits', 'clearing_receipts', 'deposit_state', 'reconciliation_state', 'outstanding_checks',
+                     'deposits_in_transit', 'bank_line_candidates', 'cash_not_in_a_bank_account', 'period_checklist', 'period_blockers',
+                     'grant_budget_to_actual', 'bank_accounts_unreconciled', 'recurring_not_posted')
+     and prosrc !~ '(finance_staff|app_staff)\('),
+  'Every finance view asks who is reading before it answers: '
+  || coalesce((select string_agg(proname, ', ') from pg_proc where pronamespace = 'public'::regnamespace
+       and proname in ('undeposited_receipts', 'stranded_deposits', 'clearing_receipts', 'deposit_state', 'reconciliation_state', 'outstanding_checks',
+                       'deposits_in_transit', 'bank_line_candidates', 'cash_not_in_a_bank_account', 'period_checklist', 'period_blockers',
+                       'grant_budget_to_actual', 'bank_accounts_unreconciled', 'recurring_not_posted')
+       and prosrc !~ '(finance_staff|app_staff)\('), 'none'));
+select t_ok(not exists (
+  select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname ~ '^_.*_(rows|all)$'
+     and proname ~ '^_(undeposited|stranded|clearing|deposit|reconciliation|outstanding|deposits|bank_|cash_not|period_|grant_budget|recurring)'
+     and has_function_privilege('authenticated', oid, 'execute')),
+  'The unchecked bodies of the finance views are not callable by a signed-in user');
+-- What is there to see, read as the owner from the bodies themselves (the owner is nobody's finance staff)
+select count(*) as fin_undeposited from _undeposited_receipts_rows() \gset
+select (_period_checklist_all(current_date) ->> 'ledger_entries')::int as fin_ledger, (_period_checklist_all(current_date) ->> 'expense_total')::numeric as fin_expense \gset
+select id as fin_deposit from deposits order by id limit 1 \gset
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', md5('ntk' || 'wo_tech')::uuid, 'is_anonymous', true)::text, false);
+select count(*) as tech_undeposited from undeposited_receipts() \gset
+select coalesce(period_checklist(current_date) ->> 'ledger_entries', 'none') as tech_ledger, coalesce(period_checklist(current_date) ->> 'expense_total', 'none') as tech_expense \gset
+select count(*) as tech_blockers from period_blockers(date_trunc('month', current_date)::date) \gset
+select coalesce(reconciliation_state('none') ->> 'error', '') as tech_recon \gset
+select coalesce(match_bank_lines('none') ->> 'allowed', 'ran') as tech_match \gset
+select coalesce(deposit_state(:'fin_deposit') ->> 'total', 'none') as tech_deposit \gset
+select set_config('request.jwt.claims', json_build_object('sub', md5('ntk' || 'campus_teacher')::uuid, 'is_anonymous', true)::text, false);
+select count(*) as teacher_undeposited from undeposited_receipts() \gset
+select set_config('request.jwt.claims', json_build_object('sub', md5('ntk' || 'nobody')::uuid, 'is_anonymous', true)::text, false);
+select count(*) as anon_undeposited from undeposited_receipts() \gset
+select set_config('request.jwt.claims', json_build_object('sub', md5('ntk' || 'bo_ap_clerk')::uuid, 'is_anonymous', true)::text, false);
+select count(*) as ap_undeposited from undeposited_receipts() \gset
+select (period_checklist(current_date) ->> 'ledger_entries')::int as ap_ledger, (period_checklist(current_date) ->> 'expense_total')::numeric as ap_expense \gset
+select (deposit_state(:'fin_deposit') ->> 'count')::int as ap_deposit \gset
+select count(*) as ap_blockers from period_blockers(date_trunc('month', current_date)::date) \gset
+reset role;
+select t_ok(:fin_undeposited > 0 and :fin_ledger > 0, 'The demo district has undeposited receipts and ledger entries this month');
+select t_ok(:tech_undeposited = 0 and :teacher_undeposited = 0 and :anon_undeposited = 0,
+  'A technician, a teacher and a sign-in with no person are given no undeposited receipts');
+select t_ok(:'tech_ledger' = 'none' and :'tech_expense' = 'none' and :'tech_deposit' = 'none' and :tech_blockers = 0
+        and :'tech_recon' like '%business office%',
+  'A technician is given no ledger totals in the month-end checklist, no month-end blockers, no deposit and no reconciliation');
+select t_ok(:'tech_match' = 'false', 'A technician cannot set the bank-line matcher running');
+select t_ok((select count(*) from bank_lines where match_kind = 'Automatic') > 0,
+  'The demo statement still matched itself when it was loaded, with nobody signed in');
+select t_ok(:ap_undeposited = :fin_undeposited and :ap_ledger = :fin_ledger and :ap_expense = :fin_expense and :ap_deposit >= 0 and :ap_blockers >= 0,
+  'Accounts Payable is still given all of them');
