@@ -91,7 +91,8 @@ sign-in are right before it cares how many stacks there are.
    field). Each ends with the stack's decisions carrying a recommendation grounded in policy, procedure, standard or
    law.
 4. **Close the open stacks**: Public Information phases 7 to 10; Planning and Funding 3b and 4b; Energy's later phases.
-5. **Transportation** (coming soon): the next new stack, and the owner's own field.
+5. **Transportation** (coming soon): opened 2026-12-12 (`docs/work-orders/2026-12-12-transportation.md`). Research and
+   the game plan are done; phase 1 (the rules, read) is next and is a stronger model's job.
 6. **New stacks**, each replacing a recurring subscription, in `docs/backlog.md` › Stack candidates. First two:
    Child Nutrition, then Safety and Emergency Management.
 7. **The SIS's unbuilt parts** (fees, immunisations, state reporting) as their sources are supplied.
