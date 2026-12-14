@@ -116,7 +116,7 @@ test('the map loads with a map screen, never with the app', () => {
   assert.match(m, /await import\(VENDOR\.map\)/);
 });
 
-// ---------- phase 4 (0229): hazardous areas and the campus points distance is measured to ----------
+// ---------- phase 4 (0230): hazardous areas and the campus points distance is measured to ----------
 const SQ = [[29.60, -95.63], [29.60, -95.61], [29.62, -95.61], [29.62, -95.63]];   // as the server keeps a shape: latitude first
 
 test('an area is typed as corners, one to a line, latitude first', () => {

@@ -1,0 +1,187 @@
+import CryptoKit
+import Foundation
+import K12StackCore
+import Security
+
+/// One person K12 Stack's demo district lets a visitor try.
+struct DemoPerson: Identifiable, Sendable, Equatable {
+    let key: String
+    let label: String
+    let roleLabel: String
+    let stack: String
+
+    var id: String { key }
+}
+
+/// The app's only door to the network. Every call goes to the district's own K12 Stack server, as the signed-in
+/// person, through the server functions listed in ServerCall. Nothing is sent anywhere else.
+actor Backend: ServerTransport {
+    static let shared = Backend()
+
+    private let keychain = KeychainStore()
+    private let network: URLSession
+    private var loaded = false
+    private var tokens: SessionTokens?
+    private var refreshing: Task<SessionTokens, Error>?
+
+    init() {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.timeoutIntervalForRequest = 20
+        configuration.waitsForConnectivity = false
+        network = URLSession(configuration: configuration)
+    }
+
+    // MARK: Session
+
+    private func endpoints() throws -> ServerRequests {
+        guard let address = LocalSettings.serverAddress else { throw ServerError.notSetUp }
+        return ServerRequests(address: address)
+    }
+
+    func session() -> SessionTokens? {
+        if !loaded {
+            loaded = true
+            if let data = keychain.read(KeychainStore.sessionAccount) {
+                tokens = try? JSONDecoder().decode(SessionTokens.self, from: data)
+            }
+        }
+        return tokens
+    }
+
+    private func keep(_ new: SessionTokens?) {
+        loaded = true
+        tokens = new
+        if let new, let data = try? JSONEncoder().encode(new) {
+            keychain.save(data, account: KeychainStore.sessionAccount)
+        } else {
+            keychain.delete(KeychainStore.sessionAccount)
+        }
+    }
+
+    /// A token that is good for the next call, trading the refresh token for a new one when it is about to run out.
+    private func accessToken(forceRefresh: Bool = false) async throws -> String {
+        guard let current = session() else { throw ServerError.signedOut }
+        if !forceRefresh, !current.needsRefresh() { return current.accessToken }
+        if let refreshing { return try await refreshing.value.accessToken }
+        let request = try endpoints().refresh(refreshToken: current.refreshToken)
+        let network = network
+        let task = Task<SessionTokens, Error> {
+            let data = try await Self.send(request, on: network)
+            guard var fresh = SessionTokens(tokenReply: try JSONValue.parse(data)) else { throw ServerError.unreadable }
+            if fresh.email == nil { fresh.email = current.email }
+            return fresh
+        }
+        refreshing = task
+        defer { refreshing = nil }
+        do {
+            let fresh = try await task.value
+            keep(fresh)
+            return fresh.accessToken
+        } catch let error as ServerError {
+            // The server no longer accepts this session. A network failure keeps it for the next try.
+            if case let .rejected(status, _, _) = error, (400..<500).contains(status), status != 429 {
+                keep(nil)
+                throw ServerError.signedOut
+            }
+            throw error
+        }
+    }
+
+    // MARK: Server functions
+
+    func call(_ function: ServerCall, _ args: JSONValue) async throws -> JSONValue {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        do {
+            return try JSONValue.parse(try await Self.send(requests.rpc(function, args: args, accessToken: token), on: network))
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            return try JSONValue.parse(try await Self.send(requests.rpc(function, args: args, accessToken: fresh), on: network))
+        }
+    }
+
+    /// The demo district's people. Empty where the server is a district's own and has no demo.
+    func demoPeople() async -> [DemoPerson] {
+        guard let requests = try? endpoints(), let token = try? await accessToken(),
+              let data = try? await Self.send(requests.demoPersonas(accessToken: token), on: network),
+              let rows = try? JSONValue.parse(data).array
+        else { return [] }
+        return rows.compactMap { row in
+            guard let key = row["key"]?.string, row["person"]?.isNull == false, row["stack"]?.string != "core" else { return nil }
+            let label = row["label"]?.string ?? key
+            return DemoPerson(key: key, label: label, roleLabel: row["role_label"]?.string ?? label, stack: row["stack"]?.string ?? "")
+        }
+    }
+
+    // MARK: Sign-in
+
+    /// The sign-in providers the district turned on, by the names the sign-in service uses.
+    func providers() async -> Set<String> {
+        guard let requests = try? endpoints(),
+              let data = try? await Self.send(requests.authSettings(), on: network),
+              let external = try? JSONValue.parse(data)["external"]?.object
+        else { return [] }
+        return Set(external.filter { $0.value.bool == true }.keys)
+    }
+
+    struct WebSignIn: Sendable {
+        let url: URL
+        let verifier: String
+    }
+
+    func beginWebSignIn(provider: String) throws -> WebSignIn {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { throw ServerError.unreadable }
+        let verifier = PKCE.verifier(fromRandomBytes: bytes)
+        let challenge = PKCE.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
+        return WebSignIn(url: try endpoints().authorizeURL(provider: provider, codeChallenge: challenge), verifier: verifier)
+    }
+
+    func finishWebSignIn(callback: URL, verifier: String) async throws {
+        let requests = try endpoints()
+        let code = try requests.authorizationCode(from: callback)
+        let data = try await Self.send(requests.pkceToken(code: code, verifier: verifier), on: network)
+        guard let fresh = SessionTokens(tokenReply: try JSONValue.parse(data)) else { throw ServerError.unreadable }
+        keep(fresh)
+    }
+
+    /// A visitor session for the demo district, as the web App starts one. It is not a staff account.
+    func signInAsVisitor() async throws {
+        if let current = session(), current.isAnonymous { return }
+        let data = try await Self.send(try endpoints().anonymous(), on: network)
+        guard let fresh = SessionTokens(tokenReply: try JSONValue.parse(data)) else { throw ServerError.unreadable }
+        keep(fresh)
+    }
+
+    /// Ends the session on the server where it can, and always removes it from this phone.
+    func signOut() async {
+        if let current = session(), let requests = try? endpoints() {
+            _ = try? await Self.send(requests.signOut(accessToken: current.accessToken), on: network)
+        }
+        keep(nil)
+    }
+
+    /// Forgets the session without a network call, for when the server address changes.
+    func forget() {
+        keep(nil)
+    }
+
+    // MARK: Plumbing
+
+    private static func send(_ request: URLRequest, on network: URLSession) async throws -> Data {
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await network.data(for: request)
+        } catch {
+            throw ServerError.transport(error.localizedDescription)
+        }
+        guard let http = response as? HTTPURLResponse else { throw ServerError.unreadable }
+        guard (200..<300).contains(http.statusCode) else { throw ServerError.from(status: http.statusCode, body: data) }
+        return data
+    }
+}

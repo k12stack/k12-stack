@@ -1,0 +1,103 @@
+import AppIntents
+import K12StackCore
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var campus = ""
+    @State private var room = ""
+    @State private var amounts = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let me = model.me {
+                    Section("You") {
+                        LabeledContent("Name", value: me.name)
+                        if !me.roleLabel.isEmpty { LabeledContent("Role", value: me.roleLabel) }
+                        if !me.district.isEmpty { LabeledContent("District", value: me.district) }
+                        if let email = me.email, !email.isEmpty { LabeledContent("Account", value: email) }
+                        Button(me.signedIn ? "Sign out" : "Leave the demo", role: .destructive) {
+                            dismiss()
+                            Task { await model.signOut() }
+                        }
+                    }
+                }
+
+                Section {
+                    if model.campuses.isEmpty {
+                        Text("Your campuses did not load. Pull down on the home screen and open this again.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Picker("Campus", selection: $campus) {
+                            Text("Not set").tag("")
+                            ForEach(Array(model.campuses.enumerated()), id: \.offset) { _, choice in
+                                Text(choice.label).tag(choice.valueText)
+                            }
+                        }
+                        TextField("Room, for example Room 204", text: $room)
+                            .onSubmit(saveRoom)
+                    }
+                } header: {
+                    Text("My room")
+                } footer: {
+                    Text("Kept on this phone only. It lets \"it's cold in my room\" go through without a question. You still check the request before it is sent.")
+                }
+                .onChange(of: campus) { _, _ in saveRoom() }
+                .onChange(of: room) { _, _ in saveRoom() }
+
+                Section {
+                    Toggle("Say amounts aloud", isOn: $amounts)
+                        .onChange(of: amounts) { _, on in model.setSayAmounts(on) }
+                    ShortcutsLink()
+                } header: {
+                    Text("Siri")
+                } footer: {
+                    Text("Off: for a budget account, Siri says whether money is available and shows the amounts on your screen. On: Siri reads the amounts out. Say \"Hey Siri, ask K12 Stack\", or \"Tell K12 Stack my room is cold\".")
+                }
+
+                Section("Server") {
+                    if let address = model.serverAddress {
+                        LabeledContent("Address", value: address.url.host() ?? address.url.absoluteString)
+                    }
+                    if model.addressIsManaged {
+                        Text("Set by your district for this phone.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Button("Use a different server", role: .destructive) {
+                            dismiss()
+                            Task { await model.forgetServer() }
+                        }
+                    }
+                }
+
+                Section("About") {
+                    LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                    Text("K12 Stack is open source under the AGPL 3.0 license. This app keeps no student, staff or money records on the phone. Every answer is asked from your district's server as you.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .task {
+                campus = model.myRoom?.locationKey ?? ""
+                room = model.myRoom?.room ?? ""
+                amounts = model.sayAmounts
+                await model.loadCampuses()
+            }
+        }
+    }
+
+    private func saveRoom() {
+        // Until the campuses load, nothing typed here replaces what was saved.
+        guard !model.campuses.isEmpty else { return }
+        model.saveMyRoom(campus: model.campuses.first { $0.valueText == campus }, room: room)
+    }
+}

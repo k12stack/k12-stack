@@ -13,7 +13,7 @@ const KB = 1024;
 // screens and pdf.js load only when opened (app/sig.css, app/sig-style.js); this is the menu entries and one route line.
 // 152 KB (2026-12-11, owner to confirm): the Planning and Funding Stack's entry in the manifest (0214). Its styles and
 // screens load only when opened (app/planning.css, app/planning-style.js). The way back to 151 is in docs/backlog.md.
-// 153 KB (2026-12-13, owner to confirm): the Transportation Stack's entry in the manifest (0227). Its screens load
+// 153 KB (2026-12-13, owner to confirm): the Transportation Stack's entry in the manifest (0228). Its screens load
 // only when opened and it adds no styles.
 test('what loads before a stack is opened stays under 153 KB', () => {
   const first = ['app/index.html', 'app/theme.js', 'app/styles.css', 'app/app.js', 'app/ui.js', 'app/stacks.js', 'stacks/manifest.js'];

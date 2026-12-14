@@ -2,9 +2,9 @@
 
 The Transportation Stack (`transportation`; module `transportation`; department Transportation). Work order
 `docs/work-orders/2026-12-12-transportation.md`; design `docs/design/transportation.md`; sources
-`docs/knowledge-base/transportation/`. Phase 1 (0226) is the rules, read. Phase 2 (0227) is the foundation and makes
-the stack live. Phase 3 (0228) is the map: stops and runs drawn, a stop moved by dragging, every edit a version with
-undo. Phase 4 (0229) is distance and eligibility: a built-in estimate, the board's hazardous-area policy and its
+`docs/knowledge-base/transportation/`. Phase 1 (0227) is the rules, read. Phase 2 (0228) is the foundation and makes
+the stack live. Phase 3 (0229) is the map: stops and runs drawn, a stop moved by dragging, every edit a version with
+undo. Phase 4 (0230) is distance and eligibility: a built-in estimate, the board's hazardous-area policy and its
 areas as shapes, the landmark each campus is measured to, and a check card for each rider.
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
@@ -27,7 +27,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
 - **Eligibility waits for a person.** `tr_record_eligibility` records a category, the distance and how it was
   measured, and says "Pause and confirm". A Manager or above confirms (`tr_confirm_eligibility`). Earlier answers
   are kept; one is current. **No function or screen says a rider is eligible for funding.**
-- **An estimate never decides** (0229, design rule 4). The built-in estimate is a straight line from the home point
+- **An estimate never decides** (0230, design rule 4). The built-in estimate is a straight line from the home point
   to the campus's point, times `transportation_estimate_factor` (1.3 by default). The server works it out; a person
   cannot type one, and cannot type a routing engine's answer (no routing worker is connected, and the provider
   setting offers only the built-in estimate). Two or more miles is not confirmed with no distance, with an estimate,
@@ -35,7 +35,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   confirmed on an estimate either; at a measured two miles or more it can be confirmed (the reason can be something
   other than distance) and the card asks a person to look. District choice does not rest on a distance. A typed
   distance has two decimal places at most and is kept as typed: 1.996 is refused, not rounded up to 2.
-- **A hazardous area is one the district drew from its board's policy** (0229, principle 5). `tr_hazard_policies`
+- **A hazardous area is one the district drew from its board's policy** (0230, principle 5). `tr_hazard_policies`
   holds the policy's title, the day the board adopted it, where the adopted document is kept, and an end date if it
   has one. A second person confirms the policy, and not before its adoption date. `tr_hazard_areas` holds each
   area's name, kind (hazardous traffic conditions, high risk of violence), the board's words for why, and its shape
@@ -69,7 +69,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   545.426, `road.door_capacity`). A person reads it.
 - **One vehicle, one route. One driver, one route.** A route in use does not share its vehicle or its driver.
   A run with riders is not moved to another campus, direction or route until they are moved.
-- **The map carries no rider** (0228). `tr_map` returns depots, stops with a boarding count, runs as straight lines
+- **The map carries no rider** (0229). `tr_map` returns depots, stops with a boarding count, runs as straight lines
   between their stops in order, and the recent changes. No rider, home point or address is in it. A straight line is
   not the road the bus drives and the screen says so. A rider's home point reaches a map only inside the reveal
   dialog, after the opening is on record, and that view is not remembered.
@@ -91,7 +91,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   file asks for is printed under the map as plain words. The map library
   (MapLibre, in `app/vendor/`) is loaded only by the Map screen and the reveal dialog, and fetches nothing else.
 - **Screens read server functions.** `authenticated` has no select on any district `tr_` table.
-- **What the rules ask is data** (0226): `tr_sources`, `tr_requirements`. Nine sources were not read and say so.
+- **What the rules ask is data** (0227): `tr_sources`, `tr_requirements`. Nine sources were not read and say so.
   Nothing rests on them. No attorney has reviewed any reading.
 
 ## Authority (department Transportation)
@@ -102,7 +102,7 @@ as the chain of command gives it everywhere. No one confirms a category they rec
 `transportation.eligibility.confirm`: Manager.
 
 ## After it is applied
-Load the demo seeds once more after 0227, 0228 and 0229 (`scripts/load-demo.sh`, by the owner's yes: a reload is not
+Load the demo seeds once more after 0228, 0229 and 0230 (`scripts/load-demo.sh`, by the owner's yes: a reload is not
 additions only). The transportation seed runs once per district: where an earlier build of it has already been
 loaded, it adds nothing, so phase 4's sample policy, area and campus landmarks arrive only with a first load. The
 seed places each sample home to fit its category and records the distances from the same geometry the check card
@@ -114,8 +114,8 @@ copies its role rules from the demo district, so until the reload a district tha
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
-`tr_versions` (0228; holds no ids inside its before and after, so a sandbox copy renumbers it), `tr_hazard_policies`,
-`tr_hazard_areas`, `tr_campus_points` (0229).
+`tr_versions` (0229; holds no ids inside its before and after, so a sandbox copy renumbers it), `tr_hazard_policies`,
+`tr_hazard_areas`, `tr_campus_points` (0230).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
@@ -128,17 +128,17 @@ Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation
 Category Transportation, owned by the department (Manager and above open the screen): `transportation_map_background`
 (None, District map file) and `transportation_map_file`; `transportation_distance_provider` (Built-in estimate is
 the only choice until a routing worker is connected), `transportation_estimate_factor` (1 to 2, default 1.3) and
-`transportation_measuring_standard` (0229).
+`transportation_measuring_standard` (0230).
 
 ## Tests
-`tests/rules.test.sql` (0226): the sources and items, and that nothing unread is counted.
-`tests/foundation.test.sql` (0227): who opens what; depots, vehicles, drivers; tiers, stops, routes, runs; riders by
+`tests/rules.test.sql` (0227): the sources and items, and that nothing unread is counted.
+`tests/foundation.test.sql` (0228): who opens what; depots, vehicles, drivers; tiers, stops, routes, runs; riders by
 share and by event; no copied names; the reveal and its log; eligibility and its refusals; assignments, the event's
 payload, capacity; campus change and court order; the three import kinds.
-`tests/maps.test.sql` (0228): the two settings; a version for each kind of stop edit and for a run's stops; undo, its
+`tests/maps.test.sql` (0229): the two settings; a version for each kind of stop edit and for a run's stops; undo, its
 refusals and where it is offered; the map carries no rider; the file address rule; a second district sees nothing.
 Not checked there: the import leaving a version, the legal-hold refusal on a run's stops, two people undoing at once.
-`tests/distance.test.sql` (0229): the three settings; the estimate and that it cannot be typed; the policy, its
+`tests/distance.test.sql` (0230): the three settings; the estimate and that it cannot be typed; the policy, its
 second person and its dates; areas, their shapes and taking one out of use; the campus landmark; the check card and
 that it carries no point; what is and is not confirmed for each category; a second district sees nothing.
 `core/tests/superintendent_reads_demo.test.sql` checks the demo: all 70 sample cards agree with their records.

@@ -63,7 +63,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Energy Management
 
 ## Transportation
-- The Map screen (0228) has run in no browser: no test browser installs where it was built. Its first run is the
+- The Map screen (0229) has run in no browser: no test browser installs where it was built. Its first run is the
   screens check on GitHub. Read the screenshot `transportation-map` there before the owner relies on it.
 - A street background for the demo: build a map file for the demo's area, place it in the project's storage, set the
   two settings (owner's yes; a live change). Until then the map is stops and runs on a plain ground.
@@ -74,7 +74,7 @@ Work that is worth doing and is not in the current work order. One line each. No
   each redraw, with no time limit; no check yet for the import leaving a version or for the legal-hold refusal.
 - Versions cover a stop and a run's stops. A route's and a run's own fields (name, vehicle, driver, tier) are not
   versioned yet (phase 5, with scenarios).
-- Distance and eligibility (0229), left for later: store the adopted hazardous-area policy as a file (today the
+- Distance and eligibility (0230), left for later: store the adopted hazardous-area policy as a file (today the
   record says where it is kept); draw an area by clicking on the map (corners are typed, latitude then longitude);
   keep a history of an area's shape and of a campus landmark (a change replaces the last one); work out
   hazardous-area miles and the ten percent limit (`hazard.mileage`, `hazard.limit`, phase 10); distance along roads
@@ -92,13 +92,13 @@ Work that is worth doing and is not in the current work order. One line each. No
   `if ( ... )` only the test file's own result decides, so an error line from a migration step followed by a clean
   test file is reported as passed; a path with a space escapes the error patterns. Checking psql's exit status on
   each step would cover both.
-- The check card and the Map screen's hazardous-area and landmark cards (0229) have run in no browser. Their first
+- The check card and the Map screen's hazardous-area and landmark cards (0230) have run in no browser. Their first
   run is the screens check on GitHub.
-- `tr_riders()` still lists "From a routing engine" among its measures (0227). No screen reads that list now (the
+- `tr_riders()` still lists "From a routing engine" among its measures (0228). No screen reads that list now (the
   record form reads the check card's list) and the server refuses a typed routing answer. Drop it when `tr_riders`
   is next recreated.
 - The shared test runner (`core/tests/run.sh`) now fails a file when psql itself reports an error, for example a
-  `\gset` that returned no row and stopped the file early. Before 0229 such a file was reported as passed.
+  `\gset` that returned no row and stopped the file early. Before 0230 such a file was reported as passed.
 - The first load is 84 bytes under its 153 KB cap after the Map and Settings menu entries. The next menu entry needs
   the cap moved or the manifest's menus loaded with the stack.
 
@@ -117,6 +117,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Check cards, stack by stack: name each check and add what corrects it (`name`, `fix` on every reason a `rec` carries), starting with Business and Finance's requisition and payment decisions.
 - App follow-ons, not in its work order: a notification history beyond the bell's list; benefits and tax-form pages in the employee file; on-server speech to text for a district server.
 - App follow-ons from 0225: check cards (`review` providers) for the four new to-do sources (finance approvals, tickets, appraisal steps, directives and priorities); demo employee records for the 49 demo staff who have none, so their employee file is not empty (it changes Human Resource and Payroll demo totals, so it is its own piece of work); a district setting naming the starting measures for each role (owner decision D8); "Ask anything" from the bar (role-home work order, task 5; needs a design first); measuring the Elevate to-do source on the hosted database.
+- Voice follow-ons, not in its work order (`docs/work-orders/2026-12-13-voice.md`): ClassLink and Clever sign-in on the phone; a stock answer for "is there enough of one item"; Apple's Siri preview route for asks with no app name, when it is open to districts; screenshots of the native app from a simulator in CI; the employee file, dashboard and to-do check cards as native screens; Spanish for the spoken replies.
 
 ## Website
 - BF-24 follow-on (PFIA): training register and the renewal-training exception, needs Gov't Code ch. 2256 text (V-05) and TEA's current affidavit guidance.

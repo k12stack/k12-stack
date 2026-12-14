@@ -1,4 +1,4 @@
--- 0227 Transportation Stack, phase 2: the foundation (docs/work-orders/2026-12-12-transportation.md; design in
+-- 0228 Transportation Stack, phase 2: the foundation (docs/work-orders/2026-12-12-transportation.md; design in
 -- docs/design/transportation.md; sources in docs/knowledge-base/transportation/). Module `transportation`,
 -- department Transportation.
 --
@@ -13,7 +13,7 @@
 --     change ends the old runs and lists the rider for a person to look at.
 --   * A rider's home point and stop are restricted (design rule 6). Lists never show them. A person with the
 --     authority opens them with a reason, and each opening is written down. Neither is ever in an event.
---   * Eligibility is a category, its source in what was read (tr_requirements, 0226), the measurement and how it was
+--   * Eligibility is a category, its source in what was read (tr_requirements, 0227), the measurement and how it was
 --     made. It says "Pause and confirm" until a Manager or above confirms it. An estimate is never enough. No
 --     function here says a rider is eligible for funding: it says what the record shows.
 --   * Plan-required transportation and school of origin are not recorded yet. They come as restricted records in a
@@ -185,7 +185,7 @@ $$;
 create or replace function _tr_campus_name(p uuid) returns text language sql stable security definer set search_path = public as $$
   select name from records where id = p
 $$;
--- The item in what was read (0226) that a category points at. Null where nothing read speaks to it.
+-- The item in what was read (0227) that a category points at. Null where nothing read speaks to it.
 create or replace function _tr_category_code(p_category text) returns text language sql immutable set search_path = public as $$
   select case p_category when 'Two or more miles' then 'elig.two_miles' when 'Hazardous area' then 'fund.hazard' when 'Special transportation in a plan' then 'elig.special' end
 $$;

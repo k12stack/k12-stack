@@ -1642,7 +1642,7 @@ await page.waitForSelector('.me-tile');
 ok(true, 'App: the assistant also takes a person where they ask to go');
 await page.locator('[data-tab="todo"]').click();
 await page.waitForSelector('.me-todo');
-// Voice: the microphone asks first, types what it hears, replies aloud, and never sends on a spoken yes
+// Voice: the microphone asks first, types what it hears, replies aloud, and sends on a spoken yes only after the request is read back
 await page.addInitScript(() => {
   window.__spoken = [];
   window.SpeechRecognition = class { start() { window.__rec = this; } stop() { this.onend?.(); } };
@@ -1665,11 +1665,16 @@ await page.locator('#asst-reply [data-say="Riverbend Elementary"]').click();
 await page.waitForFunction(() => /Which room or area/.test(document.querySelector('#asst-reply')?.innerText || ''));
 await page.locator('#asst-mic').click(); await hearSay('room 204');
 await page.waitForSelector('#asst-send');
+ok((await page.evaluate(() => window.__spoken)).some(t => /Here is what I have/.test(t)) && (await calls('process_step')).every(c => c.params.p_op !== 'submit'),
+   'App: a spoken request is read back, and nothing is sent before a yes');
 await page.locator('#asst-mic').click(); await hearSay('yes send it');
-await page.waitForFunction(() => /I do not send on a spoken yes/.test(document.querySelector('#asst-reply')?.innerText || ''));
-ok((await calls('process_step')).every(c => c.params.p_op !== 'submit'), 'App: a spoken yes sends nothing; the person presses Send it');
+await page.waitForFunction(() => /Done\./.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok((await calls('process_step')).filter(c => c.params.p_op === 'submit').length === 1, 'App: a spoken yes after the read-back sends the request once, as Siri does');
+await page.locator('#asst-mic').click(); await hearSay("it's cold in here");
+await page.waitForFunction(() => /Which campus or building/.test(document.querySelector('#asst-reply')?.innerText || ''));
 await page.locator('#asst-mic').click(); await hearSay('cancel');
 await page.waitForFunction(() => /Nothing was sent/.test(document.querySelector('#asst-reply')?.innerText || ''));
+ok((await calls('process_step')).filter(c => c.params.p_op === 'submit').length === 1, 'App: a spoken cancel sends nothing');
 await page.setViewportSize({ width: 1280, height: 900 });
 
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

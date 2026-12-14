@@ -74,7 +74,8 @@ recommendation and connection. The website, the demo and the App follow the same
   question at a time (offering the district's own choices as buttons), then shows the facts and runs the stack's
   checks as a check card: green check, yellow yield or red stop, why, and what corrects it. A purchase runs the same
   three checks the requisition screen runs (contract, competitive threshold under TEC 44.031(a) and CH(LOCAL), budget).
-  Nothing is sent until the person presses Send it, and a request a check has stopped cannot be sent from the bar.
+  Nothing is sent until the person presses Send it or answers yes to the check card, and a request a check has
+  stopped cannot be sent from the bar.
   Send runs the stack's own function, with that function's authority checks, limits and audit trail.
 - **Reporting.** A "how many" question that names one of the person's measures is answered in words, with the number a
   stack already publishes for them in `my_measures()` and a link that opens its records. Nothing is counted in the
@@ -109,7 +110,7 @@ recommendation and connection. The website, the demo and the App follow the same
     for a sentence the words could not place, and for needed facts the words missed. Its answer is kept only where
     it can be checked (`settle`): a choice must be one the stack offers, a number or a room must be in what the
     person said, and a date or the title never comes from the model. The check card says which facts the model
-    filled in, and nothing is sent without the person pressing Send it.
+    filled in, and nothing is sent without the person pressing Send it or answering yes to that card.
   - *What leaves the phone.* Nothing the person says. The model's files come down once, on the person's own
     press, after the size and the terms are shown. Every use first asks `ai_check` (vendor "Gemma on this device",
     model `functiongemma-270m-it`, use `classification_suggestions`), which logs that it was asked and what it
@@ -129,7 +130,8 @@ recommendation and connection. The website, the demo and the App follow the same
 - Voice: the microphone turns speech into the same text a person would type; a spoken question gets a spoken reply.
   Built for the demo district only (`app/me/voice.js`): the browser's own recognition may send sound to the browser's
   maker, so a signed-in district has no microphone until transcription runs on its own server. The first press says
-  so before it listens. A request made by voice is sent only by pressing Send it, never on a spoken yes.
+  so before it listens. A request made by voice is read back first, and sent when the person presses Send it or
+  says yes, as Siri does (owner decision, 2026-12-13). A request a check has stopped is not sent on any yes.
 
 ## Notifications
 - The count on the To-dos tab, the bell and the phone's icon badge all show the same number from the same function.

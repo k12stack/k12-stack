@@ -1,5 +1,5 @@
 -- fixture: none
--- Transportation Stack, phase 3 (0228): the map. A stop is moved on the map, every change to a stop or to a run's
+-- Transportation Stack, phase 3 (0229): the map. A stop is moved on the map, every change to a stop or to a run's
 -- stops is a version a person can undo, and the map never carries a rider's home.
 -- Run: core/tests/run.sh stacks/transportation/tests/maps.test.sql
 \i stacks/student/tests/sis_fixture.sql

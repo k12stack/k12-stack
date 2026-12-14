@@ -52,7 +52,9 @@ test('the microphone is for the demo district only, and nothing heard is kept', 
   const me = readFileSync(new URL('app/me/me.js', root), 'utf8'), a = readFileSync(new URL('app/me/assistant.js', root), 'utf8'), voice = readFileSync(new URL('app/me/voice.js', root), 'utf8');
   assert.match(me, /voice: !state\.me\.signed_in/, 'a signed-in district gets no microphone until transcription runs on its own server (decision D3)');
   assert.match(a, /const mic = !!ctx\.voice && canListen\(\)/);
-  assert.match(a, /spoken \? show\(t, 'Press Send it/, 'a spoken yes does not send');
+  assert.doesNotMatch(a, /I do not send on a spoken yes/, 'a spoken yes sends, as Siri does (owner decision, 2026-12-13)');
+  assert.match(a, /!flow\.ready \? show\(t, 'It cannot be sent as it is/, 'and a request a check has stopped is not sent on any yes');
+  assert.match(a, /\\b\(no\|not\|don'\?t\|change[^\n]*Nothing was sent[^\n]*: send\(\);/, 'nor is a yes with a second thought in it');
   assert.doesNotMatch(voice, /MediaRecorder|getUserMedia|fetch\(|rpc\(/, 'no recording, and what is heard goes nowhere but the text field');
   assert.match(voice, /localService/, 'replies are spoken only with a voice on the device');
 });

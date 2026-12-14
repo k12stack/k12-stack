@@ -1,4 +1,4 @@
-// Maps (Transportation phase 3, 0228). One helper for every map screen.
+// Maps (Transportation phase 3, 0229). One helper for every map screen.
 // What it holds to: the map library loads only when a map screen opens, from this site (app/vendor), never with the
 // app; a map fetches nothing but the district's own map file, and only when the district set one; a map draws places
 // and lines it is handed, and nothing here ever hands it a student; and a screen with a map still works without it.
@@ -26,7 +26,7 @@ export function bounds(points) {
   return [[w, s], [e, n]];
 }
 
-// A hazardous area is typed as its corners, one to a line, latitude then longitude (0229). Returns { ok, shape } with the
+// A hazardous area is typed as its corners, one to a line, latitude then longitude (0230). Returns { ok, shape } with the
 // shape as the server keeps it, or { ok: false, problem } naming the line a person has to fix.
 export function corners(text) {
   const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean), shape = [];

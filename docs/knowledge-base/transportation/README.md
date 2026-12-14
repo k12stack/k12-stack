@@ -71,7 +71,7 @@ are inefficient mostly because of driver shortages, fixed bell schedules and com
 
 ## 5. The rules (phase 1 reading, 2026-12-13)
 Read on the official pages on 2026-12-13 and recorded as universal data in `tr_sources` and `tr_requirements`
-(migration 0226): each source with the day read, what was read and how; each item a paraphrase of the cited text,
+(migration 0227): each source with the day read, what was read and how; each item a paraphrase of the cited text,
 with what a person has to confirm where the reading was partial. **Law, agency rules, agency guidance and provider
 terms are kept apart.** The section 5 table of session 1 is replaced by this one.
 

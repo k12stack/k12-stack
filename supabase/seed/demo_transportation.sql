@@ -1,9 +1,9 @@
--- Demo district: the Transportation Stack (synthetic; never run in a real district). Phase 2, the foundation (0227).
+-- Demo district: the Transportation Stack (synthetic; never run in a real district). Phase 2, the foundation (0228).
 -- Everything here is sample data and is marked so: sample = true on every depot, vehicle, driver, tier, stop, route,
 -- run and rider. The screens show a "Sample data" label. Run after demo.sql, demo_campus.sql and demo_sis.sql.
 -- The streets do not exist. Every home point is made up, marked 'Made up for the demo', and sits around a made-up
 -- centre, placed to fit why the rider rides. Each campus gets a made-up landmark on the same made-up map to measure to
--- (0229), and one made-up hazardous area with the made-up board policy it rests on. No distance here was measured on
+-- (0230), and one made-up hazardous area with the made-up board policy it rests on. No distance here was measured on
 -- a real road: each is a number a person is said to have read off this map, and most still wait to be confirmed,
 -- because that is what a district would see in its first week.
 -- One run has more riders than its bus has seats, one rider waits for a person to look, and one route has no driver.
@@ -81,7 +81,7 @@ begin
   insert into tr_tiers (name, morning_bell, afternoon_bell, campuses, sample, created_by) values ('Tier 2, elementary', '08:05', '15:20', array[rbe], true, spec) returning id into t2;
   insert into tr_tiers (name, morning_bell, afternoon_bell, campuses, sample, created_by) values ('Tier 3, middle school', '08:50', '16:05', array[lms], true, spec) returning id into t3;
 
-  -- ---------------------------------------------------------------- where distance is measured (0229)
+  -- ---------------------------------------------------------------- where distance is measured (0230)
   -- The demo's map is made up, so each campus gets a made-up landmark on it to measure to. The campus's own record
   -- (Core) keeps its own point and is not touched.
   insert into tr_campus_points (campus, lat, lng, landmark, sample, set_by) values
@@ -117,7 +117,7 @@ begin
      order by v.n returning id, name)
   select array_agg(id order by name) into s from x;
   -- s is in name order: Creek, Depot, Oak 1st, Oak 4th, Orchard, Prairie CR12, Prairie Elm, Quarry, Ridge.
-  -- The Map's history (0228). Every stop above left an "Added" line; one stop is then moved, so Recent changes has a
+  -- The Map's history (0229). Every stop above left an "Added" line; one stop is then moved, so Recent changes has a
   -- move to read and to undo. The lines carry the routing specialist's name and dates in the past, as if entered by hand.
   update tr_stops set lat = lat + 0.0006, lng = lng - 0.0004 where id = s[9];
   update tr_versions v set person = spec,

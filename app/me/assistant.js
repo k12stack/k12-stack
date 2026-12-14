@@ -165,7 +165,7 @@ export function mountAssistant(root, ctx) {
       <div class="runchecks">${p.review?.rec ? rec(p.review.rec, 'Before you send') : ''}</div>
       <div class="me-cardact">${flow.ready ? '<button type="button" class="primary" id="asst-send">Send it</button>' : ''}
         <button type="button" class="ghost" data-say="change">Change something</button><button type="button" class="ghost" data-say="cancel">Cancel</button></div>
-      <p class="small muted">${flow.ready ? 'Nothing is sent until you press Send it.' : 'It cannot be sent as it is. Change what stopped it, or cancel.'}</p>`);
+      <p class="small muted">${flow.ready ? 'Nothing is sent until you press Send it or say yes.' : 'It cannot be sent as it is. Change what stopped it, or cancel.'}</p>`);
   }
   async function send() {
     if (!flow?.ready) return;
@@ -191,9 +191,11 @@ export function mountAssistant(root, ctx) {
     await load();
     if (flow) {
       if (/^(cancel|never ?mind|stop|forget it)\b/i.test(t)) { flow = null; return show(t, 'Okay, I dropped that. Nothing was sent.'); }
-      // A heard "yes" is not a pressed button: speech can be misheard, so a spoken request is sent only by pressing Send it
+      // The request has been shown, and read aloud when it was spoken. A yes then sends it, typed or spoken, as Siri does
+      // (owner decision, 2026-12-13). A request a check has stopped is not sent on any yes
+      // A yes with a second thought in it ("okay but change the room") is not a yes
       if (/^(yes|yep|yeah|send|submit|ok|okay|go ahead)\b/i.test(t) && !flow.asking) return !flow.ready ? show(t, 'It cannot be sent as it is. Change what stopped it, or cancel.')
-        : spoken ? show(t, 'Press Send it when it looks right. I do not send on a spoken yes.') : send();
+        : /\b(no|not|don'?t|change|edit|wait|cancel|but|except|instead)\b/i.test(t) ? show(t, 'Nothing was sent. Say yes to send it, change to change something, or cancel.') : send();
       if (/^(change|edit|no)\b/i.test(t) && !flow.asking) { flow.asking = '?'; return show(t, `What should I change?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`); }
       if (flow.asking === '?') { const x = flow.proc.facts.find(x => low(x.label) === low(t)) || flow.proc.facts.find(x => has(low(x.label), low(t)));
         if (!x) return show(t, `Which one?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`);
@@ -231,7 +233,7 @@ export function mountAssistant(root, ctx) {
     spoken = false;
     show(null, `Before you speak: in this demo your browser turns speech into text, and it may send the sound to the browser's maker. The demo district is made up. Do not say anything real about a person.
       <div class="me-cardact"><button type="button" class="primary" id="asst-mic-ok">Turn on the microphone</button></div>
-      <p class="small muted">Nothing is recorded or kept by K12 Stack. A spoken question gets a spoken reply. A request is sent only when you press Send it.</p>`);
+      <p class="small muted">Nothing is recorded or kept by K12 Stack. A spoken question gets a spoken reply. A request is read back first, and sent only when you press Send it or say yes.</p>`);
   });
   root.querySelector('#asst-form').addEventListener('submit', e => { e.preventDefault(); spoken = false; handle(input.value); });
   return { handle };

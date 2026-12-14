@@ -1,0 +1,130 @@
+// The iPhone app (ios/) is only an interface, like the web App. These checks read its source and fail when it
+// reaches for more than the web App may, when a Siri shortcut could run on a locked phone, or when something
+// that must never be in the repository is.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ios = join(root, 'ios');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+
+function files(dir, ext) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...files(full, ext));
+    else if (name.endsWith(ext)) out.push(full);
+  }
+  return out;
+}
+
+const code = (text) => text.replace(/^\s*\/\/.*$/gm, '');
+const swift = files(ios, '.swift');
+const appSwift = swift.filter((f) => f.includes('/K12Stack/'));
+const sourceSwift = swift.filter((f) => !f.includes('/Tests/'));
+
+// What the web App may call, plus the two functions the answers pull request adds (0226).
+const MAY_CALL = [
+  'whoami', 'check_sign_in', 'switch_hat', 'start_demo', 'end_demo',
+  'my_work', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
+];
+
+test('the phone calls only the server functions the App may call', () => {
+  const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
+  const body = server.match(/enum ServerCall[^{]*\{([\s\S]*?)\n\}/);
+  assert.ok(body, 'ServerCall is missing');
+  const names = [...body[1].matchAll(/^\s*case\s+(.+)$/gm)]
+    .flatMap((m) => m[1].split(',').map((s) => s.trim()).filter(Boolean));
+  assert.ok(names.length >= 8, 'the server functions were not found');
+  for (const name of names) assert.ok(MAY_CALL.includes(name), `${name} is not a function the App may call`);
+  // Every one of them is a function the database really publishes, once the answers migration is in.
+  const surface = JSON.parse(read('core/tests/api_surface.json'));
+  const published = new Set(JSON.stringify(surface).match(/[a-z_][a-z0-9_]*/g));
+  const arriving = new Set(['my_answers', 'answer_step']);
+  for (const name of names) {
+    assert.ok(published.has(name) || arriving.has(name), `${name} is not a published server function`);
+  }
+});
+
+test('the network is reached in one place only', () => {
+  for (const file of sourceSwift) {
+    if (file.endsWith('/Services/Backend.swift')) continue;
+    const text = readFileSync(file, 'utf8');
+    assert.ok(!/URLSession\b|\.data\(for:|\.dataTask\(/.test(text), `${file} talks to the network outside Backend`);
+  }
+  const backend = read('ios/K12Stack/Services/Backend.swift');
+  assert.ok(/URLSessionConfiguration\.ephemeral/.test(backend), 'Backend must not cache replies on the phone');
+});
+
+test('the only table read is the demo people list', () => {
+  const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
+  const tables = [...server.matchAll(/rest\/v1\/([a-z_]+)/g)].map((m) => m[1]).filter((t) => t !== 'rpc');
+  assert.deepEqual([...new Set(tables)], ['demo_personas']);
+});
+
+test('every Siri shortcut needs an unlocked phone and none opens the app', () => {
+  let found = 0;
+  for (const file of appSwift) {
+    const text = readFileSync(file, 'utf8');
+    const parts = text.split(/\bstruct\s+(\w+)\s*:\s*AppIntent\b/);
+    for (let i = 1; i < parts.length; i += 2) {
+      found += 1;
+      const name = parts[i];
+      const body = parts[i + 1].split(/\n\}\n/)[0];
+      assert.ok(/authenticationPolicy[^\n]*\.requiresAuthentication/.test(body), `${name} can run on a locked phone`);
+      assert.ok(!/openAppWhenRun/.test(body), `${name} opens the app`);
+    }
+  }
+  assert.ok(found >= 4, 'the Siri shortcuts are missing');
+});
+
+test('a request is sent by voice only after the read-back is confirmed', () => {
+  const text = read('ios/K12Stack/Intents/Conversation.swift');
+  const confirm = text.indexOf('requestConfirmation(');
+  const send = text.indexOf('assistant.send(');
+  const waits = text.indexOf('try await confirm(');
+  assert.ok(confirm > 0 && waits > 0 && send > waits, 'the send must come after the confirmation');
+  assert.ok(!/try\?\s*await confirm\(/.test(text), 'a refused confirmation must stop the request');
+  assert.equal(text.split('assistant.send(').length - 1, 1, 'there is one place a voice request is sent');
+  for (const file of appSwift) {
+    if (file.endsWith('/Intents/Conversation.swift') || file.endsWith('/App/AppModel.swift')) continue;
+    assert.ok(!/\.send\(\s*pending|assistant\.send\(/.test(readFileSync(file, 'utf8')), `${file} sends a request`);
+  }
+});
+
+test('no address, key or team is committed, and the generated project is not', () => {
+  const config = read('ios/Config/Signing.xcconfig');
+  for (const name of ['K12STACK_TEAM_ID', 'K12_SERVER_URL', 'K12_SERVER_KEY', 'K12_WEB_URL']) {
+    assert.ok(new RegExp(`^${name} =\\s*$`, 'm').test(config), `${name} must be empty in the repository`);
+  }
+  assert.ok(!existsSync(join(ios, 'K12Stack.xcodeproj')), 'the Xcode project is generated, not committed');
+  for (const file of sourceSwift) {
+    const text = readFileSync(file, 'utf8');
+    assert.ok(!/supabase\.co\b/.test(text), `${file} names a server`);
+  }
+});
+
+test('the session is kept in the Keychain and nowhere else', () => {
+  for (const file of appSwift) {
+    const text = code(readFileSync(file, 'utf8'));
+    if (/UserDefaults/.test(text)) {
+      assert.ok(file.endsWith('/Services/LocalSettings.swift'), `${file} writes settings outside LocalSettings`);
+      assert.ok(!/accessToken|refreshToken|SessionTokens/.test(text), 'a session must never be in UserDefaults');
+    }
+  }
+  const keychain = read('ios/K12Stack/Services/KeychainStore.swift');
+  assert.ok(/kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly/.test(keychain), 'the session must stay on this device');
+});
+
+test('the cloud builds start by hand and carry no secret', () => {
+  const codemagic = read('codemagic.yaml');
+  const workflows = codemagic.split(/\n  (?=[a-z][a-z-]*:\n)/).slice(1);
+  assert.ok(workflows.length >= 2);
+  for (const flow of workflows) assert.ok(/triggering:\s*\n\s*events: \[\]/.test(flow), 'a Codemagic workflow would start by itself');
+  const actions = read('.github/workflows/ios.yml');
+  assert.ok(!/secrets\./.test(actions), 'the iOS check must need no secret');
+  assert.ok(/CODE_SIGNING_ALLOWED=NO/.test(actions), 'the iOS check must not sign');
+});

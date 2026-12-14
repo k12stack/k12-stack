@@ -1,0 +1,294 @@
+import Foundation
+
+/// Every server function the iPhone app may call. app/tests/ios.test.mjs keeps this list honest: the app can
+/// call nothing that is not here, and nothing is here that the web App's own server does not answer.
+/// The app reads no table of record and writes nothing itself. A request is sent by process_step, which runs
+/// the stack's own function with the person's own access.
+public enum ServerCall: String, CaseIterable, Sendable {
+    case whoami
+    case check_sign_in
+    case switch_hat
+    case start_demo
+    case end_demo
+    case my_work
+    case my_measures
+    case my_processes
+    case process_step
+    case my_answers
+    case answer_step
+}
+
+/// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
+public protocol ServerTransport: Sendable {
+    func call(_ function: ServerCall, _ args: JSONValue) async throws -> JSONValue
+}
+
+public enum ServerError: Error, Equatable, Sendable {
+    case notSetUp
+    case signedOut
+    case rejected(status: Int, code: String?, message: String)
+    case transport(String)
+    case unreadable
+
+    public var message: String {
+        switch self {
+        case .notSetUp: return "Open K12 Stack and add your district's server first."
+        case .signedOut: return "Open K12 Stack and sign in first."
+        case let .rejected(_, _, message): return message
+        case let .transport(message): return "I could not reach K12 Stack. \(message)"
+        case .unreadable: return "K12 Stack sent an answer I could not read."
+        }
+    }
+
+    /// The server has no such function yet (a database older than the app expects).
+    public var isMissingFunction: Bool {
+        if case let .rejected(status, code, _) = self { return code == "PGRST202" || status == 404 }
+        return false
+    }
+
+    /// The first readable message in an error body from the API or from sign-in.
+    public static func from(status: Int, body: Data) -> ServerError {
+        let json = (try? JSONValue.parse(body)) ?? .null
+        let message = json["message"]?.string ?? json["error_description"]?.string ?? json["msg"]?.string
+            ?? json["error"]?.string
+            ?? (status == 429 ? "Too many tries. Wait a minute and try again." : "K12 Stack answered with an error (\(status)).")
+        return .rejected(status: status, code: json["code"]?.string ?? json["error_code"]?.string, message: message)
+    }
+}
+
+/// Where the district's K12 Stack is. The key is the publishable one, the same one the web App ships in the
+/// browser: row-level security protects the data, not this key. A secret key is refused.
+public struct ServerAddress: Codable, Sendable, Equatable {
+    public enum Problem: Error, Equatable, Sendable {
+        case notAnAddress, notHTTPS, missingKey, secretKey
+
+        public var message: String {
+            switch self {
+            case .notAnAddress: return "That is not a server address."
+            case .notHTTPS: return "The server address must start with https."
+            case .missingKey: return "The publishable key is missing."
+            case .secretKey: return "That is a secret key. Use the publishable key, the one the web App uses."
+            }
+        }
+    }
+
+    public let url: URL
+    public let key: String
+    /// The district's K12 Stack on the web, for opening the records behind an answer.
+    public let web: URL?
+
+    public init(url rawURL: String, key rawKey: String, web rawWeb: String? = nil) throws {
+        let trimmed = rawURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard var parts = URLComponents(string: trimmed), let host = parts.host, !host.isEmpty else { throw Problem.notAnAddress }
+        guard parts.scheme?.lowercased() == "https" else { throw Problem.notHTTPS }
+        parts.query = nil
+        parts.fragment = nil
+        var path = parts.path
+        while path.hasSuffix("/") { path.removeLast() }
+        parts.path = path
+        guard let cleaned = parts.url else { throw Problem.notAnAddress }
+        let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { throw Problem.missingKey }
+        guard !Self.isSecret(key) else { throw Problem.secretKey }
+        url = cleaned
+        self.key = key
+        if let rawWeb, let webParts = URLComponents(string: rawWeb.trimmingCharacters(in: .whitespacesAndNewlines)),
+           webParts.scheme?.lowercased() == "https", webParts.host?.isEmpty == false {
+            web = webParts.url
+        } else {
+            web = nil
+        }
+    }
+
+    /// A setup link a district hands out, often as a QR code: k12stack://setup?url=...&key=...&web=...
+    public init?(setupLink: URL) {
+        guard setupLink.scheme?.lowercased() == ServerRequests.callbackScheme, setupLink.host?.lowercased() == "setup",
+              let items = URLComponents(url: setupLink, resolvingAgainstBaseURL: false)?.queryItems
+        else { return nil }
+        func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
+        guard let url = value("url"), let key = value("key"),
+              let address = try? ServerAddress(url: url, key: key, web: value("web"))
+        else { return nil }
+        self = address
+    }
+
+    /// A key that would let the app act as the server itself. It must never be on a phone.
+    static func isSecret(_ key: String) -> Bool {
+        if key.hasPrefix("sb_secret_") || key.contains("service_role") { return true }
+        let parts = key.split(separator: ".")
+        guard parts.count == 3 else { return false }
+        var payload = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while payload.count % 4 != 0 { payload += "=" }
+        guard let data = Data(base64Encoded: payload), let json = try? JSONValue.parse(data) else { return false }
+        return json["role"]?.string == "service_role"
+    }
+
+    /// A path inside K12 Stack ("#/business_office/inventory") as a web address, when the district gave one.
+    public func webLink(_ path: String?) -> URL? {
+        guard let web, let path, path.hasPrefix("#/") else { return nil }
+        var base = web.absoluteString
+        while base.hasSuffix("/") { base.removeLast() }
+        return URL(string: base + "/" + path)
+    }
+}
+
+/// The signed-in session, kept in the Keychain. Nothing else on the phone holds it.
+public struct SessionTokens: Codable, Sendable, Equatable {
+    public var accessToken: String
+    public var refreshToken: String
+    public var expiresAt: Date
+    /// A demo session: a temporary visitor of the made-up demo district, not a staff account.
+    public var isAnonymous: Bool
+    public var email: String?
+
+    public init(accessToken: String, refreshToken: String, expiresAt: Date, isAnonymous: Bool, email: String? = nil) {
+        self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.expiresAt = expiresAt
+        self.isAnonymous = isAnonymous
+        self.email = email
+    }
+
+    /// From the sign-in service's token answer.
+    public init?(tokenReply json: JSONValue, now: Date = Date()) {
+        guard let access = json["access_token"]?.string, !access.isEmpty,
+              let refresh = json["refresh_token"]?.string, !refresh.isEmpty
+        else { return nil }
+        accessToken = access
+        refreshToken = refresh
+        if let at = json["expires_at"]?.number {
+            expiresAt = Date(timeIntervalSince1970: at)
+        } else {
+            expiresAt = now.addingTimeInterval(json["expires_in"]?.number ?? 3600)
+        }
+        isAnonymous = json["user"]?["is_anonymous"]?.bool ?? false
+        email = json["user"]?["email"]?.string.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    public func needsRefresh(now: Date = Date()) -> Bool {
+        expiresAt.timeIntervalSince(now) < 90
+    }
+}
+
+/// Builds every request the app sends. Pure, so each one can be read and tested without a network.
+public struct ServerRequests: Sendable, Equatable {
+    public static let callbackScheme = "k12stack"
+    public static let redirect = "k12stack://auth-callback"
+
+    public let address: ServerAddress
+
+    public init(address: ServerAddress) {
+        self.address = address
+    }
+
+    private func endpoint(_ path: String, query: [URLQueryItem] = []) -> URL {
+        var parts = URLComponents(url: address.url, resolvingAgainstBaseURL: false) ?? URLComponents()
+        parts.path += path
+        if !query.isEmpty { parts.queryItems = query }
+        return parts.url ?? address.url
+    }
+
+    private func request(_ method: String, _ url: URL, accessToken: String?, body: JSONValue? = nil) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = 20
+        request.setValue(address.key, forHTTPHeaderField: "apikey")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let accessToken { request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body.data
+        }
+        return request
+    }
+
+    // MARK: Server functions
+
+    /// One server function, run as the signed-in person. This is the only way the app reads or changes anything.
+    public func rpc(_ function: ServerCall, args: JSONValue, accessToken: String) -> URLRequest {
+        let body: JSONValue = args.object == nil ? .object([:]) : args
+        return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: accessToken, body: body)
+    }
+
+    /// The demo district's list of people to try. The only table the app reads, as on the web.
+    public func demoPersonas(accessToken: String) -> URLRequest {
+        request("GET", endpoint("/rest/v1/demo_personas", query: [
+            URLQueryItem(name: "select", value: "key,label,stack,role_label,sort,person"),
+            URLQueryItem(name: "order", value: "sort"),
+        ]), accessToken: accessToken)
+    }
+
+    // MARK: Sign-in
+
+    /// Which sign-in providers the district turned on.
+    public func authSettings() -> URLRequest {
+        request("GET", endpoint("/auth/v1/settings"), accessToken: nil)
+    }
+
+    /// The page to open in the system sign-in sheet. Microsoft needs the email scope or no email comes back.
+    public func authorizeURL(provider: String, codeChallenge: String) -> URL {
+        var items = [
+            URLQueryItem(name: "provider", value: provider),
+            URLQueryItem(name: "redirect_to", value: Self.redirect),
+            URLQueryItem(name: "code_challenge", value: codeChallenge),
+            URLQueryItem(name: "code_challenge_method", value: "s256"),
+        ]
+        if provider == "azure" { items.append(URLQueryItem(name: "scopes", value: "email")) }
+        return endpoint("/auth/v1/authorize", query: items)
+    }
+
+    /// Reads the code (or the error) from the address the sign-in sheet came back with.
+    public func authorizationCode(from callback: URL) throws -> String {
+        guard callback.scheme?.lowercased() == Self.callbackScheme,
+              let parts = URLComponents(url: callback, resolvingAgainstBaseURL: false)
+        else { throw ServerError.unreadable }
+        var items = parts.queryItems ?? []
+        if let fragment = parts.fragment, !fragment.isEmpty {
+            var extra = URLComponents()
+            extra.percentEncodedQuery = fragment
+            items += extra.queryItems ?? []
+        }
+        func value(_ name: String) -> String? {
+            items.first { $0.name == name }?.value.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        if let code = value("code") { return code }
+        if let message = value("error_description") ?? value("error") {
+            throw ServerError.rejected(status: 400, code: nil, message: message.replacingOccurrences(of: "+", with: " "))
+        }
+        throw ServerError.unreadable
+    }
+
+    public func pkceToken(code: String, verifier: String) -> URLRequest {
+        request("POST", endpoint("/auth/v1/token", query: [URLQueryItem(name: "grant_type", value: "pkce")]), accessToken: nil,
+                body: .object(["auth_code": .string(code), "code_verifier": .string(verifier)]))
+    }
+
+    public func refresh(refreshToken: String) -> URLRequest {
+        request("POST", endpoint("/auth/v1/token", query: [URLQueryItem(name: "grant_type", value: "refresh_token")]), accessToken: nil,
+                body: .object(["refresh_token": .string(refreshToken)]))
+    }
+
+    /// A temporary visitor session for the demo district, as the web App starts one.
+    public func anonymous() -> URLRequest {
+        request("POST", endpoint("/auth/v1/signup"), accessToken: nil,
+                body: .object(["data": .object([:]), "gotrue_meta_security": .object([:])]))
+    }
+
+    public func signOut(accessToken: String) -> URLRequest {
+        request("POST", endpoint("/auth/v1/logout", query: [URLQueryItem(name: "scope", value: "local")]), accessToken: accessToken)
+    }
+}
+
+/// RFC 7636 pieces that need no cryptography. The app hashes the verifier itself.
+public enum PKCE {
+    public static func verifier(fromRandomBytes bytes: [UInt8]) -> String {
+        base64URL(Data(bytes))
+    }
+
+    public static func base64URL(_ data: Data) -> String {
+        data.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+}

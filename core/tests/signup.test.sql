@@ -5,7 +5,7 @@ insert into auth.users (id, email, is_anonymous) values
   ('10000000-0000-0000-0000-00000000000b', 'omar@other-isd.example', false),
   ('10000000-0000-0000-0000-00000000000c', null, true);
 select count(*) as a_wos from work_orders where org_id = :'A' \gset
--- Every stack in the catalog is live since the Transportation Stack opened (0227), so this test brings a coming-soon one of its own.
+-- Every stack in the catalog is live since the Transportation Stack opened (0228), so this test brings a coming-soon one of its own.
 insert into stack_catalog (app_id, name, default_chief, status, sort) values ('not_built_yet', 'A stack that is not built yet', 'coo', 'coming_soon', 990);
 set role authenticated;
 
