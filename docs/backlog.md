@@ -80,6 +80,18 @@ Work that is worth doing and is not in the current work order. One line each. No
   hazardous-area miles and the ten percent limit (`hazard.mileage`, `hazard.limit`, phase 10); distance along roads
   from a routing worker (phase 5), after which the provider setting gains choices; when a policy ends or an area is
   taken out of use, the riders confirmed on it are counted for a person to review, but their answers are not reopened by the system.
+- Smaller things from the review of phase 4, not fixed: the card's fix text is the same whether a policy is
+  unconfirmed, ended or its area out of use; a shape of three identical points, a bow-tie, or one crossing the 180th
+  meridian is accepted (none is a Texas case); the adoption date has no bounds; taking a campus landmark off does
+  not answer a legal hold with its reason; an edited sample area keeps its sample mark; a failed read of the check
+  card always says the role lacks permission; the record form keeps the old area selected when the category is
+  changed; "A Manager or above" and two statute citations are written into card text; policies, areas and campus
+  landmarks have no import kind; the check card can be opened without a logged reason and shows the estimate to two
+  decimals, and `tr_riders()` shows a recorded distance to everyone who can open Transportation.
+- The shared test runner (`core/tests/run.sh`), found by the same review and older than this stack: inside its
+  `if ( ... )` only the test file's own result decides, so an error line from a migration step followed by a clean
+  test file is reported as passed; a path with a space escapes the error patterns. Checking psql's exit status on
+  each step would cover both.
 - The check card and the Map screen's hazardous-area and landmark cards (0229) have run in no browser. Their first
   run is the screens check on GitHub.
 - `tr_riders()` still lists "From a routing engine" among its measures (0227). No screen reads that list now (the

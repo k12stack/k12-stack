@@ -325,7 +325,8 @@ select t_ok((select count(*) from sr_cards) = 70 and not exists (select 1 from s
             and not exists (select 1 from sr_cards, jsonb_array_elements(card -> 'checks') c where c ->> 'name' = 'Record and estimate' and c -> 'ok' is distinct from 'true'::jsonb)
             and not exists (select 1 from sr_cards, jsonb_array_elements(card -> 'checks') c where c -> 'ok' = 'false'::jsonb)
             and (select count(*) from sr_cards where card #>> '{record,category}' = 'Hazardous area' and card #>> '{record,area,name}' = 'Sample Depot Street crossing'
-                   and jsonb_array_length(card -> 'inside') = 1 and (card #>> '{record,distance}')::numeric < 2) = 7
+                   and exists (select 1 from jsonb_array_elements(card -> 'checks') c where c ->> 'name' = 'Home point and the area' and c -> 'ok' = 'true'::jsonb)
+                   and not card ? 'inside' and (card #>> '{record,distance}')::numeric < 2) = 7
             and not exists (select 1 from sr_cards where card #>> '{record,category}' = 'Two or more miles' and (card #>> '{record,distance}')::numeric < 2)
             and not exists (select 1 from sr_cards where card::text ~ '-9[67]\.[0-9]{2,}'),
   'Every demo rider''s check card has an estimate that agrees with the distance on record, the seven hazardous-area riders live inside the sample area, and no card carries a point');

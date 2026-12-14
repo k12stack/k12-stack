@@ -178,7 +178,7 @@ select t_ok(not t_allowed(tr_save_hazard_area(null, :'pol', 'mill lane crossing'
 :as
 select t_ok(not t_allowed(tr_save_hazard_policy(null, 'Hazardous traffic areas, 2027-28', current_date, 'Board minutes, item 2'))
             and not t_allowed(tr_save_hazard_area(null, :'pol', 'Depot Street', 'Hazardous traffic conditions', 'No shoulder', :'SQ'::jsonb))
-            and not t_allowed(tr_retire_hazard_area(:'area')) and not t_allowed(tr_confirm_hazard_policy(:'pol')) and not t_allowed(tr_end_hazard_policy(:'pol'))
+            and not t_allowed(tr_retire_hazard_area(:'area')) and not t_allowed(tr_confirm_hazard_policy(:'pol')) and not t_allowed(tr_end_hazard_policy(:'pol', current_date))
             and not t_allowed(tr_set_campus_point(:'OAK', 29.61, -95.65, 'Front door')),
             'A driver changes none of it');
 \set WHO :SUPT
@@ -246,7 +246,7 @@ select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_cal')) 
 :as
 select t_allowed(tr_record_eligibility(:'r_cal', 'Hazardous area', 1.3, 'Measured on a map by a person', null, :'area')) as did \gset
 select tr_eligibility_check(:'r_cal') as card \gset
-select t_ok(:'did'::boolean and :'card'::jsonb #>> '{inside,0,name}' = 'Mill Lane crossing' and :'card'::jsonb #>> '{record,area,name}' = 'Mill Lane crossing'
+select t_ok(:'did'::boolean and not (:'card'::jsonb ? 'inside') and :'card'::jsonb #>> '{record,area,name}' = 'Mill Lane crossing'
             and exists (select 1 from jsonb_array_elements(:'card'::jsonb -> 'checks') c where c ->> 'name' = 'Hazardous area' and c -> 'ok' = 'true'::jsonb and c ->> 'text' like '%Mill Lane crossing%')
             and exists (select 1 from jsonb_array_elements(:'card'::jsonb -> 'checks') c where c ->> 'name' = 'Home point and the area' and c -> 'ok' = 'true'::jsonb)
             and exists (select 1 from jsonb_array_elements(:'card'::jsonb -> 'areas') x where x ->> 'id' = :'area' and (x ->> 'counts')::boolean)
@@ -259,8 +259,7 @@ select t_ok(t_allowed(tr_confirm_eligibility(:'r_cal')), 'A measured 1.3 miles i
 \set WHO :ROU
 :as
 select t_ok(t_allowed(tr_set_home_point(:'r_cal', 29.60, -95.60, 'Entered by a person')), 'The home point is corrected to a place outside the shape');
-select t_ok(exists (select 1 from jsonb_array_elements(tr_eligibility_check(:'r_cal') -> 'checks') c where c ->> 'name' = 'Home point and the area' and c -> 'ok' = 'null'::jsonb and c ->> 'text' like '%outside%')
-            and jsonb_array_length(tr_eligibility_check(:'r_cal') -> 'inside') = 0,
+select t_ok(exists (select 1 from jsonb_array_elements(tr_eligibility_check(:'r_cal') -> 'checks') c where c ->> 'name' = 'Home point and the area' and c -> 'ok' = 'null'::jsonb and c ->> 'text' like '%outside%'),
             'A home point outside the area as drawn is a question for a person, not a stop: the category is about the walk to school');
 
 -- the policy changes after riders rest on it
@@ -289,8 +288,92 @@ select t_ok(:'did'::boolean and (tr_hazards() #>> '{areas,0,counts}') = 'false'
             and tr_hazards() #>> '{areas,0,why_not}' like '%ended%' and (tr_hazards() ->> 'to_review')::int = 1,
             'A policy that has ended carries no new confirmation, and its riders are counted for another look');
 select t_allowed(tr_end_hazard_policy(:'pol', null)) as did \gset
-select t_ok(:'did'::boolean and (tr_hazards() #>> '{areas,0,counts}') = 'true', 'Taking the end date off puts it back in force');
+select t_ok(:'did'::boolean and (tr_hazards() #>> '{areas,0,counts}') = 'false'
+            and (select p ->> 'state' from jsonb_array_elements(tr_hazards() -> 'policies') p where p ->> 'id' = :'pol') = 'Pause and confirm',
+            'Taking the end date off an ended policy is a change: it waits for a second person before its areas carry a confirmation again');
+select t_ok(not t_allowed(tr_confirm_hazard_policy(:'pol')), 'and the person who took it off is not that second person');
+\set WHO :MGR
+:as
+select t_allowed(tr_confirm_hazard_policy(:'pol')) as did \gset
+select t_ok(:'did'::boolean and (tr_hazards() #>> '{areas,0,counts}') = 'true', 'Confirmed by the manager, it is in force again');
+
+-- ------------------------------------------------------------------ a confirmation describes what was confirmed
+-- The areas are part of what the second person confirmed. One person alone cannot add, redraw or move an area under a
+-- confirmed policy and keep the confirmation.
+\set WHO :ROU
+:as
+select tr_save_hazard_area(:'area', :'pol', 'Mill Lane crossing', a ->> 'kind', a ->> 'conditions', a -> 'shape') as same from jsonb_array_elements(tr_hazards() -> 'areas') a where a ->> 'id' = :'area' \gset
+select t_ok(t_allowed(:'same'::jsonb) and (tr_hazards() #>> '{areas,0,counts}') = 'true', 'Saving an area with nothing changed leaves the confirmation as it is');
+select tr_save_hazard_area(:'area', :'pol', 'Mill Lane crossing', 'Hazardous traffic conditions', 'No sidewalk and a four-lane crossing with no signal', '[[30.40,-95.10],[30.40,-95.00],[30.50,-95.00],[30.50,-95.10]]'::jsonb) as moved \gset
+select tr_hazards() as hz \gset
+select t_ok(t_allowed(:'moved'::jsonb) and (select p ->> 'state' from jsonb_array_elements(:'hz'::jsonb -> 'policies') p where p ->> 'id' = :'pol') = 'Pause and confirm'
+            and (:'hz'::jsonb #>> '{areas,0,counts}') = 'false' and (:'hz'::jsonb ->> 'to_review')::int = 1,
+            'Redrawing an area under a confirmed policy sends the policy back to wait for a second person, and the rider confirmed on it is counted for another look');
+select tr_eligibility_check(:'r_cal') as card \gset
+select t_ok(exists (select 1 from jsonb_array_elements(:'card'::jsonb -> 'checks') c where c ->> 'name' = 'Hazardous area' and c -> 'ok' = 'false'::jsonb)
+            and :'card' not like '%Confirmed against the board%'
+            and not exists (select 1 from jsonb_array_elements(:'card'::jsonb -> 'checks') c where c ->> 'name' = 'Home point and the area'),
+            'The rider''s card no longer shows the earlier confirmation, and does not say whether the home is inside a shape no second person has seen');
+select t_ok(not t_allowed(tr_confirm_hazard_policy(:'pol')), 'The person who redrew it does not confirm it');
+\set WHO :MGR
+:as
+select t_ok(t_allowed(tr_confirm_hazard_policy(:'pol')), 'The manager confirms the policy with its area as redrawn');
+\set WHO :ROU
+:as
+select tr_save_hazard_area(null, :'pol', 'Depot Road bend', 'Hazardous traffic conditions', 'A blind bend with no shoulder', '[[29.50,-95.70],[29.50,-95.69],[29.51,-95.69]]'::jsonb) as added \gset
+select t_ok(t_allowed(:'added'::jsonb) and not exists (select 1 from jsonb_array_elements(tr_hazards() -> 'areas') a where (a ->> 'counts')::boolean),
+            'Adding an area to a confirmed policy also waits for the second person: the new area carries no confirmation it was never given');
+\set WHO :MGR
+:as
+select t_ok(t_allowed(tr_confirm_hazard_policy(:'pol')), 'Confirmed with both areas');
+\set WHO :ROU
+:as
+select tr_save_hazard_policy(null, 'Draft areas for next year', current_date - 1, 'Not yet before the board, working copy') ->> 'id' as pol2 \gset
+select tr_save_hazard_area(null, :'pol2', 'Probe box', 'Hazardous traffic conditions', 'A working copy, not adopted', '[[29.60,-95.61],[29.60,-95.60],[29.61,-95.60]]'::jsonb) ->> 'id' as area2 \gset
+select t_ok(not (select (a ->> 'counts')::boolean from jsonb_array_elements(tr_hazards() -> 'areas') a where a ->> 'id' = :'area2'), 'An area under a policy no one has confirmed carries no confirmation');
+select tr_save_hazard_area(:'area2', :'pol', 'Probe box', 'Hazardous traffic conditions', 'A working copy, not adopted', '[[29.60,-95.61],[29.60,-95.60],[29.61,-95.60]]'::jsonb) as hop \gset
+select t_ok(t_allowed(:'hop'::jsonb) and not exists (select 1 from jsonb_array_elements(tr_hazards() -> 'areas') a where (a ->> 'counts')::boolean),
+            'Moving an area under a confirmed policy does not lend it that confirmation: the policy waits again');
+\set WHO :MGR
+:as
+select t_ok(t_allowed(tr_confirm_hazard_policy(:'pol')), 'The manager confirms what the policy now holds');
+
+-- ------------------------------------------------------------------ nothing is decided on an estimate, whichever way the decision goes
+\set WHO :ROU
+:as
+select t_allowed(tr_record_eligibility(:'r_ava', 'Not eligible', null, 'Built-in estimate')) as did \gset
+\set WHO :DIRT
+:as
+select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_ava')) and tr_confirm_eligibility(:'r_ava') ->> 'reason' like '%estimate%',
+            'Not eligible is the answer that leaves a student without a ride: it is not confirmed on an estimate either');
+select t_ok(exists (select 1 from jsonb_array_elements(tr_eligibility_check(:'r_ava') -> 'checks') c where c ->> 'name' = 'Distance' and c -> 'ok' = 'false'::jsonb and c ->> 'text' like '%estimate%'),
+            'and the card says so before anyone presses Confirm');
+\set WHO :ROU
+:as
+select t_ok(not t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 1.996, 'Measured on a map by a person'))
+            and tr_record_eligibility(:'r_ava', 'Two or more miles', 1.996, 'Measured on a map by a person') ->> 'reason' like '%two decimal%',
+            'A typed 1.996 miles is not rounded up to two miles: a distance is given to two decimal places at most');
+select t_allowed(tr_record_eligibility(:'r_ava', 'Not eligible', 2.5, 'Measured on a map by a person')) as did \gset
+select t_ok(:'did'::boolean and exists (select 1 from jsonb_array_elements(tr_eligibility_check(:'r_ava') -> 'checks') c where c ->> 'name' = 'Distance' and c -> 'ok' = 'null'::jsonb and c ->> 'text' like '%two miles or more%'),
+            'Not eligible at a measured two miles or more can be right (the reason is something other than distance), so the card asks a person to look');
+\set WHO :DIRT
+:as
+select t_ok(t_allowed(tr_confirm_eligibility(:'r_ava', 'Attends by transfer from outside the attendance zone')), 'and a second person can confirm it');
+
+-- ------------------------------------------------------------------ moving the place a campus is measured to leaves a record
+\set WHO :ROU
+:as
+select t_allowed(tr_set_campus_point(:'RBE', 29.6100, -95.6200, 'Bus loop gate')) as did \gset
+select tr_hazards() as hz \gset
 reset role;
+select t_ok(:'did'::boolean and (select count(*) from audit_log where action = 'transportation.campus_point.set' and actor = :'ROU' and detail like '%Bus loop gate%' and detail like '%29.61%') = 1
+            and (select c ->> 'set_by' = 'Rui Ortega' and c ->> 'set_at' is not null from jsonb_array_elements(:'hz'::jsonb -> 'campuses') c where c ->> 'id' = :'RBE'),
+            'Each move of a campus landmark is in the audit log with the point, and the Map screen shows who set it and when');
+set role authenticated;
+select t_allowed(tr_set_campus_point(:'RBE', null, null, null)) as did \gset
+reset role;
+select t_ok(:'did'::boolean and (select count(*) from audit_log where action = 'transportation.campus_point.set' and actor = :'ROU' and detail like '%Riverbend%taken off%') = 2,
+            'Taking a landmark off is in the audit log too: both times Riverbend''s was taken off in this test');
 select t_ok(not exists (select 1 from events where payload::text ~ '29\.6|hazard|Mill Lane'), 'Nothing about an area or a distance goes out in an event');
 
 -- ------------------------------------------------------------------ a second district

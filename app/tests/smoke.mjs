@@ -452,7 +452,7 @@ await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
   ok((await calls('tr_undo')).some(c => c.params.p_version), 'Transportation: undo names the change to put back and goes to the server');
   // Hazardous areas and the campus points distance is measured to (phase 4).
   { const m = await page.textContent('main');
-    ok(/Sample Depot Street crossing/.test(m) && /Counts/.test(m) && /Hazardous traffic areas \(sample data\)/.test(m) && /confirmed by Lena Okafor/.test(m),
+    ok(/Sample Depot Street crossing/.test(m) && /Confirmed, in use/.test(m) && /Hazardous traffic areas \(sample data\)/.test(m) && /confirmed by Lena Okafor/.test(m),
        'Transportation: the map screen lists the board\'s policy, who confirmed it, and its area as counting today');
     ok(await page.locator('main [data-camp]').count() === 3 && /Set by Transportation/.test(m) && /made up for the demo/.test(m), 'Transportation: each campus shows the point distance is measured to and where it came from');
     await page.locator('main #trarea').click(); await page.waitForSelector('#dlg[open] #dlgform');

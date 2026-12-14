@@ -173,13 +173,19 @@ create or replace function _tr_fmt_day(p timestamptz) returns text language sql 
 $$;
 
 -- ------------------------------------------------------------------ the board's policy
+-- What a second person confirmed is the policy and its areas as they stood. Any later change to either is the changer's
+-- own work, so a confirmed policy goes back to wait for a second person, and the changer is not that person.
+create or replace function _tr_policy_reopen(p_policy uuid) returns void language sql security definer set search_path = public as $$
+  update tr_hazard_policies set state = 'Pause and confirm', confirmed_by = null, confirmed_at = null, recorded_by = current_person_id(), recorded_at = now()
+   where id = p_policy and state = 'Confirmed'
+$$;
 create or replace function tr_save_hazard_policy(p_id uuid, p_title text, p_adopted_on date, p_kept_at text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('transportation.eligibility.record', 'transportation'); id_ uuid; was tr_hazard_policies; t text := trim(coalesce(p_title, '')); k text := trim(coalesce(p_kept_at, ''));
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if length(t) < 5 then return refuse('transportation.eligibility.record', 'Give the policy its title, as the board adopted it.'); end if;
-  if p_adopted_on is null then return refuse('transportation.eligibility.record', 'Give the date the board adopted the policy. Riders in its areas count from that date (handbook, as read through a summary).'); end if;
+  if p_adopted_on is null then return refuse('transportation.eligibility.record', 'Give the date the board adopted the policy.'); end if;
   if length(k) < 5 then return refuse('transportation.eligibility.record', 'Say where the adopted document is kept: the meeting and agenda item, or the policy code.'); end if;
   if exists (select 1 from tr_hazard_policies where lower(title) = lower(t) and id is distinct from p_id) then return refuse('transportation.eligibility.record', 'Another policy has that title.'); end if;
   if p_id is null then
@@ -209,7 +215,7 @@ begin
   return a || jsonb_build_object('id', p_id, 'state', 'Confirmed');
 end $$;
 
-create or replace function tr_end_hazard_policy(p_id uuid, p_ended_on date default null) returns jsonb language plpgsql security definer set search_path = public as $$
+create or replace function tr_end_hazard_policy(p_id uuid, p_ended_on date) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('transportation.eligibility.record', 'transportation'); p tr_hazard_policies;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
@@ -218,13 +224,17 @@ begin
   if p_ended_on is not null and p_ended_on < p.adopted_on then return refuse('transportation.eligibility.record', 'A policy does not end before the board adopted it.'); end if;
   if p_ended_on is not null and p_ended_on > _tr_today() + 366 then return refuse('transportation.eligibility.record', 'An end date is within the coming year. Check the date.'); end if;
   update tr_hazard_policies set ended_on = p_ended_on where id = p_id;
-  return a || jsonb_build_object('id', p_id, 'ended_on', p_ended_on);
+  -- Ending a policy takes something away, so one person may. Taking the end date off puts its areas back in force,
+  -- so that is a change a second person confirms.
+  if p_ended_on is null and p.ended_on is not null then perform _tr_policy_reopen(p_id); end if;
+  return a || jsonb_build_object('id', p_id, 'ended_on', p_ended_on, 'state', (select state from tr_hazard_policies where id = p_id));
 end $$;
 
 -- ------------------------------------------------------------------ areas
 create or replace function tr_save_hazard_area(p_id uuid, p_policy uuid, p_name text, p_kind text, p_conditions text, p_shape jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('transportation.eligibility.record', 'transportation'); id_ uuid; n text := trim(coalesce(p_name, '')); c text := trim(coalesce(p_conditions, '')); bad text;
+        was tr_hazard_areas; sh jsonb;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if not exists (select 1 from tr_hazard_policies where id = p_policy) then return refuse('transportation.eligibility.record', 'Choose the board policy that names this area. Record the policy first if it is not here.'); end if;
@@ -235,14 +245,20 @@ begin
   bad := _tr_shape_problem(p_shape);
   if bad is not null then return refuse('transportation.eligibility.record', bad); end if;
   if exists (select 1 from tr_hazard_areas where active and lower(name) = lower(n) and id is distinct from p_id) then return refuse('transportation.eligibility.record', 'Another area in use has that name.'); end if;
+  sh := _tr_shape_clean(p_shape);
   if p_id is null then
-    insert into tr_hazard_areas (policy, name, kind, conditions, shape, created_by) values (p_policy, n, p_kind, c, _tr_shape_clean(p_shape), current_person_id()) returning id into id_;
+    insert into tr_hazard_areas (policy, name, kind, conditions, shape, created_by) values (p_policy, n, p_kind, c, sh, current_person_id()) returning id into id_;
   else
-    update tr_hazard_areas set policy = p_policy, name = n, kind = p_kind, conditions = c, shape = _tr_shape_clean(p_shape), updated_by = current_person_id(), updated_at = now()
-     where id = p_id returning id into id_;
-    if id_ is null then return refuse('transportation.eligibility.record', 'No such area.'); end if;
+    select * into was from tr_hazard_areas where id = p_id for update;
+    if not found then return refuse('transportation.eligibility.record', 'No such area.'); end if;
+    id_ := p_id;
+    if was.policy = p_policy and was.name = n and was.kind = p_kind and was.conditions = c and was.shape = sh then return a || jsonb_build_object('id', id_, 'changed', false); end if;
+    update tr_hazard_areas set policy = p_policy, name = n, kind = p_kind, conditions = c, shape = sh, updated_by = current_person_id(), updated_at = now() where id = p_id;
+    if was.policy <> p_policy then perform _tr_policy_reopen(was.policy); end if;
   end if;
-  return a || jsonb_build_object('id', id_);
+  -- A new, redrawn or moved area is not what the second person confirmed.
+  perform _tr_policy_reopen(p_policy);
+  return a || jsonb_build_object('id', id_, 'changed', true, 'policy_state', (select state from tr_hazard_policies where id = p_policy));
 end $$;
 
 create or replace function tr_retire_hazard_area(p_id uuid, p_active boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -264,8 +280,11 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if p_campus is null or not _tr_campus_ok(p_campus) then return refuse('transportation.route.manage', 'That is not one of this district''s campuses.'); end if;
   if not _tr_point_ok(p_lat, p_lng) then return refuse('transportation.route.manage', 'A point is a latitude from -90 to 90 and a longitude from -180 to 180, both or neither.'); end if;
+  -- Where a campus is measured to changes every estimate for its riders, so each change is written down with the point.
+  -- A campus's place is not restricted.
   if p_lat is null then
     delete from tr_campus_points where campus = p_campus;
+    perform write_audit('transportation.campus_point.set', 'Allowed', format('campus=%s; landmark taken off', coalesce(_tr_campus_name(p_campus), p_campus::text)));
     return a || jsonb_build_object('campus', p_campus, 'set', false);
   end if;
   if length(trim(coalesce(p_landmark, ''))) < 3 then
@@ -274,6 +293,7 @@ begin
   if id_ is null then
     insert into tr_campus_points (campus, lat, lng, landmark, set_by) values (p_campus, p_lat, p_lng, trim(p_landmark), current_person_id()) returning id into id_;
   end if;
+  perform write_audit('transportation.campus_point.set', 'Allowed', format('campus=%s; landmark=%s; point=%s, %s', coalesce(_tr_campus_name(p_campus), p_campus::text), trim(p_landmark), p_lat, p_lng));
   return a || jsonb_build_object('campus', p_campus, 'set', true);
 end $$;
 
@@ -282,9 +302,11 @@ create or replace function tr_hazards() returns jsonb language sql stable securi
     'can_route', _tr_can('transportation.route.manage'),
     'sample', exists (select 1 from tr_hazard_policies where sample),
     -- Where each campus is measured to, and where that point came from. A campus's place is not restricted.
-    'campuses', (select coalesce(jsonb_agg(jsonb_build_object('id', u.location, 'name', _tr_campus_name(u.location), 'lat', cp.lat, 'lng', cp.lng, 'landmark', cp.landmark, 'source', cp.source)
+    'campuses', (select coalesce(jsonb_agg(jsonb_build_object('id', u.location, 'name', _tr_campus_name(u.location), 'lat', cp.lat, 'lng', cp.lng, 'landmark', cp.landmark, 'source', cp.source,
+                       'set_by', _tr_person(tp.set_by), 'set_at', tp.set_at)
                      order by _tr_campus_name(u.location)), '[]')
-                   from org_units u cross join lateral _tr_campus_point(u.location) cp where u.kind = 'campus' and u.location is not null),
+                   from org_units u cross join lateral _tr_campus_point(u.location) cp left join tr_campus_points tp on tp.campus = u.location
+                  where u.kind = 'campus' and u.location is not null),
     'kinds', jsonb_build_array('Hazardous traffic conditions', 'High risk of violence'),
     'policies', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'title', p.title, 'adopted_on', p.adopted_on, 'kept_at', p.kept_at, 'ended_on', p.ended_on, 'state', p.state,
                      'recorded_by', _tr_person(p.recorded_by), 'recorded_at', p.recorded_at, 'confirmed_by', _tr_person(p.confirmed_by), 'confirmed_at', p.confirmed_at,
@@ -331,6 +353,8 @@ begin
     dist := (d ->> 'miles')::numeric; detail := jsonb_build_object('provider', d -> 'provider', 'straight_miles', d -> 'straight_miles', 'factor', d -> 'factor');
   end if;
   if dist is not null and (dist < 0 or dist > 200) then return refuse('transportation.eligibility.record', 'The distance is in miles, from 0 to 200.'); end if;
+  if p_distance is not null and p_distance <> round(p_distance, 2) then
+    return refuse('transportation.eligibility.record', 'Give the distance to two decimal places at most. It is kept as typed, not rounded, so 1.996 does not become 2.'); end if;
   if (dist is null) <> (how = 'Not measured') then return refuse('transportation.eligibility.record', 'A distance comes with how it was measured, and the other way round.'); end if;
   if p_area is not null then
     if p_category <> 'Hazardous area' then return refuse('transportation.eligibility.record', 'An area goes with the Hazardous area category only.'); end if;
@@ -366,6 +390,11 @@ begin
       return refuse('transportation.eligibility.confirm', 'The distance on record is an estimate. An estimate is never enough to confirm. Measure it and record how, or record the category with no distance.'); end if;
     if e.distance_miles >= 2 then
       return refuse('transportation.eligibility.confirm', format('The record shows %s miles. This category is for riders who live within two miles of their campus (Educ. Code 48.151(d), as read). Choose another category or correct the measurement.', e.distance_miles)); end if;
+  elsif e.category = 'Not eligible' then
+    -- The answer that leaves a student without a ride is not decided on an estimate either. A measured distance of two
+    -- miles or more is not refused: the reason can be something other than distance, and the card asks a person to look.
+    if e.measured_how = 'Built-in estimate' then
+      return refuse('transportation.eligibility.confirm', 'The distance on record is an estimate. An estimate is never enough to confirm. Measure it and record how, or record the category with no distance.'); end if;
   end if;
   update tr_eligibility set state = 'Confirmed', confirmed_by = current_person_id(), confirmed_at = now(), basis = nullif(trim(p_basis), '') where id = e.id;
   return a || jsonb_build_object('id', e.id, 'state', 'Confirmed');
@@ -375,7 +404,7 @@ end $$;
 -- What the record shows beside what was read, for one rider. Each check is {name, text, ok, fix}: ok true passed,
 -- false is a stop, null asks a person to look. The card decides nothing and never says where the home is.
 create or replace function tr_eligibility_check(p_rider uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare r tr_riders; e tr_eligibility; has_e boolean; cp record; d jsonb; est jsonb; note text; chk jsonb := '[]'::jsonb; ar tr_hazard_areas; ap text; inside_ jsonb := '[]'::jsonb;
+declare r tr_riders; e tr_eligibility; has_e boolean; cp record; d jsonb; est jsonb; note text; chk jsonb := '[]'::jsonb; ar tr_hazard_areas; ap text;
         std text := trim(coalesce(_setting('transportation_measuring_standard') #>> '{}', '')); who text; m text; em numeric; gap numeric;
 begin
   if not _tr_can('transportation.eligibility.record') then return null; end if;
@@ -400,8 +429,6 @@ begin
   if r.home_lat is not null and cp.lat is not null then
     d := _tr_distance(r.home_lat, r.home_lng, cp.lat, cp.lng);
     if (d ->> 'ok')::boolean then est := d - 'ok'; else note := d ->> 'reason'; end if;
-    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'kind', x.kind, 'policy', p.title, 'counts', _tr_area_problem(x.id) = '') order by x.name), '[]') into inside_
-      from tr_hazard_areas x join tr_hazard_policies p on p.id = x.policy where x.active and _tr_in_shape(x.shape, r.home_lat, r.home_lng);
   else
     note := 'The built-in estimate needs the rider''s home point and the campus''s point.';
   end if;
@@ -428,6 +455,14 @@ begin
       else
         chk := chk || jsonb_build_object('name', 'Distance', 'ok', true, 'text', format('The record shows %s miles, %s, %s.', _tr_fmt_miles(e.distance_miles), m, who));
       end if;
+    elsif e.category = 'Not eligible' and e.measured_how = 'Built-in estimate' then
+      chk := chk || jsonb_build_object('name', 'Distance', 'ok', false, 'text', format('The record shows %s miles, a built-in estimate, %s. An estimate is never enough to decide.', _tr_fmt_miles(e.distance_miles), who),
+               'fix', 'Measure the distance and record how it was measured, or record the category with no distance.');
+    elsif e.category = 'Not eligible' and e.distance_miles >= 2 then
+      chk := chk || jsonb_build_object('name', 'Distance', 'ok', null, 'text', format('The record shows %s miles, %s, %s. That is two miles or more, so this answer rests on something other than distance.', _tr_fmt_miles(e.distance_miles), m, who),
+               'fix', 'Say what it rests on when it is confirmed, or correct the category or the measurement.');
+    elsif e.category = 'Not eligible' and e.distance_miles is not null then
+      chk := chk || jsonb_build_object('name', 'Distance', 'ok', true, 'text', format('The record shows %s miles, %s, %s.', _tr_fmt_miles(e.distance_miles), m, who));
     else
       chk := chk || jsonb_build_object('name', 'Distance', 'skipped', true, 'text', 'This category does not rest on a distance.');
     end if;
@@ -453,7 +488,9 @@ begin
         else
           chk := chk || jsonb_build_object('name', 'Hazardous area', 'ok', false, 'text', ap, 'fix', 'A Manager or above confirms the policy against the board''s record, or another area is chosen.');
         end if;
-        if r.home_lat is not null then
+        -- Only against a shape a second person has confirmed: otherwise one person could redraw an area and read here,
+        -- step by step, where a home is, without the logged opening the reveal asks for.
+        if r.home_lat is not null and ap = '' then
           if _tr_in_shape(ar.shape, r.home_lat, r.home_lng) then
             chk := chk || jsonb_build_object('name', 'Home point and the area', 'ok', true, 'text', 'The home point is inside the area as drawn.');
           else
@@ -487,7 +524,7 @@ begin
     'record', case when has_e then jsonb_build_object('category', e.category, 'state', e.state, 'distance', e.distance_miles, 'measured_how', e.measured_how, 'detail', e.measure_detail, 'note', e.note, 'basis', e.basis,
                 'area', (select jsonb_build_object('id', x.id, 'name', x.name) from tr_hazard_areas x where x.id = e.hazard_area),
                 'recorded_by', _tr_person(e.recorded_by), 'recorded_at', e.recorded_at, 'confirmed_by', _tr_person(e.confirmed_by), 'confirmed_at', e.confirmed_at) end,
-    'estimate', est, 'estimate_note', note, 'inside', inside_, 'checks', chk, 'standard', std,
+    'estimate', est, 'estimate_note', note, 'checks', chk, 'standard', std,
     'areas', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'kind', x.kind, 'policy', p.title, 'counts', _tr_area_problem(x.id) = '', 'why_not', nullif(_tr_area_problem(x.id), '')) order by x.name), '[]')
                 from tr_hazard_areas x join tr_hazard_policies p on p.id = x.policy where x.active),
     'categories', jsonb_build_array('Two or more miles', 'Hazardous area', 'District choice', 'Not eligible'),
@@ -498,7 +535,7 @@ begin
     'can_confirm', has_e and e.state = 'Pause and confirm' and _tr_can('transportation.eligibility.confirm') and e.recorded_by is distinct from current_person_id());
 end $$;
 
-revoke all on function _tr_miles(numeric, numeric, numeric, numeric), _tr_campus_point(uuid), _tr_factor(), _tr_distance(numeric, numeric, numeric, numeric), _tr_shape_problem(jsonb), _tr_shape_clean(jsonb),
+revoke all on function _tr_policy_reopen(uuid), _tr_miles(numeric, numeric, numeric, numeric), _tr_campus_point(uuid), _tr_factor(), _tr_distance(numeric, numeric, numeric, numeric), _tr_shape_problem(jsonb), _tr_shape_clean(jsonb),
   _tr_in_shape(jsonb, numeric, numeric), _tr_area_problem(uuid), _tr_fmt_miles(numeric), _tr_fmt_day(timestamptz) from public, anon, authenticated;
 
 select _hand_functions_to_app();

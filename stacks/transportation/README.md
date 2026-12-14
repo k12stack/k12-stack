@@ -31,22 +31,32 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   to the campus's point, times `transportation_estimate_factor` (1.3 by default). The server works it out; a person
   cannot type one, and cannot type a routing engine's answer (no routing worker is connected, and the provider
   setting offers only the built-in estimate). Two or more miles is not confirmed with no distance, with an estimate,
-  or with a measurement under two miles. Not eligible is not confirmed on an estimate or on two miles or more.
+  or with a measurement under two miles. Not eligible, the answer that leaves a student without a ride, is not
+  confirmed on an estimate either; at a measured two miles or more it can be confirmed (the reason can be something
+  other than distance) and the card asks a person to look. District choice does not rest on a distance. A typed
+  distance has two decimal places at most and is kept as typed: 1.996 is refused, not rounded up to 2.
 - **A hazardous area is one the district drew from its board's policy** (0229, principle 5). `tr_hazard_policies`
   holds the policy's title, the day the board adopted it, where the adopted document is kept, and an end date if it
   has one. A second person confirms the policy, and not before its adoption date. `tr_hazard_areas` holds each
   area's name, kind (hazardous traffic conditions, high risk of violence), the board's words for why, and its shape
-  as corners. A Hazardous area answer is confirmed only when it names an area that is in use, whose policy is
+  as corners. **The areas are part of what the second person confirmed**: adding an area, changing one, moving one
+  to another policy, or taking the end date off an ended policy sends a confirmed policy back to wait for a second
+  person (`_tr_policy_reopen`), and whoever made the change is not that person. Ending a policy and taking an area
+  out of use take something away, so one person may. A Hazardous area answer is confirmed only when it names an area that is in use, whose policy is
   confirmed, adopted and not ended. A typed sentence is no longer enough (phase 2 allowed one). The document itself
   is not stored, the ten percent limit on hazardous-area miles is not worked out, and nothing here says an area
   counts for funding: the check card says what the record shows and which rule item it was read from.
 - **Each campus is measured to one point.** Transportation can set the landmark it measures to at a campus
   (`tr_set_campus_point`, `tr_campus_points`), so every distance ends at the same place. Where none is set the point
-  on the campus's own record is used; the campus's record is never changed. The district writes its own measuring
+  on the campus's own record is used; the campus's record is never changed. Each change of a landmark is written
+  to the audit log with the point (`transportation.campus_point.set`), and the Map screen shows who set it and
+  when, because moving it changes every estimate for that campus. The district writes its own measuring
   standard in `transportation_measuring_standard`, and the check card quotes it.
 - **The check card shows the work** (`tr_eligibility_check`). For one rider: the home point is on record, the campus
-  point and where it came from, the estimate and its factor, whether the home point is inside an area in use, the
-  policy behind that area, and whether the record agrees with the estimate. Each line is passed, failed or a
+  point and where it came from, the estimate and its factor, the policy behind the rider's area, whether the home
+  point is inside that area (only while the area's policy is confirmed, so a redrawn shape tells no one where a home
+  is before a second person has seen it), and whether the record agrees with the estimate. Opening a card is not
+  logged as a reveal: it shows a distance, which the rider list already shows. Each line is passed, failed or a
   warning, with the fix. The card carries no coordinates and no address. Record and Confirm open from the card.
 - **Plan-required transportation and school of origin are not recorded yet.** Both are refused here. They come as
   restricted records in a later phase, after counsel.

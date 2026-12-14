@@ -66,7 +66,7 @@ async function reveal(r, can) {
 // ---------- the eligibility check card (0229) ----------
 // Recording: the estimate is never typed. Choosing "Built-in estimate" sends no distance, and the server works it out.
 function recordForm(r, k) {
-  const c = k.record || {}, areas = (k.areas || []).map(a => ({ value: a.id, label: a.counts ? a.name : `${a.name} (does not count today)` }));
+  const c = k.record || {}, areas = (k.areas || []).map(a => ({ value: a.id, label: a.counts ? a.name : `${a.name} (cannot be confirmed today)` }));
   formDialog('Record the category', [
     { name: 'category', label: 'Category', type: 'select', options: k.categories || [], value: c.category, required: true },
     { name: 'how', label: 'How it was measured', type: 'select', blank: 'Not measured', options: k.measures || [], value: c.measured_how,
@@ -256,8 +256,8 @@ const pages = {
       card('Stops', table(stops, [{ h: 'Stop', k: 'name' }, { h: 'Where the bus stops', k: 'description' }, { h: 'Point', html: point },
         { h: 'Riders boarding', v: s => num(s.boarding), num: true }, { h: 'Runs', v: s => num(s.runs), num: true },
         { h: '', html: s => `<button data-show="${s.id}">Show</button>${E ? ` <button data-type="${s.id}">Move by typing</button>` : ''}` }], { empty: 'No stops yet. Add them on Stops and routes.' })) +
-      (hz ? card('Hazardous areas', `<p class="muted">An area is drawn from a policy the board adopted. A person enters the policy and its date, a second person confirms it against the board's record, and only then does an area count when a rider's category is confirmed. ${READING}</p>
-        ${Number(H.to_review) ? `<p class="notice">${num(H.to_review)} confirmed ${Number(H.to_review) === 1 ? 'rider rests' : 'riders rest'} on an area that does not count today, or on no chosen area. Open each on ${go('riders', 'Riders')} and record the category again.</p>` : ''}
+      (hz ? card('Hazardous areas', `<p class="muted">An area is drawn from a policy the board adopted. A person enters the policy and its date, a second person confirms it and its areas against the board's record, and only then is a rider's category confirmed on one of its areas. A change to the policy or to any of its areas waits for a second person again. ${READING}</p>
+        ${Number(H.to_review) ? `<p class="notice">${num(H.to_review)} confirmed ${Number(H.to_review) === 1 ? 'rider rests' : 'riders rest'} on an area that cannot be confirmed on today, or on no chosen area. Open each on ${go('riders', 'Riders')} and record the category again.</p>` : ''}
         ${table(pols, [{ h: 'Policy', k: 'title' }, { h: 'Adopted', v: x => day(x.adopted_on) }, { h: 'Where it is kept', k: 'kept_at' },
           { h: 'State', html: x => `${pill(x.state, x.state === 'Confirmed' ? 'ok' : 'warn')}${x.ended_on ? ` ${pill('Ended ' + day(x.ended_on))}` : ''}
             <div class="muted small">Entered by ${esc(x.recorded_by || '')}${x.confirmed_by ? `, confirmed by ${esc(x.confirmed_by)}` : ''}.</div>` },
@@ -266,15 +266,15 @@ const pages = {
             W ? `<button data-polend="${x.id}">${x.ended_on ? 'Take the end date off' : 'End'}</button>` : ''].join(' ') }],
           { empty: 'No policy is on record. Until one is entered and confirmed, no rider is confirmed in the Hazardous area category.', search: false })}
         ${table(areas, [{ h: 'Area', html: x => `${esc(x.name)}${x.active ? '' : ' ' + pill('Out of use')}` }, { h: 'Kind', k: 'kind' }, { h: 'What the board said makes it so', k: 'conditions' }, { h: 'Policy', k: 'policy_title' },
-          { h: 'Today', html: x => x.counts ? pill('Counts', 'ok') : `${pill('Does not count', 'warn')}<div class="muted small">${esc(x.why_not || '')}</div>` },
+          { h: 'Today', html: x => x.counts ? pill('Confirmed, in use', 'ok') : `${pill('Not confirmed today', 'warn')}<div class="muted small">${esc(x.why_not || '')}</div>` },
           { h: 'Riders', v: x => num(x.riders), num: true },
           { h: '', html: x => W ? `<button data-area="${x.id}">Change</button> <button data-areaoff="${x.id}">${x.active ? 'Take out of use' : 'Put back in use'}</button>` : '' }],
           { empty: 'No area yet.', search: false })}
         ${W ? `<div class="formactions"><button id="trpol">Add a policy</button>${pols.length ? '<button id="trarea">Add an area</button>' : ''}</div>` : ''}
         ${(H.rules || []).map(rule).join('')}`) +
-      card('Where distance is measured to', `<p class="muted">The built-in estimate runs from a rider's home point to one point at the campus. Transportation can set the landmark it measures to, so every distance is measured to the same place. Where none is set, the point on the campus's own record is used.</p>
+      card('Where distance is measured to', `<p class="muted">The built-in estimate runs from a rider's home point to one point at the campus. Transportation can set the landmark it measures to, so every distance is measured to the same place. Where none is set, the point on the campus's own record is used. Each change is kept in the audit log with the point and who made it, because moving it changes every estimate for that campus.</p>
         ${table(camps, [{ h: 'Campus', k: 'name' }, { h: 'Point', html: point }, { h: 'Landmark', html: x => x.landmark ? esc(x.landmark) : '<span class="muted">None set</span>' },
-          { h: 'From', html: x => x.source ? esc(x.source === 'Transportation' ? 'Set by Transportation' : 'The campus\'s own record') : pill('No point', 'warn') },
+          { h: 'From', html: x => x.source ? `${esc(x.source === 'Transportation' ? 'Set by Transportation' : 'The campus\'s own record')}${x.set_by ? `<div class="muted small">${esc(x.set_by)}, ${esc(day(x.set_at))}</div>` : ''}` : pill('No point', 'warn') },
           { h: '', html: x => H.can_route ? `<button data-camp="${x.id}">Set</button>` : '' }], { empty: 'No campus is on record.', search: false })}`) : '') +
       card('Recent changes', table(o.history || [], [{ h: 'Change', html: h => `${esc(h.label)}${h.undone ? ' ' + pill('Undone') : ''}` }, { h: 'By', k: 'by' }, { h: 'When', v: h => when(h.at) },
         { h: '', html: h => h.can_undo ? `<button data-undo="${h.id}">Undo</button>` : '' }], { empty: 'No changes yet.', search: false }) +
@@ -310,7 +310,7 @@ const pages = {
       { name: 'adopted', label: 'Date the board adopted it', type: 'date', value: x?.adopted_on, required: true },
       { name: 'kept', label: 'Where the adopted document is kept', value: x?.kept_at, required: true, help: 'The meeting and agenda item, or the policy code.' }], 'Save',
       f => act('tr_save_hazard_policy', { p_id: x?.id || null, p_title: f.title, p_adopted_on: f.adopted, p_kept_at: f.kept }, 'Saved. It waits for a second person to confirm it against the board\'s record.'),
-      x ? 'A change sends the policy back to wait for a second person, and its areas stop counting until it is confirmed again.' : 'Enter it as the board adopted it. A Manager or above who did not enter it confirms it.');
+      x ? 'A change sends the policy back to wait for a second person. Until it is confirmed again, no rider is confirmed on its areas.' : 'Enter it as the board adopted it. A Manager or above who did not enter it confirms it.');
     const areaForm = x => formDialog(x ? 'Change the area' : 'Add a hazardous area', [
       { name: 'policy', label: 'Policy that names it', type: 'select', options: options(pols, p => p.title), value: x?.policy, required: true },
       { name: 'name', label: 'Name of the area', value: x?.name, required: true },
@@ -320,18 +320,18 @@ const pages = {
         help: 'One corner to a line, latitude then longitude, in order around the area. At least three. Example: 29.6012, -95.6205' }], 'Save',
       f => { const c = corners(f.corners); if (!c.ok) { toast(c.problem, 'bad'); return null; }
         return act('tr_save_hazard_area', { p_id: x?.id || null, p_policy: f.policy, p_name: f.name, p_kind: f.kind, p_conditions: f.conditions, p_shape: c.shape }, 'Saved'); },
-      'The area is drawn on the map from its corners. Drawing it by clicking on the map is not built yet.');
+      'The area is drawn on the map from its corners. Drawing it by clicking on the map is not built yet. Adding or changing an area sends its policy back to wait for a second person, because the areas are part of what that person confirmed.');
     bind('#trpol', 'click', () => polForm(null));
     bind('#trarea', 'click', () => areaForm(null));
     bind('[data-pol]', 'click', (e, el) => polForm(polBy[el.dataset.pol]));
     bind('[data-area]', 'click', (e, el) => areaForm(areaBy[el.dataset.area]));
     bind('[data-polok]', 'click', (e, el) => { const x = polBy[el.dataset.polok];
       formDialog('Confirm the policy', [], 'Confirm', () => act('tr_confirm_hazard_policy', { p_id: x.id }, 'Confirmed'),
-        `You are saying you checked "${esc(x.title)}", adopted ${esc(day(x.adopted_on))}, against the board's record (${esc(x.kept_at)}). Your name goes on it.`); });
+        `You are saying you checked "${esc(x.title)}", adopted ${esc(day(x.adopted_on))}, and its ${num(x.areas)} ${Number(x.areas) === 1 ? 'area' : 'areas'} in use as listed and drawn here, against the board's record (${esc(x.kept_at)}). Your name goes on it.`); });
     bind('[data-polend]', 'click', (e, el) => { const x = polBy[el.dataset.polend];
-      if (x.ended_on) { act('tr_end_hazard_policy', { p_id: x.id, p_ended_on: null }, 'The end date is off'); return; }
+      if (x.ended_on) { act('tr_end_hazard_policy', { p_id: x.id, p_ended_on: null }, 'The end date is off. The policy waits for a second person again.'); return; }
       formDialog('End the policy', [{ name: 'on', label: 'Last day it is in effect', type: 'date', required: true }], 'End it',
-        f => act('tr_end_hazard_policy', { p_id: x.id, p_ended_on: f.on }, 'Ended'), 'After that day its areas stop counting. Riders already confirmed are listed to look at again.'); });
+        f => act('tr_end_hazard_policy', { p_id: x.id, p_ended_on: f.on }, 'Ended'), 'After that day no rider is confirmed on its areas. Riders already confirmed are counted to look at again. Taking the end date off later waits for a second person.'); });
     bind('[data-areaoff]', 'click', (e, el) => { const x = areaBy[el.dataset.areaoff];
       act('tr_retire_hazard_area', { p_id: x.id, p_active: !x.active }, x.active ? 'Out of use' : 'Back in use'); });
     bind('[data-camp]', 'click', (e, el) => { const x = campBy[el.dataset.camp], set = x.source === 'Transportation';
