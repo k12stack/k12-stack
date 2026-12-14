@@ -421,6 +421,26 @@ await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
 { const t = await page.textContent('main');
   ok(/Route 1, Riverbend north/.test(t) && /drawn on the Map/.test(t) && await page.locator('main [data-board]').count() >= 4, 'Transportation: routes list their runs, each run opens who boards, and the screen points to the map');
   await shot('transportation-routes'); }
+// Scenarios (phase 5): a tab of this screen. The sample scenario is in its dry run; one changed run has not been driven,
+// so the check card stops the publish and offers no Publish button. Nothing is published by looking.
+{ await page.click('main .tabs button[data-tab="Scenarios"]'); await page.waitForSelector('main [data-sopen]');
+  ok(/Ease the Riverbend north run/.test(await page.textContent('main')), 'Transportation: the Scenarios tab lists the scenarios, kept apart from what is in force');
+  await page.click('main [data-sopen] >> nth=0'); await page.waitForSelector('main #scnback');
+  const t = await page.textContent('main');
+  ok(/Beside what is in force/.test(t) && /not road miles/.test(t) && /Not driven yet/.test(t) && /Works/.test(t) && /Riders moved/.test(t),
+     'Transportation: an open scenario stands beside what is in force, labels its miles an estimate, and shows which changed runs a driver has driven');
+  const { TRANSPORTATION: TR } = await import(new URL('./transportation-fixtures.js', import.meta.url));
+  ok(TR.tr_riders.riders.length > 0 && !TR.tr_riders.riders.some(r => t.includes(r.name)), 'Transportation: a scenario shows how many board at a stop and names no rider');
+  ok(/Road routing/.test(t) && /points and counts/.test(t) && /No routing worker yet/.test(t) && (await calls('tr_create_worker_enrollment')).length === 0,
+     'Transportation: an open scenario shows road routing, says a job holds points and counts, and with no worker in the demo creates no setup code by looking');
+  await shot('transportation-scenario');
+  await page.click('main [data-scheck] >> nth=0'); await page.waitForSelector('#dlg[open]');
+  const d = await page.textContent('#dlg');
+  ok(/stops the publish/.test(d) && await page.locator('#dlg #scnpublish').count() === 0, 'Transportation: the check card stops a publish while a changed run has not been driven, and offers no Publish');
+  ok((await calls('tr_publish')).length === 0, 'Transportation: opening a check card publishes nothing');
+  await shot('transportation-publish-check');
+  await page.click('#dlg .x'); await page.click('main #scnback'); await page.waitForSelector('main [data-sopen]');
+  await page.click('main .tabs button[data-tab="In force"]'); await settled(); }
 // The map (phase 3): stops and runs, no rider; a stop moves by dragging or by typing, every move is kept and can be undone;
 // and with no district map file the screen asks nothing of any other site.
 { const outside = [], watch = r => { const u = r.url(); if (!u.startsWith(base) && !/^(data|blob):/.test(u) && !/fonts\.g/.test(u)) outside.push(u); };

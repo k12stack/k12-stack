@@ -191,3 +191,44 @@ begin
   update tr_riders set review = 'Student Records moved this rider to another campus. The old runs ended. Assign a run for the new campus.'
    where id = (select x.id from tr_riders x where x.org_id = t and x.campus = lms and not exists (select 1 from tr_assignments a where a.rider = x.id) order by x.id limit 1);
 end $seed$;
+
+-- Phase 5, scenarios (0231). One sample scenario, in its dry run: the last morning stop of the Riverbend north run
+-- moves to the Riverbend south run, with the riders who board there. A driver has driven the north run and it
+-- worked. Nobody has driven the south run yet, so its check card stops the publish, which is what a district would
+-- see a week before a change. Nothing here is published: what is in force stays as the block above left it.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  spec uuid := 'e2000000-0000-0000-0000-000000000002';
+  sc uuid; north uuid; south uuid; moved uuid; dr uuid;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from tr_scenarios where org_id = t) then return; end if;   -- run once
+  if not exists (select 1 from tr_runs where org_id = t and name = 'Riverbend north, morning')
+     or not exists (select 1 from tr_runs where org_id = t and name = 'Riverbend south, morning') then return; end if;
+  insert into tr_scenarios (name, note, planned_on, state, based_at, sample, created_by)
+    values ('Ease the Riverbend north run', 'Moves its last morning stop to the south run (sample data)', current_date + 21, 'Dry run', now() - interval '4 days', true, spec)
+    returning id into sc;
+  -- The copy, as starting a scenario makes it: every run in use, its stops, and where each rider boards.
+  insert into tr_scenario_runs (scenario, source_run, route, name, direction, tier, campus, source_stops, source_times)
+    select sc, n.id, n.route, n.name, n.direction, n.tier, n.campus, l.stops, l.times from tr_runs n, _tr_live_stops(n.id) l where n.org_id = t and n.active;
+  insert into tr_scenario_stops (scenario_run, stop, seq, at)
+    select sr.id, rs.stop, rs.seq, rs.at from tr_scenario_runs sr join tr_run_stops rs on rs.run = sr.source_run where sr.scenario = sc;
+  insert into tr_scenario_riders (scenario, rider, scenario_run, stop, direction, source_run, source_stop)
+    select sc, x.rider, sr.id, x.stop, x.direction, x.run, x.stop from tr_assignments x join tr_scenario_runs sr on sr.scenario = sc and sr.source_run = x.run where x.ends_on is null;
+  select sr.id into north from tr_scenario_runs sr where sr.scenario = sc and sr.name = 'Riverbend north, morning';
+  select sr.id into south from tr_scenario_runs sr where sr.scenario = sc and sr.name = 'Riverbend south, morning';
+  -- The change: the north run's last stop goes last on the south run, six minutes after its last stop.
+  select ss.stop into moved from tr_scenario_stops ss where ss.scenario_run = north order by ss.seq desc limit 1;
+  update tr_scenario_stops set scenario_run = south, seq = (select max(seq) + 1 from tr_scenario_stops where scenario_run = south),
+         at = (select max(at) + interval '6 minutes' from tr_scenario_stops where scenario_run = south)
+   where scenario_run = north and stop = moved;
+  update tr_scenario_riders set scenario_run = south where scenario_run = north and stop = moved;
+  update tr_scenario_runs set changed_at = now() - interval '3 days' where id in (north, south);
+  -- The dry run so far: the north run's own driver drove it yesterday.
+  select r.driver into dr from tr_scenario_runs sr join tr_routes r on r.id = sr.route where sr.id = north;
+  if dr is not null then
+    insert into tr_dry_runs (scenario_run, driver, driven_on, result, note, recorded_by, recorded_at)
+      values (north, dr, current_date - 1, 'Works', 'On time at every stop (sample data)', spec, now() - interval '1 day');
+  end if;
+end $seed$;

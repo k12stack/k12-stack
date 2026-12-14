@@ -21,6 +21,9 @@ verify_jwt = false    # network collectors prove themselves with their own one-t
 [functions.energy-gateway]
 verify_jwt = false    # energy gateways prove themselves like network collectors: a one-time setup code, then id.secret
 
+[functions.routing-worker]
+verify_jwt = false    # routing workers prove themselves like network collectors: a one-time setup code, then id.secret
+
 [functions.lti]
 verify_jwt = false    # LTI tools have no Supabase session; launches and tokens are signed and checked in the function
 

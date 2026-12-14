@@ -73,7 +73,18 @@ Work that is worth doing and is not in the current work order. One line each. No
   nothing while a pin is down; a pin off screen is not brought into view; the map file's header is read again on
   each redraw, with no time limit; no check yet for the import leaving a version or for the legal-hold refusal.
 - Versions cover a stop and a run's stops. A route's and a run's own fields (name, vehicle, driver, tier) are not
-  versioned yet (phase 5, with scenarios).
+  versioned yet. A publish (0231) keeps what a run's name, route and tier were, for its own rollback only.
+- Scenarios (0231), left for later: a publish dated ahead (today a publish takes effect the day it is made, and the
+  planned day is only said in the notices); scenario runs drawn on the map beside what is in force; placing one
+  rider by hand from the screen (`tr_scenario_place_rider` exists and is tested; no screen calls it, because picking
+  a rider there would list names); the built-in planner does not add or close runs, move a rider to another stop,
+  or use each bus's own seats (it counts every bus as the smallest); an import kind for a scenario. The Scenarios
+  tab has run in no browser: its first run is the screens check on GitHub.
+- Road routing (0232), left for later: run the worker against a real VROOM and OSRM and check its reading of the
+  engine's answer against VROOM's documentation; deploy the `routing-worker` door (the owner's decision); time and
+  distance tables for the built-in planner; road distance for eligibility (it would send a home's point out of the
+  database, which design rule 6 does not allow without a new decision); time windows, ride-time limits, tier
+  turn-around and traffic; compare on road miles when both sides have them.
 - Distance and eligibility (0230), left for later: store the adopted hazardous-area policy as a file (today the
   record says where it is kept); draw an area by clicking on the map (corners are typed, latitude then longitude);
   keep a history of an area's shape and of a campus landmark (a change replaces the last one); work out

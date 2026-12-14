@@ -4,7 +4,7 @@
 // points distance is measured to. The card says what the record shows and what was read, never that a rider qualifies.
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast, checks } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks } from '../ui.js';
 import { draw, corners, cornersText } from '../maps.js';   // small; the map library itself loads only when a map is drawn
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -20,6 +20,7 @@ const belts = v => v === true ? pill('Yes', 'ok') : v === false ? pill('No') : p
 const options = (list, label = x => x.name) => list.map(x => ({ value: x.id, label: label(x) }));
 const MAPBOX = 'border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-subtle)';
 let mapStop = null;   // the stop picked on the Map screen, kept while the screen redraws after a save
+let srTab = 'In force';   // Stops and routes: what is in force, or the scenarios (phase 5). Kept while the screen redraws
 
 // ---------- riders ----------
 const elig = r => { const e = r.eligibility;
@@ -165,6 +166,10 @@ const pages = {
   async 'Stops and routes'() {
     const o = await soft(rpc('tr_routes'), null);
     if (!o) { main().innerHTML = head('Stops and routes', NOT_YOURS); return; }
+    const tab = tabs(['In force', 'Scenarios'], srTab), retab = () => bind('.tabs button', 'click', (e, b) => { srTab = b.dataset.tab; pages['Stops and routes'](); });
+    if (srTab === 'Scenarios') {                                   // the scenario code loads only when this tab is opened
+      main().innerHTML = head('Stops and routes', 'A scenario is a proposed set of runs. It is compared, driven as a dry run, and published a campus or a tier at a time. Until then nothing here reaches a bus or a rider.') + tab + '<div id="scn"></div>';
+      retab(); const S = await import('../transportation-scenarios.js'); await S.draw(document.querySelector('#scn'), pages['Stops and routes']); return; }
     const E = o.can_route, routes = o.routes || [], stops = o.stops || [], tiers = o.tiers || [];
     const runBy = Object.fromEntries(routes.flatMap(r => (r.runs || []).map(n => [n.id, { ...n, route: r.id }])));
     const routeBy = Object.fromEntries(routes.map(r => [r.id, r])), stopBy = Object.fromEntries(stops.map(s => [s.id, s])), tierBy = Object.fromEntries(tiers.map(t => [t.id, t]));
@@ -177,7 +182,7 @@ const pages = {
         { empty: 'No runs yet. A run is one bus, one direction, one bell.', search: false }),
       E ? `<span><button data-route="${r.id}">Edit route</button> <button data-addrun="${r.id}">Add a run</button></span>` : '');
     main().innerHTML = head('Stops and routes', `A route is one vehicle's day. A run is one bus, one direction, one bell. Built by hand here, and drawn on the ${go('map', 'Map')}. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
-      E ? '<button id="addroute" class="primary">Add a route</button> <button id="addstop">Add a stop</button> <button id="addtier">Add a tier</button>' : '') +
+      E ? '<button id="addroute" class="primary">Add a route</button> <button id="addstop">Add a stop</button> <button id="addtier">Add a tier</button>' : '') + tab +
       (routes.map(route).join('') || card('Routes', '<div class="empty">No routes yet.</div>')) +
       card('Stops', table(stops, [{ h: 'Stop', html: s => `${esc(s.name)}${s.active ? '' : ' ' + pill('Not in use')}` }, { h: 'Where the bus stops', k: 'description' }, { h: 'Point', html: point },
         { h: 'Runs', v: s => num(s.runs), num: true }, { h: '', html: s => E ? `<button data-stop="${s.id}">Edit</button>` : '' }], { empty: 'No stops yet.' }) +
@@ -187,6 +192,7 @@ const pages = {
         { empty: 'No tiers yet. A tier is a group of campuses that share bell times.', search: false }) +
         '<p class="muted small">Bell times here are entered by Transportation. Campus bell schedules are not in the system yet, so check them with each campus.</p>');
 
+    retab();
     const routeForm = r => formDialog(r ? 'Edit route' : 'Add a route', [
       { name: 'name', label: 'Name', value: r?.name, required: true },
       { name: 'vehicle', label: 'Vehicle', type: 'select', blank: 'None yet', options: (o.vehicles || []).map(v => ({ value: v.id, label: v.label })), value: r?.vehicle },

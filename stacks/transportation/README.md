@@ -5,7 +5,10 @@ The Transportation Stack (`transportation`; module `transportation`; department 
 `docs/knowledge-base/transportation/`. Phase 1 (0227) is the rules, read. Phase 2 (0228) is the foundation and makes
 the stack live. Phase 3 (0229) is the map: stops and runs drawn, a stop moved by dragging, every edit a version with
 undo. Phase 4 (0230) is distance and eligibility: a built-in estimate, the board's hazardous-area policy and its
-areas as shapes, the landmark each campus is measured to, and a check card for each rider.
+areas as shapes, the landmark each campus is measured to, and a check card for each rider. Phase 5 (0231) is
+scenarios: a proposed set of runs kept apart from what is in force, compared, driven as a dry run, published a
+campus or a tier at a time, and rolled back if it has to be. Its routing worker (0232) is a program the district runs
+on its own server that measures a draft's runs on real roads; it receives points and counts, never a name.
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
@@ -58,6 +61,45 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   is before a second person has seen it), and whether the record agrees with the estimate. Opening a card is not
   logged as a reveal: it shows a distance, which the rider list already shows. Each line is passed, failed or a
   warning, with the fix. The card carries no coordinates and no address. Record and Confirm open from the card.
+- **A scenario is never published in one step** (0231, design rule 1). `tr_create_scenario` copies every run in
+  use, its stops and where each rider boards. Edits to the copy (`tr_scenario_save_run`, `tr_scenario_set_stops`,
+  `tr_scenario_move_stop`, `tr_scenario_place_rider`) change nothing in force. `tr_scenario_compare` sets it beside
+  what is in force: riders moved, riders left without a seat, runs changed, added and closed, buses, miles and the
+  longest run. In its Dry run, drivers drive each changed run and a person writes down how it went
+  (`tr_record_dry_run`); a change after a dry run asks for another. A Manager or above then publishes one campus or
+  one tier (`tr_publish`), after `tr_publish_check` shows every check. A check that stops cannot be overridden:
+  no bus for a run, a changed run not driven or driven with a problem, a rider who would be left on a closed run or
+  at a stop their run no longer makes. A publish takes effect the day it is made: each rider it moves gets a new
+  assignment from that day, and each run whose stops change gets a version (0229) named for the scenario.
+- **Road routing proposes; a person applies and publishes** (0232, design rules 4 and 6). A Manager or above adds a
+  routing worker with a one-time setup code (`tr_create_worker_enrollment`, one hour, one use, kept only as a hash)
+  and can remove it (`tr_revoke_worker`). A Specialist asks for road routing of one campus and direction in a draft
+  (`tr_request_routing`). The job holds the campus's point, each stop's point with how many board there, and each
+  bus's seats and bell, numbered from one: no name, no rider, no home and no id. What each number means stays in the
+  database beside the job. The worker reads jobs and answers through the `routing-worker` door only
+  (`tr_worker_jobs`, `tr_worker_answer`, for the service account alone). An answer is checked against its job (each
+  stop once, no bus over its seats, a drive for every leg) and a wrong one is marked failed with the reason. A
+  person applies an answer to the draft (`tr_apply_routing`): stops in the worker's order, times worked back from the
+  bell with the district's minutes at a stop, the run marked "Routing worker" with estimated times, and its road
+  miles kept with the stop order they were measured for. If the scenario changed after the request, the answer is
+  refused as out of date. A job taken and not answered in 15 minutes goes to another worker. Compare still sets
+  straight-line estimates beside each other.
+- **A publish can be rolled back** (`tr_roll_back`, with a written reason that is kept). The runs go back to what
+  stood before, and the riders the publish moved go back. A rider someone moved by hand since the publish stays
+  where that person put them, and the rollback counts them. A rollback that would leave a rider without a seat is
+  refused.
+- **The planner proposes; a person publishes** (design rule 2). `tr_scenario_optimise` is the built-in planner. It
+  writes only into a draft, for one campus and one direction: which run makes which stop, in what order, with a
+  time. It joins stops into runs by the savings method, from straight lines times the district's factor, and turns
+  miles into minutes at a district speed, so its miles and times are estimates and every screen says so. They are
+  not road miles or drive times. Riders move only together with their stop, so nobody changes stop. It counts every
+  bus as the smallest one on those runs, takes up to 150 stops, and refuses when the riders do not fit or a stop has
+  no point; it does not guess. Road miles need a routing worker, which is not connected.
+- **A scenario shows how many, never who** (design rule 6). `tr_scenario` lists the riders at each stop as a count.
+  The events `transportation.scenario.published` and `transportation.scenario.rolled_back` carry ids and counts.
+- **The system sends no notice.** `tr_draft_notices` writes a draft for families (the campus and the day; no stop,
+  time or child) and one for each route's driver (stops, times and counts; no rider). A person copies a draft,
+  sends it their own way, and marks it sent with how (`tr_mark_notice_sent`). A notice marked sent is not edited.
 - **Plan-required transportation and school of origin are not recorded yet.** Both are refused here. They come as
   restricted records in a later phase, after counsel.
 - **A driver is a person.** `tr_drivers` points at `people`. Only a person with a role in the Transportation
@@ -98,8 +140,9 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
 `transportation.view` Specialist and above, and chiefs and the superintendent (level 4). Reading is not leave to open a
 rider's home or stop: that takes `transportation.rider.reveal`, which the chief Transportation reports to also holds,
 as the chain of command gives it everywhere. No one confirms a category they recorded themselves. `transportation.fleet.manage`, `transportation.route.manage`, `transportation.rider.reveal`,
-`transportation.eligibility.record`: Specialist. `transportation.driver.manage`,
-`transportation.eligibility.confirm`: Manager.
+`transportation.eligibility.record`, `transportation.scenario.manage` (build a scenario, run the planner, record a
+dry run, draft a notice): Specialist. `transportation.driver.manage`, `transportation.eligibility.confirm`,
+`transportation.scenario.publish` (publish a stage, roll one back): Manager.
 
 ## After it is applied
 Load the demo seeds once more after 0228, 0229 and 0230 (`scripts/load-demo.sh`, by the owner's yes: a reload is not
@@ -110,25 +153,36 @@ uses, so every sample card agrees with its record. The reload also writes the de
 background for the demo is a separate step: a map file built for the demo's area and placed in the project's
 storage, then the two settings. Until then the demo map shows stops and runs on a plain ground. The seed makes the demo district's Transportation department and ties the role rules to it. A new district
 copies its role rules from the demo district, so until the reload a district that picks this stack gets none.
+The sample scenario of phase 5 is its own block in the seed with its own run-once check, so a reload adds it to a
+district that already has the earlier sample data. It is in its dry run and nothing in it is published.
 
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
 `tr_versions` (0229; holds no ids inside its before and after, so a sandbox copy renumbers it), `tr_hazard_policies`,
-`tr_hazard_areas`, `tr_campus_points` (0230).
+`tr_hazard_areas`, `tr_campus_points` (0230), `tr_scenarios`, `tr_scenario_runs`, `tr_scenario_stops`,
+`tr_scenario_riders`, `tr_dry_runs`, `tr_publications`, `tr_publication_runs`, `tr_publication_assignments`,
+`tr_notices` (0231; `tr_assignments` gains `publication`, the publish that made the assignment), `tr_workers`,
+`tr_worker_enrollments`, `tr_routing_jobs` (0232; `tr_scenario_runs` gains its road miles, minutes, the stop order
+they were measured for and when).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
 ## Events
-Published: `transportation.rider.assigned` `{rider, run, direction, on}`. Listens to `student.enrollment.started`,
-`student.enrollment.ended`, `student.court_order.reviewed`. No notices yet.
+Published: `transportation.rider.assigned` `{rider, run, direction, on}`; `transportation.scenario.published` and
+`transportation.scenario.rolled_back` (0231: ids and counts; no rider, no stop). A publish sends one event for the
+stage, not one for each rider it moves. Listens to `student.enrollment.started`,
+`student.enrollment.ended`, `student.court_order.reviewed`. No notice is sent by the system (0231 drafts them).
 Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation_runs`.
 
 ## Settings
 Category Transportation, owned by the department (Manager and above open the screen): `transportation_map_background`
 (None, District map file) and `transportation_map_file`; `transportation_distance_provider` (Built-in estimate is
 the only choice until a routing worker is connected), `transportation_estimate_factor` (1 to 2, default 1.3) and
-`transportation_measuring_standard` (0230).
+`transportation_measuring_standard` (0230); `transportation_estimate_speed_mph` (5 to 45, default 20) and
+`transportation_bell_margin_minutes` (0 to 60, default 10), which shape only the built-in planner's times (0231);
+`transportation_stop_minutes` (0 to 10, default 1), the minutes at each stop when a routing worker's drive becomes
+stop times (0232).
 
 ## Tests
 `tests/rules.test.sql` (0227): the sources and items, and that nothing unread is counted.
@@ -141,6 +195,17 @@ Not checked there: the import leaving a version, the legal-hold refusal on a run
 `tests/distance.test.sql` (0230): the three settings; the estimate and that it cannot be typed; the policy, its
 second person and its dates; areas, their shapes and taking one out of use; the campus landmark; the check card and
 that it carries no point; what is and is not confirmed for each category; a second district sees nothing.
+`tests/scenarios.test.sql` (0231): who builds and who publishes; the copy and that editing it changes nothing in
+force; compare; the planner and its labels; the dry run and what resets it; each check that stops a publish; a
+staged publish, its versions, assignments and event; rollback, the hand-moved rider it leaves, and its refusal;
+notices and that none is sent; that a read names no rider; a second district sees nothing.
+`tests/routing.test.sql` (0232): who adds, asks and applies; the setup code and its hash; that a job holds points
+and counts and no name or id; the worker's door for the service account only; each check on an answer; failed,
+out-of-date, cancelled and handed-on jobs; applying to a draft and the times it works out; road miles marked when
+the order changes; that nothing in force moves; removing a worker.
+`routing-worker/test_worker.py`: the worker program against stand-ins for K12 Stack and the engine (not a real one).
+`app/tests/transportation-scenarios.test.mjs`: what the Scenarios tab says (stops with counts, the labels on an
+estimate, the check card offering Publish only when the server allows it) and that the screen sends nothing.
 `core/tests/superintendent_reads_demo.test.sql` checks the demo: all 70 sample cards agree with their records.
 `app/tests/maps.test.mjs`: typed corners, areas and campus points as shapes, the map's shapes and style, that a map file is read only from the district's own storage
 or this site, the vendored files' checksums, that nothing loads the map library at first load. The Map screen itself is exercised only by `app/tests/smoke.mjs` on GitHub.
@@ -148,8 +213,9 @@ or this site, the vendored files' checksums, that nothing loads the map library 
 ## Not built
 A street background for the demo (needs a map file in storage). Runs drawn along roads and distance along roads
 (a routing worker, phase 5). Geocoding (decision T2: not built). Drawing an area by clicking on the map: corners
-are typed. The adopted policy as a stored file. Hazardous-area miles and the ten percent limit (phase 10). Scenarios, versions of a route's own fields,
-optimisation (phase 5). Live positions, Dispatch, the parent card
+are typed. The adopted policy as a stored file. Hazardous-area miles and the ten percent limit (phase 10). In scenarios: a publish dated ahead, scenario runs
+drawn on the map, placing one rider by hand from the screen (the function exists), versions of a route's own
+fields. Live positions, Dispatch, the parent card
 (phase 6). Inspections, credential expiry from Human Resource, "may this driver drive" (phase 7). Trips (phase 8).
 Special transportation, school of origin and incidents (phase 9, after counsel). State reports and cost (phase 10).
 The campus's own view of its riders (decision T7) and a separate Fleet department. The one-time seat belt report

@@ -19,6 +19,12 @@ const CALLS = [
   ['tr_eligibility_check', 'transportation_specialist', "(select k from (select tr_eligibility_check((r ->> 'id')::uuid) k, r ->> 'name' n from jsonb_array_elements(tr_riders() -> 'riders') r where r -> 'eligibility' ->> 'category' = 'Hazardous area') x order by n limit 1)"],
   // Opening one rider writes a line in the opening log of the database this runs against: a test database, never a district's.
   ['tr_rider_reveal', 'transportation_specialist', "tr_rider_reveal((select (r ->> 'id')::uuid from jsonb_array_elements(tr_riders() -> 'riders') r where r -> 'to_school' ->> 'run' is not null order by r ->> 'name' limit 1), 'Recording what the screen reads for the screen checks')"],
+  // Scenarios (0231): the list, the sample scenario, how it stands beside what is in force, and the check card of the stage that moves riders.
+  ['tr_scenarios', 'transportation_director', 'tr_scenarios()'],
+  ['tr_scenario', 'transportation_director', "tr_scenario((select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1))"],
+  ['tr_routing', 'transportation_director', "tr_routing((select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1))"],
+  ['tr_scenario_compare', 'transportation_director', "tr_scenario_compare((select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1))"],
+  ['tr_publish_check', 'transportation_director', "(select tr_publish_check(x.id, (select (g ->> 'campus')::uuid from jsonb_array_elements(tr_scenario_compare(x.id) -> 'stages') g where (g ->> 'riders_moved')::int > 0 order by g ->> 'campus_name' limit 1), null) from (select (select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1) id) x)"],
 ];
 const U = 'ef000000-0000-0000-0000-000000000002';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

@@ -28,7 +28,7 @@ select t_ok((select value #>> '{}' from settings where key = 'transportation_dis
             and (select options from settings where key = 'transportation_distance_provider') = '["Built-in estimate"]'::jsonb
             and (select (value #>> '{}')::numeric = 1.3 and min_value = 1 and max_value = 2 from settings where key = 'transportation_estimate_factor')
             and (select value #>> '{}' from settings where key = 'transportation_measuring_standard') = ''
-            and (select count(*) from settings where key like 'transportation_%' and category = 'Transportation' and owner = 'department:transportation') = 5,
+            and (select count(*) >= 5 and count(*) filter (where category is distinct from 'Transportation' or owner is distinct from 'department:transportation') = 0 from settings where key like 'transportation_%'),
             'How distance is worked out is a district setting: the built-in estimate is the one choice that works today, its factor has limits, and the measuring standard starts empty');
 
 set role authenticated;
