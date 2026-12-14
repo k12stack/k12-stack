@@ -18,7 +18,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 |---|---|
 | 2 CFR § 200 | `app/pages/grants.js:195`, `app/sources.js:104`, `supabase/migrations/0131_solicitations.sql:6` and 5 more |
 | 15 U.S.C. § 7001 | `supabase/migrations/0204_core_signatures.sql:18`, `supabase/migrations/0204_core_signatures.sql:49` |
-| 19 TAC § 61.1016 | `supabase/migrations/0226_transportation_rules.sql:143` |
+| 19 TAC § 61.1016 | `supabase/migrations/0226_transportation_rules.sql:143`, `supabase/migrations/0229_transportation_distance.sql:465` |
 | 19 TAC § 109.51 | `app/pages/money-ledger.js:231`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
 | 19 TAC § 109.52 | `app/sources.js:47`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:52` |
 | 19 TAC § 150 | `supabase/migrations/0186_elevate_foundation.sql:101`, `supabase/migrations/0186_elevate_foundation.sql:107`, `supabase/migrations/0186_elevate_foundation.sql:110` and 2 more |
@@ -107,7 +107,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 45.205 | `app/pages/money-ledger.js:228`, `app/sources.js:35`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:148` and 1 more |
 | Educ. Code § 45.206 | `app/pages/money-ledger.js:231`, `app/sources.js:37`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:106` and 2 more |
 | Educ. Code § 45.208 | `app/sources.js:39`, `app/sources.js:46`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
-| Educ. Code § 48.151 | `supabase/migrations/0226_transportation_rules.sql:55`, `supabase/migrations/0226_transportation_rules.sql:80`, `supabase/migrations/0226_transportation_rules.sql:82` and 3 more |
+| Educ. Code § 48.151 | `supabase/migrations/0226_transportation_rules.sql:55`, `supabase/migrations/0226_transportation_rules.sql:80`, `supabase/migrations/0226_transportation_rules.sql:82` and 5 more |
 | Fam. Code § 261.101 | `app/pages/hr.js:529`, `supabase/migrations/0219_hr_chro_review.sql:397` |
 | Gov't Code § 437.202 | `supabase/migrations/0019_hr_leave.sql:11`, `supabase/migrations/0019_hr_leave.sql:19` |
 | Gov't Code § 551.005 | `supabase/migrations/0171_governance_portal.sql:131` |

@@ -1,9 +1,11 @@
 // Transportation Stack, phase 2 (0227): riders, stops, runs, routes, drivers and the fleet, built by hand.
 // Phase 3 (0228): the Map. Stops move by dragging or by typing a point; every move is kept and can be undone.
+// Phase 4 (0229): distance and eligibility. A rider's check card, the built-in estimate, hazardous areas and the campus
+// points distance is measured to. The card says what the record shows and what was read, never that a rider qualifies.
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast } from '../ui.js';
-import { draw } from '../maps.js';   // small; the map library itself loads only when a map is drawn
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast, checks } from '../ui.js';
+import { draw, corners, cornersText } from '../maps.js';   // small; the map library itself loads only when a map is drawn
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/transportation/${v}">${n}</a>`;
@@ -61,6 +63,47 @@ async function reveal(r, can) {
   }, 'A rider\'s home, stop and pickup adults are restricted. They are not shown in any list.');
 }
 
+// ---------- the eligibility check card (0229) ----------
+// Recording: the estimate is never typed. Choosing "Built-in estimate" sends no distance, and the server works it out.
+function recordForm(r, k) {
+  const c = k.record || {}, areas = (k.areas || []).map(a => ({ value: a.id, label: a.counts ? a.name : `${a.name} (does not count today)` }));
+  formDialog('Record the category', [
+    { name: 'category', label: 'Category', type: 'select', options: k.categories || [], value: c.category, required: true },
+    { name: 'how', label: 'How it was measured', type: 'select', blank: 'Not measured', options: k.measures || [], value: c.measured_how,
+      help: 'With Built-in estimate, leave the distance blank: it is worked out from the points on the map, and an estimate is never enough to confirm.' },
+    { name: 'distance', label: 'Distance in miles', type: 'number', step: '0.01', min: 0, value: c.measured_how === 'Built-in estimate' ? '' : c.distance,
+      help: 'Along the shortest route on public roads, as a person measured it. Leave blank if it was not measured.' },
+    { name: 'area', label: 'Hazardous area', type: 'select', blank: 'None', options: areas, value: c.area?.id,
+      help: areas.length ? 'Only with the Hazardous area category: the area in the board\'s adopted policy.' : 'No area is on record yet. Areas are entered on the Map screen, from the board\'s adopted policy.' },
+    { name: 'note', label: 'Note', type: 'textarea', value: c.note, full: true }], 'Record',
+    f => act('tr_record_eligibility', { p_rider: r.id, p_category: f.category, p_distance: f.how === 'Built-in estimate' ? null : blank(f.distance), p_measured_how: blank(f.how),
+      p_note: blank(f.note), p_area: blank(f.area) }, 'Recorded. It waits for a Manager or above to confirm.'),
+    'Recording replaces the current answer and keeps the earlier ones.');
+}
+function confirmForm(r, k) {
+  const c = k.record || {};
+  formDialog('Confirm the category', [{ name: 'basis', label: 'What you relied on', type: 'textarea', full: true, help: 'Optional: the document or check you relied on.' }], 'Confirm',
+    f => act('tr_confirm_eligibility', { p_rider: r.id, p_basis: blank(f.basis) }, 'Confirmed'),
+    `${esc(c.category || '')}${c.distance != null ? `, ${esc(c.distance)} miles, ${esc(String(c.measured_how).toLowerCase())}` : ''}${c.area ? `, in ${esc(c.area.name)}` : ''}. Your name goes on it.`);
+}
+async function checkCard(r) {
+  const k = await soft(rpc('tr_eligibility_check', { p_rider: r.id }), null);
+  if (!k) { toast('Your role does not include recording why a rider rides.', 'bad'); return; }
+  const e = k.estimate, c = k.record;
+  openDialog(r.name || 'Rider', `<p class="muted">What the record shows, beside what was read. This card is a reading aid: it does not decide anything, and a person confirms.</p>
+    ${checks(k.checks)}
+    ${e ? `<p>Built-in estimate: <b>${esc(e.miles)} miles</b>, from a straight line of ${esc(e.straight_miles)} miles times ${esc(e.factor)}. It is an estimate, not a measured road distance, and is never enough to confirm.</p>`
+        : k.estimate_note ? `<p class="muted">${esc(k.estimate_note)}</p>` : ''}
+    ${(k.rules || []).map(rule).join('')}
+    <p class="muted small">${READING}</p>
+    <div class="formactions">${k.can_record ? '<button id="trrec">Record the category</button>' : ''}${
+      k.can_confirm && c?.state === 'Pause and confirm' ? '<button id="trconf">Confirm</button>' : ''}<button class="primary" id="trclose">Close</button></div>`, d => {
+    d.querySelector('#trclose').addEventListener('click', closeDialog);
+    d.querySelector('#trrec')?.addEventListener('click', () => recordForm(r, k));
+    d.querySelector('#trconf')?.addEventListener('click', () => confirmForm(r, k));
+  });
+}
+
 const pages = {
   async Overview() {
     const o = await soft(rpc('tr_overview'), null);
@@ -76,7 +119,7 @@ const pages = {
         { label: 'Seat belts not recorded', value: go('fleet', num(o.belts_unrecorded)), tone: o.belts_unrecorded ? 'warn' : 'ok', sub: 'vehicles with no answer on three-point belts' },
         { label: 'Active drivers', value: go('drivers', num(o.drivers)), sub: `${num(o.stops)} stops in use` }]) +
       (o.runs_over ? card('More riders than seats', `<p>${num(o.runs_over)} run${o.runs_over === 1 ? ' has' : 's have'} more riders assigned than the vehicle has seats. ${go('stops-and-routes', 'Open stops and routes')}</p>${rule(o.capacity_rule)}`) : '') +
-      card('What this does not do yet', `<p class="muted">Routes are built by hand. The map draws straight lines between stops, not roads. There is no measured distance, no live bus position and no state report here yet. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
+      card('What this does not do yet', `<p class="muted">Routes are built by hand. The map draws straight lines between stops, not roads. Distance is a person's measurement or a built-in estimate from a straight line, not a road distance. There is no live bus position and no state report here yet. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
   },
 
   async Riders() {
@@ -85,8 +128,8 @@ const pages = {
     const riders = o.riders || [], by = Object.fromEntries(riders.map(r => [r.id, r]));
     const runs = (rt.routes || []).filter(x => x.active).flatMap(x => (x.runs || []).filter(n => n.active).map(n => ({ ...n, route: x.name })));
     const acts = r => [
+      o.can_record ? `<button data-check="${r.id}">${o.can_confirm && r.eligibility?.state === 'Pause and confirm' ? 'Check and confirm' : 'Check'}</button>` : '',
       o.can_record ? `<button data-cat="${r.id}">Category</button>` : '',
-      o.can_confirm && r.eligibility?.state === 'Pause and confirm' ? `<button data-confirm="${r.id}">Confirm</button>` : '',
       o.can_route && r.enrolled ? `<button data-assign="${r.id}">Assign</button>` : '',
       o.can_reveal ? `<button data-reveal="${r.id}">Home and stop</button>` : '',
       o.can_route && r.review ? `<button data-clear="${r.id}">Checked</button>` : ''].join(' ');
@@ -101,21 +144,11 @@ const pages = {
         { h: 'To school', html: r => runCell(r, 'to_school', o.can_route) }, { h: 'From school', html: r => runCell(r, 'from_school', o.can_route) },
         { h: 'Home point', html: r => r.has_home ? pill('On file') : '<span class="muted">None</span>' },
         { h: '', html: acts }], { empty: 'No riders yet. A student becomes a rider when Student Records enrolls them, once the share is on.' })) +
-      card('About the category', `<p class="muted">The category is a person's answer: what it rests on, the measurement and how it was made. It says "Pause and confirm" until a Manager or above confirms it. A built-in estimate is never enough to confirm. Plan-required transportation and school of origin are not recorded here yet. ${READING}</p>`);
+      card('About the category', `<p class="muted">The category is a person's answer: what it rests on, the measurement and how it was made. It says "Pause and confirm" until a Manager or above confirms it. A built-in estimate is never enough to confirm. Check opens what the record shows for one rider, beside what was read, and is where a Manager or above confirms. Plan-required transportation and school of origin are not recorded here yet. ${READING}</p>`);
     bind('#sync', 'click', () => act('tr_sync_riders', {}, r => `${r.added} added, ${r.ended} ended`));
-    bind('[data-cat]', 'click', (e, el) => { const r = by[el.dataset.cat], c = r.eligibility || {};
-      formDialog('Record the category', [
-        { name: 'category', label: 'Category', type: 'select', options: o.categories || [], value: c.category, required: true },
-        { name: 'distance', label: 'Distance in miles', type: 'number', step: '0.01', min: 0, value: c.distance, help: 'Along the shortest route on public roads. Leave blank if it was not measured.' },
-        { name: 'how', label: 'How it was measured', type: 'select', blank: 'Not measured', options: o.measures || [], value: c.measured_how },
-        { name: 'note', label: 'Note', type: 'textarea', value: c.note, full: true }], 'Record',
-        f => act('tr_record_eligibility', { p_rider: r.id, p_category: f.category, p_distance: blank(f.distance), p_measured_how: blank(f.how), p_note: blank(f.note) }, 'Recorded. It waits for a Manager or above to confirm.'),
-        'Recording replaces the current answer and keeps the earlier ones.'); });
-    bind('[data-confirm]', 'click', (e, el) => { const r = by[el.dataset.confirm];
-      formDialog('Confirm the category', [{ name: 'basis', label: 'What it rests on', type: 'textarea', full: true,
-        help: r.eligibility.category === 'Hazardous area' ? 'Name the area in the board\'s hazardous-area policy.' : 'Optional: the document or check you relied on.' }], 'Confirm',
-        f => act('tr_confirm_eligibility', { p_rider: r.id, p_basis: blank(f.basis) }, 'Confirmed'),
-        `${esc(r.eligibility.category)}${r.eligibility.distance != null ? `, ${esc(r.eligibility.distance)} miles, ${esc(String(r.eligibility.measured_how).toLowerCase())}` : ''}. Your name goes on it.`); });
+    bind('[data-check]', 'click', (e, el) => checkCard(by[el.dataset.check]));
+    bind('[data-cat]', 'click', async (e, el) => { const r = by[el.dataset.cat], k = await soft(rpc('tr_eligibility_check', { p_rider: r.id }), null);
+      if (k) recordForm(r, k); else toast('Your role does not include recording why a rider rides.', 'bad'); });
     bind('[data-assign]', 'click', (e, el) => { const r = by[el.dataset.assign];
       const choices = runs.filter(n => n.campus === r.campus).flatMap(n => (n.stops || []).map(s => ({ value: n.id + '|' + s.stop, label: `${n.name} (${n.direction}): ${s.name}${s.at ? ' at ' + s.at : ''}` })));
       if (!choices.length) { toast('No run with stops serves this rider\'s campus yet. Add one on Stops and routes.', 'bad'); return; }
@@ -208,12 +241,14 @@ const pages = {
   },
 
   async Map() {
-    const o = await soft(rpc('tr_map'), null);
+    const [o, hz] = await Promise.all([soft(rpc('tr_map'), null), soft(rpc('tr_hazards'), null)]);
     if (!o) { main().innerHTML = head('Map', NOT_YOURS); return; }
+    const H = hz || {}, pols = H.policies || [], areas = H.areas || [], camps = H.campuses || [], W = H.can_write;
+    const polBy = Object.fromEntries(pols.map(x => [x.id, x])), areaBy = Object.fromEntries(areas.map(x => [x.id, x])), campBy = Object.fromEntries(camps.map(x => [x.id, x]));
     const E = o.can_route, stops = o.stops || [], by = Object.fromEntries(stops.map(s => [s.id, s])), without = Number(o.stops_without_point || 0);
     if (!by[mapStop]) mapStop = null;
-    main().innerHTML = head('Map', `Depots, stops and runs. No rider is on this map: a rider's home and stop open one rider at a time, from ${go('riders', 'Riders')}. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) +
-      card('', `<div id="trmap" aria-label="Map of depots, stops and runs" style="height:460px;${MAPBOX}"></div>
+    main().innerHTML = head('Map', `Depots, stops and runs, with the hazardous areas and the campus points distance is measured to. No rider is on this map: a rider's home and stop open one rider at a time, from ${go('riders', 'Riders')}. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) +
+      card('', `<div id="trmap" aria-label="Map of depots, stops, runs, hazardous areas and campus points" style="height:460px;${MAPBOX}"></div>
         <p id="trmapnote" class="muted small" role="status">${esc(o.tiles?.problem || '')}</p>
         <p id="trmapcredit" class="muted small"></p>
         <p class="muted small">${esc(o.line_note || '')}${without ? ` ${num(without)} ${without === 1 ? 'stop has' : 'stops have'} no point yet and ${without === 1 ? 'is' : 'are'} not drawn.` : ''} Everything the map does is also in the lists below.</p>
@@ -221,6 +256,26 @@ const pages = {
       card('Stops', table(stops, [{ h: 'Stop', k: 'name' }, { h: 'Where the bus stops', k: 'description' }, { h: 'Point', html: point },
         { h: 'Riders boarding', v: s => num(s.boarding), num: true }, { h: 'Runs', v: s => num(s.runs), num: true },
         { h: '', html: s => `<button data-show="${s.id}">Show</button>${E ? ` <button data-type="${s.id}">Move by typing</button>` : ''}` }], { empty: 'No stops yet. Add them on Stops and routes.' })) +
+      (hz ? card('Hazardous areas', `<p class="muted">An area is drawn from a policy the board adopted. A person enters the policy and its date, a second person confirms it against the board's record, and only then does an area count when a rider's category is confirmed. ${READING}</p>
+        ${Number(H.to_review) ? `<p class="notice">${num(H.to_review)} confirmed ${Number(H.to_review) === 1 ? 'rider rests' : 'riders rest'} on an area that does not count today, or on no chosen area. Open each on ${go('riders', 'Riders')} and record the category again.</p>` : ''}
+        ${table(pols, [{ h: 'Policy', k: 'title' }, { h: 'Adopted', v: x => day(x.adopted_on) }, { h: 'Where it is kept', k: 'kept_at' },
+          { h: 'State', html: x => `${pill(x.state, x.state === 'Confirmed' ? 'ok' : 'warn')}${x.ended_on ? ` ${pill('Ended ' + day(x.ended_on))}` : ''}
+            <div class="muted small">Entered by ${esc(x.recorded_by || '')}${x.confirmed_by ? `, confirmed by ${esc(x.confirmed_by)}` : ''}.</div>` },
+          { h: 'Areas', v: x => num(x.areas), num: true },
+          { h: '', html: x => [W ? `<button data-pol="${x.id}">Change</button>` : '', H.can_confirm && x.state !== 'Confirmed' && !x.mine ? `<button data-polok="${x.id}">Confirm</button>` : '',
+            W ? `<button data-polend="${x.id}">${x.ended_on ? 'Take the end date off' : 'End'}</button>` : ''].join(' ') }],
+          { empty: 'No policy is on record. Until one is entered and confirmed, no rider is confirmed in the Hazardous area category.', search: false })}
+        ${table(areas, [{ h: 'Area', html: x => `${esc(x.name)}${x.active ? '' : ' ' + pill('Out of use')}` }, { h: 'Kind', k: 'kind' }, { h: 'What the board said makes it so', k: 'conditions' }, { h: 'Policy', k: 'policy_title' },
+          { h: 'Today', html: x => x.counts ? pill('Counts', 'ok') : `${pill('Does not count', 'warn')}<div class="muted small">${esc(x.why_not || '')}</div>` },
+          { h: 'Riders', v: x => num(x.riders), num: true },
+          { h: '', html: x => W ? `<button data-area="${x.id}">Change</button> <button data-areaoff="${x.id}">${x.active ? 'Take out of use' : 'Put back in use'}</button>` : '' }],
+          { empty: 'No area yet.', search: false })}
+        ${W ? `<div class="formactions"><button id="trpol">Add a policy</button>${pols.length ? '<button id="trarea">Add an area</button>' : ''}</div>` : ''}
+        ${(H.rules || []).map(rule).join('')}`) +
+      card('Where distance is measured to', `<p class="muted">The built-in estimate runs from a rider's home point to one point at the campus. Transportation can set the landmark it measures to, so every distance is measured to the same place. Where none is set, the point on the campus's own record is used.</p>
+        ${table(camps, [{ h: 'Campus', k: 'name' }, { h: 'Point', html: point }, { h: 'Landmark', html: x => x.landmark ? esc(x.landmark) : '<span class="muted">None set</span>' },
+          { h: 'From', html: x => x.source ? esc(x.source === 'Transportation' ? 'Set by Transportation' : 'The campus\'s own record') : pill('No point', 'warn') },
+          { h: '', html: x => H.can_route ? `<button data-camp="${x.id}">Set</button>` : '' }], { empty: 'No campus is on record.', search: false })}`) : '') +
       card('Recent changes', table(o.history || [], [{ h: 'Change', html: h => `${esc(h.label)}${h.undone ? ' ' + pill('Undone') : ''}` }, { h: 'By', k: 'by' }, { h: 'When', v: h => when(h.at) },
         { h: '', html: h => h.can_undo ? `<button data-undo="${h.id}">Undo</button>` : '' }], { empty: 'No changes yet.', search: false }) +
         '<p class="muted small">Every move of a stop and every change to a run\'s stops is kept here, with who made it. Undo puts it back as it was, and the undo is kept too. A change is undone only while the stop or run is still as that change left it.</p>');
@@ -249,10 +304,48 @@ const pages = {
     bind('[data-type]', 'click', (e, el) => typed(by[el.dataset.type]));
     bind('[data-undo]', 'click', (e, el) => act('tr_undo', { p_version: el.dataset.undo }, 'Undone'));
 
+    // Hazardous areas (0229). A policy is entered by one person and confirmed by another; an area is typed as its corners.
+    const polForm = x => formDialog(x ? 'Change the policy' : 'Add a hazardous-area policy', [
+      { name: 'title', label: 'Title of the policy', value: x?.title, required: true, full: true },
+      { name: 'adopted', label: 'Date the board adopted it', type: 'date', value: x?.adopted_on, required: true },
+      { name: 'kept', label: 'Where the adopted document is kept', value: x?.kept_at, required: true, help: 'The meeting and agenda item, or the policy code.' }], 'Save',
+      f => act('tr_save_hazard_policy', { p_id: x?.id || null, p_title: f.title, p_adopted_on: f.adopted, p_kept_at: f.kept }, 'Saved. It waits for a second person to confirm it against the board\'s record.'),
+      x ? 'A change sends the policy back to wait for a second person, and its areas stop counting until it is confirmed again.' : 'Enter it as the board adopted it. A Manager or above who did not enter it confirms it.');
+    const areaForm = x => formDialog(x ? 'Change the area' : 'Add a hazardous area', [
+      { name: 'policy', label: 'Policy that names it', type: 'select', options: options(pols, p => p.title), value: x?.policy, required: true },
+      { name: 'name', label: 'Name of the area', value: x?.name, required: true },
+      { name: 'kind', label: 'Kind', type: 'select', options: H.kinds || [], value: x?.kind, required: true },
+      { name: 'conditions', label: 'What the board said makes it so', type: 'textarea', value: x?.conditions, required: true, full: true },
+      { name: 'corners', label: 'Corners of the area', type: 'textarea', value: cornersText(x?.shape), required: true, full: true,
+        help: 'One corner to a line, latitude then longitude, in order around the area. At least three. Example: 29.6012, -95.6205' }], 'Save',
+      f => { const c = corners(f.corners); if (!c.ok) { toast(c.problem, 'bad'); return null; }
+        return act('tr_save_hazard_area', { p_id: x?.id || null, p_policy: f.policy, p_name: f.name, p_kind: f.kind, p_conditions: f.conditions, p_shape: c.shape }, 'Saved'); },
+      'The area is drawn on the map from its corners. Drawing it by clicking on the map is not built yet.');
+    bind('#trpol', 'click', () => polForm(null));
+    bind('#trarea', 'click', () => areaForm(null));
+    bind('[data-pol]', 'click', (e, el) => polForm(polBy[el.dataset.pol]));
+    bind('[data-area]', 'click', (e, el) => areaForm(areaBy[el.dataset.area]));
+    bind('[data-polok]', 'click', (e, el) => { const x = polBy[el.dataset.polok];
+      formDialog('Confirm the policy', [], 'Confirm', () => act('tr_confirm_hazard_policy', { p_id: x.id }, 'Confirmed'),
+        `You are saying you checked "${esc(x.title)}", adopted ${esc(day(x.adopted_on))}, against the board's record (${esc(x.kept_at)}). Your name goes on it.`); });
+    bind('[data-polend]', 'click', (e, el) => { const x = polBy[el.dataset.polend];
+      if (x.ended_on) { act('tr_end_hazard_policy', { p_id: x.id, p_ended_on: null }, 'The end date is off'); return; }
+      formDialog('End the policy', [{ name: 'on', label: 'Last day it is in effect', type: 'date', required: true }], 'End it',
+        f => act('tr_end_hazard_policy', { p_id: x.id, p_ended_on: f.on }, 'Ended'), 'After that day its areas stop counting. Riders already confirmed are listed to look at again.'); });
+    bind('[data-areaoff]', 'click', (e, el) => { const x = areaBy[el.dataset.areaoff];
+      act('tr_retire_hazard_area', { p_id: x.id, p_active: !x.active }, x.active ? 'Out of use' : 'Back in use'); });
+    bind('[data-camp]', 'click', (e, el) => { const x = campBy[el.dataset.camp], set = x.source === 'Transportation';
+      formDialog(`Where ${x.name} is measured to`, [
+        { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: set ? x.lat : '', help: 'Decimal degrees. Leave both blank to use the point on the campus\'s own record.' },
+        { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: set ? x.lng : '' },
+        { name: 'landmark', label: 'The landmark the point stands for', value: x.landmark, full: true, help: 'For example: the flagpole at the front door.' }], 'Save',
+        f => act('tr_set_campus_point', { p_campus: x.id, p_lat: blank(f.lat) == null ? null : Number(f.lat), p_lng: blank(f.lng) == null ? null : Number(f.lng), p_landmark: blank(f.landmark) }, 'Saved'),
+        'Every estimate for this campus is worked out to this point from now on. Distances already on record do not change.'); });
+
     const box = document.querySelector('#trmap');
     const credit = t => { const n = document.querySelector('#trmapcredit'); if (n) n.textContent = t ? `Map background: ${t}` : ''; };
     // Whatever goes wrong in the map, the lists below stay: a failed drawing is a note, never the whole screen.
-    const m = await draw(box, o, { key: 'transportation', selected: mapStop, onPick: pick, onNote: say, onCredit: credit,
+    const m = await draw(box, { ...o, areas, campuses: camps }, { key: 'transportation', selected: mapStop, onPick: pick, onNote: say, onCredit: credit,
       onDrag: p => { const first = !pin; pin = p; if (first) panel(); else { const el = document.querySelector('#trpin'); if (el) el.textContent = `${p.lat}, ${p.lng}`; } } })
       .catch(() => ({ ok: false, note: 'The map did not load. Everything below still works without it.' }));
     if (m.ok) { map = m; if (mapStop) map.select(mapStop); panel(); } else if (box.isConnected) { box.remove(); say(m.note); }

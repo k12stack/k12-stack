@@ -166,13 +166,8 @@ select t_ok(tr_record_eligibility(:'r_ava', 'Two or more miles') ->> 'state' = '
 select t_ok(not t_allowed(tr_confirm_eligibility(:'r_ava')), 'Two or more miles cannot be confirmed with no distance on record');
 \set WHO :ROU
 :as
-select t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'Built-in estimate')) as did \gset
-\set WHO :DIRT
-:as
-select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_ava'))
-            and tr_confirm_eligibility(:'r_ava') ->> 'reason' like '%estimate%', 'An estimate is never enough to confirm');
-\set WHO :ROU
-:as
+select t_ok(not t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'Built-in estimate')) and not t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'From a routing engine')),
+            'An estimate or a routing engine''s answer cannot be typed (0229): the server works the estimate out, and it is never enough to confirm (distance.test.sql)');
 select t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 1.2, 'Measured on a map by a person')) as did \gset
 \set WHO :DIRT
 :as
@@ -194,10 +189,10 @@ set role authenticated;
 select t_allowed(tr_record_eligibility(:'r_cal', 'Hazardous area')) as did \gset
 \set WHO :DIRT
 :as
-select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_cal')) and t_allowed(tr_confirm_eligibility(:'r_cal', 'Area 3 in the board''s policy: no sidewalk on Mill Lane')),
-            'A hazardous area is confirmed only with the area in the board''s policy named');
+select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_cal')) and not t_allowed(tr_confirm_eligibility(:'r_cal', 'Area 3 in the board''s policy: no sidewalk on Mill Lane')),
+            'A hazardous area is not confirmed on a typed sentence (0229): it takes an area drawn from the board''s confirmed policy (distance.test.sql)');
 reset role;
-select t_ok((select count(*) from tr_eligibility where rider = :'r_ava') = 5 and (select count(*) from tr_eligibility where rider = :'r_ava' and current) = 1, 'Earlier answers are kept; one is current');
+select t_ok((select count(*) from tr_eligibility where rider = :'r_ava') = 4 and (select count(*) from tr_eligibility where rider = :'r_ava' and current) = 1, 'Earlier answers are kept; one is current');
 set role authenticated;
 select t_ok(exists (select 1 from jsonb_array_elements(tr_riders() -> 'riders') x where x ->> 'id' = :'r_ava' and x #>> '{eligibility,category}' = 'Two or more miles'
               and x #>> '{eligibility,cite}' = '48.151(b)(1)' and x #>> '{eligibility,state}' = 'Confirmed' and x #>> '{eligibility,measured_how}' = 'Measured on a map by a person'),

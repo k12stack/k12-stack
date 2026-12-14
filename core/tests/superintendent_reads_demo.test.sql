@@ -307,6 +307,37 @@ select t_ok(jsonb_array_length(:'trs'::jsonb -> 'history') = 10 and not (:'trs':
   'The superintendent reads the map and its history, and is offered no undo');
 commit;
 
+-- ------------------------------------------------------------------ distance and eligibility (0229), in the demo
+-- The made-up map is one map: every home, the campus landmarks and the sample hazardous area agree, so no check card in
+-- the demo opens on a record that argues with its own estimate.
+begin;
+select set_config('request.jwt.claims', sr_claim('transportation_specialist'), true);
+select tr_hazards() as hz \gset
+select t_ok((:'hz'::jsonb ->> 'sample')::boolean and jsonb_array_length(:'hz'::jsonb -> 'policies') = 1 and :'hz'::jsonb #>> '{policies,0,state}' = 'Confirmed'
+            and :'hz'::jsonb #>> '{policies,0,confirmed_by}' = 'Lena Okafor' and :'hz'::jsonb #>> '{policies,0,recorded_by}' = 'Sam Whitfield'
+            and jsonb_array_length(:'hz'::jsonb -> 'areas') = 1 and (:'hz'::jsonb #>> '{areas,0,counts}')::boolean and (:'hz'::jsonb #>> '{areas,0,riders}')::int = 7
+            and (:'hz'::jsonb ->> 'to_review')::int = 0
+            and (select count(*) from jsonb_array_elements(:'hz'::jsonb -> 'campuses') c where c ->> 'source' = 'Transportation' and c ->> 'landmark' like '%made up for the demo%') = 3,
+  'In the demo one sample policy is entered by the specialist and confirmed by the director, its one area counts for seven riders, and each campus has a made-up landmark to measure to');
+create temp table sr_cards on commit drop as
+  select r ->> 'id' as rider, tr_eligibility_check((r ->> 'id')::uuid) as card from jsonb_array_elements(tr_riders() -> 'riders') r;
+select t_ok((select count(*) from sr_cards) = 70 and not exists (select 1 from sr_cards where card is null or card -> 'estimate' = 'null'::jsonb)
+            and not exists (select 1 from sr_cards, jsonb_array_elements(card -> 'checks') c where c ->> 'name' = 'Record and estimate' and c -> 'ok' is distinct from 'true'::jsonb)
+            and not exists (select 1 from sr_cards, jsonb_array_elements(card -> 'checks') c where c -> 'ok' = 'false'::jsonb)
+            and (select count(*) from sr_cards where card #>> '{record,category}' = 'Hazardous area' and card #>> '{record,area,name}' = 'Sample Depot Street crossing'
+                   and jsonb_array_length(card -> 'inside') = 1 and (card #>> '{record,distance}')::numeric < 2) = 7
+            and not exists (select 1 from sr_cards where card #>> '{record,category}' = 'Two or more miles' and (card #>> '{record,distance}')::numeric < 2)
+            and not exists (select 1 from sr_cards where card::text ~ '-9[67]\.[0-9]{2,}'),
+  'Every demo rider''s check card has an estimate that agrees with the distance on record, the seven hazardous-area riders live inside the sample area, and no card carries a point');
+select set_config('request.jwt.claims', sr_claim('transportation_director'), true);
+select t_ok((tr_confirm_eligibility((select rider::uuid from sr_cards where card #>> '{record,category}' = 'Hazardous area' order by rider limit 1)) ->> 'allowed')::boolean,
+  'The director confirms a sample hazardous-area rider: a measured distance under two miles, an area in a confirmed policy, recorded by someone else');
+select set_config('request.jwt.claims', sr_claim('supt_transportation'), true);
+select t_ok(not (tr_hazards() ->> 'can_write')::boolean and not (tr_hazards() ->> 'can_confirm')::boolean and jsonb_array_length(tr_hazards() -> 'areas') = 1
+            and tr_eligibility_check((select rider::uuid from sr_cards limit 1)) is null,
+  'The superintendent reads the areas and policies, changes nothing, and is handed no rider''s check card');
+rollback;
+
 -- ------------------------------------------------------------------ the part a person plays in a stack
 create temp table sr_parts (persona text, stack text, parts jsonb);
 grant all on sr_parts to authenticated;

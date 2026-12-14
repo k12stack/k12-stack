@@ -14,6 +14,9 @@ const CALLS = [
   ['tr_drivers', 'transportation_director', 'tr_drivers()'],
   ['tr_fleet', 'transportation_director', 'tr_fleet()'],
   ['tr_rules_overview', 'transportation_director', 'tr_rules_overview()'],
+  ['tr_hazards', 'transportation_specialist', 'tr_hazards()'],
+  // One rider's check card (0229): a hazardous-area rider, so the card shows the area, the estimate and the record together. It carries no point.
+  ['tr_eligibility_check', 'transportation_specialist', "(select k from (select tr_eligibility_check((r ->> 'id')::uuid) k, r ->> 'name' n from jsonb_array_elements(tr_riders() -> 'riders') r where r -> 'eligibility' ->> 'category' = 'Hazardous area') x order by n limit 1)"],
   // Opening one rider writes a line in the opening log of the database this runs against: a test database, never a district's.
   ['tr_rider_reveal', 'transportation_specialist', "tr_rider_reveal((select (r ->> 'id')::uuid from jsonb_array_elements(tr_riders() -> 'riders') r where r -> 'to_school' ->> 'run' is not null order by r ->> 'name' limit 1), 'Recording what the screen reads for the screen checks')"],
 ];

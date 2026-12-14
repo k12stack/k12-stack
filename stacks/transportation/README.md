@@ -4,7 +4,8 @@ The Transportation Stack (`transportation`; module `transportation`; department 
 `docs/work-orders/2026-12-12-transportation.md`; design `docs/design/transportation.md`; sources
 `docs/knowledge-base/transportation/`. Phase 1 (0226) is the rules, read. Phase 2 (0227) is the foundation and makes
 the stack live. Phase 3 (0228) is the map: stops and runs drawn, a stop moved by dragging, every edit a version with
-undo.
+undo. Phase 4 (0229) is distance and eligibility: a built-in estimate, the board's hazardous-area policy and its
+areas as shapes, the landmark each campus is measured to, and a check card for each rider.
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
@@ -24,10 +25,29 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   or more, and writes each opening to `tr_reveals`. The address is read from the share at that moment and never
   stored. The event `transportation.rider.assigned` carries ids only.
 - **Eligibility waits for a person.** `tr_record_eligibility` records a category, the distance and how it was
-  measured, and says "Pause and confirm". A Manager or above confirms (`tr_confirm_eligibility`). Two or more miles
-  is not confirmed with no distance, with a built-in estimate, or with a measurement under two miles. A hazardous
-  area needs the board policy area named; the policy itself is not in the system yet. Earlier answers are kept; one
-  is current. **No function or screen says a rider is eligible for funding.**
+  measured, and says "Pause and confirm". A Manager or above confirms (`tr_confirm_eligibility`). Earlier answers
+  are kept; one is current. **No function or screen says a rider is eligible for funding.**
+- **An estimate never decides** (0229, design rule 4). The built-in estimate is a straight line from the home point
+  to the campus's point, times `transportation_estimate_factor` (1.3 by default). The server works it out; a person
+  cannot type one, and cannot type a routing engine's answer (no routing worker is connected, and the provider
+  setting offers only the built-in estimate). Two or more miles is not confirmed with no distance, with an estimate,
+  or with a measurement under two miles. Not eligible is not confirmed on an estimate or on two miles or more.
+- **A hazardous area is one the district drew from its board's policy** (0229, principle 5). `tr_hazard_policies`
+  holds the policy's title, the day the board adopted it, where the adopted document is kept, and an end date if it
+  has one. A second person confirms the policy, and not before its adoption date. `tr_hazard_areas` holds each
+  area's name, kind (hazardous traffic conditions, high risk of violence), the board's words for why, and its shape
+  as corners. A Hazardous area answer is confirmed only when it names an area that is in use, whose policy is
+  confirmed, adopted and not ended. A typed sentence is no longer enough (phase 2 allowed one). The document itself
+  is not stored, the ten percent limit on hazardous-area miles is not worked out, and nothing here says an area
+  counts for funding: the check card says what the record shows and which rule item it was read from.
+- **Each campus is measured to one point.** Transportation can set the landmark it measures to at a campus
+  (`tr_set_campus_point`, `tr_campus_points`), so every distance ends at the same place. Where none is set the point
+  on the campus's own record is used; the campus's record is never changed. The district writes its own measuring
+  standard in `transportation_measuring_standard`, and the check card quotes it.
+- **The check card shows the work** (`tr_eligibility_check`). For one rider: the home point is on record, the campus
+  point and where it came from, the estimate and its factor, whether the home point is inside an area in use, the
+  policy behind that area, and whether the record agrees with the estimate. Each line is passed, failed or a
+  warning, with the fix. The card carries no coordinates and no address. Record and Confirm open from the card.
 - **Plan-required transportation and school of origin are not recorded yet.** Both are refused here. They come as
   restricted records in a later phase, after counsel.
 - **A driver is a person.** `tr_drivers` points at `people`. Only a person with a role in the Transportation
@@ -72,8 +92,11 @@ as the chain of command gives it everywhere. No one confirms a category they rec
 `transportation.eligibility.confirm`: Manager.
 
 ## After it is applied
-Load the demo seeds once more after 0227 and 0228 (`scripts/load-demo.sh`, by the owner's yes: a reload is not
-additions only). The reload also writes the demo's map history (ten changes, one sample move of a stop). A street
+Load the demo seeds once more after 0227, 0228 and 0229 (`scripts/load-demo.sh`, by the owner's yes: a reload is not
+additions only). The transportation seed runs once per district: where an earlier build of it has already been
+loaded, it adds nothing, so phase 4's sample policy, area and campus landmarks arrive only with a first load. The
+seed places each sample home to fit its category and records the distances from the same geometry the check card
+uses, so every sample card agrees with its record. The reload also writes the demo's map history (ten changes, one sample move of a stop). A street
 background for the demo is a separate step: a map file built for the demo's area and placed in the project's
 storage, then the two settings. Until then the demo map shows stops and runs on a plain ground. The seed makes the demo district's Transportation department and ties the role rules to it. A new district
 copies its role rules from the demo district, so until the reload a district that picks this stack gets none.
@@ -81,7 +104,8 @@ copies its role rules from the demo district, so until the reload a district tha
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
-`tr_versions` (0228; holds no ids inside its before and after, so a sandbox copy renumbers it).
+`tr_versions` (0228; holds no ids inside its before and after, so a sandbox copy renumbers it), `tr_hazard_policies`,
+`tr_hazard_areas`, `tr_campus_points` (0229).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
@@ -92,7 +116,9 @@ Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation
 
 ## Settings
 Category Transportation, owned by the department (Manager and above open the screen): `transportation_map_background`
-(None, District map file) and `transportation_map_file`.
+(None, District map file) and `transportation_map_file`; `transportation_distance_provider` (Built-in estimate is
+the only choice until a routing worker is connected), `transportation_estimate_factor` (1 to 2, default 1.3) and
+`transportation_measuring_standard` (0229).
 
 ## Tests
 `tests/rules.test.sql` (0226): the sources and items, and that nothing unread is counted.
@@ -102,12 +128,17 @@ payload, capacity; campus change and court order; the three import kinds.
 `tests/maps.test.sql` (0228): the two settings; a version for each kind of stop edit and for a run's stops; undo, its
 refusals and where it is offered; the map carries no rider; the file address rule; a second district sees nothing.
 Not checked there: the import leaving a version, the legal-hold refusal on a run's stops, two people undoing at once.
-`app/tests/maps.test.mjs`: the map's shapes and style, that a map file is read only from the district's own storage
+`tests/distance.test.sql` (0229): the three settings; the estimate and that it cannot be typed; the policy, its
+second person and its dates; areas, their shapes and taking one out of use; the campus landmark; the check card and
+that it carries no point; what is and is not confirmed for each category; a second district sees nothing.
+`core/tests/superintendent_reads_demo.test.sql` checks the demo: all 70 sample cards agree with their records.
+`app/tests/maps.test.mjs`: typed corners, areas and campus points as shapes, the map's shapes and style, that a map file is read only from the district's own storage
 or this site, the vendored files' checksums, that nothing loads the map library at first load. The Map screen itself is exercised only by `app/tests/smoke.mjs` on GitHub.
 
 ## Not built
-A street background for the demo (needs a map file in storage). Runs drawn along roads, measured distance,
-hazardous areas tied to board policy, geocoding (phase 4). Scenarios, versions of a route's own fields,
+A street background for the demo (needs a map file in storage). Runs drawn along roads and distance along roads
+(a routing worker, phase 5). Geocoding (decision T2: not built). Drawing an area by clicking on the map: corners
+are typed. The adopted policy as a stored file. Hazardous-area miles and the ten percent limit (phase 10). Scenarios, versions of a route's own fields,
 optimisation (phase 5). Live positions, Dispatch, the parent card
 (phase 6). Inspections, credential expiry from Human Resource, "may this driver drive" (phase 7). Trips (phase 8).
 Special transportation, school of origin and incidents (phase 9, after counsel). State reports and cost (phase 10).

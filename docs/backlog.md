@@ -74,6 +74,19 @@ Work that is worth doing and is not in the current work order. One line each. No
   each redraw, with no time limit; no check yet for the import leaving a version or for the legal-hold refusal.
 - Versions cover a stop and a run's stops. A route's and a run's own fields (name, vehicle, driver, tier) are not
   versioned yet (phase 5, with scenarios).
+- Distance and eligibility (0229), left for later: store the adopted hazardous-area policy as a file (today the
+  record says where it is kept); draw an area by clicking on the map (corners are typed, latitude then longitude);
+  keep a history of an area's shape and of a campus landmark (a change replaces the last one); work out
+  hazardous-area miles and the ten percent limit (`hazard.mileage`, `hazard.limit`, phase 10); distance along roads
+  from a routing worker (phase 5), after which the provider setting gains choices; when a policy ends or an area is
+  taken out of use, the riders confirmed on it are counted for a person to review, but their answers are not reopened by the system.
+- The check card and the Map screen's hazardous-area and landmark cards (0229) have run in no browser. Their first
+  run is the screens check on GitHub.
+- `tr_riders()` still lists "From a routing engine" among its measures (0227). No screen reads that list now (the
+  record form reads the check card's list) and the server refuses a typed routing answer. Drop it when `tr_riders`
+  is next recreated.
+- The shared test runner (`core/tests/run.sh`) now fails a file when psql itself reports an error, for example a
+  `\gset` that returned no row and stopped the file early. Before 0229 such a file was reported as passed.
 - The first load is 84 bytes under its 153 KB cap after the Map and Settings menu entries. The next menu entry needs
   the cap moved or the manifest's menus loaded with the stack.
 

@@ -93,8 +93,8 @@ sign-in are right before it cares how many stacks there are.
    law.
 4. **Close the open stacks**: Public Information phases 7 to 10; Planning and Funding 3b and 4b; Energy's later phases.
 5. **Transportation**: opened 2026-12-12 (`docs/work-orders/2026-12-12-transportation.md`). Research, the game plan,
-   phase 1 (the rules, read, 0226), phase 2 (the foundation, 0227) and phase 3 (maps, 0228) are built and wait for the
-   owner's merge. Phase 4 (distance and eligibility) is next.
+   phase 1 (the rules, read, 0226), phase 2 (the foundation, 0227), phase 3 (maps, 0228) and phase 4 (distance and
+   eligibility, 0229) are built and wait for the owner's merge. Phase 5 (scenarios and optimisation) is next.
 6. **New stacks**, each replacing a recurring subscription, in `docs/backlog.md` › Stack candidates. First two:
    Child Nutrition, then Safety and Emergency Management.
 7. **The SIS's unbuilt parts** (fees, immunisations, state reporting) as their sources are supplied.

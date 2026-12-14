@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { bounds, geo, style, streetLayers, fileOk, credit, VENDOR } from '../maps.js';
+import { bounds, geo, style, streetLayers, fileOk, credit, corners, cornersText, VENDOR } from '../maps.js';
 
 const root = new URL('../../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
@@ -114,4 +114,44 @@ test('the map loads with a map screen, never with the app', () => {
   const m = read('app/maps.js');
   assert.doesNotMatch(m, /^import /m, 'app/maps.js imports nothing up front');
   assert.match(m, /await import\(VENDOR\.map\)/);
+});
+
+// ---------- phase 4 (0229): hazardous areas and the campus points distance is measured to ----------
+const SQ = [[29.60, -95.63], [29.60, -95.61], [29.62, -95.61], [29.62, -95.63]];   // as the server keeps a shape: latitude first
+
+test('an area is typed as corners, one to a line, latitude first', () => {
+  assert.deepEqual(corners('29.60, -95.63\n29.60 -95.61\n\n 29.62,-95.61 \n29.62;-95.63\n'), { ok: true, shape: SQ });
+  assert.equal(corners('29.60, -95.63\n29.60, -95.61').ok, false, 'two corners enclose nothing');
+  assert.match(corners('29.60, -95.63\n29.60, -95.61').problem, /three/);
+  const bad = corners('29.60, -95.63\nhere\n29.62, -95.61\n29.62, -95.63');
+  assert.equal(bad.ok, false); assert.match(bad.problem, /Line 2/);
+  assert.match(corners('129.60, -95.63\n29.60, -95.61\n29.62, -95.61').problem, /Line 1/, 'a corner off the globe is named by its line');
+  assert.match(corners('29.60, -95.63, 4\n29.60, -95.61\n29.62, -95.61').problem, /Line 1/, 'a line is two numbers');
+  assert.equal(corners('').ok, false);
+  assert.equal(cornersText(SQ), '29.6, -95.63\n29.6, -95.61\n29.62, -95.61\n29.62, -95.63');
+  assert.deepEqual(corners(cornersText(SQ)).shape, SQ, 'what the form shows reads back as the same shape');
+  assert.equal(cornersText(null), '');
+});
+
+test('areas and campus points become map features, longitude first and the outline closed', () => {
+  const g = geo({ ...data, areas: [{ id: 'a1', name: 'Mill Lane crossing', kind: 'Hazardous traffic conditions', shape: SQ, counts: true, active: true },
+      { id: 'a2', name: 'Retired', shape: SQ, counts: false, active: false }, { id: 'a3', name: 'Two corners', shape: SQ.slice(0, 2), active: true },
+      { id: 'a4', name: 'Not confirmed', shape: SQ, counts: false, active: true }],
+    campuses: [{ id: 'c1', name: 'Riverbend Elementary', lat: 29.6012, lng: -95.6205, landmark: 'Flagpole', source: 'Transportation' }, { id: 'c2', name: 'Oak Middle', lat: null, lng: null }] });
+  assert.deepEqual(g.areas.features.map(f => f.properties.id), ['a1', 'a4'], 'an area out of use or with no outline is not drawn');
+  const ring = g.areas.features[0].geometry.coordinates[0];
+  assert.equal(g.areas.features[0].geometry.type, 'Polygon');
+  assert.deepEqual(ring, [[-95.63, 29.60], [-95.61, 29.60], [-95.61, 29.62], [-95.63, 29.62], [-95.63, 29.60]]);
+  assert.deepEqual(g.areas.features.map(f => f.properties.counts), [true, false], 'an area that does not count today is drawn apart from one that does');
+  assert.deepEqual(g.campuses.features.map(f => f.properties.name), ['Riverbend Elementary'], 'a campus with no point is not guessed');
+  assert.deepEqual(g.campuses.features[0].geometry.coordinates, [-95.6205, 29.6012]);
+  assert.ok(g.points.some(p => p[0] === -95.63 && p[1] === 29.62) && g.points.some(p => p[0] === -95.6205), 'the map opens wide enough to show them');
+  const plain = geo(data);
+  assert.deepEqual([plain.areas.features, plain.campuses.features], [[], []], 'a map handed neither draws neither');
+});
+
+test('an area or a campus on the map still carries no rider', () => {
+  const text = JSON.stringify(geo({ ...data, areas: [{ id: 'a1', name: 'Mill Lane crossing', shape: SQ, active: true, counts: true, riders: 7, conditions: 'No sidewalk' }],
+    campuses: [{ id: 'c1', name: 'Riverbend Elementary', lat: 29.6012, lng: -95.6205 }], riders: [{ name: 'Ava', home_lat: 29.5 }] }));
+  assert.doesNotMatch(text, /Ava|home|29\.5\b|riders/);
 });

@@ -26,17 +26,39 @@ export function bounds(points) {
   return [[w, s], [e, n]];
 }
 
-// Depots, stops and runs as map features. Only these three are read: whatever else the data holds stays off the map.
+// A hazardous area is typed as its corners, one to a line, latitude then longitude (0229). Returns { ok, shape } with the
+// shape as the server keeps it, or { ok: false, problem } naming the line a person has to fix.
+export function corners(text) {
+  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean), shape = [];
+  for (const [i, l] of lines.entries()) {
+    const parts = l.split(/[\s,;]+/).filter(Boolean), [la, lo] = parts.map(Number);
+    if (parts.length !== 2 || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
+      return { ok: false, problem: `Line ${i + 1} is not a point. Write a latitude and a longitude, like 29.6012, -95.6205.` };
+    shape.push([la, lo]);
+  }
+  if (shape.length < 3) return { ok: false, problem: 'An area needs at least three corners, one to a line.' };
+  return { ok: true, shape };
+}
+export const cornersText = shape => (Array.isArray(shape) ? shape : []).map(p => `${Number(p[0])}, ${Number(p[1])}`).join('\n');
+
+// Depots, stops and runs as map features, and, when the screen hands them over, hazardous areas and the campus points
+// distance is measured to. Only these are read: whatever else the data holds stays off the map.
 export function geo(data) {
   const depots = (data?.depots || []).filter(placed), stops = (data?.stops || []).filter(placed);
   const runs = (data?.runs || []).filter(r => (r.line || []).length >= 2);
+  const areas = (data?.areas || []).filter(a => a.active !== false && Array.isArray(a.shape) && a.shape.length >= 3)
+    .map(a => ({ ...a, ring: a.shape.map(p => [Number(p[1]), Number(p[0])]) }));   // kept latitude first, drawn longitude first
+  const campuses = (data?.campuses || []).filter(placed);
   return {
+    areas: collection(areas.map(a => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...a.ring, a.ring[0]]] },
+      properties: { id: a.id, name: a.name, counts: a.counts === true } }))),
+    campuses: collection(campuses.map(c => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at(c) }, properties: { id: c.id, name: c.name } }))),
     depots: collection(depots.map(d => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at(d) }, properties: { id: d.id, name: d.name } }))),
     stops: collection(stops.map(s => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at(s) },
       properties: { id: s.id, name: s.name, boarding: Number(s.boarding || 0), runs: Number(s.runs || 0) } }))),
     runs: collection(runs.map(r => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.line.map(p => [Number(p[0]), Number(p[1])]) },
       properties: { id: r.id, name: r.name, route: r.route } }))),
-    points: [...depots.map(at), ...stops.map(at)],
+    points: [...depots.map(at), ...stops.map(at), ...campuses.map(at), ...areas.flatMap(a => a.ring)],
   };
 }
 
@@ -94,7 +116,7 @@ export function style(C, tiles, origins = own()) {
 function colours() {
   const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
   return { land: v('--surface-subtle'), water: v('--brand-subtle'), road: v('--line-strong'), ink: v('--ink'), line: v('--line'),
-    brand: v('--brand'), surface: v('--surface'), muted: v('--ink-muted') };
+    brand: v('--brand'), surface: v('--surface'), muted: v('--ink-muted'), warn: v('--warning') };
 }
 
 let libP = null, pmP = null, protocol = null;
@@ -134,7 +156,8 @@ const PLAIN = 'The district map file could not be read, so the map shows a plain
 let live = null;        // the one map on the page
 const views = {};       // where each map was last left, so saving a change does not jump it back
 
-// Draws a map into el. data is what tr_map returns (depots, stops, runs, tiles).
+// Draws a map into el. data is what tr_map returns (depots, stops, runs, tiles); the Map screen adds areas and campuses
+// from tr_hazards, and they are drawn where they are there.
 // opt: key (the view is remembered under it; with none it is not), selected (a stop id), onPick(stopId),
 // onDrag({lat, lng}), onNote(text), onCredit(text: what the map file asks to be credited with), and mark ({lat, lng}): one more place to show, which the map opens on. A mark is
 // the only way anything but a depot, a stop or a run reaches a map, and the screen that passes one answers for it.
@@ -172,6 +195,12 @@ export async function draw(el, data, opt = {}) {
   let chosen = opt.selected || null, pin = null;
   const on = () => ['==', ['get', 'id'], chosen || ''];
   map.on('load', () => {
+    // Hazardous areas go under everything else: an outline and a light wash. One that does not count today is dashed.
+    map.addSource('areas', { type: 'geojson', data: g.areas });
+    map.addSource('campuses', { type: 'geojson', data: g.campuses });
+    map.addLayer({ id: 'areas', type: 'fill', source: 'areas', paint: { 'fill-color': C.warn, 'fill-opacity': ['case', ['==', ['get', 'counts'], true], 0.18, 0.06] } });
+    map.addLayer({ id: 'area-lines', type: 'line', source: 'areas', filter: ['==', ['get', 'counts'], true], paint: { 'line-color': C.warn, 'line-width': 2 } });
+    map.addLayer({ id: 'area-lines-off', type: 'line', source: 'areas', filter: ['!=', ['get', 'counts'], true], paint: { 'line-color': C.warn, 'line-width': 1.5, 'line-dasharray': [3, 2] } });
     map.addSource('runs', { type: 'geojson', data: g.runs });
     map.addSource('depots', { type: 'geojson', data: g.depots });
     map.addSource('stops', { type: 'geojson', data: g.stops });
@@ -182,6 +211,9 @@ export async function draw(el, data, opt = {}) {
     map.addLayer({ id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': 6, 'circle-color': C.brand, 'circle-stroke-color': C.surface, 'circle-stroke-width': 2 } });
     const label = { 'text-field': ['get', 'name'], 'text-size': 12, 'text-font': FONT, 'text-anchor': 'top', 'text-offset': [0, 0.9], 'text-optional': true };
     const ink = { 'text-color': C.ink, 'text-halo-color': C.surface, 'text-halo-width': 1.5 };
+    map.addLayer({ id: 'campuses', type: 'circle', source: 'campuses', paint: { 'circle-radius': 7, 'circle-color': C.surface, 'circle-stroke-color': C.ink, 'circle-stroke-width': 3 } });
+    map.addLayer({ id: 'area-names', type: 'symbol', source: 'areas', layout: { ...label, 'text-anchor': 'center', 'text-offset': [0, 0] }, paint: { ...ink, 'text-color': C.warn } });
+    map.addLayer({ id: 'campus-names', type: 'symbol', source: 'campuses', layout: label, paint: ink });
     map.addLayer({ id: 'depot-names', type: 'symbol', source: 'depots', layout: label, paint: ink });
     map.addLayer({ id: 'stop-names', type: 'symbol', source: 'stops', minzoom: 11, layout: label, paint: ink });
     map.on('click', 'stops', e => { const f = e.features && e.features[0]; if (f && opt.onPick && !pin) opt.onPick(f.properties.id); });

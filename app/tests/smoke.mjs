@@ -402,6 +402,21 @@ await page.goto(base + '/#/transportation/riders'); await settled();
   ok(await page.locator('#dlg #trhomemap canvas').count() === 1 || /without it/.test(await page.textContent('#dlg #trhomenote')),
      'Transportation: the opened rider\'s home point is on a small map, or the dialog says the map could not be drawn');
   await shot('transportation-rider'); await page.locator('#dlg #trclose').click(); }
+// The check card (phase 4): what the record shows beside what was read, an estimate labelled as one, no point, and never a verdict.
+{ await page.locator('main [data-check]').first().click(); await page.waitForSelector('#dlg #trclose');
+  const d = await page.locator('#dlg').innerText();
+  ok(await page.locator('#dlg .checks li').count() >= 6 && /Built-in estimate/.test(d) && /never enough to confirm/.test(d) && /does not decide anything/.test(d),
+     'Transportation: a rider\'s check card lists its checks and shows the estimate as an estimate that decides nothing');
+  ok(!/qualif|eligible for funding|compliant/i.test(d) && !/-9[67]\.\d{2}/.test(d) && (await calls('tr_eligibility_check')).some(c => c.params.p_rider),
+     'Transportation: the card never says a rider qualifies and carries no point');
+  await shot('transportation-check');
+  await page.locator('#dlg #trrec').click(); await page.waitForSelector('#dlg[open] #dlgform');
+  ok(await page.locator('#dlgform [name=area] option').count() >= 2 && !/routing engine/i.test(await page.locator('#dlgform [name=how]').innerText()),
+     'Transportation: recording offers the areas in the board\'s policy, and a routing engine\'s answer cannot be typed');
+  await page.locator('#dlgform [name=how]').selectOption('Built-in estimate'); await page.locator('#dlgform [name=distance]').fill('3'); await page.locator('#dlgform button.primary').click();
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_record_eligibility')); await settled();
+  ok((await calls('tr_record_eligibility')).some(c => c.params.p_measured_how === 'Built-in estimate' && c.params.p_distance === null),
+     'Transportation: with the built-in estimate no typed distance goes to the server, which works it out itself'); }
 await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
 { const t = await page.textContent('main');
   ok(/Route 1, Riverbend north/.test(t) && /drawn on the Map/.test(t) && await page.locator('main [data-board]').count() >= 4, 'Transportation: routes list their runs, each run opens who boards, and the screen points to the map');
@@ -435,6 +450,20 @@ await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
   await page.locator('main [data-undo]').first().click();
   await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_undo')); await settled();
   ok((await calls('tr_undo')).some(c => c.params.p_version), 'Transportation: undo names the change to put back and goes to the server');
+  // Hazardous areas and the campus points distance is measured to (phase 4).
+  { const m = await page.textContent('main');
+    ok(/Sample Depot Street crossing/.test(m) && /Counts/.test(m) && /Hazardous traffic areas \(sample data\)/.test(m) && /confirmed by Lena Okafor/.test(m),
+       'Transportation: the map screen lists the board\'s policy, who confirmed it, and its area as counting today');
+    ok(await page.locator('main [data-camp]').count() === 3 && /Set by Transportation/.test(m) && /made up for the demo/.test(m), 'Transportation: each campus shows the point distance is measured to and where it came from');
+    await page.locator('main #trarea').click(); await page.waitForSelector('#dlg[open] #dlgform');
+    await page.locator('#dlgform [name=name]').fill('Sample Mill Lane curve'); await page.locator('#dlgform [name=conditions]').fill('No shoulder on a blind curve');
+    await page.locator('#dlgform [name=corners]').fill('30.99, -97.01\n30.99, -97.00'); await page.locator('#dlgform button.primary').click();
+    await page.waitForTimeout(300);
+    ok((await calls('tr_save_hazard_area')).length === 0 && await page.locator('#dlg[open] #dlgform').count() === 1, 'Transportation: an area with two corners is not sent, and the form stays open to fix');
+    await page.locator('#dlgform [name=corners]').fill('30.99, -97.01\n30.99, -97.00\n31.00, -97.00'); await page.locator('#dlgform button.primary').click();
+    await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_save_hazard_area')); await settled();
+    ok((await calls('tr_save_hazard_area')).some(c => Array.isArray(c.params.p_shape) && c.params.p_shape.length === 3 && c.params.p_shape[0][0] === 30.99 && c.params.p_shape[0][1] === -97.01 && c.params.p_policy),
+       'Transportation: an area goes to the server as its corners, latitude first, under the policy that names it'); }
   await page.waitForTimeout(500); page.off('request', watch);
   ok(outside.length === 0, `Transportation: with no district map file the map screen asks nothing of any other site (${outside.slice(0, 3).join(', ') || 'none'})`); }
 await page.goto(base + '/#/transportation/settings'); await settled();

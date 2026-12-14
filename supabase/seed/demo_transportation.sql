@@ -1,9 +1,11 @@
 -- Demo district: the Transportation Stack (synthetic; never run in a real district). Phase 2, the foundation (0227).
 -- Everything here is sample data and is marked so: sample = true on every depot, vehicle, driver, tier, stop, route,
 -- run and rider. The screens show a "Sample data" label. Run after demo.sql, demo_campus.sql and demo_sis.sql.
--- The streets do not exist. Every home point is made up, marked 'Made up for the demo', and sits on a grid around a
--- made-up centre. No distance here was measured on a real road: each is a made-up number a person is said to have read
--- off a map, and most still wait to be confirmed, because that is what a district would see in its first week.
+-- The streets do not exist. Every home point is made up, marked 'Made up for the demo', and sits around a made-up
+-- centre, placed to fit why the rider rides. Each campus gets a made-up landmark on the same made-up map to measure to
+-- (0229), and one made-up hazardous area with the made-up board policy it rests on. No distance here was measured on
+-- a real road: each is a number a person is said to have read off this map, and most still wait to be confirmed,
+-- because that is what a district would see in its first week.
 -- One run has more riders than its bus has seats, one rider waits for a person to look, and one route has no driver.
 do $seed$
 declare
@@ -19,6 +21,7 @@ declare
   dr1 uuid; dr2 uuid; dr3 uuid; t1 uuid; t2 uuid; t3 uuid;
   rt1 uuid; rt2 uuid; rt3 uuid; rt4 uuid; run_ uuid; am uuid; pm uuid;
   s uuid[]; c record; r record; n int; lat0 numeric := 31.000000; lng0 numeric := -97.000000;
+  pol uuid; area_ uuid; clat numeric; clng numeric; hlat numeric; hlng numeric; mi numeric; est numeric; cat text;
 begin
   perform set_config('k12.org', t::text, true);
   insert into org_units (id, name, kind, reports_to, org_id) values ('transportation', 'Transportation', 'department', 'coo', t) on conflict do nothing;
@@ -78,6 +81,26 @@ begin
   insert into tr_tiers (name, morning_bell, afternoon_bell, campuses, sample, created_by) values ('Tier 2, elementary', '08:05', '15:20', array[rbe], true, spec) returning id into t2;
   insert into tr_tiers (name, morning_bell, afternoon_bell, campuses, sample, created_by) values ('Tier 3, middle school', '08:50', '16:05', array[lms], true, spec) returning id into t3;
 
+  -- ---------------------------------------------------------------- where distance is measured (0229)
+  -- The demo's map is made up, so each campus gets a made-up landmark on it to measure to. The campus's own record
+  -- (Core) keeps its own point and is not touched.
+  insert into tr_campus_points (campus, lat, lng, landmark, sample, set_by) values
+    (rbe, lat0 - 0.030, lng0 - 0.002, 'Front door flagpole (made up for the demo)', true, spec),
+    (lms, lat0 - 0.052, lng0 - 0.024, 'Bus loop entrance (made up for the demo)', true, spec),
+    (fhs, lat0 - 0.028, lng0 - 0.022, 'Front door flagpole (made up for the demo)', true, spec);
+  update settings set value = to_jsonb('From the landmark at the campus to the end of the driveway, along public roads (sample data).'::text)
+   where org_id = t and key = 'transportation_measuring_standard' and value = '""'::jsonb;
+  -- One hazardous-area policy the board adopted (made up), entered by the routing specialist and confirmed by the
+  -- director, and the one area it names: the crossing by the Depot Street stop.
+  insert into tr_hazard_policies (title, adopted_on, kept_at, state, recorded_by, recorded_at, confirmed_by, confirmed_at, sample)
+    values ('Hazardous traffic areas (sample data)', d0 - 200, 'Made-up board meeting, item 7 (sample data)', 'Confirmed', spec, now() - interval '195 days', dir, now() - interval '190 days', true)
+    returning id into pol;
+  insert into tr_hazard_areas (policy, name, kind, conditions, shape, sample, created_by, created_at)
+    values (pol, 'Sample Depot Street crossing', 'Hazardous traffic conditions', 'Four lanes, no sidewalk and no signal at the crossing (sample data)',
+            jsonb_build_array(jsonb_build_array(lat0 - 0.0470, lng0 - 0.0190), jsonb_build_array(lat0 - 0.0470, lng0 - 0.0070),
+                              jsonb_build_array(lat0 - 0.0360, lng0 - 0.0070), jsonb_build_array(lat0 - 0.0360, lng0 - 0.0190)), true, spec, now() - interval '195 days')
+    returning id into area_;
+
   -- ---------------------------------------------------------------- stops (nine, on streets that do not exist)
   with x as (
     insert into tr_stops (name, description, lat, lng, sample, created_by)
@@ -121,31 +144,45 @@ begin
       select pm, c.stops[array_length(c.stops, 1) + 1 - i], i, c.pm_at + (i - 1) * interval '6 minutes' from generate_subscripts(c.stops, 1) i;
 
     -- Riders of this campus, in a fixed order. The first `riders` of them ride this route; route 4 has none yet.
+    -- Each home is made up to fit why the rider rides: two miles or more from the campus, inside the sample hazardous
+    -- area, or close by. The distance on the record is then the one a person would have read off this made-up map.
+    select lat, lng into clat, clng from tr_campus_points where org_id = t and campus = c.campus;
     n := 0;
     for r in select st.id from students st where st.org_id = t and st.status = 'enrolled' and st.campus = c.campus
               and not exists (select 1 from tr_riders x where x.student = st.id) order by st.last_name, st.first_name, st.id loop
       n := n + 1;
+      cat := case when n <= c.riders and n % 7 = 0 then 'hazard' when n <= c.riders and n % 5 = 0 then 'choice' when n <= c.riders then 'far'
+                  when n = c.riders + 1 then 'near' else 'none' end;
+      mi := case cat when 'far' then 1.8 + (n % 9) * 0.25 when 'choice' then 0.7 + (n % 4) * 0.15 when 'near' then 0.6 else 0.5 + (n % 13) * 0.25 end;
+      if cat = 'hazard' then
+        hlat := lat0 - 0.0440 + (n % 5) * 0.0012; hlng := lng0 - 0.0160 + (n % 4) * 0.0018;
+      else
+        hlat := round(clat + mi / 69.09 * cos(n * 2.399963)::numeric, 6);
+        hlng := round(clng + mi / (69.09 * cos(radians(clat::float8))::numeric) * sin(n * 2.399963)::numeric, 6);
+      end if;
+      est := round(_tr_miles(hlat, hlng, clat, clng) * 1.3, 2);
       insert into tr_riders (student, campus, home_lat, home_lng, home_source, sample)
-        values (r.id, c.campus, lat0 + ((n * 37) % 91 - 45) * 0.0011, lng0 + ((n * 53 + c.n * 17) % 97 - 48) * 0.0012, 'Made up for the demo', true) returning id into run_;
+        values (r.id, c.campus, hlat, hlng, 'Made up for the demo', true) returning id into run_;
       if n <= c.riders then
         insert into tr_assignments (rider, run, stop, direction, starts_on, assigned_by) values
           (run_, am, c.stops[1 + (n % array_length(c.stops, 1))], 'To school', d0 - 60, spec),
           (run_, pm, c.stops[1 + (n % array_length(c.stops, 1))], 'From school', d0 - 60, spec);
         -- Why the rider rides. Most are recorded and wait for a manager; some are confirmed; a few ride by district choice.
-        if n % 7 = 0 then
-          insert into tr_eligibility (rider, category, distance_miles, measured_how, note, recorded_by) values (run_, 'Hazardous area', 1.2 + (n % 5) * 0.1, 'Measured on a map by a person', 'Crossing at Sample Depot Street (sample data)', spec);
-        elsif n % 5 = 0 then
+        if cat = 'hazard' then
+          insert into tr_eligibility (rider, category, distance_miles, measured_how, note, recorded_by, hazard_area)
+            values (run_, 'Hazardous area', least(round(est, 1), 1.9), 'Measured on a map by a person', 'Crossing at Sample Depot Street (sample data)', spec, area_);
+        elsif cat = 'choice' then
           insert into tr_eligibility (rider, category, distance_miles, measured_how, note, recorded_by, state, basis, confirmed_by, confirmed_at)
-            values (run_, 'District choice', 1.1 + (n % 4) * 0.2, 'Measured on a map by a person', 'Seat available on the run (sample data)', spec, 'Confirmed', 'Local decision of the district (sample data)', dir, now() - interval '20 days');
+            values (run_, 'District choice', round(est, 1), 'Measured on a map by a person', 'Seat available on the run (sample data)', spec, 'Confirmed', 'Local decision of the district (sample data)', dir, now() - interval '20 days');
         elsif n % 3 = 0 then
           insert into tr_eligibility (rider, category, distance_miles, measured_how, recorded_by, state, basis, confirmed_by, confirmed_at)
-            values (run_, 'Two or more miles', 2.3 + (n % 9) * 0.4, 'Measured on a map by a person', spec, 'Confirmed', 'Read off the district map, nearest practical route (sample data)', dir, now() - interval '30 days');
+            values (run_, 'Two or more miles', round(est + ((n % 3) - 1) * 0.1, 1), 'Measured on a map by a person', spec, 'Confirmed', 'Read off the district map, nearest practical route (sample data)', dir, now() - interval '30 days');
         else
-          insert into tr_eligibility (rider, category, distance_miles, measured_how, recorded_by) values (run_, 'Two or more miles', 2.1 + (n % 11) * 0.3, 'Measured on a map by a person', spec);
+          insert into tr_eligibility (rider, category, distance_miles, measured_how, recorded_by) values (run_, 'Two or more miles', round(est + ((n % 3) - 1) * 0.1, 1), 'Measured on a map by a person', spec);
         end if;
-      elsif n = c.riders + 1 then
+      elsif cat = 'near' then
         insert into tr_eligibility (rider, category, distance_miles, measured_how, recorded_by, state, basis, confirmed_by, confirmed_at)
-          values (run_, 'Not eligible', 0.8, 'Measured on a map by a person', spec, 'Confirmed', 'Under two miles and no hazardous area on the way (sample data)', dir, now() - interval '25 days');
+          values (run_, 'Not eligible', round(est, 1), 'Measured on a map by a person', spec, 'Confirmed', 'Under two miles and no hazardous area on the way (sample data)', dir, now() - interval '25 days');
       end if;
     end loop;
   end loop;
