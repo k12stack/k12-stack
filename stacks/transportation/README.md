@@ -8,7 +8,10 @@ undo. Phase 4 (0230) is distance and eligibility: a built-in estimate, the board
 areas as shapes, the landmark each campus is measured to, and a check card for each rider. Phase 5 (0231) is
 scenarios: a proposed set of runs kept apart from what is in force, compared, driven as a dry run, published a
 campus or a tier at a time, and rolled back if it has to be. Its routing worker (0232) is a program the district runs
-on its own server that measures a draft's runs on real roads; it receives points and counts, never a name.
+on its own server that measures a draft's runs on real roads; it receives points and counts, never a name. Phase 6
+(0233) is live: where each bus is, each run's state against its stop times, a late run told to Transportation once,
+planned against actual, and the parent's bus card in the family portal. The built-in simulator drives the runs until
+a district connects Zonar.
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
@@ -71,6 +74,24 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   no bus for a run, a changed run not driven or driven with a problem, a rider who would be left on a closed run or
   at a stop their run no longer makes. A publish takes effect the day it is made: each rider it moves gets a new
   assignment from that day, and each run whose stops change gets a version (0229) named for the scenario.
+- **Live positions are read, kept a short time, and say nothing of a rider** (0233). Positions come from the built-in
+  simulator (the default: `transportation_gps_provider` Simulator) or from Zonar (`zonar-pull`, read-only account,
+  user name and password encrypted in `connection_tokens`). One provider at a time. A reading ahead of the clock by
+  more than ten minutes, or older than the days kept, is refused. Positions are deleted after
+  `transportation_position_days` (default 30); stop visits and late runs are kept. Lateness is worked out when a
+  reading arrives (there is no timer in the database): a run is late at `transportation_late_minutes` (default 10)
+  behind its stop times. The first time a run is late on a day, a real feed tells the Transportation office once
+  (event `transportation.run.late`, notification topic `transportation.run_late`); the simulator marks its late runs
+  simulated and tells no one. A Specialist marks a late run seen, with a note (`tr_acknowledge_late`); that sends
+  nothing. Families are emailed only when `transportation_family_late_email` is on (default off, the district's
+  choice): once a run and day, to the guardians of riders whose stop the bus has not reached, saying the bus number,
+  the minutes and the last report time, never a stop or a name. A sandbox sends none.
+- **The parent's card follows Student Records' rules** (0233). `tr_family_bus` answers only a signed-in guardian, for
+  their own child, when the link is active and verified, the parent may receive information, the guardian is not a
+  restricted contact, and no court order about possession or pickup names them (reviewed with a limit, or not yet
+  reviewed). It shows the stop, time, bus, whether the run is late, when the bus reached the stop, and the bus's
+  point only while it is within `transportation_parent_bus_meters` (default 800) of the stop. Counsel should confirm
+  this rule before a district turns the card on for families.
 - **Road routing proposes; a person applies and publishes** (0232, design rules 4 and 6). A Manager or above adds a
   routing worker with a one-time setup code (`tr_create_worker_enrollment`, one hour, one use, kept only as a hash)
   and can remove it (`tr_revoke_worker`). A Specialist asks for road routing of one campus and direction in a draft
@@ -164,14 +185,16 @@ District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles
 `tr_scenario_riders`, `tr_dry_runs`, `tr_publications`, `tr_publication_runs`, `tr_publication_assignments`,
 `tr_notices` (0231; `tr_assignments` gains `publication`, the publish that made the assignment), `tr_workers`,
 `tr_worker_enrollments`, `tr_routing_jobs` (0232; `tr_scenario_runs` gains its road miles, minutes, the stop order
-they were measured for and when).
+they were measured for and when), `tr_gps_units`, `tr_positions`, `tr_stop_visits`, `tr_late_runs`,
+`tr_gps_connections` (0233; positions are not under legal hold, visits and late runs are).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
 ## Events
 Published: `transportation.rider.assigned` `{rider, run, direction, on}`; `transportation.scenario.published` and
 `transportation.scenario.rolled_back` (0231: ids and counts; no rider, no stop). A publish sends one event for the
-stage, not one for each rider it moves. Listens to `student.enrollment.started`,
+stage, not one for each rider it moves. `transportation.run.late` `{run, day, minutes}` (0233, real feeds only).
+Listens to `student.enrollment.started`,
 `student.enrollment.ended`, `student.court_order.reviewed`. No notice is sent by the system (0231 drafts them).
 Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation_runs`.
 
@@ -182,7 +205,10 @@ the only choice until a routing worker is connected), `transportation_estimate_f
 `transportation_measuring_standard` (0230); `transportation_estimate_speed_mph` (5 to 45, default 20) and
 `transportation_bell_margin_minutes` (0 to 60, default 10), which shape only the built-in planner's times (0231);
 `transportation_stop_minutes` (0 to 10, default 1), the minutes at each stop when a routing worker's drive becomes
-stop times (0232).
+stop times (0232). `transportation_gps_provider` (Simulator, Zonar), `transportation_late_minutes` (3 to 60, default
+10), `transportation_arrive_meters` (50 to 500, default 150), `transportation_parent_bus_meters` (100 to 3000,
+default 800), `transportation_family_late_email` (default off), `transportation_position_days` (1 to 365, default
+30) (0233).
 
 ## Tests
 `tests/rules.test.sql` (0227): the sources and items, and that nothing unread is counted.
@@ -203,6 +229,14 @@ notices and that none is sent; that a read names no rider; a second district see
 and counts and no name or id; the worker's door for the service account only; each check on an answer; failed,
 out-of-date, cancelled and handed-on jobs; applying to a draft and the times it works out; road miles marked when
 the order changes; that nothing in force moves; removing a worker.
+`tests/live.test.sql` (0233): no live table is readable; the settings; the simulator's path, waits and late run,
+and that it tells no one; the run states; units and their refusals; readings taken, unknown and refused; reaching
+and passing a stop; one notice to the office for a late run; marking it seen; the family email only when on and
+only once, with no stop or name; the parent's card and each refusal; the Zonar connection's address rule; the
+puller's due list and its error; deleting old positions; service functions closed to people.
+`supabase/functions/zonar-pull/zonar.test.mjs`: the request address, the reader's tolerance and refusal, and that an
+error carries no password or address.
+`app/tests/transportation-live.test.mjs`: what the Live buses tab and the parent's card say from an answer.
 `routing-worker/test_worker.py`: the worker program against stand-ins for K12 Stack and the engine (not a real one).
 `app/tests/transportation-scenarios.test.mjs`: what the Scenarios tab says (stops with counts, the labels on an
 estimate, the check card offering Publish only when the server allows it) and that the screen sends nothing.
@@ -215,8 +249,9 @@ A street background for the demo (needs a map file in storage). Runs drawn along
 (a routing worker, phase 5). Geocoding (decision T2: not built). Drawing an area by clicking on the map: corners
 are typed. The adopted policy as a stored file. Hazardous-area miles and the ten percent limit (phase 10). In scenarios: a publish dated ahead, scenario runs
 drawn on the map, placing one rider by hand from the screen (the function exists), versions of a route's own
-fields. Live positions, Dispatch, the parent card
-(phase 6). Inspections, credential expiry from Human Resource, "may this driver drive" (phase 7). Trips (phase 8).
+fields. Ridership from a provider's card reader (Zonar's Z Pass): not built. The Zonar request and answer formats
+are written from Zonar's overview pages and not checked against its documentation or a live account. Family push
+notifications for a late bus (email only). Inspections, credential expiry from Human Resource, "may this driver drive" (phase 7). Trips (phase 8).
 Special transportation, school of origin and incidents (phase 9, after counsel). State reports and cost (phase 10).
 The campus's own view of its riders (decision T7) and a separate Fleet department. The one-time seat belt report
 of Transp. Code 547.701(f) is not tracked.

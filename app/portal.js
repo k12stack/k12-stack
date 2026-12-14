@@ -14,6 +14,7 @@
 import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
 import { openTool, linkList } from './cloud.js';
 import { providerButtons, wireProviders } from './signin.js';
+import { familyBus } from './family-bus.js';
 
 let H = { logo: () => 'K12 Stack', themeBtn: '' };
 const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -309,10 +310,11 @@ function student(k) {
 // Attendance and the student record (0154 on): each area is asked for by name, so the parent-rights engine decides and logs it.
 function sisFamily(h) {
   const box = $('#sisfamily'); const kids = (h.students || []).filter(k => k.relationship !== 'invited'); if (!box || !kids.length) return;
-  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Attendance, report cards and discipline</h2></div>
+  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Attendance, report cards, discipline and the bus</h2></div>
     ${kids.map(k => `<div class="gradeclass"><h3>${esc(k.name)}</h3><p><button class="ghost" data-att="${esc(k.id)}">Show attendance</button>
       <button class="ghost" data-absent="${esc(k.id)}" data-name="${esc(k.name)}">Report an absence</button>
-      <button class="ghost" data-cards="${esc(k.id)}">Report cards</button> <button class="ghost" data-disc="${esc(k.id)}">Discipline</button></p><div id="att-${esc(k.id)}"></div></div>`).join('')}</section>`;
+      <button class="ghost" data-cards="${esc(k.id)}">Report cards</button> <button class="ghost" data-disc="${esc(k.id)}">Discipline</button>
+      <button class="ghost" data-bus="${esc(k.id)}">Bus today</button></p><div id="att-${esc(k.id)}"></div></div>`).join('')}</section>`;
   box.querySelectorAll('[data-disc]').forEach(b => b.addEventListener('click', async () => {
     const out = $('#att-' + b.dataset.disc);
     try { const r = await rpc('family_discipline', { p_student: b.dataset.disc });
@@ -320,6 +322,9 @@ function sisFamily(h) {
       out.innerHTML = (r.actions || []).length ? `<table class="worktable"><tbody>${r.actions.map(a => `<tr><td>${esc(day(a.date))}</td><td>${esc(a.behavior || '')}</td><td>${esc(a.action || '')}${Number(a.days) ? `, ${esc(a.days)} days` : ''}</td></tr>`).join('')}</tbody></table>
         <p class="small muted">For the full record, ask the campus office.</p>` : '<p class="small">Nothing in the last year.</p>';
     } catch (e) { toast(e.message, 'bad'); } }));
+  // The bus (Transportation, 0233): the server decides whether this guardian sees it, and what of it.
+  box.querySelectorAll('[data-bus]').forEach(b => b.addEventListener('click', async () => {
+    try { $('#att-' + b.dataset.bus).innerHTML = familyBus(await rpc('tr_family_bus', { p_student: b.dataset.bus })); } catch (e) { toast(e.message, 'bad'); } }));
   box.querySelectorAll('[data-cards]').forEach(b => b.addEventListener('click', async () => {
     const out = $('#att-' + b.dataset.cards);
     try { const r = await rpc('family_report_cards', { p_student: b.dataset.cards });

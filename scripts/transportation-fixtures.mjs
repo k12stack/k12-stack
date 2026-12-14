@@ -27,6 +27,15 @@ const CALLS = [
   ['tr_publish_check', 'transportation_director', "(select tr_publish_check(x.id, (select (g ->> 'campus')::uuid from jsonb_array_elements(tr_scenario_compare(x.id) -> 'stages') g where (g ->> 'riders_moved')::int > 0 order by g ->> 'campus_name' limit 1), null) from (select (select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1) id) x)"],
 ];
 const U = 'ef000000-0000-0000-0000-000000000002';
+// The live view (0233) reads where the buses were. The simulator drives the demo district's morning on the last school day
+// before today, up to 7:20 there, so the answer is the same on every run of this script. Run as the database owner: a test database.
+const [DAY, AT] = execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `
+select set_config('k12.org', (select org_id from tr_runs order by created_at limit 1)::text, false) \\g /dev/null
+select d::date as day, ((d::date + time '07:20') at time zone _tr_tz()) as at from generate_series(current_date - 1, current_date - 14, '-1 day') d where is_school_day(d::date, null) limit 1 \\gset w_
+select _tr_simulate(:'w_at'::timestamptz) \\g /dev/null
+select :'w_day' || '|' || :'w_at';`, encoding: 'utf8' }).trim().split('|');
+CALLS.push(['tr_live', 'transportation_director', `tr_live('${AT}'::timestamptz)`],
+  ['tr_run_actual', 'transportation_director', `tr_run_actual((tr_live('${AT}'::timestamptz) -> 'runs' -> 0 ->> 'run')::uuid, '${DAY}')`]);
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `
 insert into auth.users (id) values ('${U}') on conflict do nothing;
 delete from demo_sessions where auth_user_id = '${U}';

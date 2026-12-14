@@ -80,6 +80,11 @@ Work that is worth doing and is not in the current work order. One line each. No
   a rider there would list names); the built-in planner does not add or close runs, move a rider to another stop,
   or use each bus's own seats (it counts every bus as the smallest); an import kind for a scenario. The Scenarios
   tab has run in no browser: its first run is the screens check on GitHub.
+- Live buses (0233), left for later: check the Zonar request and answer against Zonar's own documentation and a
+  read-only test account before any district reads Zonar; deploy `zonar-pull` and schedule its `/scheduled` route
+  (the owner's decision); ridership from Z Pass; a late-bus push notification to families; counsel to confirm the
+  parent card's rule before a district turns it on; the Live buses tab and the parent card have run in no browser
+  (their first run is the screens check on GitHub); `tr_family_bus` writes no disclosure log line.
 - Road routing (0232), left for later: run the worker against a real VROOM and OSRM and check its reading of the
   engine's answer against VROOM's documentation; deploy the `routing-worker` door (the owner's decision); time and
   distance tables for the built-in planner; road distance for eligibility (it would send a home's point out of the

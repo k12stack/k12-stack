@@ -24,6 +24,9 @@ verify_jwt = false    # energy gateways prove themselves like network collectors
 [functions.routing-worker]
 verify_jwt = false    # routing workers prove themselves like network collectors: a one-time setup code, then id.secret
 
+[functions.zonar-pull]
+verify_jwt = false    # /scheduled has no session (checked by KICK_SECRET); /credentials checks the person through the database
+
 [functions.lti]
 verify_jwt = false    # LTI tools have no Supabase session; launches and tokens are signed and checked in the function
 

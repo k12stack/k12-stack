@@ -21,6 +21,7 @@ const options = (list, label = x => x.name) => list.map(x => ({ value: x.id, lab
 const MAPBOX = 'border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-subtle)';
 let mapStop = null;   // the stop picked on the Map screen, kept while the screen redraws after a save
 let srTab = 'In force';   // Stops and routes: what is in force, or the scenarios (phase 5). Kept while the screen redraws
+let mapTab = 'Map';       // Map: the map of stops and runs, or the live buses (phase 6). Kept while the screen redraws
 
 // ---------- riders ----------
 const elig = r => { const e = r.eligibility;
@@ -247,13 +248,17 @@ const pages = {
   },
 
   async Map() {
+    const tab = tabs(['Map', 'Live buses'], mapTab), retab = () => bind('.tabs button', 'click', (e, b) => { mapTab = b.dataset.tab; pages.Map(); });
+    if (mapTab === 'Live buses') {                                  // the live code loads only when this tab is opened
+      main().innerHTML = head('Map', 'Where each bus is now and how each run of the day stands. No rider and no stop is drawn here; a run\'s stops open one run at a time.') + tab + '<div id="trlivebox"></div>';
+      retab(); const L = await import('../transportation-live.js'); await L.draw(document.querySelector('#trlivebox'), pages.Map); return; }
     const [o, hz] = await Promise.all([soft(rpc('tr_map'), null), soft(rpc('tr_hazards'), null)]);
     if (!o) { main().innerHTML = head('Map', NOT_YOURS); return; }
     const H = hz || {}, pols = H.policies || [], areas = H.areas || [], camps = H.campuses || [], W = H.can_write;
     const polBy = Object.fromEntries(pols.map(x => [x.id, x])), areaBy = Object.fromEntries(areas.map(x => [x.id, x])), campBy = Object.fromEntries(camps.map(x => [x.id, x]));
     const E = o.can_route, stops = o.stops || [], by = Object.fromEntries(stops.map(s => [s.id, s])), without = Number(o.stops_without_point || 0);
     if (!by[mapStop]) mapStop = null;
-    main().innerHTML = head('Map', `Depots, stops and runs, with the hazardous areas and the campus points distance is measured to. No rider is on this map: a rider's home and stop open one rider at a time, from ${go('riders', 'Riders')}. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) +
+    main().innerHTML = head('Map', `Depots, stops and runs, with the hazardous areas and the campus points distance is measured to. No rider is on this map: a rider's home and stop open one rider at a time, from ${go('riders', 'Riders')}. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) + tab +
       card('', `<div id="trmap" aria-label="Map of depots, stops, runs, hazardous areas and campus points" style="height:460px;${MAPBOX}"></div>
         <p id="trmapnote" class="muted small" role="status">${esc(o.tiles?.problem || '')}</p>
         <p id="trmapcredit" class="muted small"></p>
@@ -286,6 +291,7 @@ const pages = {
         { h: '', html: h => h.can_undo ? `<button data-undo="${h.id}">Undo</button>` : '' }], { empty: 'No changes yet.', search: false }) +
         '<p class="muted small">Every move of a stop and every change to a run\'s stops is kept here, with who made it. Undo puts it back as it was, and the undo is kept too. A change is undone only while the stop or run is still as that change left it.</p>');
 
+    retab();
     let map = null, pin = null;   // pin: where the dragged pin sits now, not saved until the person says so
     const say = t => { const n = document.querySelector('#trmapnote'); if (n && t) n.textContent = t; };
     const typed = s => formDialog(`Move ${s.name}`, [

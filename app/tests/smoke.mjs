@@ -486,6 +486,18 @@ await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
        'Transportation: an area goes to the server as its corners, latitude first, under the policy that names it'); }
   await page.waitForTimeout(500); page.off('request', watch);
   ok(outside.length === 0, `Transportation: with no district map file the map screen asks nothing of any other site (${outside.slice(0, 3).join(', ') || 'none'})`); }
+// The live buses (phase 6): every run of the morning with its state, a run's stops one run at a time, and no rider.
+await page.goto(base + '/#/transportation/map'); await settled();
+await page.locator('main .tabs button[data-tab="Live buses"]').click(); await page.waitForSelector('#trlivebox table');
+{ const t = await page.textContent('#trlivebox');
+  ok(/simulated/.test(t) && /not real/.test(t) && /Founders north, morning/.test(t) && !/Sample Quarry Road/.test(t) && !/Maria|Rivera/.test(t),
+     'Transportation: the live buses tab says the buses are simulated, lists each run of the morning, and names no stop and no rider');
+  ok((await calls('tr_simulate_now')).length >= 1, 'Transportation: opening the live buses tab moves the simulated buses up to now');
+  await page.locator('#trlivebox [data-actual]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/Sample Quarry Road at Farm Road 7/.test(await page.textContent('#dlg')) && /6:40 AM/.test(await page.textContent('#dlg')), 'Transportation: planned and actual opens one run, with each stop\'s planned time');
+  await shot('transportation-live');
+  await page.locator('#dlg .x').first().click().catch(() => {});
+  await page.locator('main .tabs button[data-tab="Map"]').click(); await settled(); }
 await page.goto(base + '/#/transportation/settings'); await settled();
 { const t = await page.textContent('main');
   ok(/Transportation settings/.test(t) && /Map background/.test(t) && /Address of the district map file/.test(t) && !/competitive procurement/.test(t),
@@ -1341,6 +1353,9 @@ ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3
 await page.click('.portalcard:has-text("Family portal")'); await page.waitForSelector('.stucard');
 ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
 ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');
+await page.locator('[data-bus]').first().click(); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_family_bus'));
+{ const b = await page.textContent('#sisfamily');
+  ok(/Bus 101 at Sample Ridge Court/.test(b) && /about 11 minutes late/.test(b) && /near your stop/.test(b) && !/30\.95/.test(b), 'The family portal shows the bus for the parent\'s child, late or not and whether it is near, with no point written out'); }
 await page.click('[data-invite]'); await page.fill('#sf input[name=email]', 'tutor@example.org'); await page.fill('#sf input[name=rel]', 'Tutor');
 await page.click('#sf button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'invite_family'));

@@ -155,3 +155,14 @@ test('an area or a campus on the map still carries no rider', () => {
     campuses: [{ id: 'c1', name: 'Riverbend Elementary', lat: 29.6012, lng: -95.6205 }], riders: [{ name: 'Ava', home_lat: 29.5 }] }));
   assert.doesNotMatch(text, /Ava|home|29\.5\b|riders/);
 });
+
+// ---------- phase 6 (0233): buses on the Live buses tab ----------
+test('a bus is drawn where it last reported, labelled with its number, and nothing else of it reaches the map', () => {
+  const g = geo({ buses: [{ vehicle: 'v1', bus: '14', lat: 29.61, lng: -95.62, at: '2026-12-11T13:20:00Z', speed_mph: 22, driver: 'Dev' }, { vehicle: 'v2', bus: '15', lat: null, lng: null }] });
+  assert.equal(g.buses.features.length, 1);
+  assert.deepEqual(g.buses.features[0].geometry.coordinates, [-95.62, 29.61]);
+  assert.deepEqual(g.buses.features[0].properties, { id: 'v1', name: '14', late: false });
+  assert.ok(g.points.some(p => p[0] === -95.62 && p[1] === 29.61), 'the map opens where the buses are');
+  assert.equal(geo({ buses: [{ vehicle: 'v1', bus: '14', lat: 29.61, lng: -95.62, late: true }] }).buses.features[0].properties.late, true);
+  assert.equal(geo({}).buses.features.length, 0);
+});

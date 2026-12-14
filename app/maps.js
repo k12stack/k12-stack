@@ -41,7 +41,7 @@ export function corners(text) {
 }
 export const cornersText = shape => (Array.isArray(shape) ? shape : []).map(p => `${Number(p[0])}, ${Number(p[1])}`).join('\n');
 
-// Depots, stops and runs as map features, and, when the screen hands them over, hazardous areas and the campus points
+// Depots, stops and runs as map features, and, when the screen hands them over, hazardous areas, buses (0233) and the campus points
 // distance is measured to. Only these are read: whatever else the data holds stays off the map.
 export function geo(data) {
   const depots = (data?.depots || []).filter(placed), stops = (data?.stops || []).filter(placed);
@@ -49,6 +49,7 @@ export function geo(data) {
   const areas = (data?.areas || []).filter(a => a.active !== false && Array.isArray(a.shape) && a.shape.length >= 3)
     .map(a => ({ ...a, ring: a.shape.map(p => [Number(p[1]), Number(p[0])]) }));   // kept latitude first, drawn longitude first
   const campuses = (data?.campuses || []).filter(placed);
+  const buses = (data?.buses || []).filter(placed);   // the Live buses tab (0233): where each bus last reported, and its number
   return {
     areas: collection(areas.map(a => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...a.ring, a.ring[0]]] },
       properties: { id: a.id, name: a.name, counts: a.counts === true } }))),
@@ -58,7 +59,9 @@ export function geo(data) {
       properties: { id: s.id, name: s.name, boarding: Number(s.boarding || 0), runs: Number(s.runs || 0) } }))),
     runs: collection(runs.map(r => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.line.map(p => [Number(p[0]), Number(p[1])]) },
       properties: { id: r.id, name: r.name, route: r.route } }))),
-    points: [...depots.map(at), ...stops.map(at), ...campuses.map(at), ...areas.flatMap(a => a.ring)],
+    buses: collection(buses.map(b => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at(b) },
+      properties: { id: b.vehicle, name: String(b.bus ?? ''), late: b.late === true } }))),
+    points: [...depots.map(at), ...stops.map(at), ...campuses.map(at), ...areas.flatMap(a => a.ring), ...buses.map(at)],
   };
 }
 
@@ -116,7 +119,7 @@ export function style(C, tiles, origins = own()) {
 function colours() {
   const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
   return { land: v('--surface-subtle'), water: v('--brand-subtle'), road: v('--line-strong'), ink: v('--ink'), line: v('--line'),
-    brand: v('--brand'), surface: v('--surface'), muted: v('--ink-muted'), warn: v('--warning') };
+    brand: v('--brand'), surface: v('--surface'), muted: v('--ink-muted'), warn: v('--warning'), bad: v('--danger') };
 }
 
 let libP = null, pmP = null, protocol = null;
@@ -216,6 +219,11 @@ export async function draw(el, data, opt = {}) {
     map.addLayer({ id: 'campus-names', type: 'symbol', source: 'campuses', layout: label, paint: ink });
     map.addLayer({ id: 'depot-names', type: 'symbol', source: 'depots', layout: label, paint: ink });
     map.addLayer({ id: 'stop-names', type: 'symbol', source: 'stops', minzoom: 11, layout: label, paint: ink });
+    // Buses (0233) go on top: a dot with its number, in the danger colour when its run is late.
+    map.addSource('buses', { type: 'geojson', data: g.buses });
+    map.addLayer({ id: 'buses', type: 'circle', source: 'buses', paint: { 'circle-radius': 9, 'circle-color': ['case', ['==', ['get', 'late'], true], C.bad, C.ink],
+      'circle-stroke-color': C.surface, 'circle-stroke-width': 2 } });
+    map.addLayer({ id: 'bus-names', type: 'symbol', source: 'buses', layout: { ...label, 'text-offset': [0, 1.1] }, paint: { ...ink, 'text-color': C.ink } });
     map.on('click', 'stops', e => { const f = e.features && e.features[0]; if (f && opt.onPick && !pin) opt.onPick(f.properties.id); });
     map.on('mouseenter', 'stops', () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'stops', () => { map.getCanvas().style.cursor = ''; });

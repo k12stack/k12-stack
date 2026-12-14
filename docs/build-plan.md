@@ -95,9 +95,10 @@ sign-in are right before it cares how many stacks there are.
 4. **Close the open stacks**: Public Information phases 7 to 10; Planning and Funding 3b and 4b; Energy's later phases.
 5. **Transportation**: opened 2026-12-12 (`docs/work-orders/2026-12-12-transportation.md`). Research, the game plan,
    phase 1 (the rules, read, 0227), phase 2 (the foundation, 0228), phase 3 (maps, 0229), phase 4 (distance and
-   eligibility, 0230) and phase 5 (scenarios, 0231; the routing worker, 0232) are built and wait for the owner's
-   merge. Deploying the routing worker's door and where a district runs the worker are the owner's decisions. Phase 6
-   (Live) is next.
+   eligibility, 0230), phase 5 (scenarios, 0231; the routing worker, 0232) and phase 6 (live buses, 0233) are built
+   and wait for the owner's merge. Deploying the routing worker's door and `zonar-pull`, where a district runs the
+   worker, and whether a district reads Zonar are the owner's and the district's decisions. Phase 7 (fleet and
+   drivers) is next.
 6. **New stacks**, each replacing a recurring subscription, in `docs/backlog.md` › Stack candidates. First two:
    Child Nutrition, then Safety and Emergency Management.
 7. **The SIS's unbuilt parts** (fees, immunisations, state reporting) as their sources are supplied.
