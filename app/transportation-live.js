@@ -34,6 +34,7 @@ export const ackable = (n, canDispatch) => !!canDispatch && !!n.late && !n.late.
 export const liveHead = d => {
   const parts = [];
   if (d.simulated) parts.push('These buses are simulated: the built-in simulator drives each run on its planned times, and one run a day runs late. Their positions are made up for trying the screen, not real.');
+  else if (d.provider === 'Simulator') parts.push('No GPS provider is connected yet, so no bus is shown. A Manager connects Zonar below, then sets the GPS provider to Zonar in Settings.');
   else {
     const c = d.connection || {};
     parts.push(`Positions come from ${esc(d.provider)}.`);
@@ -73,7 +74,7 @@ export const unitRows = d => table(d.units || [], [{ h: 'Bus', k: 'bus' }, { h: 
   { h: '', html: u => `<button data-unit="${esc(u.vehicle)}">Set</button>` }], { empty: 'No bus is on record.', search: false });
 
 export const connectionBody = d => { const c = d.connection;
-  const head = d.simulated ? '<p class="muted">The district simulates its buses. To read them from Zonar instead, connect the account here, then set the GPS provider to Zonar in Settings.</p>'
+  const head = d.provider === 'Simulator' ? '<p class="muted">The district does not read its buses from a GPS provider yet. To read them from Zonar, connect the account here, then set the GPS provider to Zonar in Settings.</p>'
     : `<p class="muted">The GPS provider in Settings is ${esc(d.provider)}.</p>`;
   if (!c) return head + '<p>No Zonar account is connected.</p>';
   return head + `<p>Account <b>${esc(c.account)}</b> at ${esc(c.base_url)}. Connected by ${esc(c.owner || 'someone no longer on record')}${c.saved_at ? `, ${esc(when(c.saved_at))}` : ''}.</p>

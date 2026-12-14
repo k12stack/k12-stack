@@ -41,6 +41,11 @@ test('the heading says the buses are simulated when they are, and when the day i
   assert.doesNotMatch(z, /simulated/i);
   assert.match(z, /Zonar/);
   assert.match(liveHead({ ...L, provider: 'Zonar', simulated: false, connection: { last_error: 'The Zonar request answered <401>.' } }), /answered &lt;401&gt;/);
+  // A real district with no feed yet: no made-up buses, and the screen says what to do.
+  const none = liveHead({ ...L, provider: 'Simulator', simulated: false });
+  assert.match(none, /No GPS provider is connected/);
+  assert.doesNotMatch(none, /simulated|Positions come from Simulator/i);
+  assert.match(connectionBody({ provider: 'Simulator', simulated: false, connection: null }), /connect the account here/);
 });
 
 test('the run list shows every run of the morning, its bus and its state, with no stop and no rider', () => {

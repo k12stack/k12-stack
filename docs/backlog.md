@@ -84,7 +84,9 @@ Work that is worth doing and is not in the current work order. One line each. No
   read-only test account before any district reads Zonar; deploy `zonar-pull` and schedule its `/scheduled` route
   (the owner's decision); ridership from Z Pass; a late-bus push notification to families; counsel to confirm the
   parent card's rule before a district turns it on; the Live buses tab and the parent card have run in no browser
-  (their first run is the screens check on GitHub); `tr_family_bus` writes no disclosure log line.
+  (their first run is the screens check on GitHub); a run from school ends at its depot, untested; from the review:
+  two first-late readings at once can race on the late-run insert, readings out of order are taken as they come,
+  the tab's refresh timer could stack, and sandbox copies carry the live tables' rows.
 - Road routing (0232), left for later: run the worker against a real VROOM and OSRM and check its reading of the
   engine's answer against VROOM's documentation; deploy the `routing-worker` door (the owner's decision); time and
   distance tables for the built-in planner; road distance for eligibility (it would send a home's point out of the

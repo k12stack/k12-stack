@@ -15,7 +15,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { encrypt, decrypt } from '../canva/canva.js';
 import { kickAllowed } from '../_shared/kick.js';
-import { pull, safeError } from './zonar.js';
+import { pull, safeError, dbData } from './zonar.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const origin = env('ALLOWED_ORIGIN');
@@ -32,17 +32,18 @@ Deno.serve(async (req) => {
 
   if (path === '/scheduled') {
     if (!env('KICK_SECRET') || !kickAllowed(req.headers, env('KICK_SECRET'))) return reply(403, { error: 'Not allowed' });
-    const { data: due } = await service.rpc('tr_gps_due');
+    let due;
+    try { due = dbData(await service.rpc('tr_gps_due'), 'Listing the districts to read'); } catch (e) { return reply(502, { error: safeError(e) }); }
     const out = [];
     for (const d of due ?? []) {
       let user = '', pass = '';
       try {
-        const { data: t } = await service.rpc('oauth_tokens_get', { p_org: d.org, p_person: d.owner, p_provider: 'zonar' });
+        const t = dbData(await service.rpc('oauth_tokens_get', { p_org: d.org, p_person: d.owner, p_provider: 'zonar' }), 'Reading the saved sign-in');
         if (!t?.allowed) throw new Error('The Zonar connection has no saved sign-in. A Manager enters it again.');
         [user, pass] = JSON.parse(await decrypt(t.access_enc, env('TOKEN_ENCRYPTION_KEY')));
         const rows = await pull(fetch, d, user, pass);
-        const { data: rec } = await service.rpc('tr_record_positions', { p_org: d.org, p_source: 'zonar', p_rows: rows });
-        await service.rpc('tr_gps_pulled', { p_org: d.org, p_provider: 'zonar', p_error: rec?.error ?? null, p_positions: rec?.taken ?? 0 });
+        const rec = dbData(await service.rpc('tr_record_positions', { p_org: d.org, p_source: 'zonar', p_rows: rows }), 'Saving the readings');
+        dbData(await service.rpc('tr_gps_pulled', { p_org: d.org, p_provider: 'zonar', p_error: null, p_positions: rec?.taken ?? 0 }), 'Noting the read');
         out.push({ org: d.org, taken: rec?.taken ?? 0, unknown: rec?.unknown ?? 0, refused: rec?.refused ?? 0 });
       } catch (e) {
         const msg = safeError(e, [user, pass]);
@@ -69,8 +70,8 @@ Deno.serve(async (req) => {
       // The right to set this up, and the address, are checked in the database; the owner is the person saving it.
       const { data: ok } = await sb.rpc('tr_gps_connection_save', { p_account: account, p_base_url: base_url });
       if (!ok?.allowed) return reply(403, ok ?? { error: 'Not allowed' });
-      await service.rpc('oauth_tokens_put', { p_org: me.org, p_person: me.person, p_provider: 'zonar',
-        p_access_enc: await encrypt(JSON.stringify([String(username), String(password)]), env('TOKEN_ENCRYPTION_KEY')), p_refresh_enc: null, p_expires_at: null });
+      dbData(await service.rpc('oauth_tokens_put', { p_org: me.org, p_person: me.person, p_provider: 'zonar',
+        p_access_enc: await encrypt(JSON.stringify([String(username), String(password)]), env('TOKEN_ENCRYPTION_KEY')), p_refresh_enc: null, p_expires_at: null }), 'Saving the sign-in');
       return reply(200, { allowed: true });
     }
     return reply(404, { error: 'Unknown route' });

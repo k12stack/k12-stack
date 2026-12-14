@@ -2,14 +2,16 @@
 -- docs/design/transportation.md, rules 6 to 8).
 --
 -- Buses report where they are. A district's real feed comes from its GPS provider (Zonar is the first; the server
--- pulls it with a read-only account, supabase/functions/zonar-pull). Without one, and in every demo, the simulator
--- drives the buses along their runs. The same code reads both.
+-- pulls it with a read-only account, supabase/functions/zonar-pull). In a demo district or a sandbox the simulator
+-- drives the buses along their runs; a real district never has simulated buses. The same code reads both.
 --
 -- What holds, by construction:
 --   * A reading is a bus, a time and a point. It is tied to a bus through the unit the district entered for it;
 --     a reading from a unit nobody entered is counted and dropped. Readings are kept only the district's days.
---   * A stop is reached when the bus comes within the district's metres of it, at the time of that reading. A stop
---     with no reading near it is passed when the bus reaches a later stop. No time is claimed for a passed stop.
+--   * A stop is reached when the bus comes within the district's metres of it, at the time of that reading, ahead of
+--     the furthest stop reached and no more than ten minutes before its time. A stop with no reading near it is
+--     passed when the bus reaches a later stop, or the school (to school) or its depot (from school) at the end.
+--     No time is claimed for a passed stop.
 --   * A run is late when it is behind its stop times by the district's minutes, at the last stop it reached or at
 --     a stop it is overdue for. Only while its bus is reporting: a bus not heard from in ten minutes shows no
 --     signal, never late.
@@ -19,8 +21,9 @@
 --   * The simulator's lateness is pretend: it is marked simulated, raises no event and tells no one.
 --   * A parent sees their own child's stop, its time, the bus number and whether it is late. The bus's position
 --     shows only while it is fresh and near the child's stop. Only a verified guardian with access to school
---     information, not on the campus's restricted list, and with no order on file that limits pickup or
---     possession (or one still under review), sees the card. Counsel should confirm that rule.
+--     information, not on the campus's restricted list, with no order on file that limits pickup or possession
+--     (or one still under review) or restricts contact, and where no other guardian's address is kept
+--     confidential, sees the card. Each opening is logged as a disclosure. Counsel should confirm that rule.
 --   * Zonar's password never reaches the database. The edge function keeps it encrypted, as connectors do.
 -- Not here: ridership from card readers (Zonar Z Pass), speeds and idling, a driver's tablet, route replay.
 
@@ -73,7 +76,8 @@ create table tr_stop_visits (
   id uuid primary key default gen_random_uuid(), run_stop uuid not null references tr_run_stops(id) on delete cascade, day date not null,
   reached_at timestamptz,                                          -- null: passed, seen only at a later stop
   passed boolean not null default false, source text not null check (source in ('simulator', 'zonar')),
-  check ((reached_at is null) = passed)
+  passed_at timestamptz,                                           -- when the reading that passed it came, so a look back is true to then
+  check ((reached_at is null) = passed), check (passed = (passed_at is not null))
 );
 create table tr_late_runs (
   id uuid primary key default gen_random_uuid(), run uuid not null references tr_runs(id) on delete cascade, day date not null,
@@ -108,6 +112,11 @@ $$;
 create or replace function _tr_provider() returns text language sql stable security definer set search_path = public as $$
   select case when _setting('transportation_gps_provider') #>> '{}' = 'Zonar' then 'Zonar' else 'Simulator' end
 $$;
+-- The simulator drives only a demo district or a sandbox copy of one. A real district never has made-up buses,
+-- so no parent or office screen there can show one, whatever the provider setting says.
+create or replace function _tr_simulates() returns boolean language sql stable security definer set search_path = public as $$
+  select _tr_provider() = 'Simulator' and coalesce((select kind from organizations where id = current_org()), 'district') in ('demo', 'sandbox')
+$$;
 -- A planned stop time on a day, in the district's time zone.
 create or replace function _tr_at(p_day date, p_at time) returns timestamptz language sql stable security definer set search_path = public as $$
   select (p_day + p_at) at time zone _tr_tz()
@@ -131,12 +140,10 @@ declare veh uuid; first_p timestamptz; last_p timestamptz; n int; n_done int; de
         seen timestamptz; mins int; st text; late_m int := _tr_setting_num('transportation_late_minutes', 3, 60, 10)::int;
 begin
   select ro.vehicle into veh from tr_runs r join tr_routes ro on ro.id = r.route where r.id = p_run;
-  with s as (select rs.seq, _tr_at(p_day, rs.at) as planned, v.reached_at, coalesce(v.passed, false) as passed
+  with s as (select rs.seq, _tr_at(p_day, rs.at) as planned, v.reached_at, coalesce(v.passed and v.passed_at <= p_at, false) as skipped
                from tr_run_stops rs left join tr_stop_visits v on v.run_stop = rs.id and v.day = p_day
               where rs.run = p_run and rs.at is not null),
-       hi as (select coalesce(max(seq), 0) as seq from s where reached_at <= p_at),
-       e as (select s.seq, s.planned, s.reached_at, coalesce(s.reached_at <= p_at, false) as got,
-                    (s.passed and s.seq < (select seq from hi)) as skipped from s)
+       e as (select s.seq, s.planned, s.reached_at, coalesce(s.reached_at <= p_at, false) as got, s.skipped from s)
   select min(planned), max(planned), count(*), count(*) filter (where got or skipped),
          (select extract(epoch from e2.reached_at - e2.planned) / 60 from e e2 where e2.got order by e2.seq desc limit 1),
          (select extract(epoch from p_at - e3.planned) / 60 from e e3 where not e3.got and not e3.skipped order by e3.seq limit 1)
@@ -158,7 +165,7 @@ end $$;
 -- After a reading: is the run late now? The first time on a run and day, a real feed tells people; the simulator does not.
 create or replace function _tr_check_late(p_run uuid, p_day date, p_at timestamptz, p_simulated boolean) returns void
 language plpgsql security definer set search_path = public as $$
-declare s jsonb := _tr_run_state(p_run, p_day, p_at); lr tr_late_runs; ev bigint; head uuid; bus text; rname text; mins int; n int := 0; g record;
+declare s jsonb := _tr_run_state(p_run, p_day, p_at); lr tr_late_runs; ev bigint; head uuid; bus text; rname text; mins int; n int := 0; g record; studs uuid[];
 begin
   select * into lr from tr_late_runs where run = p_run and day = p_day for update;
   if s ->> 'state' <> 'Late' then
@@ -182,14 +189,16 @@ begin
   end if;
   if coalesce((_setting('transportation_family_late_email') #>> '{}')::boolean, false)
      and coalesce((select kind from organizations where id = current_org()), 'sandbox') <> 'sandbox' then
-    -- Parents of riders on this run whose stop the bus has not reached or passed. Student Records' rules decide who.
+    -- Parents of riders on this run whose stop the bus has not reached or passed. Student Records' rules decide who,
+    -- and only a parent who may see that child's bus card is told: an order or a confidential address keeps the email back too.
+    select coalesce(array_agg(distinct rd.student), '{}') into studs from tr_assignments x join tr_riders rd on rd.id = x.rider
+      join tr_run_stops rs on rs.run = x.run and rs.stop = x.stop
+      left join tr_stop_visits v on v.run_stop = rs.id and v.day = p_day
+     where x.run = p_run and x.starts_on <= p_day and (x.ends_on is null or x.ends_on >= p_day) and v.id is null;
     for g in
       select distinct a.person, a.channel_hints ->> 'email' as email, a.channel_hints ->> 'name' as name
-        from student_guardians_audience(jsonb_build_object('students',
-               (select coalesce(jsonb_agg(distinct rd.student), '[]') from tr_assignments x join tr_riders rd on rd.id = x.rider
-                  join tr_run_stops rs on rs.run = x.run and rs.stop = x.stop
-                  left join tr_stop_visits v on v.run_stop = rs.id and v.day = p_day
-                 where x.run = p_run and x.starts_on <= p_day and (x.ends_on is null or x.ends_on >= p_day) and v.id is null))) a
+        from student_guardians_audience(jsonb_build_object('students', to_jsonb(studs))) a
+       where exists (select 1 from unnest(studs) st where coalesce((_tr_family_bus(st, a.person, p_at) ->> 'allowed')::boolean, false))
     loop
       if _queue_email('transportation_late', null, g.email, g.name, 'Bus ' || bus || ' is running late',
            'Bus ' || bus || ' is running about ' || mins || ' minutes late. It last reported at ' || to_char(p_at at time zone _tr_tz(), 'FMHH12:MI AM') || '.'
@@ -205,21 +214,34 @@ end $$;
 create or replace function _tr_take(p_vehicle uuid, p_at timestamptz, p_lat numeric, p_lng numeric, p_speed numeric, p_heading int, p_source text) returns void
 language plpgsql security definer set search_path = public as $$
 declare d date := (p_at at time zone _tr_tz())::date; arrive numeric := _tr_setting_num('transportation_arrive_meters', 50, 500, 150); r record; top int;
+        el numeric; eg numeric;
 begin
   insert into tr_positions (vehicle, at, lat, lng, speed_mph, heading, source) values (p_vehicle, p_at, p_lat, p_lng, p_speed, p_heading, p_source);
-  for r in select x.id from tr_runs x join tr_routes ro on ro.id = x.route
+  for r in select x.id, x.direction, x.campus, coalesce(dp.lat, vd.lat) as dlat, coalesce(dp.lng, vd.lng) as dlng
+             from tr_runs x join tr_routes ro on ro.id = x.route join tr_vehicles v on v.id = ro.vehicle
+             left join tr_depots dp on dp.id = ro.depot left join tr_depots vd on vd.id = v.depot
             where ro.vehicle = p_vehicle and x.active and ro.active
               and exists (select 1 from tr_run_stops rs where rs.run = x.id and rs.at is not null
                            group by rs.run having p_at between min(_tr_at(d, rs.at)) - interval '15 minutes' and max(_tr_at(d, rs.at)) + interval '60 minutes')
   loop
+    -- The furthest stop already reached. A stop counts as reached only ahead of it, and no more than ten minutes
+    -- before its time: a bus that drives by a later stop on its way to the first has not served it.
+    select max(rs.seq) into top from tr_run_stops rs join tr_stop_visits v on v.run_stop = rs.id and v.day = d where rs.run = r.id and v.reached_at is not null;
     insert into tr_stop_visits (run_stop, day, reached_at, passed, source)
       select rs.id, d, p_at, false, p_source from tr_run_stops rs join tr_stops s on s.id = rs.stop
-       where rs.run = r.id and rs.at is not null and s.lat is not null and _tr_meters(s.lat, s.lng, p_lat, p_lng) <= arrive
+       where rs.run = r.id and rs.at is not null and s.lat is not null and rs.seq > coalesce(top, 0)
+         and p_at >= _tr_at(d, rs.at) - interval '10 minutes' and _tr_meters(s.lat, s.lng, p_lat, p_lng) <= arrive
     on conflict (run_stop, day) do nothing;
     select max(rs.seq) into top from tr_run_stops rs join tr_stop_visits v on v.run_stop = rs.id and v.day = d where rs.run = r.id and v.reached_at is not null;
     if top is not null then
-      insert into tr_stop_visits (run_stop, day, reached_at, passed, source)
-        select rs.id, d, null, true, p_source from tr_run_stops rs where rs.run = r.id and rs.seq < top and rs.at is not null
+      -- The end of the run: the school for a run to school, the depot for one from school. A bus there has passed every stop left.
+      if r.direction = 'To school' then select cp.lat, cp.lng into el, eg from _tr_campus_point(r.campus) cp;
+      else el := r.dlat; eg := r.dlng; end if;
+      if el is not null and _tr_meters(el, eg, p_lat, p_lng) <= arrive then
+        top := (select max(rs.seq) + 1 from tr_run_stops rs where rs.run = r.id);
+      end if;
+      insert into tr_stop_visits (run_stop, day, reached_at, passed, passed_at, source)
+        select rs.id, d, null, true, p_at, p_source from tr_run_stops rs where rs.run = r.id and rs.seq < top and rs.at is not null
       on conflict (run_stop, day) do nothing;
     end if;
     perform _tr_check_late(r.id, d, p_at, p_source = 'simulator');
@@ -236,6 +258,7 @@ declare tz text := _tr_tz(); d date := (p_at at time zone _tr_tz())::date; day_s
         dl int; lo timestamptz; hi timestamptz; g timestamptz; ct timestamptz[]; ck int[]; c record; last_t timestamptz; i int; f numeric;
         x numeric; y numeric; taken int := 0;
 begin
+  if not _tr_simulates() then return jsonb_build_object('positions', 0); end if;
   delete from tr_positions where at < now() - make_interval(days => _tr_setting_num('transportation_position_days', 1, 365, 30)::int);
   for r in select x0.id as run, ro.vehicle, coalesce(dp.lat, vd.lat) as dlat, coalesce(dp.lng, vd.lng) as dlng,
                   (select min(_tr_at(d, rs.at)) from tr_run_stops rs where rs.run = x0.id and rs.at is not null) as first_at
@@ -368,6 +391,9 @@ begin
   if _tr_provider() <> 'Simulator' then
     return refuse('transportation.view', 'The district reads its buses from its GPS provider, so there are no simulated buses to move.');
   end if;
+  if not _tr_simulates() then
+    return refuse('transportation.view', 'The simulator drives only the demo district. Connect the district''s GPS provider to see its buses.');
+  end if;
   return a || _tr_simulate(now());
 end $$;
 
@@ -376,7 +402,7 @@ declare t timestamptz := coalesce(p_at, now()); d date := (coalesce(p_at, now())
 begin
   if not _tr_can('transportation.view') then return null; end if;
   mg := _tr_can('transportation.gps.manage');
-  out_ := jsonb_build_object('allowed', true, 'provider', _tr_provider(), 'simulated', _tr_provider() = 'Simulator', 'at', t, 'day', d,
+  out_ := jsonb_build_object('allowed', true, 'provider', _tr_provider(), 'simulated', _tr_simulates(), 'at', t, 'day', d,
     'school_day', is_school_day(d, null), 'can_dispatch', _tr_can('transportation.dispatch'), 'can_manage', mg,
     'late_minutes', _tr_setting_num('transportation_late_minutes', 3, 60, 10),
     'runs', (select coalesce(jsonb_agg(q.j order by q.first_at, q.name), '[]') from (
@@ -481,8 +507,14 @@ begin
   if exists (select 1 from student_restricted_contacts c where c.student = p_student and c.active and lower(c.email) = lower(coalesce(g.email, ''))) then return no_; end if;
   if exists (select 1 from court_orders o join court_order_effects e on e.court_order = o.id
               where o.student = p_student and o.review_status <> 'superseded' and (o.expiration_date is null or o.expiration_date >= d)
-                and e.guardian = p_guardian and e.permission in ('physical_possession', 'authorized_pickup')
-                and (e.effect in ('deny', 'limit', 'unclear') or o.review_status in ('uploaded', 'under_review', 'ambiguous'))) then
+                and e.guardian = p_guardian
+                and ((e.permission in ('physical_possession', 'authorized_pickup')
+                      and (e.effect in ('deny', 'limit', 'unclear') or o.review_status in ('uploaded', 'under_review', 'ambiguous')))
+                     or (e.permission = 'contact_restrictions' and e.effect <> 'no_change'))) then
+    return no_;
+  end if;
+  -- Where the campus keeps another guardian's address confidential, the stop could lead to that home: no card.
+  if exists (select 1 from student_guardians o where o.student = p_student and o.active and o.address_confidential and o.guardian <> p_guardian) then
     return no_;
   end if;
   return jsonb_build_object('allowed', true, 'day', d, 'rides', (select coalesce(jsonb_agg(q.j order by q.at), '[]') from (
@@ -503,14 +535,19 @@ begin
      where rd.student = p_student and rs.at is not null) q));
 end $$;
 
-create or replace function tr_family_bus(p_student uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare me uuid := current_guardian_id();
+-- Each opening is a disclosure from the student's record, logged as the rest of the portal is.
+create or replace function tr_family_bus(p_student uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := current_guardian_id(); out_ jsonb;
 begin
   if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in to the parent portal.'); end if;
-  return _tr_family_bus(p_student, me, now());
+  out_ := _tr_family_bus(p_student, me, now());
+  if (out_ ->> 'allowed')::boolean then
+    insert into disclosure_log (student, guardian, area, basis) values (p_student, me, 'transportation', 'parent rights');
+  end if;
+  return out_;
 end $$;
 
-revoke all on function _tr_tz(), _tr_provider(), _tr_at(date, time), _tr_clock(timestamptz), _tr_sim_delay(uuid, date), _tr_run_state(uuid, date, timestamptz),
+revoke all on function _tr_tz(), _tr_provider(), _tr_simulates(), _tr_at(date, time), _tr_clock(timestamptz), _tr_sim_delay(uuid, date), _tr_run_state(uuid, date, timestamptz),
   _tr_check_late(uuid, date, timestamptz, boolean), _tr_take(uuid, timestamptz, numeric, numeric, numeric, int, text), _tr_simulate(timestamptz),
   _tr_family_bus(uuid, uuid, timestamptz) from public, anon, authenticated;
 revoke all on function tr_record_positions(uuid, text, jsonb), tr_gps_due(), tr_gps_pulled(uuid, text, text, int) from public, anon, authenticated;

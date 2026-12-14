@@ -1,7 +1,7 @@
 // node supabase/functions/zonar-pull/zonar.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { positionsUrl, readPositions, safeError, pull } from './zonar.js';
+import { positionsUrl, readPositions, safeError, pull, dbData } from './zonar.js';
 
 test('the request asks for every asset now, on the saved address, with the account', () => {
   const u = new URL(positionsUrl('https://omi.zonarsystems.net/interface.php', 'acme', 'reader', 'p&ss=1'));
@@ -49,4 +49,12 @@ test('a pull reads the feed once and hands back the rows; a refused answer gives
   assert.equal(calls.length, 1); assert.equal(rows.length, 1);
   const no = async () => ({ ok: false, status: 401, json: async () => ({}) });
   await assert.rejects(pull(no, { base_url: 'https://omi.zonarsystems.net/interface.php', account: 'acme' }, 'u', 'p'), /answered 401\.$/);
+});
+
+test('a database call that fails is a failure with a plain message, never a pull that read nothing', () => {
+  assert.deepEqual(dbData({ data: { taken: 3 }, error: null }, 'Saving the readings'), { taken: 3 });
+  assert.throws(() => dbData({ data: null, error: { message: 'permission denied for function tr_record_positions', code: '42501' } }, 'Saving the readings'),
+    (e) => e.message === 'Saving the readings failed in the database.' && !/42501|permission/.test(e.message));
+  assert.throws(() => dbData({ data: { error: 'Readings come as a list of at most 5000, from a known provider.' }, error: null }, 'Saving the readings'),
+    (e) => e.message === 'Readings come as a list of at most 5000, from a known provider.');
 });

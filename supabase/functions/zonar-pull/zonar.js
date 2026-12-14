@@ -76,3 +76,11 @@ export async function pull(fetchFn, conn, username, password) {
   try { body = await r.json(); } catch { throw new Error('The Zonar answer was not JSON. Check the request against Zonar\'s documentation.'); }
   return readPositions(body);
 }
+
+/** The data of a database call. A call that failed, or that answered with its own error, throws a plain message,
+ * so the pull is recorded as failed and the database's own wording never reaches the screen. */
+export function dbData({ data, error }, what) {
+  if (error) throw new Error(`${what} failed in the database.`);
+  if (data && typeof data === 'object' && typeof data.error === 'string') throw new Error(data.error);
+  return data;
+}

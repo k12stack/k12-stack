@@ -79,9 +79,18 @@ select t_ok(tr_live() is null and not t_allowed(tr_simulate_now()), 'A driver op
 :as
 select t_ok(tr_live() is null, 'A teacher opens no live view');
 
--- ------------------------------------------------------------------ the simulator drives the day
+-- ------------------------------------------------------------------ the simulator only drives demo districts
+\set WHO :ROU
+:as
+select t_ok(not t_allowed(tr_simulate_now()) and not (tr_live() ->> 'simulated')::boolean,
+            'In a real district nobody moves a simulated bus, and the live view does not call its buses simulated');
 reset role;
 select set_config('k12.org', :'org', false) \gset
+select t_ok((_tr_simulate((:'d1'::date + time '06:58') at time zone :'tz') ->> 'positions')::int = 0 and not exists (select 1 from tr_positions),
+            'The simulator writes nothing in a real district, so no parent can be shown a made-up bus');
+update organizations set kind = 'demo' where id = :'org';
+
+-- ------------------------------------------------------------------ the simulator drives the day (a demo district)
 select t_ok((select count(*) from (select _tr_sim_delay(r, :'d1'::date) as m from unnest(array[:'run_a', :'run_b']::uuid[]) r) x where m = 12) = 1
         and (select count(*) from (select _tr_sim_delay(r, :'d1'::date) as m from unnest(array[:'run_a', :'run_b']::uuid[]) r) x where m = 0) = 1,
             'The simulator runs exactly one run a day twelve minutes late, so the demo always shows one');
@@ -119,7 +128,10 @@ select t_ok(tr_run_actual(:'late_run', :'d1') -> 'stops' -> 0 ->> 'planned' is n
             'Planned against actual: each stop with its time, when the bus reached it and by how much');
 select t_ok(t_allowed(tr_simulate_now()), 'Office staff may move the simulated buses to now while the district uses the simulator');
 
--- ------------------------------------------------------------------ a real feed: Zonar units
+-- ------------------------------------------------------------------ a real feed: Zonar units (a real district again)
+reset role;
+update organizations set kind = 'district' where id = :'org';
+set role authenticated;
 \set WHO :ROU
 :as
 select t_ok(not t_allowed(tr_set_gps_unit(:'bus14', 'Z-14')), 'A Specialist does not tie a bus to a GPS unit');
@@ -175,7 +187,12 @@ select tr_record_positions(:'org', 'zonar', jsonb_build_array(
 select t_ok((select v.reached_at is not null from tr_stop_visits v join tr_run_stops rs on rs.id = v.run_stop where rs.run = :'run_a' and rs.stop = :'s2' and v.day = :'d2'),
             'Bus 14 reaches its second stop at 7:29');
 
--- A bus seen at a later stop has passed the earlier one, even when no reading fell near it.
+-- A bus seen at a later stop has passed the earlier one, even when no reading fell near it. Driving by a later stop
+-- long before its time is not reaching it.
+select tr_record_positions(:'org', 'zonar', jsonb_build_array(
+  jsonb_build_object('unit', 'Z-15', 'at', (:'d2'::date + time '06:46') at time zone :'tz', 'lat', 29.64, 'lng', -95.64))) as rec5a \gset
+select t_ok(not exists (select 1 from tr_stop_visits v join tr_run_stops rs on rs.id = v.run_stop where rs.run = :'run_b' and v.day = :'d2'),
+            'A bus driving by a later stop well before its time has not reached it, and the stops before it are not marked passed');
 select tr_record_positions(:'org', 'zonar', jsonb_build_array(
   jsonb_build_object('unit', 'Z-15', 'at', (:'d2'::date + time '07:09') at time zone :'tz', 'lat', 29.64, 'lng', -95.64))) as rec5 \gset
 select t_ok((select v.reached_at is null and v.passed from tr_stop_visits v join tr_run_stops rs on rs.id = v.run_stop where rs.run = :'run_b' and rs.stop = :'s3' and v.day = :'d2'),
@@ -195,6 +212,16 @@ select t_ok((select acknowledged_by = :'ROU'::uuid and note ~ 'train' from tr_la
 -- ------------------------------------------------------------------ families, when the district turns it on
 update settings set value = 'true'::jsonb where key = 'transportation_family_late_email';
 select set_config('k12.org', :'org', false) \gset
+begin;
+insert into court_orders (order_no, student, document_sha256, uploaded_by, review_status, reviewed_by, reviewed_at, effective_date)
+  values (902, :'AVA', repeat('b', 64), :'DIRT', 'reviewed', :'DIRT', now(), current_date - 1) returning id as co0 \gset
+insert into court_order_effects (court_order, guardian, permission, effect) values (:'co0', :'MOM', 'authorized_pickup', 'deny');
+select tr_record_positions(:'org', 'zonar', jsonb_build_array(
+  jsonb_build_object('unit', 'Z-14', 'at', (:'d3'::date + time '07:04') at time zone :'tz', 'lat', 29.6101, 'lng', -95.6101),
+  jsonb_build_object('unit', 'Z-14', 'at', (:'d3'::date + time '07:26') at time zone :'tz', 'lat', 29.615, 'lng', -95.615))) as rec6x \gset
+select t_ok(not exists (select 1 from email_outbox where kind = 'transportation_late') and exists (select 1 from tr_late_runs where day = :'d3' and run = :'run_a'),
+            'A parent an order keeps from pickup gets no late-bus email, though the run is late');
+rollback;
 select tr_record_positions(:'org', 'zonar', jsonb_build_array(
   jsonb_build_object('unit', 'Z-14', 'at', (:'d3'::date + time '07:04') at time zone :'tz', 'lat', 29.6101, 'lng', -95.6101),
   jsonb_build_object('unit', 'Z-14', 'at', (:'d3'::date + time '07:26') at time zone :'tz', 'lat', 29.615, 'lng', -95.615))) as rec6 \gset
@@ -233,6 +260,21 @@ select t_ok(not (_tr_family_bus(:'AVA', :'MOM', (:'d3'::date + time '07:28') at 
             'A reviewed order that denies pickup hides the bus and the stop');
 rollback;
 begin;
+insert into court_orders (order_no, student, document_sha256, uploaded_by, review_status, reviewed_by, reviewed_at, effective_date)
+  values (903, :'AVA', repeat('c', 64), :'DIRT', 'reviewed', :'DIRT', now(), current_date - 1) returning id as co2 \gset
+insert into court_order_effects (court_order, guardian, permission, effect) values (:'co2', :'MOM', 'contact_restrictions', 'limit');
+select t_ok(not (_tr_family_bus(:'AVA', :'MOM', (:'d3'::date + time '07:28') at time zone :'tz') ->> 'allowed')::boolean,
+            'An order that restricts contact hides the bus and the stop');
+rollback;
+begin;
+insert into guardians (id, full_name, email) values ('f1000000-0000-0000-0000-0000000000f9', 'Pat Sample', 'pat@example.org');
+insert into student_guardians (student, guardian, relationship, is_primary, identity_verified, address_confidential)
+  values (:'AVA', 'f1000000-0000-0000-0000-0000000000f9', 'parent', false, true, true);
+select t_ok(not (_tr_family_bus(:'AVA', :'MOM', (:'d3'::date + time '07:28') at time zone :'tz') ->> 'allowed')::boolean
+        and (_tr_family_bus(:'AVA', 'f1000000-0000-0000-0000-0000000000f9', (:'d3'::date + time '07:28') at time zone :'tz') ->> 'allowed')::boolean,
+            'When the campus keeps one guardian''s address confidential, the other guardian is not shown the stop; the protected guardian still is');
+rollback;
+begin;
 update student_guardians set identity_verified = false where student = :'AVA' and guardian = :'MOM';
 select t_ok(not (_tr_family_bus(:'AVA', :'MOM', (:'d3'::date + time '07:28') at time zone :'tz') ->> 'allowed')::boolean,
             'A parent the campus has not verified sees nothing');
@@ -242,9 +284,27 @@ set role authenticated;
 :as
 select t_ok((tr_family_bus(:'AVA') ->> 'allowed')::boolean and not (tr_family_bus(:'CAL') ->> 'allowed')::boolean,
             'Signed in, the parent opens the card for their own child only');
+reset role;
+select t_ok((select count(*) from disclosure_log where student = :'AVA' and guardian = :'MOM' and area = 'transportation') = 1
+        and not exists (select 1 from disclosure_log where student = :'CAL' and area = 'transportation'),
+            'Each time a parent opens the card it is logged as a disclosure, as for the rest of the portal; a refusal is not');
+set role authenticated;
 \set WHO :ROU
 :as
 select t_ok(not (tr_family_bus(:'AVA') ->> 'allowed')::boolean, 'Staff do not open a parent''s card');
+
+-- ------------------------------------------------------------------ the end of a run
+-- A bus that reaches the school (or, from school, its depot) has finished, even when no reading fell near its last stop.
+reset role;
+select set_config('k12.org', :'org', false) \gset
+insert into tr_campus_points (campus, lat, lng, landmark) values (:'RBE', 29.650000, -95.650000, 'Front door bus loop');
+select tr_record_positions(:'org', 'zonar', jsonb_build_array(
+  jsonb_build_object('unit', 'Z-14', 'at', (:'d3'::date + time '07:40') at time zone :'tz', 'lat', 29.65, 'lng', -95.65))) as rec9 \gset
+select t_ok(_tr_run_state(:'run_a', :'d3', (:'d3'::date + time '07:41') at time zone :'tz') ->> 'state' = 'Done'
+        and (select cleared_at is not null from tr_late_runs where run = :'run_a' and day = :'d3')
+        and _tr_run_state(:'run_a', :'d3', (:'d3'::date + time '07:30') at time zone :'tz') ->> 'state' <> 'Done',
+            'A bus that reaches the school has finished its run, with no late alarm left; looking back before then, it had not');
+set role authenticated;
 
 -- ------------------------------------------------------------------ the Zonar connection
 \set WHO :ROU
