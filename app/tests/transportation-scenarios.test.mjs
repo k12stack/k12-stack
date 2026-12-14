@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { stopsLine, kind, drive, beside, checkBody, runButtons, stageRows, roadWorkers, roadJobs, roadMiles, roadActions, roadCard, setupCode } from '../transportation-scenarios.js';
+import { stopsLine, kind, drive, beside, checkBody, runButtons, stageRows, roadWorkers, roadJobs, roadMiles, roadActions, roadCard, setupCode, noticeEditable } from '../transportation-scenarios.js';
 
 const src = readFileSync(new URL('../transportation-scenarios.js', import.meta.url), 'utf8');
 const run = { id: 'r1', name: 'Riverbend morning A', kind: 'Changed', keep: true, published: false, drive: 'Not driven', route: 'rt1',
@@ -166,4 +166,12 @@ test('the screen never calls the worker\'s own door', () => {
   assert.doesNotMatch(src, /tr_worker_jobs|tr_worker_answer/);
   for (const fn of ['tr_routing', 'tr_request_routing', 'tr_apply_routing', 'tr_cancel_routing', 'tr_create_worker_enrollment', 'tr_revoke_worker'])
     assert.match(src, new RegExp(`'${fn}'`), `${fn} is reachable from the screen`);
+});
+
+test('a drafted notice can still be saved and marked sent after the last stage is published', () => {
+  const draft = { state: 'Draft' }, sent = { state: 'Marked sent' };
+  assert.equal(noticeEditable({ can_manage: true, open: false, state: 'Published' }, draft), true, 'families are told after the publish');
+  assert.equal(noticeEditable({ can_manage: true, open: true, state: 'Draft' }, draft), true);
+  assert.equal(noticeEditable({ can_manage: true, open: false, state: 'Published' }, sent), false, 'a notice marked sent is kept as it is');
+  assert.equal(noticeEditable({ can_manage: false, open: true, state: 'Draft' }, draft), false);
 });

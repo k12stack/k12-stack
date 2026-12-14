@@ -313,9 +313,10 @@ language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('transportation.scenario.manage', 'transportation'); sr tr_scenario_runs; s tr_scenarios; j jsonb := coalesce(p_stops, '[]'); left_ text; os uuid[]; ot text[]; ns uuid[]; nt text[]; h text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
+  -- the scenario first, as apply and publish take it, so none of them interleaves with this edit
+  select * into s from tr_scenarios where id = (select scenario from tr_scenario_runs where id = p_run) for update;
   select * into sr from tr_scenario_runs where id = p_run for update;
   if not found then return refuse('transportation.scenario.manage', 'No such run in a scenario.'); end if;
-  select * into s from tr_scenarios where id = sr.scenario;
   if not _tr_scenario_open(s.state) then return refuse('transportation.scenario.manage', _tr_scenario_closed(s.state)); end if;
   if sr.published is not null then return refuse('transportation.scenario.manage', 'That run of the scenario is published. Roll the publish back to change it.'); end if;
   if not sr.keep then return refuse('transportation.scenario.manage', 'This run closes in the scenario. Set it to stay before giving it stops.'); end if;
@@ -350,11 +351,12 @@ language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('transportation.scenario.manage', 'transportation'); f tr_scenario_runs; t tr_scenario_runs; s tr_scenarios; seq_ int; nr int; nm text; h text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
+  -- the scenario first, then the runs as they stand under that lock
+  select * into s from tr_scenarios where id = (select scenario from tr_scenario_runs where id = p_from) for update;
   select * into f from tr_scenario_runs where id = p_from;
   if not found then return refuse('transportation.scenario.manage', 'No such run in a scenario.'); end if;
   select * into t from tr_scenario_runs where id = p_to and scenario = f.scenario and id <> p_from;
   if not found then return refuse('transportation.scenario.manage', 'Choose another run of the same scenario.'); end if;
-  select * into s from tr_scenarios where id = f.scenario for update;
   if not _tr_scenario_open(s.state) then return refuse('transportation.scenario.manage', _tr_scenario_closed(s.state)); end if;
   if f.published is not null or t.published is not null then return refuse('transportation.scenario.manage', 'One of those runs is published. Roll the publish back to change it.'); end if;
   if not t.keep then return refuse('transportation.scenario.manage', 'The run the stop would move to closes in the scenario.'); end if;
@@ -723,7 +725,7 @@ create or replace function tr_roll_back(p_publication uuid, p_reason text) retur
 language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('transportation.scenario.publish', 'transportation'); p tr_publications; s tr_scenarios; today date := _tr_today();
   pa tr_publication_assignments; pr tr_publication_runs; x tr_assignments; o tr_assignments; bs uuid[]; bt text[];
-  returned int := 0; left_ int := 0; unseated int := 0; bad int; st text; ev bigint; h text; msg text; note text;
+  returned int := 0; left_ int := 0; unseated int := 0; bad int; st text; ev bigint; h text; msg text; note text; restored uuid[] := '{}'; nid uuid;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if length(trim(coalesce(p_reason, ''))) < 10 then return refuse('transportation.scenario.publish', 'Say why the publish is rolled back, in a sentence.'); end if;
@@ -742,8 +744,9 @@ begin
       update tr_assignments set ends_on = greatest(starts_on, today - 1), end_reason = 'Rolled back' where id = x.id;
       select * into o from tr_assignments where id = pa.old_assignment;
       if found then
-        insert into tr_assignments (org_id, rider, run, stop, direction, starts_on, assigned_by) values (p.org_id, o.rider, o.run, o.stop, o.direction, today, current_person_id());
-        returned := returned + 1;
+        insert into tr_assignments (org_id, rider, run, stop, direction, starts_on, assigned_by) values (p.org_id, o.rider, o.run, o.stop, o.direction, today, current_person_id())
+          returning id into nid;
+        restored := restored || nid; returned := returned + 1;
       else
         unseated := unseated + 1;                                  -- the rider had no run before the publish and has none again
       end if;
@@ -758,10 +761,13 @@ begin
         insert into tr_versions (org_id, run, label, before_stops, after_stops, before_times, after_times, person) values (p.org_id, pr.run, 'Rolled back scenario ' || s.name, bs, pr.stops, bt, pr.times, current_person_id());
       end if;
     end loop;
-    select count(*) into bad from tr_assignments y join tr_publication_runs q on q.publication = p.id and q.run = y.run join tr_runs n on n.id = y.run
-     where y.ends_on is null and (not n.active or not exists (select 1 from tr_run_stops rs where rs.run = y.run and rs.stop = y.stop));
+    -- every rider on a run this publish changed, and every rider it puts back (whose old run may be another stage's,
+    -- or edited in force since), must end on a run in use that makes their stop
+    select count(*) into bad from tr_assignments y join tr_runs n on n.id = y.run
+     where y.ends_on is null and (y.id = any (restored) or y.run in (select q.run from tr_publication_runs q where q.publication = p.id))
+       and (not n.active or not exists (select 1 from tr_run_stops rs where rs.run = y.run and rs.stop = y.stop));
     if bad > 0 then
-      raise exception using message = _tr_count(bad, 'rider was', 'riders were') || ' placed after the publish on a run, or at a stop, that the rollback would take away. Move them first.', hint = 'tr_refuse';
+      raise exception using message = _tr_count(bad, 'rider was', 'riders were') || ' would be left on a run that is not in use, or at a stop their run no longer makes. Move them first.', hint = 'tr_refuse';
     end if;
     update tr_scenario_runs set published = null where published = p.id;
     update tr_publications set rolled_back_by = current_person_id(), rolled_back_at = clock_timestamp(), rollback_reason = trim(p_reason) where id = p.id;

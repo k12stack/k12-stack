@@ -19,7 +19,7 @@ Field status: tested against local stand-ins for K12 Stack and for the engine (t
 against a real VROOM and OSRM, and the engine's answer format was written from recollection of VROOM's API, not
 checked against its documentation. Prove it on the district's own roads before relying on it.
 """
-import argparse, datetime as dt, json, os, platform, time, urllib.error, urllib.parse, urllib.request
+import argparse, datetime as dt, http.client, json, os, platform, time, urllib.error, urllib.parse, urllib.request
 
 VERSION = "0.1.0"
 ENDPOINT = os.environ.get("K12_ROUTING_ENDPOINT", "")
@@ -78,6 +78,8 @@ def to_answer(job, solved):
         if solved.get("code", 0) != 0:
             return {"error": ("The routing engine said: " + str(solved.get("error") or f"code {solved.get('code')}"))[:200]}
         left = solved.get("unassigned") or []
+        if not isinstance(left, list):
+            raise ValueError("unassigned is not a list")
         if left:
             return {"error": f"The routing engine could not place {len(left)} stop{'' if len(left) == 1 else 's'} on a bus."}
         to_school = job["direction"] == "To school"
@@ -103,7 +105,7 @@ def to_answer(job, solved):
         if not routes:
             return {"error": "The routing engine's answer had no route in it."}
         return {"engine": ENGINE, "routes": routes}
-    except (KeyError, TypeError, ValueError, StopIteration):
+    except (KeyError, TypeError, ValueError, AttributeError, StopIteration):
         return {"error": "The routing engine's answer could not be read."}
 
 
@@ -165,10 +167,22 @@ def enroll(code):
 def one_pass(cred):
     """Ask for the jobs that wait, solve each, send each answer. Returns the seconds to wait before the next pass."""
     got = call("GET", "/jobs?" + urllib.parse.urlencode({"version": VERSION, "engine": ENGINE}), cred=cred)
-    for item in got.get("jobs") or []:
-        answer = solve(item.get("job"))
-        said = call("POST", "/answer", {"job": item.get("id"), "answer": answer}, cred)
-        log("job", item.get("id"), "error: " + answer["error"] if "error" in answer else f"{len(answer['routes'])} routes", "->", "accepted" if said.get("accepted") else f"not accepted: {said.get('problem')}")
+    if not isinstance(got, dict):
+        raise RuntimeError("K12 Stack's answer could not be read.")
+    jobs = got.get("jobs")
+    for item in jobs if isinstance(jobs, list) else []:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            continue
+        try:                                             # one job's trouble never stops the others in the pass
+            try:
+                answer = solve(item.get("job"))
+            except Exception:
+                answer = {"error": "This worker could not solve the job."}
+            said = call("POST", "/answer", {"job": item["id"], "answer": answer}, cred)
+            log("job", item["id"], "error: " + answer["error"] if "error" in answer else f"{len(answer['routes'])} routes", "->",
+                "accepted" if isinstance(said, dict) and said.get("accepted") else f"not accepted: {said.get('problem') if isinstance(said, dict) else said}")
+        except (RuntimeError, OSError, ValueError, http.client.HTTPException) as e:
+            log("job", item["id"], "answer not taken:", e)
     return bounded_wait(got.get("poll_seconds"))
 
 
@@ -185,7 +199,7 @@ def main():
     while True:
         wait = 30
         try: wait = one_pass(cred)
-        except (RuntimeError, OSError) as e: log("could not reach K12 Stack:", e)
+        except (RuntimeError, OSError, ValueError, http.client.HTTPException) as e: log("could not reach K12 Stack:", e)
         if a.once: return
         time.sleep(wait)
 

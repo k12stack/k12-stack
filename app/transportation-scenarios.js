@@ -62,6 +62,9 @@ export const runButtons = (d, n) => { if (!d.can_manage || !d.open || n.publishe
   if (n.keep && ['Dry run', 'Published in part'].includes(d.state) && n.drive !== 'Not needed') b.push(`<button data-sdrive="${esc(n.id)}">Record a dry run</button>`);
   return b.join(' '); };
 
+// A notice is written and sent after a publish as often as before it, so it stays editable once the scenario is published.
+export const noticeEditable = (d, x) => !!d.can_manage && x.state === 'Draft';
+
 // ---------------------------------------------------------------- road routing (0232)
 const driving = (miles, minutes) => [miles != null && `${num(miles)} road miles`, minutes != null && `${num(minutes)} min of driving`].filter(Boolean).join(', ');
 export const roadMiles = (r, run) => { const x = (r?.road || []).find(y => y.run === run);
@@ -228,7 +231,7 @@ export async function draw(el, again) {
     f => act('tr_roll_back', { p_publication: b.dataset.sroll, p_reason: f.reason }, r => r.note || `Rolled back. ${count(r.riders_returned, 'rider', 'riders')} returned.`),
     'The runs go back to what stood before this publish, and the riders it moved go back from today. A rider someone moved by hand since then stays where that person put them.'), el);
   bind('[data-sdraft]', 'click', (e, b) => act('tr_draft_notices', { ...P, p_campus: b.dataset.sdraft }, r => `${count(r.drafted, 'notice', 'notices')} drafted. Nothing was sent.`), el);
-  bind('[data-snote]', 'click', (e, b) => { const x = noteBy[b.dataset.snote], draft = x.state === 'Draft' && E;
+  bind('[data-snote]', 'click', (e, b) => { const x = noteBy[b.dataset.snote], draft = noticeEditable(d, x);
     openDialog(`${x.audience}: ${x.campus_name || ''}${x.route_name ? ', ' + x.route_name : ''}`, `<form class="grid2" id="scnnote">
       <label class="full">Subject<input name="subject" value="${esc(x.subject)}" ${draft ? '' : 'readonly'} required></label>
       <label class="full">Notice<textarea name="body" rows="12" ${draft ? '' : 'readonly'} required>${esc(x.body)}</textarea></label>

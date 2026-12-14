@@ -239,6 +239,15 @@ select t_ok((select (x ->> 'published')::boolean from jsonb_array_elements(tr_sc
 :as
 select t_ok(not t_allowed(tr_publish(:'scn', :'RBE')), 'A stage is published once');
 
+-- Editing a scenario's stops locks the scenario first, as applying a routing answer and publishing do, so the three
+-- cannot interleave (checked on the function's text: one session cannot race itself).
+reset role;
+select t_ok((select bool_and(p.prosrc ~ 'from tr_scenarios where id = [^;]*for update'
+                            and strpos(p.prosrc, 'from tr_scenarios where id') < strpos(p.prosrc, 'for update;'))
+               from pg_proc p where p.proname in ('tr_scenario_set_stops', 'tr_scenario_move_stop') and p.pronamespace = 'public'::regnamespace),
+            'Setting a run''s stops and moving a stop lock the scenario before anything else');
+set role authenticated;
+:as
 -- ------------------------------------------------------------------ rolling a stage back
 \set WHO :ROU
 :as
@@ -246,6 +255,23 @@ select t_ok(not t_allowed(tr_roll_back(:'pub', 'The turn at Mill Lane does not w
 \set WHO :DIRT
 :as
 select t_ok(not t_allowed(tr_roll_back(:'pub', 'oops')), 'A rollback says why');
+-- A rider's run before the publish may not be one this publish changed (another stage's, or edited in force since).
+-- The rollback would put them back on it: if that run is now closed, or no longer makes their stop, it is refused.
+reset role;
+begin;
+delete from tr_publication_runs where publication = :'pub' and run = :'run_b';
+delete from tr_run_stops where run = :'run_b' and stop = :'s3';
+set role authenticated;
+:as
+select tr_roll_back(:'pub', 'The turn at Mill Lane does not work in the rain') as rbx \gset
+reset role;
+select t_ok(not t_allowed(:'rbx'::jsonb) and :'rbx'::jsonb ->> 'reason' like '%Move them first%'
+            and (select run = :'run_a' from tr_assignments where rider = :'r_cal' and ends_on is null)
+            and (select rolled_back_at is null from tr_publications where id = :'pub'),
+            'A rollback that would put a rider back on a closed run, or at a stop the run no longer makes, is refused and changes nothing, even when that run was not part of this publish');
+rollback;
+set role authenticated;
+:as
 select tr_roll_back(:'pub', 'The turn at Mill Lane does not work in the rain') as rb \gset
 reset role;
 select t_ok(t_allowed(:'rb'::jsonb) and (:'rb'::jsonb ->> 'riders_returned')::int = 1 and (:'rb'::jsonb ->> 'left_as_is')::int = 0

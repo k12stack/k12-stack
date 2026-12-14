@@ -99,6 +99,11 @@ class Answer(unittest.TestCase):
             a = w.to_answer(JOB_TO, odd)
             self.assertEqual(list(a), ["error"], odd)
 
+    def test_an_engine_answer_with_odd_parts_is_an_error_not_a_crash(self):
+        for odd in ({"code": 0, "routes": [{"vehicle": 1, "steps": ["job", 1]}]}, {"code": 0, "routes": ["x"]}, {"code": 0, "routes": None},
+                    {"code": 0, "unassigned": "none", "routes": []}):
+            self.assertEqual(list(w.to_answer(JOB_TO, odd)), ["error"], odd)
+
     def test_routes_with_no_stop_are_dropped(self):
         eng = json.loads(json.dumps(ENGINE_TO)); eng["routes"].append({"vehicle": 2, "steps": [{"type": "end", "duration": 0, "distance": 0}]})
         self.assertEqual(len(w.to_answer(JOB_TO, eng)["routes"]), 1)
@@ -158,6 +163,19 @@ class Door(unittest.TestCase):
         finally:
             srv.shutdown()
         self.assertEqual(self.engine_seen, []); self.assertEqual(list(self.answers[0]["answer"]), ["error"])
+
+    def test_a_refused_answer_does_not_stop_the_other_jobs_of_the_pass(self):
+        ids = ["aaaaaaaa-0000-0000-0000-00000000000%d" % i for i in (1, 2, 3)]
+        def k12(method, path, headers, body):
+            if path.startswith("/jobs"): return 200, {"jobs": [{"id": i, "job": JOB_TO} for i in ids] + ["junk", {"id": "x", "job": "junk"}]}
+            self.answers.append(body["job"])
+            return (400, {"error": "That request was cancelled."}) if body["job"] == ids[0] else (200, {"accepted": True})
+        srv, url = serve(k12); w.ENDPOINT = url
+        try:
+            w.one_pass(self.cred)
+        finally:
+            srv.shutdown()
+        self.assertEqual(self.answers[:3], ids, "every job got its answer though the first was refused")
 
     def test_the_wait_between_passes_is_kept_within_bounds(self):
         self.assertEqual(w.bounded_wait(1), 10); self.assertEqual(w.bounded_wait(99999), 600); self.assertEqual(w.bounded_wait("soon"), 30); self.assertEqual(w.bounded_wait(None), 30)
