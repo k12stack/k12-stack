@@ -129,16 +129,16 @@ begin
     return refuse('finance.travel.request', 'Only district staff claim mileage. Sign in with your staff account.', p_on::text);
   end if;
   if p_on is null or p_on > _mileage_today() then
-    return jsonb_build_object('allowed', false, 'reason', 'Choose a day that has already happened.');
+    return jsonb_build_object('allowed', false, 'reason', 'That day has not happened yet. Approve a day once it is over.');
   end if;
   if miles is null or miles < 0.1 then
-    return jsonb_build_object('allowed', false, 'reason', 'There are no miles to claim for that day.');
+    return jsonb_build_object('allowed', false, 'reason', 'There are no miles to claim for that day. Decline the day, or check its trips on the phone.');
   end if;
   if miles > 1000 then
     return jsonb_build_object('allowed', false, 'reason', 'That is more than 1,000 miles in one day. Check the trips, and enter a long trip on an expense report for that travel.');
   end if;
   if what = '' then
-    return jsonb_build_object('allowed', false, 'reason', 'Say what the driving was for, for example campus visits.');
+    return jsonb_build_object('allowed', false, 'reason', 'The claim needs a description. Say what the driving was for, for example campus visits.');
   end if;
   v_rate := _setting_num('travel_mileage_rate');
   if v_rate is null then
