@@ -97,7 +97,8 @@ test('a request is sent by voice only after the read-back is confirmed', () => {
 
 test('no address, key or team is committed, and the generated project is not', () => {
   const config = read('ios/Config/Signing.xcconfig');
-  for (const name of ['K12STACK_TEAM_ID', 'K12_SERVER_URL', 'K12_SERVER_KEY', 'K12_WEB_URL']) {
+  for (const name of ['K12STACK_TEAM_ID', 'K12_SERVER_URL', 'K12_SERVER_KEY', 'K12_WEB_URL',
+    'K12_DEMO_SERVER_URL', 'K12_DEMO_SERVER_KEY', 'K12_DEMO_WEB_URL']) {
     assert.ok(new RegExp(`^${name} =\\s*$`, 'm').test(config), `${name} must be empty in the repository`);
   }
   assert.ok(!existsSync(join(ios, 'K12Stack.xcodeproj')), 'the Xcode project is generated, not committed');

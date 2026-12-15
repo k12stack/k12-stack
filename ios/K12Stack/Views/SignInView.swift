@@ -27,8 +27,13 @@ struct SignInView: View {
                     }
                 }
                 Section("Staff sign-in") {
-                    if offered.isEmpty {
-                        Text("This server has no phone sign-in turned on yet. Ask your district's System Architect.")
+                    if model.serverUnreachable {
+                        Text("K12 Stack did not answer. Check that the phone is online, then tap Try again.")
+                            .foregroundStyle(.secondary)
+                    } else if offered.isEmpty {
+                        Text(model.demoPeople.isEmpty
+                             ? "This district has no phone sign-in turned on yet. Ask your district's System Architect."
+                             : "This district has no staff sign-in turned on yet. You can try the demo below.")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(offered, id: \.id) { provider in
@@ -62,14 +67,14 @@ struct SignInView: View {
                     }
                 }
                 Section {
-                    if let address = model.serverAddress {
-                        LabeledContent("Server", value: address.url.host() ?? address.url.absoluteString)
+                    if model.serverAddress != nil {
+                        LabeledContent("District", value: model.placeName)
                     }
                     Button("Try again") {
                         Task { await model.refresh() }
                     }
                     if !model.addressIsManaged {
-                        Button("Use a different server", role: .destructive) {
+                        Button("Change district") {
                             Task { await model.forgetServer() }
                         }
                     }

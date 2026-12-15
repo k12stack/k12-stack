@@ -120,11 +120,12 @@ actor Backend: ServerTransport {
     // MARK: Sign-in
 
     /// The sign-in providers the district turned on, by the names the sign-in service uses.
-    func providers() async -> Set<String> {
+    /// Nil when the server could not be reached or did not answer, which is not the same as none turned on.
+    func providers() async -> Set<String>? {
         guard let requests = try? endpoints(),
               let data = try? await Self.send(requests.authSettings(), on: network),
               let external = try? JSONValue.parse(data)["external"]?.object
-        else { return [] }
+        else { return nil }
         return Set(external.filter { $0.value.bool == true }.keys)
     }
 

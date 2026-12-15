@@ -24,12 +24,34 @@ enum LocalSettings {
     /// An address put into the build by whoever built it (the K12_SERVER_* build settings). Empty in the
     /// open-source project, so no address or key is ever committed. One typed in by hand wins over it.
     static var builtInAddress: ServerAddress? {
+        builtIn(url: "K12ServerURL", key: "K12ServerKey", web: "K12WebURL")
+    }
+
+    /// A second address the build can carry for a separate demo district (the K12_DEMO_SERVER_* build settings),
+    /// so a real district's server and the demo can sit side by side. Empty when the demo shares the main server.
+    static var builtInDemoAddress: ServerAddress? {
+        builtIn(url: "K12DemoServerURL", key: "K12DemoServerKey", web: "K12DemoWebURL")
+    }
+
+    /// The places this build can sign in to without typing anything, in the order the setup screen lists them.
+    static var choices: [ServerChoice] {
+        var list: [ServerChoice] = []
+        if let main = builtInAddress { list.append(ServerChoice(id: "main", name: "K12 Stack", address: main)) }
+        if let demo = builtInDemoAddress, demo != builtInAddress {
+            list.append(ServerChoice(id: "demo", name: "Demo district", address: demo))
+        }
+        return list
+    }
+
+    private static func builtIn(url urlName: String, key keyName: String, web webName: String) -> ServerAddress? {
         func value(_ name: String) -> String? {
             let found = (Bundle.main.object(forInfoDictionaryKey: name) as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-            return (found ?? "").isEmpty ? nil : found
+            // An unset build setting can arrive as its own name, "$(K12_SERVER_URL)".
+            guard let found, !found.isEmpty, !found.hasPrefix("$(") else { return nil }
+            return found
         }
-        guard let url = value("K12ServerURL"), let key = value("K12ServerKey") else { return nil }
-        return try? ServerAddress(url: url, key: key, web: value("K12WebURL"))
+        guard let url = value(urlName), let key = value(keyName) else { return nil }
+        return try? ServerAddress(url: url, key: key, web: value(webName))
     }
 
     static var serverAddress: ServerAddress? {
@@ -68,4 +90,11 @@ enum LocalSettings {
         get { store.bool(forKey: amountsKey) }
         set { store.set(newValue, forKey: amountsKey) }
     }
+}
+
+/// A place this build can sign in to, chosen with one tap.
+struct ServerChoice: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let address: ServerAddress
 }

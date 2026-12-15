@@ -42,6 +42,8 @@ final class AppModel {
     /// Why the sign-in screen is showing, when there is something to say.
     private(set) var note: String?
     private(set) var providers: Set<String> = []
+    /// The server did not answer when the sign-in screen asked which sign-ins are on.
+    private(set) var serverUnreachable = false
     private(set) var demoPeople: [DemoPerson] = []
     private(set) var entries: [Entry] = []
     private(set) var work: [WorkItem] = []
@@ -61,6 +63,13 @@ final class AppModel {
 
     var serverAddress: ServerAddress? { LocalSettings.serverAddress }
     var addressIsManaged: Bool { LocalSettings.managedAddress != nil }
+    /// The places this build can sign in to with one tap.
+    var choices: [ServerChoice] { LocalSettings.choices }
+    /// What to call the place the app is using: the choice's name, or the server's host for one typed in.
+    var placeName: String {
+        guard let address = serverAddress else { return "" }
+        return choices.first(where: { $0.address == address })?.name ?? address.url.host() ?? address.url.absoluteString
+    }
 
     private var assistant: Assistant {
         Assistant(server: backend, myRoom: myRoom)
@@ -138,7 +147,9 @@ final class AppModel {
         offers = []
         clearPending()
         note = why
-        providers = await backend.providers()
+        let found = await backend.providers()
+        serverUnreachable = found == nil
+        providers = found ?? []
         demoPeople = await backend.demoPeople()
         phase = .signIn
     }
@@ -166,6 +177,24 @@ final class AppModel {
             return problem.message
         } catch {
             return "That is not a server address."
+        }
+    }
+
+    /// One of the places this build carries, picked with one tap.
+    func choose(_ choice: ServerChoice) async {
+        guard !addressIsManaged else { return }
+        // The build's main address is the default, so choosing it clears any address typed in earlier.
+        if choice.id == "main" {
+            if LocalSettings.serverAddress != choice.address {
+                await backend.forget()
+                LocalSettings.myRoom = nil
+                myRoom = nil
+            }
+            LocalSettings.serverAddress = nil
+            phase = .loading
+            await refresh()
+        } else {
+            await use(choice.address)
         }
     }
 

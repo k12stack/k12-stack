@@ -83,9 +83,7 @@ public struct ServerAddress: Codable, Sendable, Equatable {
         guard parts.scheme?.lowercased() == "https" else { throw Problem.notHTTPS }
         parts.query = nil
         parts.fragment = nil
-        var path = parts.path
-        while path.hasSuffix("/") { path.removeLast() }
-        parts.path = path
+        parts.path = Self.basePath(parts.path)
         guard let cleaned = parts.url else { throw Problem.notAnAddress }
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw Problem.missingKey }
@@ -110,6 +108,23 @@ public struct ServerAddress: Codable, Sendable, Equatable {
               let address = try? ServerAddress(url: url, key: key, web: value("web"))
         else { return nil }
         self = address
+    }
+
+    /// The server's own address, without a trailing slash or the ending of one of its services ("/rest/v1"),
+    /// which people often copy from the dashboard. The app adds those endings itself, so a second one fails.
+    static func basePath(_ raw: String) -> String {
+        var path = raw
+        var changed = true
+        while changed {
+            changed = false
+            while path.hasSuffix("/") { path.removeLast(); changed = true }
+            for ending in ["/rest/v1", "/auth/v1", "/functions/v1", "/storage/v1", "/graphql/v1"]
+            where path.lowercased().hasSuffix(ending) {
+                path.removeLast(ending.count)
+                changed = true
+            }
+        }
+        return path
     }
 
     /// A key that would let the app act as the server itself. It must never be on a phone.

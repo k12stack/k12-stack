@@ -21,6 +21,19 @@ final class ServerTests: XCTestCase {
         }
     }
 
+    func testAServiceEndingCopiedFromTheDashboardIsDropped() throws {
+        for typed in ["https://db.example-district.org/rest/v1", "https://db.example-district.org/rest/v1/",
+                      "https://db.example-district.org/auth/v1", "https://db.example-district.org/REST/V1/"] {
+            let address = try ServerAddress(url: typed, key: "sb_publishable_test")
+            XCTAssertEqual(address.url.absoluteString, "https://db.example-district.org", typed)
+        }
+        // A district that runs K12 Stack under a path keeps that path.
+        let nested = try ServerAddress(url: "https://example-district.org/k12/rest/v1", key: "sb_publishable_test")
+        XCTAssertEqual(nested.url.absoluteString, "https://example-district.org/k12")
+        XCTAssertEqual(ServerRequests(address: nested).authSettings().url?.absoluteString,
+                       "https://example-district.org/k12/auth/v1/settings")
+    }
+
     func testASecretKeyIsRefused() {
         XCTAssertThrowsError(try ServerAddress(url: "https://db.example-district.org", key: "sb_secret_abc")) { error in
             XCTAssertEqual(error as? ServerAddress.Problem, .secretKey)
