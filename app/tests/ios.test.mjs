@@ -129,3 +129,19 @@ test('the cloud builds start by hand and carry no secret', () => {
   assert.ok(!/secrets\./.test(actions), 'the iOS check must need no secret');
   assert.ok(/CODE_SIGNING_ALLOWED=NO/.test(actions), 'the iOS check must not sign');
 });
+
+test('the encryption answer in Info.plist still matches the code', () => {
+  // The owner answered Apple's question "None of the algorithms mentioned above", so Info.plist says false.
+  // That holds while the app uses only the system's HTTPS, the Keychain and a SHA-256 hash for sign-in.
+  const plist = read('ios/Config/Info.plist');
+  assert.ok(/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(plist), 'Info.plist must carry the encryption answer');
+  for (const file of sourceSwift) {
+    const text = code(readFileSync(file, 'utf8'));
+    assert.ok(!/import CommonCrypto|\bAES\b|ChaChaPoly|SecKeyCreateEncryptedData|SecKeyEncrypt|\bCCCrypt\b/.test(text),
+      `${file} adds its own encryption: ask the owner to answer Apple's encryption question again before shipping`);
+    if (/import CryptoKit/.test(text)) {
+      const uses = text.match(/\b(SHA256|SHA384|SHA512|Insecure|AES|ChaChaPoly|HMAC|P256|P384|P521|Curve25519|HKDF)\b/g) || [];
+      for (const u of uses) assert.ok(/^SHA(256|384|512)$/.test(u), `${file} uses CryptoKit ${u}: the encryption answer needs a fresh look`);
+    }
+  }
+});
