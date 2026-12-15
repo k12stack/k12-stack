@@ -7,6 +7,7 @@ public enum Destination: String, CaseIterable, Sendable {
     case nextWorkOrder
     case directions
     case waiting
+    case mileage
     case settings
 
     /// What the place is, for the screen and for the model that picks one.
@@ -16,6 +17,7 @@ public enum Destination: String, CaseIterable, Sendable {
         case .nextWorkOrder: return "the next work order I should do, with its walk-through"
         case .directions: return "directions to the campus of my next work order"
         case .waiting: return "the things waiting on me to review or decide"
+        case .mileage: return "my tracked mileage, the days to approve and my mileage report"
         case .settings: return "the app's settings"
         }
     }
@@ -26,6 +28,7 @@ public enum Destination: String, CaseIterable, Sendable {
         case .nextWorkOrder: return "Here is your next work order."
         case .directions: return "Opening directions to your next work order."
         case .waiting: return "Here is what is waiting on you."
+        case .mileage: return "Here is your mileage."
         case .settings: return "Here are the settings."
         }
     }
@@ -52,6 +55,9 @@ public enum Destination: String, CaseIterable, Sendable {
         }
         if Pattern.test("\\b(waiting on me|my to-?dos?|my inbox|needs? my (approval|review|decision)|what do i (need|have) to (approve|do))\\b", said) {
             return .waiting
+        }
+        if Pattern.test("\\b(mileage|my miles|miles (i|did i|have i) (drove|drive|driven))\\b", said) {
+            return .mileage
         }
         if Pattern.test("^(open |show |go to )?(the )?settings\\s*\\??$", said) {
             return .settings

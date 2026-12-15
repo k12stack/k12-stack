@@ -79,6 +79,7 @@ final class ServerTests: XCTestCase {
             "my_work", "my_work_review", "my_measures", "my_processes", "process_step", "my_answers", "answer_step",
             "my_work_orders", "work_order_card", "update_work_order", "issue_part",
             "approve_absence", "deny_absence", "approve_requisition", "decide_requisition", "approve_invoice", "ai_check",
+            "my_mileage", "log_tracked_mileage", "submit_expense_report",
         ])
     }
 

@@ -17,6 +17,7 @@ The design that binds this code is `docs/design/voice.md`. The work order is `do
 | `K12Stack/Services` | The one door to the network (`Backend`), the Keychain, and the few settings kept on the phone |
 | `K12Stack/App`, `K12Stack/Views` | The app's own screen: what is waiting on you, and a place to ask |
 | `K12Stack/Intents` | The Siri shortcuts. Every one requires an unlocked phone |
+| `K12Stack/Services/MileageTracker.swift` | Mileage tracking, off until the person turns it on. The only code that reads the phone's location, and it never talks to the server: only a day's date, miles and description are sent, after the person approves the day (`docs/work-orders/2026-12-15-app-mileage.md`) |
 | `project.yml` | The XcodeGen spec. The Xcode project is generated, never committed |
 
 The app is only an interface, like the web App. It calls the same server functions as the signed-in person and

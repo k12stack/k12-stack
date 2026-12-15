@@ -4,6 +4,12 @@ import SwiftUI
 struct K12StackApp: App {
     @State private var model = AppModel()
 
+    init() {
+        // Mileage tracking, when the person turned it on, starts again here, also when the phone relaunches the
+        // app in the background after a large move.
+        MileageTracker.shared.resume()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -47,9 +53,16 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             // Coming back to the app asks the server again. Nothing shown is trusted from before.
+            if phase == .active {
+                model.mileage.resume()
+            }
             if phase == .active, model.phase == .ready {
                 Task { await model.reload() }
             }
+        }
+        .onChange(of: model.mileage.openedDay) { _, day in
+            // The person tapped a mileage reminder.
+            if day != nil { model.showDueMileage() }
         }
     }
 }
