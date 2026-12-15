@@ -72,6 +72,8 @@ final class AppModel {
     /// Where the person is in the app. A sentence can move it, as a tap can.
     var path: [Route] = []
     var settingsOpen = false
+    /// The language the app speaks, chosen in Settings. Work order notes are always kept in English as well.
+    private(set) var language: AppLanguage = LocalSettings.language
 
     private let backend = Backend.shared
 
@@ -195,6 +197,50 @@ final class AppModel {
             return WorkOrderCard(json: try await backend.call(.work_order_card, WorkOrderArgs.card(id)))
         } catch {
             return WorkOrderCard(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    func setLanguage(_ new: AppLanguage) {
+        LocalSettings.language = new
+        language = new
+    }
+
+    /// Asks the work order's help chat, through the district's wo-help service.
+    func askForHelp(workOrder: String, turns: [HelpTurn], photoJPEG: Data?) async -> HelpReply {
+        do {
+            let body = try HelpChat.body(workOrder: workOrder, turns: turns, photoJPEG: photoJPEG, language: language)
+            return HelpChat.reply(try await backend.call(.woHelp, body))
+        } catch let problem as HelpChat.Problem {
+            return .refused(problem.message)
+        } catch {
+            return .refused(Assistant.message(error))
+        }
+    }
+
+    /// The district's AI key, or the person's own, without the key itself.
+    func aiKeyStatus(district: Bool) async -> AIKeyStatus {
+        do {
+            return AIKeyStatus(json: try await backend.call(district ? .ai_district_key_status : .ai_my_key_status, .object([:])))
+        } catch {
+            return AIKeyStatus(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// Saves or removes an AI key. Returns what stopped it, or nil when it was done.
+    func saveAIKey(district: Bool, provider: AIProvider, model: String, key: String) async -> String? {
+        await keyChange(district ? .ai_district_key_save : .ai_my_key_save, AIProvider.saveArgs(provider, model: model, key: key))
+    }
+
+    func removeAIKey(district: Bool) async -> String? {
+        await keyChange(district ? .ai_district_key_remove : .ai_my_key_remove, .object([:]))
+    }
+
+    private func keyChange(_ call: ServerCall, _ args: JSONValue) async -> String? {
+        do {
+            let reply = try await backend.call(call, args)
+            return reply["allowed"]?.bool == false ? (reply["reason"]?.string ?? "K12 Stack did not allow that.") : nil
+        } catch {
+            return Assistant.message(error)
         }
     }
 

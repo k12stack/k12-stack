@@ -42,8 +42,8 @@ struct WorkItemRow: View {
 
 /// One thing waiting on the person, walked through the decision card: the stack's own checks (my_work_review) tick
 /// in one at a time, then the recommendation with its evidence, then Approve, Hold or Decline where the phone can
-/// decide it. Each choice runs the stack's own function. A work order opens its own screen; anything else the phone
-/// can't decide yet is finished in K12 Stack on the web.
+/// decide it. Each choice runs the stack's own function. A work order is assigned, updated or closed right on the
+/// card; anything else the phone can't decide yet is finished in K12 Stack on the web.
 struct ToDoView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -119,11 +119,8 @@ struct ToDoView: View {
     @ViewBuilder private func next(_ item: WorkItem) -> some View {
         switch ToDoReview.action(for: item) {
         case let .workOrder(id):
-            Section {
-                NavigationLink(value: Route.workOrder(id)) {
-                    Label("Open the work order", systemImage: "wrench.and.screwdriver")
-                }
-            }
+            // Assign, update or close it right here, by what the server says this person may do.
+            WorkOrderQuickActions(id: id)
         case .leave:
             EmptyView()
         case .web:

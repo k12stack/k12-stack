@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var campus = ""
     @State private var room = ""
     @State private var amounts = false
+    @State private var language = AppLanguage.english
 
     var body: some View {
         NavigationStack {
@@ -24,6 +25,21 @@ struct SettingsView: View {
                         }
                     }
                 }
+
+                Section {
+                    Picker("Language", selection: $language) {
+                        ForEach(AppLanguage.allCases) { choice in
+                            Text(verbatim: choice.name).tag(choice)
+                        }
+                    }
+                    .onChange(of: language) { _, chosen in model.setLanguage(chosen) }
+                } header: {
+                    Text("Language")
+                } footer: {
+                    Text("The app's own words and Help answers follow this. Work orders keep every note in English, with Spanish kept under it. Names and details from K12 Stack stay as your district wrote them.")
+                }
+
+                AIKeysSection()
 
                 Section {
                     if model.campuses.isEmpty {
@@ -90,6 +106,7 @@ struct SettingsView: View {
                 campus = model.myRoom?.locationKey ?? ""
                 room = model.myRoom?.room ?? ""
                 amounts = model.sayAmounts
+                language = model.language
                 await model.loadCampuses()
             }
         }

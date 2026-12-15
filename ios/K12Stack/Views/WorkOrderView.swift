@@ -22,6 +22,8 @@ struct WorkOrderView: View {
     @State private var askPart = false
     @State private var askHold = false
     @State private var assignTo: TeamMember?
+    @State private var newPriority: String?
+    @State private var helping = false
     /// The closing card, built when the person asks to close so it holds still while they read it.
     @State private var closing: (card: CheckCard, decision: Decision)?
 
@@ -129,6 +131,17 @@ struct WorkOrderView: View {
         } message: {
             Text("Your note says why: \(note.trimmingCharacters(in: .whitespacesAndNewlines))")
         }
+        .sheet(isPresented: $helping) {
+            HelpChatView(order: order)
+        }
+        .confirmationDialog("Make \(order.id) \(newPriority ?? "") priority?",
+                            isPresented: Binding(get: { newPriority != nil }, set: { if !$0 { newPriority = nil } }),
+                            titleVisibility: .visible) {
+            Button("Make it \(newPriority ?? "")") { Task { await setPriority(order) } }
+            Button("Cancel", role: .cancel) { newPriority = nil }
+        } message: {
+            Text("The response deadline follows the new priority.")
+        }
         .confirmationDialog("Assign \(order.id) to \(assignTo?.name ?? "")?",
                             isPresented: Binding(get: { assignTo != nil }, set: { if !$0 { assignTo = nil } }),
                             titleVisibility: .visible) {
@@ -175,6 +188,11 @@ struct WorkOrderView: View {
                 }
                 .accessibilityValue(tried.contains(idea) ? "Checked" : "Not checked")
             }
+            Button {
+                helping = true
+            } label: {
+                Label("Ask for help", systemImage: "questionmark.bubble.fill")
+            }
             if !ideas.isEmpty {
                 Text("Written by Apple Intelligence on this iPhone. They are only ideas: you decide what is safe and right.")
                     .font(.footnote)
@@ -208,8 +226,7 @@ struct WorkOrderView: View {
         }
         Section {
             stepHeader(.note, progress)
-            TextField("What you found and what you did", text: $note, axis: .vertical)
-                .lineLimit(3...8)
+            NoteComposer(note: $note)
             if note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !tried.isEmpty || !card.parts.isEmpty {
                 Button("Start my note from what I checked") {
                     note = Troubleshoot.draftNote(ideasTried: ideas.filter { tried.contains($0) }, partsUsed: card.parts)
@@ -230,7 +247,7 @@ struct WorkOrderView: View {
             }
             .buttonStyle(.borderless)
         } footer: {
-            Text("Tap the microphone on the keyboard to say it instead of typing.")
+            Text("Type it or tap Speak, in English or Spanish. A Spanish note is kept with its English. You need a note to close it.")
         }
         Section {
             stepHeader(.complete, progress)
@@ -238,8 +255,8 @@ struct WorkOrderView: View {
                 Button {
                     problem = nil
                     withAnimation {
-                        closing = (CloseOutReview.card(for: order, partsUsed: card.parts.count, note: note),
-                                   CloseOutReview.decision(for: order, partsUsed: card.parts.count, note: note))
+                        closing = (CloseOutReview.card(for: order, partsUsed: card.parts.count, note: NoteText.english(of: note)),
+                                   CloseOutReview.decision(for: order, partsUsed: card.parts.count, note: NoteText.english(of: note)))
                     }
                 } label: {
                     Label("Check and close", systemImage: "checkmark.seal.fill")
@@ -308,6 +325,14 @@ struct WorkOrderView: View {
                     Label(order.assignee == nil ? "Assign it" : "Assign it to someone else", systemImage: "person.badge.plus")
                 }
             }
+            Menu {
+                ForEach(WorkOrderAction.priorities, id: \.self) { level in
+                    Button(level) { newPriority = level }
+                        .disabled(level == order.priority)
+                }
+            } label: {
+                Label("Priority: \(order.priority)", systemImage: "flag.fill")
+            }
         } header: {
             Text("Assign")
         } footer: {
@@ -345,11 +370,26 @@ struct WorkOrderView: View {
         await run(.update_work_order, WorkOrderArgs.start(order.id), saying: "\(order.id) is in progress.")
     }
 
+    /// A Spanish note is translated before it is saved, so every reader of the work order can follow it.
+    private func needsEnglish() -> Bool {
+        guard NoteComposer.needsEnglish(note) else { return false }
+        problem = "Tap Translate to English first, so the work order has your note in English too."
+        return true
+    }
+
+    private func setPriority(_ order: WorkOrder) async {
+        guard let level = newPriority else { return }
+        newPriority = nil
+        await run(.update_work_order, WorkOrderArgs.priority(order.id, level), saying: "\(order.id) is now \(level) priority.")
+    }
+
     private func saveNote(_ order: WorkOrder) async {
+        if needsEnglish() { return }
         await run(.update_work_order, WorkOrderArgs.note(order.id, note), saying: "Your note is saved.")
     }
 
     private func hold(_ order: WorkOrder) async {
+        if needsEnglish() { return }
         await run(.update_work_order, WorkOrderArgs.hold(order.id, note: note), saying: "\(order.id) is on hold.")
     }
 
@@ -363,6 +403,7 @@ struct WorkOrderView: View {
     }
 
     private func complete(_ order: WorkOrder) async {
+        if needsEnglish() { return }
         await run(.update_work_order, WorkOrderArgs.complete(order.id, note: note), saying: "\(order.id) is closed. Nice work.")
     }
 

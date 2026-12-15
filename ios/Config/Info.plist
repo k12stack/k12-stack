@@ -4,6 +4,11 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>K12 Stack</string>
 	<key>CFBundleExecutable</key>
@@ -62,6 +67,12 @@
 	<string>$(K12_SERVER_URL)</string>
 	<key>K12WebURL</key>
 	<string>$(K12_WEB_URL)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of equipment to ask for help on a work order. Photos are not saved to your library.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Speak a note on a work order or a question for Help, instead of typing it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turn what you say into the text of a work order note or a question for Help.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

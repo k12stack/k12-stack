@@ -39,6 +39,8 @@ struct RootView: View {
                 HomeView()
             }
         }
+        // The language chosen in Settings, for the app's own words. Notes on work orders stay in English as well.
+        .environment(\.locale, Locale(identifier: model.language.rawValue))
         .alert("Use this server?", isPresented: offering, presenting: model.offered) { _ in
             Button("Use it") { Task { await model.acceptOffer() } }
             Button("Cancel", role: .cancel) { model.declineOffer() }

@@ -1,0 +1,1838 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@\n\nAccept this only if your district gave you the link. You will be signed out of the server you use now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\n\nAcéptalo solo si tu distrito te dio el enlace. Se cerrará tu sesión en el servidor que usas ahora."
+          }
+        }
+      }
+    },
+    "%@ (%@ on hand)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@ en existencia)"
+          }
+        }
+      }
+    },
+    "%@: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%lld more in K12 Stack": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld más en K12 Stack"
+          }
+        }
+      }
+    },
+    "API key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de API"
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta"
+          }
+        }
+      }
+    },
+    "Add the district's key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar la clave del distrito"
+          }
+        }
+      }
+    },
+    "Add your own key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar tu propia clave"
+          }
+        }
+      }
+    },
+    "All work orders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las órdenes de trabajo"
+          }
+        }
+      }
+    },
+    "Also assigned to you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También asignadas a ti"
+          }
+        }
+      }
+    },
+    "Another district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro distrito"
+          }
+        }
+      }
+    },
+    "Answers by %@. They are only ideas: you decide what is safe and right, and lock out and tag out before you open equipment.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuestas de %@. Son solo ideas: tú decides qué es seguro y correcto, y aplica bloqueo y etiquetado antes de abrir un equipo."
+          }
+        }
+      }
+    },
+    "Ask about this work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregunta sobre esta orden de trabajo"
+          }
+        }
+      }
+    },
+    "Ask for help": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir ayuda"
+          }
+        }
+      }
+    },
+    "Ask what to check, or add a photo of the equipment. Don't photograph students or anything with a name on it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregunta qué revisar o agrega una foto del equipo. No fotografíes a estudiantes ni nada que tenga un nombre."
+          }
+        }
+      }
+    },
+    "Assign": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asignar"
+          }
+        }
+      }
+    },
+    "Assign %@ to %@?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Asignar %1$@ a %2$@?"
+          }
+        }
+      }
+    },
+    "Assign and set priority": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asignar y fijar prioridad"
+          }
+        }
+      }
+    },
+    "Assign it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asignarla"
+          }
+        }
+      }
+    },
+    "Assign it to someone else": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asignarla a otra persona"
+          }
+        }
+      }
+    },
+    "Assigned to": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asignada a"
+          }
+        }
+      }
+    },
+    "Assigned to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asignada a %@"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrás"
+          }
+        }
+      }
+    },
+    "Campus": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plantel"
+          }
+        }
+      }
+    },
+    "Can't open this work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede abrir esta orden de trabajo"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "Category": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categoría"
+          }
+        }
+      }
+    },
+    "Change district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar de distrito"
+          }
+        }
+      }
+    },
+    "Change something": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar algo"
+          }
+        }
+      }
+    },
+    "Change the district's key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar la clave del distrito"
+          }
+        }
+      }
+    },
+    "Change the priority": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar la prioridad"
+          }
+        }
+      }
+    },
+    "Change your own key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar tu propia clave"
+          }
+        }
+      }
+    },
+    "Chat with ChatGPT or Claude about this work order, with a photo or by voice.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversa con ChatGPT o Claude sobre esta orden de trabajo, con una foto o por voz."
+          }
+        }
+      }
+    },
+    "Check and close": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar y cerrar"
+          }
+        }
+      }
+    },
+    "Choose a part": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige una pieza"
+          }
+        }
+      }
+    },
+    "Choose a photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir una foto"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar"
+          }
+        }
+      }
+    },
+    "Closed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrada"
+          }
+        }
+      }
+    },
+    "Confirm %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmar %@"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
+        }
+      }
+    },
+    "Demo district. Nothing here is a real record.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distrito de demostración. Nada aquí es un registro real."
+          }
+        }
+      }
+    },
+    "Directions": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo llegar"
+          }
+        }
+      }
+    },
+    "Directions to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo llegar a %@"
+          }
+        }
+      }
+    },
+    "Directions, ideas to check and parts are on the full work order.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo llegar, ideas para revisar y piezas están en la orden de trabajo completa."
+          }
+        }
+      }
+    },
+    "District": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distrito"
+          }
+        }
+      }
+    },
+    "District key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave del distrito"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        }
+      }
+    },
+    "Each one has its own sign-in. The demo district is made up.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada uno tiene su propio inicio de sesión. El distrito de demostración es inventado."
+          }
+        }
+      }
+    },
+    "English": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inglés"
+          }
+        }
+      }
+    },
+    "English for the work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inglés para la orden de trabajo"
+          }
+        }
+      }
+    },
+    "Equipment": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipo"
+          }
+        }
+      }
+    },
+    "Everyone in the district uses this key for Help on work orders. Use a key the district pays for and approved.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo el distrito usa esta clave para la Ayuda con órdenes de trabajo. Usa una clave que el distrito pague y haya aprobado."
+          }
+        }
+      }
+    },
+    "Finish in K12 Stack": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar en K12 Stack"
+          }
+        }
+      }
+    },
+    "Finished this week": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminadas esta semana"
+          }
+        }
+      }
+    },
+    "Help": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda"
+          }
+        }
+      }
+    },
+    "Help goes back to the district's key, if it has one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ayuda vuelve a usar la clave del distrito, si tiene una."
+          }
+        }
+      }
+    },
+    "Help on work orders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda con órdenes de trabajo"
+          }
+        }
+      }
+    },
+    "Help said": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La Ayuda dijo"
+          }
+        }
+      }
+    },
+    "Help stops for everyone in the district until a key is added again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ayuda se detiene para todo el distrito hasta que se agregue una clave de nuevo."
+          }
+        }
+      }
+    },
+    "Help uses ChatGPT or Claude through your district's server, under the district's AI policy. It sends the work order and your question, never who asked for it. Free ChatGPT Edu and Claude for Education plans don't include a key for apps: the key comes from an API account.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ayuda usa ChatGPT o Claude a través del servidor de tu distrito, bajo la política de IA del distrito. Envía la orden de trabajo y tu pregunta, nunca quién la pidió. Los planes gratuitos ChatGPT Edu y Claude for Education no incluyen una clave para apps: la clave viene de una cuenta de API."
+          }
+        }
+      }
+    },
+    "Hide another district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar otro distrito"
+          }
+        }
+      }
+    },
+    "How many: %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuántas: %lld"
+          }
+        }
+      }
+    },
+    "Ideas to check": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideas para revisar"
+          }
+        }
+      }
+    },
+    "In progress.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En curso."
+          }
+        }
+      }
+    },
+    "It cannot be sent as it is. Change what stopped it, or cancel.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede enviar así. Cambia lo que lo detuvo o cancela."
+          }
+        }
+      }
+    },
+    "It is counted against this work order and taken off the warehouse count.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se carga a esta orden de trabajo y se descuenta del almacén."
+          }
+        }
+      }
+    },
+    "K12 Stack": {},
+    "K12 Stack did not answer. Check that the phone is online, then tap Try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K12 Stack no respondió. Revisa que el teléfono tenga conexión y toca Intentar de nuevo."
+          }
+        }
+      }
+    },
+    "K12 Stack is open source under the AGPL 3.0 license. This app keeps no student, staff or money records on the phone. Every answer is asked from your district's server as you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K12 Stack es de código abierto bajo la licencia AGPL 3.0. Esta app no guarda en el teléfono registros de estudiantes, personal ni dinero. Cada respuesta se pide al servidor de tu distrito con tu cuenta."
+          }
+        }
+      }
+    },
+    "K12 Stack runs on your district's own server. Open the setup link your district gave you, or scan its code with the Camera, and this fills itself in. You can also type it here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K12 Stack funciona en el servidor de tu distrito. Abre el enlace de configuración que te dio tu distrito, o escanea su código con la Cámara, y esto se llena solo. También puedes escribirlo aquí."
+          }
+        }
+      }
+    },
+    "K12 Stack web address (optional)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección web de K12 Stack (opcional)"
+          }
+        }
+      }
+    },
+    "Kept on this phone only. It lets \"it's cold in my room\" go through without a question. You still check the request before it is sent.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guarda solo en este teléfono. Permite que \"hace frío en mi salón\" se envíe sin preguntas. Igual revisas la solicitud antes de enviarla."
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioma"
+          }
+        }
+      }
+    },
+    "Leave the demo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir de la demostración"
+          }
+        }
+      }
+    },
+    "Listening. Tap Stop when you're done.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuchando. Toca Detener cuando termines."
+          }
+        }
+      }
+    },
+    "Make %@ %@ priority?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Poner %1$@ con prioridad %2$@?"
+          }
+        }
+      }
+    },
+    "Make it %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner %@"
+          }
+        }
+      }
+    },
+    "Model, as your provider spells it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo, tal como lo escribe tu proveedor"
+          }
+        }
+      }
+    },
+    "My room": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi salón"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        }
+      }
+    },
+    "New, nobody has them": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevas, sin asignar"
+          }
+        }
+      }
+    },
+    "Next up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo siguiente"
+          }
+        }
+      }
+    },
+    "No campus location is on record for this work order, so the phone can't give directions.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ubicación del plantel registrada para esta orden de trabajo, así que el teléfono no puede dar indicaciones."
+          }
+        }
+      }
+    },
+    "No one on the maintenance team was found to assign.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró a nadie del equipo de mantenimiento para asignar."
+          }
+        }
+      }
+    },
+    "Not sent": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No enviada"
+          }
+        }
+      }
+    },
+    "Not set": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin definir"
+          }
+        }
+      }
+    },
+    "Nothing is assigned to you right now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tienes nada asignado por ahora."
+          }
+        }
+      }
+    },
+    "Nothing is waiting on you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tienes pendientes."
+          }
+        }
+      }
+    },
+    "Off: for a budget account, Siri says whether money is available and shows the amounts on your screen. On: Siri reads the amounts out. Say \"Hey Siri, ask K12 Stack\", or \"Tell K12 Stack my room is cold\".": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagado: para una cuenta del presupuesto, Siri dice si hay dinero disponible y muestra las cantidades en tu pantalla. Encendido: Siri lee las cantidades. Di \"Oye Siri, pregúntale a K12 Stack\" o \"Dile a K12 Stack que mi salón está frío\"."
+          }
+        }
+      }
+    },
+    "Only you use this key. Your district must allow personal keys.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo tú usas esta clave. Tu distrito debe permitir claves personales."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Configuración"
+          }
+        }
+      }
+    },
+    "Open in K12 Stack": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en K12 Stack"
+          }
+        }
+      }
+    },
+    "Open one to assign it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre una para asignarla."
+          }
+        }
+      }
+    },
+    "Open the full work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la orden de trabajo completa"
+          }
+        }
+      }
+    },
+    "Opening K12 Stack": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abriendo K12 Stack"
+          }
+        }
+      }
+    },
+    "Opening the work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abriendo la orden de trabajo"
+          }
+        }
+      }
+    },
+    "Or type the name.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O escribe el nombre."
+          }
+        }
+      }
+    },
+    "Part": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pieza"
+          }
+        }
+      }
+    },
+    "Photo sent": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto enviada"
+          }
+        }
+      }
+    },
+    "Pick someone to be. Each person sees and does only what their job allows, the same as on the web.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige a quién ser. Cada persona ve y hace solo lo que su puesto permite, igual que en la web."
+          }
+        }
+      }
+    },
+    "Press Send it, or answer yes, when it looks right.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca Enviarla, o responde que sí, cuando se vea bien."
+          }
+        }
+      }
+    },
+    "Priority": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prioridad"
+          }
+        }
+      }
+    },
+    "Priority: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prioridad: %@"
+          }
+        }
+      }
+    },
+    "Publishable key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave publicable"
+          }
+        }
+      }
+    },
+    "Put %@ on hold?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Poner %@ en espera?"
+          }
+        }
+      }
+    },
+    "Put on hold": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner en espera"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
+          }
+        }
+      }
+    },
+    "Remove the district's key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar la clave del distrito"
+          }
+        }
+      }
+    },
+    "Remove the district's key?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar la clave del distrito?"
+          }
+        }
+      }
+    },
+    "Remove your own key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar tu propia clave"
+          }
+        }
+      }
+    },
+    "Remove your own key?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar tu propia clave?"
+          }
+        }
+      }
+    },
+    "Role": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puesto"
+          }
+        }
+      }
+    },
+    "Room, for example Room 204": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salón, por ejemplo Salón 204"
+          }
+        }
+      }
+    },
+    "Running the checks": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haciendo las revisiones"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar"
+          }
+        }
+      }
+    },
+    "Save note": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar nota"
+          }
+        }
+      }
+    },
+    "Say amounts aloud": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decir cantidades en voz alta"
+          }
+        }
+      }
+    },
+    "See all %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver las %lld"
+          }
+        }
+      }
+    },
+    "Send it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviarla"
+          }
+        }
+      }
+    },
+    "Sent": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviada"
+          }
+        }
+      }
+    },
+    "Server address": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección del servidor"
+          }
+        }
+      }
+    },
+    "Service": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio"
+          }
+        }
+      }
+    },
+    "Set by your district for this phone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijado por tu distrito para este teléfono."
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuración"
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar sesión"
+          }
+        }
+      }
+    },
+    "Signed in to": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión iniciada en"
+          }
+        }
+      }
+    },
+    "Siri": {},
+    "Speak": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hablar"
+          }
+        }
+      }
+    },
+    "Staff sign-in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio de sesión del personal"
+          }
+        }
+      }
+    },
+    "Start again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar de nuevo"
+          }
+        }
+      }
+    },
+    "Start my note from what I checked": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar mi nota con lo que revisé"
+          }
+        }
+      }
+    },
+    "Start the work": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar el trabajo"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener"
+          }
+        }
+      }
+    },
+    "Stop listening": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar de escuchar"
+          }
+        }
+      }
+    },
+    "Supporting information": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Información de respaldo"
+          }
+        }
+      }
+    },
+    "Take %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomar %lld"
+          }
+        }
+      }
+    },
+    "Take %lld %@ from the warehouse for %@?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Tomar %1$lld %2$@ del almacén para %3$@?"
+          }
+        }
+      }
+    },
+    "Take a photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomar una foto"
+          }
+        }
+      }
+    },
+    "Take from the warehouse": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomar del almacén"
+          }
+        }
+      }
+    },
+    "The app's own words and Help answers follow this. Work orders keep every note in English, with Spanish kept under it. Names and details from K12 Stack stay as your district wrote them.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los textos de la app y las respuestas de Ayuda siguen este idioma. Las órdenes de trabajo guardan cada nota en inglés, con el español debajo. Los nombres y detalles de K12 Stack quedan como los escribió tu distrito."
+          }
+        }
+      }
+    },
+    "The checks": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las revisiones"
+          }
+        }
+      }
+    },
+    "The demo district is made up. Nothing in it is a real person or a real record.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El distrito de demostración es inventado. Nada en él es una persona ni un registro real."
+          }
+        }
+      }
+    },
+    "The facts": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los datos"
+          }
+        }
+      }
+    },
+    "The publishable key is the one the web App uses. It is not a password. What you can see is decided by the server when you sign in.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave publicable es la que usa la App web. No es una contraseña. Lo que puedes ver lo decide el servidor cuando inicias sesión."
+          }
+        }
+      }
+    },
+    "The response deadline follows the new priority.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El plazo de respuesta sigue la nueva prioridad."
+          }
+        }
+      }
+    },
+    "These are your district's own checks in K12 Stack. They run again on the server when you decide.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estas son las revisiones de tu distrito en K12 Stack. Se vuelven a hacer en el servidor cuando decides."
+          }
+        }
+      }
+    },
+    "Thinking": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pensando"
+          }
+        }
+      }
+    },
+    "Thinking…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pensando…"
+          }
+        }
+      }
+    },
+    "This is not waiting on you any more.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto ya no está pendiente para ti."
+          }
+        }
+      }
+    },
+    "This kind of decision is not on the phone yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este tipo de decisión todavía no está en el teléfono."
+          }
+        }
+      }
+    },
+    "This note reads as Spanish. Translate it so the work order has it in English too.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta nota parece estar en español. Tradúcela para que la orden de trabajo también la tenga en inglés."
+          }
+        }
+      }
+    },
+    "This photo goes with your next question.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta foto va con tu próxima pregunta."
+          }
+        }
+      }
+    },
+    "Translate to English": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir al inglés"
+          }
+        }
+      }
+    },
+    "Translating…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduciendo…"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intentar de nuevo"
+          }
+        }
+      }
+    },
+    "Try the demo district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar el distrito de demostración"
+          }
+        }
+      }
+    },
+    "Type it or tap Speak, in English or Spanish. A Spanish note is kept with its English. You need a note to close it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escríbela o toca Hablar, en inglés o español. Una nota en español se guarda junto con su inglés. Necesitas una nota para cerrarla."
+          }
+        }
+      }
+    },
+    "Type it or tap Speak, in English or Spanish. You need a note to close it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escríbela o toca Hablar, en inglés o español. Necesitas una nota para cerrarla."
+          }
+        }
+      }
+    },
+    "Update it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizarla"
+          }
+        }
+      }
+    },
+    "Use it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usarlo"
+          }
+        }
+      }
+    },
+    "Use this server?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Usar este servidor?"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión"
+          }
+        }
+      }
+    },
+    "Waiting on you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendiente para ti"
+          }
+        }
+      }
+    },
+    "What each choice does": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué hace cada opción"
+          }
+        }
+      }
+    },
+    "What you found and what you did": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que encontraste y lo que hiciste"
+          }
+        }
+      }
+    },
+    "Where": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dónde"
+          }
+        }
+      }
+    },
+    "Where do you want to sign in?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Dónde quieres iniciar sesión?"
+          }
+        }
+      }
+    },
+    "Why": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por qué"
+          }
+        }
+      }
+    },
+    "With the app closed, say \"Hey Siri, ask K12 Stack\" and then what you need.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con la app cerrada, di \"Oye Siri, pregúntale a K12 Stack\" y luego lo que necesitas."
+          }
+        }
+      }
+    },
+    "Work it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajarla"
+          }
+        }
+      }
+    },
+    "Work orders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Órdenes de trabajo"
+          }
+        }
+      }
+    },
+    "Work orders are not part of your job here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las órdenes de trabajo no son parte de tu puesto aquí."
+          }
+        }
+      }
+    },
+    "Written by Apple Intelligence on this iPhone. They are only ideas: you decide what is safe and right.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrito por Apple Intelligence en este iPhone. Son solo ideas: tú decides qué es seguro y correcto."
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tú"
+          }
+        }
+      }
+    },
+    "You can ask": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes preguntar"
+          }
+        }
+      }
+    },
+    "You can read this work order. Only the person it is assigned to, or a Facilities manager, can change it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes leer esta orden de trabajo. Solo la persona asignada o un gerente de Instalaciones puede cambiarla."
+          }
+        }
+      }
+    },
+    "You said": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dijiste"
+          }
+        }
+      }
+    },
+    "Your campuses did not load. Pull down on the home screen and open this again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus planteles no cargaron. Desliza hacia abajo en la pantalla de inicio y vuelve a abrir esto."
+          }
+        }
+      }
+    },
+    "Your district's server": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de tu distrito"
+          }
+        }
+      }
+    },
+    "Your note says why.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nota dice por qué."
+          }
+        }
+      }
+    },
+    "Your note says why: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nota dice por qué: %@"
+          }
+        }
+      }
+    },
+    "Your own key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu propia clave"
+          }
+        }
+      }
+    },
+    "Your own words are kept under the English.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus propias palabras se guardan debajo del inglés."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

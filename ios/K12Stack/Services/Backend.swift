@@ -10,6 +10,8 @@ actor Backend: ServerTransport {
 
     private let keychain = KeychainStore()
     private let network: URLSession
+    /// For the district's own services (EdgeFunction), which may wait on a model for up to a minute.
+    private let slowNetwork: URLSession
     private var loaded = false
     private var tokens: SessionTokens?
     private var refreshing: Task<SessionTokens, Error>?
@@ -22,6 +24,13 @@ actor Backend: ServerTransport {
         configuration.timeoutIntervalForRequest = 20
         configuration.waitsForConnectivity = false
         network = URLSession(configuration: configuration)
+        let slow = URLSessionConfiguration.ephemeral
+        slow.requestCachePolicy = .reloadIgnoringLocalCacheData
+        slow.urlCache = nil
+        slow.httpCookieStorage = nil
+        slow.timeoutIntervalForRequest = ServerRequests.functionTimeout
+        slow.waitsForConnectivity = false
+        slowNetwork = URLSession(configuration: slow)
     }
 
     // MARK: Session
@@ -91,6 +100,20 @@ actor Backend: ServerTransport {
             guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
             let fresh = try await accessToken(forceRefresh: true)
             return try JSONValue.parse(try await Self.send(requests.rpc(function, args: args, accessToken: fresh), on: network))
+        }
+    }
+
+    /// One of the district's own services (EdgeFunction), as the signed-in person. Like a server function, it goes
+    /// only to the district's own server; the service decides what, if anything, goes further.
+    func call(_ function: EdgeFunction, _ body: JSONValue) async throws -> JSONValue {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        do {
+            return try JSONValue.parse(try await Self.send(requests.function(function, body: body, accessToken: token), on: slowNetwork))
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            return try JSONValue.parse(try await Self.send(requests.function(function, body: body, accessToken: fresh), on: slowNetwork))
         }
     }
 
