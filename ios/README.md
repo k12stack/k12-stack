@@ -52,8 +52,9 @@ These are done in your own accounts. Nothing in this repository does them for yo
 6. **Start the build.** Run `ios-testflight` in Codemagic, then install from TestFlight on an iPhone with iOS 27.
 7. **Apple's questions.** App Store Connect asks about encryption and about data collection. The answers are yours to
    give. For reference: the app uses only the system's own HTTPS and Keychain, and it sends data only to the
-   district's own K12 Stack server. Dayline's Info.plist answers the encryption question with the key
-   `ITSAppUsesNonExemptEncryption`. This app leaves that key out so the answer stays yours.
+   district's own K12 Stack server, and a SHA-256 check during sign-in. The owner's answer to the encryption
+   question was "None of the algorithms mentioned above", so Info.plist carries `ITSAppUsesNonExemptEncryption`
+   set to false and later builds skip the question. Change it only if the app adds its own encryption.
 
 ## Running it on a Mac
 
