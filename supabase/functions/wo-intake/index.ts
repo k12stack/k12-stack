@@ -1,18 +1,20 @@
 // Supabase Edge Function: AI-assisted work order intake (ported from MWOS voice intake).
-// - Runs on the server. The model key lives in Supabase secrets, never in the browser or in GitHub.
+// - Runs on the server. A model key never reaches the browser or GitHub.
 // - Acts as the signed-in person: their token is passed through, so the database checks them.
 // - Only creates a draft (save_wo_draft). The person confirms in the app (confirm_wo_draft).
+// - The model is the district's own server or the district's own key (../_shared/ai.js, policy R1, R2, R5). The service
+//   key is used only to read that key for the district ai_route named (ai_key_for_call, 0231). On the shared hosted
+//   server a district with no key of its own gets a blank draft to fill in by hand (K12-SEC-034).
+// - Whatever is sent to an outside provider is screened first: personal details are taken out (../_shared/outbound.js, R7).
 //
-// Secrets (supabase secrets set ...):
-//   LLM_PROVIDER   'ollama' (district server, default) or 'anthropic'
-//   LLM_MODEL      model name for that provider
-//   OLLAMA_URL     e.g. http://ollama:11434 (district server)
-//   ANTHROPIC_API_KEY   only when LLM_PROVIDER=anthropic
-//   ALLOWED_ORIGIN the app's address, e.g. https://k12-stack.vercel.app
+// Secrets (supabase secrets set ...): SUPABASE_SERVICE_ROLE_KEY; ALLOWED_ORIGIN (the app's address).
+//   On a district's own server only (K12_DISTRICT_SERVER=true): LLM_PROVIDER, LLM_MODEL, OLLAMA_URL or ANTHROPIC_API_KEY.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { buildPrompt, parseModelOutput, MAX_TRANSCRIPT } from './intake.js';
+import { modelFor } from '../_shared/ai.js';
 
-const origin = Deno.env.get('ALLOWED_ORIGIN') ?? '';
+const env = (k: string) => Deno.env.get(k) ?? '';
+const origin = env('ALLOWED_ORIGIN');
 const cors = {
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info',
@@ -21,35 +23,6 @@ const cors = {
 };
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
-
-async function callModel(system: string, user: string): Promise<{ text: string; model: string }> {
-  const provider = Deno.env.get('LLM_PROVIDER') ?? 'ollama';
-  const model = Deno.env.get('LLM_MODEL');
-  if (!model) throw new Error('LLM_MODEL is not set');
-  if (provider === 'anthropic') {
-    const key = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!key) throw new Error('ANTHROPIC_API_KEY is not set');
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 400, system, messages: [{ role: 'user', content: user }] }),
-    });
-    if (!r.ok) throw new Error(`Model error ${r.status}`);
-    const d = await r.json();
-    return { text: (d.content ?? []).map((c: { text?: string }) => c.text ?? '').join(''), model };
-  }
-  const base = Deno.env.get('OLLAMA_URL');
-  if (!base) throw new Error('OLLAMA_URL is not set');
-  const r = await fetch(`${base}/api/chat`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ model, stream: false, format: 'json',
-      messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
-  });
-  if (!r.ok) throw new Error(`Model error ${r.status}`);
-  const d = await r.json();
-  return { text: d.message?.content ?? '', model };
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -65,19 +38,26 @@ Deno.serve(async (req) => {
   }
 
   // Everything below runs as the signed-in person
-  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+  const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), {
     global: { headers: { Authorization: auth } }, auth: { persistSession: false },
   });
   const { data: context, error: ctxErr } = await sb.rpc('intake_context');
   if (ctxErr) return reply(403, { error: 'Only district staff can use intake' });
 
+  // deno-lint-ignore no-explicit-any
+  const rpc = async (name: string, args: any) => { const { data, error } = await sb.rpc(name, args); if (error) throw new Error(error.message); return data; };
+  const admin = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+  // deno-lint-ignore no-explicit-any
+  const serviceRpc = async (name: string, args: any) => { const { data, error } = await admin.rpc(name, args); if (error) throw new Error(error.message); return data; };
+
   let suggestion = {};
   let model = 'none';
   try {
-    const { system, user } = buildPrompt(transcript, context);
-    const out = await callModel(system, user);
-    suggestion = parseModelOutput(out.text);
-    model = out.model;
+    const { p } = await modelFor(rpc, serviceRpc, env, 'wo-intake', { maxTokens: 400 });
+    if (p) {
+      model = p.model;
+      suggestion = parseModelOutput(await p.complete(buildPrompt(transcript, context)));
+    }
   } catch (_e) {
     // The model is optional: the person still gets a blank draft to fill in by hand
     model = 'unavailable';

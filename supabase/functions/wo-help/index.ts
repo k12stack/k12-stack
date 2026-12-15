@@ -6,8 +6,11 @@
 // what the model is told. The district's key is read with the service key only after that, for the person's own
 // district, and is never sent anywhere but OpenAI or Anthropic (help.js, ALLOWED). Nothing is kept: not the chat, not
 // the photo. The district's AI log records each use (ai_check).
-// Personal details are taken out of every word that leaves (pii.js), in help.js's outbound(), and help.js's send()
-// is the one place a request goes out. When the shared outbound filter lands, pass it to help() as its last argument.
+// Personal details are taken out of every word that leaves by the shared filter (../_shared/outbound.js), in help.js's
+// outbound(), and help.js's send() is the one place a request goes out, through the outbound gate.
+// A person's own key is read the same way as the district's: ai_route says whether the district allows personal keys
+// and whether this person saved one, and only then is it read with the service key (ai_key_for_call, 0231). The browser
+// can no longer read saved keys (ai_my_key is revoked from signed-in people, K12-SEC-032).
 // Deploy with verify_jwt = false (it checks the session itself, like elevate-assist). Secrets: SUPABASE_URL,
 // SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY (set by Supabase); ALLOWED_ORIGIN.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -34,7 +37,9 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   const serviceRpc = async (name: string, args: any) => { const { data, error } = await admin.rpc(name, args); if (error) throw new Error(error.message); return data; };
   try {
-    const mine = await rpc('ai_my_key', {}).catch(() => null);
+    const r = await rpc('ai_route', {}).catch(() => null);
+    const mine = r?.allowed && r.personal?.allowed && r.personal?.has_key
+      ? await serviceRpc('ai_key_for_call', { p_org: r.org, p_person: r.person, p_source: 'personal' }).catch(() => null) : null;
     const { status, out } = await help(rpc, serviceRpc, mine, body);
     return reply(status, out);
   } catch (e) {

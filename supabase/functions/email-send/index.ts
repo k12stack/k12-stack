@@ -3,6 +3,7 @@
 // already queued and authorized, so calling it just sends sooner. Without RESEND_API_KEY it sends nothing.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { kickAllowed } from "../_shared/kick.js";
+import { outboundFetch, screenDelivery } from "../_shared/outbound.js";
 
 const FROM_ADDRESS = Deno.env.get("EMAIL_FROM_ADDRESS") ?? "careers@k12stack.org";
 // Sub job offers and confirmations come from their own address, so subs can filter and trust them
@@ -61,21 +62,24 @@ async function sendOne(e: Record<string, string>) {
   ]);
   const b = (brand ?? {}) as Brand;
   const district = b.display_name || (typeof dn?.value === "string" ? dn.value : "") || "K12 Stack";
-  const { html, text } = render(e, b, district);
+  // R7: personal identifiers (SSNs, birth dates, ID numbers) are filtered out of every message before it leaves
+  const s = screenDelivery({ subject: e.subject, body: e.body, link_label: e.link_label ?? "" });
+  const m = { ...e, ...s.value };
+  const { html, text } = render(m, b, district);
   const to = e.to_name ? `${nameSafe(e.to_name)} <${e.to_email}>` : e.to_email;
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await outboundFetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json", "Idempotency-Key": e.id },
     body: JSON.stringify({
       from: `${nameSafe(district)} <${String(e.kind).startsWith("sub_") ? SUB_FROM_ADDRESS : FROM_ADDRESS}>`,
       to: [to],
       reply_to: e.reply_to || undefined,
-      subject: e.subject,
+      subject: m.subject,
       html,
       text,
       tags: [{ name: "kind", value: e.kind }],
     }),
-  });
+  }, { purpose: "delivery", screened: s });
   const out = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, id: out?.id as string | undefined, error: out?.message as string | undefined };
 }

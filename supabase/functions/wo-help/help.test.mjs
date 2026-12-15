@@ -115,7 +115,8 @@ test('personal details are taken out, and the work stays in', async () => {
     assert.ok(r.count > 0);
   }
   const work = 'RTU-3 on the gym roof trips its breaker; Carrier 48TC model, room B-112, 208 volts, error E4 on WO-2274.';
-  assert.deepEqual(scrub(work), { text: work, count: 0 });
+  const w = scrub(work);
+  assert.deepEqual([w.text, w.count], [work, 0]);
 });
 
 test('everything sent to the model has been through the filter, and there is one place that sends', async () => {
@@ -130,7 +131,7 @@ test('everything sent to the model has been through the filter, and there is one
   assert.equal(r.out.filtered, 5);
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('./help.js', import.meta.url), 'utf8');
-  assert.equal(src.split('fetchFn(').length - 1, 1, 'help.js sends from one place only');
+  assert.equal(src.split('outboundFetch(').length - 1, 1, 'help.js sends from one place only, through the outbound gate');
 });
 
 test('another filter can be passed in, as the shared one will be', async () => {
@@ -141,4 +142,15 @@ test('another filter can be passed in, as the shared one will be', async () => {
   await help(rpc, serviceRpc, null, ASK, send, filter);
   assert.ok(seen.includes('The compressor hums but will not start.') && seen.includes('Chiller alarm'));
   assert.ok(!JSON.stringify(send.sent[0].body).includes('compressor'));
+});
+
+test('the district\'s AI log gets how many of each kind were taken out, never the text', async () => {
+  const calls = [];
+  const { serviceRpc } = fakeDb();
+  const rpc = async (name, args) => { calls.push([name, args]); return name === 'ai_district_key_status' ? DISTRICT : name === 'wo_help_input' ? { allowed: true, org: 'org-1', input: INPUT } : null; };
+  const send = model({ content: [{ type: 'text', text: 'ok' }] });
+  await help(rpc, serviceRpc, null, { work_order: 'WO-1', messages: [{ role: 'user', text: 'Ms. Garcia, 281-555-0142, badge ID 99881' }] }, send);
+  const note = calls.find(c => c[0] === 'ai_outbound_note')[1];
+  assert.deepEqual([note.p_feature, note.p_outcome, note.p_host, note.p_removed], ['wo-help', 'Removed', 'api.anthropic.com', { phone: 1, id_number: 1, name: 1 }]);
+  assert.ok(!JSON.stringify(note).includes('Garcia'));
 });

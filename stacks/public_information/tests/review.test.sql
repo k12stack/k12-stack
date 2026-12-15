@@ -117,12 +117,19 @@ select t_ok(:'in2'::jsonb ->> 'use' = 'model' and (:'in2'::jsonb ->> 'held_back'
 reset role;
 update settings set value = '"policy"' where key = 'pir_ai_flagged_items';
 set role authenticated;
-select t_ok((pir_assist_input(:'r2', 'item', 'District', 'local-1') ->> 'held_back')::int = 0 and jsonb_array_length(pir_assist_input(:'r2', 'item', 'District', 'local-1') -> 'input' -> 'items') = 2,
-            'When the district lets its AI policy decide, a district-hosted model may see it (ai.student_data)');
+select t_ok((pir_assist_input(:'r2', 'item', 'District', 'local-1', true) ->> 'held_back')::int = 1,
+            'Even when the district lets its AI policy decide, flagged material waits until the district declares its own model server (0231)');
+reset role;
+insert into ai_internal_servers (url, model, api, declared_by) values ('http://10.0.0.5:11434', 'local-1', 'ollama', :'DIR');
+set role authenticated;
+select t_ok((pir_assist_input(:'r2', 'item', 'District', 'local-1') ->> 'held_back')::int = 1,
+            'and it never goes to an outside provider, whatever the policy says');
+select t_ok((pir_assist_input(:'r2', 'item', 'District', 'local-1', true) ->> 'held_back')::int = 0 and jsonb_array_length(pir_assist_input(:'r2', 'item', 'District', 'local-1', true) -> 'input' -> 'items') = 2,
+            'With the district''s own server declared, its AI policy decides (ai.student_data)');
 reset role;
 select pg_temp.policy('ai.prohibited_data', '["student_pii"]');
 set role authenticated;
-select t_ok((pir_assist_input(:'r2', 'item', 'District', 'local-1') ->> 'held_back')::int = 1, 'And when that policy prohibits the category, it is held back again');
+select t_ok((pir_assist_input(:'r2', 'item', 'District', 'local-1', true) ->> 'held_back')::int = 1, 'And when that policy prohibits the category, it is held back again');
 reset role;
 update settings set value = '"never"' where key = 'pir_ai_flagged_items';
 set role authenticated;

@@ -29,10 +29,34 @@ test('each provider is the same interface, and names the vendor the district rec
   const a = provider(envOf({ LLM_PROVIDER: 'anthropic', LLM_MODEL: 'm1', ANTHROPIC_API_KEY: 'k' }), f({ content: [{ text: '[1' }, { text: ']' }] }));
   assert.deepEqual([a.vendor, await a.complete({ system: 's', user: 'u' })], ['Anthropic', '[1]']);
   assert.equal(seen[1].body.system, 's');
-  const o = provider(envOf({ LLM_PROVIDER: 'openai', LLM_MODEL: 'm2', OPENAI_API_KEY: 'k', OPENAI_BASE_URL: 'https://llm.district.example/v1', LLM_VENDOR: 'Region 4 ESC' }), f({ choices: [{ message: { content: '{}' } }] }));
+  const o = provider(envOf({ LLM_PROVIDER: 'openai', LLM_MODEL: 'm2', OPENAI_API_KEY: 'k', OPENAI_BASE_URL: 'https://llm.district.example/v1', LLM_VENDOR: 'Region 4 ESC' }), f({ choices: [{ message: { content: '{}' } }] }),
+    'https://llm.district.example');
   assert.deepEqual([o.vendor, await o.complete({ system: 's', user: 'u' })], ['Region 4 ESC', '{}']);
   assert.equal(seen[2].url, 'https://llm.district.example/v1/chat/completions');
   assert.deepEqual(seen[2].body.messages.map(m => m.role), ['system', 'user']);
+});
+
+test('a base address off the provider list is not a provider unless the district declared it as its own server', () => {
+  const e = envOf({ LLM_PROVIDER: 'openai', LLM_MODEL: 'm', OPENAI_API_KEY: 'k', OPENAI_BASE_URL: 'https://models.example.test/v1' });
+  assert.equal(provider(e, async () => { throw new Error('called'); }), null);
+  assert.equal(provider(e, async () => ({}), 'https://models.example.test').destination, 'internal');
+  assert.equal(provider(envOf({ LLM_PROVIDER: 'openai', LLM_MODEL: 'm', OPENAI_API_KEY: 'k', OPENAI_BASE_URL: 'https://api.openai.com/v1' }), async () => ({}), 'https://api.openai.com').destination,
+    'external', 'an AI company is never the district\'s own server');
+});
+
+test('to an outside provider, personal details are taken out first, and the screen is reported without the text', async () => {
+  const seen = []; const notes = [];
+  const a = provider(envOf({ LLM_PROVIDER: 'anthropic', LLM_MODEL: 'm1', ANTHROPIC_API_KEY: 'k' }),
+    async (url, init) => { seen.push(JSON.parse(init.body)); return { ok: true, json: async () => ({ content: [{ text: 'ok' }] }) }; },
+    null, { onScreen: s => notes.push(s) });
+  await a.complete({ system: 's', user: 'Call Maria at 512-555-0142 or maria@example.org about student ID 448812.' });
+  assert.equal(seen[0].messages[0].content, 'Call Maria at [phone] or [email] about [ID].');
+  assert.deepEqual(notes[0].removed, { email: 1, phone: 1, id_number: 1 });
+  await assert.rejects(() => a.complete({ system: 's', user: 'u', classes: ['student_record'] }), /Not sent to an outside AI service/);
+  assert.equal(seen.length, 1, 'a refused call is never sent');
+  const local = provider(envOf({ OLLAMA_URL: 'http://10.1.2.3:11434', LLM_MODEL: 'llama' }), async (url, init) => { seen.push(JSON.parse(init.body)); return { ok: true, json: async () => ({ message: { content: '' } }) }; });
+  await local.complete({ system: 's', user: 'maria@example.org', classes: ['student_record'] });
+  assert.equal(seen[1].messages[1].content, 'maria@example.org', 'the district\'s own server gets the text as it is');
 });
 
 test('a provider that answers with an error throws, so rules can stand in', async () => {

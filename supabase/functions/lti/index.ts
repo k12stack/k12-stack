@@ -15,6 +15,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { publicJwk, signJwt, verifyJwt, idTokenPayload, parseAuthRequest, formPostHtml, mapScopes, unmapScopes, parseScore,
   newToken, sha256Hex, orgOf } from './lti.js';
+import { outboundFetch } from '../_shared/outbound.js';
 
 const issuer = (Deno.env.get('LTI_ISSUER') ?? '').replace(/\/$/, '');
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -27,7 +28,7 @@ const jwksCache = new Map<string, { at: number; keys: unknown }>();
 async function toolJwks(url: string) {
   const hit = jwksCache.get(url);
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.keys;
-  const r = await fetch(url, { headers: { Accept: 'application/json' } });
+  const r = await outboundFetch(url, { headers: { Accept: 'application/json' } }, { purpose: 'credentials' });
   if (!r.ok) throw new Error('could not fetch the tool keys');
   const keys = await r.json();
   jwksCache.set(url, { at: Date.now(), keys });

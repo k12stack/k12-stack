@@ -4,7 +4,7 @@
 import { readingPrompt, itemsPrompt, parseJson } from './prompts.js';
 
 export async function suggest(rpc, p, request, kind) {
-  const gate = await rpc('pir_assist_input', { p_request: request, p_kind: kind, p_vendor: p?.vendor ?? null, p_model: p?.model ?? null });
+  const gate = await rpc('pir_assist_input', { p_request: request, p_kind: kind, p_vendor: p?.vendor ?? null, p_model: p?.model ?? null, p_internal: p?.destination === 'internal' });
   if (!gate?.allowed) return gate ?? { allowed: false, reason: 'Not allowed.' };
   const byRules = async note => ({ ...(await rpc('pir_suggest', { p_request: request, p_kind: kind, p_note: note })), note });
   if (gate.use !== 'model') { const r = await byRules(null); return { ...r, made_by: 'rules', why: gate.why }; }

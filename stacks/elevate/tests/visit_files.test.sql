@@ -55,17 +55,25 @@ select elevate_evidence_add(jsonb_build_object('observation', :'o1', 'body', 'Pa
 \set SHA2 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
 -- ===== a person's own AI key =====
-select t_ok(not (ai_my_key_status() ->> 'has_key')::boolean and (ai_my_key_status() ->> 'district_allows')::boolean, 'No key yet; the district allows personal keys by default');
+select t_ok(not (ai_my_key_status() ->> 'has_key')::boolean and not (ai_my_key_status() ->> 'district_allows')::boolean, 'No key yet; personal keys are off until the district turns them on (0231)');
+select t_ok(not t_allowed(ai_my_key_save('anthropic', 'claude-test', 'fake-key-for-tests-0000000000000000-W1x9')), 'While they are off, none is saved');
+reset role;
+update settings set value = '"allowed"' where key = 'ai_personal_keys';
+set role authenticated;
 select t_ok(not t_allowed(ai_my_key_save('anthropic', 'claude-x', 'short')) and not t_allowed(ai_my_key_save('gemini', 'g1', 'not-a-real-key-aaaaaaaaaaaaaaa'))
         and not t_allowed(ai_my_key_save('anthropic', 'claude-x', 'not-a-real-key-aaaaaaaaaaaaaaa', 'https://example.test/v1')), 'A key that is not one, an unknown provider, or a server address for Anthropic are refused');
 select t_ok((ai_my_key_save('anthropic', 'claude-test', 'fake-key-for-tests-0000000000000000-W1x9') ->> 'last4') = 'W1x9', 'Paz saves her own Anthropic key; only its last four characters come back');
 select t_ok(ai_my_key_status()::text not like '%fake-key-for-tests%', 'The status never carries the key');
 reset role;
 select t_ok((select key_cipher::text not like '%fake-key%' from ai_personal_keys where person = :'PRN'), 'The key is stored encrypted');
+select t_ok((ai_key_for_call(:'ORG', :'PRN', 'personal') ->> 'key') = 'fake-key-for-tests-0000000000000000-W1x9' and (ai_key_for_call(:'ORG', :'PRN', 'personal') ->> 'provider') = 'anthropic',
+            'The drafting service, with its own key and the district the database named, gets Paz''s key');
+select t_ok(ai_key_for_call(:'ORG', :'TCH', 'personal') is null, 'Tia gets no key: a key is its owner''s alone');
+select t_ok(ai_key_for_call('a0000000-0000-0000-0000-00000000ffff', :'PRN', 'personal') is null, 'and no key is read under another district');
 set role authenticated;
-select t_ok((ai_my_key() ->> 'key') = 'fake-key-for-tests-0000000000000000-W1x9' and (ai_my_key() ->> 'provider') = 'anthropic', 'The drafting service, running as Paz, gets her key');
+do $$ begin perform ai_my_key(); raise exception 'callable'; exception when insufficient_privilege then perform t_ok(true, 'The browser can no longer read a saved key (K12-SEC-032)'); end $$;
 select pg_temp.as_user(:'TCH');
-select t_ok(ai_my_key() is null and not (ai_my_key_status() ->> 'has_key')::boolean, 'Tia gets no key: a key is its owner''s alone');
+select t_ok(not (ai_my_key_status() ->> 'has_key')::boolean, 'Tia sees no key of her own');
 select pg_temp.as_user(:'PRN');
 select t_ok((elevate_assist_input(:'o1', 'Dimensions', 'Anthropic (own key)', 'claude-test', true) ->> 'use') = 'model'
         and (elevate_assist_input(:'o1', 'Dimensions', 'Anthropic (own key)', 'claude-test', true) ->> 'own_key')::boolean,
@@ -75,8 +83,9 @@ select t_ok((elevate_assist_input(:'o1', 'Dimensions', 'Anthropic', 'claude-test
 reset role;
 select t_ok((select count(*) from audit_log where action like 'ai.personal_key.%') >= 2, 'Setting and using the key are in the audit log');
 update settings set value = '"off"' where key = 'ai_personal_keys';
+select t_ok(ai_key_for_call(:'ORG', :'PRN', 'personal') is null, 'When the district turns personal keys off, the service reads none');
 set role authenticated;
-select t_ok(ai_my_key() is null and (elevate_assist_input(:'o1', 'Dimensions', 'Anthropic (own key)', 'claude-test', true) ->> 'use') = 'rules'
+select t_ok((elevate_assist_input(:'o1', 'Dimensions', 'Anthropic (own key)', 'claude-test', true) ->> 'use') = 'rules'
         and not t_allowed(ai_my_key_save('openai', 'gpt-x', 'not-a-real-key-aaaaaaaaaaaaaaa')), 'When the district turns personal keys off, none is used or saved');
 reset role;
 update settings set value = '"allowed"' where key = 'ai_personal_keys';

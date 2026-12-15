@@ -3,6 +3,9 @@
 //   POST /mcp                                         JSON-RPC: initialize, tools/list, tools/call, ping
 // Every call runs as the signed-in teacher: their OAuth access token is passed through, and the database checks the
 // two keys (Architect + ai.connectors), the AI rules (ai_check) and the teacher's own permissions (mcp_call, 0080).
+// What a tool returns leaves K12 Stack for the AI service the teacher connected, so it is screened like any outbound call
+// (../_shared/outbound.js, policy R7): personal contact and identity details are taken out, and the district's AI log
+// records the count, never the text. mcp_call already keeps student names out (0080).
 // Deploy with verify_jwt = false so the 401 can carry the sign-in hint; the database still checks the token on every call.
 //
 // Setup: enable the OAuth 2.1 server in Supabase Auth (Authentication > OAuth Server) with the consent page at
@@ -10,6 +13,7 @@
 // Secrets: MCP_RESOURCE_URL (this function's address); SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { handleBody, resourceMetadata } from './mcp.js';
+import { screen, logEntry } from '../_shared/outbound.js';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const resource = (Deno.env.get('MCP_RESOURCE_URL') ?? '').replace(/\/$/, '');
@@ -39,7 +43,11 @@ Deno.serve(async (req) => {
     listTools: async () => { const { data } = await sb.rpc('mcp_tools'); return data ?? []; },
     callTool: async (name: string, args: unknown) => {
       const { data, error } = await sb.rpc('mcp_call', { p_tool: name, p_args: args });
-      return error ? { allowed: false, reason: 'K12 Stack refused the call.' } : data;
+      if (error) return { allowed: false, reason: 'K12 Stack refused the call.' };
+      if (!data?.allowed || data.result === undefined) return data;
+      const s = screen({ destination: 'external', value: data.result });
+      if (Object.keys(s.removed).length) await sb.rpc('ai_outbound_note', logEntry(`mcp:${name}`, { vendor: 'Claude connector' }, s)).then(() => null, () => null);
+      return { ...data, result: s.value };
     },
   };
   const out = await handleBody(body, deps);

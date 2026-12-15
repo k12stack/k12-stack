@@ -2,11 +2,13 @@
 //   POST /pir-assist/suggest  (signed in, the Public Information Office) {request, kind: 'reading' | 'item'}
 //        -> a suggested reading of the request, or a first look at its found items, saved as drafts.
 // Everything runs as the signed-in person: the database decides who may ask, whether a model may be used
-// (ai_check), what text it may see, and what is kept of its answer. This function holds no service key.
-// With no model configured, or when policy says no, keyword rules in the database make the suggestion instead.
-// Deploy with verify_jwt = false. Secrets: see providers.js; ALLOWED_ORIGIN.
+// (ai_check), what text it may see, and what is kept of its answer. The service key is used for one thing only: reading
+// the key of the district ai_route named (ai_key_for_call, 0231), so the browser never sees it.
+// The model is the district's own server or its own key (../_shared/ai.js); every call is screened (../_shared/outbound.js).
+// With no model, or when policy says no, keyword rules in the database make the suggestion instead.
+// Deploy with verify_jwt = false. Secrets: SUPABASE_SERVICE_ROLE_KEY, ALLOWED_ORIGIN; K12_DISTRICT_SERVER on a district's own server.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { provider } from './providers.js';
+import { modelFor } from '../_shared/ai.js';
 import { suggest } from './assist.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -27,8 +29,12 @@ Deno.serve(async (req) => {
   const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   // deno-lint-ignore no-explicit-any
   const rpc = async (name: string, args: any) => { const { data, error } = await sb.rpc(name, args); if (error) throw new Error(error.message); return data; };
+  const admin = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+  // deno-lint-ignore no-explicit-any
+  const serviceRpc = async (name: string, args: any) => { const { data, error } = await admin.rpc(name, args); if (error) throw new Error(error.message); return data; };
   try {
-    const out = await suggest(rpc, provider(env), body.request, body.kind);
+    const { p } = await modelFor(rpc, serviceRpc, env, 'pir-assist');
+    const out = await suggest(rpc, p, body.request, body.kind);
     return reply(out?.allowed === false ? 403 : 200, out);
   } catch (e) {
     return reply(502, { error: String((e as Error).message) });
