@@ -5,57 +5,47 @@
 -- writes: every change still goes through the stack's own function and its own check (update_work_order,
 -- issue_part, approve_absence, deny_absence), with the person's own access.
 --
---   demo_people()            one row per demo person: who they are, their title and where they work
+--   demo_people()            one row per demo person: their job title, what they do and their stack
 --   facilities.mine (todo)   the work orders assigned to me, so a technician's "waiting on you" lists them
 --   my_work_orders()         my work orders, and for whoever may assign them, the ones waiting for someone
 --   work_order_card(p_id)    one work order with its campus (and where it is), equipment, parts and what I may do
 
 -- ---------------------------------------------------------------- Core: the demo people, once each
 -- demo_personas has a row per (stack, role), so a person who works in three stacks is listed three times. The phone
--- lists people, not logins: each person once, with the login that matches their own title when there is one.
--- Only the demo district's own people are listed. A district that tests its own demo logins (start_demo, 0013) has
--- real staff names, and this list is read before anyone signs in, so those are never shown here.
+-- lists people, not logins: each person once, with their job title, under the stack of the login that matches it.
+-- It reads only demo_personas, which any signed-in visitor can already read (0008), as the visitor, so it is not a
+-- SECURITY DEFINER function and nothing crosses the org wall. A login keeps its person's job title beside it, copied
+-- when the demo seeds write it; demo_personas only ever points at demo people.
+alter table demo_personas add column if not exists person_title text;
+
+create or replace function _demo_persona_title() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  new.person_title := (select p.title from people p where p.id = new.person);
+  return new;
+end $$;
+revoke all on function _demo_persona_title() from public;
+drop trigger if exists demo_persona_title on demo_personas;
+create trigger demo_persona_title before insert or update of person on demo_personas
+  for each row execute function _demo_persona_title();
+update demo_personas d set person_title = p.title from people p where p.id = d.person;
+
 create or replace function demo_people() returns jsonb
-language sql stable security definer set search_path = public as $$
+language sql stable set search_path = public as $$
   with pick as (
-    select distinct on (d.person) d.person, d.key, d.stack
+    select distinct on (d.person) d.person, d.key, d.label, d.description, d.sort,
+           coalesce(nullif(d.person_title, ''), nullif(d.role_label, ''), d.label) as name
       from demo_personas d
-      join people p on p.id = d.person
-      join organizations g on g.id = p.org_id and g.kind = 'demo' and g.status = 'Active'
-     where d.person is not null and d.stack <> 'core'
-     order by d.person, (d.role_label = p.title) desc, d.sort),
+     where d.person is not null and coalesce(d.stack, '') <> 'core'
+     order by d.person, (d.role_label = d.person_title) desc, d.is_default desc, d.sort, d.key),
   rows as (
-    select k.key, p.full_name as name, coalesce(p.title, '') as title, p.level,
-           coalesce((select u.name from role_assignments r join org_units u on u.org_id = r.org_id and u.id = r.department_id
-                      where r.person_id = p.id and (r.ends is null or r.ends >= current_date) order by r.starts, r.department_id limit 1),
-                    case when p.level >= 4 then 'District leadership' end,
-                    (select s.name from stacks s where s.id = k.stack), 'District staff') as area
-      from pick k join people p on p.id = k.person)
-  select coalesce(jsonb_agg(jsonb_build_object('key', key, 'name', name, 'title', title, 'area', area)
-           order by (area = 'District leadership') desc, area, level desc, name), '[]')
+    select k.*, min(k.sort) over (partition by k.label) as area_sort from pick k)
+  select coalesce(jsonb_agg(jsonb_build_object('key', key, 'name', name, 'title', description, 'area', label)
+           order by area_sort, label, sort, key), '[]')
     from rows
 $$;
 grant execute on function demo_people() to authenticated;
 revoke execute on function demo_people() from public, anon;
-
--- It reads the demo district's people before the visitor is in any district, so it runs as the owner, like
--- start_demo. Every other SECURITY DEFINER function is still handed to k12_app behind the org wall.
-create or replace function _hand_functions_to_app() returns int
-language plpgsql set search_path = public as $$
-declare f record; n int := 0;
-begin
-  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-            where n.nspname = 'public' and p.prosecdef and pg_get_userbyid(p.proowner) <> 'k12_app'
-              and p.proname not in ('current_org', 'public_bond_dashboard', 'sweep_all_organizations', 'create_organization',
-                                    'choose_organization', 'auth_user_for_email', 'link_staff_account', 'start_demo',
-                                    'register_renter', '_clone_org', 'reset_sandbox', 'my_organizations', '_enable_stacks',
-                                    'demo_people') loop
-    execute format('alter function %s owner to k12_app', f.sig);
-    n := n + 1;
-  end loop;
-  return n;
-end $$;
-revoke all on function _hand_functions_to_app() from public;
 
 -- ---------------------------------------------------------------- Work Order: one work order, as the phone shows it
 -- The same facts the Work Order Stack's screen shows (app/pages/workorders.js), with the campus's map point so the

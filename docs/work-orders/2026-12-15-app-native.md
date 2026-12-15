@@ -21,15 +21,17 @@ One pull request per phase. Nothing merges, reaches a database or goes to TestFl
 
 | # | Phase | What ships | State |
 |---|---|---|---|
-| 1 | Demo people and work orders | `demo_people()` (one row per person, with a job title and an area); `my_work_orders()`, `work_order_card()` and a "my work orders" to-do provider (0227); native screens for the list, one work order with directions, troubleshooting ideas, parts, a note and closing; leave requests approved or denied on the phone; the to-do list opens native screens; Apple Intelligence picks a place in the app when words do not | Built on branch `apple/native-1`. See below |
+| 1 | Demo people and work orders | `demo_people()` (one row per person, with their job title and stack); `my_work_orders()`, `work_order_card()` and a "my work orders" to-do provider (0227); native screens for the list, one work order with directions, troubleshooting ideas, parts, a note and closing; leave requests approved or denied on the phone; the to-do list opens native screens; Apple Intelligence picks a place in the app when words do not | Built on branch `apple/native-1`. See below |
 | 2 | Every other to-do kind | Native cards for the remaining to-do providers, one stack at a time, using each stack's own functions | Not started |
 | 3 | What the phone adds | Photos on a work order, scanning an asset tag, a reminder when a work order is near its deadline | Not started |
 
 ## What phase 1 changes
 
-- **The demo list.** The sign-in screen lists each demo person once, grouped by where they work, with their job
-  title. It comes from `demo_people()`, a function, so the phone no longer reads the `demo_personas` table. What a
-  person can do once chosen is set by their role on the server.
+- **The demo list.** The sign-in screen lists each demo person once, by their job title and what they do, grouped by
+  the stack of their main login. It comes from `demo_people()`, a function that reads the demo list as the visitor
+  (not a SECURITY DEFINER function, so nothing crosses the org wall), and the phone no longer reads the
+  `demo_personas` table. Each login keeps its person's job title beside it (`person_title`, filled when the demo
+  seeds write it). What a person can do once chosen is set by their role on the server.
 - **Work orders.** The home screen shows the next work order with a Directions button. A technician can start it,
   ask for ideas to check, take parts from the warehouse, write or dictate a note and close it. A Facilities manager
   also sees new work orders nobody has and can assign them. Every step calls `update_work_order()` or `issue_part()`,

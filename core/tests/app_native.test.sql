@@ -85,9 +85,20 @@ select t_ok(not t_allowed(my_work_orders()), 'A district without the Work Order 
 reset role;
 
 -- ===== The demo list: each demo person once, only from the demo district, and only to a signed-in visitor =====
-select t_ok(jsonb_array_length(demo_people()) = 0, 'The test district is not a demo district, so its people are never listed');
+select t_ok(jsonb_array_length(demo_people()) = 0, 'With no demo district loaded, nobody is listed');
 select t_ok(not has_function_privilege('anon', 'demo_people()', 'execute'), 'Someone with no session at all cannot list them');
-select t_ok(pg_get_userbyid((select proowner from pg_proc where proname = 'demo_people')) <> 'k12_app',
-            'It runs as the owner, like start_demo, because the visitor is in no district yet');
+select t_ok(not (select prosecdef from pg_proc where proname = 'demo_people'),
+            'It reads the demo list as the visitor, so nothing crosses the org wall');
+-- Each person once, named by their own job title, even when they have several logins
+insert into demo_personas (key, label, description, person, sort, stack, role_label) values
+  ('t_req', 'Business and Finance Stack', 'Requests purchases', :'MIKE', 1, 'business_office', 'Campus requester'),
+  ('t_tech', 'Work Order Stack', 'Works orders', :'MIKE', 2, 'work_orders', (select title from people where id = :'MIKE')),
+  ('t_core', 'Core Stack', 'Accounts', :'OWEN', 0, 'core', 'System Architect');
+select t_ok((select person_title from demo_personas where key = 't_req') = (select title from people where id = :'MIKE'),
+            'A login keeps its person''s job title beside it');
+select t_ok(jsonb_array_length(demo_people()) = 1, 'A person with two logins is listed once, and the Core login is not listed');
+select t_ok((demo_people() -> 0 ->> 'key') = 't_tech' and (demo_people() -> 0 ->> 'area') = 'Work Order Stack',
+            'The login that matches their own title is the one used');
+delete from demo_personas where key like 't\_%';
 select t_ok(not has_function_privilege('authenticated', '_work_order_json(work_orders, uuid, boolean)', 'execute')
             and not has_function_privilege('authenticated', 'facilities_mine_todo(jsonb)', 'execute'), 'The helpers cannot be called from a browser');
