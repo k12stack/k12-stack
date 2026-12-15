@@ -20,9 +20,10 @@ struct WorkOrderView: View {
     @State private var partKey = ""
     @State private var partCount = 1
     @State private var askPart = false
-    @State private var askClose = false
     @State private var askHold = false
     @State private var assignTo: TeamMember?
+    /// The closing card, built when the person asks to close so it holds still while they read it.
+    @State private var closing: (card: CheckCard, decision: Decision)?
 
     var body: some View {
         Group {
@@ -111,6 +112,7 @@ struct WorkOrderView: View {
             }
         }
         .disabled(working)
+        .onChange(of: note) { closing = nil }
         .overlay {
             if working { ProgressView() }
         }
@@ -120,12 +122,6 @@ struct WorkOrderView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("It is counted against this work order and taken off the warehouse count.")
-        }
-        .confirmationDialog("Close \(order.id)?", isPresented: $askClose, titleVisibility: .visible) {
-            Button("Close it") { Task { await complete(order) } }
-            Button("Not yet", role: .cancel) {}
-        } message: {
-            Text("Your note: \(note.trimmingCharacters(in: .whitespacesAndNewlines))")
         }
         .confirmationDialog("Put \(order.id) on hold?", isPresented: $askHold, titleVisibility: .visible) {
             Button("Put on hold") { Task { await hold(order) } }
@@ -238,16 +234,25 @@ struct WorkOrderView: View {
         }
         Section {
             stepHeader(.complete, progress)
-            Button {
-                if let why = CloseOutStep.completeProblem(note: note) {
-                    problem = why
-                } else {
+            if closing == nil {
+                Button {
                     problem = nil
-                    askClose = true
+                    withAnimation {
+                        closing = (CloseOutReview.card(for: order, partsUsed: card.parts.count, note: note),
+                                   CloseOutReview.decision(for: order, partsUsed: card.parts.count, note: note))
+                    }
+                } label: {
+                    Label("Check and close", systemImage: "checkmark.seal.fill")
+                        .font(.headline)
                 }
-            } label: {
-                Label("Close the work order", systemImage: "checkmark.seal.fill")
-                    .font(.headline)
+            }
+        }
+        if let closing {
+            Section {
+                DecisionCardView(card: closing.card, decision: closing.decision, busy: working) { option, _ in
+                    Task { await close(order, option) }
+                }
+                .listRowInsets(EdgeInsets())
             }
         }
     }
@@ -346,6 +351,15 @@ struct WorkOrderView: View {
 
     private func hold(_ order: WorkOrder) async {
         await run(.update_work_order, WorkOrderArgs.hold(order.id, note: note), saying: "\(order.id) is on hold.")
+    }
+
+    private func close(_ order: WorkOrder, _ option: Decision.Option) async {
+        switch option.choice {
+        case .approve: await complete(order)
+        case .hold: await hold(order)
+        case .decline: break
+        }
+        withAnimation { closing = nil }
     }
 
     private func complete(_ order: WorkOrder) async {

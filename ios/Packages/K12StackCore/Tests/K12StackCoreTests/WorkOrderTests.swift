@@ -157,4 +157,28 @@ final class WorkOrderTests: XCTestCase {
         XCTAssertNotNil(CloseOutStep.completeProblem(note: "Fixed it"))
         XCTAssertNil(CloseOutStep.completeProblem(note: "Replaced the contactor on RTU-3"))
     }
+
+    func testClosingIsWalkedThroughTheSameDecisionCard() throws {
+        let started = WorkOrder(id: "WO-1", title: "Leak", status: "In progress")
+        let card = CloseOutReview.card(for: started, partsUsed: 2, note: "Replaced the valve under the sink")
+        XCTAssertEqual(card.reasons.map(\.name), ["Started", "Your note", "Parts", "Deadline"])
+        XCTAssertEqual(card.tone, "ok")
+        XCTAssertEqual(card.summary, "All 4 checks passed.")
+        let ready = CloseOutReview.decision(for: started, partsUsed: 2, note: "Replaced the valve under the sink")
+        XCTAssertEqual(ready.options.map(\.choice), [.approve, .hold, .decline])
+        XCTAssertEqual(ready.recommended, .approve)
+        let notYet = try XCTUnwrap(ready.option(.decline))
+        XCTAssertNil(notYet.call, "Not yet changes nothing")
+    }
+
+    func testAWorkOrderCantCloseWithoutANote() {
+        let open = WorkOrder(id: "WO-1", title: "Leak", status: "Open")
+        let card = CloseOutReview.card(for: open, partsUsed: 0, note: "")
+        XCTAssertEqual(card.tone, "bad")
+        XCTAssertEqual(card.reasons.first { $0.name == "Your note" }?.ok, false)
+        let decision = CloseOutReview.decision(for: open, partsUsed: 0, note: "")
+        XCTAssertNil(decision.option(.approve), "Close it is not offered until the note says what was done")
+        XCTAssertEqual(decision.recommended, .decline)
+        XCTAssertNotNil(decision.note)
+    }
 }

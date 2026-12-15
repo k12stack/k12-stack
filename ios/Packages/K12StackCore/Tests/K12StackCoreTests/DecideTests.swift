@@ -1,0 +1,81 @@
+import XCTest
+@testable import K12StackCore
+
+/// The decision card's choices: Approve, Hold or Decline, each running the stack's own function.
+final class DecideTests: XCTestCase {
+    private func item(_ source: String, _ key: String) -> WorkItem {
+        WorkItem(source: source, stack: "", key: key, title: "", detail: "", due: nil, link: nil)
+    }
+
+    func testARequisitionHasAllThreeChoices() throws {
+        let decision = try XCTUnwrap(Decision.make(for: item("finance.needs_me", "Approve a requisition:REQ-1004"), tone: "ok", recommend: "approve"))
+        XCTAssertEqual(decision.options.map(\.choice), [.approve, .hold, .decline])
+        XCTAssertEqual(decision.recommended, .approve)
+        XCTAssertEqual(decision.option(.approve)?.call, .approve_requisition)
+        XCTAssertEqual(decision.option(.hold)?.call, .decide_requisition)
+        XCTAssertTrue(decision.option(.hold)?.needsReason ?? false)
+        XCTAssertTrue(decision.option(.decline)?.needsReason ?? false)
+    }
+
+    func testEachChoiceSendsTheStacksOwnArguments() throws {
+        let req = item("finance.needs_me", "Approve a requisition:REQ-1004")
+        let decision = try XCTUnwrap(Decision.make(for: req, tone: "ok", recommend: nil))
+        let approve = try XCTUnwrap(decision.option(.approve))
+        let hold = try XCTUnwrap(decision.option(.hold))
+        let decline = try XCTUnwrap(decision.option(.decline))
+        XCTAssertEqual(Decision.args(approve, item: req, reason: ""), json(#"{"p_req": "REQ-1004"}"#))
+        XCTAssertEqual(Decision.args(hold, item: req, reason: " Split it in two "),
+                       json(#"{"p_req": "REQ-1004", "p_decision": "Returned", "p_reason": "Split it in two"}"#))
+        XCTAssertEqual(Decision.args(decline, item: req, reason: "Already ordered"),
+                       json(#"{"p_req": "REQ-1004", "p_decision": "Denied", "p_reason": "Already ordered"}"#))
+
+        let inv = item("finance.needs_me", "Second approval:AP-7105")
+        let invoice = try XCTUnwrap(Decision.make(for: inv, tone: "ok", recommend: "approve"))
+        let approveInvoice = try XCTUnwrap(invoice.option(.approve))
+        XCTAssertEqual(Decision.args(approveInvoice, item: inv, reason: ""), json(#"{"p_invoice": "AP-7105"}"#))
+
+        let leave = item("people.absences", "6b1c9f1e-0000-0000-0000-000000000001")
+        let absence = try XCTUnwrap(Decision.make(for: leave, tone: "warn", recommend: nil))
+        let approveLeave = try XCTUnwrap(absence.option(.approve))
+        let denyLeave = try XCTUnwrap(absence.option(.decline))
+        XCTAssertEqual(Decision.args(approveLeave, item: leave, reason: ""), json(#"{"p_id": "6b1c9f1e-0000-0000-0000-000000000001"}"#))
+        XCTAssertEqual(Decision.args(denyLeave, item: leave, reason: "Testing week"),
+                       json(#"{"p_id": "6b1c9f1e-0000-0000-0000-000000000001", "p_note": "Testing week"}"#))
+    }
+
+    func testAHoldWithNoStepChangesNothingAndSaysSo() throws {
+        let leave = try XCTUnwrap(Decision.make(for: item("people.absences", "A-1"), tone: "ok", recommend: nil))
+        let hold = try XCTUnwrap(leave.option(.hold))
+        XCTAssertNil(hold.call)
+        XCTAssertNil(Decision.args(hold, item: item("people.absences", "A-1"), reason: ""))
+        XCTAssertEqual(Decision.done(hold), "Held. It stays on your list.")
+        XCTAssertNotNil(leave.note)
+    }
+
+    func testAnInvoiceSaysThereIsNoDeclineStep() throws {
+        let invoice = try XCTUnwrap(Decision.make(for: item("finance.needs_me", "Approve an invoice:AP-1"), tone: "bad", recommend: nil))
+        XCTAssertNil(invoice.option(.decline))
+        XCTAssertEqual(invoice.recommended, .hold)
+        XCTAssertTrue(invoice.note?.contains("no decline step") ?? false)
+    }
+
+    func testTheChecksDecideWhenTheStackGivesNoPick() {
+        let all = Decision.make(for: item("finance.needs_me", "Approve a requisition:R"), tone: nil, recommend: nil)?.options ?? []
+        XCTAssertEqual(Decision.pick(tone: "ok", recommend: nil, options: all), .approve)
+        XCTAssertEqual(Decision.pick(tone: "warn", recommend: nil, options: all), .hold)
+        XCTAssertEqual(Decision.pick(tone: "bad", recommend: nil, options: all), .decline)
+        XCTAssertEqual(Decision.pick(tone: "ok", recommend: "decline", options: all), .decline)
+        XCTAssertEqual(Decision.pick(tone: "ok", recommend: "something else", options: all), .approve)
+    }
+
+    func testOtherToDosAreNotDecidedOnThePhone() {
+        XCTAssertNil(Decision.make(for: item("finance.needs_me", "Code a requisition:REQ-1"), tone: "ok", recommend: nil))
+        XCTAssertNil(Decision.make(for: item("facilities.assign", "WO-1"), tone: "ok", recommend: nil))
+        XCTAssertNil(Decision.make(for: item("planning.approve", "P-1"), tone: "ok", recommend: nil))
+    }
+
+    func testTheReviewCarriesTheStacksPick() {
+        let review = ToDoReview(json: json(#"{"allowed": true, "review": {"facts": [], "rec": {"tone": "bad", "recommend": "decline", "reasons": []}}}"#), title: "R")
+        XCTAssertEqual(review.recommend, "decline")
+    }
+}

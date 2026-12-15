@@ -158,4 +158,74 @@ $$;
 revoke all on function facilities_mine_todo(jsonb) from public, anon, authenticated;
 select _register_provider('todo', 'facilities.mine', 'facilities', 'facilities_mine_todo(jsonb)', 'Work orders assigned to me');
 
+-- ---------------------------------------------------------------- Finance: the card behind an approval
+-- The phone's decision card (docs/work-orders/2026-12-15-app-native.md) needs the stack's own checks for the asks it
+-- can decide: a requisition and an invoice. A requisition's checks are recommend_requisition's, split into a name and
+-- the sentence; an invoice's are read here. `recommend` says which of Approve, Hold or Decline the checks point to.
+-- Like every review provider this reads only (0210); the decision itself runs approve_requisition,
+-- decide_requisition or approve_invoice, each with its own authority check. Other finance asks have no card yet.
+create or replace function finance_needs_review(p_args jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k text := p_args ->> 'key'; v_kind text; v_id text; r jsonb; reasons jsonb; q requisitions; i invoices; vp vendor_profiles;
+        ven text; acct text; due date; days int; second numeric := setting_num('ap_second_approval');
+        pp int := coalesce(setting_num('prompt_pay_days'), 30)::int; rec jsonb; recommend text;
+begin
+  v_kind := split_part(k, ':', 1);
+  v_id := substr(k, length(v_kind) + 2);
+  if v_kind = 'Approve a requisition' then
+    select * into q from requisitions where requisitions.id = v_id;
+    if not found then return null; end if;
+    r := recommend_requisition(v_id);
+    select coalesce(jsonb_agg(case when position(': ' in x ->> 'text') between 2 and 30
+             then jsonb_build_object('name', split_part(x ->> 'text', ': ', 1), 'ok', x -> 'ok',
+                                     'text', initcap(left(substr(x ->> 'text', position(': ' in x ->> 'text') + 2), 1)) || substr(x ->> 'text', position(': ' in x ->> 'text') + 3))
+             else jsonb_build_object('name', 'Note', 'ok', x -> 'ok', 'text', x ->> 'text') end), '[]')
+      into reasons from jsonb_array_elements(coalesce(r -> 'reasons', '[]')) x;
+    rec := _review_rec(reasons, 'Approve', 'Review, then decide', 'Do not approve');
+    recommend := case when (rec ->> 'tone') = 'bad' and exists (select 1 from jsonb_array_elements(reasons) x
+                                                                where x ->> 'name' = 'Duplicate' and (x ->> 'ok') = 'false') then 'decline'
+                      when (rec ->> 'tone') = 'bad' then 'hold' else 'approve' end;
+    ven := (select name from records where records.id = q.vendor); acct := (select name from records where records.id = q.account);
+    return jsonb_build_object(
+      'facts', jsonb_build_array(jsonb_build_array('Requisition', q.id), jsonb_build_array('Amount', money_text(q.amount)),
+                                 jsonb_build_array('Vendor', coalesce(ven, 'None')), jsonb_build_array('Account', coalesce(acct, 'None')),
+                                 jsonb_build_array('Requested by', coalesce((select full_name from people where people.id = q.requested_by), 'Unknown'))),
+      'rec', rec || jsonb_build_object('summary', coalesce(r ->> 'summary', rec ->> 'summary'), 'recommend', recommend));
+  elsif v_kind in ('Approve an invoice', 'Second approval') then
+    select * into i from invoices where invoices.id = v_id;
+    if not found then return null; end if;
+    select * into vp from vendor_profiles where vendor = i.vendor;
+    ven := (select name from records where records.id = i.vendor);
+    due := greatest(i.invoice_date, coalesce(i.received, i.invoice_date)) + pp;
+    days := due - current_date;
+    reasons := jsonb_build_array(
+      jsonb_build_object('name', 'Three-way match', 'ok', true,
+        'text', 'The purchase order, what was received and the invoice agree' || coalesce(' (' || i.po || ')', '') || '.'),
+      case when i.status = 'Needs second approval'
+           then jsonb_build_object('name', 'Second approval', 'ok', true, 'text', format('First approved by %s. At %s it needs a second approver, and you are not the one who entered or first approved it.',
+                  coalesce((select full_name from people where people.id = i.approved_by), 'someone'), money_text(coalesce(i.pay_amount, i.amount))))
+           when second is not null and coalesce(i.pay_amount, i.amount) >= second
+           then jsonb_build_object('name', 'Second approval', 'ok', null, 'text', format('At %s, a second approver signs off after you.', money_text(coalesce(i.pay_amount, i.amount))))
+           else jsonb_build_object('name', 'Second approval', 'ok', true, 'text', 'Under the amount that needs a second approver.') end,
+      case when days < 0 then jsonb_build_object('name', 'Prompt payment', 'ok', null, 'text', format('Payment was due %s, %s day(s) ago.', to_char(due, 'FMMon FMDD'), -days),
+                  'fix', 'Approve today so it can go in the next payment run.')
+           when days <= 10 then jsonb_build_object('name', 'Prompt payment', 'ok', null, 'text', format('Payment is due %s, in %s day(s).', to_char(due, 'FMMon FMDD'), days),
+                  'fix', 'Approve soon so it can go in the next payment run.')
+           else jsonb_build_object('name', 'Prompt payment', 'ok', true, 'text', format('Payment is due %s.', to_char(due, 'FMMon FMDD'))) end,
+      case when nullif(trim(vp.payment_hold), '') is not null then jsonb_build_object('name', 'Vendor', 'ok', false, 'text', ven || ' has a payment hold: ' || vp.payment_hold,
+                  'fix', 'Find out why with Accounts Payable before you approve.')
+           when not coalesce(vp.w9_on_file, false) then jsonb_build_object('name', 'Vendor', 'ok', false, 'text', 'No W-9 on file for ' || ven || ', so it can''t be paid.',
+                  'fix', 'Ask the vendor for a W-9 first.')
+           else jsonb_build_object('name', 'Vendor', 'ok', true, 'text', 'W-9 on file for ' || ven || ' and no payment hold.') end);
+    rec := _review_rec(reasons, 'Approve', 'Approve, and mind the note', 'Hold it for now');
+    return jsonb_build_object(
+      'facts', jsonb_build_array(jsonb_build_array('Invoice', ven || ' ' || i.invoice_no), jsonb_build_array('Amount', money_text(coalesce(i.pay_amount, i.amount))),
+                                 jsonb_build_array('Due', to_char(due, 'FMMon FMDD, YYYY'))),
+      'rec', rec || jsonb_build_object('recommend', case when (rec ->> 'tone') = 'bad' then 'hold' else 'approve' end));
+  end if;
+  return null;
+end $$;
+revoke all on function finance_needs_review(jsonb) from public, anon, authenticated;
+select _register_provider('review', 'finance.needs_me', 'finance', 'finance_needs_review(jsonb)', 'Deciding a requisition or an invoice');
+
 select _hand_functions_to_app();

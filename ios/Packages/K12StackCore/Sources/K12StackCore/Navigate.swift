@@ -170,6 +170,8 @@ public struct ToDoReview: Sendable, Equatable {
     public var allowed: Bool
     public var reason: String?
     public var card: CheckCard?
+    /// The stack's own pick, when it gives one: "approve", "hold" or "decline".
+    public var recommend: String?
 
     public init(json: JSONValue, title: String) {
         allowed = json["allowed"]?.bool ?? false
@@ -178,6 +180,7 @@ public struct ToDoReview: Sendable, Equatable {
             card = nil
             return
         }
+        recommend = review["rec"]?["recommend"]?.string
         let lines: [CheckLine] = (review["facts"]?.array ?? []).compactMap { pair in
             guard let items = pair.array, items.count >= 2, let label = items[0].text else { return nil }
             return CheckLine(label: label, value: items[1].text ?? "")

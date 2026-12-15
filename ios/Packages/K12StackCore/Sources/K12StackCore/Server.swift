@@ -25,6 +25,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case issue_part
     case approve_absence
     case deny_absence
+    case approve_requisition
+    case decide_requisition
+    case approve_invoice
     case ai_check
 }
 

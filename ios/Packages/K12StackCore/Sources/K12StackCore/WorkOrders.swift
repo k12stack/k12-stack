@@ -372,3 +372,60 @@ public enum CloseOutStep: String, CaseIterable, Sendable, Identifiable {
         return nil
     }
 }
+
+/// Closing a work order is walked through the same decision card as every other to-do: the checks on what was done,
+/// a recommendation, and Close it, Put on hold or Not yet. Built when the person asks to close, so the card holds
+/// still while they read it.
+public enum CloseOutReview {
+    public static func card(for order: WorkOrder, partsUsed: Int, note: String) -> CheckCard {
+        var reasons: [CheckReason] = []
+        if order.isStarted || order.isOnHold {
+            reasons.append(CheckReason(name: "Started", ok: true, text: "It is marked \(order.status), so the requester can see someone is on it."))
+        } else {
+            reasons.append(CheckReason(name: "Started", ok: nil, text: "It was never marked In progress.",
+                                       fix: "Closing it now is fine if the work is done."))
+        }
+        if let problem = CloseOutStep.completeProblem(note: note) {
+            reasons.append(CheckReason(name: "Your note", ok: false, text: problem, fix: "Type or dictate it under Say what you did."))
+        } else {
+            reasons.append(CheckReason(name: "Your note", ok: true, text: "It says what you found and what you did."))
+        }
+        if partsUsed > 0 {
+            reasons.append(CheckReason(name: "Parts", ok: true,
+                                       text: partsUsed == 1 ? "1 part is counted against this work order." : "\(partsUsed) parts are counted against this work order."))
+        } else {
+            reasons.append(CheckReason(name: "Parts", ok: nil, text: "No parts are recorded.",
+                                       fix: "If you used any, take them first so the warehouse count stays right."))
+        }
+        if order.deadline.isEmpty {
+            reasons.append(CheckReason(name: "Deadline", ok: true, text: "No response deadline applies."))
+        } else {
+            reasons.append(CheckReason(name: "Deadline", ok: (order.sla == "Breached" || order.sla == "At risk") ? nil : true, text: order.deadline + "."))
+        }
+        let stops = reasons.filter { $0.ok == false }.count
+        let looks = reasons.filter { $0.ok == nil }.count
+        let tone = stops > 0 ? "bad" : (looks > 0 ? "warn" : "ok")
+        let summary = stops > 0 ? "\(stops) of \(reasons.count) checks stopped."
+            : (looks > 0 ? "\(looks) of \(reasons.count) checks need a look." : "All \(reasons.count) checks passed.")
+        var lines = [CheckLine(label: "Work order", value: order.id)]
+        if !order.place.isEmpty { lines.append(CheckLine(label: "Where", value: order.place)) }
+        return CheckCard(title: "Close \(order.id)?", lines: lines,
+                         verdict: stops > 0 ? "Not ready to close" : "Ready to close", tone: tone, summary: summary, reasons: reasons)
+    }
+
+    public static func decision(for order: WorkOrder, partsUsed: Int, note: String) -> Decision {
+        let noteReady = CloseOutStep.completeProblem(note: note) == nil
+        var options: [Decision.Option] = []
+        if noteReady {
+            options.append(Decision.Option(choice: .approve, label: "Close it",
+                                           effect: "Closes the work order with your note. The requester sees it is done.", call: .update_work_order))
+        }
+        if !order.isOnHold {
+            options.append(Decision.Option(choice: .hold, label: "Hold",
+                                           effect: "Puts it on hold with your note, for a part or a return visit.", call: .update_work_order))
+        }
+        options.append(Decision.Option(choice: .decline, label: "Not yet", effect: "Keeps working. Nothing changes.", call: nil))
+        return Decision(options: options, recommended: noteReady ? .approve : .decline,
+                        note: noteReady ? nil : "Say what you did under Say what you did, then close it.")
+    }
+}

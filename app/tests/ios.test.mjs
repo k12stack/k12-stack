@@ -37,6 +37,8 @@ const MAY_CALL = [
   'my_work_orders', 'work_order_card', 'update_work_order', 'issue_part',
   // Human Resource leave decisions (0019)
   'approve_absence', 'deny_absence',
+  // Finance approvals (0003, 0086, 0091): the decision card's Approve, Hold (send back) and Decline
+  'approve_requisition', 'decide_requisition', 'approve_invoice',
 ];
 
 test('the phone calls only the server functions the App may call', () => {

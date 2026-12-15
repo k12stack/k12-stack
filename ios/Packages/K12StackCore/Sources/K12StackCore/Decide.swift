@@ -1,0 +1,134 @@
+import Foundation
+
+/// The one way a to-do is decided on the phone: the stack's own checks (the card from my_work_review), what they
+/// recommend, and Approve, Hold or Decline. Each choice runs the stack's own server function, which checks the
+/// person's role, limit and separation of duties again; the phone holds no rule. Where an area has no step for a
+/// choice, the choice says so instead of pretending.
+public struct Decision: Sendable, Equatable {
+    public enum Choice: String, Sendable, CaseIterable {
+        case approve, hold, decline
+    }
+
+    public struct Option: Sendable, Equatable, Identifiable {
+        public var choice: Choice
+        public var label: String
+        /// What the choice does, in one sentence. Shown on the card and in the confirmation.
+        public var effect: String
+        /// A reason is needed, because whoever asked will read it.
+        public var needsReason: Bool
+        /// The stack's own function. Nil: the choice changes nothing on the server (a hold that leaves it waiting).
+        public var call: ServerCall?
+        public var id: Choice { choice }
+
+        public init(choice: Choice, label: String, effect: String, needsReason: Bool = false, call: ServerCall?) {
+            self.choice = choice
+            self.label = label
+            self.effect = effect
+            self.needsReason = needsReason
+            self.call = call
+        }
+    }
+
+    public var options: [Option]
+    public var recommended: Choice
+    /// Said on the card when an area has no step for one of the three choices.
+    public var note: String?
+
+    public func option(_ choice: Choice) -> Option? { options.first { $0.choice == choice } }
+
+    /// What the phone can decide for this to-do, or nil when it opens its own screen or is finished on the web.
+    /// `recommend` is the stack's own pick ("approve", "hold" or "decline") when it gives one.
+    public static func make(for item: WorkItem, tone: String?, recommend: String?) -> Decision? {
+        let options: [Option]
+        var note: String?
+        switch (item.source, kind(item)) {
+        case ("people.absences", _):
+            options = [
+                Option(choice: .approve, label: "Approve", effect: "Approves the leave. Human Resource's leave rules are checked again first.",
+                       call: .approve_absence),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to the employee.", call: nil),
+                Option(choice: .decline, label: "Deny", effect: "Denies the leave. The employee sees your reason.",
+                       needsReason: true, call: .deny_absence),
+            ]
+            note = "Human Resource has no hold step, so Hold only keeps it on your list."
+        case ("finance.needs_me", "Approve a requisition"):
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Issues the purchase order. Finance's contract, procurement and budget checks run again first.",
+                       call: .approve_requisition),
+                Option(choice: .hold, label: "Hold",
+                       effect: "Sends it back to the requester with your reason, so they can change it and send it again. It isn't denied.",
+                       needsReason: true, call: .decide_requisition),
+                Option(choice: .decline, label: "Decline", effect: "Denies the requisition. The requester sees your reason.",
+                       needsReason: true, call: .decide_requisition),
+            ]
+        case ("finance.needs_me", "Approve an invoice"), ("finance.needs_me", "Second approval"):
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the invoice for payment. Accounts Payable's approval rules are checked again first.",
+                       call: .approve_invoice),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing changes on the invoice.", call: nil),
+            ]
+            note = "Accounts Payable has no decline step for an invoice. To dispute one, resolve it in K12 Stack."
+        default:
+            return nil
+        }
+        return Decision(options: options, recommended: pick(tone: tone, recommend: recommend, options: options), note: note)
+    }
+
+    /// The stack's own pick when it gives one the area offers; otherwise the checks decide: all passed, approve;
+    /// something to look at, hold; something stopped it, decline when the area can, or hold.
+    public static func pick(tone: String?, recommend: String?, options: [Option]) -> Choice {
+        let offered = Set(options.map(\.choice))
+        if let recommend, let choice = Choice(rawValue: recommend), offered.contains(choice) { return choice }
+        switch tone {
+        case "ok": return .approve
+        case "bad": return offered.contains(.decline) ? .decline : .hold
+        default: return .hold
+        }
+    }
+
+    /// The to-do's kind, for keys the stack writes as "Kind:id" (finance.needs_me).
+    public static func kind(_ item: WorkItem) -> String {
+        guard let colon = item.key.firstIndex(of: ":") else { return "" }
+        return String(item.key[..<colon])
+    }
+
+    /// The record the to-do is about: the part after "Kind:", or the whole key.
+    public static func record(_ item: WorkItem) -> String {
+        guard let colon = item.key.firstIndex(of: ":") else { return item.key }
+        return String(item.key[item.key.index(after: colon)...])
+    }
+
+    /// The arguments for the option's server function. Nil when the option calls nothing.
+    public static func args(_ option: Option, item: WorkItem, reason: String) -> JSONValue? {
+        let reason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        let id = JSONValue.string(record(item))
+        switch option.call {
+        case .approve_absence:
+            var args: [String: JSONValue] = ["p_id": id]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
+        case .deny_absence:
+            return .object(["p_id": id, "p_note": .string(reason)])
+        case .approve_requisition:
+            return .object(["p_req": id])
+        case .decide_requisition:
+            return .object(["p_req": id, "p_decision": .string(option.choice == .hold ? "Returned" : "Denied"), "p_reason": .string(reason)])
+        case .approve_invoice:
+            return .object(["p_invoice": id])
+        default:
+            return nil
+        }
+    }
+
+    /// Said once the choice is done.
+    public static func done(_ option: Option) -> String {
+        switch (option.choice, option.call) {
+        case (.approve, _): return "Approved."
+        case (.hold, nil): return "Held. It stays on your list."
+        case (.hold, _): return "Sent back to the requester with your reason."
+        case (.decline, _): return option.label == "Deny" ? "Denied, with your reason." : "Declined, with your reason."
+        }
+    }
+}

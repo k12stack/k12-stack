@@ -40,9 +40,10 @@ struct WorkItemRow: View {
     }
 }
 
-/// One thing waiting on the person: the stack's own checks and advice (my_work_review), and the decision when
-/// the phone can make it. A leave request is approved or denied with the HR stack's own functions; a work order
-/// opens its own screen. Anything else is finished in K12 Stack on the web, for now.
+/// One thing waiting on the person, walked through the decision card: the stack's own checks (my_work_review) tick
+/// in one at a time, then the recommendation with its evidence, then Approve, Hold or Decline where the phone can
+/// decide it. Each choice runs the stack's own function. A work order opens its own screen; anything else the phone
+/// can't decide yet is finished in K12 Stack on the web.
 struct ToDoView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -52,11 +53,11 @@ struct ToDoView: View {
     @State private var working = false
     @State private var problem: String?
     @State private var done: String?
-    @State private var note = ""
-    @State private var askApprove = false
-    @State private var askDeny = false
+    @State private var loaded = false
+    /// Kept once loaded, so the card stays while the list reloads after a decision.
+    @State private var held: WorkItem?
 
-    private var item: WorkItem? { model.work.first { $0.id == itemID } }
+    private var item: WorkItem? { model.work.first { $0.id == itemID } ?? held }
 
     var body: some View {
         List {
@@ -64,20 +65,29 @@ struct ToDoView: View {
                 Section {
                     Label(done, systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
+                        .symbolEffect(.bounce, value: done)
                 }
             } else if let item {
-                Section {
-                    WorkItemRow(item: item)
-                }
                 if let card = review?.card {
                     Section {
-                        CheckCardView(card: card)
-                            .listRowInsets(EdgeInsets())
+                        DecisionCardView(card: card, decision: decision(item), busy: working) { option, reason in
+                            Task { await decide(option, reason: reason, item: item) }
+                        }
+                        .listRowInsets(EdgeInsets())
                     }
-                } else if let review, !review.allowed {
+                } else {
                     Section {
-                        Text(review.reason ?? "This is not on your list any more.")
-                            .foregroundStyle(.secondary)
+                        WorkItemRow(item: item)
+                    }
+                    if !loaded {
+                        Section {
+                            ProgressView("Running the checks")
+                        }
+                    } else if let review, !review.allowed {
+                        Section {
+                            Text(review.reason ?? "This is not on your list any more.")
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 if let problem {
@@ -86,7 +96,9 @@ struct ToDoView: View {
                             .foregroundStyle(.orange)
                     }
                 }
-                decide(item)
+                if decision(item) == nil || review?.card == nil {
+                    next(item)
+                }
             } else {
                 Section {
                     Text("This is not waiting on you any more.")
@@ -96,23 +108,15 @@ struct ToDoView: View {
         }
         .navigationTitle("Waiting on you")
         .navigationBarTitleDisplayMode(.inline)
-        .disabled(working)
         .task { await load() }
-        .confirmationDialog("Approve this leave request?", isPresented: $askApprove, titleVisibility: .visible) {
-            Button("Approve") { Task { await approve() } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Human Resource's leave rules are checked again before it is approved.")
-        }
-        .confirmationDialog("Deny this leave request?", isPresented: $askDeny, titleVisibility: .visible) {
-            Button("Deny", role: .destructive) { Task { await deny() } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Your reason: \(note.trimmingCharacters(in: .whitespacesAndNewlines))")
-        }
     }
 
-    @ViewBuilder private func decide(_ item: WorkItem) -> some View {
+    private func decision(_ item: WorkItem) -> Decision? {
+        Decision.make(for: item, tone: review?.card?.tone, recommend: review?.recommend)
+    }
+
+    /// Where the to-do goes when the card can't decide it on the phone.
+    @ViewBuilder private func next(_ item: WorkItem) -> some View {
         switch ToDoReview.action(for: item) {
         case let .workOrder(id):
             Section {
@@ -121,27 +125,7 @@ struct ToDoView: View {
                 }
             }
         case .leave:
-            Section {
-                TextField("A note for the employee (needed to deny)", text: $note, axis: .vertical)
-                    .lineLimit(2...5)
-                HStack {
-                    Button("Approve") { askApprove = true }
-                        .buttonStyle(.borderedProminent)
-                    Spacer()
-                    Button("Deny", role: .destructive) {
-                        if note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            problem = "Say why in the note, so the employee knows what to do next."
-                        } else {
-                            askDeny = true
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                }
-            } header: {
-                Text("Your decision")
-            } footer: {
-                Text("Human Resource's own checks run again when you decide.")
-            }
+            EmptyView()
         case .web:
             if let link = model.webLink(item.link) {
                 Section {
@@ -158,7 +142,9 @@ struct ToDoView: View {
     }
 
     private func load() async {
-        guard let item else { return }
+        guard let item, review == nil else { return }
+        held = item
+        defer { loaded = true }
         do {
             let reply = try await Backend.shared.call(.my_work_review, ToDoReview.reviewArgs(item))
             review = ToDoReview(json: reply, title: item.title)
@@ -167,20 +153,16 @@ struct ToDoView: View {
         }
     }
 
-    private func approve() async {
-        guard let item else { return }
+    private func decide(_ option: Decision.Option, reason: String, item: WorkItem) async {
+        guard let call = option.call, let args = Decision.args(option, item: item, reason: reason) else {
+            withAnimation { done = Decision.done(option) }
+            return
+        }
         working = true
         defer { working = false }
-        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        problem = await model.act(.approve_absence, ToDoReview.approveArgs(item.key, note: trimmed.isEmpty ? nil : trimmed))
-        if problem == nil { done = "Approved." }
-    }
-
-    private func deny() async {
-        guard let item else { return }
-        working = true
-        defer { working = false }
-        problem = await model.act(.deny_absence, ToDoReview.denyArgs(item.key, note: note.trimmingCharacters(in: .whitespacesAndNewlines)))
-        if problem == nil { done = "Denied, with your reason." }
+        problem = await model.act(call, args)
+        if problem == nil {
+            withAnimation { done = Decision.done(option) }
+        }
     }
 }
