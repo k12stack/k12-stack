@@ -41,8 +41,12 @@ These are done in your own accounts. Nothing in this repository does them for yo
 2. **App record.** In App Store Connect, create the app with the bundle ID `org.k12stack.app` and the name K12 Stack.
 3. **App Store Connect API key.** Create one and add it in Codemagic's team settings under the name
    `K12 Stack App Store Connect key`, the name `codemagic.yaml` looks for.
-4. **Codemagic.** Add this repository as an app. Add a variable group named `k12stack_server` with `K12_SERVER_URL`,
-   `K12_SERVER_KEY` (the publishable key the web App uses, never a secret key) and `K12_WEB_URL`.
+4. **Codemagic.** Add this repository as an app. Add a variable group named `k12stack_server` with `K12_SERVER_URL`
+   (the server's own address, ending at `.supabase.co`), `K12_SERVER_KEY` (the publishable key the web App uses,
+   never a secret key) and `K12_WEB_URL`. The app opens on that server with nothing to type, and its demo district
+   shows on the sign-in screen. To keep a real district and a separate demo server side by side, also add
+   `K12_DEMO_SERVER_URL`, `K12_DEMO_SERVER_KEY` and `K12_DEMO_WEB_URL`; the app then offers both with one tap under
+   Change district. A setting reaches the phone only in the next build.
 5. **Sign-in address.** In the project's sign-in settings, add `k12stack://auth-callback` to the allowed redirect
    addresses. Without it, Google and Microsoft sign-in from the phone are refused. The demo people need no change.
 6. **Start the build.** Run `ios-testflight` in Codemagic, then install from TestFlight on an iPhone with iOS 27.

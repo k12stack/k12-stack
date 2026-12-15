@@ -48,6 +48,12 @@
 			<string>kay twelve</string>
 		</dict>
 	</array>
+	<key>K12DemoServerKey</key>
+	<string>$(K12_DEMO_SERVER_KEY)</string>
+	<key>K12DemoServerURL</key>
+	<string>$(K12_DEMO_SERVER_URL)</string>
+	<key>K12DemoWebURL</key>
+	<string>$(K12_DEMO_WEB_URL)</string>
 	<key>K12ServerKey</key>
 	<string>$(K12_SERVER_KEY)</string>
 	<key>K12ServerURL</key>

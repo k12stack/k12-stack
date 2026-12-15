@@ -57,15 +57,15 @@ struct SettingsView: View {
                     Text("Off: for a budget account, Siri says whether money is available and shows the amounts on your screen. On: Siri reads the amounts out. Say \"Hey Siri, ask K12 Stack\", or \"Tell K12 Stack my room is cold\".")
                 }
 
-                Section("Server") {
-                    if let address = model.serverAddress {
-                        LabeledContent("Address", value: address.url.host() ?? address.url.absoluteString)
+                Section("District") {
+                    if model.serverAddress != nil {
+                        LabeledContent("Signed in to", value: model.placeName)
                     }
                     if model.addressIsManaged {
                         Text("Set by your district for this phone.")
                             .foregroundStyle(.secondary)
                     } else {
-                        Button("Use a different server", role: .destructive) {
+                        Button("Change district") {
                             dismiss()
                             Task { await model.forgetServer() }
                         }

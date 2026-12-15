@@ -10,10 +10,20 @@
 //   K12_SERVER_KEY = the publishable key the web App uses
 //   K12_WEB_URL = https:/$()/your-district.k12stack.org
 // Left empty, the app asks for the address on first open, or takes it from a setup link or from
-// the district's device management.
+// the district's device management. Use the server's own address, which ends at .supabase.co; the app
+// drops a copied "/rest/v1" ending, but it is cleaner without one.
+//
+// A build can also carry a separate demo district, so a real district and the demo sit side by side
+// and the person picks one with a tap. Leave these empty when the demo shares the main server:
+//   K12_DEMO_SERVER_URL = https:/$()/your-demo-project.supabase.co
+//   K12_DEMO_SERVER_KEY = the demo server's publishable key
+//   K12_DEMO_WEB_URL = https:/$()/demo.k12stack.org
 K12STACK_TEAM_ID =
 K12_SERVER_URL =
 K12_SERVER_KEY =
 K12_WEB_URL =
+K12_DEMO_SERVER_URL =
+K12_DEMO_SERVER_KEY =
+K12_DEMO_WEB_URL =
 #include? "Signing.local.xcconfig"
 #include? "Server.local.xcconfig"
