@@ -49,70 +49,73 @@ struct WorkOrderView: View {
     @ViewBuilder private func form(_ order: WorkOrder, _ card: WorkOrderCard) -> some View {
         let progress = CloseOutStep.progress(for: order, partsUsed: card.parts.count, note: note)
         List {
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(order.title)
-                        .font(.title3.weight(.semibold))
-                    Text([order.priority, order.status, order.kind].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .foregroundStyle(.secondary)
-                    if !order.isDone, !order.deadline.isEmpty {
-                        Label(order.deadline, systemImage: Tone.symbol(order.tone))
-                            .foregroundStyle(Tone.color(order.tone))
+            GlassRows {
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(order.title)
+                            .font(.title3.weight(.semibold))
+                        Text([order.priority, order.status, order.kind].filter { !$0.isEmpty }.joined(separator: " · "))
+                            .foregroundStyle(.secondary)
+                        if !order.isDone, !order.deadline.isEmpty {
+                            Label(order.deadline, systemImage: Tone.symbol(order.tone))
+                                .foregroundStyle(Tone.color(order.tone))
+                        }
+                        if !order.detail.isEmpty {
+                            Text(order.detail)
+                                .padding(.top, 4)
+                        }
                     }
-                    if !order.detail.isEmpty {
-                        Text(order.detail)
-                            .padding(.top, 4)
+                    .accessibilityElement(children: .combine)
+                    if !order.place.isEmpty {
+                        LabeledContent("Where", value: order.place)
+                    }
+                    if let asset = order.assetName, !asset.isEmpty {
+                        LabeledContent("Equipment", value: asset)
+                    }
+                    if !order.category.isEmpty {
+                        LabeledContent("Category", value: order.category)
+                    }
+                    if let who = order.assignee, !who.isEmpty, !order.mine {
+                        LabeledContent("Assigned to", value: who)
                     }
                 }
-                .accessibilityElement(children: .combine)
-                if !order.place.isEmpty {
-                    LabeledContent("Where", value: order.place)
-                }
-                if let asset = order.assetName, !asset.isEmpty {
-                    LabeledContent("Equipment", value: asset)
-                }
-                if !order.category.isEmpty {
-                    LabeledContent("Category", value: order.category)
-                }
-                if let who = order.assignee, !who.isEmpty, !order.mine {
-                    LabeledContent("Assigned to", value: who)
-                }
-            }
 
-            if let done {
-                Section {
-                    Label(done, systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                if let done {
+                    Section {
+                        Label(done, systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    }
                 }
-            }
-            if let problem {
-                Section {
-                    Label(problem, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                if let problem {
+                    Section {
+                        Label(problem, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
                 }
-            }
 
-            if order.mayAssign {
-                assignSection(order, card)
-            }
+                if order.mayAssign {
+                    assignSection(order, card)
+                }
 
-            if order.isDone {
-                Section("Closed") {
-                    if !order.note.isEmpty { Text(order.note) }
-                    partsList(card)
-                }
-            } else if order.mayUpdate {
-                walkThrough(order, card, progress: progress)
-            } else {
-                Section {
-                    Text("You can read this work order. Only the person it is assigned to, or a Facilities manager, can change it.")
-                        .foregroundStyle(.secondary)
-                }
-                if order.campus?.canGiveDirections == true {
-                    Section { directionsButton(order) }
+                if order.isDone {
+                    Section("Closed") {
+                        if !order.note.isEmpty { Text(order.note) }
+                        partsList(card)
+                    }
+                } else if order.mayUpdate {
+                    walkThrough(order, card, progress: progress)
+                } else {
+                    Section {
+                        Text("You can read this work order. Only the person it is assigned to, or a Facilities manager, can change it.")
+                            .foregroundStyle(.secondary)
+                    }
+                    if order.campus?.canGiveDirections == true {
+                        Section { directionsButton(order) }
+                    }
                 }
             }
         }
+        .glassList()
         .disabled(working)
         .onChange(of: note) { closing = nil }
         .overlay {
@@ -270,6 +273,7 @@ struct WorkOrderView: View {
                     Task { await close(order, option) }
                 }
                 .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
         }
     }

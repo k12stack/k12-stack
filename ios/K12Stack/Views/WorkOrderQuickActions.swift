@@ -184,6 +184,7 @@ struct WorkOrderQuickActions: View {
                         Task { await close(order, option) }
                     }
                     .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
             }
         }

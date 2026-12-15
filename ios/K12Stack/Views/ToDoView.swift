@@ -7,16 +7,19 @@ struct WaitingView: View {
 
     var body: some View {
         List {
-            if model.work.isEmpty {
-                Text("Nothing is waiting on you.")
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(model.work) { item in
-                NavigationLink(value: Route.toDo(item.id)) {
-                    WorkItemRow(item: item)
+            GlassRows {
+                if model.work.isEmpty {
+                    Text("Nothing is waiting on you.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(model.work) { item in
+                    NavigationLink(value: Route.toDo(item.id)) {
+                        WorkItemRow(item: item)
+                    }
                 }
             }
         }
+        .glassList()
         .navigationTitle("Waiting on you")
         .refreshable { await model.reload() }
     }
@@ -61,51 +64,55 @@ struct ToDoView: View {
 
     var body: some View {
         List {
-            if let done {
-                Section {
-                    Label(done, systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                        .symbolEffect(.bounce, value: done)
-                }
-            } else if let item {
-                if let card = review?.card {
+            GlassRows {
+                if let done {
                     Section {
-                        DecisionCardView(card: card, decision: decision(item), busy: working) { option, reason in
-                            Task { await decide(option, reason: reason, item: item) }
+                        Label(done, systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                            .symbolEffect(.bounce, value: done)
+                    }
+                } else if let item {
+                    if let card = review?.card {
+                        Section {
+                            DecisionCardView(card: card, decision: decision(item), busy: working) { option, reason in
+                                Task { await decide(option, reason: reason, item: item) }
+                            }
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
                         }
-                        .listRowInsets(EdgeInsets())
+                    } else {
+                        Section {
+                            WorkItemRow(item: item)
+                        }
+                        if !loaded {
+                            Section {
+                                ProgressView("Running the checks")
+                            }
+                        } else if let review, !review.allowed {
+                            Section {
+                                Text(review.reason ?? "This is not on your list any more.")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    if let problem {
+                        Section {
+                            Label(problem, systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    if decision(item) == nil || review?.card == nil {
+                        next(item)
                     }
                 } else {
                     Section {
-                        WorkItemRow(item: item)
+                        Text("This is not waiting on you any more.")
+                            .foregroundStyle(.secondary)
                     }
-                    if !loaded {
-                        Section {
-                            ProgressView("Running the checks")
-                        }
-                    } else if let review, !review.allowed {
-                        Section {
-                            Text(review.reason ?? "This is not on your list any more.")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                if let problem {
-                    Section {
-                        Label(problem, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                    }
-                }
-                if decision(item) == nil || review?.card == nil {
-                    next(item)
-                }
-            } else {
-                Section {
-                    Text("This is not waiting on you any more.")
-                        .foregroundStyle(.secondary)
                 }
             }
         }
+        .glassList()
         .navigationTitle("Waiting on you")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }

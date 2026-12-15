@@ -204,3 +204,15 @@ test('the encryption answer in Info.plist still matches the code', () => {
     }
   }
 });
+
+test('every screen shares the glass look, and it turns solid when transparency is turned down', () => {
+  const glass = code(read('ios/K12Stack/Views/Glass.swift'));
+  for (const setting of ['accessibilityReduceTransparency', 'colorSchemeContrast']) {
+    assert.ok(glass.includes(setting), `Glass.swift must follow ${setting}`);
+  }
+  for (const file of sourceSwift.filter((f) => f.includes('/Views/'))) {
+    const text = code(readFileSync(file, 'utf8'));
+    if (/\b(List|Form) \{/.test(text)) assert.ok(text.includes('.glassList()'), `${file} has a list without the shared look`);
+    assert.ok(!/secondarySystemBackground/.test(text) || file.endsWith('Glass.swift'), `${file} draws its own card: use .pane()`);
+  }
+});

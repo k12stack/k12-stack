@@ -98,28 +98,31 @@ struct AIKeyForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker("Service", selection: $provider) {
-                        ForEach(AIProvider.allCases) { choice in
-                            Text(verbatim: choice.name).tag(choice)
+                GlassRows {
+                    Section {
+                        Picker("Service", selection: $provider) {
+                            ForEach(AIProvider.allCases) { choice in
+                                Text(verbatim: choice.name).tag(choice)
+                            }
                         }
+                        TextField("Model, as your provider spells it", text: $modelName)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        SecureField("API key", text: $key)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    } footer: {
+                        Text(district
+                             ? "Everyone in the district uses this key for Help on work orders. Use a key the district pays for and approved."
+                             : "Only you use this key. Your district must allow personal keys.")
                     }
-                    TextField("Model, as your provider spells it", text: $modelName)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    SecureField("API key", text: $key)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                } footer: {
-                    Text(district
-                         ? "Everyone in the district uses this key for Help on work orders. Use a key the district pays for and approved."
-                         : "Only you use this key. Your district must allow personal keys.")
-                }
-                if let problem {
-                    Text(problem)
-                        .foregroundStyle(.orange)
+                    if let problem {
+                        Text(problem)
+                            .foregroundStyle(.orange)
+                    }
                 }
             }
+            .glassList()
             .navigationTitle(district ? "District key" : "Your own key")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

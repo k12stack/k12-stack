@@ -41,6 +41,7 @@ struct HelpChatView: View {
                         bubble(turn)
                             .id(turn.id)
                             .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
                     }
                     if asking {
                         ProgressView("Thinking")
@@ -66,6 +67,7 @@ struct HelpChatView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                .glassList()
                 .onChange(of: turns.count) {
                     if let last = turns.last { withAnimation { scroller.scrollTo(last.id, anchor: .bottom) } }
                 }
@@ -105,9 +107,8 @@ struct HelpChatView: View {
                 Text(turn.text)
                     .textSelection(.enabled)
             }
-            .padding(10)
-            .background(mine ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: 14))
+            .padding(12)
+            .pane(radius: 18, tint: mine ? .accentColor : nil)
             if !mine { Spacer(minLength: 40) }
         }
         .accessibilityElement(children: .combine)

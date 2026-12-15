@@ -41,6 +41,26 @@
         }
       }
     },
+    "%lld new work orders need someone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld órdenes de trabajo nuevas necesitan a alguien."
+          }
+        }
+      }
+    },
+    "1 new work order needs someone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 orden de trabajo nueva necesita a alguien."
+          }
+        }
+      }
+    },
     "API key": {
       "localizations": {
         "es": {
@@ -872,6 +892,16 @@
         }
       }
     },
+    "Nothing is waiting on you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tienes nada pendiente"
+          }
+        }
+      }
+    },
     "Nothing is waiting on you.": {
       "localizations": {
         "es": {
@@ -1633,6 +1663,16 @@
         }
       }
     },
+    "Waiting on you: %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendiente para ti: %lld"
+          }
+        }
+      }
+    },
     "What each choice does": {
       "localizations": {
         "es": {
@@ -1829,6 +1869,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tus propias palabras se guardan debajo del inglés."
+          }
+        }
+      }
+    },
+    "Your work orders: %lld open": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus órdenes de trabajo: %lld abiertas"
           }
         }
       }
