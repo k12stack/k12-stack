@@ -21,7 +21,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 
 - Outbound gate (0231) follow-ons, one line each, not built:
   - Settings screen for a district's own model server (ai_internal_server_save/status/remove exist; no screen calls them yet).
-  - Recognize a person's name in free text before it goes to an outside model (today only a name after a title or "student" is caught).
+  - Catch a first or last name on its own, and names of people outside the district with uncommon first names (today: the district's own people, common first names with a surname, and a title or "student" before a name).
   - Work order help chat on the district's own model server (today it reaches only OpenAI or Anthropic).
   - Run the AGCM site's model calls through the same gate when it moves into this repository.
 

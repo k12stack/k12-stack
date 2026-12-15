@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROVIDER_HOSTS, PROVIDER_HOST_SUFFIXES, destination, screen, screenDelivery, checkOutbound, outboundFetch, gated, OutboundRefused, isPrivateHost } from './outbound.js';
+import { PROVIDER_HOSTS, PROVIDER_HOST_SUFFIXES, destination, screen, scrub, screenDelivery, checkOutbound, outboundFetch, gated, OutboundRefused, isPrivateHost } from './outbound.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -85,4 +85,30 @@ test('a refused call is never handed to fetch', async () => {
   assert.equal(called, 0);
   await gated({ purpose: 'district_system', fetchFn })('https://graph.microsoft.com/v1.0/organization');
   assert.equal(called, 1);
+});
+
+test('a plain name with a common first name is caught, with a second surname or particle', () => {
+  const cases = [
+    ['Maria Lopez called about Room 204', '[name] called about Room 204'],
+    ['Ask Jamal W. about the hum', 'Ask [name] about the hum'],
+    ['Juan De La Cruz and Ana Garcia Ruiz checked it', '[name] and [name] checked it'],
+    ['Nguyen Van Thanh, Priya Patel-Shah', '[name], [name]'],
+  ];
+  for (const [t, want] of cases) assert.equal(scrub(t).text, want, t);
+});
+
+test('places, schools, brands and everyday capitalized words are not mistaken for names', () => {
+  const kept = ['Travis High needs a new Carrier chiller', 'Lincoln Elementary gym and Austin Hall', 'Victoria Station boiler',
+    'Jackson Middle School, Room 12', 'The Grant Report from Will Smith', 'Trane Voyager RTU-3 on the Dallas Avenue side',
+    'Sofia Annex roof drain', 'Logan Field lights'];
+  for (const t of kept) assert.equal(scrub(t).text, t, t);
+});
+
+test('names the database found for this district are taken out in any case or spacing, and the lookup failing stops the call', () => {
+  const s = screen({ destination: 'external', value: 'OSEI-BONSU, KWAME and kwame   osei-bonsu, not Kwamena', names: ['kwame osei-bonsu', 'osei-bonsu kwame'] });
+  assert.deepEqual([s.value, s.removed], ['[name] and [name], not Kwamena', { name: 2 }]);
+  const off = screen({ destination: 'external', value: 'anything', names: null });
+  assert.equal(off.allowed, false);
+  assert.equal(screen({ destination: 'internal', value: 'Kwame Osei-Bonsu', names: null }).value, 'Kwame Osei-Bonsu');
+  assert.equal(screenDelivery('Maria Lopez, your bus is late').value, 'Maria Lopez, your bus is late', 'a message to a family keeps the name');
 });

@@ -24,6 +24,8 @@ globalThis.__mockCreateClient = (_url, _key, opts) => ({
     if (fn === 'ai_route') return { data: state.route, error: null };
     if (fn === 'ai_key_for_call') return auth === 'service:service' ? { data: params.p_org === state.route.org && params.p_source === 'district' ? state.districtKey : null, error: null }
       : { data: null, error: { message: 'permission denied' } };
+    if (fn === 'ai_names_in_text') return auth === 'service:service' ? { data: params.p_org === state.route.org && /dana reyes/i.test(params.p_text) ? ['dana reyes'] : [], error: null }
+      : { data: null, error: { message: 'permission denied' } };
     if (fn === 'ai_outbound_note') return { data: { allowed: true }, error: null };
     if (fn === 'intake_context') return state.ctxError ? { data: null, error: state.ctxError }
       : { data: { locations: [{ key: 'LMS', name: 'Lakeview Middle School', aliases: [] }], categories: ['HVAC'], priorities: ['High'] }, error: null };
@@ -104,15 +106,16 @@ test('with the district\'s own key, the call goes to that provider with personal
   state.route = { ...ROUTE, district: { has_key: true, provider: 'anthropic', model: 'claude-x' } };
   state.districtKey = { provider: 'anthropic', model: 'claude-x', key: 'fake-district-key' };
   state.modelText = '{"title":"AC out"}';
-  const r = await post({ transcript: 'AC out in 214, call me at 512-555-0142' }, { authorization: 'Bearer staff-token' });
+  const r = await post({ transcript: 'AC out in 214 for dana reyes, call me at 512-555-0142' }, { authorization: 'Bearer staff-token' });
   assert.equal(r.status, 200);
   const key = state.rpcCalls.find(c => c.fn === 'ai_key_for_call');
   assert.deepEqual([key.auth, key.params.p_org, key.params.p_person], ['service:service', 'org-a', 'p-1'], 'the key is read with the service key, for the district the database named');
   assert.equal(state.sent[0].url, 'https://api.anthropic.com/v1/messages');
-  assert.match(state.sent[0].body.messages[0].content, /call me at \[phone\]/);
-  assert.ok(!JSON.stringify(state.sent).includes('555-0142'));
+  assert.match(state.sent[0].body.messages[0].content, /for \[name\], call me at \[phone\]/);
+  assert.ok(!JSON.stringify(state.sent).includes('555-0142') && !/dana/i.test(JSON.stringify(state.sent)));
+  assert.equal(state.rpcCalls.find(c => c.fn === 'ai_names_in_text').auth, 'service:service', 'the district\'s names are checked with the service key');
   const note = state.rpcCalls.find(c => c.fn === 'ai_outbound_note');
-  assert.deepEqual([note.auth, note.params.p_outcome, note.params.p_removed], ['Bearer staff-token', 'Removed', { phone: 1 }]);
+  assert.deepEqual([note.auth, note.params.p_outcome, note.params.p_removed], ['Bearer staff-token', 'Removed', { name: 1, phone: 1 }]);
   assert.equal(state.rpcCalls.find(c => c.fn === 'save_wo_draft').params.p_model, 'claude-x');
   state.route = ROUTE; state.districtKey = null; env.K12_DISTRICT_SERVER = 'true';
 });

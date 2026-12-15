@@ -4,8 +4,9 @@
 // Every call runs as the signed-in teacher: their OAuth access token is passed through, and the database checks the
 // two keys (Architect + ai.connectors), the AI rules (ai_check) and the teacher's own permissions (mcp_call, 0080).
 // What a tool returns leaves K12 Stack for the AI service the teacher connected, so it is screened like any outbound call
-// (../_shared/outbound.js, policy R7): personal contact and identity details are taken out, and the district's AI log
-// records the count, never the text. mcp_call already keeps student names out (0080).
+// (../_shared/outbound.js, policy R7): personal contact and identity details, and names the shared screen recognizes
+// (a common first name and surname, or a title before a name), are taken out, and the district's AI log records the
+// count, never the text. mcp_call already keeps student names out (0080).
 // Deploy with verify_jwt = false so the 401 can carry the sign-in hint; the database still checks the token on every call.
 //
 // Setup: enable the OAuth 2.1 server in Supabase Auth (Authentication > OAuth Server) with the consent page at

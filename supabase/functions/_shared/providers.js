@@ -11,29 +11,33 @@
 // provider or the district's declared internal server, and complete() screens what it sends first. To an outside
 // provider, personal information is removed, and data the database marks as a confidential class is not sent at all
 // (complete throws, so the service's keyword rules stand in). onScreen(result) is told what the screen did, never the text.
+// findNames(text) asks the database which phrases in the text are the names of this district's people (ai_names_in_text);
+// to an outside provider it is asked first, and if it fails the call is refused rather than sent unchecked.
 // Nothing here trains on, stores or logs what it sends. A vendor's own terms are the district's to check; ai_check
 // refuses a vendor recorded as training on district data or keeping prompts when policy forbids it.
-import { destination, screen, outboundFetch, OutboundRefused } from './outbound.js';
+import { destination, screen, textOf, outboundFetch, OutboundRefused } from './outbound.js';
 const VENDOR = { ollama: 'District', anthropic: 'Anthropic', openai: 'OpenAI' };
 const MAX_TOKENS = 1500;
 
 // internal: the district's declared internal model server (route() passes it); OLLAMA_URL counts as internal because
 // route() only ever sets it from that declaration or on a district's own server.
-export function provider(env, fetchFn, internal = null, { onScreen = null, maxTokens = MAX_TOKENS } = {}) {
+export function provider(env, fetchFn, internal = null, { onScreen = null, maxTokens = MAX_TOKENS, findNames = null } = {}) {
   const kind = env('LLM_PROVIDER') || (env('OLLAMA_URL') ? 'ollama' : '');
   const model = env('LLM_MODEL');
   if (!kind || !model || !(kind in VENDOR)) return null;
   const vendor = env('LLM_VENDOR') || VENDOR[kind];
   const declared = internal || env('OLLAMA_URL') || null;
   const where = url => { const d = destination(url, declared); return d.ok ? { destination: d.destination, host: d.host } : null; };
-  const send = (w, url, headers, { system, user, classes = [] }, shape) => {
-    const s = screen({ destination: w.destination, classes, value: { system, user } });
+  const send = async (w, url, headers, { system, user, classes = [] }, shape) => {
+    const names = w.destination === 'internal' || !findNames ? [] : await Promise.resolve(findNames(textOf({ system, user }))).catch(() => null);
+    const s = screen({ destination: w.destination, classes, value: { system, user }, names });
     try { onScreen?.(s); } catch { /* logging never stops a call */ }
     if (!s.allowed) throw new OutboundRefused(s.reason);
-    return outboundFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers },
+    const r = await outboundFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(shape(s.value.system, s.value.user)), signal: AbortSignal.timeout(45000) },
-      { purpose: 'ai', internal: declared, screened: s, fetchFn })
-      .then(async r => { if (!r.ok) throw new Error(`The model answered ${r.status}.`); return r.json(); });
+      { purpose: 'ai', internal: declared, screened: s, fetchFn });
+    if (!r.ok) throw new Error(`The model answered ${r.status}.`);
+    return r.json();
   };
   if (kind === 'ollama') {
     const base = (env('OLLAMA_URL') || '').replace(/\/$/, '');

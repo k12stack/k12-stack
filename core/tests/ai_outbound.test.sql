@@ -88,3 +88,24 @@ select t_ok(t_allowed(ai_my_key_save('openai', 'gpt-own', 'fake-key-for-tests-00
 reset role;
 select t_ok((ai_key_for_call(:'A', :'TOM', 'personal') ->> 'key') = 'fake-key-for-tests-0000000000000000-O1x2', 'and the service may read it for him');
 select t_ok(ai_key_for_call(:'B', :'TOM', 'personal') is null, 'never under another district');
+
+-- ===== Names of the district's own people (R7, "Fix names first") =====
+select set_config('k12.org', :'A', false);
+insert into students (local_id, first_name, last_name, birth_date) values ('A-0231-1', 'Zinnia', 'Quillfeather', '2012-03-04');
+insert into guardians (full_name, email) values ('Odalys Marisol Feverwick', 'odalys.f@example.test');
+select set_config('k12.org', :'B', false);
+insert into students (local_id, first_name, last_name, birth_date) values ('B-0231-1', 'Thaddeus', 'Ormsby', '2011-05-06');
+select set_config('k12.org', '', false);
+\set TXT 'ZINNIA QUILLFEATHER asked; Quillfeather, Zinnia was out. Odalys Feverwick called. Ben Byrd and Thaddeus Ormsby too. Travis High chiller.'
+set role service_role;
+select t_ok(ai_names_in_text(:'A', :'TXT') = '{"odalys feverwick","quillfeather zinnia","zinnia quillfeather"}',
+            'District A''s student and guardian are found, in any case, last-first, and first-last of a middle name');
+select t_ok(ai_names_in_text(:'B', :'TXT') = '{"ben byrd","thaddeus ormsby"}', 'District B''s check finds only District B''s people');
+select t_ok(ai_names_in_text(:'A', 'Travis High chiller, Room 214, Lakeview MS') = '{}', 'Nothing comes back when no person of the district is named');
+select t_ok(ai_names_in_text(null, :'TXT') = '{}' and ai_names_in_text(:'A', '') = '{}', 'No district or no text: nothing');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'TOM', false);
+do $$ begin perform ai_names_in_text('a0000000-0000-0000-0000-000000000001', 'Zinnia Quillfeather'); perform t_ok(false, 'A signed-in person ran the name check');
+exception when insufficient_privilege then perform t_ok(true, 'A signed-in person can''t use the name check to learn who is enrolled'); end $$;
+reset role;

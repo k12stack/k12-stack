@@ -11,7 +11,7 @@ export const ALLOWED = {
   openai: 'https://api.openai.com/v1/chat/completions',
 };
 import { scrub } from './pii.js';
-import { outboundFetch, logEntry } from '../_shared/outbound.js';
+import { outboundFetch, logEntry, textOf } from '../_shared/outbound.js';
 
 const VENDOR = { anthropic: 'Anthropic', openai: 'OpenAI' };
 export const LIMITS = { turns: 12, text: 2000, image: 3_000_000, tokens: 900 };
@@ -127,7 +127,11 @@ export async function help(rpc, serviceRpc, mine, body, fetchFn, filter = scrub)
     if (!k?.key || k.model !== c.model || k.provider !== c.provider) return { status: 502, out: { error: 'The district\'s key could not be read. Ask whoever set it up to save it again.' } };
     key = k.key;
   }
-  const out = outbound(gate.input, chat, filter);
+  // The district's own people's names in what would go out (ai_names_in_text, 0231): read with the service key for the
+  // district the database named, never the request's. If the check can't run, nothing is sent.
+  const names = await serviceRpc('ai_names_in_text', { p_org: gate.org, p_text: textOf({ input: gate.input, turns: chat.turns.map(t => t.text) }) }).catch(() => null);
+  if (!Array.isArray(names)) return { status: 503, out: { error: 'Names could not be checked just now, so nothing was sent. Try again.' } };
+  const out = outbound(gate.input, chat, t => filter(t, { names }));
   const req = request(c.provider, c.model, key, system(out.input, body?.language === 'es' ? 'es' : 'en'), out.chat);
   if (!Object.values(ALLOWED).includes(req.url)) return { status: 500, out: { error: 'Not an allowed address.' } };
   const s = screened(out);

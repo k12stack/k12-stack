@@ -271,6 +271,50 @@ begin
       'categories', (select jsonb_agg(jsonb_build_object('key', key, 'label', label) order by sort) from pir_review_categories)));
 end $$;
 
+-- ---------------------------------------------------------------- 8. names of the district's own people (R7, "Fix names first")
+-- Which phrases in a text going to an outside model are the name of one of this district's people: a student, a staff
+-- member, a guardian, a registration's student or adult, a board member, an applicant's reference or a signer. The Edge
+-- Function replaces each with [name] (_shared/outbound.js). Two- and three-word runs of the text are compared, ignoring
+-- case and punctuation, with "first last" and "last first" for students and the first and last word of a full name.
+-- Only phrases already in the text come back, so the answer never adds a name the caller didn't have. Service key only:
+-- a signed-in person could otherwise test whether a name belongs to someone enrolled. p_org comes from ai_route on the
+-- server, so one district's call never reads another district's names (R2).
+create or replace function _ai_first_last(p text) returns text language sql immutable set search_path = public as $$
+  select case when btrim(coalesce(p, '')) ~ '\s' then lower(split_part(btrim(p), ' ', 1) || ' ' || regexp_replace(btrim(p), '^.*\s', '')) end
+$$;
+create index if not exists students_ai_name on students (org_id, lower(first_name || ' ' || last_name));
+create index if not exists students_ai_name_reversed on students (org_id, lower(last_name || ' ' || first_name));
+create index if not exists people_ai_name on people (org_id, lower(full_name));
+create index if not exists people_ai_first_last on people (org_id, _ai_first_last(full_name));
+create index if not exists guardians_ai_name on guardians (org_id, lower(full_name));
+create index if not exists guardians_ai_first_last on guardians (org_id, _ai_first_last(full_name));
+
+create or replace function ai_names_in_text(p_org uuid, p_text text) returns text[]
+language plpgsql security definer set search_path = public as $$
+declare w text[]; n int;
+begin
+  if p_org is null or coalesce(p_text, '') = '' then return '{}'; end if;
+  perform set_config('k12.org', p_org::text, true);           -- the row-level wall then shows this district's rows only
+  select array_agg(lower(m[1]) order by o) into w
+    from regexp_matches(left(p_text, 100000), '([[:alpha:]]+(?:[''-][[:alpha:]]+)*)', 'g') with ordinality as t(m, o);
+  n := coalesce(array_length(w, 1), 0);
+  if n < 2 then return '{}'; end if;
+  return coalesce((
+    with c as (select distinct x from (
+             select w[i] || ' ' || w[i + 1] as x from generate_series(1, n - 1) i
+             union all select w[i] || ' ' || w[i + 1] || ' ' || w[i + 2] from generate_series(1, n - 2) i) s)
+    select array_agg(x order by x) from c where
+         exists (select 1 from students s where s.org_id = p_org and (lower(s.first_name || ' ' || s.last_name) = c.x or lower(s.last_name || ' ' || s.first_name) = c.x))
+      or exists (select 1 from people p where p.org_id = p_org and (lower(p.full_name) = c.x or _ai_first_last(p.full_name) = c.x))
+      or exists (select 1 from guardians g where g.org_id = p_org and (lower(g.full_name) = c.x or _ai_first_last(g.full_name) = c.x))
+      or exists (select 1 from registrations r where r.org_id = p_org and (lower(r.first_name || ' ' || r.last_name) = c.x
+                 or lower(r.last_name || ' ' || r.first_name) = c.x or lower(r.adult_name) = c.x or _ai_first_last(r.adult_name) = c.x))
+      or exists (select 1 from board_members b where b.org_id = p_org and (lower(b.name) = c.x or _ai_first_last(b.name) = c.x))
+      or exists (select 1 from application_references a where a.org_id = p_org and (lower(a.name) = c.x or _ai_first_last(a.name) = c.x))
+      or exists (select 1 from sig_recipients r where r.org_id = p_org and (lower(r.name) = c.x or _ai_first_last(r.name) = c.x))
+  ), '{}');
+end $$;
+
 -- ---------------------------------------------------------------- the re-encrypt list knows the new sealed column
 create or replace function _sis_encrypted_columns() returns table (tbl text, col text) language sql immutable set search_path = public as $$
   values ('discipline_incidents', 'narrative_enc'), ('discipline_students', 'statement_enc'), ('discipline_actions', 'notes_enc'),
@@ -289,10 +333,10 @@ grant execute on function ai_internal_server_status(), ai_internal_server_save(t
   ai_route(), ai_outbound_note(text, text, text, text, text, text, text[], jsonb), pir_assist_input(uuid, text, text, text, boolean) to authenticated;
 revoke execute on function ai_internal_server_status(), ai_internal_server_save(text, text, text, text), ai_internal_server_remove(),
   ai_route(), ai_outbound_note(text, text, text, text, text, text, text[], jsonb), pir_assist_input(uuid, text, text, text, boolean) from public, anon;
-revoke all on function ai_key_for_call(uuid, uuid, text) from public, anon, authenticated;
+revoke all on function ai_key_for_call(uuid, uuid, text), ai_names_in_text(uuid, text), _ai_first_last(text) from public, anon, authenticated;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    grant execute on function ai_key_for_call(uuid, uuid, text) to service_role;
+    grant execute on function ai_key_for_call(uuid, uuid, text), ai_names_in_text(uuid, text) to service_role;
   end if;
 end $$;
 

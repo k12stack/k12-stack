@@ -6,10 +6,14 @@ import { ALLOWED, choose, conversation, request, help, system } from './help.js'
 
 const DISTRICT = { allowed: true, has_key: true, provider: 'anthropic', model: 'claude-test', last4: 'D1s7' };
 const INPUT = { id: 'WO-1', title: 'Chiller alarm', equipment: { name: 'RTU-3' } };
-const fakeDb = ({ status = DISTRICT, gate = { allowed: true, org: 'org-1', input: INPUT }, key = { provider: 'anthropic', model: 'claude-test', key: 'district-secret' } } = {}) => {
+const fakeDb = ({ status = DISTRICT, gate = { allowed: true, org: 'org-1', input: INPUT }, key = { provider: 'anthropic', model: 'claude-test', key: 'district-secret' }, names = [] } = {}) => {
   const calls = [];
   const rpc = async (name, args) => { calls.push([name, args]); return name === 'ai_district_key_status' ? status : name === 'wo_help_input' ? gate : null; };
-  const serviceRpc = async (name, args) => { calls.push(['service:' + name, args]); return key; };
+  const serviceRpc = async (name, args) => {
+    calls.push(['service:' + name, args]);
+    if (name === 'ai_names_in_text') { if (names === null) throw new Error('down'); return names.filter(n => args.p_text.toLowerCase().includes(n)); }
+    return key;
+  };
   return { rpc, serviceRpc, calls };
 };
 const model = (json, status = 200) => { const sent = []; const f = async (url, init) => { sent.push({ url, init, body: JSON.parse(init.body) }); return { ok: status < 300, status, json: async () => json }; }; f.sent = sent; return f; };
@@ -84,7 +88,7 @@ test('with the person\'s own key, the district\'s key is never read', async () =
   const { out } = await help(db.rpc, db.serviceRpc, { key: 'mine', provider: 'openai', model: 'gpt-own' }, ASK, f);
   assert.equal(out.own_key, true);
   assert.equal(db.calls.find(c => c[0] === 'wo_help_input')[1].p_personal, true);
-  assert.ok(!db.calls.some(c => c[0].startsWith('service:')));
+  assert.ok(!db.calls.some(c => c[0] === 'service:wo_help_key'));
   assert.equal(f.sent[0].init.headers.Authorization, 'Bearer mine');
 });
 
@@ -153,4 +157,21 @@ test('the district\'s AI log gets how many of each kind were taken out, never th
   const note = calls.find(c => c[0] === 'ai_outbound_note')[1];
   assert.deepEqual([note.p_feature, note.p_outcome, note.p_host, note.p_removed], ['wo-help', 'Removed', 'api.anthropic.com', { phone: 1, id_number: 1, name: 1 }]);
   assert.ok(!JSON.stringify(note).includes('Garcia'));
+});
+
+test('names of the district\'s own people are taken out, looked up for the district the database named', async () => {
+  const db = fakeDb({ names: ['obiageli nwosu'] });
+  const send = model({ content: [{ type: 'text', text: 'ok' }] });
+  const r = await help(db.rpc, db.serviceRpc, null, { work_order: 'WO-1', messages: [{ role: 'user', text: 'obiageli nwosu reported the hum.' }] }, send);
+  assert.equal(r.status, 200);
+  assert.equal(send.sent[0].body.messages[0].content, '[name] reported the hum.');
+  assert.equal(db.calls.find(c => c[0] === 'service:ai_names_in_text')[1].p_org, 'org-1');
+});
+
+test('if the name check can\'t run, nothing is sent', async () => {
+  const db = fakeDb({ names: null });
+  const send = model({ content: [{ type: 'text', text: 'ok' }] });
+  const r = await help(db.rpc, db.serviceRpc, null, ASK, send);
+  assert.equal(r.status, 503);
+  assert.equal(send.sent.length, 0);
 });

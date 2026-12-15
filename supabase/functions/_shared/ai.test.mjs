@@ -7,10 +7,15 @@ import { route, modelFor, NO_KEY } from './ai.js';
 const envOf = o => k => o[k] ?? '';
 const DEPLOY = envOf({ LLM_PROVIDER: 'anthropic', LLM_MODEL: 'deploy-model', ANTHROPIC_API_KEY: 'deployment-key' });
 const R = (over = {}) => ({ allowed: true, org: 'org-a', person: 'p-1', internal: { set: false }, district: { has_key: false }, personal: { allowed: false, has_key: false }, ...over });
-const db = (r, keys = {}) => {
+// known: the names of this district's people, as ai_names_in_text would find them (only ever for org-a here).
+const db = (r, keys = {}, known = { 'org-a': [], 'org-b': ['maria lopez'] }) => {
   const calls = [];
   const rpc = async (n, a) => { calls.push(['user', n, a]); return n === 'ai_route' ? r : null; };
-  const serviceRpc = async (n, a) => { calls.push(['service', n, a]); return a.p_org === r.org && a.p_person === r.person ? keys[a.p_source] ?? null : null; };
+  const serviceRpc = async (n, a) => {
+    calls.push(['service', n, a]);
+    if (n === 'ai_names_in_text') { if (known === null) throw new Error('down'); return (known[a.p_org] ?? []).filter(x => a.p_text.toLowerCase().replace(/,/g, '').includes(x)); }
+    return a.p_org === r.org && a.p_person === r.person ? keys[a.p_source] ?? null : null;
+  };
   return { rpc, serviceRpc, calls };
 };
 
@@ -70,4 +75,35 @@ test('a district key goes to the provider screened, and the log gets what was re
   await new Promise(r => setTimeout(r, 0));
   const note = d.calls.find(c => c[1] === 'ai_outbound_note');
   assert.deepEqual([note[0], note[2].p_feature, note[2].p_outcome, note[2].p_removed, note[2].p_host], ['user', 'pir-assist', 'Removed', { email: 1 }, 'api.anthropic.com']);
+});
+
+const anthropicOk = sent => async (u, i) => { sent.push(JSON.parse(i.body)); return { ok: true, json: async () => ({ content: [{ text: 'ok' }] }) }; };
+
+test('the district\'s own people are found by name, in that district only, whatever the case', async () => {
+  const d = db(R({ district: { has_key: true } }), { district: { provider: 'anthropic', model: 'm', key: 'k' } },
+    { 'org-a': ['kwame osei-bonsu', 'osei-bonsu kwame'], 'org-b': ['zebulon quark'] });
+  const sent = [];
+  const { p } = await modelFor(d.rpc, d.serviceRpc, DEPLOY, 'pir-assist', { fetchFn: anthropicOk(sent) });
+  await p.complete({ system: 's', user: 'KWAME OSEI-BONSU asked; Osei-Bonsu, Kwame signed. zebulon quark too.' });
+  assert.equal(sent[0].messages[0].content, '[name] asked; [name] signed. zebulon quark too.', 'another district\'s person is not looked up');
+  const look = d.calls.filter(c => c[1] === 'ai_names_in_text');
+  assert.equal(look.length, 1);
+  assert.equal(look[0][2].p_org, 'org-a', 'the district comes from ai_route');
+});
+
+test('if the name check fails, nothing is sent', async () => {
+  const d = db(R({ district: { has_key: true } }), { district: { provider: 'anthropic', model: 'm', key: 'k' } }, null);
+  const sent = [];
+  const { p } = await modelFor(d.rpc, d.serviceRpc, DEPLOY, 'pir-assist', { fetchFn: anthropicOk(sent) });
+  await assert.rejects(p.complete({ system: 's', user: 'Plain text' }), /names could not be taken out/);
+  assert.equal(sent.length, 0);
+});
+
+test('the district\'s internal server gets the text as it is, with no name check', async () => {
+  const d = db(R({ internal: { set: true } }), { internal: { url: 'https://llm.district.example', model: 'llama', api: 'ollama' } }, null);
+  const sent = [];
+  const { p } = await modelFor(d.rpc, d.serviceRpc, DEPLOY, 'pir-assist', { fetchFn: async (u, i) => { sent.push(JSON.parse(i.body)); return { ok: true, json: async () => ({ message: { content: 'ok' } }) }; } });
+  await p.complete({ system: 's', user: 'Maria Lopez' });
+  assert.equal(sent[0].messages[1].content, 'Maria Lopez');
+  assert.equal(d.calls.filter(c => c[1] === 'ai_names_in_text').length, 0);
 });

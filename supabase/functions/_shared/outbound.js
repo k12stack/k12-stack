@@ -19,10 +19,17 @@
 //      Everything may go to the district's internal server.
 // The screen logs what it removed or refused (counts and classes), never the text.
 //
-// What it can't do: it can't recognize a person's name in free text unless something marks it as one ("Ms. Garcia",
-// "student Juan Perez"), and it can't read a photo. Features that carry records about people take names out in the database first
-// (Elevate's _elv_redact, 0203) or declare their class and are refused. This is a safeguard, not a finding that any
-// provider or feature is compliant with FERPA or Educ. Code ch. 32.
+// Names are caught three ways (founder, 2026-12-15: "Fix names first"):
+//   1. the district's own people: the database finds which phrases in the text are the name of a student, staff member,
+//      guardian, registration contact, board member, reference or signer of THIS district (ai_names_in_text, 0231,
+//      service key only, one district's names only) and screen() replaces them, in any case or spacing;
+//   2. a common first name followed by a capitalized word ("Maria Lopez", "Jamal W."), unless the next word is a
+//      building, school or place word ("Travis High", "Lincoln Elementary", "Austin Hall");
+//   3. a title or "student" before a capitalized name ("Ms. Garcia", "student Juan Perez").
+// What still gets through: a name nobody in the district has, with an uncommon first name and no title in front; a
+// first or last name on its own ("ask Maria"); a name inside a photo. Features that carry records about people also
+// take names out in the database first (Elevate's _elv_redact, 0203) or declare their class and are refused. This is a
+// safeguard, not a finding that any provider or feature is compliant with FERPA or Educ. Code ch. 32.
 
 // Provider addresses a district key may be sent to (policy R3). Exact hosts, plus Azure OpenAI's per-customer hosts.
 export const PROVIDER_HOSTS = ['api.anthropic.com', 'api.openai.com', 'generativelanguage.googleapis.com', 'ai-gateway.vercel.sh'];
@@ -95,33 +102,115 @@ const REMOVE = [
   ['street_address', '[address]', /\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][A-Za-z']+\s+){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pkwy|Parkway|Cir|Circle|Trl|Trail|Hwy|Highway)\b\.?(?:,?\s*(?:Apt|Unit|#)\s*\w+)?/g],
   ['name', '[name]', /\b(?:Mr|Mrs|Ms|Mx|Miss|Dr|Coach|Principal|Officer)\.?\s+[A-Z][A-Za-z'\-]+(?:\s+[A-Z][A-Za-z'\-]+)?/g],
   ['name', 'student [name]', /\b(?:[Ss]tudents?|[Cc]hild|[Kk]id|[Pp]upil)\s+(?:named\s+)?[A-Z][a-z'\-]+(?:\s+[A-Z][a-z'\-]+)?/g],
+  ['name', null, null],                                                       // a common first name + surname (givenName below)
 ];
+
+// Common first names in Texas schools (English, Spanish, Vietnamese, Arabic, South Asian, Nigerian and other names seen
+// in district rosters). Names that are also everyday words (Grant, Will, Mark, Hope, May, Hunter, Mason...) are left
+// out: "Grant Report" is not a person. The district's own people are caught whatever their first name (ai_names_in_text).
+export const GIVEN_NAMES = new Set(`
+aaliyah aaron abby abdul abel abigail abraham adam adan addison adela adrian adriana agustin ahmed aidan aiden aisha
+alan albert alberto alejandra alejandro alex alexa alexander alexandra alexis alfonso alfredo ali alice alicia alisha
+allison alma alondra alvaro alyssa amanda amber amelia amir amy ana andre andrea andres andrew angel angela angelica
+angelina anh ann anna anne annie anthony antonio ariana arianna armando arturo ashley aubrey audrey ava avery ayesha
+barbara beatriz benjamin bernardo beth betty bianca blake bobby brandon brayden brenda brendan brian briana brianna
+brittany brooke bryan caleb cameron camila carla carlos carmen carol carolina caroline cassandra catherine cecilia cesar
+charles charlotte chelsea cheryl chloe chris christian christina christine christopher cindy claire claudia cody colton
+connor courtney cristian cristina crystal cynthia daisy dakota damian daniel daniela danielle darius darnell david deborah
+debra denise dennis derek destiny devin diana diego dolores dominic donald donna dorothy duc dylan edgar eduardo edward
+efrain elena eli elias elijah elizabeth ella elsa emily emma emmanuel enrique eric erica erick erik erika ernesto esmeralda
+esteban estefania esther ethan eugene eva evan evelyn fatima federico felipe felix fernanda fernando francisco frank
+gabriel gabriela gabrielle gary genesis george gerardo gloria gonzalo gregory guadalupe guillermo gustavo hailey hannah
+harold hector heather helen hiba hector hugo huy ibrahim ignacio imani isaac isabel isabella isaiah ismael israel ivan
+jack jacob jacqueline jade jaime jake jamal james jamie jared jasmine jason javier jayden jeffrey jennifer jeremy jerry
+jesse jessica jesus jimena joanna joaquin joel johanna john jonathan jordan jorge jose joseph joshua josue juan juana
+judith julia julian juliana julie julio justin kaitlyn karen karina katherine kathleen kathryn kayla keisha keith kelly
+kenneth kevin khalid khanh kimberly kristen kyle laura lauren layla leah leonardo leslie liam lily linda lindsey linh lisa
+logan lorena lorenzo louis lucas lucia luis luz madeline madison maria mariana maribel marisol marissa marco marcos
+margaret maria mariah mario marisa martha martin mary mateo matthew maya megan melanie melissa mia michael michelle miguel
+minh mohamed mohammad mohammed monica morgan muhammad nadia nancy naomi natalia natalie nathan nathaniel nayeli
+nguyen nicholas nicole noah noemi nora norma nuno obinna ofelia olivia omar oscar pablo pamela patricia patrick paul paula
+pedro peter phuong priya rachel rafael ramiro ramon randy raquel raul raymond rebecca reggie ricardo richard roberto
+robert rocio rodrigo rogelio roger ronald rosa rosario ruben ryan sabrina samantha samuel sandra santiago sara sarah
+sean sebastian sergio shannon sharon shirley silvia sofia sophia stephanie stephen steven susan sydney tamara tanya
+taylor teresa thanh thomas timothy tina tomas tony trinh tuan tyler uriel valentina valeria vanessa veronica vicente
+victor victoria vincent vivian vu walter wendy william xavier ximena yadira yasmin yesenia yolanda yusuf zachary zainab
+zoe`.split(/\s+/).filter(Boolean));
+// A capitalized word after a first name that makes it a place, a school or a thing, not a surname.
+export const PLACE_WORDS = new Set(`
+academy annex apartments arena auditorium avenue blvd boulevard building bus cafeteria campus center centre chapel church
+city clinic college complex county court creek district dr drive early elementary elem field fieldhouse fund gym gymnasium
+hall high highway hospital house isd cisd jr junior lab lake lane library lodge middle mid natatorium office park parkway
+plaza pool primary rd road room school senior square st stadium station street tower trail unit university village way wing
+`.split(/\s+/).filter(Boolean));
+const GIVEN_RE = /\b([A-Z][a-z]+)\s+((?:[A-Z][a-z]*['\-]?)?[A-Z][a-z'\-]+|[A-Z]\.)(?![\w'])/g;
+const MORE_RE = /^\s+(?:(?:[Dd]e|[Dd]el|[Ll]a|[Ll]as|[Ll]os|[Vv]an|[Vv]on|[Dd]er|[Dd]a|[Dd]i|[Dd]u|[Ll]e|bin|al|el)\s+)*([A-Z][a-z'\-]+)(?![\w'])/;
+// Scans word by word, so "Ask Jamal W." still finds "Jamal W." after passing "Ask".
+const givenName = (t, count) => {
+  let out = '', at = 0, m;
+  GIVEN_RE.lastIndex = 0;
+  while ((m = GIVEN_RE.exec(t))) {
+    const [all, first, last] = m;
+    if (!GIVEN_NAMES.has(first.toLowerCase()) || PLACE_WORDS.has(last.replace(/\.$/, '').toLowerCase())) {
+      GIVEN_RE.lastIndex = m.index + first.length;                             // try again from the next word
+      continue;
+    }
+    let end = m.index + all.length, more;
+    // A second surname or a particle and surname ("Juan De La Cruz", "Nguyen Van Thanh", "Ana Garcia Ruiz"), at most two.
+    for (let k = 0; k < 2 && (more = MORE_RE.exec(t.slice(end))) && !PLACE_WORDS.has(more[1].toLowerCase()); k++) end += more[0].length;
+    out += t.slice(at, m.index) + '[name]'; at = end; GIVEN_RE.lastIndex = end; count();
+  }
+  return out + t.slice(at);
+};
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// The district's own people's names found in this text (from ai_names_in_text), as one pattern: any case, any spacing.
+const namesPattern = names => {
+  const list = [...new Set((names ?? []).map(n => String(n).trim().toLowerCase()).filter(n => n.includes(' ')))].sort((a, b) => b.length - a.length);
+  if (!list.length) return null;
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.map(n => n.split(/\s+/).map(escapeRe).join('[\\s,]+')).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+};
 export const DETECTORS = [...new Set(REMOVE.map(r => r[0]))];
 const walk = (v, f) => typeof v === 'string' ? f(v)
   : Array.isArray(v) ? v.map(x => walk(x, f))
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, f)])) : v;
 
-// screen({ destination, classes, value, only }) -> { allowed, value, removed, refused, reason, destination }
+// screen({ destination, classes, value, only, names }) -> { allowed, value, removed, refused, reason, destination }
 //   destination 'internal' | 'external' (anything else is treated as external)
 //   classes     what the database's gate says the data is (keys of CONFIDENTIAL refuse; anything else is ordinary)
 //   value       the data that would be sent: a string, or an object or array of strings
 //   only        the names of the detectors to run (all by default)
-export function screen({ destination: dest, classes = [], value, only = null }) {
+//   names       the district's own people's names that ai_names_in_text found in this text; null means the lookup
+//               failed, and the call is refused rather than sent unchecked
+export function screen({ destination: dest, classes = [], value, only = null, names = [] }) {
   if (dest === 'internal') return { allowed: true, value, removed: {}, refused: [], destination: 'internal' };
   const declared = [...new Set(classes)].filter(c => c in CONFIDENTIAL);
   if (declared.length) return refusal(declared);
+  const runNames = !only || only.includes('name');
+  if (runNames && names === null) return { allowed: false, value: null, removed: {}, refused: [], destination: 'external',
+    reason: 'Not sent: the district\'s list of names could not be checked just now, so names could not be taken out. Try again.' };
+  const known = runNames ? namesPattern(names) : null;
   const removed = {};
+  const bump = name => { removed[name] = (removed[name] ?? 0) + 1; };
   const out = walk(value, s => {
     let t = s;
-    for (const [name, label, re] of REMOVE) if (!only || only.includes(name)) t = t.replace(re, () => { removed[name] = (removed[name] ?? 0) + 1; return label; });
+    if (known) t = t.replace(known, () => { bump('name'); return '[name]'; });
+    for (const [name, label, re] of REMOVE) {
+      if (only && !only.includes(name)) continue;
+      t = re ? t.replace(re, () => { bump(name); return label; }) : givenName(t, () => bump(name));
+    }
     return t;
   });
   return { allowed: true, value: out, removed, refused: [], destination: 'external' };
 }
 
+// Every piece of text in a value, joined, for the name lookup (ai_names_in_text).
+export const textOf = value => { const parts = []; walk(value, s => { parts.push(s); return s; }); return parts.join('\n'); };
+
 // One piece of text through the same screen: { text, count, removed }. For code that filters text by text.
-export function scrub(text) {
-  const s = screen({ destination: 'external', value: String(text ?? '') });
+// names: as for screen() (the district's names found in this text).
+export function scrub(text, { names = [] } = {}) {
+  const s = screen({ destination: 'external', value: String(text ?? ''), names });
+  if (!s.allowed) return { text: null, count: 0, removed: {}, refused: s.reason };
   return { text: s.value, count: Object.values(s.removed).reduce((a, b) => a + b, 0), removed: s.removed };
 }
 

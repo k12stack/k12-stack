@@ -55,12 +55,22 @@ export const noter = (rpc, feature, who) => s => {
   Promise.resolve(rpc('ai_outbound_note', logEntry(feature, who(), s))).catch(() => null);
 };
 
+// Which phrases in a text are the names of this district's own people (ai_names_in_text, 0231, service key only). The
+// district comes from ai_route, never the request, so only that district's names are ever looked at (R2). It returns only
+// phrases that were already in the text. A failure gives null, and the screen then refuses the call.
+export const namesIn = (serviceRpc, org) => async text => {
+  if (!org) return null;
+  const r = await serviceRpc('ai_names_in_text', { p_org: org, p_text: String(text ?? '') });
+  if (!Array.isArray(r)) throw new Error('No answer from the name check.');
+  return r;
+};
+
 // The model a feature may use right now, behind the gate, or null with why. own: true when it is the person's own key.
 export async function modelFor(rpc, serviceRpc, env, feature, { personal = false, sources, fetchFn, maxTokens } = {}) {
   const r = await route(rpc, serviceRpc, env, { personal, sources });
   if (r.none) return { p: null, why: r.none };
   let p = null;
-  p = provider(r.env, fetchFn, r.internal, { maxTokens, onScreen: noter(rpc, feature, () => p) });
+  p = provider(r.env, fetchFn, r.internal, { maxTokens, onScreen: noter(rpc, feature, () => p), findNames: namesIn(serviceRpc, r.org) });
   if (!p) return { p: null, why: 'The model settings could not be used: the address is not an allowed AI service.' };
   if (r.source === 'personal') p.own = true;
   return { p, source: r.source };
