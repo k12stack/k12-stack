@@ -187,6 +187,14 @@ test('mileage tracking is the person\'s choice and the route never leaves the ph
   const keys = [...args[0].matchAll(/"(p_[a-z_]+)"/g)].map((m) => m[1]);
   assert.deepEqual(keys, ['p_on', 'p_miles', 'p_description']);
   assert.ok(!/lat|lon|place|from|to:/.test(args[0].replace(/claimed\(countsCommute/g, '')), 'a day must not carry where the driving was');
+  // Places and trips are PII: nothing in the mileage code hands them to an outside service (no map tiles,
+  // no geocoding, no network of its own). The only thing sent is the approved day above, to the district's server.
+  for (const file of ['ios/K12Stack/Services/MileageTracker.swift', 'ios/K12Stack/Services/MileageStore.swift',
+    'ios/K12Stack/Views/MileageView.swift', 'ios/Packages/K12StackCore/Sources/K12StackCore/Mileage.swift']) {
+    const text = code(read(file));
+    assert.ok(!/import MapKit|\bMap\(|CLGeocoder|MKLocalSearch|MKDirections|URLSession|URLRequest|openURL|maps\.apple/.test(text),
+      `${file} must not send a place or a trip to an outside service`);
+  }
   // Off until the person turns it on.
   const store = read('ios/K12Stack/Services/MileageStore.swift');
   assert.ok(/var enabled = false/.test(store), 'mileage tracking must start off');

@@ -51,7 +51,6 @@ targets:
       - sdk: AuthenticationServices.framework
       - sdk: Security.framework
       - sdk: CoreLocation.framework
-      - sdk: MapKit.framework
       - sdk: UserNotifications.framework
 
 schemes:

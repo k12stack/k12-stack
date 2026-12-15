@@ -21,6 +21,11 @@ reimbursement invoice. The phone builds on that and adds no new approval path.
   at home or base). Readings are used to grow the open trip and then thrown away; no route is kept. The trips are in
   one file in the app's own storage, protected by the phone's passcode and left out of backups. Approved days are
   dropped after 45 days.
+- **No outside service sees a place or a trip.** The owner's rule (Dec 15): personal information going out is filtered.
+  Home, base and trips are personal information, so the mileage code calls no outside service at all: no map is
+  drawn (a map would fetch Apple's tiles around the person's home), no address lookup, no network of its own.
+  `app/tests/ios.test.mjs` fails if any of that is added. The only thing sent is the approved day's date, miles and
+  description, to the district's own K12 Stack server.
 - **The end-of-day card.** At 5:00 PM (the person can change it), or half an hour after a later trip, a reminder says
   how many trips and miles were tracked, never where. The day also shows on the home screen's "Waiting on you" card,
   and the card opens by itself when the app is opened. The card is the same decision card every to-do uses (0224):

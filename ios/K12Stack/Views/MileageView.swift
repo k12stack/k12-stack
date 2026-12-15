@@ -1,5 +1,4 @@
 import K12StackCore
-import MapKit
 import SwiftUI
 import UIKit
 
@@ -377,17 +376,11 @@ private struct PlaceRow: View {
                 Text(tracker.state.place(kind) == nil ? "Not set" : "Set")
                     .foregroundStyle(.secondary)
             }
-            if let place = tracker.state.place(kind) {
-                let center = CLLocationCoordinate2D(latitude: place.lat, longitude: place.lon)
-                Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 900, longitudinalMeters: 900))) {
-                    MapCircle(center: center, radius: place.radius)
-                        .foregroundStyle(Color.accentColor.opacity(0.2))
-                    Marker(kind.label, coordinate: center)
-                }
-                .frame(height: 140)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .allowsHitTesting(false)
-                .accessibilityLabel("Map of your \(kind.label.lowercased()) location")
+            if tracker.state.place(kind) != nil {
+                // No map here on purpose: drawing one would ask Apple's map service for the tiles around this spot.
+                Text("Trips start and end within about 650 feet of where you stood when you set it. It stays on this phone.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
             HStack {
                 Button {
