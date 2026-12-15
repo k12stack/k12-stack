@@ -6,6 +6,8 @@
 // what the model is told. The district's key is read with the service key only after that, for the person's own
 // district, and is never sent anywhere but OpenAI or Anthropic (help.js, ALLOWED). Nothing is kept: not the chat, not
 // the photo. The district's AI log records each use (ai_check).
+// Personal details are taken out of every word that leaves (pii.js), in help.js's outbound(), and help.js's send()
+// is the one place a request goes out. When the shared outbound filter lands, pass it to help() as its last argument.
 // Deploy with verify_jwt = false (it checks the session itself, like elevate-assist). Secrets: SUPABASE_URL,
 // SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY (set by Supabase); ALLOWED_ORIGIN.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';

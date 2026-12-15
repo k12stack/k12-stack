@@ -101,3 +101,44 @@ test('the model is told about safety and the work order', () => {
   assert.match(s, /Chiller alarm/);
   assert.match(s, /Answer in English/);
 });
+
+test('personal details are taken out, and the work stays in', async () => {
+  const { scrub } = await import('./pii.js');
+  const cases = [
+    ['Call Ms. Garcia at 281-555-0142 or jgarcia@fbisd.example', ['Garcia', '555', 'jgarcia']],
+    ['Student Juan Perez, ID 1234567, DOB 04/12/2014, lives at 1200 Oak Hollow Dr', ['Juan', 'Perez', '1234567', '2014', 'Oak Hollow']],
+    ['SSN 123-45-6789 and card 4111 1111 1111 1111', ['6789', '4111']],
+  ];
+  for (const [text, gone] of cases) {
+    const r = scrub(text);
+    for (const g of gone) assert.ok(!r.text.includes(g), `${g} still in: ${r.text}`);
+    assert.ok(r.count > 0);
+  }
+  const work = 'RTU-3 on the gym roof trips its breaker; Carrier 48TC model, room B-112, 208 volts, error E4 on WO-2274.';
+  assert.deepEqual(scrub(work), { text: work, count: 0 });
+});
+
+test('everything sent to the model has been through the filter, and there is one place that sends', async () => {
+  const { rpc, serviceRpc } = fakeDb({ gate: { allowed: true, org: 'org-1', input: { id: 'WO-9', title: 'Leak in Mr. Lopez\'s room', detail: 'Reported by jane@school.example', equipment: { name: 'Sink' } } } });
+  const send = model({ content: [{ type: 'text', text: 'Check the trap.' }] });
+  const ask = { work_order: 'WO-9', messages: [{ role: 'user', text: 'Mrs. Chen at 832-555-0100 says it drips. Student Maria Lopez saw it.' }] };
+  const r = await help(rpc, serviceRpc, null, ask, send);
+  assert.equal(r.status, 200);
+  const wire = JSON.stringify(send.sent[0].body);
+  for (const g of ['Lopez', 'jane@', 'Chen', '555-0100', 'Maria']) assert.ok(!wire.includes(g), `${g} went out`);
+  assert.ok(wire.includes('Sink') && wire.includes('drips'));
+  assert.equal(r.out.filtered, 5);
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('./help.js', import.meta.url), 'utf8');
+  assert.equal(src.split('fetchFn(').length - 1, 1, 'help.js sends from one place only');
+});
+
+test('another filter can be passed in, as the shared one will be', async () => {
+  const { rpc, serviceRpc } = fakeDb();
+  const send = model({ content: [{ type: 'text', text: 'ok' }] });
+  const seen = [];
+  const filter = (t) => { seen.push(t); return { text: t.replace(/compressor/g, '[x]'), count: 1 }; };
+  await help(rpc, serviceRpc, null, ASK, send, filter);
+  assert.ok(seen.includes('The compressor hums but will not start.') && seen.includes('Chiller alarm'));
+  assert.ok(!JSON.stringify(send.sent[0].body).includes('compressor'));
+});
