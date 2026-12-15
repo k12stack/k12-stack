@@ -10,7 +10,7 @@ struct Spoken {
 
 /// The card beside Siri's reply. One view for every ending, so every shortcut returns the same kind of result.
 struct VoiceCard: View {
-    enum Content {
+    indirect enum Content {
         case answer(AnswerReply, title: String)
         case check(CheckCard)
         case sent(SentResult)
@@ -18,23 +18,39 @@ struct VoiceCard: View {
         case work([WorkItem])
         case workOrders(WorkOrderList)
         case note(String)
+        /// More than one answer to one question, as when someone who reads maintenance and technology asks
+        /// how many work orders are open.
+        case several([Content])
     }
 
     let content: Content
 
     var body: some View {
-        Group {
-            switch content {
-            case let .answer(reply, title): AnswerCard(reply: reply, title: title)
-            case let .check(card): CheckCardView(card: card)
-            case let .sent(result): SentCard(result: result)
-            case let .measures(found): MeasuresCard(measures: found)
-            case let .work(items): WorkCard(items: items)
-            case let .workOrders(list): WorkOrdersCard(list: list)
-            case let .note(text): NoteCard(text: text)
+        VoiceCardBody(content: content)
+            .padding(.horizontal)
+    }
+}
+
+/// What a voice card shows, without its margin, so several can stand in one card.
+struct VoiceCardBody: View {
+    let content: VoiceCard.Content
+
+    var body: some View {
+        switch content {
+        case let .answer(reply, title): AnswerCard(reply: reply, title: title)
+        case let .check(card): CheckCardView(card: card)
+        case let .sent(result): SentCard(result: result)
+        case let .measures(found): MeasuresCard(measures: found)
+        case let .work(items): WorkCard(items: items)
+        case let .workOrders(list): WorkOrdersCard(list: list)
+        case let .note(text): NoteCard(text: text)
+        case let .several(parts):
+            VStack(spacing: 12) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                    AnyView(VoiceCardBody(content: part))
+                }
             }
         }
-        .padding(.horizontal)
     }
 }
 
@@ -77,6 +93,51 @@ enum Conversation {
             let text = Assistant.message(error)
             return Spoken(dialog: text, card: .note(text))
         }
+    }
+
+    /// What is waiting on the person: how many, said aloud, and the list on screen. The items are never read
+    /// aloud, because a title can name a student or a member of staff.
+    static func waitingOnMe() async -> Spoken {
+        do {
+            let reply = try await Backend.shared.call(.my_work, .object([:]))
+            if reply["allowed"]?.bool == false {
+                let text = reply["reason"]?.string ?? "Open K12 Stack and sign in first."
+                return Spoken(dialog: text, card: .note(text))
+            }
+            let items = WorkItem.list(from: reply)
+            return Spoken(dialog: WorkItem.spokenCount(items.count), card: .work(items))
+        } catch {
+            let text = Assistant.message(error)
+            return Spoken(dialog: text, card: .note(text))
+        }
+    }
+
+    /// One of the one-breath questions. The person hears each answer of the topic that their role is offered, in
+    /// turn, and nothing their role is not offered: the server decides that on every call.
+    static func ask<I: AppIntent>(_ topic: AskTopic, for intent: I, more: IntentParameter<String?>) async throws -> Spoken {
+        let assistant = assistant()
+        let offers: [Offer]
+        do {
+            offers = try await assistant.offers()
+        } catch {
+            let text = Assistant.message(error)
+            return Spoken(dialog: text, card: .note(text))
+        }
+        let keys = topic.offered(in: offers)
+        guard !keys.isEmpty else {
+            // Someone who is not signed in is offered nothing, and hears the server's own reason.
+            if offers.isEmpty, let key = topic.keys.first {
+                return try await carry(await assistant.open(.answer, key: key, said: topic.said), for: intent, more: more, with: assistant)
+            }
+            return Spoken(dialog: topic.notMine, card: .note(topic.notMine))
+        }
+        var parts: [Spoken] = []
+        for key in keys {
+            let first = await assistant.open(.answer, key: key, said: topic.said)
+            parts.append(try await carry(first, for: intent, more: more, with: assistant))
+        }
+        guard parts.count > 1 else { return parts[0] }
+        return Spoken(dialog: parts.map(\.dialog).joined(separator: " "), card: .several(parts.map(\.card)))
     }
 
     static func dialog(_ text: String) -> IntentDialog {
