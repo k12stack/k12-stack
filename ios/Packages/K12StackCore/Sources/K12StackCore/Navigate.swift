@@ -1,0 +1,223 @@
+import Foundation
+
+/// The places in the app a sentence can take a person. Words are tried first, as everywhere else in the app;
+/// Apple Intelligence on the phone is asked only when the words place nothing, and it can only pick one of these.
+public enum Destination: String, CaseIterable, Sendable {
+    case workOrders
+    case nextWorkOrder
+    case directions
+    case waiting
+    case settings
+
+    /// What the place is, for the screen and for the model that picks one.
+    public var summary: String {
+        switch self {
+        case .workOrders: return "the list of work orders assigned to me"
+        case .nextWorkOrder: return "the next work order I should do, with its walk-through"
+        case .directions: return "directions to the campus of my next work order"
+        case .waiting: return "the things waiting on me to review or decide"
+        case .settings: return "the app's settings"
+        }
+    }
+
+    public var opening: String {
+        switch self {
+        case .workOrders: return "Here are your work orders."
+        case .nextWorkOrder: return "Here is your next work order."
+        case .directions: return "Opening directions to your next work order."
+        case .waiting: return "Here is what is waiting on you."
+        case .settings: return "Here are the settings."
+        }
+    }
+
+    /// The place a sentence asks for by its words, or nil. A sentence that asks for something to be done
+    /// ("it is cold in my room") is never placed here: it goes to the stacks' own offers.
+    public static func match(_ text: String) -> Destination? {
+        let said = text.lowercased()
+        let orders = "(work ?orders?|jobs?|wo|tickets? for (me|maintenance))"
+        if Pattern.test("\\b(directions?|navigate|drive me|route|how do i get|show me the way|in maps)\\b", said)
+            || Pattern.test("\\b(take|get) me (to|there)\\b", said) && Pattern.test("\\b(there|campus|next|job|work ?order)\\b", said)
+            && !Pattern.test("\\b(work ?orders|jobs)\\s*\\??$", said) {
+            return .directions
+        }
+        if Pattern.test("\\bnext\\s+(\(orders)|work|thing to fix|stop)\\b", said)
+            || Pattern.test("\\bwhat('?s| is) (my )?next\\b", said)
+            || Pattern.test("\\b(close|finish|walk me through)\\b.*\\b\(orders)\\b", said) {
+            return .nextWorkOrder
+        }
+        if Pattern.test("^(show|open|see|list|go to|take me to|bring up|what are)?\\s*(me\\s+)?(all\\s+)?(of\\s+)?my\\s+\(orders)\\s*\\??$", said)
+            || Pattern.test("^(show|open|list|go to)\\s+(me\\s+)?(the\\s+)?\(orders)\\b", said)
+            || Pattern.test("\\bhow many \(orders)\\b", said) {
+            return .workOrders
+        }
+        if Pattern.test("\\b(waiting on me|my to-?dos?|my inbox|needs? my (approval|review|decision)|what do i (need|have) to (approve|do))\\b", said) {
+            return .waiting
+        }
+        if Pattern.test("^(open |show |go to )?(the )?settings\\s*\\??$", said) {
+            return .settings
+        }
+        return nil
+    }
+
+    /// The model's answer, read back into a place. Anything else is no place.
+    public static func fromModel(_ answer: String) -> Destination? {
+        let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        return allCases.first { $0.rawValue.lowercased() == trimmed.lowercased() }
+    }
+
+    /// What Apple Intelligence is told when it picks a place. It sees the sentence and the list, nothing else.
+    public static var modelInstructions: String {
+        var lines = [
+            "You route a school district employee's sentence to one place in the K12 Stack phone app.",
+            "Answer with exactly one name from the list, or none when no place fits.",
+            "Never invent a place. Never answer the sentence itself.",
+        ]
+        for place in allCases { lines.append("\(place.rawValue): \(place.summary)") }
+        lines.append("none: no place fits")
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// Apple Intelligence on the phone. The district decides whether it may be used (ai_check, the same check the web
+/// App's on-device model asks); the sentence and the work order never leave the phone for it.
+public enum OnDeviceAI {
+    public static let vendor = "Apple Intelligence on this device"
+    public static let model = "apple-foundation-model"
+
+    public enum Use: String, Sendable {
+        /// Picking which place in the app a sentence is about.
+        case navigate = "classification_suggestions"
+        /// Ideas to check while troubleshooting a work order. Only a draft: the technician decides.
+        case troubleshoot = "drafting"
+
+        var action: String {
+            switch self {
+            case .navigate: return "suggest"
+            case .troubleshoot: return "draft"
+            }
+        }
+    }
+
+    public static func checkArgs(_ use: Use) -> JSONValue {
+        .object([
+            "p_vendor": .string(vendor),
+            "p_model": .string(model),
+            "p_use_case": .string(use.rawValue),
+            "p_action": .string(use.action),
+            "p_data_categories": .array([]),
+        ])
+    }
+
+    /// Why the district's check said no, in its own words, or nil when it said yes.
+    public static func refusal(_ reply: JSONValue) -> String? {
+        if reply["allowed"]?.bool == true { return nil }
+        let reasons = (reply["reasons"]?.array ?? []).compactMap(\.string)
+        if let first = reasons.first { return first }
+        return reply["reason"]?.string ?? "Your district has not turned on Apple Intelligence for K12 Stack."
+    }
+}
+
+/// Troubleshooting ideas for a work order, written on the phone.
+public enum Troubleshoot {
+    public static let instructions = """
+    You help a school district maintenance technician who is standing at the job.
+    Give up to five short things to check to find the cause, the quickest and safest first.
+    Each is one plain sentence a technician can act on. Use no part numbers and no brand names.
+    When the work touches electrical power, gas, refrigerant, moving parts or heights, the first item says to make it safe first (lockout and tagout, ladder, gloves).
+    When the problem could hurt someone, say to stop and call a supervisor.
+    These are only ideas. The technician decides what to do.
+    """
+
+    /// What the model is shown: the work order's own words. No names of people.
+    public static func prompt(for order: WorkOrder) -> String {
+        var lines = ["Work order: \(order.title)"]
+        if !order.detail.isEmpty { lines.append("What the requester said: \(order.detail)") }
+        if !order.category.isEmpty { lines.append("Category: \(order.category)") }
+        if !order.kind.isEmpty { lines.append("Kind: \(order.kind)") }
+        if let asset = order.assetName, !asset.isEmpty { lines.append("Equipment: \(asset)") }
+        if !order.note.isEmpty { lines.append("Notes so far: \(order.note)") }
+        lines.append("What should I check first?")
+        return lines.joined(separator: "\n")
+    }
+
+    /// The model's answer as separate ideas, when it came back as plain text.
+    public static func ideas(from text: String) -> [String] {
+        let lines = text.split(whereSeparator: \.isNewline).map { line -> String in
+            var cleaned = String(line).trimmingCharacters(in: .whitespaces)
+            cleaned = Pattern.replace("^([-*•]|\\d+[.)])\\s*", in: cleaned, with: "")
+            return cleaned.trimmingCharacters(in: .whitespaces)
+        }
+        return Array(lines.filter { !$0.isEmpty }.prefix(5))
+    }
+
+    /// A note to close the work order with, made from what the technician did. Only a draft to edit.
+    public static func draftNote(ideasTried: [String], partsUsed: [UsedPart]) -> String {
+        var parts: [String] = []
+        if !ideasTried.isEmpty { parts.append("Checked: " + ideasTried.joined(separator: "; ") + ".") }
+        if !partsUsed.isEmpty {
+            let used = partsUsed.map { part in
+                let qty = JSONValue.number(part.quantity).text ?? "1"
+                return "\(qty) \(part.name)"
+            }
+            parts.append("Used " + used.joined(separator: ", ") + ".")
+        }
+        return parts.joined(separator: " ")
+    }
+}
+
+/// The card behind something waiting on the person (my_work_review): the stack's own checks and its advice.
+public struct ToDoReview: Sendable, Equatable {
+    public var allowed: Bool
+    public var reason: String?
+    public var card: CheckCard?
+
+    public init(json: JSONValue, title: String) {
+        allowed = json["allowed"]?.bool ?? false
+        reason = json["reason"]?.string
+        guard allowed, let review = json["review"], !review.isNull else {
+            card = nil
+            return
+        }
+        let lines: [CheckLine] = (review["facts"]?.array ?? []).compactMap { pair in
+            guard let items = pair.array, items.count >= 2, let label = items[0].text else { return nil }
+            return CheckLine(label: label, value: items[1].text ?? "")
+        }
+        let rec = review["rec"]
+        let reasons: [CheckReason] = (rec?["reasons"]?.array ?? []).map { row in
+            CheckReason(name: row["name"]?.string ?? "", ok: row["ok"]?.bool, text: row["text"]?.string ?? "", fix: row["fix"]?.string)
+        }
+        card = CheckCard(title: title, lines: lines, verdict: rec?["verdict"]?.string ?? "", tone: rec?["tone"]?.string ?? "ok",
+                         summary: rec?["summary"]?.string ?? "", reasons: reasons)
+    }
+
+    /// What the phone itself can do with this kind of to-do. Anything else is finished in K12 Stack on the web.
+    public enum Action: Sendable, Equatable {
+        /// Open the work order screen (start, close, assign).
+        case workOrder(String)
+        /// Approve or deny a leave request with the HR stack's own functions.
+        case leave(String)
+        case web
+    }
+
+    public static func action(for item: WorkItem) -> Action {
+        switch item.source {
+        case "facilities.assign", "facilities.mine": return .workOrder(item.key)
+        case "people.absences": return .leave(item.key)
+        default: return .web
+        }
+    }
+
+    public static func approveArgs(_ id: String, note: String?) -> JSONValue {
+        var args: [String: JSONValue] = ["p_id": .string(id)]
+        if let note, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { args["p_note"] = .string(note) }
+        return .object(args)
+    }
+
+    public static func denyArgs(_ id: String, note: String) -> JSONValue {
+        .object(["p_id": .string(id), "p_note": .string(note)])
+    }
+
+    public static func reviewArgs(_ item: WorkItem) -> JSONValue {
+        .object(["p_source": .string(item.source), "p_key": .string(item.key)])
+    }
+}

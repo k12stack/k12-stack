@@ -292,6 +292,7 @@ begin
     ('delegate_task(p_assignment uuid, p_to uuid, p_note text)'),
     ('deliver_investment_report(p_id text, p_board_on date, p_ceo_on date)'),
     ('demo_mode()'),
+    ('demo_people()'),
     ('deny_absence(p_id uuid, p_note text)'),
     ('deny_reservation(p_id text, p_reason text)'),
     ('deposit_state(p_deposit text)'),
@@ -637,6 +638,7 @@ begin
     ('my_todo()'),
     ('my_training()'),
     ('my_work()'),
+    ('my_work_orders()'),
     ('my_work_review(p_source text, p_key text)'),
     ('nearby_it_tickets(p_lat double precision, p_lng double precision, p_miles numeric, p_except text)'),
     ('needs_me()'),
@@ -1236,6 +1238,7 @@ begin
     ('withdraw_trustee_question(p_district text, p_question uuid)'),
     ('wo_response_hours(p_priority text)'),
     ('work_energy_exception(p_id uuid, p_status text, p_note text, p_assign uuid)'),
+    ('work_order_card(p_id text)'),
     ('write_off_receivable(p_id text, p_basis text)'),
     ('year_end_checklist(p_fiscal_year integer)');
   select string_agg(sig, ', ') into added from (

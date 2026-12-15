@@ -1,0 +1,384 @@
+import K12StackCore
+import SwiftUI
+
+/// One work order, worked from start to close on the phone: directions to the campus, ideas to check from Apple
+/// Intelligence, parts from the warehouse, a note, and closing it. Each change runs the Work Orders stack's own
+/// function as the signed-in person; the buttons shown are the ones the server says this person may use.
+struct WorkOrderView: View {
+    @Environment(AppModel.self) private var model
+    let id: String
+
+    @State private var card: WorkOrderCard?
+    @State private var working = false
+    @State private var problem: String?
+    @State private var done: String?
+    @State private var note = ""
+    @State private var ideas: [String] = []
+    @State private var tried: Set<String> = []
+    @State private var thinking = false
+    @State private var ideasProblem: String?
+    @State private var partKey = ""
+    @State private var partCount = 1
+    @State private var askPart = false
+    @State private var askClose = false
+    @State private var askHold = false
+    @State private var assignTo: TeamMember?
+
+    var body: some View {
+        Group {
+            if let card, let order = card.order {
+                form(order, card)
+            } else if let card, !card.allowed {
+                ContentUnavailableView("Can't open this work order", systemImage: "wrench.and.screwdriver",
+                                       description: Text(card.reason ?? "It may have been closed or moved."))
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle(id)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    // MARK: The form
+
+    @ViewBuilder private func form(_ order: WorkOrder, _ card: WorkOrderCard) -> some View {
+        let progress = CloseOutStep.progress(for: order, partsUsed: card.parts.count, note: note)
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(order.title)
+                        .font(.title3.weight(.semibold))
+                    Text([order.priority, order.status, order.kind].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .foregroundStyle(.secondary)
+                    if !order.isDone, !order.deadline.isEmpty {
+                        Label(order.deadline, systemImage: Tone.symbol(order.tone))
+                            .foregroundStyle(Tone.color(order.tone))
+                    }
+                    if !order.detail.isEmpty {
+                        Text(order.detail)
+                            .padding(.top, 4)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                if !order.place.isEmpty {
+                    LabeledContent("Where", value: order.place)
+                }
+                if let asset = order.assetName, !asset.isEmpty {
+                    LabeledContent("Equipment", value: asset)
+                }
+                if !order.category.isEmpty {
+                    LabeledContent("Category", value: order.category)
+                }
+                if let who = order.assignee, !who.isEmpty, !order.mine {
+                    LabeledContent("Assigned to", value: who)
+                }
+            }
+
+            if let done {
+                Section {
+                    Label(done, systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                }
+            }
+            if let problem {
+                Section {
+                    Label(problem, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+            }
+
+            if order.mayAssign {
+                assignSection(order, card)
+            }
+
+            if order.isDone {
+                Section("Closed") {
+                    if !order.note.isEmpty { Text(order.note) }
+                    partsList(card)
+                }
+            } else if order.mayUpdate {
+                walkThrough(order, card, progress: progress)
+            } else {
+                Section {
+                    Text("You can read this work order. Only the person it is assigned to, or a Facilities manager, can change it.")
+                        .foregroundStyle(.secondary)
+                }
+                if order.campus?.canGiveDirections == true {
+                    Section { directionsButton(order) }
+                }
+            }
+        }
+        .disabled(working)
+        .overlay {
+            if working { ProgressView() }
+        }
+        .confirmationDialog("Take \(partCount) \(stockName(card)) from the warehouse for \(order.id)?",
+                            isPresented: $askPart, titleVisibility: .visible) {
+            Button("Take \(partCount)") { Task { await issue(order) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It is counted against this work order and taken off the warehouse count.")
+        }
+        .confirmationDialog("Close \(order.id)?", isPresented: $askClose, titleVisibility: .visible) {
+            Button("Close it") { Task { await complete(order) } }
+            Button("Not yet", role: .cancel) {}
+        } message: {
+            Text("Your note: \(note.trimmingCharacters(in: .whitespacesAndNewlines))")
+        }
+        .confirmationDialog("Put \(order.id) on hold?", isPresented: $askHold, titleVisibility: .visible) {
+            Button("Put on hold") { Task { await hold(order) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your note says why: \(note.trimmingCharacters(in: .whitespacesAndNewlines))")
+        }
+        .confirmationDialog("Assign \(order.id) to \(assignTo?.name ?? "")?",
+                            isPresented: Binding(get: { assignTo != nil }, set: { if !$0 { assignTo = nil } }),
+                            titleVisibility: .visible) {
+            Button("Assign") { Task { await assign(order) } }
+            Button("Cancel", role: .cancel) { assignTo = nil }
+        }
+    }
+
+    @ViewBuilder private func walkThrough(_ order: WorkOrder, _ card: WorkOrderCard,
+                                          progress: (done: Set<CloseOutStep>, next: CloseOutStep?)) -> some View {
+        Section {
+            stepHeader(.getThere, progress)
+            directionsButton(order)
+        }
+        Section {
+            stepHeader(.start, progress)
+            if !order.isStarted {
+                Button {
+                    Task { await start(order) }
+                } label: {
+                    Label(order.isOnHold ? "Start again" : "Start the work", systemImage: "play.fill")
+                }
+            } else {
+                Text("In progress.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        Section {
+            stepHeader(.troubleshoot, progress)
+            if ideas.isEmpty {
+                Button {
+                    Task { await think(order) }
+                } label: {
+                    Label(thinking ? "Thinking…" : "Ideas to check", systemImage: "sparkles")
+                }
+                .disabled(thinking)
+            }
+            ForEach(ideas, id: \.self) { idea in
+                Button {
+                    if tried.contains(idea) { tried.remove(idea) } else { tried.insert(idea) }
+                } label: {
+                    Label(idea, systemImage: tried.contains(idea) ? "checkmark.square.fill" : "square")
+                        .foregroundStyle(.primary)
+                }
+                .accessibilityValue(tried.contains(idea) ? "Checked" : "Not checked")
+            }
+            if !ideas.isEmpty {
+                Text("Written by Apple Intelligence on this iPhone. They are only ideas: you decide what is safe and right.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if let ideasProblem {
+                Text(ideasProblem)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        Section {
+            stepHeader(.parts, progress)
+            partsList(card)
+            if card.mayIssueParts, !card.stock.isEmpty {
+                Picker("Part", selection: $partKey) {
+                    Text("Choose a part").tag("")
+                    ForEach(card.stock) { item in
+                        Text("\(item.name) (\(JSONValue.number(item.onHand).text ?? "0") on hand)").tag(item.key)
+                    }
+                }
+                if !partKey.isEmpty {
+                    Stepper("How many: \(partCount)", value: $partCount, in: 1...maxCount(card))
+                    Button {
+                        askPart = true
+                    } label: {
+                        Label("Take from the warehouse", systemImage: "shippingbox")
+                    }
+                }
+            }
+        }
+        Section {
+            stepHeader(.note, progress)
+            TextField("What you found and what you did", text: $note, axis: .vertical)
+                .lineLimit(3...8)
+            if note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !tried.isEmpty || !card.parts.isEmpty {
+                Button("Start my note from what I checked") {
+                    note = Troubleshoot.draftNote(ideasTried: ideas.filter { tried.contains($0) }, partsUsed: card.parts)
+                }
+            }
+            HStack {
+                Button("Save note") { Task { await saveNote(order) } }
+                    .disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Spacer()
+                Button("Put on hold") {
+                    if note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        problem = "Say in your note why it is on hold, then try again."
+                    } else {
+                        askHold = true
+                    }
+                }
+                .disabled(order.isOnHold)
+            }
+            .buttonStyle(.borderless)
+        } footer: {
+            Text("Tap the microphone on the keyboard to say it instead of typing.")
+        }
+        Section {
+            stepHeader(.complete, progress)
+            Button {
+                if let why = CloseOutStep.completeProblem(note: note) {
+                    problem = why
+                } else {
+                    problem = nil
+                    askClose = true
+                }
+            } label: {
+                Label("Close the work order", systemImage: "checkmark.seal.fill")
+                    .font(.headline)
+            }
+        }
+    }
+
+    private func stepHeader(_ step: CloseOutStep, _ progress: (done: Set<CloseOutStep>, next: CloseOutStep?)) -> some View {
+        let isDone = progress.done.contains(step)
+        let isNext = progress.next == step
+        return VStack(alignment: .leading, spacing: 2) {
+            Label(step.title, systemImage: isDone ? "checkmark.circle.fill" : (isNext ? "arrow.right.circle.fill" : "circle"))
+                .font(.headline)
+                .foregroundStyle(isDone ? Color.green : (isNext ? Color.accentColor : Color.primary))
+            Text(step.help)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isDone ? "Done" : (isNext ? "Next" : ""))
+    }
+
+    @ViewBuilder private func directionsButton(_ order: WorkOrder) -> some View {
+        if let campus = order.campus, campus.canGiveDirections {
+            Button {
+                Directions.open(to: campus)
+            } label: {
+                Label("Directions to \(campus.name)", systemImage: "car.fill")
+            }
+        } else {
+            Text("No campus location is on record for this work order, so the phone can't give directions.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private func partsList(_ card: WorkOrderCard) -> some View {
+        ForEach(card.parts) { part in
+            LabeledContent(part.name, value: JSONValue.number(part.quantity).text ?? "")
+        }
+    }
+
+    @ViewBuilder private func assignSection(_ order: WorkOrder, _ card: WorkOrderCard) -> some View {
+        Section {
+            if card.team.isEmpty {
+                Text("No one on the maintenance team was found to assign.")
+                    .foregroundStyle(.secondary)
+            } else {
+                Menu {
+                    ForEach(card.team) { member in
+                        Button(member.title.isEmpty ? member.name : "\(member.name), \(member.title)") {
+                            assignTo = member
+                        }
+                    }
+                } label: {
+                    Label(order.assignee == nil ? "Assign it" : "Assign it to someone else", systemImage: "person.badge.plus")
+                }
+            }
+        } header: {
+            Text("Assign")
+        } footer: {
+            Text(order.assignee.map { "Now with \($0)." } ?? "Nobody has this work order yet.")
+        }
+    }
+
+    // MARK: Doing
+
+    private func stockName(_ card: WorkOrderCard) -> String {
+        card.stock.first { $0.key == partKey }?.name ?? "parts"
+    }
+
+    private func maxCount(_ card: WorkOrderCard) -> Int {
+        let onHand = card.stock.first { $0.key == partKey }?.onHand ?? 1
+        return max(1, min(50, Int(onHand)))
+    }
+
+    private func load() async {
+        let fresh = await model.workOrderCard(id)
+        card = fresh
+        if note.isEmpty, let saved = fresh.order?.note { note = saved }
+    }
+
+    private func run(_ call: ServerCall, _ args: JSONValue, saying success: String) async {
+        working = true
+        defer { working = false }
+        done = nil
+        problem = await model.act(call, args)
+        if problem == nil { done = success }
+        await load()
+    }
+
+    private func start(_ order: WorkOrder) async {
+        await run(.update_work_order, WorkOrderArgs.start(order.id), saying: "\(order.id) is in progress.")
+    }
+
+    private func saveNote(_ order: WorkOrder) async {
+        await run(.update_work_order, WorkOrderArgs.note(order.id, note), saying: "Your note is saved.")
+    }
+
+    private func hold(_ order: WorkOrder) async {
+        await run(.update_work_order, WorkOrderArgs.hold(order.id, note: note), saying: "\(order.id) is on hold.")
+    }
+
+    private func complete(_ order: WorkOrder) async {
+        await run(.update_work_order, WorkOrderArgs.complete(order.id, note: note), saying: "\(order.id) is closed. Nice work.")
+    }
+
+    private func issue(_ order: WorkOrder) async {
+        let name = card.map(stockName) ?? "parts"
+        let count = partCount
+        await run(.issue_part, WorkOrderArgs.issuePart(order.id, item: partKey, quantity: Double(count)),
+                  saying: "\(count) \(name) taken for \(order.id).")
+        if problem == nil {
+            partKey = ""
+            partCount = 1
+        }
+    }
+
+    private func assign(_ order: WorkOrder) async {
+        guard let member = assignTo else { return }
+        assignTo = nil
+        await run(.update_work_order, WorkOrderArgs.assign(order.id, to: member.id), saying: "\(order.id) is assigned to \(member.name).")
+    }
+
+    private func think(_ order: WorkOrder) async {
+        thinking = true
+        defer { thinking = false }
+        ideasProblem = nil
+        do {
+            ideas = try await AppleIntelligence.troubleshootingIdeas(for: order)
+        } catch let AppleIntelligence.Problem.unavailable(why) {
+            ideasProblem = why
+        } catch {
+            ideasProblem = "Apple Intelligence could not write ideas this time. Try again."
+        }
+    }
+}

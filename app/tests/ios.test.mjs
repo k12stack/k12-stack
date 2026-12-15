@@ -26,10 +26,17 @@ const swift = files(ios, '.swift');
 const appSwift = swift.filter((f) => f.includes('/K12Stack/'));
 const sourceSwift = swift.filter((f) => !f.includes('/Tests/'));
 
-// What the web App may call, plus the two functions the answers pull request adds (0226).
+// What the web App may call (0226 added the answers), the demo people list (0227), and the stacks' own functions
+// the web App's stack screens call to do the work: the phone does the work itself instead of opening the web.
+// Each of them checks the person's role and access on the server; the phone holds no rule.
 const MAY_CALL = [
-  'whoami', 'check_sign_in', 'switch_hat', 'start_demo', 'end_demo',
-  'my_work', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
+  'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo',
+  'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
+  'ai_check',
+  // Work Orders (0004, 0227)
+  'my_work_orders', 'work_order_card', 'update_work_order', 'issue_part',
+  // Human Resource leave decisions (0019)
+  'approve_absence', 'deny_absence',
 ];
 
 test('the phone calls only the server functions the App may call', () => {
@@ -59,10 +66,24 @@ test('the network is reached in one place only', () => {
   assert.ok(/URLSessionConfiguration\.ephemeral/.test(backend), 'Backend must not cache replies on the phone');
 });
 
-test('the only table read is the demo people list', () => {
-  const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
-  const tables = [...server.matchAll(/rest\/v1\/([a-z_]+)/g)].map((m) => m[1]).filter((t) => t !== 'rpc');
-  assert.deepEqual([...new Set(tables)], ['demo_personas']);
+test('the phone reads no table: everything comes from a server function', () => {
+  for (const file of sourceSwift) {
+    const text = readFileSync(file, 'utf8');
+    const tables = [...text.matchAll(/rest\/v1\/([a-z_]+)/g)].map((m) => m[1]).filter((t) => t !== 'rpc');
+    assert.deepEqual(tables, [], `${file} reads a table`);
+  }
+});
+
+test('Apple Intelligence asks the district first and never sends what was said', () => {
+  const ai = read('ios/K12Stack/Services/AppleIntelligence.swift');
+  assert.ok(/districtRefusal\(\.navigate\)/.test(ai) && /districtRefusal\(\.troubleshoot\)/.test(ai), 'each use asks ai_check first');
+  const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/Navigate.swift');
+  const args = core.match(/func checkArgs[\s\S]*?\n    \}/);
+  assert.ok(args, 'checkArgs is missing');
+  assert.ok(!/said|sentence|prompt|title|detail/.test(args[0]), 'the check must not carry what the person said');
+  const vendors = read('supabase/seed/demo_learning.sql');
+  assert.ok(vendors.includes(`'Apple Intelligence on this device'`), 'the demo district approves the phone model by name');
+  assert.ok(core.includes('"Apple Intelligence on this device"'), 'the phone asks under the approved name');
 });
 
 test('every Siri shortcut needs an unlocked phone and none opens the app', () => {

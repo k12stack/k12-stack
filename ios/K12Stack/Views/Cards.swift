@@ -206,3 +206,25 @@ struct NoteCard: View {
         }
     }
 }
+
+/// The next few work orders, beside Siri's reply.
+struct WorkOrdersCard: View {
+    let list: WorkOrderList
+
+    var body: some View {
+        CardFrame(title: list.open.isEmpty ? "No open work orders" : "Open work orders: \(list.open.count)") {
+            ForEach(list.open.prefix(4)) { order in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(order.title)
+                    Text([order.id, order.place, order.priority].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if list.mayAssign, !list.waiting.isEmpty {
+                Text(list.waiting.count == 1 ? "1 new work order needs someone." : "\(list.waiting.count) new work orders need someone.")
+                    .font(.footnote)
+            }
+        }
+    }
+}

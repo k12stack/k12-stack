@@ -28,6 +28,15 @@ struct Entry: Identifiable, Equatable {
     static func == (a: Entry, b: Entry) -> Bool { a.id == b.id }
 }
 
+/// The screens the home screen can open. Each one asks the server again when it opens.
+enum Route: Hashable {
+    case workOrders
+    case workOrder(String)
+    case waiting
+    /// Something waiting on the person, by its WorkItem id.
+    case toDo(String)
+}
+
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
 /// from the server, as the signed-in person, and is asked for again each time.
 @MainActor
@@ -58,6 +67,11 @@ final class AppModel {
     private(set) var offered: ServerAddress?
     /// The campuses the facilities stack offers, for the My room setting.
     private(set) var campuses: [Choice] = []
+    /// The person's work orders, when the Work Orders stack is on for them.
+    private(set) var workOrders: WorkOrderList?
+    /// Where the person is in the app. A sentence can move it, as a tap can.
+    var path: [Route] = []
+    var settingsOpen = false
 
     private let backend = Backend.shared
 
@@ -145,6 +159,8 @@ final class AppModel {
         entries = []
         work = []
         offers = []
+        workOrders = nil
+        path = []
         clearPending()
         note = why
         let found = await backend.providers()
@@ -161,6 +177,83 @@ final class AppModel {
         }
         if let found = try? await assistant.offers() {
             offers = found
+        }
+        await loadWorkOrders()
+    }
+
+    // MARK: Work orders
+
+    /// The person's work orders. Nil when the stack is off for them or they have no part in it.
+    func loadWorkOrders() async {
+        guard let reply = try? await backend.call(.my_work_orders, .object([:])) else { return }
+        let list = WorkOrderList(json: reply)
+        workOrders = list.allowed ? list : nil
+    }
+
+    func workOrderCard(_ id: String) async -> WorkOrderCard {
+        do {
+            return WorkOrderCard(json: try await backend.call(.work_order_card, WorkOrderArgs.card(id)))
+        } catch {
+            return WorkOrderCard(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// Runs one of the stack's own functions. Returns what stopped it, in the stack's words, or nil when it was done.
+    func act(_ call: ServerCall, _ args: JSONValue) async -> String? {
+        do {
+            let reply = try await backend.call(call, args)
+            if reply["allowed"]?.bool == false {
+                return reply["reason"]?.string ?? "K12 Stack did not allow that."
+            }
+            await reload()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    // MARK: Going places
+
+    /// Moves to a place a sentence asked for, and says so in the conversation.
+    func go(_ place: Destination) async {
+        switch place {
+        case .workOrders:
+            await loadWorkOrders()
+            guard workOrders != nil else {
+                entries.append(Entry(body: .text("Work orders are not part of your job here.")))
+                return
+            }
+            entries.append(Entry(body: .text(place.opening)))
+            path = [.workOrders]
+        case .nextWorkOrder:
+            await loadWorkOrders()
+            guard let list = workOrders else {
+                entries.append(Entry(body: .text("Work orders are not part of your job here.")))
+                return
+            }
+            guard let next = list.next else {
+                entries.append(Entry(body: .text("You have no open work orders.")))
+                return
+            }
+            entries.append(Entry(body: .text(place.opening)))
+            path = [.workOrders, .workOrder(next.id)]
+        case .directions:
+            await loadWorkOrders()
+            guard let next = workOrders?.next else {
+                entries.append(Entry(body: .text(workOrders == nil ? "Work orders are not part of your job here." : "You have no open work orders.")))
+                return
+            }
+            guard let campus = next.campus, Directions.open(to: campus) else {
+                entries.append(Entry(body: .text("\(next.id) has no campus location on record, so I can't give directions. Here it is.")))
+                path = [.workOrders, .workOrder(next.id)]
+                return
+            }
+            entries.append(Entry(body: .text("Directions to \(campus.name) for \(next.id) are open in Maps.")))
+        case .waiting:
+            entries.append(Entry(body: .text(place.opening)))
+            path = [.waiting]
+        case .settings:
+            settingsOpen = true
         }
     }
 
@@ -237,6 +330,8 @@ final class AppModel {
         entries = []
         work = []
         offers = []
+        workOrders = nil
+        path = []
         clearPending()
         phase = .setup
     }
@@ -306,8 +401,16 @@ final class AppModel {
             await reload()
         } else if let pending {
             take(await assistant.reply(said, to: pending), afterSend: false)
+        } else if let place = Destination.match(said) {
+            await go(place)
         } else {
-            take(await assistant.start(said), afterSend: false)
+            let turn = await assistant.start(said)
+            if case .unknown = turn, let place = await AppleIntelligence.destination(for: said) {
+                // The words placed nothing. Apple Intelligence on this phone picked one of the app's places.
+                await go(place)
+            } else {
+                take(turn, afterSend: false)
+            }
         }
     }
 
