@@ -45,25 +45,33 @@ struct SignInView: View {
                 }
                 if !model.demoPeople.isEmpty {
                     Section {
-                        ForEach(model.demoPeople) { person in
-                            Button {
-                                Task { await model.startDemo(person) }
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(person.label)
-                                    if person.roleLabel != person.label {
-                                        Text(person.roleLabel)
-                                            .font(.footnote)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                            .disabled(working)
-                        }
+                        Text("Pick someone to be. Each person sees and does only what their job allows, the same as on the web.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     } header: {
                         Text("Try the demo district")
                     } footer: {
                         Text("The demo district is made up. Nothing in it is a real person or a real record.")
+                    }
+                    ForEach(DemoPerson.sections(model.demoPeople), id: \.area) { section in
+                        Section(section.area) {
+                            ForEach(section.people) { person in
+                                Button {
+                                    Task { await model.startDemo(person) }
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(person.name)
+                                        if !person.title.isEmpty {
+                                            Text(person.title)
+                                                .font(.footnote)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
+                                .accessibilityLabel(person.title.isEmpty ? person.name : "\(person.name), \(person.title)")
+                                .disabled(working)
+                            }
+                        }
                     }
                 }
                 Section {

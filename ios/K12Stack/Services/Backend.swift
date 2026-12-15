@@ -3,16 +3,6 @@ import Foundation
 import K12StackCore
 import Security
 
-/// One person K12 Stack's demo district lets a visitor try.
-struct DemoPerson: Identifiable, Sendable, Equatable {
-    let key: String
-    let label: String
-    let roleLabel: String
-    let stack: String
-
-    var id: String { key }
-}
-
 /// The app's only door to the network. Every call goes to the district's own K12 Stack server, as the signed-in
 /// person, through the server functions listed in ServerCall. Nothing is sent anywhere else.
 actor Backend: ServerTransport {
@@ -104,17 +94,10 @@ actor Backend: ServerTransport {
         }
     }
 
-    /// The demo district's people. Empty where the server is a district's own and has no demo.
+    /// The demo district's people, once each (demo_people). Empty where the server is a district's own and has no demo.
     func demoPeople() async -> [DemoPerson] {
-        guard let requests = try? endpoints(), let token = try? await accessToken(),
-              let data = try? await Self.send(requests.demoPersonas(accessToken: token), on: network),
-              let rows = try? JSONValue.parse(data).array
-        else { return [] }
-        return rows.compactMap { row in
-            guard let key = row["key"]?.string, row["person"]?.isNull == false, row["stack"]?.string != "core" else { return nil }
-            let label = row["label"]?.string ?? key
-            return DemoPerson(key: key, label: label, roleLabel: row["role_label"]?.string ?? label, stack: row["stack"]?.string ?? "")
-        }
+        guard let reply = try? await call(.demo_people, .object([:])) else { return [] }
+        return DemoPerson.list(from: reply)
     }
 
     // MARK: Sign-in

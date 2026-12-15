@@ -19,6 +19,11 @@ struct AskK12StackIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        // "My work orders" and "what's my next work order" are answered from the Work Orders stack directly.
+        if let place = Destination.match(request), place == .workOrders || place == .nextWorkOrder || place == .directions {
+            let out = await Conversation.workOrders()
+            return .result(dialog: Conversation.dialog(out.dialog), view: VoiceCard(content: out.card))
+        }
         let assistant = Conversation.assistant()
         let first = await assistant.start(request)
         let out = try await Conversation.carry(first, for: self, more: $detail, with: assistant)
@@ -192,6 +197,45 @@ struct WaitingOnMeIntent: AppIntent {
     }
 }
 
+/// "Take me to my next work order": driving directions in Maps to the campus of the next one, with the app closed.
+struct DirectionsToNextWorkOrderIntent: AppIntent {
+    static let title: LocalizedStringResource = "Directions to my next work order"
+    static let description = IntentDescription("Get driving directions in Maps to the campus of your next work order.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {
+        let reply: JSONValue
+        do {
+            reply = try await Backend.shared.call(.my_work_orders, .object([:]))
+        } catch {
+            throw SpokenProblem(Assistant.message(error))
+        }
+        let list = WorkOrderList(json: reply)
+        guard list.allowed else { throw SpokenProblem(list.reason ?? "Work orders are not part of your job here.") }
+        guard let next = list.next else { throw SpokenProblem("You have no open work orders.") }
+        guard let campus = next.campus, let url = Directions.url(to: campus) else {
+            throw SpokenProblem("\(next.id) has no campus location on record, so I can't give directions.")
+        }
+        var said = "Directions to \(campus.name) for \(next.id), \(next.title)."
+        if !next.room.isEmpty { said += " It is in room \(next.room)." }
+        return .result(opensIntent: OpenURLIntent(url), dialog: Conversation.dialog(said))
+    }
+}
+
+/// A sentence Siri says when a shortcut can't go on.
+struct SpokenProblem: Error, CustomLocalizedStringResourceConvertible {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var localizedStringResource: LocalizedStringResource {
+        LocalizedStringResource(stringLiteral: text)
+    }
+}
+
 /// The phrases Siri knows from the day the app is installed. No setup by the person.
 struct K12StackShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
@@ -282,6 +326,16 @@ struct K12StackShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "What is waiting on me",
             systemImageName: "tray.full"
+        )
+        AppShortcut(
+            intent: DirectionsToNextWorkOrderIntent(),
+            phrases: [
+                "Take me to my next work order in \(.applicationName)",
+                "Directions to my next work order in \(.applicationName)",
+                "Get me to my next job with \(.applicationName)",
+            ],
+            shortTitle: "Directions to next work order",
+            systemImageName: "car.fill"
         )
     }
 }

@@ -1,21 +1,34 @@
 import Foundation
 
 /// Every server function the iPhone app may call. app/tests/ios.test.mjs keeps this list honest: the app can
-/// call nothing that is not here, and nothing is here that the web App's own server does not answer.
-/// The app reads no table of record and writes nothing itself. A request is sent by process_step, which runs
-/// the stack's own function with the person's own access.
+/// call nothing that is not here, and nothing is here that the database does not publish to signed-in people.
+/// The app reads no table and holds no rule. A request is sent by process_step, and work is done by the stacks'
+/// own functions (update_work_order, issue_part, approve_absence, deny_absence), which the web App's stack screens
+/// call too, with the person's own access and the stack's own checks.
 public enum ServerCall: String, CaseIterable, Sendable {
     case whoami
     case check_sign_in
     case switch_hat
+    case demo_people
     case start_demo
     case end_demo
     case my_work
+    case my_work_review
     case my_measures
     case my_processes
     case process_step
     case my_answers
     case answer_step
+    case my_work_orders
+    case work_order_card
+    case update_work_order
+    case issue_part
+    case approve_absence
+    case deny_absence
+    case approve_requisition
+    case decide_requisition
+    case approve_invoice
+    case ai_check
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -223,14 +236,6 @@ public struct ServerRequests: Sendable, Equatable {
     public func rpc(_ function: ServerCall, args: JSONValue, accessToken: String) -> URLRequest {
         let body: JSONValue = args.object == nil ? .object([:]) : args
         return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: accessToken, body: body)
-    }
-
-    /// The demo district's list of people to try. The only table the app reads, as on the web.
-    public func demoPersonas(accessToken: String) -> URLRequest {
-        request("GET", endpoint("/rest/v1/demo_personas", query: [
-            URLQueryItem(name: "select", value: "key,label,stack,role_label,sort,person"),
-            URLQueryItem(name: "order", value: "sort"),
-        ]), accessToken: accessToken)
     }
 
     // MARK: Sign-in

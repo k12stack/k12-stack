@@ -6,17 +6,18 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
     @State private var draft = ""
-    @State private var showSettings = false
     @FocusState private var typing: Bool
 
     private let end = "end"
 
     var body: some View {
-        NavigationStack {
+        @Bindable var model = model
+        NavigationStack(path: $model.path) {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
+                        workOrders
                         waiting
                         if model.entries.isEmpty, model.pending == nil {
                             starters
@@ -48,7 +49,7 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        showSettings = true
+                        model.settingsOpen = true
                     } label: {
                         Label("Settings", systemImage: "gearshape")
                     }
@@ -60,9 +61,17 @@ struct HomeView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { askBar }
-            .sheet(isPresented: $showSettings) {
+            .sheet(isPresented: $model.settingsOpen) {
                 SettingsView()
                     .environment(model)
+            }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .workOrders: WorkOrdersView()
+                case let .workOrder(id): WorkOrderView(id: id)
+                case .waiting: WaitingView()
+                case let .toDo(id): ToDoView(itemID: id)
+                }
             }
         }
     }
@@ -86,31 +95,56 @@ struct HomeView: View {
         }
     }
 
+    /// The person's work orders, when that is part of their job: the next one, and the way to it.
+    @ViewBuilder private var workOrders: some View {
+        if let list = model.workOrders, !list.open.isEmpty || (list.mayAssign && !list.waiting.isEmpty) {
+            CardFrame(title: list.open.isEmpty ? "Work orders" : "Your work orders: \(list.open.count) open") {
+                if let next = list.next {
+                    NavigationLink(value: Route.workOrder(next.id)) {
+                        WorkOrderRow(order: next, showsAssignee: false)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    HStack {
+                        if let campus = next.campus, campus.canGiveDirections {
+                            Button {
+                                Directions.open(to: campus)
+                            } label: {
+                                Label("Directions", systemImage: "car.fill")
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                        NavigationLink(value: Route.workOrder(next.id)) {
+                            Label("Work it", systemImage: "wrench.and.screwdriver")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+                if list.mayAssign, !list.waiting.isEmpty {
+                    Text(list.waiting.count == 1 ? "1 new work order needs someone." : "\(list.waiting.count) new work orders need someone.")
+                        .font(.footnote)
+                }
+                NavigationLink(value: Route.workOrders) {
+                    Text("All work orders")
+                        .font(.footnote)
+                }
+            }
+        }
+    }
+
     @ViewBuilder private var waiting: some View {
         CardFrame(title: model.work.isEmpty ? "Nothing is waiting on you" : "Waiting on you: \(model.work.count)") {
             ForEach(model.work.prefix(6)) { item in
-                Button {
-                    if let link = model.webLink(item.link) { openURL(link) }
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title)
-                            .multilineTextAlignment(.leading)
-                        if !item.detail.isEmpty {
-                            Text(item.detail)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.leading)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                NavigationLink(value: Route.toDo(item.id)) {
+                    WorkItemRow(item: item)
                 }
                 .buttonStyle(.plain)
-                .disabled(model.webLink(item.link) == nil)
             }
             if model.work.count > 6 {
-                Text("\(model.work.count - 6) more in K12 Stack")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                NavigationLink(value: Route.waiting) {
+                    Text("See all \(model.work.count)")
+                        .font(.footnote)
+                }
             }
         }
     }

@@ -75,8 +75,10 @@ final class ServerTests: XCTestCase {
 
     func testTheAppCallsOnlyTheseFunctions() {
         XCTAssertEqual(Set(ServerCall.allCases.map(\.rawValue)), [
-            "whoami", "check_sign_in", "switch_hat", "start_demo", "end_demo",
-            "my_work", "my_measures", "my_processes", "process_step", "my_answers", "answer_step",
+            "whoami", "check_sign_in", "switch_hat", "demo_people", "start_demo", "end_demo",
+            "my_work", "my_work_review", "my_measures", "my_processes", "process_step", "my_answers", "answer_step",
+            "my_work_orders", "work_order_card", "update_work_order", "issue_part",
+            "approve_absence", "deny_absence", "approve_requisition", "decide_requisition", "approve_invoice", "ai_check",
         ])
     }
 
@@ -98,11 +100,11 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self), "{}")
     }
 
-    func testTheOnlyTableReadIsTheDemoList() throws {
-        let request = ServerRequests(address: try address()).demoPersonas(accessToken: "t")
-        XCTAssertEqual(request.httpMethod, "GET")
-        XCTAssertEqual(request.url?.path, "/rest/v1/demo_personas")
-        XCTAssertNil(request.httpBody)
+    func testThePhoneReadsNoTable() throws {
+        // The demo list was the one table read; it is now the demo_people function, so every request is a function call.
+        let request = ServerRequests(address: try address()).rpc(.demo_people, args: .null, accessToken: "t")
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.path, "/rest/v1/rpc/demo_people")
     }
 
     // MARK: Sign-in

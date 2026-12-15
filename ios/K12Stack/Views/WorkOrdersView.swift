@@ -1,0 +1,100 @@
+import K12StackCore
+import SwiftUI
+
+/// The technician's work orders, and for a Facilities manager the new ones nobody has yet. The list and what
+/// each person may do with it come from the server (my_work_orders).
+struct WorkOrdersView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        List {
+            if let list = model.workOrders {
+                if let next = list.next {
+                    Section("Next up") {
+                        NavigationLink(value: Route.workOrder(next.id)) {
+                            WorkOrderRow(order: next, showsAssignee: false)
+                        }
+                    }
+                }
+                let later = Array(list.open.dropFirst())
+                if !later.isEmpty {
+                    Section("Also assigned to you") {
+                        ForEach(later) { order in
+                            NavigationLink(value: Route.workOrder(order.id)) {
+                                WorkOrderRow(order: order, showsAssignee: false)
+                            }
+                        }
+                    }
+                }
+                if list.open.isEmpty {
+                    Section {
+                        Text("Nothing is assigned to you right now.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if list.mayAssign, !list.waiting.isEmpty {
+                    Section {
+                        ForEach(list.waiting) { order in
+                            NavigationLink(value: Route.workOrder(order.id)) {
+                                WorkOrderRow(order: order, showsAssignee: false)
+                            }
+                        }
+                    } header: {
+                        Text("New, nobody has them")
+                    } footer: {
+                        Text("Open one to assign it.")
+                    }
+                }
+                if !list.finished.isEmpty {
+                    Section("Finished this week") {
+                        ForEach(list.finished) { order in
+                            NavigationLink(value: Route.workOrder(order.id)) {
+                                WorkOrderRow(order: order, showsAssignee: false)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Section {
+                    Text("Work orders are not part of your job here.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .navigationTitle("Work orders")
+        .refreshable { await model.loadWorkOrders() }
+        .task { await model.loadWorkOrders() }
+    }
+}
+
+/// One work order in a list: what, where, and how urgent, with a shape as well as a color.
+struct WorkOrderRow: View {
+    let order: WorkOrder
+    let showsAssignee: Bool
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: order.isDone ? "checkmark.circle.fill" : Tone.symbol(order.tone))
+                .foregroundStyle(order.isDone ? .green : Tone.color(order.tone))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(order.title)
+                    .multilineTextAlignment(.leading)
+                Text(([order.id, order.place] + [order.priority, order.status]).filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if !order.isDone, !order.deadline.isEmpty, order.sla != "On track" {
+                    Text(order.deadline)
+                        .font(.footnote)
+                        .foregroundStyle(Tone.color(order.tone))
+                }
+                if showsAssignee, let who = order.assignee, !who.isEmpty {
+                    Text("Assigned to \(who)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

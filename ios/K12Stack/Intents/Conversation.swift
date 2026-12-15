@@ -16,6 +16,7 @@ struct VoiceCard: View {
         case sent(SentResult)
         case measures([Measure])
         case work([WorkItem])
+        case workOrders(WorkOrderList)
         case note(String)
     }
 
@@ -29,6 +30,7 @@ struct VoiceCard: View {
             case let .sent(result): SentCard(result: result)
             case let .measures(found): MeasuresCard(measures: found)
             case let .work(items): WorkCard(items: items)
+            case let .workOrders(list): WorkOrdersCard(list: list)
             case let .note(text): NoteCard(text: text)
             }
         }
@@ -60,6 +62,21 @@ enum Conversation {
 
     static func assistant() -> Assistant {
         Assistant(server: Backend.shared, myRoom: LocalSettings.myRoom)
+    }
+
+    /// The person's work orders, said aloud and shown: how many, and the next one with where it is.
+    static func workOrders() async -> Spoken {
+        do {
+            let list = WorkOrderList(json: try await Backend.shared.call(.my_work_orders, .object([:])))
+            guard list.allowed else {
+                let text = list.reason ?? "Work orders are not part of your job here."
+                return Spoken(dialog: text, card: .note(text))
+            }
+            return Spoken(dialog: list.spoken, card: .workOrders(list))
+        } catch {
+            let text = Assistant.message(error)
+            return Spoken(dialog: text, card: .note(text))
+        }
     }
 
     static func dialog(_ text: String) -> IntentDialog {
