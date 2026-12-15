@@ -23,14 +23,14 @@
 
 -- ---------------------------------------------------------------- 1. the provider allow-list
 -- Keep in step with PROVIDER_HOSTS and PROVIDER_HOST_SUFFIXES in supabase/functions/_shared/outbound.js.
-create or replace function _ai_provider_hosts() returns text[] language sql immutable as $$
+create or replace function _ai_provider_hosts() returns text[] language sql immutable set search_path = public as $$
   select array['api.anthropic.com', 'api.openai.com', 'generativelanguage.googleapis.com', 'ai-gateway.vercel.sh']
 $$;
-create or replace function _ai_provider_host_suffixes() returns text[] language sql immutable as $$
+create or replace function _ai_provider_host_suffixes() returns text[] language sql immutable set search_path = public as $$
   select array['.openai.azure.com']
 $$;
 
-create or replace function _ai_private_host(p_host text) returns boolean language plpgsql immutable as $$
+create or replace function _ai_private_host(p_host text) returns boolean language plpgsql immutable set search_path = public as $$
 declare h text := lower(trim(both '[]' from coalesce(p_host, ''))); o int[];
 begin
   if h = '' then return true; end if;
@@ -47,7 +47,7 @@ end $$;
 
 -- p_internal false: an outside provider (https, on the list, standard port, no user name or password in it).
 -- p_internal true: the district's own server (http only on a private address; never a provider's address).
-create or replace function _ai_host_ok(p_url text, p_internal boolean default false) returns boolean language plpgsql immutable as $$
+create or replace function _ai_host_ok(p_url text, p_internal boolean default false) returns boolean language plpgsql immutable set search_path = public as $$
 declare m text[]; scheme text; auth text; host text; port text;
 begin
   m := regexp_match(coalesce(p_url, ''), '^(https?)://(?:([^/@\s]*)@)?(\[[0-9a-fA-F:.]+\]|[^/:?#\s]+)(?::(\d+))?(?:[/?#][^\s]*)?$');
