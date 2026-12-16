@@ -91,9 +91,13 @@ final class AppModel {
     private(set) var lastActWaited = false
     /// Campuses go into Spotlight once each time the app opens.
     private var campusesIndexed = false
+    /// Work order photos already read this launch, kept in memory only.
+    private var photoCache: [String: Data] = [:]
     /// Where the person is in the app. A sentence can move it, as a tap can.
     var path: [Route] = []
     var settingsOpen = false
+    /// A new work order started from a photo shared to K12 Stack (the Share sheet), waiting to be described.
+    var sharedPhotoDraft: NewWorkOrderDraft?
     /// The language the app speaks, chosen in Settings. Work order notes are always kept in English as well.
     private(set) var language: AppLanguage = LocalSettings.language
     /// Help on a work order answers first with Apple Intelligence on this phone, and asks ChatGPT or Claude only
@@ -260,6 +264,7 @@ final class AppModel {
         ApprovalNotifier.forgetAll()
         // Without a signal the person may still be the one signed in, with changes waiting to send.
         if !keepOffline { OfflineStore.forgetAll() }
+        photoCache.removeAll()
         offlineWords = nil
         waitingChanges = 0
         me = nil
@@ -442,6 +447,54 @@ final class AppModel {
             return (nil, nil)
         } catch {
             return (nil, Assistant.message(error))
+        }
+    }
+
+    /// A photo shared to K12 Stack while the app was closed opens a new work order, once the person is signed in.
+    func pickUpSharedPhoto() {
+        guard phase == .ready, sharedPhotoDraft == nil, let jpeg = SharedPhoto.take() else { return }
+        sharedPhotoDraft = NewWorkOrderDraft(title: "", detail: "", campusKey: nil, asset: nil, photoJPEG: jpeg)
+    }
+
+    /// The photos kept on a work order, and whether this person may add one.
+    func workOrderPhotos(_ id: String) async -> WorkOrderPhotos {
+        do {
+            return WorkOrderPhotos(json: try await backend.call(.work_order_photos, WorkOrderPhotos.listArgs(id)))
+        } catch {
+            return WorkOrderPhotos(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// One stored photo, read as the signed-in person. Kept in memory for this launch only.
+    func photo(_ path: String) async -> Data? {
+        if let kept = photoCache[path] { return kept }
+        guard let data = try? await backend.downloadPhoto(path: path) else { return nil }
+        if photoCache.count > 40 { photoCache.removeAll() }
+        photoCache[path] = data
+        return data
+    }
+
+    /// Keeps a photo (already made ready by PhotoPrep) on a work order: asks where it goes, stores it there as the
+    /// person, then records it. Returns what stopped it, or nil when it was kept. Photos need a signal: they do not
+    /// wait on the phone.
+    func addPhoto(_ jpeg: Data, to id: String) async -> String? {
+        guard jpeg.count <= WorkOrderPhotos.mostBytes else { return String(localized: "That photo is too large to keep.") }
+        let sha = PhotoPrep.sha256(jpeg)
+        do {
+            let place = try await backend.call(.work_order_photo_path, WorkOrderPhotos.pathArgs(id, sha256: sha))
+            guard place["allowed"]?.bool == true, let path = place["path"]?.string else {
+                return place["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+            }
+            try await backend.uploadPhoto(jpeg, path: path)
+            let kept = try await backend.call(.add_work_order_photo,
+                                              WorkOrderPhotos.addArgs(id, path: path, sha256: sha, bytes: jpeg.count))
+            if kept["allowed"]?.bool == false { return kept["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            photoCache[path] = jpeg
+            return nil
+        } catch where Outbox.isOffline(error) {
+            return String(localized: "Photos need a signal. Add it again when you're back online.")
+        } catch {
+            return Assistant.message(error)
         }
     }
 
@@ -671,6 +724,8 @@ final class AppModel {
         myRoom = nil
         mileage.deleteEverything()
         OfflineStore.forgetAll()
+        photoCache.removeAll()
+        SharedPhoto.forget()
         me = nil
         entries = []
         work = []
@@ -730,6 +785,8 @@ final class AppModel {
         // Trips belong to whoever was signed in. The next person on this phone starts with none.
         mileage.deleteEverything()
         OfflineStore.forgetAll()
+        photoCache.removeAll()
+        SharedPhoto.forget()
         if me?.signedIn == true {
             await backend.signOut()
         } else {

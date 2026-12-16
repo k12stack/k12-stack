@@ -1,5 +1,6 @@
-# The app with its widget extension: the Home Screen and Lock Screen widget, and a technician's job on the Lock
-# Screen (Live Activity). Generate with: xcodegen generate --spec project-widgets.yml
+# The app with its extensions: the Home Screen and Lock Screen widget, a technician's job on the Lock Screen (Live
+# Activity), and K12 Stack in the Share sheet (a photo from Photos becomes a new work order).
+# Generate with: xcodegen generate --spec project-widgets.yml
 #
 # This is kept apart from project.yml on purpose. The extension has its own bundle identifier and shares an app
 # group with the app, and both have to be registered in the district's Apple Developer account before a signed build
@@ -10,6 +11,7 @@
 #   1. Register the App Group  group.org.k12stack.app
 #   2. Register the App ID     org.k12stack.app.widgets  with App Groups on, using that group
 #   3. Turn App Groups on for org.k12stack.app with the same group
+#   4. Register the App ID     org.k12stack.app.share    with App Groups on, using that group
 # Then the signed build is switched to this file (codemagic.yaml: xcodegen generate --spec project-widgets.yml).
 include:
   - project.yml
@@ -26,6 +28,7 @@ targets:
           - group.org.k12stack.app
     dependencies:
       - target: K12StackWidgets
+      - target: K12StackShare
       - sdk: ActivityKit.framework
       - sdk: WidgetKit.framework
 
@@ -53,3 +56,26 @@ targets:
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
       - sdk: ActivityKit.framework
+
+  K12StackShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: K12StackShare
+      - path: K12Stack/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.k12stack.app.share
+        INFOPLIST_FILE: Config/Share-Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+    entitlements:
+      path: Config/K12StackShare.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.org.k12stack.app
+    dependencies:
+      - sdk: SwiftUI.framework
+      - sdk: UniformTypeIdentifiers.framework
+      - sdk: ImageIO.framework

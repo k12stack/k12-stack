@@ -2642,6 +2642,126 @@
           }
         }
       }
+    },
+    "Photos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos"
+          }
+        }
+      }
+    },
+    "Add a photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar una foto"
+          }
+        }
+      }
+    },
+    "Saving the photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardando la foto"
+          }
+        }
+      }
+    },
+    "Photo %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto %@"
+          }
+        }
+      }
+    },
+    "That photo could not be opened.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir esa foto."
+          }
+        }
+      }
+    },
+    "That photo is too large to keep.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa foto es demasiado grande para guardarla."
+          }
+        }
+      }
+    },
+    "Photos need a signal. Add it again when you're back online.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las fotos necesitan señal. Agréguela de nuevo cuando vuelva a tener conexión."
+          }
+        }
+      }
+    },
+    "The shared photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La foto compartida"
+          }
+        }
+      }
+    },
+    "Anyone in the district who can open this work order can see its photos. A photo can't be taken off once it is added.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquier persona del distrito que pueda abrir esta orden de trabajo puede ver sus fotos. Una foto no se puede quitar una vez agregada."
+          }
+        }
+      }
+    },
+    "Kept on the work order once it is sent. Anyone in the district who can open the work order can see it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guarda en la orden de trabajo cuando se envía. Cualquier persona del distrito que pueda abrir la orden de trabajo puede verla."
+          }
+        }
+      }
+    },
+    "%@ is open, but the photo wasn't kept: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está abierta, pero la foto no se guardó: %@"
+          }
+        }
+      }
+    },
+    "Saved on this phone. It opens when you're back online. Add the photo from the work order then.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardada en este teléfono. Se abre cuando vuelva a tener conexión. Agregue la foto desde la orden de trabajo entonces."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

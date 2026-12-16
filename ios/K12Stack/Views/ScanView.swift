@@ -304,7 +304,7 @@ struct NewWorkOrderDraft: Identifiable {
     var detail: String
     var campusKey: String?
     var asset: ScannedAsset?
-    /// A photo to attach later, from the Share sheet.
+    /// A photo to keep on the work order once it is opened (from the Share sheet), already made smaller.
     var photoJPEG: Data?
 }
 
@@ -324,6 +324,7 @@ struct NewWorkOrderSheet: View {
     @State private var sending = false
     @State private var problem: String?
     @State private var clientRef = UUID().uuidString
+    @State private var savedOffline = false
 
     var body: some View {
         NavigationStack {
@@ -346,6 +347,20 @@ struct NewWorkOrderSheet: View {
                     TextField("Anything that helps the technician", text: $detail, axis: .vertical)
                         .lineLimit(3...8)
                 }
+                if let jpeg = draft.photoJPEG, let image = UIImage(data: jpeg) {
+                    Section {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxHeight: 220)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .accessibilityLabel(Text("The shared photo"))
+                    } header: {
+                        Text("Photo")
+                    } footer: {
+                        Text("Kept on the work order once it is sent. Anyone in the district who can open the work order can see it.")
+                    }
+                }
                 if let problem {
                     Section { Label(problem, systemImage: "exclamationmark.triangle") }
                 }
@@ -358,7 +373,7 @@ struct NewWorkOrderSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Send") { Task { await send() } }
-                        .disabled(sending || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(sending || savedOffline || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .task {
@@ -376,8 +391,21 @@ struct NewWorkOrderSheet: View {
         let answer = await model.createWorkOrder(title: title, detail: detail, campusKey: campusKey,
                                                  assetKey: draft.asset?.key, clientRef: clientRef)
         if let id = answer.id {
+            if let jpeg = draft.photoJPEG, let stopped = await model.addPhoto(jpeg, to: id) {
+                // The work order is open; only the photo didn't go. It can be added again from the work order.
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                problem = String(localized: "\(id) is open, but the photo wasn't kept: \(stopped)")
+                try? await Task.sleep(for: .seconds(2))
+                opened(id)
+                return
+            }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             opened(id)
+        } else if answer.problem == nil, model.lastActWaited, draft.photoJPEG != nil {
+            // No signal: the work order waits on the phone, but a photo needs a signal.
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            savedOffline = true
+            problem = String(localized: "Saved on this phone. It opens when you're back online. Add the photo from the work order then.")
         } else if answer.problem == nil, model.lastActWaited {
             // No signal: it is kept on the phone and opens when the phone is back online.
             UINotificationFeedbackGenerator().notificationOccurred(.success)

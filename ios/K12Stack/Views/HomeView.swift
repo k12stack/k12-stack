@@ -81,6 +81,13 @@ struct HomeView: View {
                 SettingsView()
                     .environment(model)
             }
+            .sheet(item: $model.sharedPhotoDraft) { draft in
+                NewWorkOrderSheet(draft: draft) { id in
+                    model.sharedPhotoDraft = nil
+                    model.path = [.workOrder(id)]
+                }
+                .environment(model)
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .workOrders: WorkOrdersView()

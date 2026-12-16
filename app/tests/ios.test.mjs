@@ -49,6 +49,9 @@ const MAY_CALL = [
   'my_campuses', 'set_campus_address',
   // The scanner (0233): equipment by its tag or plate serial; a new work order from a scan, sent as the person (0004)
   'asset_by_code', 'create_work_order',
+  // Photos on a work order (0234): where to store one, recording it, and the list. The photo goes to the private
+  // work-order-photos bucket as the person, where the bucket's own policy checks who may add or read it.
+  'work_order_photo_path', 'add_work_order_photo', 'work_order_photos',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
@@ -386,4 +389,20 @@ test('Spotlight finds work orders by number and campuses by name, and nothing an
     const body = new RegExp(`${name}\\(\\) async \\{([\\s\\S]*?)\\n    \\}`).exec(model)?.[1] ?? '';
     assert.ok(/SpotlightIndex\.clear\(\)/.test(body), `${name} empties Spotlight`);
   }
+});
+
+test('a shared photo is redrawn on the phone and the Share sheet sends nothing itself', () => {
+  const shared = code(read('ios/K12Stack/Shared/SharedPhoto.swift'));
+  assert.ok(/CGImageSourceCreateThumbnailAtIndex/.test(shared), 'the photo is redrawn smaller, so its place and camera stay behind');
+  assert.ok(/\.completeFileProtection/.test(shared), 'the waiting photo is readable only while the phone is unlocked');
+  const share = files(join(ios, 'K12StackShare'), '.swift').map((f) => code(readFileSync(f, 'utf8'))).join('\n');
+  assert.ok(share.length > 0, 'the Share extension is missing');
+  assert.ok(!/Backend|ServerCall|URLSession|Keychain|SessionTokens/.test(share), 'the Share extension holds no sign-in and sends nothing');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(/func pickUpSharedPhoto\(\)[\s\S]*?guard phase == \.ready/.test(model), 'a shared photo waits until the person is signed in');
+  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(/SharedPhoto\.forget\(\)/.test(body), 'signing out drops a waiting photo');
+  const server = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift'));
+  assert.ok(/photoBucket = "work-order-photos"/.test(server), 'photos go only to the private work order bucket');
+  assert.ok(/guard Self\.isPhotoPath\(path\)/.test(server), 'only a path the server handed out is stored or read');
 });

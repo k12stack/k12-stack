@@ -95,6 +95,7 @@ struct RootView: View {
             }
             if phase == .active, model.phase == .ready {
                 Task { await model.reload() }
+                model.pickUpSharedPhoto()
             }
             if phase == .background, model.phase == .ready {
                 ApprovalNotifier.scheduleRefresh()
@@ -108,6 +109,13 @@ struct RootView: View {
         .onChange(of: model.path) { _, path in
             // Something (a shortcut, Siri, a notification) moved the app to a screen: get out of the way.
             if !path.isEmpty { endOpening() }
+        }
+        .onChange(of: model.phase) { _, phase in
+            // Signed in after sharing a photo: the new work order opens now.
+            if phase == .ready { model.pickUpSharedPhoto() }
+        }
+        .onChange(of: model.sharedPhotoDraft?.id) { _, id in
+            if id != nil { endOpening() }
         }
         .onChange(of: model.settingsOpen) { _, open in
             if open { endOpening() }

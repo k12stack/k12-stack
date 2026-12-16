@@ -62,6 +62,7 @@
   "add_stacks(p_app_ids text[])",
   "add_to_deposit(p_receipt text, p_deposit text)",
   "add_transfer_credit(p_student uuid, p_year_name text, p_school text, p_course_title text, p_subject text, p_grade numeric, p_credit numeric)",
+  "add_work_order_photo(p_id text, p_path text, p_sha256 text, p_bytes bigint)",
   "adjust_it_stock(p_item_key text, p_on_hand numeric, p_reorder_point numeric, p_reorder_qty numeric)",
   "adjust_leave(p_person uuid, p_leave_type text, p_days numeric, p_note text, p_kind text, p_school_year text)",
   "adopt_budget(p_version text, p_adopted_on date, p_board_action text)",
@@ -1225,6 +1226,9 @@
   "wo_response_hours(p_priority text)",
   "work_energy_exception(p_id uuid, p_status text, p_note text, p_assign uuid)",
   "work_order_card(p_id text)",
+  "work_order_photo_access(p_name text, p_write boolean)",
+  "work_order_photo_path(p_id text, p_sha256 text, p_ext text)",
+  "work_order_photos(p_id text)",
   "write_off_receivable(p_id text, p_basis text)",
   "year_end_checklist(p_fiscal_year integer)"
  ]

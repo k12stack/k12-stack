@@ -83,6 +83,8 @@ struct WorkOrderView: View {
                     }
                 }
 
+                WorkOrderPhotosSection(id: order.id)
+
                 if let done {
                     Section {
                         Label(done, systemImage: "checkmark.circle.fill")
