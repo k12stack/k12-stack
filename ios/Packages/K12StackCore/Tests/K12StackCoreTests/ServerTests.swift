@@ -86,6 +86,8 @@ final class ServerTests: XCTestCase {
             "work_order_photo_path", "add_work_order_photo", "work_order_photos",
             "arrival_notices", "set_arrival_notices", "work_order_arrived",
             "certify_pay_app", "approve_pay_app", "return_pay_app", "nudge_step",
+            "document_upload_path", "pay_app_form", "submit_pay_app_upload",
+            "invoice_upload_form", "upload_invoice", "enter_inbox_invoice", "return_inbox_invoice", "quote_upload_form",
         ])
     }
 
