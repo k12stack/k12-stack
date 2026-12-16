@@ -30,7 +30,8 @@ jobs:
         working-directory: ios/Packages/K12StackCore
         run: |
           set -o pipefail
-          swift test 2>&1 | tee "$RUNNER_TEMP/core-tests.log" | grep -Ev '^\[[0-9]+/[0-9]+\]' | tail -150
+          swift test 2>&1 | tee "$RUNNER_TEMP/core-tests.log" | grep -Ev '^\[[0-9]+/[0-9]+\]' | tail -150 || {
+            echo "::group::Failures"; grep -E 'error:|\] failed' "$RUNNER_TEMP/core-tests.log" | head -60; echo "::endgroup::"; exit 1; }
       - name: Generate the Xcode project
         working-directory: ios
         run: |

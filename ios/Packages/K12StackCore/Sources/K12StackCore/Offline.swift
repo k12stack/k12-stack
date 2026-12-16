@@ -23,7 +23,8 @@ public struct PendingChange: Codable, Sendable, Equatable, Identifiable {
         self.id = id
         self.call = call.rawValue
         self.args = args
-        self.savedAt = savedAt
+        // Whole seconds, because the saved copy keeps whole seconds and a change read back must equal itself.
+        self.savedAt = Date(timeIntervalSince1970: savedAt.timeIntervalSince1970.rounded(.down))
     }
 
     public var serverCall: ServerCall? { ServerCall(rawValue: call) }
@@ -129,7 +130,7 @@ public struct OfflineCopy: Codable, Sendable, Equatable {
 
     public init(savedAt: Date = Date(), name: String, roleLabel: String, district: String, email: String?,
                 work: JSONValue? = nil, workOrders: JSONValue? = nil, cards: [String: JSONValue]? = nil) {
-        self.savedAt = savedAt
+        self.savedAt = Date(timeIntervalSince1970: savedAt.timeIntervalSince1970.rounded(.down))
         self.name = name
         self.roleLabel = roleLabel
         self.district = district
