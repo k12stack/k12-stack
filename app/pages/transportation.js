@@ -228,7 +228,7 @@ const pages = {
         { label: 'Routes to cover today', value: go('drivers', num(o.routes_to_cover ?? 0)), tone: o.routes_to_cover ? 'bad' : 'ok', sub: `${num(o.drivers_not_ready ?? 0)} drivers not ready to drive` },
         { label: 'Failed inspections today', value: go('fleet', num(o.inspections_failed_today ?? 0)), tone: o.inspections_failed_today ? 'bad' : 'ok', sub: 'each opens a repair in Work Order' }]) +
       (o.runs_over ? card('More riders than seats', `<p>${num(o.runs_over)} run${o.runs_over === 1 ? ' has' : 's have'} more riders assigned than the vehicle has seats. ${go('stops-and-routes', 'Open stops and routes')}</p>${rule(o.capacity_rule)}`) : '') +
-      card('What this does not do yet', `<p class="muted">Routes are built by hand. The map draws straight lines between stops, not roads. Distance is a person's measurement or a built-in estimate from a straight line, not a road distance. There is no state report here yet. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
+      card('What this does not do yet', `<p class="muted">Routes are built by hand. The map draws straight lines between stops, not roads. Distance is a person's measurement or a built-in estimate from a straight line, not a road distance. State report worksheets are for a person to check, and nothing is filed from here. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
   },
 
   async Riders() {

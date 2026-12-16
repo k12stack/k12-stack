@@ -382,7 +382,7 @@ await page.goto(base + '/#/planning_funding/what-the-law-asks'); await settled()
 // Transportation: who rides which run; a home and stop open one rider at a time, with a reason; the rules as read, never a verdict
 await page.goto(base + '/#/transportation/overview'); await settled();
 { const t = await page.textContent('main');
-  ok(/Sample data/.test(await page.textContent('main .pagehead')) && await page.locator('main .kpi').count() === 8 && await page.locator('main .kpi a').count() === 8,
+  ok(/Sample data/.test(await page.textContent('main .pagehead')) && await page.locator('main .kpi').count() === 10 && await page.locator('main .kpi a').count() === 10,
      'Transportation: the overview is labelled as sample data, and every number on the strip opens its records');
   ok(/more riders assigned than the vehicle has seats/.test(t) && /545\.426/.test(t) && /nothing here decides state funding/.test(t),
      'Transportation: a run over its seats is a warning beside what the statute says, and the overview says what is not built'); }
