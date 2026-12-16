@@ -62,14 +62,38 @@ struct MileageView: View {
                         LabeledContent("Miles", value: MileageMath.milesText(report.miles))
                         LabeledContent("Amount", value: MileageMath.dollars(report.amount))
                         LabeledContent("Status", value: report.status)
-                        Button {
-                            confirmSend = true
-                        } label: {
-                            Label("Send for approval", systemImage: "paperplane.fill")
-                                .frame(maxWidth: .infinity)
+                        if report.isDraft, let sendsOn = report.sendsOn {
+                            // Thomas, Dec 15: approving each day on the phone is the sign-off, and the month's report
+                            // goes to the supervisor by itself (Core 0232).
+                            LabeledContent("Goes for approval", value: MileageMath.dayTitle(sendsOn))
+                            Text("Each day you approve is your sign-off. The report goes to your supervisor by itself once the month is over.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            if report.canSend {
+                                Button {
+                                    confirmSend = true
+                                } label: {
+                                    Label("Send it now instead", systemImage: "paperplane")
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.bordered)
+                                .disabled(working)
+                            }
+                        } else if report.canSend {
+                            if report.isReturned {
+                                Text("Your supervisor sent this report back. Fix what they asked, then send it again.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Button {
+                                confirmSend = true
+                            } label: {
+                                Label(report.isReturned ? "Send it again" : "Send for approval", systemImage: "paperplane.fill")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(working)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(working || report.days == 0)
                     } else if district.allowed {
                         Text("No mileage report is open. Approving a day starts one for its month.")
                             .foregroundStyle(.secondary)

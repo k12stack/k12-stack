@@ -13,11 +13,29 @@ struct MileageState: Codable, Equatable {
     var days: [MileageDay] = []
     /// When the day's card is due, in minutes after midnight. 5:00 PM until the person changes it.
     var reminderMinutes = 17 * 60
+    /// The person chose to share where the phone is with their supervisors in work hours (Core 0232). Off until
+    /// they turn it on. Kept here so the phone keeps sharing after a restart; the server holds the choice itself
+    /// and is asked again each time the app opens.
+    var sharing = false
 
     func place(_ kind: MileagePlace.Kind) -> MileagePlace? { places.first { $0.kind == kind } }
 
     /// Approved days are kept a while so the phone does not ask about them again, then dropped.
     static let keepDays = 45
+}
+
+extension MileageState {
+    /// Reads a file saved before sharing existed: anything missing keeps its starting value.
+    init(from decoder: any Decoder) throws {
+        self.init()
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? enabled
+        places = try values.decodeIfPresent([MileagePlace].self, forKey: .places) ?? places
+        builder = try values.decodeIfPresent(TripBuilder.self, forKey: .builder) ?? builder
+        days = try values.decodeIfPresent([MileageDay].self, forKey: .days) ?? days
+        reminderMinutes = try values.decodeIfPresent(Int.self, forKey: .reminderMinutes) ?? reminderMinutes
+        sharing = try values.decodeIfPresent(Bool.self, forKey: .sharing) ?? sharing
+    }
 }
 
 enum MileageStore {
