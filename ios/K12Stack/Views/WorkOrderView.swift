@@ -83,6 +83,8 @@ struct WorkOrderView: View {
                     }
                 }
 
+                WorkOrderPhotosSection(id: order.id)
+
                 if let done {
                     Section {
                         Label(done, systemImage: "checkmark.circle.fill")
@@ -369,7 +371,7 @@ struct WorkOrderView: View {
         defer { working = false }
         done = nil
         problem = await model.act(call, args)
-        if problem == nil { done = success }
+        if problem == nil { done = model.lastActWaited ? String(localized: "Saved on this phone. It will send when you're back online.") : success }
         await load()
     }
 

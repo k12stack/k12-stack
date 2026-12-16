@@ -34,6 +34,17 @@ These apply to every stack. A pull request that breaks one should not merge.
 - **The Claude connector** signs in through Supabase Auth's OAuth 2.1 server and runs every call as the teacher. It is for teachers and curriculum staff only, returns no student names, saves drafts only, and passes `ai_check`. The Architect can limit it to approved OAuth client ids.
 - **Browser policy (vercel.json).** The pickers need Google's scripts and frames, Microsoft sign-in, and posting to SharePoint for the Microsoft picker. Nothing else was opened.
 
+## iPhone and Apple Watch (2026-12-16)
+
+- Offline copies of work orders and the to-do list are kept with passcode protection and out of backups, and are
+  deleted on sign-out. Changes made offline are decided by the server when they arrive.
+- Photos are redrawn on the phone before they leave (no place or camera data), go to a private bucket under the
+  district's own folder, and only to paths the server handed out.
+- Arrival notices are the technician's own switch. Only the work order number leaves the phone; the server decides
+  whether the requester is told (assignment, status, work hours) and keeps no place.
+- The Apple Watch holds no sign-in and saves nothing; it asks the iPhone. Watch approvals are off until the person
+  turns them on and approve only a clean pass, checked fresh.
+
 ## Post-quantum readiness
 Student and staff records are kept for decades, so traffic and stored data recorded today must stay private if a future quantum computer breaks today's public-key cryptography. These rules keep K12 Stack ready (audit, 2026-12-11).
 

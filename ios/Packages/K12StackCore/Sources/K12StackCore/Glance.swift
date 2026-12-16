@@ -91,6 +91,8 @@ public enum AppLink: Sendable, Equatable {
     case workOrders
     case workOrder(String)
     case scan
+    /// A campus, from Spotlight: the campus list with that campus first.
+    case campus(String)
 
     public init?(_ url: URL) {
         guard url.scheme?.lowercased() == ServerRequests.callbackScheme, let host = url.host?.lowercased() else { return nil }
@@ -100,9 +102,11 @@ public enum AppLink: Sendable, Equatable {
         case ("work-orders", 0): self = .workOrders
         case ("scan", 0): self = .scan
         case ("work-order", 1):
-            let id = parts[0]
-            guard id.count <= 40, id.range(of: #"^[A-Za-z0-9][A-Za-z0-9-]*$"#, options: .regularExpression) != nil else { return nil }
+            guard let id = Self.plainID(parts[0]) else { return nil }
             self = .workOrder(id)
+        case ("campus", 1):
+            guard let key = Self.plainID(parts[0]) else { return nil }
+            self = .campus(key)
         default: return nil
         }
     }
@@ -114,6 +118,13 @@ public enum AppLink: Sendable, Equatable {
         case .workOrders: return URL(string: "\(scheme)://work-orders")!
         case .scan: return URL(string: "\(scheme)://scan")!
         case let .workOrder(id): return URL(string: "\(scheme)://work-order/\(id)")!
+        case let .campus(key): return URL(string: "\(scheme)://campus/\(key)")!
         }
+    }
+
+    /// A work order number or campus key: letters, digits and dashes, short. Anything else is not followed.
+    static func plainID(_ text: String) -> String? {
+        guard text.count <= 40, text.range(of: #"^[A-Za-z0-9][A-Za-z0-9-]*$"#, options: .regularExpression) != nil else { return nil }
+        return text
     }
 }

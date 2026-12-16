@@ -2612,6 +2612,286 @@
           }
         }
       }
+    },
+    "Saved on this phone. It will send when you're back online.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en este teléfono. Se enviará cuando vuelvas a tener conexión."
+          }
+        }
+      }
+    },
+    "A change made offline wasn't saved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cambio hecho sin conexión no se guardó"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos"
+          }
+        }
+      }
+    },
+    "Add a photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar una foto"
+          }
+        }
+      }
+    },
+    "Saving the photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardando la foto"
+          }
+        }
+      }
+    },
+    "Photo %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto %@"
+          }
+        }
+      }
+    },
+    "That photo could not be opened.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir esa foto."
+          }
+        }
+      }
+    },
+    "That photo is too large to keep.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa foto es demasiado grande para guardarla."
+          }
+        }
+      }
+    },
+    "Photos need a signal. Add it again when you're back online.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las fotos necesitan señal. Agréguela de nuevo cuando vuelva a tener conexión."
+          }
+        }
+      }
+    },
+    "The shared photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La foto compartida"
+          }
+        }
+      }
+    },
+    "Anyone in the district who can open this work order can see its photos. A photo can't be taken off once it is added.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquier persona del distrito que pueda abrir esta orden de trabajo puede ver sus fotos. Una foto no se puede quitar una vez agregada."
+          }
+        }
+      }
+    },
+    "Kept on the work order once it is sent. Anyone in the district who can open the work order can see it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guarda en la orden de trabajo cuando se envía. Cualquier persona del distrito que pueda abrir la orden de trabajo puede verla."
+          }
+        }
+      }
+    },
+    "%@ is open, but the photo wasn't kept: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está abierta, pero la foto no se guardó: %@"
+          }
+        }
+      }
+    },
+    "Saved on this phone. It opens when you're back online. Add the photo from the work order then.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardada en este teléfono. Se abre cuando vuelva a tener conexión. Agregue la foto desde la orden de trabajo entonces."
+          }
+        }
+      }
+    },
+    "Arrival notices": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisos de llegada"
+          }
+        }
+      }
+    },
+    "Tell requesters when I arrive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisar a los solicitantes cuando llegue"
+          }
+        }
+      }
+    },
+    "Tell requesters when you arrive?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Avisar a los solicitantes cuando llegue?"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar"
+          }
+        }
+      }
+    },
+    "K12 Stack did not allow that.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K12 Stack no permitió eso."
+          }
+        }
+      }
+    },
+    "When you reach the campus of a work order assigned to you, during work hours, the person who opened it is told you are on site. Only that is sent: not where you are, and not when you leave.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando llega al plantel de una orden de trabajo asignada a usted, en horario laboral, se avisa a quien la abrió que usted está en el sitio. Solo se envía eso: no dónde está ni cuándo se va."
+          }
+        }
+      }
+    },
+    "Location is off for K12 Stack, so arrivals can't be noticed. Turn it on in the Settings app under K12 Stack, Location.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ubicación está desactivada para K12 Stack, así que no se pueden detectar las llegadas. Actívela en la app Configuración, en K12 Stack, Ubicación."
+          }
+        }
+      }
+    },
+    "Location is set to While Using the App, so an arrival is noticed only while K12 Stack is open. Choose Always in the Settings app for it to work all day.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ubicación está en Al usar la app, así que una llegada solo se detecta mientras K12 Stack está abierta. Elija Siempre en la app Configuración para que funcione todo el día."
+          }
+        }
+      }
+    },
+    "Approve from Apple Watch": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobar desde el Apple Watch"
+          }
+        }
+      }
+    },
+    "Apple Watch": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
+          }
+        }
+      }
+    },
+    "Your unlocked Apple Watch can approve only what the stack's own checks all pass. Anything else waits for you on your iPhone. Urgent work orders and close notes work either way.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su Apple Watch desbloqueado solo puede aprobar lo que pasa todas las revisiones del módulo. Lo demás lo espera en su iPhone. Las órdenes urgentes y las notas de cierre funcionan de todos modos."
+          }
+        }
+      }
+    },
+    "%@ is in progress.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está en curso."
+          }
+        }
+      }
+    },
+    "%@ is closed. Nice work.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está cerrada. Buen trabajo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

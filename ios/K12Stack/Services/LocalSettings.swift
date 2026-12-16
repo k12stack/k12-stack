@@ -11,6 +11,7 @@ enum LocalSettings {
     private static let helpOnPhoneKey = "k12.help.on.phone.first"
     private static let openingKey = "k12.opening.last"
     private static let alertedKey = "k12.approvals.alerted"
+    private static let arrivalKey = "k12.arrival.campuses"
     /// The system's own list of the languages this app should use, read when the app starts.
     private static let appleLanguagesKey = "AppleLanguages"
     /// Where a district's device management puts an app's settings (Apple's managed app configuration).
@@ -29,6 +30,14 @@ enum LocalSettings {
     static var alertedItems: Set<String> {
         get { Set(store.stringArray(forKey: alertedKey) ?? []) }
         set { store.set(newValue.isEmpty ? nil : Array(newValue.sorted().suffix(300)), forKey: alertedKey) }
+    }
+
+    /// For "your technician is on site": the campuses of the technician's own open work orders, each with those
+    /// work orders' numbers, so an arrival can be told after the phone wakes the app in the background. Only
+    /// campus keys and work order numbers: never where the phone has been. Empty when arrival notices are off.
+    static var arrivalCampuses: [String: [String]] {
+        get { (store.dictionary(forKey: arrivalKey) as? [String: [String]]) ?? [:] }
+        set { store.set(newValue.isEmpty ? nil : newValue, forKey: arrivalKey) }
     }
 
     /// An address the district set for every phone it manages. It wins over one typed in by hand.
@@ -108,6 +117,12 @@ enum LocalSettings {
     static var sayAmounts: Bool {
         get { store.bool(forKey: amountsKey) }
         set { store.set(newValue, forKey: amountsKey) }
+    }
+
+    /// Off unless the person turns it on: the Apple Watch may approve what the stack's own checks all pass.
+    static var watchApprovals: Bool {
+        get { store.bool(forKey: "k12.watch.approvals") }
+        set { store.set(newValue, forKey: "k12.watch.approvals") }
     }
 
     /// On until the person turns it off: Help answers first with Apple Intelligence on this phone.

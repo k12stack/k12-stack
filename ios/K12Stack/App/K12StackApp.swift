@@ -1,3 +1,4 @@
+import CoreSpotlight
 import SwiftUI
 import K12StackCore
 
@@ -9,8 +10,14 @@ struct K12StackApp: App {
         // Mileage tracking, when the person turned it on, starts again here, also when the phone relaunches the
         // app in the background after a large move.
         MileageTracker.shared.resume()
+        // Arrival notices, when the technician turned them on: the system may have opened the app for an arrival.
+        ArrivalWatcher.shared.resume()
         // Approve and Review on a decision notification.
         ApprovalNotifier.registerCategory()
+        #if K12_WATCH
+        // Answers the Apple Watch app. It holds no sign-in; the iPhone asks the server for it.
+        WatchLink.shared.start()
+        #endif
     }
 
     var body: some Scene {
@@ -19,6 +26,11 @@ struct K12StackApp: App {
                 .environment(model)
                 .task {
                     ApprovalNotifier.onReview = { [model] item in model.review(item) }
+                    // Back in signal: what was saved offline goes out, and the lists are read fresh.
+                    Connectivity.shared.onBackOnline = { [model] in
+                        guard model.phase == .ready else { return }
+                        Task { await model.reload() }
+                    }
                     await model.boot()
                 }
                 .onOpenURL { link in
@@ -27,6 +39,12 @@ struct K12StackApp: App {
                     // The app's own links (from the widget and the Lock Screen) only move between screens.
                     // Otherwise only a district's setup link is taken here, and only after the person agrees to it.
                     // Sign-in comes back through the sign-in sheet, never through this door.
+                    model.open(link)
+                }
+                .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                    // A work order or campus the person found in Spotlight.
+                    guard let link = SpotlightIndex.link(from: activity) else { return }
+                    OpeningGate.cameForSomething = true
                     model.open(link)
                 }
         }
@@ -83,6 +101,7 @@ struct RootView: View {
             }
             if phase == .active, model.phase == .ready {
                 Task { await model.reload() }
+                model.pickUpSharedPhoto()
             }
             if phase == .background, model.phase == .ready {
                 ApprovalNotifier.scheduleRefresh()
@@ -96,6 +115,13 @@ struct RootView: View {
         .onChange(of: model.path) { _, path in
             // Something (a shortcut, Siri, a notification) moved the app to a screen: get out of the way.
             if !path.isEmpty { endOpening() }
+        }
+        .onChange(of: model.phase) { _, phase in
+            // Signed in after sharing a photo: the new work order opens now.
+            if phase == .ready { model.pickUpSharedPhoto() }
+        }
+        .onChange(of: model.sharedPhotoDraft?.id) { _, id in
+            if id != nil { endOpening() }
         }
         .onChange(of: model.settingsOpen) { _, open in
             if open { endOpening() }

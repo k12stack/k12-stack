@@ -117,6 +117,36 @@ actor Backend: ServerTransport {
         }
     }
 
+    /// Store one photo in the district's private work order bucket (Facilities 0235), as the signed-in person.
+    func uploadPhoto(_ data: Data, path: String) async throws {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        guard let made = requests.uploadPhoto(data, path: path, accessToken: token) else { throw ServerError.unreadable }
+        do {
+            _ = try await Self.send(made, on: slowNetwork)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.uploadPhoto(data, path: path, accessToken: fresh) else { throw ServerError.unreadable }
+            _ = try await Self.send(again, on: slowNetwork)
+        }
+    }
+
+    /// Read one stored work order photo, as the signed-in person.
+    func downloadPhoto(path: String) async throws -> Data {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        guard let made = requests.downloadPhoto(path: path, accessToken: token) else { throw ServerError.unreadable }
+        do {
+            return try await Self.send(made, on: network)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.downloadPhoto(path: path, accessToken: fresh) else { throw ServerError.unreadable }
+            return try await Self.send(again, on: network)
+        }
+    }
+
     /// The demo district's people, once each (demo_people). Empty where the server is a district's own and has no demo.
     func demoPeople() async -> [DemoPerson] {
         guard let reply = try? await call(.demo_people, .object([:])) else { return [] }

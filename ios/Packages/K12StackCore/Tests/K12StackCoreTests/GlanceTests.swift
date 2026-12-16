@@ -73,7 +73,9 @@ final class GlanceTests: XCTestCase {
                     "k12stack://approve/41"] {
             XCTAssertNil(AppLink(URL(string: bad)!), bad)
         }
-        for link in [AppLink.waiting, .workOrders, .scan, .workOrder("WO-7")] {
+        XCTAssertEqual(AppLink(URL(string: "k12stack://campus/RBE")!), .campus("RBE"))
+        XCTAssertNil(AppLink(URL(string: "k12stack://campus/R%20BE")!))
+        for link in [AppLink.waiting, .workOrders, .scan, .workOrder("WO-7"), .campus("FHS")] {
             XCTAssertEqual(AppLink(link.url), link)
         }
     }

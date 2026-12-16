@@ -17,6 +17,7 @@ struct HomeView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
+                        offline
                         sharingNote
                         workOrders
                         waiting
@@ -48,6 +49,13 @@ struct HomeView: View {
             }
             .navigationTitle("K12 Stack")
             .navigationBarTitleDisplayMode(.inline)
+            .alert("A change made offline wasn't saved",
+                   isPresented: Binding(get: { model.offlineProblem != nil },
+                                        set: { if !$0 { model.offlineProblem = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.offlineProblem ?? "")
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -74,6 +82,13 @@ struct HomeView: View {
                 SettingsView()
                     .environment(model)
             }
+            .sheet(item: $model.sharedPhotoDraft) { draft in
+                NewWorkOrderSheet(draft: draft) { id in
+                    model.sharedPhotoDraft = nil
+                    model.path = [.workOrder(id)]
+                }
+                .environment(model)
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .workOrders: WorkOrdersView()
@@ -83,6 +98,7 @@ struct HomeView: View {
                 case .mileage: MileageView()
                 case let .mileageDay(day): MileageDayView(day: day)
                 case .scan: ScanView()
+                case let .campuses(key): CampusesView(focus: key)
                 case .staffMap: StaffMapView()
                 }
             }
@@ -105,6 +121,28 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+
+    /// Without a signal: what the screen shows is from earlier, and changes wait on the phone.
+    @ViewBuilder private var offline: some View {
+        if let words = model.offlineWords {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(words, systemImage: "wifi.slash")
+                    .font(.subheadline.weight(.semibold))
+                if let waiting = Outbox.waitingWords(model.waitingChanges) {
+                    Text(waiting)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pane()
+            .accessibilityElement(children: .combine)
+        } else if let waiting = Outbox.waitingWords(model.waitingChanges) {
+            Label(waiting, systemImage: "arrow.triangle.2.circlepath")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 

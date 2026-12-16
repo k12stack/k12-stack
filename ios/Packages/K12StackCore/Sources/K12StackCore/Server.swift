@@ -56,6 +56,15 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case ai_my_key_status
     case ai_my_key_save
     case ai_my_key_remove
+    // Photos on a work order (Facilities 0235): where to store one, recording it once stored, and the list.
+    // The photo itself goes to the district's private bucket as the person; the bucket's own rule checks it.
+    case work_order_photo_path
+    case add_work_order_photo
+    case work_order_photos
+    // "Your technician is on site" (Facilities 0236): the technician's own switch, and arriving at a campus.
+    case arrival_notices
+    case set_arrival_notices
+    case work_order_arrived
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -274,6 +283,47 @@ public struct ServerRequests: Sendable, Equatable {
     }
 
     public static let functionTimeout: TimeInterval = 75
+
+    // MARK: Photos
+
+    /// The one bucket the phone stores into or reads from (Facilities 0235), always as the signed-in person.
+    public static let photoBucket = "work-order-photos"
+
+    /// A storage path the server handed out: "<org>/<WO-n>/<sha256>.<jpg|heic|png>", nothing else.
+    public static func isPhotoPath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 3, UUID(uuidString: String(parts[0])) != nil,
+              parts[1].hasPrefix("WO-"), parts[1].dropFirst(3).allSatisfy(\.isNumber), parts[1].count > 3 else { return false }
+        let file = parts[2].split(separator: ".")
+        guard file.count == 2, file[0].count == 64, file[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
+              ["jpg", "heic", "png"].contains(String(file[1])) else { return false }
+        return true
+    }
+
+    private func photoURL(_ path: String, authenticated: Bool) -> URL {
+        endpoint("/storage/v1/object/\(authenticated ? "authenticated/" : "")\(Self.photoBucket)/\(path)")
+    }
+
+    /// Store one photo at the path work_order_photo_path gave. Nil if the path is not one.
+    public func uploadPhoto(_ jpeg: Data, path: String, accessToken: String) -> URLRequest? {
+        guard Self.isPhotoPath(path) else { return nil }
+        var made = request("POST", photoURL(path, authenticated: false), accessToken: accessToken)
+        made.setValue(path.hasSuffix(".png") ? "image/png" : path.hasSuffix(".heic") ? "image/heic" : "image/jpeg",
+                      forHTTPHeaderField: "Content-Type")
+        // A repeat of the same photo is the same file: say so rather than fail.
+        made.setValue("true", forHTTPHeaderField: "x-upsert")
+        made.httpBody = jpeg
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// Read one stored photo, as the signed-in person. Nil if the path is not one.
+    public func downloadPhoto(path: String, accessToken: String) -> URLRequest? {
+        guard Self.isPhotoPath(path) else { return nil }
+        var made = request("GET", photoURL(path, authenticated: true), accessToken: accessToken)
+        made.setValue("image/*", forHTTPHeaderField: "Accept")
+        return made
+    }
 
     // MARK: Sign-in
 
