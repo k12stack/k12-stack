@@ -1,0 +1,225 @@
+import Foundation
+
+// Working without a signal: a technician in a boiler room or a portable building can still read their work
+// orders and record what they did. Two things are kept on the phone, and only while the person is signed in:
+//
+//   * a copy of the last lists the server sent (who they are, what's waiting on them, their work orders), shown
+//     with the time it was read so nobody mistakes it for live;
+//   * changes to work orders made while offline, sent in order as soon as the phone is back online.
+//
+// Only work order changes may wait. Starting, holding, noting and closing a work order sets its status and note, so
+// sending the same change twice leaves it the same; a new work order carries its own client reference, which the
+// server uses to return the one already made (_open_work_order, 0004). Approvals, money and anything else never
+// wait: they need a fresh look at the checks, so they say the phone is offline instead.
+
+/// A change that is waiting for a signal.
+public struct PendingChange: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var call: String
+    public var args: JSONValue
+    public var savedAt: Date
+
+    public init(id: String = UUID().uuidString, call: ServerCall, args: JSONValue, savedAt: Date = Date()) {
+        self.id = id
+        self.call = call.rawValue
+        self.args = args
+        self.savedAt = savedAt
+    }
+
+    public var serverCall: ServerCall? { ServerCall(rawValue: call) }
+
+    /// The work order it is about, when the server already numbered it.
+    public var workOrder: String? { args["p_id"]?.text }
+}
+
+public enum Outbox {
+    /// The most changes kept waiting. Past this the oldest is kept and the new one is refused, so nothing a person
+    /// already saved is dropped without a word.
+    public static let most = 100
+
+    public static let savedWords = "Saved on this phone. It will send when you're back online."
+    public static let notWhileOfflineWords = "You're offline. This needs a signal, because the checks have to be read fresh."
+
+    /// True for the changes that may wait for a signal.
+    public static func mayWait(_ call: ServerCall, _ args: JSONValue) -> Bool {
+        switch call {
+        case .update_work_order:
+            guard let id = args["p_id"]?.text, !id.isEmpty else { return false }
+            return true
+        case .create_work_order:
+            // Without its own reference a new work order could be made twice when it is sent again.
+            guard let ref = args["p_client_ref"]?.text, !ref.isEmpty,
+                  let title = args["p_title"]?.string, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { return false }
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// True when the server was never reached, as opposed to the server saying no.
+    public static func isOffline(_ error: Error) -> Bool {
+        if case .transport = error as? ServerError { return true }
+        return false
+    }
+
+    /// Adds a change at the end. Nil when the list is full.
+    public static func adding(_ change: PendingChange, to list: [PendingChange]) -> [PendingChange]? {
+        guard list.count < most else { return nil }
+        return list + [change]
+    }
+
+    /// What to say about changes still waiting, or nil when none are.
+    public static func waitingWords(_ count: Int) -> String? {
+        switch count {
+        case 0: return nil
+        case 1: return "1 change will send when you're back online."
+        default: return "\(count) changes will send when you're back online."
+        }
+    }
+
+    public static func encoded(_ list: [PendingChange]) -> Data? {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return try? encoder.encode(list)
+    }
+
+    public static func decoded(_ data: Data?) -> [PendingChange] {
+        guard let data else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return ((try? decoder.decode([PendingChange].self, from: data)) ?? []).filter {
+            guard let call = $0.serverCall else { return false }
+            return mayWait(call, $0.args)
+        }
+    }
+
+    /// What happened to one change when it was sent again.
+    public enum Sent: Equatable, Sendable {
+        /// Done, or already done: it leaves the list.
+        case done
+        /// The server said no. It leaves the list, and the person is told why.
+        case refused(String)
+        /// Still no signal. It stays, with everything after it, so they go in the order they were made.
+        case stillOffline
+    }
+
+    /// Reads the server's answer to a change that was sent again.
+    public static func sent(_ change: PendingChange, reply: JSONValue) -> Sent {
+        guard reply["allowed"]?.bool == false else { return .done }
+        let reason = reply["reason"]?.string ?? "K12 Stack did not allow it."
+        // Closing a work order someone else closed first leaves it closed, which is what the person wanted.
+        if change.args["p_status"]?.string == "Completed", reason.hasSuffix("is completed.") { return .done }
+        let what = change.workOrder.map { "Your change to \($0) was not saved: " } ?? "Your new work order was not saved: "
+        return .refused(what + reason)
+    }
+}
+
+/// The last lists the server sent, kept so the app still opens without a signal.
+public struct OfflineCopy: Codable, Sendable, Equatable {
+    public var savedAt: Date
+    public var name: String
+    public var roleLabel: String
+    public var district: String
+    public var email: String?
+    public var work: JSONValue?
+    public var workOrders: JSONValue?
+    /// Work orders the person opened, as work_order_card sent them, so they still open without a signal.
+    public var cards: [String: JSONValue]?
+
+    public init(savedAt: Date = Date(), name: String, roleLabel: String, district: String, email: String?,
+                work: JSONValue? = nil, workOrders: JSONValue? = nil, cards: [String: JSONValue]? = nil) {
+        self.savedAt = savedAt
+        self.name = name
+        self.roleLabel = roleLabel
+        self.district = district
+        self.email = email
+        self.work = work
+        self.workOrders = workOrders
+        self.cards = cards
+    }
+
+    /// The most work order cards kept.
+    public static let mostCards = 40
+
+    /// Keeps a card the server just sent, dropping the oldest kept ones past the limit.
+    public mutating func keep(card: JSONValue, for id: String) {
+        guard card["allowed"]?.bool == true else { return }
+        var kept = cards ?? [:]
+        kept[id] = card
+        if kept.count > Self.mostCards, let list = workOrders {
+            // Keep the cards of work orders still on the person's list first.
+            let listed = Set(((list["mine"]?.array ?? []) + (list["waiting"]?.array ?? [])).compactMap { $0["id"]?.text })
+            for key in kept.keys.sorted() where kept.count > Self.mostCards && !listed.contains(key) && key != id {
+                kept[key] = nil
+            }
+        }
+        while kept.count > Self.mostCards, let key = kept.keys.sorted().first(where: { $0 != id }) { kept[key] = nil }
+        cards = kept
+    }
+
+    /// The person's work orders as last read, with the changes still waiting shown on them.
+    public func workOrderList(pending: [PendingChange]) -> WorkOrderList? {
+        guard let workOrders else { return nil }
+        let list = WorkOrderList(json: Self.applying(pending, toList: workOrders))
+        return list.allowed ? list : nil
+    }
+
+    /// One work order as last read, with the changes still waiting shown on it.
+    public func card(for id: String, pending: [PendingChange]) -> WorkOrderCard? {
+        var row = cards?[id]
+        if row == nil, let workOrders {
+            let all = (workOrders["mine"]?.array ?? []) + (workOrders["waiting"]?.array ?? [])
+            if let found = all.first(where: { $0["id"]?.text == id }), case var .object(fields) = found {
+                fields["allowed"] = .bool(true)
+                row = .object(fields)
+            }
+        }
+        guard let row else { return nil }
+        return WorkOrderCard(json: Self.applying(pending, to: row))
+    }
+
+    static func applying(_ pending: [PendingChange], to row: JSONValue) -> JSONValue {
+        guard case var .object(fields) = row, let id = row["id"]?.text else { return row }
+        for change in pending where change.serverCall == .update_work_order && change.workOrder == id {
+            if let status = change.args["p_status"]?.string { fields["status"] = .string(status) }
+            if let note = change.args["p_note"]?.string { fields["note"] = .string(note) }
+        }
+        return .object(fields)
+    }
+
+    static func applying(_ pending: [PendingChange], toList list: JSONValue) -> JSONValue {
+        guard case var .object(fields) = list else { return list }
+        for key in ["mine", "waiting"] {
+            if let rows = fields[key]?.array { fields[key] = .array(rows.map { applying(pending, to: $0) }) }
+        }
+        return .object(fields)
+    }
+
+    /// A copy older than this is not shown: after a few days it would mislead more than it helps.
+    public static let keptFor: TimeInterval = 3 * 24 * 3600
+
+    public func isUsable(now: Date = Date()) -> Bool {
+        !name.isEmpty && now.timeIntervalSince(savedAt) < Self.keptFor
+    }
+
+    public var encoded: Data? {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return try? encoder.encode(self)
+    }
+
+    public static func decoded(_ data: Data?) -> OfflineCopy? {
+        guard let data else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(OfflineCopy.self, from: data)
+    }
+
+    /// The line at the top of the home screen while offline.
+    public func offlineWords(now: Date = Date(), calendar: Calendar = .current) -> String {
+        let time = savedAt.formatted(date: calendar.isDate(savedAt, inSameDayAs: now) ? .omitted : .abbreviated,
+                                     time: .shortened)
+        return "You're offline. This is what K12 Stack sent at \(time)."
+    }
+}

@@ -378,6 +378,10 @@ struct NewWorkOrderSheet: View {
         if let id = answer.id {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             opened(id)
+        } else if answer.problem == nil, model.lastActWaited {
+            // No signal: it is kept on the phone and opens when the phone is back online.
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            dismiss()
         } else {
             problem = answer.problem ?? String(localized: "The work order wasn't opened.")
         }

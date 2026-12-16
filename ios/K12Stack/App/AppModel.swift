@@ -41,6 +41,8 @@ enum Route: Hashable {
     case mileageDay(String)
     /// The scanner: equipment tags and plates, and printed invoices.
     case scan
+    /// The district's campuses, with one campus first (from Spotlight).
+    case campuses(String?)
 }
 
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
@@ -79,6 +81,16 @@ final class AppModel {
     private(set) var campuses: [Choice] = []
     /// The person's work orders, when the Work Orders stack is on for them.
     private(set) var workOrders: WorkOrderList?
+    /// Set while the phone has no signal and the app shows what the server sent last (Offline.swift).
+    private(set) var offlineWords: String?
+    /// Work order changes made offline, waiting for a signal.
+    private(set) var waitingChanges = 0
+    /// What the server said about a change that waited, when it refused it.
+    var offlineProblem: String?
+    /// True when the last act was kept on the phone to send later, so the screen says so instead of done.
+    private(set) var lastActWaited = false
+    /// Campuses go into Spotlight once each time the app opens.
+    private var campusesIndexed = false
     /// Where the person is in the app. A sentence can move it, as a tap can.
     var path: [Route] = []
     var settingsOpen = false
@@ -172,8 +184,68 @@ final class AppModel {
                 path = [.waiting, .toDo(item)]
             }
         } catch {
-            await showSignIn(Assistant.message(error))
+            if Outbox.isOffline(error), await showOffline() { return }
+            await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
         }
+    }
+
+    /// Opens the app from the copy kept on the phone when there is no signal. False when there is no copy to show.
+    private func showOffline() async -> Bool {
+        guard await backend.session() != nil, let copy = OfflineStore.copy, copy.isUsable() else { return false }
+        if me == nil {
+            me = Me(name: copy.name, roleLabel: copy.roleLabel, district: copy.district, signedIn: true, email: copy.email)
+        }
+        useCopy(copy)
+        phase = .ready
+        return true
+    }
+
+    private func useCopy(_ copy: OfflineCopy) {
+        let pending = OfflineStore.pending
+        if let saved = copy.work { work = WorkItem.list(from: saved) }
+        workOrders = copy.workOrderList(pending: pending)
+        offlineWords = copy.offlineWords()
+        waitingChanges = pending.count
+    }
+
+    /// Keeps what the server just sent, so the app still opens without a signal.
+    private func keepCopy(_ change: (inout OfflineCopy) -> Void) {
+        guard let me, phase == .ready else { return }
+        var copy = OfflineStore.copy ?? OfflineCopy(name: me.name, roleLabel: me.roleLabel, district: me.district, email: me.email)
+        copy.name = me.name
+        copy.roleLabel = me.roleLabel
+        copy.district = me.district
+        copy.email = me.email
+        copy.savedAt = Date()
+        change(&copy)
+        OfflineStore.copy = copy
+    }
+
+    /// Sends the work order changes made offline, in the order they were made. Stops at the first that still
+    /// cannot reach the server, so none jumps ahead of an earlier one.
+    func sendWaiting() async {
+        var waiting = OfflineStore.pending
+        guard !waiting.isEmpty else {
+            waitingChanges = 0
+            return
+        }
+        var refused: [String] = []
+        while let change = waiting.first, let call = change.serverCall {
+            do {
+                let reply = try await backend.call(call, change.args)
+                if case let .refused(why) = Outbox.sent(change, reply: reply) { refused.append(why) }
+                waiting.removeFirst()
+                OfflineStore.pending = waiting
+            } catch where Outbox.isOffline(error) {
+                break
+            } catch {
+                refused.append("A change made offline was not saved: " + Assistant.message(error))
+                waiting.removeFirst()
+                OfflineStore.pending = waiting
+            }
+        }
+        waitingChanges = waiting.count
+        if !refused.isEmpty { offlineProblem = refused.joined(separator: "\n") }
     }
 
     private static func hasPerson(_ who: JSONValue) -> Bool {
@@ -181,9 +253,15 @@ final class AppModel {
         return (person["level"]?.number ?? 0) < 6
     }
 
-    private func showSignIn(_ why: String?) async {
+    private func showSignIn(_ why: String?, keepOffline: Bool = false) async {
         await Glances.clear()
+        await SpotlightIndex.clear()
+        campusesIndexed = false
         ApprovalNotifier.forgetAll()
+        // Without a signal the person may still be the one signed in, with changes waiting to send.
+        if !keepOffline { OfflineStore.forgetAll() }
+        offlineWords = nil
+        waitingChanges = 0
         me = nil
         entries = []
         work = []
@@ -201,11 +279,18 @@ final class AppModel {
 
     /// What is waiting on the person and what they can ask, fresh from the server.
     func reload() async {
-        if let reply = try? await backend.call(.my_work, .object([:])) {
+        do {
+            let reply = try await backend.call(.my_work, .object([:]))
             work = WorkItem.list(from: reply)
+            keepCopy { $0.work = reply }
             // The person sees the list now, so nothing on it needs a notification later.
             await ApprovalNotifier.noticed(work, inBackground: false)
-        }
+        } catch where Outbox.isOffline(error) {
+            if let copy = OfflineStore.copy, copy.isUsable() { useCopy(copy) } else { offlineWords = "You're offline." }
+            return
+        } catch {}
+        offlineWords = nil
+        await sendWaiting()
         if let found = try? await assistant.offers() {
             offers = found
         }
@@ -270,17 +355,37 @@ final class AppModel {
 
     /// The person's work orders. Nil when the stack is off for them or they have no part in it.
     func loadWorkOrders() async {
-        guard let reply = try? await backend.call(.my_work_orders, .object([:])) else { return }
+        let reply: JSONValue
+        do {
+            reply = try await backend.call(.my_work_orders, .object([:]))
+        } catch {
+            if Outbox.isOffline(error), let copy = OfflineStore.copy, copy.isUsable() {
+                workOrders = copy.workOrderList(pending: OfflineStore.pending)
+            }
+            return
+        }
+        keepCopy { $0.workOrders = reply }
         let list = WorkOrderList(json: reply)
         workOrders = list.allowed ? list : nil
-        // The Home Screen counts and the Lock Screen job follow what was just read.
+        // The Home Screen counts, the Lock Screen job and Spotlight follow what was just read.
         await Glances.update(work: work, orders: workOrders)
+        await SpotlightIndex.update(orders: workOrders)
+        if !campusesIndexed {
+            campusesIndexed = true
+            await SpotlightIndex.update(campuses: await campuses())
+        }
     }
 
     func workOrderCard(_ id: String) async -> WorkOrderCard {
         do {
-            return WorkOrderCard(json: try await backend.call(.work_order_card, WorkOrderArgs.card(id)))
+            let reply = try await backend.call(.work_order_card, WorkOrderArgs.card(id))
+            keepCopy { $0.keep(card: reply, for: id) }
+            return WorkOrderCard(json: reply)
         } catch {
+            if Outbox.isOffline(error), let copy = OfflineStore.copy,
+               let kept = copy.card(for: id, pending: OfflineStore.pending) {
+                return kept
+            }
             return WorkOrderCard(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
         }
     }
@@ -332,6 +437,9 @@ final class AppModel {
             if reply["allowed"]?.bool == false { return (nil, reply["reason"]?.string ?? "K12 Stack did not allow that.") }
             await loadWorkOrders()
             return (reply["id"]?.text, nil)
+        } catch where Outbox.isOffline(error) {
+            if let stopped = wait(.create_work_order, args) { return (nil, stopped) }
+            return (nil, nil)
         } catch {
             return (nil, Assistant.message(error))
         }
@@ -373,6 +481,7 @@ final class AppModel {
 
     /// Runs one of the stack's own functions. Returns what stopped it, in the stack's words, or nil when it was done.
     func act(_ call: ServerCall, _ args: JSONValue) async -> String? {
+        lastActWaited = false
         do {
             let reply = try await backend.call(call, args)
             if reply["allowed"]?.bool == false {
@@ -380,9 +489,24 @@ final class AppModel {
             }
             await reload()
             return nil
+        } catch where Outbox.isOffline(error) {
+            return wait(call, args)
         } catch {
             return Assistant.message(error)
         }
+    }
+
+    /// Keeps a work order change on the phone until there is a signal. Returns what stopped it, or nil when kept.
+    private func wait(_ call: ServerCall, _ args: JSONValue) -> String? {
+        guard Outbox.mayWait(call, args) else { return Outbox.notWhileOfflineWords }
+        guard let list = Outbox.adding(PendingChange(call: call, args: args), to: OfflineStore.pending) else {
+            return "There are already \(Outbox.most) changes waiting for a signal. Find a signal to send them first."
+        }
+        OfflineStore.pending = list
+        waitingChanges = list.count
+        lastActWaited = true
+        if let copy = OfflineStore.copy { workOrders = copy.workOrderList(pending: list) }
+        return nil
     }
 
     // MARK: Going places
@@ -503,6 +627,7 @@ final class AppModel {
         case .workOrders: path = [.workOrders]
         case let .workOrder(id): path = [.workOrders, .workOrder(id)]
         case .scan: path = [.scan]
+        case let .campus(key): path = [.campuses(key)]
         }
     }
 
@@ -538,12 +663,14 @@ final class AppModel {
         guard !addressIsManaged else { return }
         await backend.signOut()
         await Glances.clear()
+        await SpotlightIndex.clear()
         ApprovalNotifier.forgetAll()
         waitingLink = nil
         LocalSettings.serverAddress = nil
         LocalSettings.myRoom = nil
         myRoom = nil
         mileage.deleteEverything()
+        OfflineStore.forgetAll()
         me = nil
         entries = []
         work = []
@@ -598,9 +725,11 @@ final class AppModel {
         phase = .loading
         waitingLink = nil
         await Glances.clear()
+        await SpotlightIndex.clear()
         ApprovalNotifier.forgetAll()
         // Trips belong to whoever was signed in. The next person on this phone starts with none.
         mileage.deleteEverything()
+        OfflineStore.forgetAll()
         if me?.signedIn == true {
             await backend.signOut()
         } else {

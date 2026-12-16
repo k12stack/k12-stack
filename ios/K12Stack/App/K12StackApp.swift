@@ -1,3 +1,4 @@
+import CoreSpotlight
 import SwiftUI
 import K12StackCore
 
@@ -19,6 +20,11 @@ struct K12StackApp: App {
                 .environment(model)
                 .task {
                     ApprovalNotifier.onReview = { [model] item in model.review(item) }
+                    // Back in signal: what was saved offline goes out, and the lists are read fresh.
+                    Connectivity.shared.onBackOnline = { [model] in
+                        guard model.phase == .ready else { return }
+                        Task { await model.reload() }
+                    }
                     await model.boot()
                 }
                 .onOpenURL { link in
@@ -27,6 +33,12 @@ struct K12StackApp: App {
                     // The app's own links (from the widget and the Lock Screen) only move between screens.
                     // Otherwise only a district's setup link is taken here, and only after the person agrees to it.
                     // Sign-in comes back through the sign-in sheet, never through this door.
+                    model.open(link)
+                }
+                .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                    // A work order or campus the person found in Spotlight.
+                    guard let link = SpotlightIndex.link(from: activity) else { return }
+                    OpeningGate.cameForSomething = true
                     model.open(link)
                 }
         }

@@ -5,6 +5,8 @@ import SwiftUI
 /// for its own buildings) may change an address; the server decides who may, and records each change.
 struct CampusesView: View {
     @Environment(AppModel.self) private var model
+    /// A campus to show first, when the person came from a Spotlight search.
+    var focus: String? = nil
     @State private var list: CampusList?
     @State private var editing: CampusList.Item?
     @State private var draft = ""
@@ -21,8 +23,11 @@ struct CampusesView: View {
                     Text("Your district has no campuses on record yet.")
                         .foregroundStyle(.secondary)
                 } else {
+                    if let focus, let first = list.items.first(where: { $0.campus.key == focus }) {
+                        Section { row(first) }
+                    }
                     Section {
-                        ForEach(list.items) { item in row(item) }
+                        ForEach(list.items.filter { $0.campus.key != focus }) { item in row(item) }
                     } footer: {
                         Text(list.mayEditAny
                              ? "Tap a campus for directions in Apple Maps. Swipe left on a campus to change its address."

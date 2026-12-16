@@ -357,3 +357,33 @@ test('approving from a notification needs the phone unlocked and a clean pass, a
   const plist = read('ios/Config/Info.plist');
   assert.ok(/BGTaskSchedulerPermittedIdentifiers[\s\S]*org\.k12stack\.app\.refresh/.test(plist));
 });
+
+test('offline, only work order changes wait, kept locked on the phone and gone at sign-out', () => {
+  const outbox = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Offline.swift'));
+  const mayWait = /public static func mayWait[\s\S]*?\n    \}/.exec(outbox)?.[0] ?? '';
+  assert.ok(/case \.update_work_order/.test(mayWait) && /case \.create_work_order/.test(mayWait) && /default:\s*return false/.test(mayWait),
+    'only work order changes may wait for a signal');
+  assert.ok(!/approve|deny|decide|invoice|requisition|absence|issue_part|mileage|expense/.test(mayWait), 'money and approvals never wait');
+  assert.ok(/p_client_ref/.test(mayWait), 'a new work order waits only with its own reference, so it is never made twice');
+  const store = code(read('ios/K12Stack/Services/OfflineStore.swift'));
+  assert.ok(/\.completeFileProtection/.test(store) && /isExcludedFromBackup = true/.test(store), 'kept locked and out of backups');
+  assert.ok(!/UserDefaults|URLSession/.test(store));
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  for (const name of ['func signOut', 'func forgetServer']) {
+    const body = new RegExp(`${name}\\(\\) async \\{([\\s\\S]*?)\\n    \\}`).exec(model)?.[1] ?? '';
+    assert.ok(/OfflineStore\.forgetAll\(\)/.test(body), `${name} leaves nothing offline behind`);
+  }
+});
+
+test('Spotlight finds work orders by number and campuses by name, and nothing anyone wrote', () => {
+  const entries = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Spotlight.swift'));
+  assert.ok(!/order\.(title|detail|note|assignee|assignedTo|room|assetName)\b/.test(entries),
+    'a work order\'s own words and people\'s names stay out of Spotlight');
+  const index = code(read('ios/K12Stack/Services/SpotlightIndex.swift'));
+  assert.ok(/protectionClass: \.complete/.test(index), 'the index is readable only while the phone is unlocked');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  for (const name of ['func signOut', 'func forgetServer']) {
+    const body = new RegExp(`${name}\\(\\) async \\{([\\s\\S]*?)\\n    \\}`).exec(model)?.[1] ?? '';
+    assert.ok(/SpotlightIndex\.clear\(\)/.test(body), `${name} empties Spotlight`);
+  }
+});

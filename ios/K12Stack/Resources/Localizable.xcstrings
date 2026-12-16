@@ -2612,6 +2612,36 @@
           }
         }
       }
+    },
+    "Saved on this phone. It will send when you're back online.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en este teléfono. Se enviará cuando vuelvas a tener conexión."
+          }
+        }
+      }
+    },
+    "A change made offline wasn't saved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cambio hecho sin conexión no se guardó"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
