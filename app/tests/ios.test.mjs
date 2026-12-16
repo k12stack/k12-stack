@@ -47,6 +47,8 @@ const MAY_CALL = [
   'ai_my_key_status', 'ai_my_key_save', 'ai_my_key_remove',
   // Campuses and their street addresses (0232): the list, and a Facilities manager's change to an address
   'my_campuses', 'set_campus_address',
+  // The scanner (0233): equipment by its tag or plate serial; a new work order from a scan, sent as the person (0004)
+  'asset_by_code', 'create_work_order',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.

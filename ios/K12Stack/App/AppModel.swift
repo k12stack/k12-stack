@@ -39,6 +39,8 @@ enum Route: Hashable {
     case mileage
     /// One day's mileage, on the decision card (2026-12-15).
     case mileageDay(String)
+    /// The scanner: equipment tags and plates, and printed invoices.
+    case scan
 }
 
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
@@ -288,6 +290,32 @@ final class AppModel {
             return CampusList(json: try await backend.call(.my_campuses, .object([:])))
         } catch {
             return CampusList(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    // MARK: Scanning
+
+    /// The equipment a scanned tag or plate serial names, or what stopped the lookup. Nil and nil: not found.
+    func asset(code: String) async -> (asset: ScannedAsset?, problem: String?) {
+        do {
+            let reply = try await backend.call(.asset_by_code, .object(["p_code": .string(code)]))
+            if let refusal = ScannedAsset.refusal(reply) { return (nil, refusal) }
+            return (ScannedAsset(json: reply), nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// Opens a work order as the signed-in person. Returns its number, or what stopped it.
+    func createWorkOrder(title: String, detail: String?, campusKey: String?, assetKey: String?, clientRef: String) async -> (id: String?, problem: String?) {
+        let args = NewWorkOrder.args(title: title, detail: detail, campusKey: campusKey, assetKey: assetKey, clientRef: clientRef)
+        do {
+            let reply = try await backend.call(.create_work_order, args)
+            if reply["allowed"]?.bool == false { return (nil, reply["reason"]?.string ?? "K12 Stack did not allow that.") }
+            await loadWorkOrders()
+            return (reply["id"]?.text, nil)
+        } catch {
+            return (nil, Assistant.message(error))
         }
     }
 

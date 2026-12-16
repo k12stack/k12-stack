@@ -131,6 +131,7 @@ begin
     ('approve_timesheet(p_id uuid, p_note text)'),
     ('archive_replacement_plan(p_plan text)'),
     ('ask_trustee_question(p_district text, p_meeting uuid, p_item uuid, p_question text)'),
+    ('asset_by_code(p_code text)'),
     ('assign_department_to_chief(p_department text, p_chief text)'),
     ('assign_discipline_action(p_incident uuid, p_student uuid, p_action text, p_starts date, p_days numeric, p_notes text)'),
     ('assign_investigation(p_id uuid, p_investigator uuid, p_due date)'),
