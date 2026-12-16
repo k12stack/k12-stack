@@ -125,6 +125,19 @@ select t_ok(_tr_bus_answer(:'bus17', (:'d1'::date + time '07:18') at time zone :
             'A bus out of service says so');
 select t_ok(_tr_bus_answer(:'bus15', (:'d1'::date + time '07:05') at time zone :'tz') ->> 'say' like 'Bus 15 should be on Riverbend morning B, but no reading has come from it today.%',
             'A bus that should be running and has not reported says so, rather than guess');
+-- Runs chained across tiers: bus 14 finishes run A with a stop never marked reached, then starts run C at 07:30. Asked
+-- at 07:35 it is on run C, not "late on run A".
+reset role;
+insert into tr_runs (route, name, direction, tier, campus) select route, 'Riverbend morning C', direction, tier, campus from tr_runs where id = :'run_a' returning id as run_c \gset
+insert into tr_run_stops (run, seq, stop, at) values (:'run_c', 1, :'s3', '07:30'), (:'run_c', 2, :'s1', '07:40');
+insert into tr_positions (vehicle, at, lat, lng, speed_mph, heading, source)
+  values (:'bus14', (:'d1'::date + time '07:34') at time zone :'tz', 29.612, -95.612, 18, 90, 'simulator');
+insert into tr_stop_visits (run_stop, day, reached_at, passed, source)
+  select id, :'d1', (:'d1'::date + time '07:31') at time zone :'tz', false, 'simulator' from tr_run_stops where run = :'run_c' and seq = 1;
+select t_ok(_tr_bus_answer(:'bus14', (:'d1'::date + time '07:35') at time zone :'tz') ->> 'say' like 'Bus 14 is on Riverbend morning C,%',
+            'With runs chained, it names the run the bus is on now, not an earlier one with a stop left unmarked');
+delete from tr_runs where id = :'run_c';
+delete from tr_positions where vehicle = :'bus14' and at = (:'d1'::date + time '07:34') at time zone :'tz';
 set role authenticated;
 select t_ok((select t.j ->> 'link' = '#/transportation/map' and not (t.j ->> 'private')::boolean and t.j -> 'facts' = '{"bus":"14"}'
                from (select t_ask('transportation.bus', '{"bus":"14"}') j) t),
@@ -203,16 +216,28 @@ select t_ok((:'rk'::jsonb ->> 'allowed')::boolean and jsonb_array_length(:'rk'::
 :as
 select t_ok(tr_records_kept() is null, 'A driver does not');
 
--- ------------------------------------------------------------------ GPS readings are kept while a legal hold is on
+-- ------------------------------------------------------------------ GPS readings are kept while a legal hold on them is on
+-- The purge decides once (not row by row), and only a hold on the buses' records holds the readings: a public
+-- information request's automatic hold, on the request alone, does not.
 reset role;
 insert into tr_positions (vehicle, at, lat, lng, source) values (:'bus14', now() - interval '400 days', 29.6, -95.6, 'simulator');
 insert into legal_holds (hold_no, matter_name, matter_type, responsible_contact, scope, reason)
-  values (901, 'Bus collision claim', 'other', :'DIRT', '{"tables":["tr_incidents"]}', 'A claim about a bus collision');
-delete from tr_positions where at < now() - interval '365 days';
-select t_ok(exists (select 1 from tr_positions where at < now() - interval '365 days'), 'While a legal hold is on in the district, old GPS readings are not deleted');
+  values (900, 'Public information request: bus schedule', 'public_information_request', :'DIRT', '{"records":["tasks:00000000-0000-0000-0000-000000000900"]}', 'A request');
+select _tr_purge_positions() as purged \gset
+select t_ok(not exists (select 1 from tr_positions where at < now() - interval '365 days'), 'A hold on something else, such as a public information request, does not keep the readings');
+insert into tr_positions (vehicle, at, lat, lng, source) values (:'bus14', now() - interval '400 days', 29.6, -95.6, 'simulator');
+insert into legal_holds (hold_no, matter_name, matter_type, responsible_contact, scope, reason)
+  values (901, 'Bus collision claim', 'other', :'DIRT', '{"departments":["transportation"]}', 'A claim about a bus collision');
+select _tr_purge_positions() as purged \gset
+select t_ok(exists (select 1 from tr_positions where at < now() - interval '365 days') and :purged = 0,
+            'While a hold on Transportation''s records is on, the purge deletes no GPS reading');
+delete from tr_positions where vehicle = :'bus14' and at < now() - interval '365 days';
+select t_ok(not exists (select 1 from tr_positions where at < now() - interval '365 days'), 'A person can still delete a reading: only the purge waits');
+insert into tr_positions (vehicle, at, lat, lng, source) values (:'bus14', now() - interval '400 days', 29.6, -95.6, 'simulator');
 update legal_holds set status = 'released' where hold_no = 901;
-delete from tr_positions where at < now() - interval '365 days';
+select _tr_purge_positions() as purged \gset
 select t_ok(not exists (select 1 from tr_positions where at < now() - interval '365 days'), 'Once it is released, they are deleted after the district''s days again');
+update legal_holds set status = 'released' where hold_no = 900;
 -- A demo sandbox is made-up data: Core lets it be deleted with a hold on (0070), and its readings go with it.
 \set C 'c0000000-0000-0000-0000-00000000011c'
 insert into organizations (id, name, slug, kind) values (:'C', 'Sandbox (synthetic)', 'sandbox-transportation-11', 'sandbox');
@@ -220,12 +245,29 @@ select set_config('k12.org', :'C', false);
 insert into tr_vehicles (number, kind, capacity, status) values ('C1', 'School bus', 48, 'In service') returning id as busc \gset
 insert into tr_positions (vehicle, at, lat, lng, source) values (:'busc', now() - interval '400 days', 29.6, -95.6, 'simulator');
 insert into legal_holds (hold_no, matter_name, matter_type, responsible_contact, scope, reason)
-  values (902, 'Practice hold', 'other', :'DIRT', '{"tables":["tr_incidents"]}', 'Practice');
-delete from tr_positions where at < now() - interval '365 days';
+  values (902, 'Practice hold', 'other', :'DIRT', '{"departments":["transportation"]}', 'Practice');
+select _tr_purge_positions() as purged \gset
 select t_ok(not exists (select 1 from tr_positions where vehicle = :'busc'), 'A demo sandbox''s readings are deleted as usual: a hold there holds made-up data');
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 delete from organizations where id = :'C';
 select t_ok(not exists (select 1 from organizations where id = :'C'), 'and the sandbox can still be deleted');
+
+-- ------------------------------------------------------------------ filing at the close point, and not in a copy
+select set_config('k12.cloning', 'on', false);
+insert into tr_inspections (vehicle, kind, day, odometer, result) values (:'bus15', 'Pre-trip', :'d1', 40100, 'Passed') returning id as insc \gset
+select set_config('k12.cloning', '', false);
+select t_ok(not exists (select 1 from record_classifications where table_name = 'tr_inspections' and record_id = :'insc'),
+            'A sandbox copy being made files nothing: the copy is the district''s sandbox, not its records');
+insert into tr_rider_counts (route, counted_on, riders) values (:'r14', :'d1', 9) returning id as rc \gset
+select t_ok(exists (select 1 from record_classifications where table_name = 'tr_rider_counts' and record_id = :'rc'), 'A rider count is filed under SD3500-04');
+delete from tr_rider_counts where id = :'rc';
+select t_ok(not exists (select 1 from record_classifications where table_name = 'tr_rider_counts' and record_id = :'rc'),
+            'A count removed as a mistake leaves no filing behind that points at nothing');
+set role authenticated;
+\set WHO :DIRT
+:as
+select t_ok((tr_records_kept(p_year => gen_random_uuid()) ->> 'allowed')::boolean, 'The Records kept tab answers with the school year the screen has picked');
+reset role;
 
 -- ------------------------------------------------------------------ the wall between districts
 select t_ok(not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace

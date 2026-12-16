@@ -306,8 +306,9 @@ district that already has the earlier sample data. It is in its dry run and noth
   classifications at their close point; routes (06, US + 3), collisions, incidents and filed reports are left to a
   person. No destruction date is set here: Core's disposition asks a person. The State reports screen has a Records
   kept tab. GPS readings follow no series; the nearest is Transitory information (GR1000-50, AV), so the district
-  sets their period in writing, and until then the 30-day setting stands. While a legal hold is active in a district,
-  no GPS reading is deleted.
+  sets their period in writing, and until then the 30-day setting stands. While a legal hold on Transportation's
+  records (the department, the vehicles or the readings) is active in a district, the purge deletes no GPS reading; a
+  public information request's automatic hold names only the request and does not keep them.
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
@@ -317,7 +318,7 @@ District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles
 `tr_notices` (0241; `tr_assignments` gains `publication`, the publish that made the assignment), `tr_workers`,
 `tr_worker_enrollments`, `tr_routing_jobs` (0242; `tr_scenario_runs` gains its road miles, minutes, the stop order
 they were measured for and when), `tr_gps_units`, `tr_positions`, `tr_stop_visits`, `tr_late_runs`,
-`tr_gps_connections` (0243; positions are not under the legal-hold guard, visits and late runs are; since 0248 no position is deleted while a hold is active in the district), `tr_coverage`,
+`tr_gps_connections` (0243; positions are not under the legal-hold guard, visits and late runs are; since 0248 the purge waits while a hold on Transportation's records is active in the district), `tr_coverage`,
 `tr_inspection_items`, `tr_inspections`, `tr_inspection_answers`, `tr_vehicle_readings` (0244), `tr_trip_rates`,
 `tr_trips`, `tr_trip_vehicles` (0245), `tr_rider_needs`, `tr_run_aides`, `tr_incidents`, `tr_incident_students`,
 `tr_incident_referrals`, `tr_collisions`, `tr_collision_injuries`, `tr_drills` (0246; `tr_reveals` gains `what`),
@@ -400,7 +401,8 @@ sees; the collision facts and their refusals; the worksheet; closing; drills.
 `app/tests/transportation-special.test.mjs`: what the Special transportation, Incidents and My bus screens say and send.
 `tests/assistant.test.sql` (0248): the three questions, who is offered them, what each says and never names, that
 asking changes nothing; the records map, each automatic filing at its close point and what is left to a person; GPS
-readings kept during a hold in a district and not in a sandbox; every `tr_` table behind the wall, none read by a
+readings kept during a hold on Transportation's records in a district and not in a sandbox or for another hold;
+chained runs; nothing filed while a sandbox copy is made; a removed record's filing removed with it; every `tr_` table behind the wall, none read by a
 screen, and another district's buses and stops never answered.
 `supabase/functions/zonar-pull/zonar.test.mjs`: the request address, the reader's tolerance and refusal, and that an
 error carries no password or address; a failed database call is recorded as a failed read.

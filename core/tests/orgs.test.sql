@@ -175,6 +175,8 @@ select t_ok(not exists (
                            -- day it was read (0237). Written only by migrations. A district's riders, routes, drivers
                            -- and buses are behind the wall.
                            'tr_sources', 'tr_requirements',
+                           -- Code: the series each kind of transportation record is classified under (0248).
+                           'tr_retention_map',
                            -- Universal data: the five paired terms 19 TAC 150.1002(g) gives for rating the performance
                            -- of a teacher's students (0192), written only by migrations.
                            'elv_sp_terms',

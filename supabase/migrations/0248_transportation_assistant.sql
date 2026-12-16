@@ -44,6 +44,7 @@ $$;
 create or replace function _tr_bus_answer(p_vehicle uuid, p_at timestamptz) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare v tr_vehicles; d date := (p_at at time zone _tr_tz())::date; lbl text; r record; st jsonb; s text; rows_ jsonb := '[]'; n int := 0;
+        t time := (p_at at time zone _tr_tz())::time; win_name text; win jsonb;
         cur_name text; cur jsonb; nxt_name text; nxt_at time; open_name text; open_st jsonb; seen timestamptz; say text;
 begin
   select * into v from tr_vehicles where id = p_vehicle;
@@ -52,7 +53,7 @@ begin
   if v.status <> 'In service' then
     return jsonb_build_object('say', format('%s is %s.', lbl, lower(v.status)), 'rows', '[]'::jsonb, 'count', 0);
   end if;
-  for r in select x.id, x.name, min(rs.at) as first_at
+  for r in select x.id, x.name, min(rs.at) as first_at, max(rs.at) as last_at
              from tr_runs x join tr_routes ro on ro.id = x.route join tr_run_stops rs on rs.run = x.id and rs.at is not null
             where ro.vehicle = v.id and x.active and ro.active and is_school_day(d, x.campus)
             group by x.id, x.name order by min(rs.at), x.name loop
@@ -62,9 +63,13 @@ begin
       'detail', format('%s of %s stops made. First stop at %s.', coalesce(st ->> 'stops_done', '0'), coalesce(st ->> 'stops', '0'), to_char(r.first_at, 'HH24:MI')),
       'tone', case when s in ('Late', 'No signal', 'Not finished') then 'warn' when s in ('On time', 'Done') then 'ok' else '' end);
     if cur_name is null and s in ('Late', 'On time', 'No signal') then cur_name := r.name; cur := st; end if;
+    -- Runs chained across tiers: the run whose planned span holds the moment is the one the bus is on, the latest
+    -- started first, even when an earlier run still reads as late for a stop never marked reached.
+    if s in ('Late', 'On time', 'No signal') and t between r.first_at - interval '15 minutes' and r.last_at then win_name := r.name; win := st; end if;
     if nxt_name is null and s = 'Not started' then nxt_name := r.name; nxt_at := r.first_at; end if;
     if s = 'Not finished' then open_name := r.name; open_st := st; end if;
   end loop;
+  if win_name is not null then cur_name := win_name; cur := win; end if;
   if n = 0 then
     say := format('%s has no run today.', lbl);
   elsif cur_name is not null then
@@ -259,6 +264,8 @@ $$;
 create or replace function _tr_keep() returns trigger language plpgsql security definer set search_path = public as $$
 declare j jsonb := to_jsonb(new); o uuid := (to_jsonb(new) ->> 'org_id')::uuid;
 begin
+  -- A sandbox copy being made (0102's trap): files nothing, and reads no district while the copy is half made.
+  if coalesce(current_setting('k12.cloning', true), '') = 'on' then return new; end if;
   case tg_table_name
     when 'tr_vehicles' then
       perform _tr_classify_one(o, tg_table_name, j ->> 'id', 'SD3500-07a', jsonb_build_object('created', ((j ->> 'created_at')::timestamptz at time zone _tr_tz())::date));
@@ -283,6 +290,19 @@ create trigger tr_keep after insert on tr_vehicle_readings for each row execute 
 create trigger tr_keep after insert on tr_rider_counts for each row execute function _tr_keep();
 create trigger tr_keep after insert or update of ends_on on tr_assignments for each row execute function _tr_keep();
 create trigger tr_keep after insert or update of status on tr_trips for each row execute function _tr_keep();
+-- A record removed (a count entered by mistake, say) takes its filing with it, so no filing points at nothing. Legal
+-- holds still stop the delete itself where they cover the row (0070).
+create or replace function _tr_unkeep() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  delete from record_classifications where org_id = old.org_id and table_name = tg_table_name and record_id = old.id::text;
+  return old;
+end $$;
+create trigger tr_unkeep after delete on tr_vehicles for each row execute function _tr_unkeep();
+create trigger tr_unkeep after delete on tr_inspections for each row execute function _tr_unkeep();
+create trigger tr_unkeep after delete on tr_vehicle_readings for each row execute function _tr_unkeep();
+create trigger tr_unkeep after delete on tr_rider_counts for each row execute function _tr_unkeep();
+create trigger tr_unkeep after delete on tr_assignments for each row execute function _tr_unkeep();
+create trigger tr_unkeep after delete on tr_trips for each row execute function _tr_unkeep();
 
 -- What is already there, in every district.
 insert into record_classifications (org_id, table_name, record_id, series_number, trigger_dates, source)
@@ -297,7 +317,8 @@ select x.org_id, x.t, x.id, x.s, x.trig, 'default_map' from (
 on conflict (org_id, table_name, record_id, series_number) do nothing;
 
 -- What the office reads.
-create or replace function tr_records_kept() returns jsonb language sql stable security definer set search_path = public as $$
+-- p_year is the State reports screen's school year; the map does not change with it.
+create or replace function tr_records_kept(p_year uuid default null) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('allowed', true,
     'says', 'How Transportation''s records are kept, from TSLAC Schedule SD, items SD3500 and SD3300. No destruction date is set here, and any destruction needs a person''s approval in Core. A district may keep records longer, never shorter (Loc. Gov''t Code §203.042). Not legal advice; no attorney has reviewed these readings.',
     'positions', 'GPS readings follow no transportation series. The nearest is Transitory information (GR1000-50), which is AV: the district sets the period in writing. Until it does, readings are deleted after the district''s days setting, and kept while a legal hold is on.',
@@ -308,21 +329,35 @@ create or replace function tr_records_kept() returns jsonb language sql stable s
         from tr_retention_map m left join retention_series s on s.series_number = m.series_number and s.record_type = 'series'))
    where _tr_can('transportation.view')
 $$;
-grant execute on function tr_records_kept() to authenticated;
-revoke all on function _tr_classify_one(uuid, text, text, text, jsonb), _tr_keep() from public, anon, authenticated;
+revoke all on function tr_records_kept(uuid) from public, anon;
+grant execute on function tr_records_kept(uuid) to authenticated;
+revoke all on function _tr_classify_one(uuid, text, text, text, jsonb), _tr_keep(), _tr_unkeep() from public, anon, authenticated;
 
--- ------------------------------------------------------------------ GPS readings stay while a legal hold is on
--- The readings are deleted after the district's days (0243). While any legal hold is active in the district, a delete
--- of a reading is skipped in a real district, so a claim about a bus keeps its track. When the hold is released the next purge runs.
-create or replace function _tr_positions_hold() returns trigger language plpgsql security definer set search_path = public as $$
+-- ------------------------------------------------------------------ GPS readings stay while a hold on them is on
+-- The purge (0243) decides once, not row by row: while a hold on the buses' records is active in a real district, it
+-- deletes no reading, so a claim about a bus keeps its track. A hold covers them when it names the readings or the
+-- vehicles (as tables or records) or the Transportation department. A public information request's automatic hold
+-- names only the request (0070), so it does not stop the purge. A demo or sandbox holds made-up data, so its readings
+-- go as usual. A person deleting a reading is not stopped. When the hold is released, the next purge runs.
+create or replace function _tr_positions_held() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from organizations o where o.id = current_org() and o.kind = 'district')
+     and exists (select 1 from legal_holds h where h.org_id = current_org() and h.status = 'active'
+                   and (coalesce(h.scope -> 'tables', '[]') ?| array['tr_positions', 'tr_vehicles']
+                        or coalesce(h.scope -> 'departments', '[]') ? 'transportation'
+                        or exists (select 1 from jsonb_array_elements_text(coalesce(h.scope -> 'records', '[]')) r
+                                    where r like 'tr\_positions:%' or r like 'tr\_vehicles:%')))
+$$;
+create or replace function _tr_purge_positions() returns int language plpgsql security definer set search_path = public as $$
+declare n int;
 begin
-  -- Only a real district: a demo or sandbox holds made-up data, and Core lets it be deleted with a hold on (0070). A
-  -- district with an active hold can't be deleted, so a reading whose district row is gone is never held here.
-  if exists (select 1 from organizations o where o.id = old.org_id and o.kind = 'district')
-     and exists (select 1 from legal_holds h where h.org_id = old.org_id and h.status = 'active') then return null; end if;
-  return old;
+  if _tr_positions_held() then
+    raise notice 'GPS readings kept: a legal hold on Transportation''s records is active';
+    return 0;
+  end if;
+  delete from tr_positions where at < now() - make_interval(days => _tr_setting_num('transportation_position_days', 1, 365, 30)::int);
+  get diagnostics n = row_count;
+  return n;
 end $$;
-create trigger tr_positions_hold before delete on tr_positions for each row execute function _tr_positions_hold();
-revoke all on function _tr_positions_hold() from public, anon, authenticated;
+revoke all on function _tr_positions_held(), _tr_purge_positions() from public, anon, authenticated;
 
 select _hand_functions_to_app();

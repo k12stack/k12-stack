@@ -292,8 +292,13 @@ One line each; none is built or promised. Each becomes a work order only when th
 - The district website and mass notification (Communications sends; it does not host a site).
 - Transportation assistant and records (0248), left for later: more questions (a driver's runs, a trip's bus);
   filing a route under SD3500-06 when a version supersedes it; a written period for GPS readings under GR1000-50 (the
-  district's); deleting a vehicle during a hold in a district errors because its readings are kept (vehicles are
-  retired, not deleted).
+  district's). From the phase 11 review: the bus-out answer leaves out a trip already under way; the spoken times use
+  a 24-hour clock; the No-signal sentence does not say the readings are simulated; the stop answer's per-run counts
+  read as adding up to more than the total (say "rides" per run); the back-fill dates records by UTC where the trigger
+  uses the district's time zone; an assignment entered with a future end date is filed at once, and a completed
+  trip's return date edited later is not refiled; the Records kept tab's "Filed" column could read "Classified";
+  `tr_records_kept()` returns nothing rather than a refusal for a driver; tests for a direct ask with another
+  district's stop id and for a sandbox copy by a returning visitor.
 - Transportation State reports (0247), left for later: hazardous-area miles and the ten percent limit; regular and
   special miles split per vehicle rather than suggested from route descriptions; a district's own rounding where the
   State's system rounds; the first-load budget has 10 bytes left after the State reports menu entry (two comments in

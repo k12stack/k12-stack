@@ -28,7 +28,8 @@ look for. None of these screens has run in a browser yet, so this is also their 
 10. **State reports.** Route services and Operations worksheets with what is still missing marked Pause and confirm;
     the Due dates tab; the new **Records kept** tab: each kind of record, its series on the State's schedule, how many
     are filed, and the ones a person classifies.
-11. **The assistant** (the K12 Stack app, signed in as the director). Ask "where is bus 101", "who rides Sample Oak
+11. **The assistant** (the K12 Stack app, signed in as the director). Keep Live buses open on the web while you ask:
+    in the demo, readings come only while someone has the live map open. Ask "where is bus 101", "who rides Sample Oak
     Street at 1st" and "what if bus 102 is out". The answers carry no rider's name and no stop in the bus answer, and
     "what if" changes nothing. Ask the same as a driver: nothing is offered.
 12. **As a driver** (Ruth Castillo): My bus shows today's runs, the inspection to-do and the run's needs for that day
@@ -59,9 +60,11 @@ repository's long database test once.
 | 0245 | Trips and their approval |
 | 0246 | Special transportation, incidents, collisions, drills |
 | 0247 | State report worksheets and due dates |
-| 0248 | The assistant's three questions, records kept, GPS readings held during a legal hold |
+| 0248 | The assistant's three questions, records kept, GPS readings held during a legal hold on Transportation's records |
 
-All new tables sit behind the wall between districts. No district's existing data changes. No district has
+Every new district table sits behind the wall between districts; the three global tables (`tr_sources`,
+`tr_requirements`, `tr_retention_map`) hold the rules and the records schedule, not district data. No district's
+existing data changes. No district has
 Transportation turned on until its admin turns it on.
 
 **Change on the live site.**
@@ -80,5 +83,6 @@ missing credential keeps a driver off a route; an uncleared background check sho
 principal approves their own staff's trips; an approved trip does not yet hold budget money; field trip miles count
 as cocurricular; hazardous-area miles and the 10 percent limit are not built. GPS readings follow no series on the
 State's schedule: the district sets their period under GR1000-50, and the 30-day setting stands until then. GPS
-readings are kept while any legal hold is active in the district. For counsel: when a parent's bus card is hidden,
+readings are not purged while a legal hold on Transportation's records (the department, the buses or their readings)
+is active in the district; a public information request's automatic hold does not keep them. For counsel: when a parent's bus card is hidden,
 and who reads plan-required ride needs.

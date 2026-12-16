@@ -251,6 +251,14 @@ end $$;
 -- The simulator: moves every bus with a run along it, from the last time it reported up to p_at. Each bus waits at
 -- its depot fifteen minutes before its first stop, reaches each stop at the stop's time (or twelve minutes after,
 -- on the day's late run), and reports every two minutes between. It is never shown as near a stop before it gets there.
+-- Readings older than the district's days are deleted, by the simulator and at every provider pull.
+create or replace function _tr_purge_positions() returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  delete from tr_positions where at < now() - make_interval(days => _tr_setting_num('transportation_position_days', 1, 365, 30)::int);
+  get diagnostics n = row_count;
+  return n;
+end $$;
 create or replace function _tr_simulate(p_at timestamptz) returns jsonb language plpgsql security definer set search_path = public as $$
 declare tz text := _tr_tz(); d date := (p_at at time zone _tr_tz())::date; day_start timestamptz := (((p_at at time zone _tr_tz())::date)::timestamp) at time zone _tr_tz();
         arrive numeric := _tr_setting_num('transportation_arrive_meters', 50, 500, 150); r record; prevs jsonb := '{}'; prev timestamptz;
@@ -259,7 +267,7 @@ declare tz text := _tr_tz(); d date := (p_at at time zone _tr_tz())::date; day_s
         x numeric; y numeric; taken int := 0;
 begin
   if not _tr_simulates() then return jsonb_build_object('positions', 0); end if;
-  delete from tr_positions where at < now() - make_interval(days => _tr_setting_num('transportation_position_days', 1, 365, 30)::int);
+  perform _tr_purge_positions();
   for r in select x0.id as run, ro.vehicle, coalesce(dp.lat, vd.lat) as dlat, coalesce(dp.lng, vd.lng) as dlng,
                   (select min(_tr_at(d, rs.at)) from tr_run_stops rs where rs.run = x0.id and rs.at is not null) as first_at
              from tr_runs x0 join tr_routes ro on ro.id = x0.route join tr_vehicles v on v.id = ro.vehicle
@@ -325,14 +333,13 @@ end $$;
 create or replace function tr_record_positions(p_org uuid, p_source text, p_rows jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare x jsonb; veh uuid; at_ timestamptz; lat numeric; lng numeric; ok int := 0; unknown int := 0; bad int := 0;
-        keep int; rows_ jsonb := '[]';
+        keep int := _tr_setting_num('transportation_position_days', 1, 365, 30)::int; rows_ jsonb := '[]';
 begin
   perform set_config('k12.org', p_org::text, true);
   if p_source is distinct from 'zonar' or jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 5000 then
     return jsonb_build_object('error', 'Readings come as a list of at most 5000, from a known provider.');
   end if;
-  keep := _tr_setting_num('transportation_position_days', 1, 365, 30)::int;
-  delete from tr_positions where at < now() - make_interval(days => keep);
+  perform _tr_purge_positions();
   for x in select v from jsonb_array_elements(p_rows) v loop
     veh := null; at_ := null;
     if jsonb_typeof(x) = 'object' and jsonb_typeof(x -> 'unit') in ('string', 'number') then
@@ -547,7 +554,7 @@ begin
   return out_;
 end $$;
 
-revoke all on function _tr_tz(), _tr_provider(), _tr_simulates(), _tr_at(date, time), _tr_clock(timestamptz), _tr_sim_delay(uuid, date), _tr_run_state(uuid, date, timestamptz),
+revoke all on function _tr_purge_positions(), _tr_tz(), _tr_provider(), _tr_simulates(), _tr_at(date, time), _tr_clock(timestamptz), _tr_sim_delay(uuid, date), _tr_run_state(uuid, date, timestamptz),
   _tr_check_late(uuid, date, timestamptz, boolean), _tr_take(uuid, timestamptz, numeric, numeric, numeric, int, text), _tr_simulate(timestamptz),
   _tr_family_bus(uuid, uuid, timestamptz) from public, anon, authenticated;
 revoke all on function tr_record_positions(uuid, text, jsonb), tr_gps_due(), tr_gps_pulled(uuid, text, text, int) from public, anon, authenticated;
