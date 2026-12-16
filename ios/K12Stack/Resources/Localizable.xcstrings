@@ -2542,6 +2542,76 @@
           }
         }
       }
+    },
+    "Approve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobar"
+          }
+        }
+      }
+    },
+    "Review": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar"
+          }
+        }
+      }
+    },
+    "Something is waiting on you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo espera tu acción"
+          }
+        }
+      }
+    },
+    "Approved. It's in your history in K12 Stack.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobado. Está en tu historial de K12 Stack."
+          }
+        }
+      }
+    },
+    "It wasn't approved. Open K12 Stack to review it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se aprobó. Abre K12 Stack para revisarlo."
+          }
+        }
+      }
+    },
+    "It wasn't approved: the stack's rules stopped it. Open K12 Stack to see why.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se aprobó: las reglas del sistema lo detuvieron. Abre K12 Stack para ver por qué."
+          }
+        }
+      }
+    },
+    "Open K12 Stack to review it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre K12 Stack para revisarlo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

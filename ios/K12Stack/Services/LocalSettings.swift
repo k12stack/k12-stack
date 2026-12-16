@@ -10,6 +10,7 @@ enum LocalSettings {
     private static let languageKey = "k12.language"
     private static let helpOnPhoneKey = "k12.help.on.phone.first"
     private static let openingKey = "k12.opening.last"
+    private static let alertedKey = "k12.approvals.alerted"
     /// The system's own list of the languages this app should use, read when the app starts.
     private static let appleLanguagesKey = "AppleLanguages"
     /// Where a district's device management puts an app's settings (Apple's managed app configuration).
@@ -21,6 +22,13 @@ enum LocalSettings {
     static var openingLastShown: Date? {
         get { store.object(forKey: openingKey) as? Date }
         set { store.set(newValue, forKey: openingKey) }
+    }
+
+    /// The to-dos the phone has already told the person about (their ids only: a source and an internal number),
+    /// so each one gets one notification. Cleared on sign-out.
+    static var alertedItems: Set<String> {
+        get { Set(store.stringArray(forKey: alertedKey) ?? []) }
+        set { store.set(newValue.isEmpty ? nil : Array(newValue.sorted().suffix(300)), forKey: alertedKey) }
     }
 
     /// An address the district set for every phone it manages. It wins over one typed in by hand.

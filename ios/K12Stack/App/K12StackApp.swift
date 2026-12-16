@@ -9,13 +9,18 @@ struct K12StackApp: App {
         // Mileage tracking, when the person turned it on, starts again here, also when the phone relaunches the
         // app in the background after a large move.
         MileageTracker.shared.resume()
+        // Approve and Review on a decision notification.
+        ApprovalNotifier.registerCategory()
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
-                .task { await model.boot() }
+                .task {
+                    ApprovalNotifier.onReview = { [model] item in model.review(item) }
+                    await model.boot()
+                }
                 .onOpenURL { link in
                     // Opened for something: the opening gives way at once.
                     OpeningGate.cameForSomething = true
@@ -24,6 +29,10 @@ struct K12StackApp: App {
                     // Sign-in comes back through the sign-in sheet, never through this door.
                     model.open(link)
                 }
+        }
+        // Now and then, while the app is in the background, a look at what is waiting (when iOS allows it).
+        .backgroundTask(.appRefresh(ApprovalNotifier.refreshTask)) {
+            await ApprovalNotifier.refreshInBackground()
         }
     }
 }
@@ -74,6 +83,9 @@ struct RootView: View {
             }
             if phase == .active, model.phase == .ready {
                 Task { await model.reload() }
+            }
+            if phase == .background, model.phase == .ready {
+                ApprovalNotifier.scheduleRefresh()
             }
         }
         .onChange(of: model.mileage.openedDay) { _, day in

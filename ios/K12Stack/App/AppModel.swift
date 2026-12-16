@@ -64,6 +64,8 @@ final class AppModel {
     private(set) var work: [WorkItem] = []
     /// A widget or Lock Screen link that came before the person was signed in.
     private var waitingLink: AppLink?
+    /// A to-do opened from a notification's Review before the person was signed in.
+    private var waitingToDo: String?
     private(set) var offers: [Offer] = []
     /// The request or question that is open, with what the server needs next.
     private(set) var pending: Pending?
@@ -165,6 +167,10 @@ final class AppModel {
                 waitingLink = nil
                 follow(link)
             }
+            if let item = waitingToDo {
+                waitingToDo = nil
+                path = [.waiting, .toDo(item)]
+            }
         } catch {
             await showSignIn(Assistant.message(error))
         }
@@ -177,6 +183,7 @@ final class AppModel {
 
     private func showSignIn(_ why: String?) async {
         await Glances.clear()
+        ApprovalNotifier.forgetAll()
         me = nil
         entries = []
         work = []
@@ -196,6 +203,8 @@ final class AppModel {
     func reload() async {
         if let reply = try? await backend.call(.my_work, .object([:])) {
             work = WorkItem.list(from: reply)
+            // The person sees the list now, so nothing on it needs a notification later.
+            await ApprovalNotifier.noticed(work, inBackground: false)
         }
         if let found = try? await assistant.offers() {
             offers = found
@@ -475,6 +484,19 @@ final class AppModel {
         follow(link)
     }
 
+    /// Review on a decision notification: the decision card for that to-do, or the list when there is none.
+    func review(_ itemID: String?) {
+        guard let itemID else {
+            open(AppLink.waiting.url)
+            return
+        }
+        guard phase == .ready else {
+            waitingToDo = itemID
+            return
+        }
+        path = [.waiting, .toDo(itemID)]
+    }
+
     private func follow(_ link: AppLink) {
         switch link {
         case .waiting: path = [.waiting]
@@ -516,6 +538,7 @@ final class AppModel {
         guard !addressIsManaged else { return }
         await backend.signOut()
         await Glances.clear()
+        ApprovalNotifier.forgetAll()
         waitingLink = nil
         LocalSettings.serverAddress = nil
         LocalSettings.myRoom = nil
@@ -575,6 +598,7 @@ final class AppModel {
         phase = .loading
         waitingLink = nil
         await Glances.clear()
+        ApprovalNotifier.forgetAll()
         // Trips belong to whoever was signed in. The next person on this phone starts with none.
         mileage.deleteEverything()
         if me?.signedIn == true {
