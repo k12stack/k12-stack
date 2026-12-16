@@ -5,7 +5,8 @@
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks } from '../ui.js';
-import { draw, corners, cornersText } from '../maps.js';   // small; the map library itself loads only when a map is drawn
+import { draw, corners, cornersText } from '../maps.js';
+import * as F from '../transportation-fleet.js';   // drivers, coverage, inspections and readings (phase 7)   // small; the map library itself loads only when a map is drawn
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/transportation/${v}">${n}</a>`;
@@ -21,6 +22,16 @@ const options = (list, label = x => x.name) => list.map(x => ({ value: x.id, lab
 const MAPBOX = 'border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-subtle)';
 let mapStop = null;   // the stop picked on the Map screen, kept while the screen redraws after a save
 let srTab = 'In force';   // Stops and routes: what is in force, or the scenarios (phase 5). Kept while the screen redraws
+let coverDay = null;       // the day the Drivers screen shows coverage for; today when null
+// The inspection dialog, from Fleet (office staff) and My bus (the driver): every item passed or failed, and the odometer.
+const inspect = (vehicle, number, kind, items) => {
+  if (!items.length) { toast(`There is no ${kind.toLowerCase()} checklist yet. Transportation office staff add its items on Fleet.`, 'bad'); return; }
+  formDialog(`Bus ${number}: ${kind.toLowerCase()} inspection`, [...F.inspectionFields(items),
+    { name: 'odometer', label: 'Odometer', type: 'number', min: 0 }, { name: 'note', label: 'Note', full: true }], 'Send the inspection',
+    f => { const a = F.answersFrom(f, items), miss = F.answersMissing(a, items); if (miss) { toast(miss, 'bad'); return; }
+      act('tr_submit_inspection', { p_vehicle: vehicle, p_kind: kind, p_answers: a, p_odometer: blank(f.odometer), p_note: blank(f.note) },
+        r => r.result === 'Passed' ? 'Inspection sent: passed' : `Inspection sent: ${r.failed} failed. A repair is opened in Work Order${r.out_of_service ? ', and the bus is out of service' : ''}.`); },
+    'Answer every item. Say what is wrong with each item that failed.'); };
 let mapTab = 'Map';       // Map: the map of stops and runs, or the live buses (phase 6). Kept while the screen redraws
 
 // ---------- riders ----------
@@ -119,9 +130,11 @@ const pages = {
         { label: 'Routes with no driver', value: go('stops-and-routes', num(o.routes_no_driver)), tone: o.routes_no_driver ? 'warn' : 'ok', sub: `${num(o.routes_no_vehicle)} with no vehicle, of ${num(o.routes)} routes` },
         { label: 'Vehicles in service', value: go('fleet', num(o.vehicles)), sub: `${num(o.vehicles_out)} out of service` },
         { label: 'Seat belts not recorded', value: go('fleet', num(o.belts_unrecorded)), tone: o.belts_unrecorded ? 'warn' : 'ok', sub: 'vehicles with no answer on three-point belts' },
-        { label: 'Active drivers', value: go('drivers', num(o.drivers)), sub: `${num(o.stops)} stops in use` }]) +
+        { label: 'Active drivers', value: go('drivers', num(o.drivers)), sub: `${num(o.stops)} stops in use` },
+        { label: 'Routes to cover today', value: go('drivers', num(o.routes_to_cover ?? 0)), tone: o.routes_to_cover ? 'bad' : 'ok', sub: `${num(o.drivers_not_ready ?? 0)} drivers not ready to drive` },
+        { label: 'Failed inspections today', value: go('fleet', num(o.inspections_failed_today ?? 0)), tone: o.inspections_failed_today ? 'bad' : 'ok', sub: 'each opens a repair in Work Order' }]) +
       (o.runs_over ? card('More riders than seats', `<p>${num(o.runs_over)} run${o.runs_over === 1 ? ' has' : 's have'} more riders assigned than the vehicle has seats. ${go('stops-and-routes', 'Open stops and routes')}</p>${rule(o.capacity_rule)}`) : '') +
-      card('What this does not do yet', `<p class="muted">Routes are built by hand. The map draws straight lines between stops, not roads. Distance is a person's measurement or a built-in estimate from a straight line, not a road distance. There is no live bus position and no state report here yet. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
+      card('What this does not do yet', `<p class="muted">Routes are built by hand. The map draws straight lines between stops, not roads. Distance is a person's measurement or a built-in estimate from a straight line, not a road distance. There is no state report here yet. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
   },
 
   async Riders() {
@@ -367,13 +380,32 @@ const pages = {
     const o = await soft(rpc('tr_drivers'), null);
     if (!o) { main().innerHTML = head('Drivers', NOT_YOURS); return; }
     const E = o.can_drivers, by = Object.fromEntries((o.drivers || []).map(d => [d.id, d]));
-    main().innerHTML = head('Drivers', `A driver is a person in the Transportation department. The name comes from Human Resource; nothing is copied. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
+    const cov = await soft(rpc('tr_coverage', { p_day: coverDay }), null);
+    const req = (o.required || []).map(r => esc(r.name)).join(', ');
+    const covRows = cov ? (cov.routes || []) : [], rBy = Object.fromEntries(covRows.map(r => [r.id, r]));
+    main().innerHTML = head('Drivers', `A driver is a person in the Transportation department. The name and the credentials come from Human Resource; nothing is copied and no number is shown. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
       E ? '<button id="adddriver" class="primary">Name a driver</button>' : '') +
-      card('Drivers', table(o.drivers || [], [{ h: 'Driver', k: 'name' }, { h: 'Title', k: 'title' }, { h: 'Depot', k: 'depot_name' }, { h: 'Route', html: d => d.route ? esc(d.route) : '<span class="muted">None</span>' },
+      card('Drivers', `<p class="muted small">${req ? `A driver needs: ${req}. A driver missing one, or holding one that has expired, is not put on a route or a day's coverage. The district names these in Settings.` : 'No credential is named in Settings, so nobody is checked. Name the Human Resource credentials a driver needs there.'}</p>` +
+        table(o.drivers || [], [{ h: 'Driver', k: 'name' }, { h: 'Depot', k: 'depot_name' }, { h: 'Route', html: d => d.route ? esc(d.route) : '<span class="muted">None</span>' },
+        { h: 'May drive today', html: d => F.checkCell(d.check) }, { h: 'Background check', html: d => F.clearedCell(d.check) },
         { h: 'Status', html: d => pill(d.status, d.status === 'Active' ? 'ok' : '') }, { h: 'Note', k: 'note' }, { h: '', html: d => E ? `<button data-driver="${d.id}">Edit</button>` : '' }],
         { empty: 'No drivers named yet.' })) +
-      card('What was read about drivers', `<p class="muted">Licences, certificates, physicals and record checks stay in Human Resource. This screen does not show them and does not say whether a driver may drive: that check is not built yet. ${READING}</p>` +
+      (cov ? card('Who drives each route', `<p class="muted small">From Human Resource's absences: a driver who is off leaves the route to cover. Why a driver is off is not shown here.</p>
+        <label class="small">Day <input type="date" id="coverday" value="${esc(cov.day)}"></label>${cov.school_day ? '' : ' ' + pill('Not a school day')}` +
+        table(covRows, [{ h: 'Route', k: 'name' }, { h: 'Driver', html: r => r.driver_name ? esc(r.driver_name) : '<span class="muted">None</span>' }, { h: 'That day', html: F.coverState },
+          { h: '', html: r => cov.can_cover ? (r.state === 'Covered' ? `<button data-uncover="${r.id}">Remove cover</button>` : F.needsCover(r) ? `<button data-cover="${r.id}">Cover</button>` : '') : '' }],
+          { empty: 'No routes in use.', search: false })) : '') +
+      card('What was read about drivers', `<p class="muted">Licences, certificates, physicals and record checks stay in Human Resource. This screen reads whether each credential the district names is on file and in date, and whether a background check is on file as cleared. It does not say a driver meets the law. ${READING}</p>` +
         (o.rules || []).map(rule).join(''));
+    bind('#coverday', 'change', (e, el) => { coverDay = el.value || null; pages.Drivers(); });
+    bind('[data-cover]', 'click', (e, el) => { const r = rBy[el.dataset.cover], opts = F.coverCandidates(cov, r);
+      if (!opts.length) { toast('No driver is ready and free that day. A driver with a route of their own needs that route covered first.', 'bad'); return; }
+      formDialog(`Cover ${r.name} on ${day(cov.day)}`, [
+        { name: 'driver', label: 'Driver', type: 'select', options: opts, required: true },
+        { name: 'note', label: 'Note', full: true, help: 'Nothing about why a driver is off goes here.' }], 'Cover the route',
+        f => act('tr_cover_route', { p_route: r.id, p_day: cov.day, p_driver: f.driver, p_note: blank(f.note) }, 'Route covered'),
+        'Only drivers who are ready and not off that day are listed.'); });
+    bind('[data-uncover]', 'click', (e, el) => act('tr_cover_route', { p_route: el.dataset.uncover, p_day: cov.day, p_driver: null }, 'Cover removed'));
     bind('#adddriver', 'click', () => { if (!(o.people || []).length) { toast('Everyone in the Transportation department is already a driver. Human Resource adds a person to the department first.', 'bad'); return; }
       formDialog('Name a driver', [
         { name: 'person', label: 'Person', type: 'select', options: (o.people || []).map(p => ({ value: p.id, label: p.name + (p.title ? ', ' + p.title : '') })), required: true },
@@ -396,9 +428,20 @@ const pages = {
       card('Vehicles', table(o.vehicles || [], [{ h: 'Number', k: 'number' }, { h: 'Kind', k: 'kind' }, { h: 'Seats', v: v => num(v.capacity), num: true },
         { h: 'Wheelchair positions', v: v => num(v.wheelchair_positions), num: true }, { h: 'Three-point belts', html: v => belts(v.three_point_belts) }, { h: 'Model year', k: 'model_year' },
         { h: 'Depot', k: 'depot_name' }, { h: 'Route', html: v => v.route ? esc(v.route) : '<span class="muted">None</span>' },
-        { h: 'Status', html: v => pill(v.status, v.status === 'In service' ? 'ok' : v.status === 'Out of service' ? 'warn' : '') }, { h: '', html: v => E ? `<button data-vehicle="${v.id}">Edit</button>` : '' }],
+        { h: 'Status', html: v => pill(v.status, v.status === 'In service' ? 'ok' : v.status === 'Out of service' ? 'warn' : '') },
+        { h: 'Odometer', html: F.odometerCell }, { h: 'Fuel this school year', v: v => Number(v.gallons_this_year) ? num(v.gallons_this_year) + ' gal' : '', num: true },
+        { h: 'Inspections today', html: F.todayCell },
+        { h: '', html: v => E ? `<button data-vehicle="${v.id}">Edit</button> <button data-reading="${v.id}">Reading</button> <button data-inspect="${v.id}">Inspect</button>` : '' }],
         { empty: 'No vehicles yet. Add one, or load a sheet on Import.' }) +
-        `<p class="muted small">${READING}</p>${rule(o.rule)}${rule(o.kinds_rule)}`) +
+        `<p class="muted small">${READING}</p>${rule(o.rule)}${rule(o.kinds_rule)}${rule(o.records_rule)}`) +
+      card('Failed inspections, last 30 days', table((o.failed || []).map(F.failedRow), [{ h: 'Day', v: f => day(f.day) }, { h: 'Bus', k: 'number' }, { h: 'Inspection', k: 'kind' },
+        { h: 'What failed', html: f => esc(f.what) + (f.critical ? ' ' + pill('Took the bus out of service', 'bad') : '') }, { h: 'By', k: 'by' }, { h: 'Repair in Work Order', k: 'repair' }],
+        { empty: 'No failed inspections in the last 30 days.', search: false })) +
+      card('Inspection checklist', `<p class="muted small">The district's own checklist. A driver answers every item before and after each day's driving, in the App. A failed item opens a repair in Work Order; a failed item marked critical takes the bus out of service until a person puts it back. No inspection rule was read for this checklist, and it does not say a bus is safe.</p>` +
+        table(o.checklist || [], [{ h: 'Inspection', k: 'kind' }, { h: 'Item', html: i => esc(i.label) + (i.active ? '' : ' ' + pill('Not in use')) },
+          { h: 'Critical', html: i => i.critical ? pill('Takes the bus out of service', 'warn') : '' }, { h: 'Order', v: i => num(i.sort), num: true },
+          { h: '', html: i => E ? `<button data-item="${i.id}">Edit</button>` : '' }], { empty: 'No checklist yet. Until there is one, no inspection waits for a driver.', search: false }) +
+        (E ? '<p><button id="additem">Add an item</button></p>' : '')) +
       card('Depots', table(o.depots || [], [{ h: 'Depot', html: d => `${esc(d.name)}${d.active ? '' : ' ' + pill('Not in use')}` }, { h: 'Address', k: 'address' }, { h: 'Point', html: point },
         { h: 'Vehicles', v: d => num(d.vehicles), num: true }, { h: '', html: d => E ? `<button data-depot="${d.id}">Edit</button>` : '' }], { empty: 'No depots yet.', search: false }));
     const vehicleForm = v => formDialog(v ? `Edit vehicle ${v.number}` : 'Add a vehicle', [
@@ -416,8 +459,40 @@ const pages = {
       { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: d?.lat, help: 'Decimal degrees.' }, { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: d?.lng },
       { name: 'active', label: 'In use', type: 'select', options: ['Yes', 'No'], value: d && !d.active ? 'No' : 'Yes' }], 'Save',
       f => act('tr_save_depot', { p_id: d?.id || null, p_name: f.name, p_address: blank(f.address), p_lat: blank(f.lat), p_lng: blank(f.lng), p_active: f.active === 'Yes' }));
-    bind('#addvehicle', 'click', () => vehicleForm(null)); bind('#adddepot', 'click', () => depotForm(null));
+    const itemForm = i => formDialog(i ? 'Edit checklist item' : 'Add a checklist item', [
+      { name: 'kind', label: 'Inspection', type: 'select', options: ['Pre-trip', 'Post-trip'], value: i?.kind || 'Pre-trip' },
+      { name: 'label', label: 'What is checked', value: i?.label, required: true, full: true },
+      { name: 'critical', label: 'If it fails', type: 'select', options: [{ value: 'no', label: 'Open a repair' }, { value: 'yes', label: 'Open a repair and take the bus out of service' }], value: i?.critical ? 'yes' : 'no' },
+      { name: 'sort', label: 'Order', type: 'number', value: i?.sort ?? 100 },
+      { name: 'active', label: 'In use', type: 'select', options: ['Yes', 'No'], value: i && !i.active ? 'No' : 'Yes' }], 'Save',
+      f => act('tr_save_inspection_item', { p_id: i?.id || null, p_kind: f.kind, p_label: f.label, p_critical: f.critical === 'yes', p_sort: blank(f.sort), p_active: f.active === 'Yes' }));
+    const readingForm = v => formDialog(`Reading for bus ${v.number}`, [
+      { name: 'odometer', label: 'Odometer', type: 'number', min: 0, help: v.odometer != null ? `Last read ${num(v.odometer)}.` : 'No reading yet.' },
+      { name: 'gallons', label: 'Fuel put in (gallons)', type: 'number', step: '0.1', min: 0 },
+      { name: 'note', label: 'Note', full: true, help: 'Needed when the odometer reads less than the last reading, such as when it was replaced.' }], 'Save',
+      f => act('tr_record_reading', { p_vehicle: v.id, p_odometer: blank(f.odometer), p_gallons: blank(f.gallons), p_note: blank(f.note) }, 'Reading saved'));
+    bind('#addvehicle', 'click', () => vehicleForm(null)); bind('#adddepot', 'click', () => depotForm(null)); bind('#additem', 'click', () => itemForm(null));
+    const iBy = Object.fromEntries((o.checklist || []).map(i => [i.id, i]));
+    bind('[data-item]', 'click', (e, el) => itemForm(iBy[el.dataset.item])); bind('[data-reading]', 'click', (e, el) => readingForm(vBy[el.dataset.reading]));
+    bind('[data-inspect]', 'click', (e, el) => { const v = vBy[el.dataset.inspect], next = (v.today || {})['Pre-trip'] ? 'Post-trip' : 'Pre-trip';
+      inspect(v.id, v.number, next, (o.checklist || []).filter(i => i.kind === next && i.active)); });
     bind('[data-vehicle]', 'click', (e, el) => vehicleForm(vBy[el.dataset.vehicle])); bind('[data-depot]', 'click', (e, el) => depotForm(dBy[el.dataset.depot]));
+  },
+
+  async 'My bus'() {
+    const d = await soft(rpc('tr_my_bus'), null);
+    if (!d || d.allowed === false) { main().innerHTML = head('My bus', 'My bus is for a driver named in Transportation. The office names drivers on the Drivers screen.'); return; }
+    const list = d.checklist || {};
+    main().innerHTML = head('My bus', esc(F.myBusSays(d))) +
+      (d.buses || []).map(b => { const next = F.nextInspection(b, list);
+        return card(`Bus ${esc(b.number)}`, `<p>${esc(b.route_name)}${b.covering ? ' ' + pill('Covering') : ''}${b.status !== 'In service' ? ' ' + pill(b.status, 'warn') : ''}</p>
+          <p>${F.doneCell(b, 'Pre-trip')} ${F.doneCell(b, 'Post-trip')}</p>
+          <p class="muted small">${b.odometer != null ? `Last odometer reading ${num(b.odometer)}.` : 'No odometer reading yet.'}</p>
+          <p>${next ? `<button class="primary" data-inspect="${b.vehicle}" data-kind="${next}" data-number="${esc(b.number)}">Do the ${next.toLowerCase()}</button> ` : ''}<button data-fuel="${b.vehicle}" data-number="${esc(b.number)}">Fuel or odometer</button></p>`); }).join('');
+    bind('[data-inspect]', 'click', (e, el) => inspect(el.dataset.inspect, el.dataset.number, el.dataset.kind, list[el.dataset.kind] || []));
+    bind('[data-fuel]', 'click', (e, el) => formDialog(`Bus ${el.dataset.number}`, [
+      { name: 'odometer', label: 'Odometer', type: 'number', min: 0 }, { name: 'gallons', label: 'Fuel put in (gallons)', type: 'number', step: '0.1', min: 0 }], 'Save',
+      f => act('tr_record_reading', { p_vehicle: el.dataset.fuel, p_odometer: blank(f.odometer), p_gallons: blank(f.gallons) }, 'Saved')));
   },
 
   async 'What the rules ask'() {

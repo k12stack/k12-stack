@@ -11,7 +11,9 @@ campus or a tier at a time, and rolled back if it has to be. Its routing worker 
 on its own server that measures a draft's runs on real roads; it receives points and counts, never a name. Phase 6
 (0237) is live: where each bus is, each run's state against its stop times, a late run told to Transportation once,
 planned against actual, and the parent's bus card in the family portal. The built-in simulator drives the runs until
-a district connects Zonar.
+a district connects Zonar. Phase 7 (0238) is drivers and the fleet: whether a driver may be put on a route, read from
+Human Resource's records; cover for a driver who is off; pre-trip and post-trip inspections as to-dos in the driver's
+App, a failed item opening a repair in Work Order; odometer and fuel readings.
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
@@ -183,6 +185,30 @@ copies its role rules from the demo district, so until the reload a district tha
 The sample scenario of phase 5 is its own block in the seed with its own run-once check, so a reload adds it to a
 district that already has the earlier sample data. It is in its dry run and nothing in it is published.
 
+- **A driver is checked against Human Resource, on the day it is asked** (0238). The district names which of Human
+  Resource's credential types a driver must hold (`transportation_driver_credentials`; empty, nothing is checked and
+  the screens say so). A driver missing one, or holding one that has expired, is not put on a route
+  (`tr_save_route`, only when the route's driver changes) or on a day's cover (`tr_cover_route`). One expiring within
+  `transportation_credential_warning_days` (default 30), or not yet verified, is shown and does not hold the driver
+  back. The credential with the latest expiry counts. Nothing is copied and no number is shown. Whether a background
+  check is on file as cleared is shown, and nothing else of it; it does not block. `tr_driver_check` answers
+  Transportation office staff and the driver themselves.
+- **Cover for a driver who is off** (0238). Human Resource's approved absences make a route's day Absent, and a
+  requested one Asked off; the leave type never leaves Human Resource. A Specialist names who covers a route on a day,
+  today or ahead (`tr_cover_route`): the driver passes the same check, is not off, is not the route's own driver, does
+  not cover another route that day, and has no route of their own that day unless it is covered too.
+- **Inspections are the district's own checklist** (0238). No inspection rule was read in phase 1, so the checklist
+  is the district's (`tr_save_inspection_item`, Pre-trip or Post-trip, critical or not) and no screen says a bus is
+  safe. On a school day, the driver of each bus (through its route, or the day's cover) gets a pre-trip to-do in the
+  App, and the post-trip once the pre-trip is in; none while they are off. Every item is answered once, and each
+  failed item says what is wrong (`tr_submit_inspection`; the driver of that bus today, or Fleet staff). A failed
+  item raises `transportation.inspection.failed`; Work Order hears it and opens a repair (kind Inspection follow-up,
+  High when a critical item failed, else Medium, no category, one per inspection). A failed critical item takes the
+  bus out of service; a person puts it back.
+- **Readings** (0238). Odometer and fuel are kept with the bus (`tr_record_reading`, and the odometer on an
+  inspection). An odometer never reads less than the last reading, unless Fleet staff say why in a note. The fleet
+  shows the first reading since the school year began and the last (guide.records asks for both), and fuel this year.
+- **Nothing in phase 7 leaves the district** (rule R7): no check, cover, inspection or reading is sent anywhere.
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
@@ -192,7 +218,8 @@ District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles
 `tr_notices` (0235; `tr_assignments` gains `publication`, the publish that made the assignment), `tr_workers`,
 `tr_worker_enrollments`, `tr_routing_jobs` (0236; `tr_scenario_runs` gains its road miles, minutes, the stop order
 they were measured for and when), `tr_gps_units`, `tr_positions`, `tr_stop_visits`, `tr_late_runs`,
-`tr_gps_connections` (0237; positions are not under legal hold, visits and late runs are).
+`tr_gps_connections` (0237; positions are not under legal hold, visits and late runs are), `tr_coverage`,
+`tr_inspection_items`, `tr_inspections`, `tr_inspection_answers`, `tr_vehicle_readings` (0238).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
@@ -200,6 +227,8 @@ Student and campus columns are foreign keys (`students`, `records`), so a sandbo
 Published: `transportation.rider.assigned` `{rider, run, direction, on}`; `transportation.scenario.published` and
 `transportation.scenario.rolled_back` (0235: ids and counts; no rider, no stop). A publish sends one event for the
 stage, not one for each rider it moves. `transportation.run.late` `{run, day, minutes}` (0237, real feeds only).
+`transportation.inspection.failed` `{inspection, vehicle, kind, failed, critical}` (0238), heard by Work Order
+(`facilities_on_inspection_failed`). The App's to-do list reads `transportation.inspections` (0238).
 Listens to `student.enrollment.started`,
 `student.enrollment.ended`, `student.court_order.reviewed`. No notice is sent by the system (0235 drafts them).
 Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation_runs`.
@@ -214,7 +243,8 @@ the only choice until a routing worker is connected), `transportation_estimate_f
 stop times (0236). `transportation_gps_provider` (Simulator, Zonar), `transportation_late_minutes` (3 to 60, default
 10), `transportation_arrive_meters` (50 to 500, default 150), `transportation_parent_bus_meters` (100 to 3000,
 default 800), `transportation_family_late_email` (default off), `transportation_position_days` (1 to 365, default
-30) (0237).
+30) (0237). `transportation_driver_credentials` (a list of Human Resource credential type codes, default empty) and
+`transportation_credential_warning_days` (0 to 180, default 30) (0238).
 
 ## Tests
 `tests/rules.test.sql` (0231): the sources and items, and that nothing unread is counted.
@@ -241,6 +271,12 @@ and passing a stop; driving by a later stop early; the end of a run at the schoo
 only once, with no stop or name, and none to a parent an order keeps from pickup; the parent's card, each refusal and
 the disclosure log; the Zonar connection's address rule; the
 puller's due list and its error; deleting old positions; service functions closed to people.
+`tests/fleet.test.sql` (0238): no table is readable; the settings and the subscription; the check with nothing named,
+then with each state, and that no number shows; who reads a check; a route refused for a driver not ready; cover:
+absent, asked off, each refusal, covered and removed; the checklist and its refusals; the driver's to-dos and My bus;
+each refusal of an inspection; a passed and a failed one, the bus out of service, the event's payload and the repair
+in Work Order; readings and the correction rule; the fleet, drivers and overview reads.
+`app/tests/transportation-fleet.test.mjs`: what the Drivers, Fleet and My bus screens say from an answer.
 `supabase/functions/zonar-pull/zonar.test.mjs`: the request address, the reader's tolerance and refusal, and that an
 error carries no password or address; a failed database call is recorded as a failed read.
 `app/tests/transportation-live.test.mjs`: what the Live buses tab and the parent's card say from an answer.

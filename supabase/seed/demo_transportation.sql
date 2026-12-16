@@ -232,3 +232,73 @@ begin
       values (north, dr, current_date - 1, 'Works', 'On time at every stop (sample data)', spec, now() - interval '1 day');
   end if;
 end $seed$;
+
+-- Phase 7, drivers and the fleet (0238). Human Resource holds two made-up credential types a driver needs, and the
+-- district has named them in the setting. Ruth's are in order; Devon's medical certificate expires in twelve days;
+-- Hana is off on the day the demo is loaded (an approved absence; the screens never say why), so Route 3 needs
+-- someone to cover it that day. The
+-- checklist is a sample a district would replace with its own: no inspection rule was read in phase 1. Bus 103
+-- failed a pre-trip three days ago, which opened a repair through Work Order. Each bus has odometer readings from
+-- the start of the school year and fuel put in since.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  dir uuid := 'e2000000-0000-0000-0000-000000000001';
+  d1 uuid := 'e2000000-0000-0000-0000-000000000011';
+  d2 uuid := 'e2000000-0000-0000-0000-000000000012';
+  d3 uuid := 'e2000000-0000-0000-0000-000000000013';
+  y date; v record; d0 date := _tr_today(); ins uuid; ev bigint; n int := 0; bad uuid;
+begin
+  perform set_config('k12.org', t::text, true);
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+    ('transportation_driver', 'Transportation Stack', 'Open My bus: the pre-trip inspection waits on the checklist, and the post-trip follows it.', d1, 122, 'transportation', 'Bus Driver', false)
+  on conflict (key) do nothing;
+  if exists (select 1 from tr_inspection_items where org_id = t) then return; end if;   -- run once
+  if not exists (select 1 from tr_vehicles where org_id = t) then return; end if;
+
+  insert into credential_types (id, name, kind, renew_years, basis, org_id) values
+    ('SCHOOL-BUS', 'School bus driver certificate (sample)', 'Certificate', 3, 'Sample data: what a district names here comes from What the rules ask (Drivers)', t),
+    ('DOT-MEDICAL', 'Medical examiner''s certificate (sample)', 'Certificate', 2, 'Sample data: what a district names here comes from What the rules ask (Drivers)', t)
+  on conflict do nothing;
+  update settings set value = '["SCHOOL-BUS", "DOT-MEDICAL"]'::jsonb where org_id = t and key = 'transportation_driver_credentials';
+  insert into employee_credentials (person, credential_type, number, issued, expires, verified_by, verified_at, org_id) values
+    (d1, 'SCHOOL-BUS', 'SAMPLE-0001', d0 - 400, d0 + 695, dir, now() - interval '400 days', t),
+    (d1, 'DOT-MEDICAL', 'SAMPLE-0002', d0 - 200, d0 + 530, dir, now() - interval '200 days', t),
+    (d2, 'SCHOOL-BUS', 'SAMPLE-0003', d0 - 300, d0 + 795, dir, now() - interval '300 days', t),
+    (d2, 'DOT-MEDICAL', 'SAMPLE-0004', d0 - 718, d0 + 12, dir, now() - interval '718 days', t),
+    (d3, 'SCHOOL-BUS', 'SAMPLE-0005', d0 - 100, d0 + 995, dir, now() - interval '100 days', t),
+    (d3, 'DOT-MEDICAL', 'SAMPLE-0006', d0 - 100, d0 + 630, dir, now() - interval '100 days', t);
+  insert into background_checks (person, kind, checked_on, result, entered_by)
+    select p, 'Fingerprint (FAST)', d0 - 700, 'Cleared', dir from unnest(array[d1, d2, d3]) p
+     where not exists (select 1 from background_checks b where b.person = p);
+  if exists (select 1 from leave_types where org_id = t and id = 'LSL') then
+    insert into absences (person, leave_type, starts, ends, status, workdays, calendar_days, charged, unpaid_days, requested_by, requested_at, decided_by, decided_at, needs_sub, portion, org_id)
+      values (d3, 'LSL', d0, d0, 'Approved', 1, 1, '{"LSL": 1}', 0, d3, d0 - 2, dir, d0 - 1, false, 'Full day', t);
+  end if;
+
+  insert into tr_inspection_items (kind, label, critical, sort, sample, created_by) values
+    ('Pre-trip', 'Brakes and air pressure', true, 10, true, dir), ('Pre-trip', 'Lights, flashers and stop arm', true, 20, true, dir),
+    ('Pre-trip', 'Emergency exits open and the alarm sounds', true, 30, true, dir), ('Pre-trip', 'Tires and wheels', false, 40, true, dir),
+    ('Pre-trip', 'Mirrors set and clean', false, 50, true, dir), ('Pre-trip', 'First aid kit and fire extinguisher on board', false, 60, true, dir),
+    ('Post-trip', 'Walked to the back: no one left on the bus', true, 10, true, dir), ('Post-trip', 'Windows closed and the bus locked', false, 20, true, dir);
+
+  -- Readings: the start of the school year, and each school day's fuel and odometer since, made up.
+  y := _tr_year_start(d0);
+  for v in select id, number, 40000 + 9000 * row_number() over (order by number) base from tr_vehicles where org_id = t and status <> 'Retired' order by number loop
+    insert into tr_vehicle_readings (vehicle, day, at, odometer, source, sample, entered_by) values (v.id, y, y + time '06:00', v.base, 'Entered', true, dir);
+    insert into tr_vehicle_readings (vehicle, day, at, odometer, gallons, source, sample, entered_by)
+      values (v.id, d0 - 1, (d0 - 1) + time '15:30', v.base + 60 * greatest(d0 - 1 - y, 0), 38.5, 'Entered', true, dir);
+  end loop;
+  -- Bus 103 failed its pre-trip three days ago. The event opens the repair in Work Order, as it would in a district.
+  select id into bad from tr_vehicles where org_id = t and number = '103';
+  if bad is not null then
+    insert into tr_inspections (vehicle, kind, day, driver, route, result, submitted_by, submitted_at, sample)
+      values (bad, 'Pre-trip', d0 - 3, (select id from tr_drivers where person = d3), (select id from tr_routes where vehicle = bad limit 1), 'Failed', d3,
+              (d0 - 3) + time '06:10', true) returning id into ins;
+    insert into tr_inspection_answers (inspection, item, label, critical, ok, note)
+      select ins, i.id, i.label, i.critical, i.label <> 'Tires and wheels', case when i.label = 'Tires and wheels' then 'Left rear tread looks low (sample data)' end
+        from tr_inspection_items i where i.org_id = t and i.kind = 'Pre-trip' and i.active;
+    ev := _publish('transportation.inspection.failed', jsonb_build_object('inspection', ins, 'vehicle', bad, 'kind', 'Pre-trip', 'failed', 1, 'critical', false), null);
+    update tr_inspections set event = ev where id = ins;
+  end if;
+end $seed$;

@@ -80,6 +80,14 @@ Work that is worth doing and is not in the current work order. One line each. No
   a rider there would list names); the built-in planner does not add or close runs, move a rider to another stop,
   or use each bus's own seats (it counts every bus as the smallest); an import kind for a scenario. The Scenarios
   tab has run in no browser: its first run is the screens check on GitHub.
+- Drivers and the fleet (0238), left for later: read the inspection rules (49 CFR 396.11 and .13 apply to some
+  buses, and the Texas handbook) and offer a starting checklist with its sources; whether a background check not on
+  file as cleared should block a route (the owner's decision); the check runs only when a route's driver changes, so
+  a driver whose credential lapses stays on the route and shows as Not ready on Drivers until someone acts; a driver
+  is listed to cover by readiness today, and the server checks the day; the App's own inspection screen (the to-do
+  opens My bus on the web); a driver sees the office screens on the menu (the server refuses them); a Vehicle or
+  Fleet category for Work Order; `tr_driver_check` is called by no screen yet. The Drivers, Fleet and My bus screens
+  have run in no browser.
 - Live buses (0237), left for later: check the Zonar request and answer against Zonar's own documentation and a
   read-only test account before any district reads Zonar; deploy `zonar-pull` and schedule its `/scheduled` route
   (the owner's decision); ridership from Z Pass; a late-bus push notification to families; counsel to confirm the

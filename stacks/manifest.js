@@ -415,6 +415,7 @@ export default {
         "Map",
         "Drivers",
         "Fleet",
+        "My bus",
         "What the rules ask"
       ],
       "menus": {
@@ -425,6 +426,7 @@ export default {
           "Map",
           "Drivers",
           "Fleet",
+          "My bus",
           "What the rules ask",
           "Import",
           "Settings"
@@ -454,7 +456,8 @@ export default {
       ],
       "demoRoles": [
         "Director of Transportation",
-        "Routing Specialist"
+        "Routing Specialist",
+        "Bus Driver"
       ],
       "tryThis": "As the Routing Specialist, open Riders and assign a rider to a run. Then open that rider's home and stop: it asks for a reason and keeps it. Everything in the demo is sample data."
     },
