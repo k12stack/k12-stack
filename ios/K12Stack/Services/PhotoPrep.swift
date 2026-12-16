@@ -1,4 +1,5 @@
 import CryptoKit
+import K12StackCore
 import UIKit
 
 /// A photo made ready to keep on a work order: redrawn, so nothing of the original file goes along (no place it
