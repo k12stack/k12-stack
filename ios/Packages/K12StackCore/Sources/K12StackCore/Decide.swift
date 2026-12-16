@@ -70,6 +70,28 @@ public struct Decision: Sendable, Equatable {
                 Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing changes on the invoice.", call: nil),
             ]
             note = "Accounts Payable has no decline step for an invoice. To dispute one, resolve it in K12 Stack."
+        case ("capital.pay_apps", "Certify"):
+            // A construction manager certifying that the work billed is in place (Capital 0010). The stack checks
+            // again that this person may, and that they did not enter it.
+            options = [
+                Option(choice: .approve, label: "Certify",
+                       effect: "Certifies the pay application. It goes to the construction director to approve.",
+                       call: .certify_pay_app),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to anyone.", call: nil),
+                Option(choice: .decline, label: "Return",
+                       effect: "Sends it back to the project manager with your reason, to fix with the contractor and enter again.",
+                       needsReason: true, call: .return_pay_app),
+            ]
+        case ("capital.pay_apps", "Approve"):
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the pay application. It becomes an invoice for Accounts Payable to pay.",
+                       call: .approve_pay_app),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to anyone.", call: nil),
+                Option(choice: .decline, label: "Return",
+                       effect: "Sends it back to the project manager with your reason, to fix with the contractor and enter again.",
+                       needsReason: true, call: .return_pay_app),
+            ]
         case ("finance.expense_reports", _):
             // A staff member's month of mileage (or other travel) that reached their supervisor (Core 0232). Finance's
             // decide_expense_report checks again that this person may approve it.
@@ -129,6 +151,10 @@ public struct Decision: Sendable, Equatable {
             return .object(["p_req": id, "p_decision": .string(option.choice == .hold ? "Returned" : "Denied"), "p_reason": .string(reason)])
         case .approve_invoice:
             return .object(["p_invoice": id])
+        case .certify_pay_app, .approve_pay_app:
+            return .object(["p_id": id])
+        case .return_pay_app:
+            return .object(["p_id": id, "p_reason": .string(reason)])
         case .decide_expense_report:
             var args: [String: JSONValue] = ["p_report": id, "p_approve": .bool(option.choice == .approve)]
             if !reason.isEmpty { args["p_note"] = .string(reason) }
@@ -141,7 +167,10 @@ public struct Decision: Sendable, Equatable {
     /// Said once the choice is done.
     public static func done(_ option: Option) -> String {
         switch (option.choice, option.call) {
+        case (.approve, .certify_pay_app): return "Certified. It goes to the construction director next."
+        case (.approve, .approve_pay_app): return "Approved. Accounts Payable pays it next."
         case (.approve, _): return "Approved."
+        case (.decline, .return_pay_app): return "Sent back to the project manager with your reason."
         case (.hold, nil): return "Held. It stays on your list."
         case (.hold, _): return "Sent back to the requester with your reason."
         case (.decline, _):

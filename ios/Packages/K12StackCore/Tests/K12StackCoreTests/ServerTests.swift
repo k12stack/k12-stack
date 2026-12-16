@@ -85,6 +85,7 @@ final class ServerTests: XCTestCase {
             "ai_my_key_status", "ai_my_key_save", "ai_my_key_remove",
             "work_order_photo_path", "add_work_order_photo", "work_order_photos",
             "arrival_notices", "set_arrival_notices", "work_order_arrived",
+            "certify_pay_app", "approve_pay_app", "return_pay_app", "nudge_step",
         ])
     }
 

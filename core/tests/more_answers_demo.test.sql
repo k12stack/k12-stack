@@ -127,7 +127,7 @@ select t_ok(ma_ans('facilities.cleanliness') ->> 'say' like 'Custodial walkthrou
 -- ===== Paying contractors =====
 select ma_as('pm_manager');
 select t_ok(ma_ans('capital.contractor_pay') ->> 'say'
-            like format('This school year the district paid contractors %s days on average after they submitted a pay application, across %%', trim_scale(round((select pay_days from ma_truth), 1)))
+            like format('%%This school year the district paid contractors %s days on average after they submitted a pay application, across %%', trim_scale(round((select pay_days from ma_truth), 1)))
         and ma_ans('capital.contractor_pay') ->> 'say' like '%-day prompt-payment day.%'
         and ma_ans('capital.contractor_pay') ->> 'link' = '#/projects/pay-applications',
   'Time to pay a contractor is submitted to paid, for pay applications paid this school year, against the prompt-payment day');

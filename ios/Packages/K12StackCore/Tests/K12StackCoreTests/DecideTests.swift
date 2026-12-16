@@ -60,6 +60,34 @@ final class DecideTests: XCTestCase {
         XCTAssertEqual(Decision.done(back), "Sent back to the employee with your reason.")
     }
 
+    func testAPayApplicationIsCertifiedApprovedOrReturnedWithAReason() throws {
+        let certify = item("capital.pay_apps", "Certify:PA-1003")
+        let card = try XCTUnwrap(Decision.make(for: certify, tone: "ok", recommend: "approve"))
+        XCTAssertEqual(card.options.map(\.choice), [.approve, .hold, .decline])
+        XCTAssertEqual(card.recommended, .approve)
+        let yes = try XCTUnwrap(card.option(.approve))
+        let back = try XCTUnwrap(card.option(.decline))
+        XCTAssertEqual(yes.label, "Certify")
+        XCTAssertEqual(yes.call, .certify_pay_app)
+        XCTAssertNil(card.option(.hold)?.call)
+        XCTAssertEqual(back.label, "Return")
+        XCTAssertTrue(back.needsReason)
+        XCTAssertEqual(Decision.args(yes, item: certify, reason: ""), json(#"{"p_id": "PA-1003"}"#))
+        XCTAssertEqual(Decision.args(back, item: certify, reason: " Roofing is not in place yet "),
+                       json(#"{"p_id": "PA-1003", "p_reason": "Roofing is not in place yet"}"#))
+        XCTAssertEqual(Decision.done(yes), "Certified. It goes to the construction director next.")
+        XCTAssertEqual(Decision.done(back), "Sent back to the project manager with your reason.")
+
+        let approve = item("capital.pay_apps", "Approve:PA-1003")
+        let second = try XCTUnwrap(Decision.make(for: approve, tone: "bad", recommend: "decline"))
+        XCTAssertEqual(second.recommended, .decline)
+        let ok = try XCTUnwrap(second.option(.approve))
+        XCTAssertEqual(ok.call, .approve_pay_app)
+        XCTAssertEqual(Decision.args(ok, item: approve, reason: ""), json(#"{"p_id": "PA-1003"}"#))
+        XCTAssertEqual(Decision.done(ok), "Approved. Accounts Payable pays it next.")
+        XCTAssertNil(Decision.make(for: item("capital.pay_apps", "Nudge:CC-101:enter"), tone: "ok", recommend: nil))
+    }
+
     func testAHoldWithNoStepChangesNothingAndSaysSo() throws {
         let leave = try XCTUnwrap(Decision.make(for: item("people.absences", "A-1"), tone: "ok", recommend: nil))
         let hold = try XCTUnwrap(leave.option(.hold))

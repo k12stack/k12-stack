@@ -18,6 +18,31 @@ final class RepliesTests: XCTestCase {
         XCTAssertTrue(reply.missing.isEmpty)
     }
 
+    func testAGuidedAnswerSaysWhoIsOnFirst() throws {
+        let reply = AnswerReply(json: json(##"{"say": "The next step is yours.", "steps": [
+            {"ref": "CC-100", "title": "Riverbend · Gulf Coast Builders", "step": "Certify pay application 3.", "who": "You", "next": "Then the construction director approves it.", "since": "Waiting 2 days.", "tone": "ok", "mine": true,
+             "decide": {"source": "capital.pay_apps", "key": "Certify:PA-3", "title": "Certify pay application 3", "detail": "Gulf Coast Builders"}, "nudge": null},
+            {"ref": "CC-101", "title": "Lakeview · Brazos Design Group", "step": "Enter the pay application for November.", "who": "Pat Lee, Project Manager", "next": "", "since": "", "tone": "warn", "mine": false,
+             "decide": null, "nudge": {"source": "capital.contractor_pay", "ref": "CC-101"}},
+            {"ref": "CC-102", "title": "Done one", "step": "Paid through November.", "who": "", "mine": false, "decide": null, "nudge": null},
+            {"ref": "CC-103", "title": "No step", "step": ""}
+        ]}"##))
+        XCTAssertEqual(reply.steps.map(\.ref), ["CC-100", "CC-101", "CC-102"])
+        let mine = reply.steps[0]
+        XCTAssertTrue(mine.mine)
+        XCTAssertEqual(mine.decide?.id, "capital.pay_apps|Certify:PA-3")
+        XCTAssertNil(mine.nudgeArgs)
+        let theirs = reply.steps[1]
+        XCTAssertNil(theirs.decide)
+        XCTAssertEqual(theirs.nudgeArgs, json(#"{"p_source": "capital.contractor_pay", "p_ref": "CC-101"}"#))
+        XCTAssertTrue(theirs.nudgeQuestion.contains("Pat Lee, Project Manager"))
+        XCTAssertTrue(theirs.nudgeQuestion.contains("No email"))
+        XCTAssertTrue(reply.steps[2].isDone)
+        XCTAssertEqual(GuidedStep.nudged(json(#"{"allowed": true, "say": "I asked Pat Lee."}"#)), "I asked Pat Lee.")
+        XCTAssertEqual(GuidedStep.nudged(json(#"{"allowed": false, "reason": "That step can't be nudged."}"#)), "That step can't be nudged.")
+        XCTAssertTrue(AnswerReply(json: json(#"{"say": "Nothing."}"#)).steps.isEmpty)
+    }
+
     func testWorkIsCountedAloudAndNeverNamed() {
         let items = WorkItem.list(from: json(##"{"allowed": true, "count": 2, "items": [{"source": "review", "stack": "sped", "key": "1", "title": "Review the plan for a named student", "detail": "", "due": "2026-12-15", "link": "#/sped/plans"}, {"source": "todo", "stack": "hr", "key": "2", "title": "Approve a leave request", "detail": "", "due": null, "link": null}]}"##))
         XCTAssertEqual(items.count, 2)

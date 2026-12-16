@@ -51,6 +51,8 @@ struct ToDoView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
     let itemID: String
+    /// The item as a guided answer gave it, for when the list has not loaded it yet.
+    var fallback: WorkItem? = nil
 
     @State private var review: ToDoReview?
     @State private var working = false
@@ -60,7 +62,7 @@ struct ToDoView: View {
     /// Kept once loaded, so the card stays while the list reloads after a decision.
     @State private var held: WorkItem?
 
-    private var item: WorkItem? { model.work.first { $0.id == itemID } ?? held }
+    private var item: WorkItem? { model.work.first { $0.id == itemID } ?? held ?? fallback }
 
     var body: some View {
         List {
