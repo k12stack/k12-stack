@@ -1,4 +1,4 @@
-// Supabase Edge Function: help on a work order (migration 0228).
+// Supabase Edge Function: help on a work order (migration 0229).
 //   POST /wo-help  (signed in) {work_order, messages: [{role: 'user' | 'assistant', text}], image?: 'data:image/jpeg;base64,…',
 //        language?: 'en' | 'es'}  ->  {allowed, answer, model, vendor, own_key} or {allowed: false, reason, set_up?}
 // Runs as the signed-in person: the database decides whether they may ask about this work order, whether a model may

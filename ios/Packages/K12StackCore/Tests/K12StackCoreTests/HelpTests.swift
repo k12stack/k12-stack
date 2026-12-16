@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import K12StackCore
 
-/// Help on a work order, Spanish notes and what the to-do card offers each role (0228).
+/// Help on a work order, Spanish notes and what the to-do card offers each role (0229).
 final class HelpTests: XCTestCase {
     private func order(mayUpdate: Bool, mayAssign: Bool, status: String = "Open") -> WorkOrder {
         WorkOrder(id: "WO-2274", title: "PM: AHU-2, gym", status: status, mayUpdate: mayUpdate, mayAssign: mayAssign)

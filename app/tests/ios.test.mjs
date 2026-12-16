@@ -39,7 +39,7 @@ const MAY_CALL = [
   'approve_absence', 'deny_absence',
   // Finance approvals (0003, 0086, 0091): the decision card's Approve, Hold (send back) and Decline
   'approve_requisition', 'decide_requisition', 'approve_invoice',
-  // Help on a work order (0228): which ChatGPT or Claude key answers, the district's or the person's own (0201).
+  // Help on a work order (0229): which ChatGPT or Claude key answers, the district's or the person's own (0201).
   // The key goes to the server once and never comes back: these return only its last four characters.
   'ai_district_key_status', 'ai_district_key_save', 'ai_district_key_remove',
   'ai_my_key_status', 'ai_my_key_save', 'ai_my_key_remove',
