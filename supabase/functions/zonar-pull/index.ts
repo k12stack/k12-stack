@@ -1,4 +1,4 @@
-// Supabase Edge Function: bus positions from Zonar (Transportation phase 6, 0237).
+// Supabase Edge Function: bus positions from Zonar (Transportation phase 6, 0243).
 //   POST /zonar-pull/credentials (signed in, Transportation Manager or above) {account, base_url, username, password}
 //        -> saves the account and address in the database (tr_gps_connection_save checks the person and the address),
 //           and the user name and password, encrypted, in connection_tokens under that person, provider 'zonar'.

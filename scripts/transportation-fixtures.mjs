@@ -15,11 +15,11 @@ const CALLS = [
   ['tr_fleet', 'transportation_director', 'tr_fleet()'],
   ['tr_rules_overview', 'transportation_director', 'tr_rules_overview()'],
   ['tr_hazards', 'transportation_specialist', 'tr_hazards()'],
-  // One rider's check card (0234): a hazardous-area rider, so the card shows the area, the estimate and the record together. It carries no point.
+  // One rider's check card (0240): a hazardous-area rider, so the card shows the area, the estimate and the record together. It carries no point.
   ['tr_eligibility_check', 'transportation_specialist', "(select k from (select tr_eligibility_check((r ->> 'id')::uuid) k, r ->> 'name' n from jsonb_array_elements(tr_riders() -> 'riders') r where r -> 'eligibility' ->> 'category' = 'Hazardous area') x order by n limit 1)"],
   // Opening one rider writes a line in the opening log of the database this runs against: a test database, never a district's.
   ['tr_rider_reveal', 'transportation_specialist', "tr_rider_reveal((select (r ->> 'id')::uuid from jsonb_array_elements(tr_riders() -> 'riders') r where r -> 'to_school' ->> 'run' is not null order by r ->> 'name' limit 1), 'Recording what the screen reads for the screen checks')"],
-  // Scenarios (0235): the list, the sample scenario, how it stands beside what is in force, and the check card of the stage that moves riders.
+  // Scenarios (0241): the list, the sample scenario, how it stands beside what is in force, and the check card of the stage that moves riders.
   ['tr_scenarios', 'transportation_director', 'tr_scenarios()'],
   ['tr_scenario', 'transportation_director', "tr_scenario((select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1))"],
   ['tr_routing', 'transportation_director', "tr_routing((select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1))"],
@@ -27,7 +27,7 @@ const CALLS = [
   ['tr_publish_check', 'transportation_director', "(select tr_publish_check(x.id, (select (g ->> 'campus')::uuid from jsonb_array_elements(tr_scenario_compare(x.id) -> 'stages') g where (g ->> 'riders_moved')::int > 0 order by g ->> 'campus_name' limit 1), null) from (select (select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1) id) x)"],
 ];
 const U = 'ef000000-0000-0000-0000-000000000002';
-// The live view (0237) reads where the buses were. The simulator drives the demo district's morning on the last school day
+// The live view (0243) reads where the buses were. The simulator drives the demo district's morning on the last school day
 // before today, up to 7:20 there, so the answer is the same on every run of this script. Run as the database owner: a test database.
 const [DAY, AT] = execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `
 select set_config('k12.org', (select org_id from tr_runs order by created_at limit 1)::text, false) \\g /dev/null

@@ -1,4 +1,4 @@
--- 0235 Transportation Stack, phase 5: scenarios (docs/work-orders/2026-12-12-transportation.md; design in
+-- 0241 Transportation Stack, phase 5: scenarios (docs/work-orders/2026-12-12-transportation.md; design in
 -- docs/design/transportation.md). Module `transportation`.
 --
 -- What this is: a whole proposed set of runs kept apart from what is in force. It starts as a copy, is edited and
@@ -14,7 +14,7 @@
 --     It works from straight lines times the district's factor and a district speed. Its miles and times are
 --     labelled estimates. They are not road miles or drive times, and a dry run is asked for before a publish.
 --   * Nothing in force changes until a publish. Every table of phases 2 to 4 is left alone by every edit here.
---   * A publish changes the runs in force through the same history as any route edit (0233): each run whose stops
+--   * A publish changes the runs in force through the same history as any route edit (0239): each run whose stops
 --     change gets a version named for the scenario. A rollback writes one too.
 --   * A rider is never left without a seat. A stage that would leave a rider on a closed run, or at a stop their
 --     run no longer makes, is not published. A rollback that would do the same is refused.
@@ -24,7 +24,7 @@
 --     carries ids and counts. A notice to families names the campus and the day and no stop, time or child. A
 --     notice to drivers lists stops, times and counts and no rider.
 --   * The system sends no notice. A person copies a draft, sends it their own way, and marks it sent.
--- Not here: road miles and drive times (the routing worker, 0236); a publish dated ahead; scenario runs drawn on
+-- Not here: road miles and drive times (the routing worker, 0242); a publish dated ahead; scenario runs drawn on
 -- the map; placing one rider by hand from the screen; overriding the dry run.
 
 -- ------------------------------------------------------------------ authority

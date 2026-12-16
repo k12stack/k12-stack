@@ -1,5 +1,5 @@
 -- fixture: none
--- Transportation Stack, phase 7 (0238): drivers and the fleet. Whether a driver may be put on a route is read from
+-- Transportation Stack, phase 7 (0244): drivers and the fleet. Whether a driver may be put on a route is read from
 -- Human Resource's records (the credentials the district names, as a setting), never copied and never shown with a
 -- number. A driver who is off for the day is covered by another who passes the same check; the leave type is never
 -- shown. Each bus gets a pre-trip and a post-trip inspection as a to-do in the driver's App. A failed item raises

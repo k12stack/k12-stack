@@ -1,5 +1,5 @@
 -- fixture: none
--- Transportation Stack, phase 4 (0234): distance and eligibility. A distance says how it was measured, the built-in
+-- Transportation Stack, phase 4 (0240): distance and eligibility. A distance says how it was measured, the built-in
 -- estimate is worked out by the server and never decides, a hazardous area is a shape that rests on the board's
 -- adopted policy, and the check card says what the record shows and what was read, never that a rider qualifies.
 -- Run: core/tests/run.sh stacks/transportation/tests/distance.test.sql

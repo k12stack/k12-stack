@@ -1,4 +1,4 @@
--- 0233 Transportation Stack, phase 3: the map (docs/work-orders/2026-12-12-transportation.md; design in
+-- 0239 Transportation Stack, phase 3: the map (docs/work-orders/2026-12-12-transportation.md; design in
 -- docs/design/transportation.md). Module `transportation`.
 --
 -- What this is: stops and runs drawn on a map, a stop moved by dragging it, and every change to a stop or to the
@@ -11,7 +11,7 @@
 --   * A change can be undone only while the thing is still as that change left it. An older change is not undone
 --     over a newer one: undo the newer one first.
 --   * Undoing an added stop takes it out of use. Nothing is erased.
---   * The map carries no rider. A rider's home point and stop stay behind the logged reveal (0232). The history is
+--   * The map carries no rider. A rider's home point and stop stay behind the logged reveal (0238). The history is
 --     about stops and runs and holds nothing about a rider.
 --   * A run is drawn as straight lines from stop to stop. The map says they are not the road and measure nothing.
 --     Road paths, distance and time come with the routing provider in a later phase.

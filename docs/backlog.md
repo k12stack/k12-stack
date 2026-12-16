@@ -63,7 +63,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Energy Management
 
 ## Transportation
-- The Map screen (0233) has run in no browser: no test browser installs where it was built. Its first run is the
+- The Map screen (0239) has run in no browser: no test browser installs where it was built. Its first run is the
   screens check on GitHub. Read the screenshot `transportation-map` there before the owner relies on it.
 - A street background for the demo: build a map file for the demo's area, place it in the project's storage, set the
   two settings (owner's yes; a live change). Until then the map is stops and runs on a plain ground.
@@ -73,14 +73,14 @@ Work that is worth doing and is not in the current work order. One line each. No
   nothing while a pin is down; a pin off screen is not brought into view; the map file's header is read again on
   each redraw, with no time limit; no check yet for the import leaving a version or for the legal-hold refusal.
 - Versions cover a stop and a run's stops. A route's and a run's own fields (name, vehicle, driver, tier) are not
-  versioned yet. A publish (0235) keeps what a run's name, route and tier were, for its own rollback only.
-- Scenarios (0235), left for later: a publish dated ahead (today a publish takes effect the day it is made, and the
+  versioned yet. A publish (0241) keeps what a run's name, route and tier were, for its own rollback only.
+- Scenarios (0241), left for later: a publish dated ahead (today a publish takes effect the day it is made, and the
   planned day is only said in the notices); scenario runs drawn on the map beside what is in force; placing one
   rider by hand from the screen (`tr_scenario_place_rider` exists and is tested; no screen calls it, because picking
   a rider there would list names); the built-in planner does not add or close runs, move a rider to another stop,
   or use each bus's own seats (it counts every bus as the smallest); an import kind for a scenario. The Scenarios
   tab has run in no browser: its first run is the screens check on GitHub.
-- Drivers and the fleet (0238), left for later: read the inspection rules (49 CFR 396.11 and .13 apply to some
+- Drivers and the fleet (0244), left for later: read the inspection rules (49 CFR 396.11 and .13 apply to some
   buses, and the Texas handbook) and offer a starting checklist with its sources; whether a background check not on
   file as cleared should block a route (the owner's decision); the check runs only when a route's driver changes, so
   a driver whose credential lapses stays on the route and shows as Not ready on Drivers until someone acts; a driver
@@ -88,19 +88,19 @@ Work that is worth doing and is not in the current work order. One line each. No
   opens My bus on the web); a driver sees the office screens on the menu (the server refuses them); a Vehicle or
   Fleet category for Work Order; `tr_driver_check` is called by no screen yet. The Drivers, Fleet and My bus screens
   have run in no browser.
-- Live buses (0237), left for later: check the Zonar request and answer against Zonar's own documentation and a
+- Live buses (0243), left for later: check the Zonar request and answer against Zonar's own documentation and a
   read-only test account before any district reads Zonar; deploy `zonar-pull` and schedule its `/scheduled` route
   (the owner's decision); ridership from Z Pass; a late-bus push notification to families; counsel to confirm the
   parent card's rule before a district turns it on; the Live buses tab and the parent card have run in no browser
   (their first run is the screens check on GitHub); a run from school ends at its depot, untested; from the review:
   two first-late readings at once can race on the late-run insert, readings out of order are taken as they come,
   the tab's refresh timer could stack, and sandbox copies carry the live tables' rows.
-- Road routing (0236), left for later: run the worker against a real VROOM and OSRM and check its reading of the
+- Road routing (0242), left for later: run the worker against a real VROOM and OSRM and check its reading of the
   engine's answer against VROOM's documentation; deploy the `routing-worker` door (the owner's decision); time and
   distance tables for the built-in planner; road distance for eligibility (it would send a home's point out of the
   database, which design rule 6 does not allow without a new decision); time windows, ride-time limits, tier
   turn-around and traffic; compare on road miles when both sides have them.
-- Distance and eligibility (0234), left for later: store the adopted hazardous-area policy as a file (today the
+- Distance and eligibility (0240), left for later: store the adopted hazardous-area policy as a file (today the
   record says where it is kept); draw an area by clicking on the map (corners are typed, latitude then longitude);
   keep a history of an area's shape and of a campus landmark (a change replaces the last one); work out
   hazardous-area miles and the ten percent limit (`hazard.mileage`, `hazard.limit`, phase 10); distance along roads
@@ -118,13 +118,13 @@ Work that is worth doing and is not in the current work order. One line each. No
   `if ( ... )` only the test file's own result decides, so an error line from a migration step followed by a clean
   test file is reported as passed; a path with a space escapes the error patterns. Checking psql's exit status on
   each step would cover both.
-- The check card and the Map screen's hazardous-area and landmark cards (0234) have run in no browser. Their first
+- The check card and the Map screen's hazardous-area and landmark cards (0240) have run in no browser. Their first
   run is the screens check on GitHub.
-- `tr_riders()` still lists "From a routing engine" among its measures (0232). No screen reads that list now (the
+- `tr_riders()` still lists "From a routing engine" among its measures (0238). No screen reads that list now (the
   record form reads the check card's list) and the server refuses a typed routing answer. Drop it when `tr_riders`
   is next recreated.
 - The shared test runner (`core/tests/run.sh`) now fails a file when psql itself reports an error, for example a
-  `\gset` that returned no row and stopped the file early. Before 0234 such a file was reported as passed.
+  `\gset` that returned no row and stopped the file early. Before 0240 such a file was reported as passed.
 - The first load is 84 bytes under its 153 KB cap after the Map and Settings menu entries. The next menu entry needs
   the cap moved or the manifest's menus loaded with the stack.
 

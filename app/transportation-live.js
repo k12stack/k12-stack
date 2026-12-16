@@ -1,4 +1,4 @@
-// The Live buses tab of the Map screen (Transportation phase 6, 0237). Loaded only when the tab is opened.
+// The Live buses tab of the Map screen (Transportation phase 6, 0243). Loaded only when the tab is opened.
 // Every bus that reported in the last ten minutes, on the map and in a list, each run of the day with its state, planned
 // against actual for one run, and, for a Manager, which GPS unit reports for which bus and the Zonar connection.
 // The server decides everything (tr_live, tr_run_actual); this only draws and asks. No rider and no stop is on this tab:

@@ -1,5 +1,5 @@
 -- fixture: none
--- Transportation Stack, phase 5 (0235): scenarios. A scenario is a whole proposed set of runs, kept apart from what is
+-- Transportation Stack, phase 5 (0241): scenarios. A scenario is a whole proposed set of runs, kept apart from what is
 -- in force. It is compared, driven as a dry run, published a campus or a tier at a time, and can be rolled back. The
 -- built-in planner proposes inside a draft and says its numbers are estimates. Notices are drafts a person sends.
 -- Run: core/tests/run.sh stacks/transportation/tests/scenarios.test.sql

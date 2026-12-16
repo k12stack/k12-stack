@@ -1,4 +1,4 @@
-// Maps (Transportation phase 3, 0233). One helper for every map screen.
+// Maps (Transportation phase 3, 0239). One helper for every map screen.
 // What it holds to: the map library loads only when a map screen opens, from this site (app/vendor), never with the
 // app; a map fetches nothing but the district's own map file, and only when the district set one; a map draws places
 // and lines it is handed, and nothing here ever hands it a student; and a screen with a map still works without it.
@@ -26,7 +26,7 @@ export function bounds(points) {
   return [[w, s], [e, n]];
 }
 
-// A hazardous area is typed as its corners, one to a line, latitude then longitude (0234). Returns { ok, shape } with the
+// A hazardous area is typed as its corners, one to a line, latitude then longitude (0240). Returns { ok, shape } with the
 // shape as the server keeps it, or { ok: false, problem } naming the line a person has to fix.
 export function corners(text) {
   const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean), shape = [];
@@ -41,7 +41,7 @@ export function corners(text) {
 }
 export const cornersText = shape => (Array.isArray(shape) ? shape : []).map(p => `${Number(p[0])}, ${Number(p[1])}`).join('\n');
 
-// Depots, stops and runs as map features, and, when the screen hands them over, hazardous areas, buses (0237) and the campus points
+// Depots, stops and runs as map features, and, when the screen hands them over, hazardous areas, buses (0243) and the campus points
 // distance is measured to. Only these are read: whatever else the data holds stays off the map.
 export function geo(data) {
   const depots = (data?.depots || []).filter(placed), stops = (data?.stops || []).filter(placed);
@@ -49,7 +49,7 @@ export function geo(data) {
   const areas = (data?.areas || []).filter(a => a.active !== false && Array.isArray(a.shape) && a.shape.length >= 3)
     .map(a => ({ ...a, ring: a.shape.map(p => [Number(p[1]), Number(p[0])]) }));   // kept latitude first, drawn longitude first
   const campuses = (data?.campuses || []).filter(placed);
-  const buses = (data?.buses || []).filter(placed);   // the Live buses tab (0237): where each bus last reported, and its number
+  const buses = (data?.buses || []).filter(placed);   // the Live buses tab (0243): where each bus last reported, and its number
   return {
     areas: collection(areas.map(a => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...a.ring, a.ring[0]]] },
       properties: { id: a.id, name: a.name, counts: a.counts === true } }))),
@@ -219,7 +219,7 @@ export async function draw(el, data, opt = {}) {
     map.addLayer({ id: 'campus-names', type: 'symbol', source: 'campuses', layout: label, paint: ink });
     map.addLayer({ id: 'depot-names', type: 'symbol', source: 'depots', layout: label, paint: ink });
     map.addLayer({ id: 'stop-names', type: 'symbol', source: 'stops', minzoom: 11, layout: label, paint: ink });
-    // Buses (0237) go on top: a dot with its number, in the danger colour when its run is late.
+    // Buses (0243) go on top: a dot with its number, in the danger colour when its run is late.
     map.addSource('buses', { type: 'geojson', data: g.buses });
     map.addLayer({ id: 'buses', type: 'circle', source: 'buses', paint: { 'circle-radius': 9, 'circle-color': ['case', ['==', ['get', 'late'], true], C.bad, C.ink],
       'circle-stroke-color': C.surface, 'circle-stroke-width': 2 } });

@@ -1,4 +1,4 @@
--- 0238 Transportation Stack, phase 7: drivers and the fleet (docs/work-orders/2026-12-12-transportation.md,
+-- 0244 Transportation Stack, phase 7: drivers and the fleet (docs/work-orders/2026-12-12-transportation.md,
 -- docs/design/transportation.md).
 --
 -- What holds, by construction:

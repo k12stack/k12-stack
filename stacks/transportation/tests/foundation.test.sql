@@ -1,5 +1,5 @@
 -- fixture: none
--- Transportation Stack, phase 2 (0232): the foundation. Depots, vehicles, drivers, tiers, stops, routes, runs,
+-- Transportation Stack, phase 2 (0238): the foundation. Depots, vehicles, drivers, tiers, stops, routes, runs,
 -- riders that arrive from Student Records by event, eligibility that waits for a person, and assignments.
 -- Run: core/tests/run.sh stacks/transportation/tests/foundation.test.sql
 \i stacks/student/tests/sis_fixture.sql
@@ -167,7 +167,7 @@ select t_ok(not t_allowed(tr_confirm_eligibility(:'r_ava')), 'Two or more miles 
 \set WHO :ROU
 :as
 select t_ok(not t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'Built-in estimate')) and not t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 2.4, 'From a routing engine')),
-            'An estimate or a routing engine''s answer cannot be typed (0234): the server works the estimate out, and it is never enough to confirm (distance.test.sql)');
+            'An estimate or a routing engine''s answer cannot be typed (0240): the server works the estimate out, and it is never enough to confirm (distance.test.sql)');
 select t_allowed(tr_record_eligibility(:'r_ava', 'Two or more miles', 1.2, 'Measured on a map by a person')) as did \gset
 \set WHO :DIRT
 :as
@@ -190,7 +190,7 @@ select t_allowed(tr_record_eligibility(:'r_cal', 'Hazardous area')) as did \gset
 \set WHO :DIRT
 :as
 select t_ok(:'did'::boolean and not t_allowed(tr_confirm_eligibility(:'r_cal')) and not t_allowed(tr_confirm_eligibility(:'r_cal', 'Area 3 in the board''s policy: no sidewalk on Mill Lane')),
-            'A hazardous area is not confirmed on a typed sentence (0234): it takes an area drawn from the board''s confirmed policy (distance.test.sql)');
+            'A hazardous area is not confirmed on a typed sentence (0240): it takes an area drawn from the board''s confirmed policy (distance.test.sql)');
 reset role;
 select t_ok((select count(*) from tr_eligibility where rider = :'r_ava') = 4 and (select count(*) from tr_eligibility where rider = :'r_ava' and current) = 1, 'Earlier answers are kept; one is current');
 set role authenticated;

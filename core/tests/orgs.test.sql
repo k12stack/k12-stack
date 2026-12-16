@@ -172,7 +172,7 @@ select t_ok(not exists (
                            'pf_sources', 'pf_requirements', 'fp_library',
                            -- Universal data: what Texas law, agency rules and agency guidance ask of a district that
                            -- carries students, and what three map providers' terms allow, each with its source and the
-                           -- day it was read (0231). Written only by migrations. A district's riders, routes, drivers
+                           -- day it was read (0237). Written only by migrations. A district's riders, routes, drivers
                            -- and buses are behind the wall.
                            'tr_sources', 'tr_requirements',
                            -- Universal data: the five paired terms 19 TAC 150.1002(g) gives for rating the performance

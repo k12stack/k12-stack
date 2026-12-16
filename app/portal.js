@@ -322,7 +322,7 @@ function sisFamily(h) {
       out.innerHTML = (r.actions || []).length ? `<table class="worktable"><tbody>${r.actions.map(a => `<tr><td>${esc(day(a.date))}</td><td>${esc(a.behavior || '')}</td><td>${esc(a.action || '')}${Number(a.days) ? `, ${esc(a.days)} days` : ''}</td></tr>`).join('')}</tbody></table>
         <p class="small muted">For the full record, ask the campus office.</p>` : '<p class="small">Nothing in the last year.</p>';
     } catch (e) { toast(e.message, 'bad'); } }));
-  // The bus (Transportation, 0237): the server decides whether this guardian sees it, and what of it.
+  // The bus (Transportation, 0243): the server decides whether this guardian sees it, and what of it.
   box.querySelectorAll('[data-bus]').forEach(b => b.addEventListener('click', async () => {
     try { $('#att-' + b.dataset.bus).innerHTML = familyBus(await rpc('tr_family_bus', { p_student: b.dataset.bus })); } catch (e) { toast(e.message, 'bad'); } }));
   box.querySelectorAll('[data-cards]').forEach(b => b.addEventListener('click', async () => {

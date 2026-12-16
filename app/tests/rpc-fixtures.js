@@ -353,7 +353,7 @@ RPC.public_signature_verify = { found: true, match: 'sealed', district: 'Demo IS
 RPC.signatures_for_record = { allowed: true, envelopes: [{ id: '5a9e0000-0000-4000-8000-000000000001', title: 'Vendor agreement: Coastal HVAC (demo)', status: 'Sent', signed: 1, signers: 2, sealed: false, digital_seal: false }] };   // 0205, synthetic
 RPC.signature_seal_certificate = { allowed: true, subject: 'Demo ISD (synthetic) document seal', fingerprint: 'c54e4ce91a6ec943a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718', not_after: '2036-12-10T00:00:00Z', cert_pem: '-----BEGIN CERTIFICATE-----\nDEMO\n-----END CERTIFICATE-----\n' };
 
-// Transportation phase 6 (0237). The live view's answers are recorded in transportation-fixtures.js. Moving the simulated
+// Transportation phase 6 (0243). The live view's answers are recorded in transportation-fixtures.js. Moving the simulated
 // buses answers with how many positions it wrote. The family bus card is written by hand in the shape tr_family_bus
 // answers (stacks/transportation/tests/live.test.sql checks that shape against the server).
 RPC.tr_simulate_now = { allowed: true, positions: 0 };
