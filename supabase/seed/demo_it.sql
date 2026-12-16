@@ -17,7 +17,17 @@ declare
   r record; tid text; rid text; poid text; it uuid; dv uuid; loc uuid;
 begin
   -- Once only: running the seed again leaves the IT data as it is
-  if exists (select 1 from records where org_id = t and kind = 'location' and key = 'IT-DEPOT') then return; end if;
+  if exists (select 1 from records where org_id = t and kind = 'location' and key = 'IT-DEPOT') then
+    -- A demo loaded before campus addresses (0233) gets them on the next load. An address someone has set stays.
+    update records set data = data || jsonb_build_object('address', x.a) from (values
+      ('RBE', '1200 Riverbend Way, Sugar Land, TX 77479'), ('LMS', '4500 Lakeview Crossing, Sugar Land, TX 77479'),
+      ('FHS', '2700 Founders Parkway, Sugar Land, TX 77479'), ('CCE', '830 Cypress Creek Trail, Missouri City, TX 77459'),
+      ('OPM', '1515 Oak Park Drive, Stafford, TX 77477'), ('PGE', '6100 Pecan Grove Lane, Richmond, TX 77406'),
+      ('WH-MAIN', '300 Warehouse Road, Sugar Land, TX 77478'), ('IT-DEPOT', '310 Warehouse Road, Sugar Land, TX 77478')) x(k, a)
+     where records.org_id = t and records.kind = 'location' and records.key = x.k
+       and nullif(btrim(coalesce(records.data ->> 'address', '')), '') is null;
+    return;
+  end if;
   perform set_config('k12.org', t::text, true);
   perform set_config('k12.cloning', 'on', true);
   select seeded_at - interval '3 days' into b from organizations where id = t;
@@ -79,7 +89,8 @@ begin
   on conflict (org_id, key) do nothing;
   update settings set value = value || '{"technology":"technology"}' where org_id = t and key = 'departments';
 
-  -- campus map points and street addresses (synthetic: made-up streets; Maps goes to the point, the address labels it)
+  -- campus map points and street addresses (synthetic: made-up streets in the Houston area that no map lists; Maps goes
+  -- to the point, the address labels it). The same addresses are in the once-only guard above: keep the two lists alike.
   update records set data = data || x.pt from (values
     ('RBE', '{"lat":29.6012,"lng":-95.6205,"address":"1200 Riverbend Way, Sugar Land, TX 77479"}'::jsonb),
     ('LMS', '{"lat":29.5885,"lng":-95.6460,"address":"4500 Lakeview Crossing, Sugar Land, TX 77479"}'),
