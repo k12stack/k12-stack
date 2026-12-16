@@ -1,0 +1,116 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld due soon": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld vencen pronto"
+          }
+        }
+      }
+    },
+    "%lld open work orders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld órdenes de trabajo abiertas"
+          }
+        }
+      }
+    },
+    "%lld waiting on you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld esperan tu acción"
+          }
+        }
+      }
+    },
+    "1 open work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 orden de trabajo abierta"
+          }
+        }
+      }
+    },
+    "As of %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al %@"
+          }
+        }
+      }
+    },
+    "Open K12 Stack to see what's waiting on you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre K12 Stack para ver lo que espera tu acción."
+          }
+        }
+      }
+    },
+    "Open work orders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Órdenes de trabajo abiertas"
+          }
+        }
+      }
+    },
+    "Waiting on you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperan tu acción"
+          }
+        }
+      }
+    },
+    "What's waiting on you and your open work orders.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que espera tu acción y tus órdenes de trabajo abiertas."
+          }
+        }
+      }
+    },
+    "on the job": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en el trabajo"
+          }
+        }
+      }
+    },
+    "waiting": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pendientes"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

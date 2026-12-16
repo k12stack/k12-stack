@@ -320,3 +320,29 @@ test('the brand opening never holds anything up and follows Reduce Motion', () =
   const length = Number(/case \.animated: ([\d.]+)/.exec(plan)?.[1]);
   assert.ok(length > 0 && length <= 2, 'the opening lasts two seconds at most');
 });
+
+test('the widget and the Lock Screen show counts and a work order number, never what it is about', () => {
+  const glance = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Glance.swift'));
+  const fields = [...glance.matchAll(/^\s+public var (\w+): /gm)].map((m) => m[1]);
+  for (const field of fields.slice(0, 5)) assert.ok(['waiting', 'openWorkOrders', 'dueSoon', 'hasWorkOrders', 'updated'].includes(field), `the widget file holds ${field}`);
+  const shared = code(read('ios/K12Stack/Shared/JobActivity.swift'));
+  assert.ok(!/title|requester|note|detail/i.test(shared.replace(/\/\/.*$/gm, '')), 'the Lock Screen job carries no title, name or note');
+  for (const file of swift.filter((f) => f.includes('/K12StackWidgets/'))) {
+    const text = readFileSync(file, 'utf8');
+    assert.ok(!/URLSession|Backend|Keychain|supabase/i.test(text), `${file} must not reach the server or the sign-in`);
+  }
+  // The signed TestFlight build stays on project.yml until the widget's identifiers are registered.
+  assert.ok(/xcodegen generate\s*$/m.test(read('codemagic.yaml')) || /cd ios && xcodegen generate\n/.test(read('codemagic.yaml')), 'the signed build is unchanged');
+  assert.ok(/--spec project-widgets\.yml/.test(read('.github/workflows/ios.yml')), 'the unsigned build compiles the widget');
+  // The app's own links only move between screens: nothing in them approves, sends or signs in.
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  const follow = /private func follow\(_ link: AppLink\) \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(follow && !/await|backend|act\(/.test(follow), 'a link only changes the screen');
+});
+
+test('the scanner sends only a tag or a serial, and matches invoices on the phone', () => {
+  const view = code(read('ios/K12Stack/Views/ScanView.swift'));
+  assert.ok(/model\.asset\(code:/.test(view) && /invoice\.match\(in: model\.work\)/.test(view));
+  assert.ok(!/backend|URLSession/.test(view), 'the scanner talks to the server only through the app model');
+  assert.ok(/clientRef = UUID\(\)\.uuidString/.test(view), 'one reference per new work order form, so sending twice opens one');
+});

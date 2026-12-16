@@ -19,9 +19,10 @@ struct K12StackApp: App {
                 .onOpenURL { link in
                     // Opened for something: the opening gives way at once.
                     OpeningGate.cameForSomething = true
-                    // Only a district's setup link is taken here, and only after the person agrees to it.
+                    // The app's own links (from the widget and the Lock Screen) only move between screens.
+                    // Otherwise only a district's setup link is taken here, and only after the person agrees to it.
                     // Sign-in comes back through the sign-in sheet, never through this door.
-                    model.offer(link)
+                    model.open(link)
                 }
         }
     }

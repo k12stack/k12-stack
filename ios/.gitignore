@@ -6,3 +6,5 @@ DerivedData/
 .swiftpm/
 xcuserdata/
 build/
+Config/K12Stack.entitlements
+Config/K12StackWidgets.entitlements

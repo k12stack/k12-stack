@@ -1,0 +1,55 @@
+# The app with its widget extension: the Home Screen and Lock Screen widget, and a technician's job on the Lock
+# Screen (Live Activity). Generate with: xcodegen generate --spec project-widgets.yml
+#
+# This is kept apart from project.yml on purpose. The extension has its own bundle identifier and shares an app
+# group with the app, and both have to be registered in the district's Apple Developer account before a signed build
+# can include them. Until that is done, the signed TestFlight build keeps using project.yml and ships without the
+# widget; the unsigned GitHub build uses this file, so the widget is compiled and checked on every change.
+#
+# To turn it on for TestFlight (the account owner's steps, in Apple Developer > Identifiers):
+#   1. Register the App Group  group.org.k12stack.app
+#   2. Register the App ID     org.k12stack.app.widgets  with App Groups on, using that group
+#   3. Turn App Groups on for org.k12stack.app with the same group
+# Then the signed build is switched to this file (codemagic.yaml: xcodegen generate --spec project-widgets.yml).
+include:
+  - project.yml
+
+targets:
+  K12Stack:
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) K12_WIDGETS
+    entitlements:
+      path: Config/K12Stack.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.org.k12stack.app
+    dependencies:
+      - target: K12StackWidgets
+      - sdk: ActivityKit.framework
+      - sdk: WidgetKit.framework
+
+  K12StackWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: K12StackWidgets
+      - path: K12Stack/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.k12stack.app.widgets
+        INFOPLIST_FILE: Config/Widgets-Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+    entitlements:
+      path: Config/K12StackWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.org.k12stack.app
+    dependencies:
+      - package: K12StackCore
+        product: K12StackCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework

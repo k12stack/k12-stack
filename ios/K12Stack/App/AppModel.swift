@@ -62,6 +62,8 @@ final class AppModel {
     private(set) var demoPeople: [DemoPerson] = []
     private(set) var entries: [Entry] = []
     private(set) var work: [WorkItem] = []
+    /// A widget or Lock Screen link that came before the person was signed in.
+    private var waitingLink: AppLink?
     private(set) var offers: [Offer] = []
     /// The request or question that is open, with what the server needs next.
     private(set) var pending: Pending?
@@ -159,6 +161,10 @@ final class AppModel {
             note = nil
             phase = .ready
             await reload()
+            if let link = waitingLink {
+                waitingLink = nil
+                follow(link)
+            }
         } catch {
             await showSignIn(Assistant.message(error))
         }
@@ -170,6 +176,7 @@ final class AppModel {
     }
 
     private func showSignIn(_ why: String?) async {
+        await Glances.clear()
         me = nil
         entries = []
         work = []
@@ -257,6 +264,8 @@ final class AppModel {
         guard let reply = try? await backend.call(.my_work_orders, .object([:])) else { return }
         let list = WorkOrderList(json: reply)
         workOrders = list.allowed ? list : nil
+        // The Home Screen counts and the Lock Screen job follow what was just read.
+        await Glances.update(work: work, orders: workOrders)
     }
 
     func workOrderCard(_ id: String) async -> WorkOrderCard {
@@ -452,6 +461,29 @@ final class AppModel {
 
     /// A setup link a district handed out. It is shown to the person first and used only when they agree,
     /// because a link can come from anyone.
+    /// One of the app's own links, from the widget or the Lock Screen. It only moves between screens.
+    /// Before sign-in it waits; it is dropped if the person signs in as someone else's district or not at all.
+    func open(_ url: URL) {
+        guard let link = AppLink(url) else {
+            offer(url)
+            return
+        }
+        guard phase == .ready else {
+            waitingLink = link
+            return
+        }
+        follow(link)
+    }
+
+    private func follow(_ link: AppLink) {
+        switch link {
+        case .waiting: path = [.waiting]
+        case .workOrders: path = [.workOrders]
+        case let .workOrder(id): path = [.workOrders, .workOrder(id)]
+        case .scan: path = [.scan]
+        }
+    }
+
     func offer(_ link: URL) {
         guard !addressIsManaged, let address = ServerAddress(setupLink: link), address != LocalSettings.serverAddress else { return }
         offered = address
@@ -483,6 +515,8 @@ final class AppModel {
     func forgetServer() async {
         guard !addressIsManaged else { return }
         await backend.signOut()
+        await Glances.clear()
+        waitingLink = nil
         LocalSettings.serverAddress = nil
         LocalSettings.myRoom = nil
         myRoom = nil
@@ -539,6 +573,8 @@ final class AppModel {
 
     func signOut() async {
         phase = .loading
+        waitingLink = nil
+        await Glances.clear()
         // Trips belong to whoever was signed in. The next person on this phone starts with none.
         mileage.deleteEverything()
         if me?.signedIn == true {
