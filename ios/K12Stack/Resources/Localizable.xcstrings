@@ -111,6 +111,16 @@
         }
       }
     },
+    "Address": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección"
+          }
+        }
+      }
+    },
     "All work orders": {
       "localizations": {
         "es": {
@@ -141,12 +151,52 @@
         }
       }
     },
+    "Answer on this iPhone first": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder primero en este iPhone"
+          }
+        }
+      }
+    },
     "Answers by %@. They are only ideas: you decide what is safe and right, and lock out and tag out before you open equipment.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Respuestas de %@. Son solo ideas: tú decides qué es seguro y correcto, y aplica bloqueo y etiquetado antes de abrir un equipo."
+          }
+        }
+      }
+    },
+    "Apple Intelligence on this iPhone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence en este iPhone"
+          }
+        }
+      }
+    },
+    "Apple Intelligence on this iPhone and %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence en este iPhone y %@"
+          }
+        }
+      }
+    },
+    "Ask ChatGPT or Claude": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar a ChatGPT o Claude"
           }
         }
       }
@@ -167,6 +217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pedir ayuda"
+          }
+        }
+      }
+    },
+    "Ask what to check, or add a photo of the equipment. Apple Intelligence answers first on this iPhone; a photo goes to ChatGPT or Claude. Don't photograph students or anything with a name on it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregunta qué revisar, o agrega una foto del equipo. Apple Intelligence responde primero en este iPhone; una foto va a ChatGPT o Claude. No fotografíes a estudiantes ni nada que tenga un nombre."
           }
         }
       }
@@ -267,6 +327,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plantel"
+          }
+        }
+      }
+    },
+    "Campus address": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección del plantel"
+          }
+        }
+      }
+    },
+    "Campuses": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planteles"
+          }
+        }
+      }
+    },
+    "Campuses and directions": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planteles y cómo llegar"
+          }
+        }
+      }
+    },
+    "Campuses are not open to you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los planteles no están abiertos para ti."
           }
         }
       }
@@ -772,6 +872,16 @@
         }
       }
     },
+    "Made from the facts on this screen.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecho con los datos de esta pantalla."
+          }
+        }
+      }
+    },
     "Make %@ %@ priority?": {
       "localizations": {
         "es": {
@@ -788,6 +898,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poner %@"
+          }
+        }
+      }
+    },
+    "Map point only, no street address yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un punto en el mapa, aún sin dirección"
           }
         }
       }
@@ -838,6 +958,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo siguiente"
+          }
+        }
+      }
+    },
+    "No address yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin dirección"
           }
         }
       }
@@ -922,6 +1052,16 @@
         }
       }
     },
+    "On: Apple Intelligence answers first on this iPhone, and your question stays on the phone. A photo, or a tap on Ask ChatGPT or Claude, goes through your district's server, under the district's AI policy. It sends the work order and your question with personal details taken out, never who asked for it. Free ChatGPT Edu and Claude for Education plans don't include a key for apps: the key comes from an API account.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado: Apple Intelligence responde primero en este iPhone y tu pregunta se queda en el teléfono. Una foto, o tocar Preguntar a ChatGPT o Claude, pasa por el servidor de tu distrito, bajo la política de IA del distrito. Envía la orden de trabajo y tu pregunta sin datos personales, nunca quién la pidió. Los planes gratuitos ChatGPT Edu y Claude for Education no incluyen una clave para apps: la clave viene de una cuenta de API."
+          }
+        }
+      }
+    },
     "Only you use this key. Your district must allow personal keys.": {
       "localizations": {
         "es": {
@@ -988,6 +1128,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abriendo la orden de trabajo"
+          }
+        }
+      }
+    },
+    "Opens Apple Maps with directions": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Apple Maps con indicaciones"
           }
         }
       }
@@ -1088,6 +1238,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poner en espera"
+          }
+        }
+      }
+    },
+    "Puts your note in clean sentences. You read it before you save.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pone tu nota en oraciones claras. La lees antes de guardarla."
+          }
+        }
+      }
+    },
+    "Read it aloud again, or stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leerlo otra vez en voz alta, o parar"
+          }
+        }
+      }
+    },
+    "Read it to me": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Léemelo"
           }
         }
       }
@@ -1373,6 +1553,36 @@
         }
       }
     },
+    "Street, city, state and ZIP": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calle, ciudad, estado y código postal"
+          }
+        }
+      }
+    },
+    "Summarize and read it to me": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resúmela y léemela"
+          }
+        }
+      }
+    },
+    "Summarizing…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumiendo…"
+          }
+        }
+      }
+    },
     "Supporting information": {
       "localizations": {
         "es": {
@@ -1419,6 +1629,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tomar del almacén"
+          }
+        }
+      }
+    },
+    "Tap a campus for directions in Apple Maps.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca un plantel para ver cómo llegar en Apple Maps."
+          }
+        }
+      }
+    },
+    "Tap a campus for directions in Apple Maps. Swipe left on a campus to change its address.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca un plantel para ver cómo llegar en Apple Maps. Desliza a la izquierda sobre un plantel para cambiar su dirección."
           }
         }
       }
@@ -1553,12 +1783,62 @@
         }
       }
     },
+    "Tidied by Apple Intelligence on this iPhone. Read it before you save.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenada por Apple Intelligence en este iPhone. Léela antes de guardarla."
+          }
+        }
+      }
+    },
+    "Tidied on this iPhone. Read it before you save.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenada en este iPhone. Léela antes de guardarla."
+          }
+        }
+      }
+    },
+    "Tidy up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenar"
+          }
+        }
+      }
+    },
+    "Tidying…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenando…"
+          }
+        }
+      }
+    },
     "Translate to English": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Traducir al inglés"
+          }
+        }
+      }
+    },
+    "Translated by Apple Intelligence on this iPhone. Check it, and your own words are kept under the English.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducido por Apple Intelligence en este iPhone. Revísalo; tus propias palabras se guardan debajo del inglés."
           }
         }
       }
@@ -1609,6 +1889,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escríbela o toca Hablar, en inglés o español. Necesitas una nota para cerrarla."
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer"
           }
         }
       }
@@ -1763,6 +2053,16 @@
         }
       }
     },
+    "Written by Apple Intelligence on this iPhone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrito por Apple Intelligence en este iPhone."
+          }
+        }
+      }
+    },
     "Written by Apple Intelligence on this iPhone. They are only ideas: you decide what is safe and right.": {
       "localizations": {
         "es": {
@@ -1823,6 +2123,16 @@
         }
       }
     },
+    "Your district has no campuses on record yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu distrito aún no tiene planteles registrados."
+          }
+        }
+      }
+    },
     "Your district's server": {
       "localizations": {
         "es": {
@@ -1879,6 +2189,706 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tus órdenes de trabajo: %lld abiertas"
+          }
+        }
+      }
+    },
+    "Scan": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear"
+          }
+        }
+      }
+    },
+    "What to scan": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué escanear"
+          }
+        }
+      }
+    },
+    "Invoice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Factura"
+          }
+        }
+      }
+    },
+    "Camera. Point it at an equipment tag or plate.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cámara. Apúntala a la etiqueta o placa del equipo."
+          }
+        }
+      }
+    },
+    "Camera. Point it at a printed invoice.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cámara. Apúntala a una factura impresa."
+          }
+        }
+      }
+    },
+    "This iPhone can't scan live. Type the tag number, or choose a photo of the tag or plate.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone no puede escanear en vivo. Escribe el número de etiqueta o elige una foto de la etiqueta o placa."
+          }
+        }
+      }
+    },
+    "This iPhone can't scan live. Choose a photo of the invoice.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone no puede escanear en vivo. Elige una foto de la factura."
+          }
+        }
+      }
+    },
+    "Tag or serial number": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiqueta o número de serie"
+          }
+        }
+      }
+    },
+    "Photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        }
+      }
+    },
+    "From the plate": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De la placa"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo"
+          }
+        }
+      }
+    },
+    "Serial": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie"
+          }
+        }
+      }
+    },
+    "Find it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscarlo"
+          }
+        }
+      }
+    },
+    "Start a work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar una orden de trabajo"
+          }
+        }
+      }
+    },
+    "From the invoice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De la factura"
+          }
+        }
+      }
+    },
+    "Purchase order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden de compra"
+          }
+        }
+      }
+    },
+    "Total": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        }
+      }
+    },
+    "Open %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir %@"
+          }
+        }
+      }
+    },
+    "No invoice waiting on you matches this one yet. Keep the whole invoice in view, or it may not be on your list.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna factura pendiente para ti coincide con esta todavía. Mantén toda la factura a la vista, o puede que no esté en tu lista."
+          }
+        }
+      }
+    },
+    "Nothing in K12 Stack has the tag or serial number %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada en K12 Stack tiene la etiqueta o el número de serie %@."
+          }
+        }
+      }
+    },
+    "That photo couldn't be opened.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir esa foto."
+          }
+        }
+      }
+    },
+    "This iPhone can't read text in photos.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone no puede leer texto en fotos."
+          }
+        }
+      }
+    },
+    "No text could be read in that photo.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer texto en esa foto."
+          }
+        }
+      }
+    },
+    "Tag": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiqueta"
+          }
+        }
+      }
+    },
+    "Next service": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo servicio"
+          }
+        }
+      }
+    },
+    "No work orders on this equipment yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este equipo aún no tiene órdenes de trabajo."
+          }
+        }
+      }
+    },
+    "1 open work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 orden de trabajo abierta"
+          }
+        }
+      }
+    },
+    "%lld open work orders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld órdenes de trabajo abiertas"
+          }
+        }
+      }
+    },
+    "What's wrong": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué pasa"
+          }
+        }
+      }
+    },
+    "For example: No cooling in room 104": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por ejemplo: No enfría en el salón 104"
+          }
+        }
+      }
+    },
+    "Detail": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalle"
+          }
+        }
+      }
+    },
+    "Anything that helps the technician": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que ayude al técnico"
+          }
+        }
+      }
+    },
+    "New work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva orden de trabajo"
+          }
+        }
+      }
+    },
+    "Send": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
+          }
+        }
+      }
+    },
+    "The work order wasn't opened.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se abrió la orden de trabajo."
+          }
+        }
+      }
+    },
+    "Approve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobar"
+          }
+        }
+      }
+    },
+    "Review": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar"
+          }
+        }
+      }
+    },
+    "Something is waiting on you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo espera tu acción"
+          }
+        }
+      }
+    },
+    "Approved. It's in your history in K12 Stack.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobado. Está en tu historial de K12 Stack."
+          }
+        }
+      }
+    },
+    "It wasn't approved. Open K12 Stack to review it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se aprobó. Abre K12 Stack para revisarlo."
+          }
+        }
+      }
+    },
+    "It wasn't approved: the stack's rules stopped it. Open K12 Stack to see why.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se aprobó: las reglas del sistema lo detuvieron. Abre K12 Stack para ver por qué."
+          }
+        }
+      }
+    },
+    "Open K12 Stack to review it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre K12 Stack para revisarlo."
+          }
+        }
+      }
+    },
+    "Saved on this phone. It will send when you're back online.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en este teléfono. Se enviará cuando vuelvas a tener conexión."
+          }
+        }
+      }
+    },
+    "A change made offline wasn't saved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cambio hecho sin conexión no se guardó"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos"
+          }
+        }
+      }
+    },
+    "Add a photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar una foto"
+          }
+        }
+      }
+    },
+    "Saving the photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardando la foto"
+          }
+        }
+      }
+    },
+    "Photo %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto %@"
+          }
+        }
+      }
+    },
+    "That photo could not be opened.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir esa foto."
+          }
+        }
+      }
+    },
+    "That photo is too large to keep.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa foto es demasiado grande para guardarla."
+          }
+        }
+      }
+    },
+    "Photos need a signal. Add it again when you're back online.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las fotos necesitan señal. Agréguela de nuevo cuando vuelva a tener conexión."
+          }
+        }
+      }
+    },
+    "The shared photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La foto compartida"
+          }
+        }
+      }
+    },
+    "Anyone in the district who can open this work order can see its photos. A photo can't be taken off once it is added.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquier persona del distrito que pueda abrir esta orden de trabajo puede ver sus fotos. Una foto no se puede quitar una vez agregada."
+          }
+        }
+      }
+    },
+    "Kept on the work order once it is sent. Anyone in the district who can open the work order can see it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guarda en la orden de trabajo cuando se envía. Cualquier persona del distrito que pueda abrir la orden de trabajo puede verla."
+          }
+        }
+      }
+    },
+    "%@ is open, but the photo wasn't kept: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está abierta, pero la foto no se guardó: %@"
+          }
+        }
+      }
+    },
+    "Saved on this phone. It opens when you're back online. Add the photo from the work order then.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardada en este teléfono. Se abre cuando vuelva a tener conexión. Agregue la foto desde la orden de trabajo entonces."
+          }
+        }
+      }
+    },
+    "Arrival notices": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisos de llegada"
+          }
+        }
+      }
+    },
+    "Tell requesters when I arrive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisar a los solicitantes cuando llegue"
+          }
+        }
+      }
+    },
+    "Tell requesters when you arrive?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Avisar a los solicitantes cuando llegue?"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar"
+          }
+        }
+      }
+    },
+    "K12 Stack did not allow that.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K12 Stack no permitió eso."
+          }
+        }
+      }
+    },
+    "When you reach the campus of a work order assigned to you, during work hours, the person who opened it is told you are on site. Only that is sent: not where you are, and not when you leave.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando llega al plantel de una orden de trabajo asignada a usted, en horario laboral, se avisa a quien la abrió que usted está en el sitio. Solo se envía eso: no dónde está ni cuándo se va."
+          }
+        }
+      }
+    },
+    "Location is off for K12 Stack, so arrivals can't be noticed. Turn it on in the Settings app under K12 Stack, Location.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ubicación está desactivada para K12 Stack, así que no se pueden detectar las llegadas. Actívela en la app Configuración, en K12 Stack, Ubicación."
+          }
+        }
+      }
+    },
+    "Location is set to While Using the App, so an arrival is noticed only while K12 Stack is open. Choose Always in the Settings app for it to work all day.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ubicación está en Al usar la app, así que una llegada solo se detecta mientras K12 Stack está abierta. Elija Siempre en la app Configuración para que funcione todo el día."
+          }
+        }
+      }
+    },
+    "Approve from Apple Watch": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobar desde el Apple Watch"
+          }
+        }
+      }
+    },
+    "Apple Watch": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
+          }
+        }
+      }
+    },
+    "Your unlocked Apple Watch can approve only what the stack's own checks all pass. Anything else waits for you on your iPhone. Urgent work orders and close notes work either way.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su Apple Watch desbloqueado solo puede aprobar lo que pasa todas las revisiones del módulo. Lo demás lo espera en su iPhone. Las órdenes urgentes y las notas de cierre funcionan de todos modos."
+          }
+        }
+      }
+    },
+    "%@ is in progress.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está en curso."
+          }
+        }
+      }
+    },
+    "%@ is closed. Nice work.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está cerrada. Buen trabajo."
           }
         }
       }

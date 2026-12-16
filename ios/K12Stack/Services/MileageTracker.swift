@@ -5,6 +5,8 @@ import Observation
 import UserNotifications
 
 /// Measures work driving while the person has mileage tracking on, and asks them to approve each day's miles.
+/// Also hands a reading to the app while the person shares their location with their supervisors (Core 0232); the
+/// app decides whether to send it (LocationSharePolicy), so this file still never talks to the server.
 ///
 /// Off until the person turns it on in Settings. It never talks to the server: the only thing that leaves the phone
 /// is a day's date, miles and description, and only when the person approves that day on the card (AppModel).
@@ -20,6 +22,8 @@ final class MileageTracker: NSObject {
     private(set) var notificationsAllowed: Bool?
     /// A day the person opened from its reminder, waiting for the app to show it.
     var openedDay: String?
+    /// Called with the newest reading while the person shares their location. Set by the app (AppModel).
+    var onReading: (@MainActor (GeoPoint) -> Void)?
     /// "Use where I am now" is waiting for a reading.
     private(set) var locating: MileagePlace.Kind?
     private(set) var problem: String?
@@ -44,6 +48,11 @@ final class MileageTracker: NSObject {
     // MARK: What the screens read
 
     var enabled: Bool { state.enabled }
+    /// The person shares where the phone is with their supervisors, in work hours.
+    var sharing: Bool { state.sharing }
+    var home: MileagePlace? { state.place(.home) }
+    /// Location is watched for mileage, for sharing, or both.
+    private var watching: Bool { state.enabled || state.sharing }
     var places: [MileagePlace] { state.places }
     var isDriving: Bool { state.builder.isDriving }
 
@@ -79,10 +88,12 @@ final class MileageTracker: NSObject {
 
     /// Starts again after the app was opened, or relaunched in the background by a large move.
     func resume() {
-        guard state.enabled else { return }
+        guard watching else { return }
         authorization = manager.authorizationStatus
         startWatching()
         settle(now: Date())
+        // A fresh position when the app opens, so the map is not hours behind.
+        if state.sharing, mayLocate { manager.requestLocation() }
     }
 
     func turnOn() async {
@@ -103,7 +114,27 @@ final class MileageTracker: NSObject {
         if let trip = state.builder.finish(places: state.places) { record(trip) }
         state.enabled = false
         stopWatching()
+        startWatching()
         save()
+    }
+
+    /// Starts or stops handing readings to the app for sharing. The server holds the person's choice; the app calls
+    /// this once the server has taken it.
+    func setSharing(_ on: Bool) {
+        state.sharing = on
+        save()
+        stopWatching()
+        guard on else {
+            startWatching()
+            return
+        }
+        switch manager.authorizationStatus {
+        case .notDetermined: manager.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse: manager.requestAlwaysAuthorization()
+        default: break
+        }
+        startWatching()
+        if mayLocate { manager.requestLocation() }
     }
 
     /// Everything mileage kept on this phone is deleted, and tracking is off.
@@ -115,7 +146,8 @@ final class MileageTracker: NSObject {
     }
 
     private func startWatching() {
-        guard state.enabled, mayLocate else { return }
+        guard watching, mayLocate else { return }
+        // Large moves only, about every 500 meters, is enough for sharing. GPS runs only to measure a drive.
         if CLLocationManager.significantLocationChangeMonitoringAvailable() {
             manager.startMonitoringSignificantLocationChanges()
         }
@@ -204,6 +236,9 @@ final class MileageTracker: NSObject {
                 save()
             }
         }
+        if state.sharing, let newest = points.max(by: { $0.at < $1.at }) {
+            onReading?(newest)
+        }
         guard state.enabled else { return }
         startGPS()
         for point in points {
@@ -265,14 +300,14 @@ final class MileageTracker: NSObject {
 
     private func changed(_ status: CLAuthorizationStatus) {
         authorization = status
-        if status == .authorizedWhenInUse, state.enabled {
+        if status == .authorizedWhenInUse, watching {
             manager.requestAlwaysAuthorization()
         }
         if let kind = locating, mayLocate {
             locating = kind
             manager.requestLocation()
         }
-        if state.enabled { startWatching() }
+        if watching { startWatching() }
     }
 
     private func failed(_ message: String) {
@@ -317,7 +352,25 @@ extension MileageTracker: UNUserNotificationCenterDelegate {
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let day = response.notification.request.content.userInfo["day"] as? String
-        await MainActor.run { self.openedDay = day }
+        let content = response.notification.request.content
+        if content.threadIdentifier == "approvals" {
+            let item = content.userInfo[ApprovalAlerts.itemKey] as? String
+            if response.actionIdentifier == ApprovalAlerts.approveAction, let item {
+                // Only reached once the phone is unlocked (the action asks for Face ID, Touch ID or the passcode).
+                await ApprovalNotifier.approve(itemID: item)
+            } else if response.actionIdentifier != UNNotificationDismissActionIdentifier {
+                await MainActor.run {
+                    OpeningGate.cameForSomething = true
+                    ApprovalNotifier.review(item)
+                }
+            }
+            return
+        }
+        let day = content.userInfo["day"] as? String
+        await MainActor.run {
+            // Opened from a notification: the brand opening gives way at once.
+            OpeningGate.cameForSomething = true
+            self.openedDay = day
+        }
     }
 }

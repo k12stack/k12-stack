@@ -67,7 +67,7 @@ struct WorkOrderView: View {
                     }
                     .accessibilityElement(children: .combine)
                     if !order.place.isEmpty {
-                        LabeledContent("Where", value: order.place)
+                        CampusPlaceRow(label: "Where", place: order.place, campus: order.campus)
                     }
                     if let asset = order.assetName, !asset.isEmpty {
                         LabeledContent("Equipment", value: asset)
@@ -78,7 +78,12 @@ struct WorkOrderView: View {
                     if let who = order.assignee, !who.isEmpty, !order.mine {
                         LabeledContent("Assigned to", value: who)
                     }
+                    ReadOutRow(label: "Summarize and read it to me") {
+                        await AppleIntelligence.summary(of: order, partsUsed: card.parts.count, language: model.language)
+                    }
                 }
+
+                WorkOrderPhotosSection(id: order.id)
 
                 if let done {
                     Section {
@@ -366,7 +371,7 @@ struct WorkOrderView: View {
         defer { working = false }
         done = nil
         problem = await model.act(call, args)
-        if problem == nil { done = success }
+        if problem == nil { done = model.lastActWaited ? String(localized: "Saved on this phone. It will send when you're back online.") : success }
         await load()
     }
 

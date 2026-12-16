@@ -39,6 +39,12 @@ enum Route: Hashable {
     case mileage
     /// One day's mileage, on the decision card (2026-12-15).
     case mileageDay(String)
+    /// The scanner: equipment tags and plates, and printed invoices.
+    case scan
+    /// The district's campuses, with one campus first (from Spotlight).
+    case campuses(String?)
+    /// A supervisor's map of their own staff who chose to share their location (2026-12-16).
+    case staffMap
 }
 
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
@@ -60,6 +66,10 @@ final class AppModel {
     private(set) var demoPeople: [DemoPerson] = []
     private(set) var entries: [Entry] = []
     private(set) var work: [WorkItem] = []
+    /// A widget or Lock Screen link that came before the person was signed in.
+    private var waitingLink: AppLink?
+    /// A to-do opened from a notification's Review before the person was signed in.
+    private var waitingToDo: String?
     private(set) var offers: [Offer] = []
     /// The request or question that is open, with what the server needs next.
     private(set) var pending: Pending?
@@ -73,17 +83,77 @@ final class AppModel {
     private(set) var campuses: [Choice] = []
     /// The person's work orders, when the Work Orders stack is on for them.
     private(set) var workOrders: WorkOrderList?
+    /// Set while the phone has no signal and the app shows what the server sent last (Offline.swift).
+    private(set) var offlineWords: String?
+    /// Work order changes made offline, waiting for a signal.
+    private(set) var waitingChanges = 0
+    /// What the server said about a change that waited, when it refused it.
+    var offlineProblem: String?
+    /// True when the last act was kept on the phone to send later, so the screen says so instead of done.
+    private(set) var lastActWaited = false
+    /// Campuses go into Spotlight once each time the app opens.
+    private var campusesIndexed = false
+    /// Work order photos already read this launch, kept in memory only.
+    private var photoCache: [String: Data] = [:]
     /// Where the person is in the app. A sentence can move it, as a tap can.
     var path: [Route] = []
     var settingsOpen = false
+    /// "Your technician is on site" is on for this person (the server's switch; nil until read).
+    private(set) var arrivalNoticesOn = false
+    private var arrivalRead = false
+
+    /// Reads the technician's own switch, and starts or stops watching to match it.
+    func loadArrivalNotices() async {
+        guard let reply = try? await backend.call(.arrival_notices, .object([:])), reply["allowed"]?.bool == true else { return }
+        arrivalNoticesOn = reply["on"]?.bool ?? false
+        if !arrivalNoticesOn { await ArrivalWatcher.shared.stop() }
+    }
+
+    /// Turns arrival notices on or off. Returns what stopped it, or nil when it was done.
+    func setArrivalNotices(_ on: Bool) async -> String? {
+        do {
+            let reply = try await backend.call(.set_arrival_notices, ArrivalPlan.switchArgs(on))
+            if reply["allowed"]?.bool == false { return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            arrivalNoticesOn = on
+            if on {
+                await loadWorkOrders()
+            } else {
+                await ArrivalWatcher.shared.stop()
+            }
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// A new work order started from a photo shared to K12 Stack (the Share sheet), waiting to be described.
+    var sharedPhotoDraft: NewWorkOrderDraft?
     /// The language the app speaks, chosen in Settings. Work order notes are always kept in English as well.
     private(set) var language: AppLanguage = LocalSettings.language
+    /// Help on a work order answers first with Apple Intelligence on this phone, and asks ChatGPT or Claude only
+    /// when the person taps for them, sends a photo, or the phone can't answer. On unless the person turns it off.
+    private(set) var helpOnPhoneFirst: Bool = LocalSettings.helpOnPhoneFirst
 
     private let backend = Backend.shared
     /// Mileage the phone tracks, when the person has turned it on. Kept on the phone; see MileageTracker.
     let mileage = MileageTracker.shared
     /// Days whose card has already opened by itself this time the app was open.
     private var mileageShown: Set<String> = []
+    /// What the server says about the person sharing their location with their supervisors (Core 0232).
+    private(set) var sharing: LocationSharing?
+    /// The last position sent or taken back, and when the server said it was outside work hours. Only while the app runs.
+    private var lastShared: LocationSharePolicy.Last?
+    private var quietUntil: Date?
+    private var sendingShare = false
+
+    init() {
+        // The tracker hands over readings only while the person shares. Whether one is sent is decided here, by
+        // LocationSharePolicy, and the server checks the person's choice and the work hours again.
+        mileage.onReading = { [weak self] point in
+            guard let self else { return }
+            Task { await self.shareReading(point) }
+        }
+    }
 
     var serverAddress: ServerAddress? { LocalSettings.serverAddress }
     var addressIsManaged: Bool { LocalSettings.managedAddress != nil }
@@ -154,9 +224,77 @@ final class AppModel {
             note = nil
             phase = .ready
             await reload()
+            if let link = waitingLink {
+                waitingLink = nil
+                follow(link)
+            }
+            if let item = waitingToDo {
+                waitingToDo = nil
+                path = [.waiting, .toDo(item)]
+            }
         } catch {
-            await showSignIn(Assistant.message(error))
+            if Outbox.isOffline(error), await showOffline() { return }
+            await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
         }
+    }
+
+    /// Opens the app from the copy kept on the phone when there is no signal. False when there is no copy to show.
+    private func showOffline() async -> Bool {
+        guard await backend.session() != nil, let copy = OfflineStore.copy, copy.isUsable() else { return false }
+        if me == nil {
+            me = Me(name: copy.name, roleLabel: copy.roleLabel, district: copy.district, signedIn: true, email: copy.email)
+        }
+        useCopy(copy)
+        phase = .ready
+        return true
+    }
+
+    private func useCopy(_ copy: OfflineCopy) {
+        let pending = OfflineStore.pending
+        if let saved = copy.work { work = WorkItem.list(from: saved) }
+        workOrders = copy.workOrderList(pending: pending)
+        offlineWords = copy.offlineWords()
+        waitingChanges = pending.count
+    }
+
+    /// Keeps what the server just sent, so the app still opens without a signal.
+    private func keepCopy(_ change: (inout OfflineCopy) -> Void) {
+        guard let me, phase == .ready else { return }
+        var copy = OfflineStore.copy ?? OfflineCopy(name: me.name, roleLabel: me.roleLabel, district: me.district, email: me.email)
+        copy.name = me.name
+        copy.roleLabel = me.roleLabel
+        copy.district = me.district
+        copy.email = me.email
+        copy.savedAt = Date()
+        change(&copy)
+        OfflineStore.copy = copy
+    }
+
+    /// Sends the work order changes made offline, in the order they were made. Stops at the first that still
+    /// cannot reach the server, so none jumps ahead of an earlier one.
+    func sendWaiting() async {
+        var waiting = OfflineStore.pending
+        guard !waiting.isEmpty else {
+            waitingChanges = 0
+            return
+        }
+        var refused: [String] = []
+        while let change = waiting.first, let call = change.serverCall {
+            do {
+                let reply = try await backend.call(call, change.args)
+                if case let .refused(why) = Outbox.sent(change, reply: reply) { refused.append(why) }
+                waiting.removeFirst()
+                OfflineStore.pending = waiting
+            } catch where Outbox.isOffline(error) {
+                break
+            } catch {
+                refused.append("A change made offline was not saved: " + Assistant.message(error))
+                waiting.removeFirst()
+                OfflineStore.pending = waiting
+            }
+        }
+        waitingChanges = waiting.count
+        if !refused.isEmpty { offlineProblem = refused.joined(separator: "\n") }
     }
 
     private static func hasPerson(_ who: JSONValue) -> Bool {
@@ -164,8 +302,18 @@ final class AppModel {
         return (person["level"]?.number ?? 0) < 6
     }
 
-    private func showSignIn(_ why: String?) async {
+    private func showSignIn(_ why: String?, keepOffline: Bool = false) async {
+        await Glances.clear()
+        await SpotlightIndex.clear()
+        campusesIndexed = false
+        ApprovalNotifier.forgetAll()
+        // Without a signal the person may still be the one signed in, with changes waiting to send.
+        if !keepOffline { OfflineStore.forgetAll() }
+        photoCache.removeAll()
+        offlineWords = nil
+        waitingChanges = 0
         me = nil
+        sharing = nil
         entries = []
         work = []
         offers = []
@@ -182,14 +330,108 @@ final class AppModel {
 
     /// What is waiting on the person and what they can ask, fresh from the server.
     func reload() async {
-        if let reply = try? await backend.call(.my_work, .object([:])) {
+        do {
+            let reply = try await backend.call(.my_work, .object([:]))
             work = WorkItem.list(from: reply)
-        }
+            keepCopy { $0.work = reply }
+            // The person sees the list now, so nothing on it needs a notification later.
+            await ApprovalNotifier.noticed(work, inBackground: false)
+        } catch where Outbox.isOffline(error) {
+            if let copy = OfflineStore.copy, copy.isUsable() { useCopy(copy) } else { offlineWords = "You're offline." }
+            return
+        } catch {}
+        offlineWords = nil
+        await sendWaiting()
         if let found = try? await assistant.offers() {
             offers = found
         }
+        if !arrivalRead {
+            arrivalRead = true
+            await loadArrivalNotices()
+        }
         await loadWorkOrders()
+        await loadSharing()
         showDueMileage()
+    }
+
+    // MARK: Sharing location with supervisors
+
+    /// Asks the server about the person's sharing. If the server says it is off (turned off on another phone, by the
+    /// district, or never on), this phone stops too. It is never turned on here without the person's tap.
+    func loadSharing() async {
+        guard let reply = try? await backend.call(.my_location_sharing, .object([:])) else { return }
+        let found = LocationSharing(json: reply)
+        sharing = found
+        if mileage.sharing, !(found.allowed && found.on) {
+            mileage.setSharing(false)
+            lastShared = nil
+        }
+    }
+
+    /// The person's own choice, from the switch in Settings. Returns what stopped it, or nil when it was done.
+    func setSharing(_ on: Bool) async -> String? {
+        do {
+            let reply = try await backend.call(.share_location_with_supervisors, .object(["p_on": .bool(on)]))
+            if reply["allowed"]?.bool == false {
+                return reply["reason"]?.string ?? "K12 Stack did not allow that."
+            }
+            sharing = LocationSharing(json: reply)
+            lastShared = nil
+            quietUntil = nil
+            mileage.setSharing(on)
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// A reading from the tracker. Sent only while the person shares, never from home, and not too often.
+    private func shareReading(_ point: GeoPoint) async {
+        // Also when the phone woke the app in the background for a large move: the saved sign-in is used, and the
+        // server checks the person's choice and the hours again.
+        guard mileage.sharing, !sendingShare else { return }
+        let step = LocationSharePolicy.step(for: point, home: mileage.home, last: lastShared, quietUntil: quietUntil)
+        sendingShare = true
+        defer { sendingShare = false }
+        switch step {
+        case .skip:
+            return
+        case .clear:
+            if (try? await backend.call(.clear_my_location, .object([:]))) != nil {
+                lastShared = LocationSharePolicy.Last(at: point.at, cleared: true)
+            }
+        case let .send(lat, lon, _):
+            guard let args = LocationSharePolicy.args(step),
+                  let reply = try? await backend.call(.share_my_location, args) else { return }
+            if reply["allowed"]?.bool == true {
+                lastShared = LocationSharePolicy.Last(lat: lat, lon: lon, at: point.at)
+                quietUntil = nil
+            } else if reply["outside_hours"]?.bool == true {
+                quietUntil = point.at.addingTimeInterval(LocationSharePolicy.quiet)
+                lastShared = nil
+            } else if reply["sharing_off"]?.bool == true {
+                mileage.setSharing(false)
+                lastShared = nil
+            }
+        }
+    }
+
+    /// Before the phone is handed to someone else or pointed at another district: the person stops sharing, and
+    /// their last position is taken back on the server.
+    private func stopSharingBeforeLeaving() async {
+        guard mileage.sharing else { return }
+        _ = try? await backend.call(.share_location_with_supervisors, .object(["p_on": .bool(false)]))
+        lastShared = nil
+        sharing = nil
+    }
+
+    /// The supervisor's map of their own staff who chose to share.
+    func staffMap() async -> StaffMap {
+        do {
+            return StaffMap(json: try await backend.call(.staff_map, .object([:])))
+        } catch {
+            return StaffMap(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
     }
 
     // MARK: Mileage
@@ -249,15 +491,41 @@ final class AppModel {
 
     /// The person's work orders. Nil when the stack is off for them or they have no part in it.
     func loadWorkOrders() async {
-        guard let reply = try? await backend.call(.my_work_orders, .object([:])) else { return }
+        let reply: JSONValue
+        do {
+            reply = try await backend.call(.my_work_orders, .object([:]))
+        } catch {
+            if Outbox.isOffline(error), let copy = OfflineStore.copy, copy.isUsable() {
+                workOrders = copy.workOrderList(pending: OfflineStore.pending)
+            }
+            return
+        }
+        keepCopy { $0.workOrders = reply }
         let list = WorkOrderList(json: reply)
         workOrders = list.allowed ? list : nil
+        // The Home Screen counts, the Lock Screen job and Spotlight follow what was just read.
+        await Glances.update(work: work, orders: workOrders)
+        await SpotlightIndex.update(orders: workOrders)
+        // Arrival notices on: watch the campuses of this technician's open work orders, and only those.
+        if arrivalNoticesOn, let list = workOrders {
+            await ArrivalWatcher.shared.watch(ArrivalPlan.campuses(from: list))
+        }
+        if !campusesIndexed {
+            campusesIndexed = true
+            await SpotlightIndex.update(campuses: await campuses())
+        }
     }
 
     func workOrderCard(_ id: String) async -> WorkOrderCard {
         do {
-            return WorkOrderCard(json: try await backend.call(.work_order_card, WorkOrderArgs.card(id)))
+            let reply = try await backend.call(.work_order_card, WorkOrderArgs.card(id))
+            keepCopy { $0.keep(card: reply, for: id) }
+            return WorkOrderCard(json: reply)
         } catch {
+            if Outbox.isOffline(error), let copy = OfflineStore.copy,
+               let kept = copy.card(for: id, pending: OfflineStore.pending) {
+                return kept
+            }
             return WorkOrderCard(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
         }
     }
@@ -277,6 +545,99 @@ final class AppModel {
         } catch {
             return .refused(Assistant.message(error))
         }
+    }
+
+    /// The district's campuses with their street addresses, and whether I may change each one.
+    func campuses() async -> CampusList {
+        do {
+            return CampusList(json: try await backend.call(.my_campuses, .object([:])))
+        } catch {
+            return CampusList(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    // MARK: Scanning
+
+    /// The equipment a scanned tag or plate serial names, or what stopped the lookup. Nil and nil: not found.
+    func asset(code: String) async -> (asset: ScannedAsset?, problem: String?) {
+        do {
+            let reply = try await backend.call(.asset_by_code, .object(["p_code": .string(code)]))
+            if let refusal = ScannedAsset.refusal(reply) { return (nil, refusal) }
+            return (ScannedAsset(json: reply), nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// Opens a work order as the signed-in person. Returns its number, or what stopped it.
+    func createWorkOrder(title: String, detail: String?, campusKey: String?, assetKey: String?, clientRef: String) async -> (id: String?, problem: String?) {
+        let args = NewWorkOrder.args(title: title, detail: detail, campusKey: campusKey, assetKey: assetKey, clientRef: clientRef)
+        do {
+            let reply = try await backend.call(.create_work_order, args)
+            if reply["allowed"]?.bool == false { return (nil, reply["reason"]?.string ?? "K12 Stack did not allow that.") }
+            await loadWorkOrders()
+            return (reply["id"]?.text, nil)
+        } catch where Outbox.isOffline(error) {
+            if let stopped = wait(.create_work_order, args) { return (nil, stopped) }
+            return (nil, nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// A photo shared to K12 Stack while the app was closed opens a new work order, once the person is signed in.
+    func pickUpSharedPhoto() {
+        guard phase == .ready, sharedPhotoDraft == nil, let jpeg = SharedPhoto.take() else { return }
+        sharedPhotoDraft = NewWorkOrderDraft(title: "", detail: "", campusKey: nil, asset: nil, photoJPEG: jpeg)
+    }
+
+    /// The photos kept on a work order, and whether this person may add one.
+    func workOrderPhotos(_ id: String) async -> WorkOrderPhotos {
+        do {
+            return WorkOrderPhotos(json: try await backend.call(.work_order_photos, WorkOrderPhotos.listArgs(id)))
+        } catch {
+            return WorkOrderPhotos(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// One stored photo, read as the signed-in person. Kept in memory for this launch only.
+    func photo(_ path: String) async -> Data? {
+        if let kept = photoCache[path] { return kept }
+        guard let data = try? await backend.downloadPhoto(path: path) else { return nil }
+        if photoCache.count > 40 { photoCache.removeAll() }
+        photoCache[path] = data
+        return data
+    }
+
+    /// Keeps a photo (already made ready by PhotoPrep) on a work order: asks where it goes, stores it there as the
+    /// person, then records it. Returns what stopped it, or nil when it was kept. Photos need a signal: they do not
+    /// wait on the phone.
+    func addPhoto(_ jpeg: Data, to id: String) async -> String? {
+        guard jpeg.count <= WorkOrderPhotos.mostBytes else { return String(localized: "That photo is too large to keep.") }
+        let sha = PhotoPrep.sha256(jpeg)
+        do {
+            let place = try await backend.call(.work_order_photo_path, WorkOrderPhotos.pathArgs(id, sha256: sha))
+            guard place["allowed"]?.bool == true, let path = place["path"]?.string else {
+                return place["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+            }
+            try await backend.uploadPhoto(jpeg, path: path)
+            let kept = try await backend.call(.add_work_order_photo,
+                                              WorkOrderPhotos.addArgs(id, path: path, sha256: sha, bytes: jpeg.count))
+            if kept["allowed"]?.bool == false { return kept["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            photoCache[path] = jpeg
+            return nil
+        } catch where Outbox.isOffline(error) {
+            return String(localized: "Photos need a signal. Add it again when you're back online.")
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Sets or clears a campus's address. Returns what stopped it, or nil when it was done.
+    func setCampusAddress(key: String, address: String) async -> String? {
+        let stopped = await keyChange(.set_campus_address, CampusList.saveArgs(key: key, address: address))
+        if stopped == nil { await loadWorkOrders() }
+        return stopped
     }
 
     /// The district's AI key, or the person's own, without the key itself.
@@ -308,6 +669,7 @@ final class AppModel {
 
     /// Runs one of the stack's own functions. Returns what stopped it, in the stack's words, or nil when it was done.
     func act(_ call: ServerCall, _ args: JSONValue) async -> String? {
+        lastActWaited = false
         do {
             let reply = try await backend.call(call, args)
             if reply["allowed"]?.bool == false {
@@ -315,9 +677,24 @@ final class AppModel {
             }
             await reload()
             return nil
+        } catch where Outbox.isOffline(error) {
+            return wait(call, args)
         } catch {
             return Assistant.message(error)
         }
+    }
+
+    /// Keeps a work order change on the phone until there is a signal. Returns what stopped it, or nil when kept.
+    private func wait(_ call: ServerCall, _ args: JSONValue) -> String? {
+        guard Outbox.mayWait(call, args) else { return Outbox.notWhileOfflineWords }
+        guard let list = Outbox.adding(PendingChange(call: call, args: args), to: OfflineStore.pending) else {
+            return "There are already \(Outbox.most) changes waiting for a signal. Find a signal to send them first."
+        }
+        OfflineStore.pending = list
+        waitingChanges = list.count
+        lastActWaited = true
+        if let copy = OfflineStore.copy { workOrders = copy.workOrderList(pending: list) }
+        return nil
     }
 
     // MARK: Going places
@@ -390,6 +767,7 @@ final class AppModel {
         // The build's main address is the default, so choosing it clears any address typed in earlier.
         if choice.id == "main" {
             if LocalSettings.serverAddress != choice.address {
+                await stopSharingBeforeLeaving()
                 await backend.forget()
                 LocalSettings.myRoom = nil
                 myRoom = nil
@@ -405,6 +783,43 @@ final class AppModel {
 
     /// A setup link a district handed out. It is shown to the person first and used only when they agree,
     /// because a link can come from anyone.
+    /// One of the app's own links, from the widget or the Lock Screen. It only moves between screens.
+    /// Before sign-in it waits; it is dropped if the person signs in as someone else's district or not at all.
+    func open(_ url: URL) {
+        guard let link = AppLink(url) else {
+            offer(url)
+            return
+        }
+        guard phase == .ready else {
+            waitingLink = link
+            return
+        }
+        follow(link)
+    }
+
+    /// Review on a decision notification: the decision card for that to-do, or the list when there is none.
+    func review(_ itemID: String?) {
+        guard let itemID else {
+            open(AppLink.waiting.url)
+            return
+        }
+        guard phase == .ready else {
+            waitingToDo = itemID
+            return
+        }
+        path = [.waiting, .toDo(itemID)]
+    }
+
+    private func follow(_ link: AppLink) {
+        switch link {
+        case .waiting: path = [.waiting]
+        case .workOrders: path = [.workOrders]
+        case let .workOrder(id): path = [.workOrders, .workOrder(id)]
+        case .scan: path = [.scan]
+        case let .campus(key): path = [.campuses(key)]
+        }
+    }
+
     func offer(_ link: URL) {
         guard !addressIsManaged, let address = ServerAddress(setupLink: link), address != LocalSettings.serverAddress else { return }
         offered = address
@@ -423,6 +838,7 @@ final class AppModel {
     private func use(_ address: ServerAddress) async {
         if address != LocalSettings.serverAddress {
             // A session belongs to one server. It is never carried to another, and neither are trips.
+            await stopSharingBeforeLeaving()
             await backend.forget()
             LocalSettings.myRoom = nil
             myRoom = nil
@@ -435,11 +851,22 @@ final class AppModel {
 
     func forgetServer() async {
         guard !addressIsManaged else { return }
+        await stopSharingBeforeLeaving()
         await backend.signOut()
+        await Glances.clear()
+        await SpotlightIndex.clear()
+        await ArrivalWatcher.shared.stop()
+        arrivalNoticesOn = false
+        arrivalRead = false
+        ApprovalNotifier.forgetAll()
+        waitingLink = nil
         LocalSettings.serverAddress = nil
         LocalSettings.myRoom = nil
         myRoom = nil
         mileage.deleteEverything()
+        OfflineStore.forgetAll()
+        photoCache.removeAll()
+        SharedPhoto.forget()
         me = nil
         entries = []
         work = []
@@ -492,8 +919,22 @@ final class AppModel {
 
     func signOut() async {
         phase = .loading
-        // Trips belong to whoever was signed in. The next person on this phone starts with none.
+        waitingLink = nil
+        await Glances.clear()
+        await SpotlightIndex.clear()
+        await ArrivalWatcher.shared.stop()
+        arrivalNoticesOn = false
+        arrivalRead = false
+        ApprovalNotifier.forgetAll()
+        // The next person on this phone turns watch approvals on for themselves.
+        LocalSettings.watchApprovals = false
+        // Trips belong to whoever was signed in. The next person on this phone starts with none, and does not
+        // share the last person's location.
+        await stopSharingBeforeLeaving()
         mileage.deleteEverything()
+        OfflineStore.forgetAll()
+        photoCache.removeAll()
+        SharedPhoto.forget()
         if me?.signedIn == true {
             await backend.signOut()
         } else {
@@ -643,6 +1084,11 @@ final class AppModel {
     func setSayAmounts(_ on: Bool) {
         sayAmounts = on
         LocalSettings.sayAmounts = on
+    }
+
+    func setHelpOnPhoneFirst(_ on: Bool) {
+        helpOnPhoneFirst = on
+        LocalSettings.helpOnPhoneFirst = on
     }
 
     func webLink(_ path: String?) -> URL? {

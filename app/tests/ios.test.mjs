@@ -41,10 +41,23 @@ const MAY_CALL = [
   'approve_requisition', 'decide_requisition', 'approve_invoice',
   // Mileage the phone tracks (0133, 0230): only the day's date, miles and description, after the person approves it
   'my_mileage', 'log_tracked_mileage', 'submit_expense_report',
+  // A supervisor deciding a staff member's monthly mileage report (0232)
+  'decide_expense_report',
+  // Location shared with the person's own supervisors, by their choice, in work hours, and the staff map (0232)
+  'my_location_sharing', 'share_location_with_supervisors', 'share_my_location', 'clear_my_location', 'staff_map',
   // Help on a work order (0229): which ChatGPT or Claude key answers, the district's or the person's own (0201).
   // The key goes to the server once and never comes back: these return only its last four characters.
   'ai_district_key_status', 'ai_district_key_save', 'ai_district_key_remove',
   'ai_my_key_status', 'ai_my_key_save', 'ai_my_key_remove',
+  // Campuses and their street addresses (0233): the list, and a Facilities manager's change to an address
+  'my_campuses', 'set_campus_address',
+  // The scanner (0234): equipment by its tag or plate serial; a new work order from a scan, sent as the person (0004)
+  'asset_by_code', 'create_work_order',
+  // Photos on a work order (0235): where to store one, recording it, and the list. The photo goes to the private
+  // work-order-photos bucket as the person, where the bucket's own policy checks who may add or read it.
+  'work_order_photo_path', 'add_work_order_photo', 'work_order_photos',
+  // "Your technician is on site" (0236): the technician's own switch; arriving sends only the work order's number
+  'arrival_notices', 'set_arrival_notices', 'work_order_arrived',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
@@ -124,6 +137,30 @@ test('Apple Intelligence asks the district first and never sends what was said',
   const vendors = read('supabase/seed/demo_learning.sql');
   assert.ok(vendors.includes(`'Apple Intelligence on this device'`), 'the demo district approves the phone model by name');
   assert.ok(core.includes('"Apple Intelligence on this device"'), 'the phone asks under the approved name');
+});
+
+test('every on-device use asks the district first, and a read-out names no work item', () => {
+  const ai = read('ios/K12Stack/Services/AppleIntelligence.swift');
+  const ask = ai.match(/private static func ask\([\s\S]*?\n    \}/);
+  assert.ok(ask && /districtRefusal\(use\)/.test(ask[0]), 'the shared ask checks the district for its use');
+  for (const use of ['help', 'tidyNote', 'translate', 'summarize'])
+    assert.ok(new RegExp(`ask\\(\\.${use}\\b`).test(ai), `${use} goes through the shared ask`);
+  assert.ok(!/LanguageModelSession\(/.test(ai.replace(ask[0], '').replace(/static func (destination|troubleshootingIdeas)[\s\S]*?\n    \}/g, '')),
+    'no other place starts the phone model without the check');
+  const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/PhoneAI.swift');
+  const spoken = core.match(/static func waitingSpoken[\s\S]*?\n    \}/);
+  assert.ok(spoken && !/\.title|\.detail/.test(spoken[0]), 'what is read aloud for the waiting list carries counts and areas, not titles');
+  assert.ok(/let spoken = PhoneSummary\.waitingSpoken/.test(ai), 'the waiting list read-out always speaks the counts');
+});
+
+test('a campus opens Apple Maps from its own record, and only a manager changes it', () => {
+  const dir = read('ios/K12Stack/Services/Directions.swift');
+  assert.ok(/campus\.mapsURL/.test(dir) && /openInMaps/.test(dir), 'directions go to Apple Maps');
+  const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/WorkOrders.swift');
+  assert.ok(/https:\/\/maps\.apple\.com\//.test(core), 'the address link is Apple Maps');
+  const sql = read('supabase/migrations/0233_campus_addresses.sql');
+  assert.ok(/_campus_address_editor\(me, r\.owner_stack\)/.test(sql) && /write_audit\('facilities\.campus\.address'/.test(sql),
+    'the server decides who may change an address, and records it');
 });
 
 test('every Siri shortcut needs an unlocked phone and none opens the app', () => {
@@ -232,6 +269,11 @@ test('mileage tracking is the person\'s choice and the route never leaves the ph
   for (const file of appSwift) {
     const text = code(readFileSync(file, 'utf8'));
     if (/CLLocationManager\b/.test(text)) {
+      // ArrivalWatcher asks for permission and watches campus circles; it never reads where the phone is.
+      if (file.endsWith('/Services/ArrivalWatcher.swift')) {
+        assert.ok(!/\.location\b|startUpdatingLocation|requestLocation|CLLocationUpdate/.test(text), 'ArrivalWatcher must not read where the phone is');
+        continue;
+      }
       assert.ok(file.endsWith('/Services/MileageTracker.swift'), `${file} reads the phone's location outside MileageTracker`);
       assert.ok(!/backend|Backend|ServerCall|\.call\(/.test(text), 'MileageTracker must not talk to the server');
     }
@@ -261,7 +303,43 @@ test('mileage tracking is the person\'s choice and the route never leaves the ph
   for (const key of ['NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription']) {
     assert.ok(plist.includes(`<key>${key}</key>`), `Info.plist must say why it asks (${key})`);
   }
-  assert.ok(/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>location<\/string>/.test(plist), 'background location is declared');
+  assert.ok(/<key>UIBackgroundModes<\/key>\s*<array>(\s*<string>\w+<\/string>)*\s*<string>location<\/string>/.test(plist), 'background location is declared');
+});
+
+test('sharing location with supervisors is the person\'s choice, never from home, and only through one call', () => {
+  // Thomas, Dec 15: supervisors see their staff on a map, for those who turned location on (Core 0232).
+  const store = read('ios/K12Stack/Services/MileageStore.swift');
+  assert.ok(/var sharing = false/.test(store), 'sharing must start off');
+  // A position leaves the phone in one place, AppModel, and only through LocationSharePolicy, which never sends one
+  // from inside the person's home.
+  for (const file of appSwift) {
+    const text = code(readFileSync(file, 'utf8'));
+    if (/\.share_my_location\b/.test(text)) {
+      assert.ok(file.endsWith('/App/AppModel.swift'), `${file} sends a position outside AppModel`);
+      assert.ok(/LocationSharePolicy\.step\(/.test(text) && /LocationSharePolicy\.args\(/.test(text),
+        'a position is sent only as LocationSharePolicy decides');
+    }
+  }
+  const policy = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/LocationShare.swift'));
+  assert.ok(/home\.contains\(point\)/.test(policy) && /return last\?\.cleared == true \? \.skip : \.clear/.test(policy),
+    'at home the phone takes the position back and sends nothing');
+  const args = policy.match(/static func args\(_ step[\s\S]*?\n    \}/);
+  assert.ok(args, 'LocationSharePolicy.args is missing');
+  assert.deepEqual([...args[0].matchAll(/"(p_[a-z_]+)"/g)].map((m) => m[1]), ['p_lat', 'p_lon', 'p_accuracy']);
+  // Turned on only from the person's own switch, after a confirmation that says who will see it.
+  const sharingView = code(read('ios/K12Stack/Views/LocationSharingView.swift'));
+  assert.ok(/confirmationDialog/.test(sharingView) && /whoSees/.test(sharingView), 'turning sharing on is confirmed, with who sees it');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.equal((model.match(/mileage\.setSharing\(true\)/g) || []).length, 0, 'nothing turns sharing on but the person\'s switch');
+  assert.ok(/stopSharingBeforeLeaving\(\)\s*\n\s*mileage\.deleteEverything\(\)/.test(model), 'signing out stops sharing first');
+  // Always in view while it is on.
+  assert.ok(/mileage\.sharing/.test(code(read('ios/K12Stack/Views/HomeView.swift'))), 'the home screen shows when location is shared');
+  // The map: drawn by Apple Maps on the phone, with no geocoding, search or network of its own.
+  for (const file of ['ios/K12Stack/Views/StaffMapView.swift', 'ios/K12Stack/Views/LocationSharingView.swift',
+    'ios/Packages/K12StackCore/Sources/K12StackCore/LocationShare.swift']) {
+    assert.ok(!/CLGeocoder|MKLocalSearch|MKDirections|URLSession|URLRequest|openURL|maps\.apple/.test(code(read(file))),
+      `${file} must not hand a position to an outside service`);
+  }
 });
 
 test('every screen shares the glass look, and it turns solid when transparency is turned down', () => {
@@ -274,4 +352,135 @@ test('every screen shares the glass look, and it turns solid when transparency i
     if (/\b(List|Form) \{/.test(text)) assert.ok(text.includes('.glassList()'), `${file} has a list without the shared look`);
     assert.ok(!/secondarySystemBackground/.test(text) || file.endsWith('Glass.swift'), `${file} draws its own card: use .pane()`);
   }
+});
+
+test('the brand opening never holds anything up and follows Reduce Motion', () => {
+  const view = code(read('ios/K12Stack/Views/OpeningView.swift'));
+  assert.ok(view.includes('.allowsHitTesting(false)'), 'a tap goes straight through the opening');
+  assert.ok(view.includes('.accessibilityHidden(true)'), 'VoiceOver never sees the opening');
+  assert.ok(/isReduceMotionEnabled/.test(view), 'Reduce Motion gets the still version');
+  assert.ok(!/Image\(|URLSession|Bundle\.main\.url|\.mp4\b|\.mov\b|Lottie|SceneKit/.test(view), 'the opening is drawn in code, with nothing to load or license');
+  assert.ok(/#if DEBUG[\s\S]*-K12ShowOpening[\s\S]*#endif/.test(view), 'only a debug build can force the opening');
+  const root = code(read('ios/K12Stack/App/K12StackApp.swift'));
+  assert.ok(/onOpenURL[\s\S]*OpeningGate\.cameForSomething = true/.test(root), 'a link skips the opening');
+  assert.ok(/onChange\(of: model\.path\)[\s\S]*endOpening\(\)/.test(root), 'a shortcut or Siri moving to a screen ends the opening');
+  const tracker = code(read('ios/K12Stack/Services/MileageTracker.swift'));
+  assert.ok(/didReceive[\s\S]*OpeningGate\.cameForSomething = true/.test(tracker), 'a notification skips the opening');
+  const plan = read('ios/Packages/K12StackCore/Sources/K12StackCore/Opening.swift');
+  const length = Number(/case \.animated: ([\d.]+)/.exec(plan)?.[1]);
+  assert.ok(length > 0 && length <= 2, 'the opening lasts two seconds at most');
+});
+
+test('the widget and the Lock Screen show counts and a work order number, never what it is about', () => {
+  const glance = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Glance.swift'));
+  const fields = [...glance.matchAll(/^\s+public var (\w+): /gm)].map((m) => m[1]);
+  for (const field of fields.slice(0, 5)) assert.ok(['waiting', 'openWorkOrders', 'dueSoon', 'hasWorkOrders', 'updated'].includes(field), `the widget file holds ${field}`);
+  const shared = code(read('ios/K12Stack/Shared/JobActivity.swift'));
+  assert.ok(!/title|requester|note|detail/i.test(shared.replace(/\/\/.*$/gm, '')), 'the Lock Screen job carries no title, name or note');
+  for (const file of swift.filter((f) => f.includes('/K12StackWidgets/'))) {
+    const text = readFileSync(file, 'utf8');
+    assert.ok(!/URLSession|Backend|Keychain|supabase/i.test(text), `${file} must not reach the server or the sign-in`);
+  }
+  // The signed TestFlight build stays on project.yml until the widget's identifiers are registered.
+  assert.ok(/xcodegen generate\s*$/m.test(read('codemagic.yaml')) || /cd ios && xcodegen generate\n/.test(read('codemagic.yaml')), 'the signed build is unchanged');
+  assert.ok(/--spec project-widgets\.yml/.test(read('.github/workflows/ios.yml')), 'the unsigned build compiles the widget');
+  // The app's own links only move between screens: nothing in them approves, sends or signs in.
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  const follow = /private func follow\(_ link: AppLink\) \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(follow && !/await|backend|act\(/.test(follow), 'a link only changes the screen');
+});
+
+test('the scanner sends only a tag or a serial, and matches invoices on the phone', () => {
+  const view = code(read('ios/K12Stack/Views/ScanView.swift'));
+  assert.ok(/model\.asset\(code:/.test(view) && /invoice\.match\(in: model\.work\)/.test(view));
+  assert.ok(!/backend|URLSession/.test(view), 'the scanner talks to the server only through the app model');
+  assert.ok(/clientRef = UUID\(\)\.uuidString/.test(view), 'one reference per new work order form, so sending twice opens one');
+});
+
+test('approving from a notification needs the phone unlocked and a clean pass, and says nothing private', () => {
+  const notifier = code(read('ios/K12Stack/Services/ApprovalNotifier.swift'));
+  assert.ok(/approveAction[\s\S]*options: \[\.authenticationRequired\]/.test(notifier), 'Approve asks for Face ID, Touch ID or the passcode');
+  assert.ok(/ApprovalAlerts\.outcome\(item: item, review: review\)/.test(notifier), 'the item and its checks are read fresh before approving');
+  assert.ok(!/decline_|deny_|decide_requisition/.test(notifier), 'a notification never declines, denies or sends back');
+  const alerts = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/ApprovalAlerts.swift'));
+  assert.ok(!/item\.(title|detail)/.test(alerts), 'the notification never shows a to-do\'s own words');
+  const plist = read('ios/Config/Info.plist');
+  assert.ok(/BGTaskSchedulerPermittedIdentifiers[\s\S]*org\.k12stack\.app\.refresh/.test(plist));
+});
+
+test('offline, only work order changes wait, kept locked on the phone and gone at sign-out', () => {
+  const outbox = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Offline.swift'));
+  const mayWait = /public static func mayWait[\s\S]*?\n    \}/.exec(outbox)?.[0] ?? '';
+  assert.ok(/case \.update_work_order/.test(mayWait) && /case \.create_work_order/.test(mayWait) && /default:\s*return false/.test(mayWait),
+    'only work order changes may wait for a signal');
+  assert.ok(!/approve|deny|decide|invoice|requisition|absence|issue_part|mileage|expense/.test(mayWait), 'money and approvals never wait');
+  assert.ok(/p_client_ref/.test(mayWait), 'a new work order waits only with its own reference, so it is never made twice');
+  const store = code(read('ios/K12Stack/Services/OfflineStore.swift'));
+  assert.ok(/\.completeFileProtection/.test(store) && /isExcludedFromBackup = true/.test(store), 'kept locked and out of backups');
+  assert.ok(!/UserDefaults|URLSession/.test(store));
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  for (const name of ['func signOut', 'func forgetServer']) {
+    const body = new RegExp(`${name}\\(\\) async \\{([\\s\\S]*?)\\n    \\}`).exec(model)?.[1] ?? '';
+    assert.ok(/OfflineStore\.forgetAll\(\)/.test(body), `${name} leaves nothing offline behind`);
+  }
+});
+
+test('Spotlight finds work orders by number and campuses by name, and nothing anyone wrote', () => {
+  const entries = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Spotlight.swift'));
+  assert.ok(!/order\.(title|detail|note|assignee|assignedTo|room|assetName)\b/.test(entries),
+    'a work order\'s own words and people\'s names stay out of Spotlight');
+  const index = code(read('ios/K12Stack/Services/SpotlightIndex.swift'));
+  assert.ok(/protectionClass: \.complete/.test(index), 'the index is readable only while the phone is unlocked');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  for (const name of ['func signOut', 'func forgetServer']) {
+    const body = new RegExp(`${name}\\(\\) async \\{([\\s\\S]*?)\\n    \\}`).exec(model)?.[1] ?? '';
+    assert.ok(/SpotlightIndex\.clear\(\)/.test(body), `${name} empties Spotlight`);
+  }
+});
+
+test('a shared photo is redrawn on the phone and the Share sheet sends nothing itself', () => {
+  const shared = code(read('ios/K12Stack/Shared/SharedPhoto.swift'));
+  assert.ok(/CGImageSourceCreateThumbnailAtIndex/.test(shared), 'the photo is redrawn smaller, so its place and camera stay behind');
+  assert.ok(/\.completeFileProtection/.test(shared), 'the waiting photo is readable only while the phone is unlocked');
+  const share = files(join(ios, 'K12StackShare'), '.swift').map((f) => code(readFileSync(f, 'utf8'))).join('\n');
+  assert.ok(share.length > 0, 'the Share extension is missing');
+  assert.ok(!/Backend|ServerCall|URLSession|Keychain|SessionTokens/.test(share), 'the Share extension holds no sign-in and sends nothing');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(/func pickUpSharedPhoto\(\)[\s\S]*?guard phase == \.ready/.test(model), 'a shared photo waits until the person is signed in');
+  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(/SharedPhoto\.forget\(\)/.test(body), 'signing out drops a waiting photo');
+  const server = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift'));
+  assert.ok(/photoBucket = "work-order-photos"/.test(server), 'photos go only to the private work order bucket');
+  assert.ok(/guard Self\.isPhotoPath\(path\)/.test(server), 'only a path the server handed out is stored or read');
+});
+
+test('an arrival sends only the work order number, starts off, and stops on sign-out', () => {
+  const arrival = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Arrival.swift'));
+  assert.ok(/static func args\([^)]*\)[^{]*\{\s*\.object\(\["p_id":[^\]]*\]\)/.test(arrival), 'an arrival carries the work order number and nothing else');
+  const watcher = code(read('ios/K12Stack/Services/ArrivalWatcher.swift'));
+  const calls = [...watcher.matchAll(/\.call\(\.(\w+)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(calls)], ['work_order_arrived'], 'the watcher sends only the arrival');
+  assert.ok(/\.call\(\.work_order_arrived, ArrivalPlan\.args\(id\)\)/.test(watcher), 'no place leaves the phone');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(/var arrivalNoticesOn = false/.test(model), 'arrival notices start off');
+  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(/ArrivalWatcher\.shared\.stop\(\)/.test(body), 'signing out stops watching for arrivals');
+  const settings = code(read('ios/K12Stack/Views/SettingsView.swift'));
+  assert.ok(/confirmationDialog\([\s\S]*?ArrivalPlan\.disclosure/.test(settings), 'the person reads what is sent before turning it on');
+});
+
+test('the Apple Watch holds no sign-in, reaches no server, and approves only on a clean pass the person turned on', () => {
+  const watch = files(join(ios, 'K12StackWatch'), '.swift').map((f) => code(readFileSync(f, 'utf8'))).join('\n');
+  assert.ok(watch.length > 0, 'the Watch app is missing');
+  assert.ok(!/Backend|ServerCall|URLSession|URLRequest|Keychain|SessionTokens|UserDefaults|FileManager/.test(watch),
+    'the watch holds no sign-in, saves nothing and talks only to the iPhone');
+  const link = code(read('ios/K12Stack/Services/WatchLink.swift'));
+  assert.ok(/guard LocalSettings\.watchApprovals else \{ return \.approvalsOff \}/.test(link), 'watch approvals are off until the person turns them on');
+  assert.ok(/ApprovalNotifier\.approveChecked\(itemID: item\)/.test(link), 'a watch approval goes through the same fresh clean-pass check as a notification');
+  assert.ok(/WatchDesk\.change\(for: ask\)/.test(link), 'only a well-formed start or close is sent');
+  const settings = read('ios/K12Stack/Services/LocalSettings.swift');
+  assert.ok(/var watchApprovals: Bool \{\s*get \{ store\.bool\(/.test(settings), 'watch approvals start off');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(/LocalSettings\.watchApprovals = false/.test(body), 'signing out turns watch approvals off');
 });

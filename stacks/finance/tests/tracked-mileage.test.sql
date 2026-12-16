@@ -9,6 +9,8 @@
 \set CFO  '00000000-0000-0000-0000-000000000003'
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 select _mileage_today() as today \gset
+-- Every district starts at the owner's $0.75 (0232). Here the rate is emptied to show nothing is sent without one.
+update settings set value = 'null' where key = 'travel_mileage_rate';
 set role authenticated;
 
 select set_config('request.jwt.claim.sub', :'RAY', false);
@@ -27,13 +29,13 @@ reset role;
 create temp table mileage_rate as select * from settings where key = 'travel_mileage_rate';
 delete from settings where key = 'travel_mileage_rate';
 insert into settings select * from mileage_rate;
-select t_ok((select value from settings where key = 'travel_mileage_rate') = 'null'::jsonb, 'A copied setting arrives empty');
+select t_ok((select value from settings where key = 'travel_mileage_rate') = '0.75'::jsonb, 'A copied setting arrives at the owner''s $0.75 a mile');
 delete from settings where key = 'travel_mileage_rate';
 update mileage_rate set value = '0.7', basis = 'Demo value (synthetic).';
 insert into settings select * from mileage_rate;
-select t_ok((select value from settings where key = 'travel_mileage_rate') = 'null'::jsonb
-            and (select basis from settings where key = 'travel_mileage_rate') not like 'Demo value%',
-  'A new district never inherits the demo''s made-up mileage rate');
+select t_ok((select value from settings where key = 'travel_mileage_rate') = '0.75'::jsonb
+            and (select basis from settings where key = 'travel_mileage_rate') like 'Owner default%',
+  'A new district never inherits the demo''s figure: it starts at $0.75');
 update settings set value = '0.5' where key = 'travel_mileage_rate';
 set role authenticated;
 select t_ok((log_tracked_mileage((:'today'::date) - 1, 18.4, 'Campus visits') ->> 'reason') like '%account that pays tracked mileage%', 'No account, no claim');

@@ -17,6 +17,8 @@ struct HomeView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
+                        offline
+                        sharingNote
                         workOrders
                         waiting
                         if model.entries.isEmpty, model.pending == nil {
@@ -47,7 +49,21 @@ struct HomeView: View {
             }
             .navigationTitle("K12 Stack")
             .navigationBarTitleDisplayMode(.inline)
+            .alert("A change made offline wasn't saved",
+                   isPresented: Binding(get: { model.offlineProblem != nil },
+                                        set: { if !$0 { model.offlineProblem = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.offlineProblem ?? "")
+            }
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        model.path.append(.scan)
+                    } label: {
+                        Label("Scan", systemImage: "viewfinder")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         model.settingsOpen = true
@@ -66,6 +82,13 @@ struct HomeView: View {
                 SettingsView()
                     .environment(model)
             }
+            .sheet(item: $model.sharedPhotoDraft) { draft in
+                NewWorkOrderSheet(draft: draft) { id in
+                    model.sharedPhotoDraft = nil
+                    model.path = [.workOrder(id)]
+                }
+                .environment(model)
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .workOrders: WorkOrdersView()
@@ -74,6 +97,9 @@ struct HomeView: View {
                 case let .toDo(id): ToDoView(itemID: id)
                 case .mileage: MileageView()
                 case let .mileageDay(day): MileageDayView(day: day)
+                case .scan: ScanView()
+                case let .campuses(key): CampusesView(focus: key)
+                case .staffMap: StaffMapView()
                 }
             }
         }
@@ -95,6 +121,59 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+
+    /// Without a signal: what the screen shows is from earlier, and changes wait on the phone.
+    @ViewBuilder private var offline: some View {
+        if let words = model.offlineWords {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(words, systemImage: "wifi.slash")
+                    .font(.subheadline.weight(.semibold))
+                if let waiting = Outbox.waitingWords(model.waitingChanges) {
+                    Text(waiting)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pane()
+            .accessibilityElement(children: .combine)
+        } else if let waiting = Outbox.waitingWords(model.waitingChanges) {
+            Label(waiting, systemImage: "arrow.triangle.2.circlepath")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// Always in view while the person shares their location, so it is never on without them knowing. A tap opens
+    /// the switch. For a supervisor, the way to the map of their own staff.
+    @ViewBuilder private var sharingNote: some View {
+        if model.mileage.sharing {
+            Button {
+                model.settingsOpen = true
+            } label: {
+                Label {
+                    Text(model.sharing?.supervisor.map { "Sharing your location with \($0) in work hours" } ?? "Sharing your location with your supervisor in work hours")
+                        .multilineTextAlignment(.leading)
+                } icon: {
+                    Image(systemName: "location.fill")
+                }
+                .font(.subheadline)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .pane(radius: 16)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens Settings, where you can turn it off.")
+        }
+        if model.sharing?.seesStaff == true {
+            NavigationLink(value: Route.staffMap) {
+                Label("Map of my staff", systemImage: "map")
+                    .font(.subheadline)
+            }
+            .padding(.horizontal, 4)
         }
     }
 
@@ -156,6 +235,15 @@ struct HomeView: View {
         let count = model.work.count + (miles.isEmpty ? 0 : 1)
         VStack(alignment: .leading, spacing: 8) {
             SectionHeading(count == 0 ? "Nothing is waiting on you" : "Waiting on you: \(count)")
+            if count > 0 {
+                // Said aloud: how many and from where, never what. The summary on the screen stays on this phone.
+                ReadOutRow(label: "Read it to me") {
+                    await AppleIntelligence.summary(of: model.work, mileageDays: miles.count, language: model.language)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .pane(radius: 18)
+            }
             if let first = miles.first {
                 // The day's mileage, kept on this phone until the person approves it.
                 NavigationLink(value: miles.count == 1 ? Route.mileageDay(first.day) : Route.mileage) {

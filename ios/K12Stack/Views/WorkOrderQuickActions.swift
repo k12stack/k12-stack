@@ -75,7 +75,7 @@ struct WorkOrderQuickActions: View {
         Section {
             LabeledContent("Status", value: order.status)
             LabeledContent("Priority", value: order.priority)
-            if !order.place.isEmpty { LabeledContent("Where", value: order.place) }
+            if !order.place.isEmpty { CampusPlaceRow(label: "Where", place: order.place, campus: order.campus) }
             LabeledContent("Assigned to", value: order.assignee ?? "Nobody yet")
             if let done {
                 Label(done, systemImage: "checkmark.circle.fill")
@@ -222,7 +222,7 @@ struct WorkOrderQuickActions: View {
         defer { working = false }
         done = nil
         problem = await model.act(call, args)
-        if problem == nil { done = success }
+        if problem == nil { done = model.lastActWaited ? String(localized: "Saved on this phone. It will send when you're back online.") : success }
         await load()
     }
 

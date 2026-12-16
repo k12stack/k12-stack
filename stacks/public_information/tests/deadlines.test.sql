@@ -236,7 +236,7 @@ set role authenticated;
 
 -- ===== the lists, and who reads =====
 select pg_temp.as_user(:'CLK');
-insert into ids select 'h', (pir_intake(jsonb_build_object('request_text', 'The current bell schedule for every campus.', 'channel', 'In person', 'received_at', now() - interval '1 hour')) ->> 'id')::uuid;
+insert into ids select 'h', (pir_intake(jsonb_build_object('request_text', 'The current bell schedule for every campus.', 'channel', 'In person', 'received_at', now())) ->> 'id')::uuid;
 select t_ok((select r -> 'tenth' ->> 'state' = 'open' and (r -> 'tenth' ->> 'left')::int = 10 from jsonb_array_elements(pir_request_list('open') -> 'requests') r, ids where name = 'h' and r ->> 'id' = ids.id::text),
             'A request received today has ten business days left');
 select t_ok((pir_overview() -> 'counts' ->> 'tenth_passed')::int = (select count(*) from jsonb_array_elements(pir_request_list('passed') -> 'requests'))

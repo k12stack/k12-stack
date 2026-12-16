@@ -20,6 +20,8 @@ struct AIKeysSection: View {
 
     var body: some View {
         Section {
+            Toggle("Answer on this iPhone first", isOn: Binding(get: { model.helpOnPhoneFirst },
+                                                                set: { model.setHelpOnPhoneFirst($0) }))
             if let district, district.allowed {
                 LabeledContent("District key", value: district.summary)
                 if district.maySet {
@@ -50,7 +52,7 @@ struct AIKeysSection: View {
         } header: {
             Text("Help on work orders")
         } footer: {
-            Text("Help uses ChatGPT or Claude through your district's server, under the district's AI policy. It sends the work order and your question, never who asked for it. Free ChatGPT Edu and Claude for Education plans don't include a key for apps: the key comes from an API account.")
+            Text("On: Apple Intelligence answers first on this iPhone, and your question stays on the phone. A photo, or a tap on Ask ChatGPT or Claude, goes through your district's server, under the district's AI policy. It sends the work order and your question with personal details taken out, never who asked for it. Free ChatGPT Edu and Claude for Education plans don't include a key for apps: the key comes from an API account.")
         }
         .task { await load() }
         .sheet(item: $editing) { target in

@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var campus = ""
     @State private var room = ""
     @State private var amounts = false
+    @State private var watchApprovals = LocalSettings.watchApprovals
     @State private var language = AppLanguage.english
 
     var body: some View {
@@ -77,6 +78,40 @@ struct SettingsView: View {
                         Text("Off until you turn it on. The phone measures your work driving and asks you each evening to approve the day's miles. Only the miles you approve go to your district.")
                     }
 
+                    ArrivalNoticesSection()
+
+                    #if K12_WATCH
+                    Section {
+                        Toggle("Approve from Apple Watch", isOn: $watchApprovals)
+                            .onChange(of: watchApprovals) { _, on in LocalSettings.watchApprovals = on }
+                    } header: {
+                        Text("Apple Watch")
+                    } footer: {
+                        Text("Your unlocked Apple Watch can approve only what the stack's own checks all pass. Anything else waits for you on your iPhone. Urgent work orders and close notes work either way.")
+                    }
+                    #endif
+
+                    Section {
+                        NavigationLink {
+                            LocationSharingView()
+                                .environment(model)
+                        } label: {
+                            LabeledContent("Share my location with my supervisor", value: model.mileage.sharing ? "On" : "Off")
+                        }
+                        if model.sharing?.seesStaff == true {
+                            Button {
+                                dismiss()
+                                model.path = [.staffMap]
+                            } label: {
+                                Label("Map of my staff", systemImage: "map")
+                            }
+                        }
+                    } header: {
+                        Text("Location")
+                    } footer: {
+                        Text("Off until you turn it on. Separate from mileage. Your supervisors see only where your phone was last, during work hours, and never your home.")
+                    }
+
                     Section {
                         Toggle("Say amounts aloud", isOn: $amounts)
                             .onChange(of: amounts) { _, on in model.setSayAmounts(on) }
@@ -90,6 +125,12 @@ struct SettingsView: View {
                     Section("District") {
                         if model.serverAddress != nil {
                             LabeledContent("Signed in to", value: model.placeName)
+                            NavigationLink {
+                                CampusesView()
+                                    .environment(model)
+                            } label: {
+                                Label("Campuses and directions", systemImage: "map")
+                            }
                         }
                         if model.addressIsManaged {
                             Text("Set by your district for this phone.")
@@ -132,5 +173,49 @@ struct SettingsView: View {
         // Until the campuses load, nothing typed here replaces what was saved.
         guard !model.campuses.isEmpty else { return }
         model.saveMyRoom(campus: model.campuses.first { $0.valueText == campus }, room: room)
+    }
+}
+
+
+/// "Your technician is on site": the technician's own switch, with what it sends said before it is turned on.
+private struct ArrivalNoticesSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var asking = false
+    @State private var working = false
+    @State private var problem: String?
+
+    var body: some View {
+        Section {
+            Toggle("Tell requesters when I arrive", isOn: Binding(
+                get: { model.arrivalNoticesOn },
+                set: { on in
+                    if on { asking = true } else { Task { await change(false) } }
+                }))
+                .disabled(working)
+            if model.arrivalNoticesOn, let note = ArrivalWatcher.shared.permissionNote {
+                Label(note, systemImage: "location.slash")
+                    .foregroundStyle(.secondary)
+            }
+            if let problem {
+                Label(problem, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+        } header: {
+            Text("Arrival notices")
+        } footer: {
+            Text(LocalizedStringKey(ArrivalPlan.disclosure))
+        }
+        .confirmationDialog("Tell requesters when you arrive?", isPresented: $asking, titleVisibility: .visible) {
+            Button("Turn on") { Task { await change(true) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(LocalizedStringKey(ArrivalPlan.disclosure))
+        }
+    }
+
+    private func change(_ on: Bool) async {
+        working = true
+        defer { working = false }
+        problem = await model.setArrivalNotices(on)
     }
 }

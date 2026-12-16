@@ -72,12 +72,15 @@ public struct HelpTurn: Sendable, Equatable, Identifiable {
     public var role: Role
     public var text: String
     public var hasPhoto: Bool
+    /// Written by Apple Intelligence on this phone, not by ChatGPT or Claude.
+    public var onPhone: Bool
 
-    public init(id: UUID = UUID(), role: Role, text: String, hasPhoto: Bool = false) {
+    public init(id: UUID = UUID(), role: Role, text: String, hasPhoto: Bool = false, onPhone: Bool = false) {
         self.id = id
         self.role = role
         self.text = text
         self.hasPhoto = hasPhoto
+        self.onPhone = onPhone
     }
 }
 
