@@ -393,7 +393,7 @@ const pages = {
       (cov ? card('Who drives each route', `<p class="muted small">From Human Resource's absences: a driver who is off leaves the route to cover. Why a driver is off is not shown here.</p>
         <label class="small">Day <input type="date" id="coverday" value="${esc(cov.day)}"></label>${cov.school_day ? '' : ' ' + pill('Not a school day')}` +
         table(covRows, [{ h: 'Route', k: 'name' }, { h: 'Driver', html: r => r.driver_name ? esc(r.driver_name) : '<span class="muted">None</span>' }, { h: 'That day', html: F.coverState },
-          { h: '', html: r => cov.can_cover ? (r.state === 'Covered' ? `<button data-uncover="${r.id}">Remove cover</button>` : F.needsCover(r) ? `<button data-cover="${r.id}">Cover</button>` : '') : '' }],
+          { h: '', html: r => cov.can_cover ? (F.hasCover(r) ? (F.needsCover(r) ? `<button data-cover="${r.id}">Cover</button> ` : '') + `<button data-uncover="${r.id}">Remove cover</button>` : F.needsCover(r) ? `<button data-cover="${r.id}">Cover</button>` : '') : '' }],
           { empty: 'No routes in use.', search: false })) : '') +
       card('What was read about drivers', `<p class="muted">Licences, certificates, physicals and record checks stay in Human Resource. This screen reads whether each credential the district names is on file and in date, and whether a background check is on file as cleared. It does not say a driver meets the law. ${READING}</p>` +
         (o.rules || []).map(rule).join(''));

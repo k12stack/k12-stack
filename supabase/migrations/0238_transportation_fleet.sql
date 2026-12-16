@@ -96,6 +96,21 @@ create or replace function _tr_driver_of(p_route uuid, p_day date) returns uuid 
   select coalesce((select c.driver from tr_coverage c where c.route = p_route and c.day = p_day), (select r.driver from tr_routes r where r.id = p_route))
 $$;
 
+-- A new district's settings are copied from the demo's (0014). The demo names its own made-up credential codes, which a
+-- new district's Human Resource does not have: copied, they would hold every driver back. The setting arrives empty.
+create or replace function _settings_no_demo_credentials() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.key = 'transportation_driver_credentials' and coalesce(current_setting('k12.cloning', true), '') <> 'on' then
+    new.value := '[]'::jsonb;
+  end if;
+  return new;
+end $$;
+revoke all on function _settings_no_demo_credentials() from public, anon, authenticated;
+drop trigger if exists settings_no_demo_credentials on settings;
+create trigger settings_no_demo_credentials before insert on settings
+  for each row execute function _settings_no_demo_credentials();
+
 -- Whether a person is off on a day, from Human Resource's absences: Absent (approved), Asked off (requested), or null.
 -- Never the leave type.
 create or replace function _tr_absence(p_person uuid, p_day date) returns text language sql stable security definer set search_path = public as $$
@@ -145,8 +160,8 @@ $$;
 
 -- The day the school year began, for the odometer at the start of the year (the district's fiscal year).
 create or replace function _tr_year_start(p_day date) returns date language sql stable security definer set search_path = public as $$
-  select make_date(fiscal_year(p_day) - case when coalesce(setting_num('fiscal_year_start_month')::int, 7) = 1 then 0 else 1 end,
-                   coalesce(setting_num('fiscal_year_start_month')::int, 7), 1)
+  select make_date(extract(year from p_day)::int - case when extract(month from p_day) >= m then 0 else 1 end, m, 1)
+    from (select coalesce(setting_num('fiscal_year_start_month')::int, 7) m) s
 $$;
 
 -- The signed-in person's driver row, when active.
@@ -168,7 +183,7 @@ end $$;
 -- ------------------------------------------------------------------ a route's driver is checked when named
 create or replace function tr_save_route(p_id uuid, p_name text, p_vehicle uuid default null, p_driver uuid default null, p_depot uuid default null, p_active boolean default true) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('transportation.route.manage', 'transportation'); id_ uuid; other text; chk jsonb;
+declare a jsonb := authorize('transportation.route.manage', 'transportation'); id_ uuid; other text; chk jsonb; oday date;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if length(trim(coalesce(p_name, ''))) < 2 then return refuse('transportation.route.manage', 'Give the route a name.'); end if;
@@ -188,6 +203,14 @@ begin
       chk := _tr_driver_check(p_driver, _tr_today());
       if not (chk ->> 'ready')::boolean then
         return refuse('transportation.route.manage', format('%s is not put on a route: %s. Human Resource keeps these records.', chk ->> 'name', _tr_check_why(chk))); end if;
+      -- Nor one who covers another route on a day ahead, unless this route has its own cover that day: two routes at once.
+      select rt.name, c.day into other, oday from tr_coverage c join tr_routes rt on rt.id = c.route
+       where c.driver = p_driver and c.day >= _tr_today() and c.route is distinct from p_id
+         and not exists (select 1 from tr_coverage c2 where c2.route = p_id and c2.day = c.day)
+       order by c.day limit 1;
+      if other is not null then
+        return refuse('transportation.route.manage', format('%s covers %s on %s. Take that cover off first, or choose someone else.',
+          chk ->> 'name', other, to_char(oday, 'FMMon FMDD'))); end if;
     end if;
   end if;
   if p_depot is not null and not exists (select 1 from tr_depots where id = p_depot) then return refuse('transportation.route.manage', 'No such depot.'); end if;
@@ -209,12 +232,16 @@ begin
   if not _tr_can('transportation.view') then return jsonb_build_object('allowed', false, 'reason', 'Coverage is for Transportation office staff.'); end if;
   return jsonb_build_object('allowed', true, 'day', d, 'school_day', is_school_day(d, null), 'can_cover', _tr_can('transportation.route.manage'),
     'routes', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'driver', q.driver, 'driver_name', q.driver_name,
-                  'state', case when q.cov is not null then 'Covered' when q.driver is null then 'No driver' when q.chk ->> 'absence' = 'Absent' then 'Absent'
+                  -- A cover is read again each time: its driver may since be off, or no longer ready.
+                  'state', case when q.cov is not null then case when q.cchk ->> 'absence' = 'Absent' then 'Cover is off'
+                                                                 when not (q.cchk ->> 'ready')::boolean then 'Cover not ready' else 'Covered' end
+                                when q.driver is null then 'No driver' when q.chk ->> 'absence' = 'Absent' then 'Absent'
                                 when not (q.chk ->> 'ready')::boolean then 'Not ready' when q.chk ->> 'absence' = 'Asked off' then 'Asked off' else 'Driving' end,
-                  'why', case when q.driver is not null and not (q.chk ->> 'ready')::boolean then _tr_check_why(q.chk) end,
+                  'why', case when q.cov is not null then case when (q.cchk ->> 'ready')::boolean then null else _tr_check_why(q.cchk) end
+                              when q.driver is not null and not (q.chk ->> 'ready')::boolean then _tr_check_why(q.chk) end,
                   'covering', q.cov, 'covering_name', q.cov_name, 'note', q.note) order by q.name), '[]')
                  from (select r.id, r.name, r.driver, p.full_name driver_name, case when r.driver is not null then _tr_driver_check(r.driver, d) end chk,
-                              c.driver cov, (select pp.full_name from tr_drivers x join people pp on pp.id = x.person where x.id = c.driver) cov_name, c.note
+                              c.driver cov, case when c.driver is not null then _tr_driver_check(c.driver, d) end cchk, (select pp.full_name from tr_drivers x join people pp on pp.id = x.person where x.id = c.driver) cov_name, c.note
                          from tr_routes r left join tr_drivers dr on dr.id = r.driver left join people p on p.id = dr.person
                          left join tr_coverage c on c.route = r.id and c.day = d
                         where r.active) q),
@@ -235,6 +262,13 @@ begin
   if r.id is null then return refuse('transportation.route.manage', 'No such route in use.'); end if;
   if p_day is null or p_day < _tr_today() then return refuse('transportation.route.manage', 'Coverage is for today or a day ahead.'); end if;
   if p_driver is null then
+    -- The route's own driver may be covering another route that day; taking this cover off would put them on two.
+    if r.driver is not null then
+      select rt.name into busy from tr_coverage c join tr_routes rt on rt.id = c.route where c.driver = r.driver and c.day = p_day and c.route <> p_route limit 1;
+      if busy is not null then
+        return refuse('transportation.route.manage', format('%s covers %s that day, so %s keeps its cover. Take that cover off first.',
+          (select p.full_name from tr_drivers x join people p on p.id = x.person where x.id = r.driver), busy, r.name)); end if;
+    end if;
     delete from tr_coverage where route = p_route and day = p_day;
     return a;
   end if;
@@ -327,6 +361,12 @@ begin
   select b.route into rt from _tr_my_buses(d) b where b.vehicle = p_vehicle limit 1;
   if rt is null and not office then return refuse(act, 'Only the driver of this bus today, or Transportation office staff, record its inspection.'); end if;
   if p_kind is null or p_kind not in ('Pre-trip', 'Post-trip') then return refuse(act, 'An inspection is a Pre-trip or a Post-trip.'); end if;
+  -- The driver records one of each a day for the bus, so a second tap on a slow phone records nothing twice and opens no
+  -- second repair. Office staff may record another, after a repair. A post-trip follows the day's pre-trip.
+  if not office and exists (select 1 from tr_inspections where vehicle = p_vehicle and day = d and kind = p_kind) then
+    return refuse(act, format('The %s inspection of bus %s is already recorded today. Transportation office staff record another after a repair.', lower(p_kind), v.number)); end if;
+  if p_kind = 'Post-trip' and not exists (select 1 from tr_inspections where vehicle = p_vehicle and day = d and kind = 'Pre-trip') then
+    return refuse(act, format('Record the pre-trip inspection of bus %s first. The post-trip follows it.', v.number)); end if;
   if not exists (select 1 from tr_inspection_items where kind = p_kind and active) then
     return refuse(act, format('There is no %s checklist yet. Transportation office staff add its items on Fleet.', lower(p_kind))); end if;
   if jsonb_typeof(p_answers) is distinct from 'array' then return refuse(act, 'Answer every item on the checklist.'); end if;
@@ -483,9 +523,12 @@ create or replace function tr_overview() returns jsonb language sql stable secur
     'stops', (select count(*) from tr_stops where active),
     -- phase 7
     'drivers_not_ready', (select count(*) from drv where not (c ->> 'ready')::boolean),
+    -- A route to cover: its driver is off or not ready and nobody covers it, or its cover's driver is off or not ready.
     'routes_to_cover', (select count(*) from tr_routes r join drv on drv.id = r.driver
-                         where r.active and (drv.c ->> 'absence' = 'Absent' or not (drv.c ->> 'ready')::boolean)
-                           and not exists (select 1 from tr_coverage c where c.route = r.id and c.day = _tr_today())),
+                          left join tr_coverage c on c.route = r.id and c.day = _tr_today()
+                          left join drv cd on cd.id = c.driver
+                         where r.active and case when c.id is null then drv.c ->> 'absence' = 'Absent' or not (drv.c ->> 'ready')::boolean
+                                                 else coalesce(cd.c ->> 'absence' = 'Absent' or not (cd.c ->> 'ready')::boolean, true) end),
     'inspections_failed_today', (select count(*) from tr_inspections where day = _tr_today() and result = 'Failed'),
     'capacity_rule', _tr_rule('road.door_capacity'))
    where _tr_can('transportation.view')

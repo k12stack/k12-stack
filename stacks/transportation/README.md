@@ -187,7 +187,8 @@ district that already has the earlier sample data. It is in its dry run and noth
 
 - **A driver is checked against Human Resource, on the day it is asked** (0238). The district names which of Human
   Resource's credential types a driver must hold (`transportation_driver_credentials`; empty, nothing is checked and
-  the screens say so). A driver missing one, or holding one that has expired, is not put on a route
+  the screens say so; a new district's copy of the setting arrives empty, since the demo's codes are not its Human
+  Resource's). A driver missing one, or holding one that has expired, is not put on a route
   (`tr_save_route`, only when the route's driver changes) or on a day's cover (`tr_cover_route`). One expiring within
   `transportation_credential_warning_days` (default 30), or not yet verified, is shown and does not hold the driver
   back. The credential with the latest expiry counts. Nothing is copied and no number is shown. Whether a background
@@ -196,11 +197,16 @@ district that already has the earlier sample data. It is in its dry run and noth
 - **Cover for a driver who is off** (0238). Human Resource's approved absences make a route's day Absent, and a
   requested one Asked off; the leave type never leaves Human Resource. A Specialist names who covers a route on a day,
   today or ahead (`tr_cover_route`): the driver passes the same check, is not off, is not the route's own driver, does
-  not cover another route that day, and has no route of their own that day unless it is covered too.
+  not cover another route that day, and has no route of their own that day unless it is covered too. A cover is read
+  again each time it is shown: a covering driver since off shows Cover is off, one no longer ready Cover not ready,
+  and both count as routes to cover. A cover does not come off while the route's own driver covers another route that
+  day, and a driver covering a route ahead is not made the regular driver of another route for that day.
 - **Inspections are the district's own checklist** (0238). No inspection rule was read in phase 1, so the checklist
   is the district's (`tr_save_inspection_item`, Pre-trip or Post-trip, critical or not) and no screen says a bus is
   safe. On a school day, the driver of each bus (through its route, or the day's cover) gets a pre-trip to-do in the
-  App, and the post-trip once the pre-trip is in; none while they are off. Every item is answered once, and each
+  App, and the post-trip once the pre-trip is in; none while they are off. No item starts out passed on the form. The
+  driver records one of each a day for the bus (a second tap records nothing twice); office staff may record another
+  after a repair. A post-trip follows the day's pre-trip. Every item is answered once, and each
   failed item says what is wrong (`tr_submit_inspection`; the driver of that bus today, or Fleet staff). A failed
   item raises `transportation.inspection.failed`; Work Order hears it and opens a repair (kind Inspection follow-up,
   High when a critical item failed, else Medium, no category, one per inspection). A failed critical item takes the

@@ -34,17 +34,21 @@ export const checkCell = c => {
 // The background check is shown as on file and cleared, or not, and nothing else of it.
 export const clearedCell = c => c && c.cleared ? pill('On file, cleared', 'ok') : pill('Not on file as cleared', 'warn');
 
-const COVER_TONE = { Driving: 'ok', Covered: 'ok', 'Asked off': 'warn', 'No driver': 'warn', Absent: 'bad', 'Not ready': 'bad' };
+const COVER_TONE = { Driving: 'ok', Covered: 'ok', 'Asked off': 'warn', 'No driver': 'warn', Absent: 'bad', 'Not ready': 'bad', 'Cover is off': 'bad', 'Cover not ready': 'bad' };
 const COVER_SAYS = { Absent: 'The driver is off. Choose who covers it.', 'Not ready': 'The driver is not ready to drive.',
   'Asked off': 'The driver asked to be off; it is not decided yet.', 'No driver': 'No driver is named for this route.' };
 // One route's day, in words.
 export const coverState = r => {
   const p = pill(r.state, COVER_TONE[r.state] || '');
   if (r.state === 'Covered') return p + `<div class="small">${esc(r.covering_name || '')}${r.driver_name ? ' covers for ' + esc(r.driver_name) : ''}${r.note ? ': ' + esc(r.note) : ''}</div>`;
+  // A cover is read again each day it is shown: its driver may since be off, or no longer ready.
+  if (r.state === 'Cover is off') return p + `<div class="small muted">${esc(`${r.covering_name || 'The covering driver'} is off that day. Choose someone else.`)}</div>`;
+  if (r.state === 'Cover not ready') return p + `<div class="small muted">${esc(`${r.covering_name || 'The covering driver'} is not ready to drive${r.why ? ': ' + r.why : ''}.`)}</div>`;
   const why = r.state === 'Not ready' && r.why ? ' ' + r.why.charAt(0).toUpperCase() + r.why.slice(1) + '.' : '';
   return p + (COVER_SAYS[r.state] ? `<div class="small muted">${esc(COVER_SAYS[r.state] + why)}</div>` : '');
 };
-export const needsCover = r => ['Absent', 'Not ready', 'No driver', 'Asked off'].includes(r.state);
+export const needsCover = r => ['Absent', 'Not ready', 'No driver', 'Asked off', 'Cover is off', 'Cover not ready'].includes(r.state);
+export const hasCover = r => ['Covered', 'Cover is off', 'Cover not ready'].includes(r.state);
 // Who could cover a route that day: ready, not off, not already covering, and not the route's own driver. A driver with
 // a route of their own is listed with it; the server refuses them unless their route is covered too.
 export const coverCandidates = (cov, route) => (cov.drivers || [])
@@ -65,13 +69,17 @@ export const failedRow = f => ({ ...f, what: f.items || '', repair: f.work_order
 
 // The inspection form: every item passed or failed, and a few words on each that failed. Critical items say so.
 export const inspectionFields = items => items.flatMap(i => [
-  { name: `ok_${i.id}`, label: i.label + (i.critical ? ' (takes the bus out of service if it fails)' : ''), type: 'select', options: ['Passed', 'Failed'], value: 'Passed', required: true },
+  // No item starts out passed: the driver answers each one.
+  { name: `ok_${i.id}`, label: i.label + (i.critical ? ' (takes the bus out of service if it fails)' : ''), type: 'select', options: ['Passed', 'Failed'], blank: 'Choose', required: true },
   { name: `note_${i.id}`, label: 'What is wrong, if it failed', placeholder: 'Only if it failed' }]);
-export const answersFrom = (f, items) => items.map(i => ({ item: i.id, ok: f[`ok_${i.id}`] !== 'Failed', note: (f[`note_${i.id}`] || '').trim() || null }));
+export const answersFrom = (f, items) => items.map(i => ({ item: i.id, ok: f[`ok_${i.id}`] === 'Passed' ? true : f[`ok_${i.id}`] === 'Failed' ? false : null,
+  note: (f[`note_${i.id}`] || '').trim() || null }));
 // Said before the server is asked, so the driver fixes it on the form.
 export const answersMissing = (answers, items) => {
   const lab = Object.fromEntries(items.map(i => [i.id, i.label]));
-  const bad = answers.filter(a => !a.ok && (a.note || '').length < 3).map(a => lab[a.item]);
+  const blank = answers.filter(a => a.ok == null).map(a => lab[a.item]);
+  if (blank.length) return `Say whether ${blank.join(', ')} passed or failed.`;
+  const bad = answers.filter(a => a.ok === false && (a.note || '').length < 3).map(a => lab[a.item]);
   return bad.length ? `Say what is wrong with ${bad.join(', ')}.` : '';
 };
 

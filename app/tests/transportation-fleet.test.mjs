@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { itemText, checkCell, clearedCell, coverState, needsCover, coverCandidates, odometerCell, todayCell, failedRow,
+import { itemText, checkCell, clearedCell, coverState, needsCover, hasCover, coverCandidates, odometerCell, todayCell, failedRow,
   inspectionFields, answersFrom, answersMissing, nextInspection, myBusSays, doneCell } from '../transportation-fleet.js';
 
 const src = readFileSync(new URL('../transportation-fleet.js', import.meta.url), 'utf8');
@@ -75,6 +75,24 @@ test('the inspection form asks every item, and a failed item needs a few words',
   assert.deepEqual(ans, [{ item: 'a', ok: false, note: 'Soft pedal' }, { item: 'b', ok: true, note: null }]);
   assert.equal(answersMissing(ans, items), '');
   assert.equal(answersMissing(answersFrom({ ok_a: 'Failed', note_a: '', ok_b: 'Failed', note_b: 'no' }, items), items), 'Say what is wrong with Brakes, Mirrors.');
+});
+
+test('a cover whose driver is since off or not ready says so, and can be changed or taken off', () => {
+  const r = { id: 'r', name: 'Route 3', driver_name: 'Hana Kowalski', covering_name: 'Ruth Castillo' };
+  assert.match(coverState({ ...r, state: 'Cover is off' }), /bad.*Cover is off.*Ruth Castillo is off that day\. Choose someone else\./s);
+  assert.match(coverState({ ...r, state: 'Cover not ready', why: 'school bus driver certificate expired' }), /Ruth Castillo is not ready to drive: school bus driver certificate expired\./);
+  assert.equal(needsCover({ state: 'Cover is off' }), true); assert.equal(needsCover({ state: 'Cover not ready' }), true);
+  assert.match(page, /F\.hasCover\(r\)/);
+  assert.equal(hasCover({ state: 'Cover is off' }), true); assert.equal(hasCover({ state: 'Driving' }), false);
+});
+
+test('no item starts out passed: the driver answers each one, and a blank one is named', () => {
+  const items = [{ id: 'a', label: 'Brakes', critical: true }, { id: 'b', label: 'Mirrors', critical: false }];
+  const f = inspectionFields(items);
+  assert.ok(f.filter(x => x.name.startsWith('ok_')).every(x => !x.value && x.blank && x.required));
+  const ans = answersFrom({ ok_a: '', note_a: '', ok_b: 'Passed', note_b: '' }, items);
+  assert.equal(ans[0].ok, null);
+  assert.equal(answersMissing(ans, items), 'Say whether Brakes passed or failed.');
 });
 
 test('My bus says what comes next, and the post-trip follows the pre-trip', () => {

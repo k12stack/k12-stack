@@ -12,14 +12,16 @@
 \set DRV  '00000000-0000-0000-0000-0000000000d3'
 \set KIM  '00000000-0000-0000-0000-0000000000d4'
 \set LEE  '00000000-0000-0000-0000-0000000000d5'
-insert into auth.users (id) values (:'DIRT'), (:'ROU'), (:'DRV'), (:'KIM'), (:'LEE');
+\set MAX  '00000000-0000-0000-0000-0000000000d6'
+insert into auth.users (id) values (:'DIRT'), (:'ROU'), (:'DRV'), (:'KIM'), (:'LEE'), (:'MAX');
 insert into people (id, auth_user_id, full_name, title, level) values
   (:'DIRT', :'DIRT', 'Dana Rhodes', 'Director of Transportation', 3), (:'ROU', :'ROU', 'Rui Ortega', 'Routing Specialist', 2),
-  (:'DRV', :'DRV', 'Dev Barton', 'Bus Driver', 1), (:'KIM', :'KIM', 'Kim Alvarez', 'Bus Driver', 1), (:'LEE', :'LEE', 'Lee Moss', 'Bus Driver', 1);
+  (:'DRV', :'DRV', 'Dev Barton', 'Bus Driver', 1), (:'KIM', :'KIM', 'Kim Alvarez', 'Bus Driver', 1), (:'LEE', :'LEE', 'Lee Moss', 'Bus Driver', 1),
+  (:'MAX', :'MAX', 'Max Ibarra', 'Bus Driver', 1);
 insert into org_units (id, name, kind, reports_to, head_person) values ('transportation', 'Transportation', 'department', 'coo', :'DIRT');
 insert into department_stacks values ('transportation', 'transportation'), ('transportation', 'facilities');
 insert into role_assignments (person_id, department_id, role) values (:'DIRT', 'transportation', 'Director'), (:'ROU', 'transportation', 'Specialist'),
-  (:'DRV', 'transportation', 'Clerk'), (:'KIM', 'transportation', 'Clerk'), (:'LEE', 'transportation', 'Clerk');
+  (:'DRV', 'transportation', 'Clerk'), (:'KIM', 'transportation', 'Clerk'), (:'LEE', 'transportation', 'Clerk'), (:'MAX', 'transportation', 'Clerk');
 update authority_rules set department = 'transportation' where action like 'transportation.%' and role_min is not null;
 \set as 'select set_config(''request.jwt.claims'', jsonb_build_object(''sub'', :''WHO'')::text, false) \\g /dev/null'
 -- Today is a school day here, whatever day the test runs.
@@ -35,7 +37,9 @@ insert into employee_credentials (person, credential_type, number, issued, expir
   (:'KIM', 'SBD', 'SBD-222', :'today'::date - 1000, :'today'::date + 10, :'DIRT', now()),
   (:'KIM', 'MED', 'MED-222', :'today'::date - 30, :'today'::date + 335, null, null),
   (:'LEE', 'SBD', 'SBD-333', :'today'::date - 30, :'today'::date + 900, :'DIRT', now()),
-  (:'LEE', 'MED', 'MED-333', :'today'::date - 30, :'today'::date + 335, :'DIRT', now());
+  (:'LEE', 'MED', 'MED-333', :'today'::date - 30, :'today'::date + 335, :'DIRT', now()),
+  (:'MAX', 'SBD', 'SBD-444', :'today'::date - 30, :'today'::date + 900, :'DIRT', now()),
+  (:'MAX', 'MED', 'MED-444', :'today'::date - 30, :'today'::date + 335, :'DIRT', now());
 insert into leave_types (id, name, source, counts, paid, balance, basis) values ('SICKX', 'Sick leave for a test', 'Local', 'workdays', true, false, 'Test');
 
 select t_ok(not exists (select 1 from unnest(array['tr_inspection_items', 'tr_inspections', 'tr_inspection_answers', 'tr_vehicle_readings', 'tr_coverage']) t
@@ -47,6 +51,21 @@ select t_ok((select value from settings where key = 'transportation_driver_crede
             'Which credentials a driver must hold is a district setting, empty to start, with a warning window of 30 days');
 select t_ok(exists (select 1 from subscriptions where stack = 'facilities' and pattern = 'transportation.inspection.failed' and handler = 'facilities_on_inspection_failed'),
             'Work Order hears a failed inspection');
+-- A new district's settings are copied from the demo's by insert (0014): the demo's credential codes do not come along,
+-- since the new district's Human Resource has none of them and every driver would read as not ready.
+create temp table cred_setting as select * from settings where key = 'transportation_driver_credentials';
+delete from settings where key = 'transportation_driver_credentials';
+update cred_setting set value = '["SCHOOL-BUS", "DOT-MEDICAL"]';
+insert into settings select * from cred_setting;
+select t_ok((select value from settings where key = 'transportation_driver_credentials') = '[]'::jsonb,
+            'A new district never inherits the demo''s credential codes: the setting arrives empty');
+-- "This school year" starts in the month the district's fiscal year starts, whichever month that is.
+select value as fy_month from settings where key = 'fiscal_year_start_month' \gset
+update settings set value = '1' where key = 'fiscal_year_start_month';
+select t_ok(_tr_year_start('2026-12-16') = '2026-01-01' and _tr_year_start('2026-01-01') = '2026-01-01', 'A year that starts in January starts on Jan 1 of the same year');
+update settings set value = '7' where key = 'fiscal_year_start_month';
+select t_ok(_tr_year_start('2026-12-16') = '2026-07-01' and _tr_year_start('2026-03-01') = '2025-07-01', 'A year that starts in July starts on the last Jul 1');
+update settings set value = :'fy_month' where key = 'fiscal_year_start_month';
 
 -- ------------------------------------------------------------------ drivers, a route each for two of them, two buses
 set role authenticated;
@@ -55,6 +74,7 @@ set role authenticated;
 select tr_save_driver(null, :'DRV') ->> 'id' as drv \gset
 select tr_save_driver(null, :'KIM') ->> 'id' as kim \gset
 select tr_save_driver(null, :'LEE') ->> 'id' as lee \gset
+select tr_save_driver(null, :'MAX') ->> 'id' as max \gset
 \set WHO :ROU
 :as
 select tr_save_depot(null, 'North yard', '100 Depot Rd', 29.600000, -95.600000) ->> 'id' as dep \gset
@@ -125,6 +145,12 @@ select t_ok(t_allowed(tr_cover_route(:'r14', :'tomorrow', :'lee', 'Kim is off'))
 select t_ok(exists (select 1 from jsonb_array_elements(tr_coverage(:'tomorrow') -> 'routes') r
                      where r ->> 'id' = :'r14' and r ->> 'state' = 'Covered' and r ->> 'covering_name' = 'Lee Moss'),
             'The route shows who covers it that day');
+-- A driver who covers a route ahead is not made the regular driver of another for that day.
+select tr_save_route(:'r15', 'Route 15', :'bus15', :'lee', :'dep') as r_lee \gset
+select t_ok(not t_allowed(:'r_lee') and :'r_lee'::jsonb ->> 'reason' like 'Lee Moss covers Route 14 north on%',
+            'A driver covering a route on a day ahead is not made the regular driver of another route, which would put them on two');
+select t_ok(t_allowed(tr_cover_route(:'r14', :'tomorrow', null)), 'Coverage can be taken off');
+select t_ok(exists (select 1 from jsonb_array_elements(tr_coverage(:'tomorrow') -> 'routes') r where r ->> 'id' = :'r14' and r ->> 'state' = 'Absent'), 'Taken off, the route needs a driver again');
 -- A driver covering one route that day is not put on a second for the same day.
 select t_ok(t_allowed(tr_save_route(:'r15', 'Route 15', :'bus15', :'lee', :'dep')), 'Lee takes Route 15 as a regular route');
 select t_ok(not t_allowed(tr_cover_route(:'r14', :'today', :'lee')), 'A driver with a route of their own that day does not cover another unless their own is covered');
@@ -135,8 +161,32 @@ set role authenticated;
 :as
 select t_ok(exists (select 1 from jsonb_array_elements(tr_coverage(:'today'::date + 3) -> 'routes') r where r ->> 'id' = :'r14' and r ->> 'state' = 'Asked off'),
             'A day off that is asked for and not decided shows as asked off');
-select t_ok(t_allowed(tr_cover_route(:'r14', :'tomorrow', null)), 'Coverage can be taken off');
-select t_ok(exists (select 1 from jsonb_array_elements(tr_coverage(:'tomorrow') -> 'routes') r where r ->> 'id' = :'r14' and r ->> 'state' = 'Absent'), 'Taken off, the route needs a driver again');
+-- With their own route covered, a driver covers another; that first cover then stays until the second comes off.
+select t_ok(t_allowed(tr_cover_route(:'r15', :'tomorrow', :'max')), 'Max covers Lee''s Route 15 for the day');
+select t_ok(t_allowed(tr_cover_route(:'r14', :'tomorrow', :'lee')), 'so Lee, with their own route covered, covers Route 14 north');
+select tr_cover_route(:'r15', :'tomorrow', null) as r_off \gset
+select t_ok(not t_allowed(:'r_off') and :'r_off'::jsonb ->> 'reason' like 'Lee Moss covers Route 14 north that day%',
+            'Route 15''s cover does not come off while Lee covers Route 14 north, which would put Lee on two routes');
+-- A cover is read again whenever it is shown: a covering driver since off, or no longer ready, shows so.
+reset role;
+insert into absences (person, leave_type, starts, ends, workdays, calendar_days, status) values (:'MAX', 'SICKX', :'tomorrow', :'tomorrow', 1, 1, 'Approved');
+set role authenticated;
+\set WHO :ROU
+:as
+select t_ok(exists (select 1 from jsonb_array_elements(tr_coverage(:'tomorrow') -> 'routes') r where r ->> 'id' = :'r15' and r ->> 'state' = 'Cover is off' and r ->> 'covering_name' = 'Max Ibarra')
+        and exists (select 1 from jsonb_array_elements(tr_coverage(:'tomorrow') -> 'routes') r where r ->> 'id' = :'r14' and r ->> 'state' = 'Covered'),
+            'A route whose covering driver is since off that day shows so; a sound cover still shows as covered');
+select t_ok(t_allowed(tr_cover_route(:'r14', :'tomorrow', null)) and t_allowed(tr_cover_route(:'r15', :'tomorrow', null)), 'Both covers come off, in turn');
+select t_ok(t_allowed(tr_cover_route(:'r15', :'today', :'max')), 'Max covers Route 15 today');
+reset role;
+insert into absences (person, leave_type, starts, ends, workdays, calendar_days, status) values (:'MAX', 'SICKX', :'today', :'today', 1, 1, 'Approved');
+set role authenticated;
+\set WHO :ROU
+:as
+select t_ok((tr_overview() ->> 'routes_to_cover')::int = 1, 'The overview counts a route whose cover is off as a route to cover');
+reset role;
+delete from absences where person = :'MAX';
+delete from tr_coverage where route = :'r15';
 
 -- ------------------------------------------------------------------ the checklist
 \set WHO :KIM
@@ -164,6 +214,8 @@ select t_ok(not t_allowed(tr_submit_inspection(:'bus14', 'Pre-trip', jsonb_build
             'An answer is for an item on this checklist');
 select tr_submit_inspection(:'bus14', 'Pre-trip', jsonb_build_array(jsonb_build_object('item', :'i_brakes', 'ok', true), jsonb_build_object('item', :'i_lights', 'ok', true)), 1000) as ins1 \gset
 select t_ok(t_allowed(:'ins1') and :'ins1'::jsonb ->> 'result' = 'Passed', 'The driver records a passed pre-trip inspection with the odometer');
+select t_ok(not t_allowed(tr_submit_inspection(:'bus14', 'Pre-trip', jsonb_build_array(jsonb_build_object('item', :'i_brakes', 'ok', true), jsonb_build_object('item', :'i_lights', 'ok', true)))),
+            'A driver records one pre-trip a day for a bus, so a second tap records nothing twice');
 select t_ok(exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'title' = 'Post-trip inspection: bus 14')
         and not exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'title' like 'Pre-trip%'),
             'Once the pre-trip is done, the post-trip waits in the App');
@@ -187,6 +239,8 @@ select t_ok(not t_allowed(tr_submit_inspection(:'bus14', 'Pre-trip', '[]')), 'So
 -- A failed critical item opens a work order and takes the bus out of service; the event carries ids and counts only.
 \set WHO :ROU
 :as
+select tr_submit_inspection(:'bus15', 'Post-trip', jsonb_build_array(jsonb_build_object('item', :'i_child', 'ok', true))) as post_first \gset
+select t_ok(not t_allowed(:'post_first') and :'post_first'::jsonb ->> 'reason' like '%pre-trip%', 'A post-trip follows the day''s pre-trip on that bus');
 select tr_submit_inspection(:'bus15', 'Pre-trip', jsonb_build_array(jsonb_build_object('item', :'i_brakes', 'ok', false, 'note', 'Soft pedal'), jsonb_build_object('item', :'i_lights', 'ok', true)), 52000) as ins2 \gset
 select t_ok(t_allowed(:'ins2') and :'ins2'::jsonb ->> 'result' = 'Failed' and (:'ins2'::jsonb ->> 'out_of_service')::boolean,
             'Transportation office staff record an inspection of any bus; a failed critical item takes the bus out of service');
