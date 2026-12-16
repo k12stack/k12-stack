@@ -7,7 +7,7 @@ import ActivityKit
 /// campus and when the work started: never the title, a requester's name or a note, because the Lock Screen is
 /// seen by anyone holding the phone.
 struct JobActivityAttributes: ActivityAttributes {
-    struct ContentState: Codable, Hashable {
+    struct ContentState: Codable, Hashable, Sendable {
         var campus: String?
         var dueAt: Date?
     }
