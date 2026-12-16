@@ -46,14 +46,21 @@ enum Glances {
         }
         guard let job else { return }
         let state = JobActivityAttributes.ContentState(campus: job.campus, dueAt: job.dueAt)
-        if let current = running.first(where: { $0.attributes.workOrder == job.id }) {
-            await current.update(ActivityContent(state: state, staleDate: nil))
-            return
-        }
+        if await updateRunning(id: job.id, state: state) { return }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         _ = try? Activity.request(attributes: JobActivityAttributes(workOrder: job.id, started: .now),
                                   content: ActivityContent(state: state, staleDate: nil),
                                   pushType: nil)
+    }
+
+    /// Updates the running activity for this work order, if there is one. Off the main actor, so the activity
+    /// (which is not Sendable) never crosses from one to the other.
+    private nonisolated static func updateRunning(id: String, state: JobActivityAttributes.ContentState) async -> Bool {
+        for activity in Activity<JobActivityAttributes>.activities where activity.attributes.workOrder == id {
+            await activity.update(ActivityContent(state: state, staleDate: nil))
+            return true
+        }
+        return false
     }
     #endif
 }
