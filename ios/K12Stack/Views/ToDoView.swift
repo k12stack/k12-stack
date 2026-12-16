@@ -140,6 +140,14 @@ struct ToDoView: View {
             } footer: {
                 Text("Scan it or choose the PDF, check the lines, and send it to the construction manager.")
             }
+        case let .release(run):
+            Section {
+                NavigationLink(value: Route.release(run)) {
+                    Label("Release with Face ID", systemImage: "faceid")
+                }
+            } footer: {
+                Text("See every invoice in the run and who approved it, then confirm it's you with Face ID.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {

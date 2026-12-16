@@ -66,10 +66,13 @@ const MAY_CALL = [
   // when someone else sent it); and a quote's vendor before the requisition opens with the quote on it.
   'document_upload_path', 'pay_app_form', 'submit_pay_app_upload', 'invoice_upload_form', 'upload_invoice',
   'enter_inbox_invoice', 'return_inbox_invoice', 'quote_upload_form',
+  // Releasing a payment run with Face ID (0239): the person's phones, adding or removing one, and a two-minute
+  // challenge. The release itself goes through the payment-release service, which checks the signature first.
+  'release_key_status', 'register_release_key', 'remove_release_key', 'release_challenge',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
-const MAY_REACH = ['wo-help'];
+const MAY_REACH = ['wo-help', 'payment-release'];
 
 test('the phone calls only the server functions the App may call', () => {
   const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
@@ -267,7 +270,11 @@ test('the encryption answer in Info.plist still matches the code', () => {
       `${file} adds its own encryption: ask the owner to answer Apple's encryption question again before shipping`);
     if (/import CryptoKit/.test(text)) {
       const uses = text.match(/\b(SHA256|SHA384|SHA512|Insecure|AES|ChaChaPoly|HMAC|P256|P384|P521|Curve25519|HKDF)\b/g) || [];
-      for (const u of uses) assert.ok(/^SHA(256|384|512)$/.test(u), `${file} uses CryptoKit ${u}: the encryption answer needs a fresh look`);
+      // A P-256 signing key that proves who is releasing a payment is authentication, which Apple's export
+      // question leaves out of "encryption"; key agreement or anything that hides data would not be.
+      const signingOnly = (u) => u === 'P256' && !/P256\.KeyAgreement|SharedSecret/.test(text)
+        && /SecureEnclave\.P256\.Signing/.test(text);
+      for (const u of uses) assert.ok(/^SHA(256|384|512)$/.test(u) || signingOnly(u), `${file} uses CryptoKit ${u}: the encryption answer needs a fresh look`);
     }
   }
 });
@@ -531,4 +538,21 @@ test('a document goes only to the district bucket, and nothing is entered or sen
   assert.ok(/func startRequisition[\s\S]*?assistant\.open\(\.process, key: QuoteForm\.process/.test(model));
   const migration = read('supabase/migrations/0238_phone_uploads.sql');
   assert.ok(/'finance\.invoice_inbox'[\s\S]*?'\{inapp\}'/.test(migration), 'an invoice sent to Accounts Payable sends no email by default');
+});
+
+test('a payment run is released only with a Face ID signature from a key kept in the Secure Enclave', () => {
+  const signer = code(read('ios/K12Stack/Services/ReleaseSigner.swift'));
+  assert.ok(/SecureEnclave\.P256\.Signing\.PrivateKey/.test(signer), 'the key is made in the Secure Enclave');
+  assert.ok(/\.biometryCurrentSet/.test(signer), 'a new Face ID enrollment makes the key unusable');
+  assert.ok(/deviceOwnerAuthenticationWithBiometrics/.test(signer), 'Face ID only, with no passcode fallback');
+  assert.ok(/kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly/.test(signer), 'the key stays on this phone');
+  const swift = sourceSwift.map((f) => code(readFileSync(f, 'utf8'))).join('\n');
+  assert.ok(!/release_payment_run/.test(swift), 'the phone never calls the release without the signature');
+  const view = code(read('ios/K12Stack/Views/ReleaseView.swift'));
+  assert.ok(!/Backend|ServerCall|URLSession/.test(view), 'the release screen reaches the server only through the model');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(/func release\([\s\S]*?signer\.sign\([\s\S]*?backend\.call\(\.paymentRelease/.test(model), 'the signature comes before the call');
+  const migration = read('supabase/migrations/0239_phone_release.sql');
+  assert.ok(/'finance\.release_phone'/.test(migration), 'the person is told when a phone is added or removed');
+  assert.ok(/revoke all on (table )?release_keys/i.test(migration) || /revoke[\s\S]*release_keys[\s\S]*authenticated/i.test(migration), 'keys are not readable as a table');
 });

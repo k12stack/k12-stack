@@ -73,12 +73,18 @@ struct GuidedStepsView: View {
             }
             HStack(spacing: 12) {
                 if let item = step.decide {
-                    if case let .payApp(cc) = ToDoReview.action(for: item) {
+                    switch ToDoReview.action(for: item) {
+                    case let .payApp(cc):
                         NavigationLink(value: Route.payApp(cc)) {
                             Text("Upload it")
                         }
                         .buttonStyle(.borderedProminent)
-                    } else {
+                    case let .release(run):
+                        NavigationLink(value: Route.release(run)) {
+                            Text("Release")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    default:
                         NavigationLink(value: Route.decide(item)) {
                             Text("Decide")
                         }

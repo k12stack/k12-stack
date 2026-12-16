@@ -38,3 +38,6 @@ verify_jwt = false    # signers have no account: the database checks each link (
 
 [functions.wo-help]
 verify_jwt = false    # checks the session itself and acts as the signed-in person; reads the district's AI key only after the database says yes
+
+[functions.payment-release]
+verify_jwt = false    # checks the session itself and acts as the signed-in person; marks a challenge checked with the service key only after the phone's Face ID signature checks out
