@@ -70,6 +70,18 @@ public struct Decision: Sendable, Equatable {
                 Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing changes on the invoice.", call: nil),
             ]
             note = "Accounts Payable has no decline step for an invoice. To dispute one, resolve it in K12 Stack."
+        case ("finance.expense_reports", _):
+            // A staff member's month of mileage (or other travel) that reached their supervisor (Core 0232). Finance's
+            // decide_expense_report checks again that this person may approve it.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the reimbursement. It goes to Accounts Payable for the next payment run.",
+                       call: .decide_expense_report),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to the employee.", call: nil),
+                Option(choice: .decline, label: "Return",
+                       effect: "Sends it back to the employee with your reason, so they can fix it and send it again.",
+                       needsReason: true, call: .decide_expense_report),
+            ]
         default:
             return nil
         }
@@ -117,6 +129,10 @@ public struct Decision: Sendable, Equatable {
             return .object(["p_req": id, "p_decision": .string(option.choice == .hold ? "Returned" : "Denied"), "p_reason": .string(reason)])
         case .approve_invoice:
             return .object(["p_invoice": id])
+        case .decide_expense_report:
+            var args: [String: JSONValue] = ["p_report": id, "p_approve": .bool(option.choice == .approve)]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
         default:
             return nil
         }
@@ -128,7 +144,12 @@ public struct Decision: Sendable, Equatable {
         case (.approve, _): return "Approved."
         case (.hold, nil): return "Held. It stays on your list."
         case (.hold, _): return "Sent back to the requester with your reason."
-        case (.decline, _): return option.label == "Deny" ? "Denied, with your reason." : "Declined, with your reason."
+        case (.decline, _):
+            switch option.label {
+            case "Deny": return "Denied, with your reason."
+            case "Return": return "Sent back to the employee with your reason."
+            default: return "Declined, with your reason."
+            }
         }
     }
 }

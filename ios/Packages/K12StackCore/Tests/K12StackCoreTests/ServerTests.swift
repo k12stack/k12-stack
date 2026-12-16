@@ -79,7 +79,8 @@ final class ServerTests: XCTestCase {
             "my_work", "my_work_review", "my_measures", "my_processes", "process_step", "my_answers", "answer_step",
             "my_work_orders", "work_order_card", "update_work_order", "issue_part", "my_campuses", "set_campus_address",
             "approve_absence", "deny_absence", "approve_requisition", "decide_requisition", "approve_invoice", "ai_check",
-            "my_mileage", "log_tracked_mileage", "submit_expense_report",
+            "my_mileage", "log_tracked_mileage", "submit_expense_report", "decide_expense_report",
+            "my_location_sharing", "share_location_with_supervisors", "share_my_location", "clear_my_location", "staff_map",
             "ai_district_key_status", "ai_district_key_save", "ai_district_key_remove",
             "ai_my_key_status", "ai_my_key_save", "ai_my_key_remove",
         ])

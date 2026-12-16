@@ -10,7 +10,7 @@ public struct Campus: Sendable, Equatable, Hashable {
     public var name: String
     public var latitude: Double?
     public var longitude: Double?
-    /// The street address the district recorded (0232), shown wherever the app names the campus.
+    /// The street address the district recorded (0233), shown wherever the app names the campus.
     public var address: String?
 
     public init(key: String, name: String, latitude: Double? = nil, longitude: Double? = nil, address: String? = nil) {

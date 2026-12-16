@@ -26,9 +26,9 @@ update settings set value = '"Demo ISD (synthetic)"' where key = 'district_name'
 update settings set value = '"DEMO"' where key = 'district_short';
 update settings set value = 'true' where key = 'demo_mode';
 update settings set value = '"RENT"' where key = 'rental_revenue_account';
--- Mileage in the demo (0133, 0230). A made-up rate for a made-up district, not a published one: a real district enters
--- its own from its travel policy. The commute setting stays empty, so the phone leaves home-to-base driving out.
-update settings set value = '0.7', basis = 'Demo value (synthetic). Not a published or adopted rate.' where key = 'travel_mileage_rate';
+-- Mileage in the demo (0133, 0230, 0232). The owner's $0.75 a mile, the default every district starts with; a real district
+-- changes it to match its travel policy. The commute setting stays empty, so the phone leaves home-to-base driving out.
+update settings set value = '0.75', basis = 'Owner default (Dec 15, 2026): $0.75 a mile. Change it in Settings to match the district''s travel policy.' where key = 'travel_mileage_rate';
 update settings set value = '"TRAVEL"' where key = 'travel_mileage_account';
 
 -- ===========================================================================

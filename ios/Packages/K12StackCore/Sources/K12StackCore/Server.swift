@@ -29,7 +29,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case decide_requisition
     case approve_invoice
     case ai_check
-    // Campuses and their street addresses (Facilities 0232); a Facilities manager sets an address.
+    // Campuses and their street addresses (Facilities 0233); a Facilities manager sets an address.
     case my_campuses
     case set_campus_address
     // Mileage the phone tracks (Finance 0133, Core 0230): the district's rate and the person's own report, a day's
@@ -37,6 +37,15 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case my_mileage
     case log_tracked_mileage
     case submit_expense_report
+    // A supervisor deciding a staff member's monthly mileage report from the to-do list (Core 0232).
+    case decide_expense_report
+    // Sharing where the phone is with the person's supervisors, by their own choice, in work hours (Core 0232), and
+    // the map of staff who chose to share it.
+    case my_location_sharing
+    case share_location_with_supervisors
+    case share_my_location
+    case clear_my_location
+    case staff_map
     case ai_district_key_status
     case ai_district_key_save
     case ai_district_key_remove

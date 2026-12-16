@@ -1,4 +1,4 @@
--- Campus addresses (0232): a Facilities manager sets them, everyone on staff sees them, and work orders carry them.
+-- Campus addresses (0233): a Facilities manager sets them, everyone on staff sees them, and work orders carry them.
 -- Run: core/tests/run.sh stacks/facilities/tests/campus_addresses.test.sql
 \set MIKE '00000000-0000-0000-0000-000000000006'
 \set TOM  '00000000-0000-0000-0000-000000000011'
