@@ -80,6 +80,8 @@ final class ServerTests: XCTestCase {
             "my_work_orders", "work_order_card", "update_work_order", "issue_part",
             "approve_absence", "deny_absence", "approve_requisition", "decide_requisition", "approve_invoice", "ai_check",
             "my_mileage", "log_tracked_mileage", "submit_expense_report",
+            "ai_district_key_status", "ai_district_key_save", "ai_district_key_remove",
+            "ai_my_key_status", "ai_my_key_save", "ai_my_key_remove",
         ])
     }
 

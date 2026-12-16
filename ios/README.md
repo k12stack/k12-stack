@@ -4,6 +4,9 @@ The native app. Its first job is voice: with the app closed, a person says "Hey 
 they need, and K12 Stack's own server answers as that person.
 
 - "Am I low on any stock" and "Is there money in this account" are answers the stacks publish (`my_answers`, `answer_step`).
+- "How many work orders are in the system", "What's our mean time to resolution" and the other questions in
+  `docs/work-orders/2026-12-15-more-shortcuts.md` are answers too (0228), each offered only to the people who read
+  its records. "Submit a work order" asks maintenance or technology first.
 - "It's cold in my room" starts the maintenance request the Work Order Stack publishes (`my_processes`, `process_step`).
   Siri reads it back and sends it only after a yes.
 

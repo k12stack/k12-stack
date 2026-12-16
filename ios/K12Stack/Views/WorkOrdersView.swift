@@ -8,59 +8,62 @@ struct WorkOrdersView: View {
 
     var body: some View {
         List {
-            if let list = model.workOrders {
-                if let next = list.next {
-                    Section("Next up") {
-                        NavigationLink(value: Route.workOrder(next.id)) {
-                            WorkOrderRow(order: next, showsAssignee: false)
-                        }
-                    }
-                }
-                let later = Array(list.open.dropFirst())
-                if !later.isEmpty {
-                    Section("Also assigned to you") {
-                        ForEach(later) { order in
-                            NavigationLink(value: Route.workOrder(order.id)) {
-                                WorkOrderRow(order: order, showsAssignee: false)
+            GlassRows {
+                if let list = model.workOrders {
+                    if let next = list.next {
+                        Section("Next up") {
+                            NavigationLink(value: Route.workOrder(next.id)) {
+                                WorkOrderRow(order: next, showsAssignee: false)
                             }
                         }
                     }
-                }
-                if list.open.isEmpty {
+                    let later = Array(list.open.dropFirst())
+                    if !later.isEmpty {
+                        Section("Also assigned to you") {
+                            ForEach(later) { order in
+                                NavigationLink(value: Route.workOrder(order.id)) {
+                                    WorkOrderRow(order: order, showsAssignee: false)
+                                }
+                            }
+                        }
+                    }
+                    if list.open.isEmpty {
+                        Section {
+                            Text("Nothing is assigned to you right now.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if list.mayAssign, !list.waiting.isEmpty {
+                        Section {
+                            ForEach(list.waiting) { order in
+                                NavigationLink(value: Route.workOrder(order.id)) {
+                                    WorkOrderRow(order: order, showsAssignee: false)
+                                }
+                            }
+                        } header: {
+                            Text("New, nobody has them")
+                        } footer: {
+                            Text("Open one to assign it.")
+                        }
+                    }
+                    if !list.finished.isEmpty {
+                        Section("Finished this week") {
+                            ForEach(list.finished) { order in
+                                NavigationLink(value: Route.workOrder(order.id)) {
+                                    WorkOrderRow(order: order, showsAssignee: false)
+                                }
+                            }
+                        }
+                    }
+                } else {
                     Section {
-                        Text("Nothing is assigned to you right now.")
+                        Text("Work orders are not part of your job here.")
                             .foregroundStyle(.secondary)
                     }
                 }
-                if list.mayAssign, !list.waiting.isEmpty {
-                    Section {
-                        ForEach(list.waiting) { order in
-                            NavigationLink(value: Route.workOrder(order.id)) {
-                                WorkOrderRow(order: order, showsAssignee: false)
-                            }
-                        }
-                    } header: {
-                        Text("New, nobody has them")
-                    } footer: {
-                        Text("Open one to assign it.")
-                    }
-                }
-                if !list.finished.isEmpty {
-                    Section("Finished this week") {
-                        ForEach(list.finished) { order in
-                            NavigationLink(value: Route.workOrder(order.id)) {
-                                WorkOrderRow(order: order, showsAssignee: false)
-                            }
-                        }
-                    }
-                }
-            } else {
-                Section {
-                    Text("Work orders are not part of your job here.")
-                        .foregroundStyle(.secondary)
-                }
             }
         }
+        .glassList()
         .navigationTitle("Work orders")
         .refreshable { await model.loadWorkOrders() }
         .task { await model.loadWorkOrders() }

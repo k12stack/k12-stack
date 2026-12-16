@@ -31,6 +31,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_opening_balance_line`
 - `add_pay_adjustment`
 - `add_to_deposit`
+- `ai_district_key_remove`
+- `ai_district_key_save`
 - `answer_legal_review`
 - `answer_step`
 - `app_departments`

@@ -35,3 +35,6 @@ verify_jwt = false    # /scheduled has no session (checked by KICK_SECRET); /cre
 
 [functions.signatures]
 verify_jwt = false    # signers have no account: the database checks each link (public_signature_file); ?do=seal is checked by KICK_SECRET
+
+[functions.wo-help]
+verify_jwt = false    # checks the session itself and acts as the signed-in person; reads the district's AI key only after the database says yes

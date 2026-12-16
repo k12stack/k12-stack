@@ -14,7 +14,7 @@ struct MileageView: View {
     private var tracker: MileageTracker { model.mileage }
 
     var body: some View {
-        List {
+        List { GlassRows {
             Section {
                 HStack(spacing: 12) {
                     Image(systemName: tracker.enabled ? (tracker.isDriving ? "car.fill" : "location.fill") : "location.slash")
@@ -107,7 +107,8 @@ struct MileageView: View {
                         .foregroundStyle(.orange)
                 }
             }
-        }
+        } }
+        .glassList()
         .navigationTitle("Mileage")
         .task { district = await model.mileageDistrict() }
         .refreshable { district = await model.mileageDistrict() }
@@ -167,7 +168,7 @@ struct MileageDayView: View {
     private var today: String { MileageMath.day(Date()) }
 
     var body: some View {
-        List {
+        List { GlassRows {
             if let done {
                 Section {
                     Label(done, systemImage: "checkmark.circle.fill")
@@ -212,7 +213,8 @@ struct MileageDayView: View {
                         .foregroundStyle(.orange)
                 }
             }
-        }
+        } }
+        .glassList()
         .navigationTitle(MileageMath.dayTitle(day))
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -297,7 +299,7 @@ struct MileageSettingsView: View {
     }
 
     var body: some View {
-        Form {
+        Form { GlassRows {
             Section {
                 Toggle("Track my mileage", isOn: Binding(get: { tracker.enabled }, set: { on in
                     if on {
@@ -349,7 +351,8 @@ struct MileageSettingsView: View {
             } footer: {
                 Text("Deletes every trip, home and base from this phone and turns tracking off. Days already approved stay on your mileage report. Signing out or changing district deletes them too.")
             }
-        }
+        } }
+        .glassList()
         .navigationTitle("Mileage")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Delete your trips?", isPresented: $confirmDelete, titleVisibility: .visible) {

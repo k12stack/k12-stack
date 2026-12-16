@@ -19,7 +19,7 @@ struct DecisionCardView: View {
 
     var body: some View {
         CardFrame(title: card.title) {
-            ForEach(Array(card.lines.enumerated()), id: \.offset) { _, line in
+            ForEach(Array(card.lines.enumerated()), id: \.offset) { index, line in
                 HStack(alignment: .firstTextBaseline) {
                     Text(line.label)
                         .foregroundStyle(.secondary)
@@ -28,6 +28,7 @@ struct DecisionCardView: View {
                         .multilineTextAlignment(.trailing)
                 }
                 .font(.subheadline)
+                .stripe(index)
                 .accessibilityElement(children: .combine)
             }
             if !card.reasons.isEmpty {
@@ -117,7 +118,7 @@ struct DecisionCardView: View {
                     Text("Confirm \(option.label.lowercased())")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 .tint(option.choice == .decline ? Color.red : Color.accentColor)
                 .disabled(busy || (option.needsReason && reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
             }
@@ -134,9 +135,9 @@ struct DecisionCardView: View {
         }
         .accessibilityHint(recommended ? "Recommended. \(option.effect)" : option.effect)
         if recommended {
-            button.buttonStyle(.borderedProminent)
+            button.buttonStyle(.glassProminent)
         } else {
-            button.buttonStyle(.bordered)
+            button.buttonStyle(.glass)
         }
     }
 }
@@ -235,53 +236,56 @@ struct EvidenceSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            if !card.verdict.isEmpty { Text(card.verdict).fontWeight(.semibold) }
-                            if !card.summary.isEmpty { Text(card.summary).font(.footnote) }
+                GlassRows {
+                    Section {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                if !card.verdict.isEmpty { Text(card.verdict).fontWeight(.semibold) }
+                                if !card.summary.isEmpty { Text(card.summary).font(.footnote) }
+                            }
+                        } icon: {
+                            Image(systemName: Tone.symbol(card.tone))
+                                .foregroundStyle(Tone.color(card.tone))
                         }
-                    } icon: {
-                        Image(systemName: Tone.symbol(card.tone))
-                            .foregroundStyle(Tone.color(card.tone))
+                    } header: {
+                        Text("Why")
                     }
-                } header: {
-                    Text("Why")
-                }
-                Section {
-                    ForEach(Array(card.reasons.enumerated()), id: \.offset) { _, reason in
-                        VStack(alignment: .leading, spacing: 4) {
-                            CheckRow(reason: reason, settled: true)
-                            if let fix = reason.fix, !fix.isEmpty {
-                                Text(fix)
-                                    .font(.footnote)
-                                    .padding(.leading, 26)
+                    Section {
+                        ForEach(Array(card.reasons.enumerated()), id: \.offset) { _, reason in
+                            VStack(alignment: .leading, spacing: 4) {
+                                CheckRow(reason: reason, settled: true)
+                                if let fix = reason.fix, !fix.isEmpty {
+                                    Text(fix)
+                                        .font(.footnote)
+                                        .padding(.leading, 26)
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("The checks")
+                    } footer: {
+                        Text("These are your district's own checks in K12 Stack. They run again on the server when you decide.")
+                    }
+                    if !card.lines.isEmpty {
+                        Section("The facts") {
+                            ForEach(Array(card.lines.enumerated()), id: \.offset) { _, line in
+                                LabeledContent(line.label, value: line.value)
                             }
                         }
                     }
-                } header: {
-                    Text("The checks")
-                } footer: {
-                    Text("These are your district's own checks in K12 Stack. They run again on the server when you decide.")
-                }
-                if !card.lines.isEmpty {
-                    Section("The facts") {
-                        ForEach(Array(card.lines.enumerated()), id: \.offset) { _, line in
-                            LabeledContent(line.label, value: line.value)
-                        }
-                    }
-                }
-                if let decision {
-                    Section("What each choice does") {
-                        ForEach(decision.options) { option in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(option.label).fontWeight(.medium)
-                                Text(option.effect).font(.footnote).foregroundStyle(.secondary)
+                    if let decision {
+                        Section("What each choice does") {
+                            ForEach(decision.options) { option in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(option.label).fontWeight(.medium)
+                                    Text(option.effect).font(.footnote).foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
                 }
             }
+            .glassList()
             .navigationTitle("Supporting information")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
