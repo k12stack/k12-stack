@@ -34,7 +34,7 @@ select set_config('request.jwt.claim.sub', :'TOM', false);
 select ai_route() as r \gset
 select t_ok(t_allowed(:'r'::jsonb) and (:'r'::jsonb ->> 'org')::uuid = :'A' and not (:'r'::jsonb #>> '{district,has_key}')::boolean and not (:'r'::jsonb #>> '{internal,set}')::boolean,
             'The service learns Tom''s district from the database: no key, no server yet');
-select t_ok(not (:'r'::jsonb #>> '{personal,allowed}')::boolean, 'Personal keys are off until the district turns them on');
+select t_ok((:'r'::jsonb #>> '{personal,allowed}')::boolean and not (:'r'::jsonb #>> '{personal,has_key}')::boolean, 'Personal keys are allowed unless the district turns them off; Tom has none yet');
 select t_ok(:'r'::jsonb::text not like '%fake-key%', 'The route never carries a key');
 select t_ok(not t_allowed(ai_internal_server_save('http://10.0.0.5:11434', 'llama3.1')), 'A technician can''t declare the district''s model server');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000ff', false);
@@ -58,7 +58,7 @@ select t_ok((ai_key_for_call(:'A', :'TOM', 'internal') ->> 'url') = 'http://10.0
 select t_ok(ai_key_for_call(:'B', :'TOM', 'district') is null, 'Naming District B for Tom reads nothing: he is not in District B');
 select t_ok(ai_key_for_call(:'A', :'BEN', 'district') is null, 'Naming District A for Ben reads nothing');
 select t_ok((ai_key_for_call(:'B', :'BEN', 'district') ->> 'key') = 'fake-key-for-district-b-000000000000-B0B0', 'Ben gets District B''s key, and only that one');
-select t_ok(ai_key_for_call(:'A', :'TOM', 'personal') is null, 'No personal key is read while they are off');
+select t_ok(ai_key_for_call(:'A', :'TOM', 'personal') is null, 'No personal key is read while he has none');
 select set_config('k12.org', :'A', false);
 select t_ok(exists (select 1 from audit_log where action = 'ai.district_key.used' and actor = :'TOM'), 'Each read is in the audit log, under the person it was for');
 select t_ok(_sis_cipher((select key_cipher from ai_district_keys where org_id = :'A')) = 9, 'Keys are sealed with AES-256');
@@ -75,19 +75,34 @@ select t_ok((select reasons #> '{0,removed}' from ai_use_log where use_case = 'w
             'The log keeps counts');
 select t_ok((select outcome = 'Denied' and data_categories = '{student_record}' from ai_use_log where action = 'outbound.refused'), 'A refusal is logged as denied, with its class');
 
--- ===== Personal keys: off by default, allow-listed when on =====
+-- ===== Personal keys: allowed by default, allow-listed, and a district can turn them off =====
 select set_config('k12.org', :'A', false);
-select t_ok(not _ai_personal_on(), 'Personal keys are off by default');
+select t_ok(_ai_personal_on(), 'Personal keys are allowed by default (founder, 2026-12-16)');
+insert into settings (key, value, basis) select 'ai_personal_keys', '"off"', 'Test' where not exists (select 1 from settings where key = 'ai_personal_keys');
+update settings set value = '"off"' where key = 'ai_personal_keys';
+select t_ok(not _ai_personal_on(), 'A district can turn them off');
+select set_config('k12.org', '', false);
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'TOM', false);
+select t_ok(not t_allowed(ai_my_key_save('openai', 'gpt-own', 'fake-key-for-tests-0000000000000000-O1x2')), 'While off, no one can save a personal key');
+reset role;
+select set_config('k12.org', :'A', false);
 update settings set value = '"allowed"' where key = 'ai_personal_keys';
-insert into settings (key, value, basis) select 'ai_personal_keys', '"allowed"', 'Test' where not exists (select 1 from settings where key = 'ai_personal_keys');
 select set_config('k12.org', '', false);
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'TOM', false);
 select t_ok(not t_allowed(ai_my_key_save('openai', 'gpt-own', 'fake-key-for-tests-0000000000000000-O1x2', 'https://models.example.test/v1')), 'A personal key for a server off the list is refused (K12-SEC-033)');
-select t_ok(t_allowed(ai_my_key_save('openai', 'gpt-own', 'fake-key-for-tests-0000000000000000-O1x2')), 'With the district''s yes, Tom saves his own OpenAI key');
+select t_ok(t_allowed(ai_my_key_save('openai', 'gpt-own', 'fake-key-for-tests-0000000000000000-O1x2')), 'Tom saves his own OpenAI key');
 reset role;
 select t_ok((ai_key_for_call(:'A', :'TOM', 'personal') ->> 'key') = 'fake-key-for-tests-0000000000000000-O1x2', 'and the service may read it for him');
 select t_ok(ai_key_for_call(:'B', :'TOM', 'personal') is null, 'never under another district');
+select set_config('k12.org', :'A', false);
+update settings set value = '"off"' where key = 'ai_personal_keys';
+select set_config('k12.org', '', false);
+select t_ok(ai_key_for_call(:'A', :'TOM', 'personal') is null, 'Once the district turns them off, his saved key is no longer read');
+select set_config('k12.org', :'A', false);
+update settings set value = '"allowed"' where key = 'ai_personal_keys';
+select set_config('k12.org', '', false);
 
 -- ===== Names of the district's own people (R7, "Fix names first") =====
 select set_config('k12.org', :'A', false);

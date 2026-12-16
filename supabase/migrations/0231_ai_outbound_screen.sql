@@ -15,7 +15,9 @@
 --      service key. A key is never read for a district other than the caller's (R2), and never by a browser.
 --   4. ai_my_key() is no longer callable from the browser's role (K12-SEC-032), and a personal key's server address
 --      must be on the allow-list (K12-SEC-033).
---   5. Personal AI keys are off unless the district turns them on (founder: each district brings its own key).
+--   5. Personal AI keys stay allowed unless the district turns them off. Founder, 2026-12-16: "allow personal keys
+--      because the text will be filtered before leaving the network." What they send passes the same filter, and their
+--      server address must be on the provider list (4).
 --   6. ai_outbound_note: what the screen removed or refused goes in the district's AI log (ai_use_log). Never the text.
 --   7. pir_assist_input: items flagged as student, personnel, legal or security material go only to the district's own
 --      model server, whatever the district's setting says.
@@ -180,7 +182,7 @@ create or replace function ai_my_key_save(p_provider text, p_model text, p_key t
 declare me uuid := current_person_id(); k text := trim(coalesce(p_key, '')); u text := nullif(trim(coalesce(p_base_url, '')), '');
 begin
   if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in first.'); end if;
-  if not _ai_personal_on() then return refuse('ai.personal_key', 'Your district has not turned personal AI keys on (setting ai_personal_keys). The district''s own key is used instead.'); end if;
+  if not _ai_personal_on() then return refuse('ai.personal_key', 'Your district has turned personal AI keys off (setting ai_personal_keys). The district''s own key is used instead.'); end if;
   if p_provider not in ('anthropic', 'openai') then return refuse('ai.personal_key', 'Choose Anthropic, or OpenAI (or a server that speaks its shape).'); end if;
   if length(trim(coalesce(p_model, ''))) < 2 then return refuse('ai.personal_key', 'Name the model, as your provider spells it.'); end if;
   if length(k) < 20 or length(k) > 400 or k ~ '\s' then return refuse('ai.personal_key', 'That does not look like an API key.'); end if;
@@ -198,15 +200,14 @@ exception when raise_exception then
   raise;
 end $$;
 
--- ---------------------------------------------------------------- 5. personal keys off unless the district turns them on
+-- ---------------------------------------------------------------- 5. personal keys: allowed unless the district turns them off
+-- Same default as 0201 ("allowed" when the setting is missing). Only the text of the district's choice changes.
 create or replace function _ai_personal_on() returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce(_setting('ai_personal_keys') #>> '{}', 'off') = 'allowed'
+  select coalesce(_setting('ai_personal_keys') #>> '{}', 'allowed') <> 'off'
 $$;
-update settings set value = '"off"',
-  basis = 'A district choice. "off" (the default): only the district''s own key or its own model server is used. "allowed": a person may also save their own AI key and use it for drafting help on their own work; every suggestion names the model that made it, and what is sent is screened the same way.'
- where key = 'ai_personal_keys' and value = '"allowed"'::jsonb;
-insert into audit_log (org_id, actor, action, outcome, detail)
-select o.id, null, 'ai.personal_key.default_off', 'Allowed', 'Personal AI keys are off unless the district turns them on (migration 0231).' from organizations o;
+update settings
+   set basis = 'A district choice. "allowed" (the default): a person may save their own AI key, from a provider on K12 Stack''s list, and use it for drafting help on their own work. Everything sent passes the same PII filter as the district''s key, and every suggestion names the model that made it. "off": only the district''s own key or its own model server is used.'
+ where key = 'ai_personal_keys';
 
 -- ---------------------------------------------------------------- 6. what the screen did, in the district's AI log
 -- Called by the server functions as the signed-in person. Counts and classes only: never the text.

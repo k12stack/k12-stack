@@ -48,7 +48,7 @@ test('the key is read only for the district and person the database named, never
   assert.deepEqual([read[0], read[2]], ['service', { p_org: 'org-a', p_person: 'p-1', p_source: 'district' }]);
 });
 
-test('a person\'s own key only where the feature takes it and the district turned personal keys on', async () => {
+test('a person\'s own key only where the feature takes it and the district allows personal keys', async () => {
   const keys = { personal: { provider: 'anthropic', model: 'own', key: 'own-key' } };
   const off = db(R({ personal: { allowed: false, has_key: true } }), keys);
   assert.ok((await route(off.rpc, off.serviceRpc, DEPLOY, { personal: true })).none);

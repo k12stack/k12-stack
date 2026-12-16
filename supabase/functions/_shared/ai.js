@@ -3,7 +3,7 @@
 //   rpc(name, args)        runs as the signed-in person: the database says who they are and which district (ai_route)
 //   serviceRpc(name, args) runs with the service key; used only for ai_key_for_call, for the district ai_route named
 // Order: the district's own internal model server (R5); the district's own key (R1); the person's own key, only where
-// the district has turned personal keys on and the feature takes them; the deployment's own model settings, only on a
+// the district hasn't turned personal keys off and the feature takes them; the deployment's own model settings, only on a
 // district's own server (K12_DISTRICT_SERVER=true). On the shared hosted server a district with no key of its own gets
 // no model: one key for every district is what K12-SEC-034 found.
 // The district and the person always come from ai_route, never from the request, so one district's request can only
@@ -18,8 +18,8 @@ export const over = (env, vals) => k => (k in vals ? (vals[k] ?? '') : AI_SETTIN
 
 export const NO_KEY = 'Your district has not saved its own AI key or connected its own model server, so no model is used. A chief, the CTO, the privacy officer or the Superintendent can add one.';
 
-// sources: which of 'internal', 'district', 'personal' this feature can use (all three by default; personal still
-// needs the district to have turned personal keys on).
+// sources: which of 'internal', 'district', 'personal' this feature can use (all three by default; personal is skipped
+// where the district has turned personal keys off).
 export async function route(rpc, serviceRpc, env, { personal = false, sources = ['internal', 'district', 'personal'] } = {}) {
   const r = await rpc('ai_route', {}).catch(() => null);
   if (!r?.allowed) return { none: r?.reason ?? 'Sign in with your own staff account.' };

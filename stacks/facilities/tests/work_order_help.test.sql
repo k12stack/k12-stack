@@ -73,9 +73,11 @@ select t_ok((:'h'::jsonb #>> '{input,title}') = 'Chiller alarm' and (:'h'::jsonb
 select t_ok(not (:'h'::jsonb -> 'input' ? 'requested_by') and not (:'h'::jsonb -> 'input' ? 'assigned_to'), 'The model is not told who asked or who is assigned');
 select t_ok(exists (select 1 from ai_use_log where use_case = 'drafting' and action = 'troubleshoot' and outcome = 'Allowed'), 'The district''s AI log records it');
 
--- A person's own key: only when the district turns personal keys on (off by default, 0231), and only at OpenAI or
--- Anthropic themselves.
-select t_ok(not t_allowed(ai_my_key_save('openai', 'gpt-own', 'fake-key-for-tests-0000000000000000-O1x2')), 'Personal keys are off by default: none is saved');
+-- A person's own key: allowed unless the district turns personal keys off (0231), and only at providers on the list.
+reset role;
+update settings set value = '"off"' where key = 'ai_personal_keys';
+set role authenticated;
+select t_ok(not t_allowed(ai_my_key_save('openai', 'gpt-own', 'fake-key-for-tests-0000000000000000-O1x2')), 'With personal keys turned off, none is saved');
 reset role;
 update settings set value = '"allowed"' where key = 'ai_personal_keys';
 set role authenticated;

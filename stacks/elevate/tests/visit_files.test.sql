@@ -55,8 +55,11 @@ select elevate_evidence_add(jsonb_build_object('observation', :'o1', 'body', 'Pa
 \set SHA2 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
 -- ===== a person's own AI key =====
-select t_ok(not (ai_my_key_status() ->> 'has_key')::boolean and not (ai_my_key_status() ->> 'district_allows')::boolean, 'No key yet; personal keys are off until the district turns them on (0231)');
-select t_ok(not t_allowed(ai_my_key_save('anthropic', 'claude-test', 'fake-key-for-tests-0000000000000000-W1x9')), 'While they are off, none is saved');
+select t_ok(not (ai_my_key_status() ->> 'has_key')::boolean and (ai_my_key_status() ->> 'district_allows')::boolean, 'No key yet; personal keys are allowed unless the district turns them off (0231)');
+reset role;
+update settings set value = '"off"' where key = 'ai_personal_keys';
+set role authenticated;
+select t_ok(not t_allowed(ai_my_key_save('anthropic', 'claude-test', 'fake-key-for-tests-0000000000000000-W1x9')), 'While the district has them off, none is saved');
 reset role;
 update settings set value = '"allowed"' where key = 'ai_personal_keys';
 set role authenticated;
