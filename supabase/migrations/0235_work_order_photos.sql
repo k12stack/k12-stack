@@ -1,4 +1,4 @@
--- 0234 Photos on a work order (docs/work-orders/2026-12-16-app-offline-watch-photos.md).
+-- 0235 Photos on a work order (docs/work-orders/2026-12-16-app-offline-watch-photos.md).
 --
 -- A requester or technician adds a photo of the problem: a leak, a broken closer, an equipment plate. The iPhone
 -- app lets a person share a photo from Photos straight into a new work order, or add one to a work order they

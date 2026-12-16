@@ -1,4 +1,4 @@
--- "Your technician is on site" (0235): who hears, when, and that nothing about where the technician is is kept.
+-- "Your technician is on site" (0236): who hears, when, and that nothing about where the technician is is kept.
 -- Run: core/tests/run.sh stacks/facilities/tests/work_order_arrival.test.sql
 \set MIKE '00000000-0000-0000-0000-000000000006'
 \set TOM  '00000000-0000-0000-0000-000000000011'

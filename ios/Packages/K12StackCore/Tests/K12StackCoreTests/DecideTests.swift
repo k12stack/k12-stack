@@ -43,6 +43,23 @@ final class DecideTests: XCTestCase {
                        json(#"{"p_id": "6b1c9f1e-0000-0000-0000-000000000001", "p_note": "Testing week"}"#))
     }
 
+    func testAStaffMilesReportIsApprovedOrReturnedWithAReason() throws {
+        let report = item("finance.expense_reports", "ER-12")
+        let decision = try XCTUnwrap(Decision.make(for: report, tone: "ok", recommend: nil))
+        XCTAssertEqual(decision.options.map(\.choice), [.approve, .hold, .decline])
+        XCTAssertEqual(decision.recommended, .approve)
+        let approve = try XCTUnwrap(decision.option(.approve))
+        let hold = try XCTUnwrap(decision.option(.hold))
+        let back = try XCTUnwrap(decision.option(.decline))
+        XCTAssertEqual(back.label, "Return")
+        XCTAssertTrue(back.needsReason)
+        XCTAssertNil(hold.call)
+        XCTAssertEqual(Decision.args(approve, item: report, reason: ""), json(#"{"p_report": "ER-12", "p_approve": true}"#))
+        XCTAssertEqual(Decision.args(back, item: report, reason: " Dec 4 was a personal trip "),
+                       json(#"{"p_report": "ER-12", "p_approve": false, "p_note": "Dec 4 was a personal trip"}"#))
+        XCTAssertEqual(Decision.done(back), "Sent back to the employee with your reason.")
+    }
+
     func testAHoldWithNoStepChangesNothingAndSaysSo() throws {
         let leave = try XCTUnwrap(Decision.make(for: item("people.absences", "A-1"), tone: "ok", recommend: nil))
         let hold = try XCTUnwrap(leave.option(.hold))

@@ -29,11 +29,11 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case decide_requisition
     case approve_invoice
     case ai_check
-    // The scanner (Facilities 0233): a tag or a plate's serial number finds the equipment, and a new work order
+    // The scanner (Facilities 0234): a tag or a plate's serial number finds the equipment, and a new work order
     // can be started for it (create_work_order, 0004; client_ref makes a resend from the phone harmless).
     case asset_by_code
     case create_work_order
-    // Campuses and their street addresses (Facilities 0232); a Facilities manager sets an address.
+    // Campuses and their street addresses (Facilities 0233); a Facilities manager sets an address.
     case my_campuses
     case set_campus_address
     // Mileage the phone tracks (Finance 0133, Core 0230): the district's rate and the person's own report, a day's
@@ -41,18 +41,27 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case my_mileage
     case log_tracked_mileage
     case submit_expense_report
+    // A supervisor deciding a staff member's monthly mileage report from the to-do list (Core 0232).
+    case decide_expense_report
+    // Sharing where the phone is with the person's supervisors, by their own choice, in work hours (Core 0232), and
+    // the map of staff who chose to share it.
+    case my_location_sharing
+    case share_location_with_supervisors
+    case share_my_location
+    case clear_my_location
+    case staff_map
     case ai_district_key_status
     case ai_district_key_save
     case ai_district_key_remove
     case ai_my_key_status
     case ai_my_key_save
     case ai_my_key_remove
-    // Photos on a work order (Facilities 0234): where to store one, recording it once stored, and the list.
+    // Photos on a work order (Facilities 0235): where to store one, recording it once stored, and the list.
     // The photo itself goes to the district's private bucket as the person; the bucket's own rule checks it.
     case work_order_photo_path
     case add_work_order_photo
     case work_order_photos
-    // "Your technician is on site" (Facilities 0235): the technician's own switch, and arriving at a campus.
+    // "Your technician is on site" (Facilities 0236): the technician's own switch, and arriving at a campus.
     case arrival_notices
     case set_arrival_notices
     case work_order_arrived
@@ -277,7 +286,7 @@ public struct ServerRequests: Sendable, Equatable {
 
     // MARK: Photos
 
-    /// The one bucket the phone stores into or reads from (Facilities 0234), always as the signed-in person.
+    /// The one bucket the phone stores into or reads from (Facilities 0235), always as the signed-in person.
     public static let photoBucket = "work-order-photos"
 
     /// A storage path the server handed out: "<org>/<WO-n>/<sha256>.<jpg|heic|png>", nothing else.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Photos kept on a work order (Facilities 0234). The server says who may add one and how many it keeps; the
+/// Photos kept on a work order (Facilities 0235). The server says who may add one and how many it keeps; the
 /// phone only shows that. Each photo is a path in the district's private bucket, read as the signed-in person.
 public struct WorkOrderPhotos: Equatable, Sendable {
     public struct Photo: Equatable, Sendable, Identifiable {
@@ -39,7 +39,7 @@ public struct WorkOrderPhotos: Equatable, Sendable {
         .object(["p_id": .string(id), "p_path": .string(path), "p_sha256": .string(sha256), "p_bytes": .number(Double(bytes))])
     }
 
-    /// The largest photo the bucket takes (0234); the phone shrinks photos well below it.
+    /// The largest photo the bucket takes (0235); the phone shrinks photos well below it.
     public static let mostBytes = 10 * 1024 * 1024
 
     /// A SHA-256 written as the server expects it: 64 lower-case hex digits.

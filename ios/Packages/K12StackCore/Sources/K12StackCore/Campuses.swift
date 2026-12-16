@@ -1,6 +1,6 @@
 import Foundation
 
-/// The district's campuses and buildings with their street addresses (Facilities 0232), as my_campuses sends them.
+/// The district's campuses and buildings with their street addresses (Facilities 0233), as my_campuses sends them.
 public struct CampusList: Sendable, Equatable {
     public struct Item: Sendable, Equatable, Identifiable {
         public var campus: Campus

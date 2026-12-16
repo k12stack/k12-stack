@@ -117,7 +117,7 @@ actor Backend: ServerTransport {
         }
     }
 
-    /// Store one photo in the district's private work order bucket (Facilities 0234), as the signed-in person.
+    /// Store one photo in the district's private work order bucket (Facilities 0235), as the signed-in person.
     func uploadPhoto(_ data: Data, path: String) async throws {
         let requests = try endpoints()
         let token = try await accessToken()

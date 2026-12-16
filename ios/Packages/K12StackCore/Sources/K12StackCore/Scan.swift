@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the camera read: a code from an equipment tag, a maker's plate, or a printed invoice. All of it is worked
-/// out here on the phone; only a tag or serial number is sent to the district's server (asset_by_code, 0233),
+/// out here on the phone; only a tag or serial number is sent to the district's server (asset_by_code, 0234),
 /// and nothing read from an invoice leaves the phone.
 public enum ScanCode {
     /// The tag number in what a QR code or barcode held. A code may hold just the tag ("RTU-3"), a labeled tag

@@ -27,7 +27,7 @@ on the phone, is readable only while it is unlocked, and is emptied at sign-out.
 
 ## 3. Photos on a work order, and a photo shared from Photos
 
-- Migration 0234: a private storage bucket `work-order-photos` and a `work_order_photos` table. The requester, the
+- Migration 0235: a private storage bucket `work-order-photos` and a `work_order_photos` table. The requester, the
   assigned technician or a Facilities manager may add a photo to an open work order (`add_work_order_photo`); anyone
   who may see the work order may see its photos. Paths are handed out by the server (`work_order_photo_path`), checked
   again when the photo is recorded, and written only under the district's own folder. At most 12 photos per work order.
@@ -45,7 +45,7 @@ The notice goes to the person who opened the work order, not the technician.
 - The phone watches a 150 meter circle around the campus of each open work order assigned to the technician (20 at
   most), using iOS region monitoring. When it enters one, it sends only the work order number
   (`work_order_arrived`). No place, time on site or departure ever leaves the phone.
-- Migration 0235: the server sends one in-app notice a day per work order, only when the technician turned it on,
+- Migration 0236: the server sends one in-app notice a day per work order, only when the technician turned it on,
   the work order is assigned to them and is not completed or on hold, it has a campus, it is Monday to Friday 6 AM to
   6 PM in the district's time zone, and the requester is an active person other than the technician. Topic
   `facilities.technician_arrived` ("Your technician is on site"); a push, once the district's push keys exist, carries

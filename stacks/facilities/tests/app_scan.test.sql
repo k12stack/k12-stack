@@ -1,4 +1,4 @@
--- The iPhone app's scanner (0233): a tag or a plate's serial number finds the asset and its work orders.
+-- The iPhone app's scanner (0234): a tag or a plate's serial number finds the asset and its work orders.
 -- Run: core/tests/run.sh stacks/facilities/tests/app_scan.test.sql
 \set MIKE '00000000-0000-0000-0000-000000000006'
 \set TOM  '00000000-0000-0000-0000-000000000011'

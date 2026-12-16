@@ -43,6 +43,8 @@ enum Route: Hashable {
     case scan
     /// The district's campuses, with one campus first (from Spotlight).
     case campuses(String?)
+    /// A supervisor's map of their own staff who chose to share their location (2026-12-16).
+    case staffMap
 }
 
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
@@ -137,6 +139,21 @@ final class AppModel {
     let mileage = MileageTracker.shared
     /// Days whose card has already opened by itself this time the app was open.
     private var mileageShown: Set<String> = []
+    /// What the server says about the person sharing their location with their supervisors (Core 0232).
+    private(set) var sharing: LocationSharing?
+    /// The last position sent or taken back, and when the server said it was outside work hours. Only while the app runs.
+    private var lastShared: LocationSharePolicy.Last?
+    private var quietUntil: Date?
+    private var sendingShare = false
+
+    init() {
+        // The tracker hands over readings only while the person shares. Whether one is sent is decided here, by
+        // LocationSharePolicy, and the server checks the person's choice and the work hours again.
+        mileage.onReading = { [weak self] point in
+            guard let self else { return }
+            Task { await self.shareReading(point) }
+        }
+    }
 
     var serverAddress: ServerAddress? { LocalSettings.serverAddress }
     var addressIsManaged: Bool { LocalSettings.managedAddress != nil }
@@ -296,6 +313,7 @@ final class AppModel {
         offlineWords = nil
         waitingChanges = 0
         me = nil
+        sharing = nil
         entries = []
         work = []
         offers = []
@@ -332,7 +350,88 @@ final class AppModel {
             await loadArrivalNotices()
         }
         await loadWorkOrders()
+        await loadSharing()
         showDueMileage()
+    }
+
+    // MARK: Sharing location with supervisors
+
+    /// Asks the server about the person's sharing. If the server says it is off (turned off on another phone, by the
+    /// district, or never on), this phone stops too. It is never turned on here without the person's tap.
+    func loadSharing() async {
+        guard let reply = try? await backend.call(.my_location_sharing, .object([:])) else { return }
+        let found = LocationSharing(json: reply)
+        sharing = found
+        if mileage.sharing, !(found.allowed && found.on) {
+            mileage.setSharing(false)
+            lastShared = nil
+        }
+    }
+
+    /// The person's own choice, from the switch in Settings. Returns what stopped it, or nil when it was done.
+    func setSharing(_ on: Bool) async -> String? {
+        do {
+            let reply = try await backend.call(.share_location_with_supervisors, .object(["p_on": .bool(on)]))
+            if reply["allowed"]?.bool == false {
+                return reply["reason"]?.string ?? "K12 Stack did not allow that."
+            }
+            sharing = LocationSharing(json: reply)
+            lastShared = nil
+            quietUntil = nil
+            mileage.setSharing(on)
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// A reading from the tracker. Sent only while the person shares, never from home, and not too often.
+    private func shareReading(_ point: GeoPoint) async {
+        // Also when the phone woke the app in the background for a large move: the saved sign-in is used, and the
+        // server checks the person's choice and the hours again.
+        guard mileage.sharing, !sendingShare else { return }
+        let step = LocationSharePolicy.step(for: point, home: mileage.home, last: lastShared, quietUntil: quietUntil)
+        sendingShare = true
+        defer { sendingShare = false }
+        switch step {
+        case .skip:
+            return
+        case .clear:
+            if (try? await backend.call(.clear_my_location, .object([:]))) != nil {
+                lastShared = LocationSharePolicy.Last(at: point.at, cleared: true)
+            }
+        case let .send(lat, lon, _):
+            guard let args = LocationSharePolicy.args(step),
+                  let reply = try? await backend.call(.share_my_location, args) else { return }
+            if reply["allowed"]?.bool == true {
+                lastShared = LocationSharePolicy.Last(lat: lat, lon: lon, at: point.at)
+                quietUntil = nil
+            } else if reply["outside_hours"]?.bool == true {
+                quietUntil = point.at.addingTimeInterval(LocationSharePolicy.quiet)
+                lastShared = nil
+            } else if reply["sharing_off"]?.bool == true {
+                mileage.setSharing(false)
+                lastShared = nil
+            }
+        }
+    }
+
+    /// Before the phone is handed to someone else or pointed at another district: the person stops sharing, and
+    /// their last position is taken back on the server.
+    private func stopSharingBeforeLeaving() async {
+        guard mileage.sharing else { return }
+        _ = try? await backend.call(.share_location_with_supervisors, .object(["p_on": .bool(false)]))
+        lastShared = nil
+        sharing = nil
+    }
+
+    /// The supervisor's map of their own staff who chose to share.
+    func staffMap() async -> StaffMap {
+        do {
+            return StaffMap(json: try await backend.call(.staff_map, .object([:])))
+        } catch {
+            return StaffMap(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
     }
 
     // MARK: Mileage
@@ -668,6 +767,7 @@ final class AppModel {
         // The build's main address is the default, so choosing it clears any address typed in earlier.
         if choice.id == "main" {
             if LocalSettings.serverAddress != choice.address {
+                await stopSharingBeforeLeaving()
                 await backend.forget()
                 LocalSettings.myRoom = nil
                 myRoom = nil
@@ -738,6 +838,7 @@ final class AppModel {
     private func use(_ address: ServerAddress) async {
         if address != LocalSettings.serverAddress {
             // A session belongs to one server. It is never carried to another, and neither are trips.
+            await stopSharingBeforeLeaving()
             await backend.forget()
             LocalSettings.myRoom = nil
             myRoom = nil
@@ -750,6 +851,7 @@ final class AppModel {
 
     func forgetServer() async {
         guard !addressIsManaged else { return }
+        await stopSharingBeforeLeaving()
         await backend.signOut()
         await Glances.clear()
         await SpotlightIndex.clear()
@@ -826,7 +928,9 @@ final class AppModel {
         ApprovalNotifier.forgetAll()
         // The next person on this phone turns watch approvals on for themselves.
         LocalSettings.watchApprovals = false
-        // Trips belong to whoever was signed in. The next person on this phone starts with none.
+        // Trips belong to whoever was signed in. The next person on this phone starts with none, and does not
+        // share the last person's location.
+        await stopSharingBeforeLeaving()
         mileage.deleteEverything()
         OfflineStore.forgetAll()
         photoCache.removeAll()

@@ -1,4 +1,4 @@
--- Photos on a work order (0234): who may add one, where it goes, who may see it.
+-- Photos on a work order (0235): who may add one, where it goes, who may see it.
 -- Run: core/tests/run.sh stacks/facilities/tests/work_order_photos.test.sql
 \set MIKE '00000000-0000-0000-0000-000000000006'
 \set TOM  '00000000-0000-0000-0000-000000000011'

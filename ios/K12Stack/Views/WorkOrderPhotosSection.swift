@@ -2,7 +2,7 @@ import K12StackCore
 import PhotosUI
 import SwiftUI
 
-/// Photos kept on a work order (Facilities 0234): a row of thumbnails, and Add photo for whoever opened the work
+/// Photos kept on a work order (Facilities 0235): a row of thumbnails, and Add photo for whoever opened the work
 /// order, its technician or a Facilities manager. The server decides who may add; the phone only shows it.
 struct WorkOrderPhotosSection: View {
     @Environment(AppModel.self) private var model

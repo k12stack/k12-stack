@@ -41,18 +41,22 @@ const MAY_CALL = [
   'approve_requisition', 'decide_requisition', 'approve_invoice',
   // Mileage the phone tracks (0133, 0230): only the day's date, miles and description, after the person approves it
   'my_mileage', 'log_tracked_mileage', 'submit_expense_report',
+  // A supervisor deciding a staff member's monthly mileage report (0232)
+  'decide_expense_report',
+  // Location shared with the person's own supervisors, by their choice, in work hours, and the staff map (0232)
+  'my_location_sharing', 'share_location_with_supervisors', 'share_my_location', 'clear_my_location', 'staff_map',
   // Help on a work order (0229): which ChatGPT or Claude key answers, the district's or the person's own (0201).
   // The key goes to the server once and never comes back: these return only its last four characters.
   'ai_district_key_status', 'ai_district_key_save', 'ai_district_key_remove',
   'ai_my_key_status', 'ai_my_key_save', 'ai_my_key_remove',
-  // Campuses and their street addresses (0232): the list, and a Facilities manager's change to an address
+  // Campuses and their street addresses (0233): the list, and a Facilities manager's change to an address
   'my_campuses', 'set_campus_address',
-  // The scanner (0233): equipment by its tag or plate serial; a new work order from a scan, sent as the person (0004)
+  // The scanner (0234): equipment by its tag or plate serial; a new work order from a scan, sent as the person (0004)
   'asset_by_code', 'create_work_order',
-  // Photos on a work order (0234): where to store one, recording it, and the list. The photo goes to the private
+  // Photos on a work order (0235): where to store one, recording it, and the list. The photo goes to the private
   // work-order-photos bucket as the person, where the bucket's own policy checks who may add or read it.
   'work_order_photo_path', 'add_work_order_photo', 'work_order_photos',
-  // "Your technician is on site" (0235): the technician's own switch; arriving sends only the work order's number
+  // "Your technician is on site" (0236): the technician's own switch; arriving sends only the work order's number
   'arrival_notices', 'set_arrival_notices', 'work_order_arrived',
 ];
 
@@ -154,7 +158,7 @@ test('a campus opens Apple Maps from its own record, and only a manager changes 
   assert.ok(/campus\.mapsURL/.test(dir) && /openInMaps/.test(dir), 'directions go to Apple Maps');
   const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/WorkOrders.swift');
   assert.ok(/https:\/\/maps\.apple\.com\//.test(core), 'the address link is Apple Maps');
-  const sql = read('supabase/migrations/0232_campus_addresses.sql');
+  const sql = read('supabase/migrations/0233_campus_addresses.sql');
   assert.ok(/_campus_address_editor\(me, r\.owner_stack\)/.test(sql) && /write_audit\('facilities\.campus\.address'/.test(sql),
     'the server decides who may change an address, and records it');
 });
@@ -300,6 +304,42 @@ test('mileage tracking is the person\'s choice and the route never leaves the ph
     assert.ok(plist.includes(`<key>${key}</key>`), `Info.plist must say why it asks (${key})`);
   }
   assert.ok(/<key>UIBackgroundModes<\/key>\s*<array>(\s*<string>\w+<\/string>)*\s*<string>location<\/string>/.test(plist), 'background location is declared');
+});
+
+test('sharing location with supervisors is the person\'s choice, never from home, and only through one call', () => {
+  // Thomas, Dec 15: supervisors see their staff on a map, for those who turned location on (Core 0232).
+  const store = read('ios/K12Stack/Services/MileageStore.swift');
+  assert.ok(/var sharing = false/.test(store), 'sharing must start off');
+  // A position leaves the phone in one place, AppModel, and only through LocationSharePolicy, which never sends one
+  // from inside the person's home.
+  for (const file of appSwift) {
+    const text = code(readFileSync(file, 'utf8'));
+    if (/\.share_my_location\b/.test(text)) {
+      assert.ok(file.endsWith('/App/AppModel.swift'), `${file} sends a position outside AppModel`);
+      assert.ok(/LocationSharePolicy\.step\(/.test(text) && /LocationSharePolicy\.args\(/.test(text),
+        'a position is sent only as LocationSharePolicy decides');
+    }
+  }
+  const policy = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/LocationShare.swift'));
+  assert.ok(/home\.contains\(point\)/.test(policy) && /return last\?\.cleared == true \? \.skip : \.clear/.test(policy),
+    'at home the phone takes the position back and sends nothing');
+  const args = policy.match(/static func args\(_ step[\s\S]*?\n    \}/);
+  assert.ok(args, 'LocationSharePolicy.args is missing');
+  assert.deepEqual([...args[0].matchAll(/"(p_[a-z_]+)"/g)].map((m) => m[1]), ['p_lat', 'p_lon', 'p_accuracy']);
+  // Turned on only from the person's own switch, after a confirmation that says who will see it.
+  const sharingView = code(read('ios/K12Stack/Views/LocationSharingView.swift'));
+  assert.ok(/confirmationDialog/.test(sharingView) && /whoSees/.test(sharingView), 'turning sharing on is confirmed, with who sees it');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.equal((model.match(/mileage\.setSharing\(true\)/g) || []).length, 0, 'nothing turns sharing on but the person\'s switch');
+  assert.ok(/stopSharingBeforeLeaving\(\)\s*\n\s*mileage\.deleteEverything\(\)/.test(model), 'signing out stops sharing first');
+  // Always in view while it is on.
+  assert.ok(/mileage\.sharing/.test(code(read('ios/K12Stack/Views/HomeView.swift'))), 'the home screen shows when location is shared');
+  // The map: drawn by Apple Maps on the phone, with no geocoding, search or network of its own.
+  for (const file of ['ios/K12Stack/Views/StaffMapView.swift', 'ios/K12Stack/Views/LocationSharingView.swift',
+    'ios/Packages/K12StackCore/Sources/K12StackCore/LocationShare.swift']) {
+    assert.ok(!/CLGeocoder|MKLocalSearch|MKDirections|URLSession|URLRequest|openURL|maps\.apple/.test(code(read(file))),
+      `${file} must not hand a position to an outside service`);
+  }
 });
 
 test('every screen shares the glass look, and it turns solid when transparency is turned down', () => {
