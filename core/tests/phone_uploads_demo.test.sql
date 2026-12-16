@@ -118,7 +118,7 @@ select t_ok((select entered_by from invoices where id = :'entered'::jsonb ->> 'i
   'The invoice is entered by Accounts Payable, not by whoever sent it');
 select t_ok((pu_doc('inv-1')).links @> jsonb_build_array(jsonb_build_object('kind', 'invoice', 'id', :'entered'::jsonb ->> 'id')),
   'The uploaded invoice is filed with the entered invoice');
-select t_ok(enter_inbox_invoice(:'sent'::jsonb ->> 'id') ->> 'reason' like '% was already entered.', 'It cannot be entered twice');
+select t_ok(enter_inbox_invoice(:'sent'::jsonb ->> 'id') ->> 'reason' like '% was already entered.%', 'It cannot be entered twice');
 select t_ok(not t_allowed(return_inbox_invoice(:'sent2'::jsonb ->> 'id', ' ')), 'Sending one back needs a reason');
 select t_ok(t_allowed(return_inbox_invoice(:'sent2'::jsonb ->> 'id', 'Wrong order: this is for the chiller job.')), 'Accounts Payable can send one back');
 select t_ok(pu_todo('finance.invoice_inbox') = '{}', 'and the list is clear');

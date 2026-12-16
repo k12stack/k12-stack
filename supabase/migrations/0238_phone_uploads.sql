@@ -323,8 +323,8 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); x invoice_inbox; ven records; r jsonb;
 begin
   select * into x from invoice_inbox where id = p_id and org_id = current_org() for update;
-  if not found then return jsonb_build_object('allowed', false, 'reason', 'That invoice is not in the inbox.'); end if;
-  if x.status <> 'Waiting on Accounts Payable' then return jsonb_build_object('allowed', false, 'reason', format('%s was already %s.', p_id, lower(x.status))); end if;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'That invoice is not in the inbox. Refresh the list to see what is waiting.'); end if;
+  if x.status <> 'Waiting on Accounts Payable' then return jsonb_build_object('allowed', false, 'reason', format('%s was already %s. Nothing more is needed here.', p_id, lower(x.status))); end if;
   select * into ven from records where id = x.vendor;
   r := enter_invoice(ven.key, x.invoice_no, x.invoice_date, x.amount, x.tax, x.po);
   if not coalesce((r ->> 'allowed')::boolean, false) then return r; end if;
@@ -343,12 +343,12 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); x invoice_inbox; ven text;
 begin
   if me is null or person_rank(me, dept_for('accounts_payable')) < 1 then
-    return refuse('finance.invoice.enter', 'Only Accounts Payable staff decide on the invoice inbox.', p_id);
+    return refuse('finance.invoice.enter', 'Only Accounts Payable staff decide on the invoice inbox. Ask Accounts Payable to look at it.', p_id);
   end if;
-  if nullif(trim(p_reason), '') is null then return jsonb_build_object('allowed', false, 'reason', 'Say why it is going back.'); end if;
+  if nullif(trim(p_reason), '') is null then return jsonb_build_object('allowed', false, 'reason', 'Say why it is going back. The sender sees the reason.'); end if;
   select * into x from invoice_inbox where id = p_id and org_id = current_org() for update;
-  if not found then return jsonb_build_object('allowed', false, 'reason', 'That invoice is not in the inbox.'); end if;
-  if x.status <> 'Waiting on Accounts Payable' then return jsonb_build_object('allowed', false, 'reason', format('%s was already %s.', p_id, lower(x.status))); end if;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'That invoice is not in the inbox. Refresh the list to see what is waiting.'); end if;
+  if x.status <> 'Waiting on Accounts Payable' then return jsonb_build_object('allowed', false, 'reason', format('%s was already %s. Nothing more is needed here.', p_id, lower(x.status))); end if;
   update invoice_inbox set status = 'Sent back', reason = left(trim(p_reason), 500), decided_by = me, decided_at = now() where id = p_id;
   ven := (select name from records where id = x.vendor);
   perform notify(x.sent_by, 'finance.invoice_inbox_answer', jsonb_build_object('vendor', ven, 'invoice_no', x.invoice_no, 'status', 'sent back'));
