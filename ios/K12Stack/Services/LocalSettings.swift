@@ -8,6 +8,7 @@ enum LocalSettings {
     private static let roomKey = "k12.my.room"
     private static let amountsKey = "k12.say.amounts"
     private static let languageKey = "k12.language"
+    private static let helpOnPhoneKey = "k12.help.on.phone.first"
     /// The system's own list of the languages this app should use, read when the app starts.
     private static let appleLanguagesKey = "AppleLanguages"
     /// Where a district's device management puts an app's settings (Apple's managed app configuration).
@@ -92,6 +93,12 @@ enum LocalSettings {
     static var sayAmounts: Bool {
         get { store.bool(forKey: amountsKey) }
         set { store.set(newValue, forKey: amountsKey) }
+    }
+
+    /// On until the person turns it off: Help answers first with Apple Intelligence on this phone.
+    static var helpOnPhoneFirst: Bool {
+        get { store.object(forKey: helpOnPhoneKey) == nil ? true : store.bool(forKey: helpOnPhoneKey) }
+        set { store.set(newValue, forKey: helpOnPhoneKey) }
     }
 
     /// The language the person chose in Settings. Until they choose, the phone's own language decides.

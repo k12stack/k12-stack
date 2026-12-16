@@ -79,14 +79,18 @@ begin
   on conflict (org_id, key) do nothing;
   update settings set value = value || '{"technology":"technology"}' where org_id = t and key = 'departments';
 
-  -- campus map points (synthetic)
+  -- campus map points and street addresses (synthetic: made-up streets; Maps goes to the point, the address labels it)
   update records set data = data || x.pt from (values
-    ('RBE', '{"lat":29.6012,"lng":-95.6205}'::jsonb), ('LMS', '{"lat":29.5885,"lng":-95.6460}'), ('FHS', '{"lat":29.6197,"lng":-95.6336}'),
-    ('CCE', '{"lat":29.5701,"lng":-95.6022}'), ('OPM', '{"lat":29.6355,"lng":-95.6018}'), ('PGE', '{"lat":29.5559,"lng":-95.6512}'),
-    ('WH-MAIN', '{"lat":29.6100,"lng":-95.6100}')) x(k, pt)
+    ('RBE', '{"lat":29.6012,"lng":-95.6205,"address":"1200 Riverbend Way, Sugar Land, TX 77479"}'::jsonb),
+    ('LMS', '{"lat":29.5885,"lng":-95.6460,"address":"4500 Lakeview Crossing, Sugar Land, TX 77479"}'),
+    ('FHS', '{"lat":29.6197,"lng":-95.6336,"address":"2700 Founders Parkway, Sugar Land, TX 77479"}'),
+    ('CCE', '{"lat":29.5701,"lng":-95.6022,"address":"830 Cypress Creek Trail, Missouri City, TX 77459"}'),
+    ('OPM', '{"lat":29.6355,"lng":-95.6018,"address":"1515 Oak Park Drive, Stafford, TX 77477"}'),
+    ('PGE', '{"lat":29.5559,"lng":-95.6512,"address":"6100 Pecan Grove Lane, Richmond, TX 77406"}'),
+    ('WH-MAIN', '{"lat":29.6100,"lng":-95.6100,"address":"300 Warehouse Road, Sugar Land, TX 77478"}')) x(k, pt)
   where records.org_id = t and records.kind = 'location' and records.key = x.k;
   insert into records (org_id, kind, key, name, data, owner_stack) values
-    (t, 'location', 'IT-DEPOT', 'Technology depot (demo)', '{"lat":29.6106,"lng":-95.6093}', 'technology') returning id into depot;
+    (t, 'location', 'IT-DEPOT', 'Technology depot (demo)', '{"lat":29.6106,"lng":-95.6093,"address":"310 Warehouse Road, Sugar Land, TX 77478"}', 'technology') returning id into depot;
 
   -- vendors, contract, account, budget
   insert into records (org_id, kind, key, name, data, owner_stack) values (t, 'vendor', 'V-TECH', 'Lone Star Technology Supply (demo)', '{}', 'procurement') returning id into v_tech;

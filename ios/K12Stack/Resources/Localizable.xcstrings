@@ -111,6 +111,16 @@
         }
       }
     },
+    "Address": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección"
+          }
+        }
+      }
+    },
     "All work orders": {
       "localizations": {
         "es": {
@@ -141,12 +151,52 @@
         }
       }
     },
+    "Answer on this iPhone first": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder primero en este iPhone"
+          }
+        }
+      }
+    },
     "Answers by %@. They are only ideas: you decide what is safe and right, and lock out and tag out before you open equipment.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Respuestas de %@. Son solo ideas: tú decides qué es seguro y correcto, y aplica bloqueo y etiquetado antes de abrir un equipo."
+          }
+        }
+      }
+    },
+    "Apple Intelligence on this iPhone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence en este iPhone"
+          }
+        }
+      }
+    },
+    "Apple Intelligence on this iPhone and %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence en este iPhone y %@"
+          }
+        }
+      }
+    },
+    "Ask ChatGPT or Claude": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar a ChatGPT o Claude"
           }
         }
       }
@@ -167,6 +217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pedir ayuda"
+          }
+        }
+      }
+    },
+    "Ask what to check, or add a photo of the equipment. Apple Intelligence answers first on this iPhone; a photo goes to ChatGPT or Claude. Don't photograph students or anything with a name on it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregunta qué revisar, o agrega una foto del equipo. Apple Intelligence responde primero en este iPhone; una foto va a ChatGPT o Claude. No fotografíes a estudiantes ni nada que tenga un nombre."
           }
         }
       }
@@ -267,6 +327,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plantel"
+          }
+        }
+      }
+    },
+    "Campus address": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección del plantel"
+          }
+        }
+      }
+    },
+    "Campuses": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planteles"
+          }
+        }
+      }
+    },
+    "Campuses and directions": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planteles y cómo llegar"
+          }
+        }
+      }
+    },
+    "Campuses are not open to you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los planteles no están abiertos para ti."
           }
         }
       }
@@ -772,6 +872,16 @@
         }
       }
     },
+    "Made from the facts on this screen.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecho con los datos de esta pantalla."
+          }
+        }
+      }
+    },
     "Make %@ %@ priority?": {
       "localizations": {
         "es": {
@@ -788,6 +898,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poner %@"
+          }
+        }
+      }
+    },
+    "Map point only, no street address yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un punto en el mapa, aún sin dirección"
           }
         }
       }
@@ -838,6 +958,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo siguiente"
+          }
+        }
+      }
+    },
+    "No address yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin dirección"
           }
         }
       }
@@ -922,6 +1052,16 @@
         }
       }
     },
+    "On: Apple Intelligence answers first on this iPhone, and your question stays on the phone. A photo, or a tap on Ask ChatGPT or Claude, goes through your district's server, under the district's AI policy. It sends the work order and your question with personal details taken out, never who asked for it. Free ChatGPT Edu and Claude for Education plans don't include a key for apps: the key comes from an API account.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado: Apple Intelligence responde primero en este iPhone y tu pregunta se queda en el teléfono. Una foto, o tocar Preguntar a ChatGPT o Claude, pasa por el servidor de tu distrito, bajo la política de IA del distrito. Envía la orden de trabajo y tu pregunta sin datos personales, nunca quién la pidió. Los planes gratuitos ChatGPT Edu y Claude for Education no incluyen una clave para apps: la clave viene de una cuenta de API."
+          }
+        }
+      }
+    },
     "Only you use this key. Your district must allow personal keys.": {
       "localizations": {
         "es": {
@@ -988,6 +1128,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abriendo la orden de trabajo"
+          }
+        }
+      }
+    },
+    "Opens Apple Maps with directions": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Apple Maps con indicaciones"
           }
         }
       }
@@ -1088,6 +1238,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poner en espera"
+          }
+        }
+      }
+    },
+    "Puts your note in clean sentences. You read it before you save.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pone tu nota en oraciones claras. La lees antes de guardarla."
+          }
+        }
+      }
+    },
+    "Read it aloud again, or stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leerlo otra vez en voz alta, o parar"
+          }
+        }
+      }
+    },
+    "Read it to me": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Léemelo"
           }
         }
       }
@@ -1373,6 +1553,36 @@
         }
       }
     },
+    "Street, city, state and ZIP": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calle, ciudad, estado y código postal"
+          }
+        }
+      }
+    },
+    "Summarize and read it to me": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resúmela y léemela"
+          }
+        }
+      }
+    },
+    "Summarizing…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumiendo…"
+          }
+        }
+      }
+    },
     "Supporting information": {
       "localizations": {
         "es": {
@@ -1419,6 +1629,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tomar del almacén"
+          }
+        }
+      }
+    },
+    "Tap a campus for directions in Apple Maps.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca un plantel para ver cómo llegar en Apple Maps."
+          }
+        }
+      }
+    },
+    "Tap a campus for directions in Apple Maps. Swipe left on a campus to change its address.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca un plantel para ver cómo llegar en Apple Maps. Desliza a la izquierda sobre un plantel para cambiar su dirección."
           }
         }
       }
@@ -1553,12 +1783,62 @@
         }
       }
     },
+    "Tidied by Apple Intelligence on this iPhone. Read it before you save.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenada por Apple Intelligence en este iPhone. Léela antes de guardarla."
+          }
+        }
+      }
+    },
+    "Tidied on this iPhone. Read it before you save.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenada en este iPhone. Léela antes de guardarla."
+          }
+        }
+      }
+    },
+    "Tidy up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenar"
+          }
+        }
+      }
+    },
+    "Tidying…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenando…"
+          }
+        }
+      }
+    },
     "Translate to English": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Traducir al inglés"
+          }
+        }
+      }
+    },
+    "Translated by Apple Intelligence on this iPhone. Check it, and your own words are kept under the English.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducido por Apple Intelligence en este iPhone. Revísalo; tus propias palabras se guardan debajo del inglés."
           }
         }
       }
@@ -1609,6 +1889,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escríbela o toca Hablar, en inglés o español. Necesitas una nota para cerrarla."
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer"
           }
         }
       }
@@ -1763,6 +2053,16 @@
         }
       }
     },
+    "Written by Apple Intelligence on this iPhone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrito por Apple Intelligence en este iPhone."
+          }
+        }
+      }
+    },
     "Written by Apple Intelligence on this iPhone. They are only ideas: you decide what is safe and right.": {
       "localizations": {
         "es": {
@@ -1819,6 +2119,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tus planteles no cargaron. Desliza hacia abajo en la pantalla de inicio y vuelve a abrir esto."
+          }
+        }
+      }
+    },
+    "Your district has no campuses on record yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu distrito aún no tiene planteles registrados."
           }
         }
       }

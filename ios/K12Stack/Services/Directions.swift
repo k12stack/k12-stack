@@ -2,27 +2,25 @@ import CoreLocation
 import Foundation
 import K12StackCore
 import MapKit
+import UIKit
 
-/// Directions to a campus, in Apple Maps. Where the campus is comes from the district's own record of it.
+/// Directions to a campus, in Apple Maps. Where the campus is comes from the district's own record of it: its map
+/// point when the district recorded one, otherwise its street address (0232).
 @MainActor
 enum Directions {
-    /// Opens driving directions. Returns false when the district has not recorded where the campus is.
+    /// Opens driving directions. Returns false when the district has recorded neither a map point nor an address.
     @discardableResult
     static func open(to campus: Campus) -> Bool {
-        guard campus.canGiveDirections, let latitude = campus.latitude, let longitude = campus.longitude else { return false }
-        let item = MKMapItem(location: CLLocation(latitude: latitude, longitude: longitude), address: nil)
-        item.name = campus.name
-        return item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+        if campus.hasMapPoint, let latitude = campus.latitude, let longitude = campus.longitude {
+            let item = MKMapItem(location: CLLocation(latitude: latitude, longitude: longitude), address: nil)
+            item.name = campus.name
+            return item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+        }
+        guard let url = campus.mapsURL else { return false }
+        UIApplication.shared.open(url)
+        return true
     }
 
     /// The same directions as an Apple Maps address, for Siri to open with the app closed.
-    nonisolated static func url(to campus: Campus) -> URL? {
-        guard campus.canGiveDirections, let latitude = campus.latitude, let longitude = campus.longitude else { return nil }
-        var parts = URLComponents(string: "https://maps.apple.com/")
-        parts?.queryItems = [
-            URLQueryItem(name: "daddr", value: "\(latitude),\(longitude)"),
-            URLQueryItem(name: "dirflg", value: "d"),
-        ]
-        return parts?.url
-    }
+    nonisolated static func url(to campus: Campus) -> URL? { campus.mapsURL }
 }

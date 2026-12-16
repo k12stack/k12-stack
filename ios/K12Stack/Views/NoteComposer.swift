@@ -4,7 +4,8 @@ import Translation
 
 /// A note on a work order, typed or spoken, in English or Spanish. Spanish is turned into English on this iPhone,
 /// and the work order keeps both: the English first, so every reader can follow it, and the technician's own words
-/// after it. The note goes nowhere until the person saves it or closes the work order with it.
+/// after it. Tidy up puts a spoken note in clean sentences, on this iPhone; the person reads it and can undo it. The note
+/// goes nowhere until the person saves it or closes the work order with it.
 struct NoteComposer: View {
     @Environment(AppModel.self) private var model
     /// What goes on the work order.
@@ -19,6 +20,13 @@ struct NoteComposer: View {
     @State private var problem: String?
     @State private var restored = false
     @State private var keepEnglish = false
+    @State private var tidying = false
+    /// The words before Tidy up changed them, for Undo, and who tidied them.
+    @State private var untidy: String?
+    @State private var tidiedOnPhone = false
+    @State private var translatedOnPhone = false
+
+    private var wordCount: Int { said.split(whereSeparator: \.isWhitespace).count }
 
     private var spanish: Bool { NoteTranslator.looksSpanish(said) }
 
@@ -39,6 +47,15 @@ struct NoteComposer: View {
                     Label(speech.listening ? "Stop" : "Speak", systemImage: speech.listening ? "stop.circle.fill" : "mic.fill")
                 }
                 .accessibilityHint("Speak your note in \(model.language.name)")
+                if wordCount >= 4, !speech.listening {
+                    Button {
+                        Task { await tidy() }
+                    } label: {
+                        Label(tidying ? "Tidying…" : "Tidy up", systemImage: "wand.and.stars")
+                    }
+                    .disabled(tidying)
+                    .accessibilityHint("Puts your note in clean sentences. You read it before you save.")
+                }
                 if spanish {
                     Spacer()
                     Button {
@@ -56,6 +73,20 @@ struct NoteComposer: View {
                     .foregroundStyle(.secondary)
                     .symbolEffect(.variableColor.iterative, isActive: speech.listening)
             }
+            if let untidy {
+                HStack {
+                    Text(tidiedOnPhone ? "Tidied by Apple Intelligence on this iPhone. Read it before you save." : "Tidied on this iPhone. Read it before you save.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Undo") {
+                        said = untidy
+                        self.untidy = nil
+                    }
+                    .font(.footnote)
+                    .buttonStyle(.borderless)
+                }
+            }
             if let why = speech.problem ?? problem {
                 Text(why)
                     .font(.footnote)
@@ -72,7 +103,7 @@ struct NoteComposer: View {
                             .font(.footnote.weight(.semibold))
                         TextField("English", text: $english, axis: .vertical)
                             .lineLimit(2...8)
-                        Text("Your own words are kept under the English.")
+                        Text(translatedOnPhone ? "Translated by Apple Intelligence on this iPhone. Check it, and your own words are kept under the English." : "Your own words are kept under the English.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -84,8 +115,10 @@ struct NoteComposer: View {
             guard !heard.isEmpty else { return }
             said = before.isEmpty ? heard : before + " " + heard
         }
-        .onChange(of: said) {
+        .onChange(of: said) { _, now in
             if keepEnglish { keepEnglish = false } else { english = "" }
+            if let untidy, now == untidy { self.untidy = nil }
+            translatedOnPhone = false
             update()
         }
         .onChange(of: english) { update() }
@@ -119,8 +152,27 @@ struct NoteComposer: View {
         do {
             english = try await NoteTranslator.toEnglish(words)
         } catch {
-            // Spanish isn't downloaded for translation yet: Apple's sheet can download it and translate.
-            showSheet = true
+            // Spanish isn't downloaded for Apple's translation yet. Apple Intelligence on this iPhone can do it;
+            // when it can't, Apple's sheet can download Spanish and translate.
+            if let text = try? await AppleIntelligence.toEnglish(words), said == words {
+                english = text
+                translatedOnPhone = true
+            } else {
+                showSheet = true
+            }
         }
+    }
+
+    private func tidy() async {
+        problem = nil
+        tidying = true
+        defer { tidying = false }
+        let words = said
+        let tidied = await AppleIntelligence.tidy(words, language: NoteTranslator.looksSpanish(words) ? .spanish : model.language)
+        // The person may have kept typing while it worked: their words win.
+        guard said == words, !tidied.text.isEmpty, tidied.text != words else { return }
+        said = tidied.text
+        untidy = words
+        tidiedOnPhone = tidied.onPhone
     }
 }

@@ -99,5 +99,10 @@ struct WorkOrderRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .contextMenu {
+            if let campus = order.campus, campus.canGiveDirections {
+                Button("Directions to \(campus.name)", systemImage: "car.fill") { Directions.open(to: campus) }
+            }
+        }
     }
 }

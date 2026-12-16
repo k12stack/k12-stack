@@ -156,6 +156,15 @@ struct HomeView: View {
         let count = model.work.count + (miles.isEmpty ? 0 : 1)
         VStack(alignment: .leading, spacing: 8) {
             SectionHeading(count == 0 ? "Nothing is waiting on you" : "Waiting on you: \(count)")
+            if count > 0 {
+                // Said aloud: how many and from where, never what. The summary on the screen stays on this phone.
+                ReadOutRow(label: "Read it to me") {
+                    await AppleIntelligence.summary(of: model.work, mileageDays: miles.count, language: model.language)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .pane(radius: 18)
+            }
             if let first = miles.first {
                 // The day's mileage, kept on this phone until the person approves it.
                 NavigationLink(value: miles.count == 1 ? Route.mileageDay(first.day) : Route.mileage) {
