@@ -104,8 +104,9 @@ struct DocumentCamera: UIViewControllerRepresentable {
         Coordinator(done: done, dismiss: { dismiss() })
     }
 
+    // VisionKit calls the delegate on the main thread but does not mark it so; @preconcurrency says that.
     @MainActor
-    final class Coordinator: NSObject, VNDocumentCameraViewControllerDelegate {
+    final class Coordinator: NSObject, @preconcurrency VNDocumentCameraViewControllerDelegate {
         let done: ([UIImage]) -> Void
         let dismiss: () -> Void
 
