@@ -63,7 +63,10 @@ workflows:
             echo "K12_DEMO_WEB_URL = $(esc "${K12_DEMO_WEB_URL:-}")"
           } > ios/Config/Server.local.xcconfig
       - name: Generate Xcode project
-        script: brew install xcodegen && cd ios && xcodegen generate
+        # The app with its widget, Share sheet extension and Apple Watch app (ios/project-widgets.yml). Each needs an
+        # App Store profile in Codemagic's code signing identities: org.k12stack.app and its .widgets, .share and
+        # .watchkitapp identifiers, all fetched by the bundle_identifier below.
+        script: brew install xcodegen && cd ios && xcodegen generate --spec project-widgets.yml
       - name: Use the fetched signing profiles
         script: xcode-project use-profiles --project ios/K12Stack.xcodeproj
       - name: Build IPA

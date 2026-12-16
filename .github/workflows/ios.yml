@@ -36,8 +36,7 @@ jobs:
         working-directory: ios
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
-          # With the widget extension, so it is compiled on every change. The signed build uses project.yml
-          # until the widget's identifiers are registered (see project-widgets.yml).
+          # With the widget, Share sheet and Watch targets, as the signed build uses (see project-widgets.yml).
           xcodegen generate --spec project-widgets.yml
       - name: Build the app for the simulator (unsigned)
         working-directory: ios
