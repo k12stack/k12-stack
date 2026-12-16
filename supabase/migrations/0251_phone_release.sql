@@ -1,4 +1,4 @@
--- 0239: release a payment run from the phone, with Face ID (2026-12-16).
+-- 0251: release a payment run from the phone, with Face ID (2026-12-16).
 --
 -- Thomas: "Releasing payment should be fine too as long as all of the approvals are in place and a FACE ID is used to
 -- verify the person releasing the payment is the correct person."
@@ -327,7 +327,7 @@ do $do$
 declare def text := pg_get_functiondef('_pay_app_step(text)'::regprocedure);
         old_dec text := $s$decide := case when not mine then null$s$;
 begin
-  if position(old_dec in def) = 0 then raise exception '0239: _pay_app_step is not the function this migration expects'; end if;
+  if position(old_dec in def) = 0 then raise exception '0251: _pay_app_step is not the function this migration expects'; end if;
   def := replace(def, old_dec, $s$decide := case when not mine then null
                  when code = 'release' then jsonb_build_object('source', 'finance.payment_release', 'key', 'Release:' || run.id,
                         'title', 'Release payment run ' || run.id, 'detail', concat_ws(' · ', money_text(run.total), 'Face ID on your phone'))$s$);

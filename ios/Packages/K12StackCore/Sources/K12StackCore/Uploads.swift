@@ -1,6 +1,6 @@
 import Foundation
 
-// Uploads from the phone (Capital 0238): a pay application, an invoice or a quote, sent as a PDF, a photo or a scan.
+// Uploads from the phone (Capital 0250): a pay application, an invoice or a quote, sent as a PDF, a photo or a scan.
 // The phone reads what it can off the page to fill the form; the person checks it; the stack's own function enters
 // it, so every rule runs again on the server. The phone never decides who may enter what.
 

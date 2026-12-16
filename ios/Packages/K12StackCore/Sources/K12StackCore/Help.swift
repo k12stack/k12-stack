@@ -7,7 +7,7 @@ import Foundation
 /// The services on the district's server that are not database functions. The app may reach these and no other.
 public enum EdgeFunction: String, CaseIterable, Sendable {
     case woHelp = "wo-help"
-    /// Releasing a payment run after Face ID (0239): it checks the phone's signature, then releases as the person.
+    /// Releasing a payment run after Face ID (0251): it checks the phone's signature, then releases as the person.
     case paymentRelease = "payment-release"
 }
 

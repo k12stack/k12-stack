@@ -1,4 +1,4 @@
-// The Face ID check behind releasing a payment run from the iPhone app (migration 0239).
+// The Face ID check behind releasing a payment run from the iPhone app (migration 0251).
 // The phone signed the district's challenge with a key in its Secure Enclave that signs only after Face ID. This checks
 // that signature against the public key the district has on file for that person and phone, and only then lets the
 // release run as the signed-in person. Plain JavaScript and WebCrypto, so Node tests it as Deno runs it.

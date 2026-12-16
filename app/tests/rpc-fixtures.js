@@ -25,6 +25,7 @@ const supply = (key, name, used90, onHand, cover, verdict, tone) => ({ key, item
 import { SIS } from './sis-fixtures.js';
 import { ENERGY } from './energy-fixtures.js';
 import { PLANNING } from './planning-fixtures.js';
+import { TRANSPORTATION } from './transportation-fixtures.js';
 import { GOVERNANCE } from './governance-fixtures.js';
 import { PUBLIC_INFORMATION } from './public-information-fixtures.js';
 import { ELEVATE } from './elevate-fixtures.js';
@@ -33,6 +34,7 @@ export const RPC = {
   ...SIS,
   ...ENERGY,
   ...PLANNING,
+  ...TRANSPORTATION,
   ...GOVERNANCE,
   ...PUBLIC_INFORMATION,
   ...ELEVATE,
@@ -350,3 +352,10 @@ RPC.public_signature_verify = { found: true, match: 'sealed', district: 'Demo IS
   signers: [{ name: 'Gina Alvarez (synthetic)', signed_at: '2026-12-02T08:55:00-06:00' }], chain_ok: true };
 RPC.signatures_for_record = { allowed: true, envelopes: [{ id: '5a9e0000-0000-4000-8000-000000000001', title: 'Vendor agreement: Coastal HVAC (demo)', status: 'Sent', signed: 1, signers: 2, sealed: false, digital_seal: false }] };   // 0205, synthetic
 RPC.signature_seal_certificate = { allowed: true, subject: 'Demo ISD (synthetic) document seal', fingerprint: 'c54e4ce91a6ec943a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718', not_after: '2036-12-10T00:00:00Z', cert_pem: '-----BEGIN CERTIFICATE-----\nDEMO\n-----END CERTIFICATE-----\n' };
+
+// Transportation phase 6 (0243). The live view's answers are recorded in transportation-fixtures.js. Moving the simulated
+// buses answers with how many positions it wrote. The family bus card is written by hand in the shape tr_family_bus
+// answers (stacks/transportation/tests/live.test.sql checks that shape against the server).
+RPC.tr_simulate_now = { allowed: true, positions: 0 };
+RPC.tr_family_bus = { allowed: true, day: '2026-12-11', rides: [{ direction: 'To school', stop: 'Sample Ridge Court', stop_lat: 30.95, stop_lng: -97.0, time: '7:26 AM', bus: '101',
+  state: 'Late', minutes_late: 11, reached: null, near: { lat: 30.95, lng: -97.0, at: '2026-12-11T13:33:00Z' }, near_note: null }] };

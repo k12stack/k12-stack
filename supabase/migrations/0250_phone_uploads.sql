@@ -1,4 +1,4 @@
--- 0238: upload a pay application, an invoice or a quote from the phone, and be walked through what comes next
+-- 0250: upload a pay application, an invoice or a quote from the phone, and be walked through what comes next
 -- (2026-12-16).
 --
 -- Thomas: "If the pay app is PDF or other applicable file we should be able to upload the pay app from the phone."
@@ -463,7 +463,7 @@ declare def text := pg_get_functiondef('procurement_requisition_process(jsonb)':
         old_submit text := $s$return submit_requisition(f ->> 'title', dept, acct.key, ven.key, amt);$s$;
 begin
   if position(old_f in def) = 0 or position(old_submit in def) = 0 then
-    raise exception '0238: procurement_requisition_process is not the function this migration expects';
+    raise exception '0250: procurement_requisition_process is not the function this migration expects';
   end if;
   def := replace(def, old_f, $s$'account_key', acct.key, 'department', dept))
        || jsonb_strip_nulls(jsonb_build_object('quote', _quote_fact(f -> 'quote')));$s$);
@@ -477,7 +477,7 @@ do $do$
 declare def text := pg_get_functiondef('_pay_app_step(text)'::regprocedure);
         old_dec text := $s$decide := case when not mine then null$s$;
 begin
-  if position(old_dec in def) = 0 then raise exception '0238: _pay_app_step is not the function this migration expects'; end if;
+  if position(old_dec in def) = 0 then raise exception '0250: _pay_app_step is not the function this migration expects'; end if;
   def := replace(def, old_dec, $s$decide := case when not mine then null
                  when code = 'enter' and capital_staff() then jsonb_build_object('source', 'capital.pay_app_entry', 'key', 'Enter:' || c.id,
                         'title', 'Enter the pay application for ' || concat_ws(' · ', proj, ven), 'detail', 'Upload it, check the lines and send it')$s$);

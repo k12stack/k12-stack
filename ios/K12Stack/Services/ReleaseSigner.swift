@@ -3,7 +3,7 @@ import Foundation
 import LocalAuthentication
 import Security
 
-/// This phone's own key for releasing payment runs (Finance 0239). It is made inside the Secure Enclave and never
+/// This phone's own key for releasing payment runs (Finance 0251). It is made inside the Secure Enclave and never
 /// leaves it; it signs only after Face ID (or Touch ID), with the faces or fingers enrolled when it was made, so a
 /// face added to the phone later voids it. There is no passcode fallback. The phone keeps only the Secure Enclave's
 /// encrypted handle to the key, in the Keychain on this device (not in backups, not in iCloud Keychain), and the id

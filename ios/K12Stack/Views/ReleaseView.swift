@@ -1,7 +1,7 @@
 import K12StackCore
 import SwiftUI
 
-/// Release a payment run with Face ID (Finance 0239). The screen shows the run, every invoice in it and who approved
+/// Release a payment run with Face ID (Finance 0251). The screen shows the run, every invoice in it and who approved
 /// each, and anything that holds it. Face ID is offered only when the district says the run is ready and every
 /// approval is in place. Face ID is the last step, and it names the run and its total; the district checks the
 /// phone's signature and releases as the person, with every rule a release has on the website.

@@ -1,4 +1,4 @@
--- Releasing a payment run from the phone with Face ID (0239), on the demo district: only someone who may release
+-- Releasing a payment run from the phone with Face ID (0251), on the demo district: only someone who may release
 -- adds a phone, a new phone waits, the run is checked (every approval in place, nothing held, and not released by
 -- anyone who made something in it), the challenge is used once and only after the district's payment-release service
 -- has checked the phone's signature, and a run that changed after the check is not released.

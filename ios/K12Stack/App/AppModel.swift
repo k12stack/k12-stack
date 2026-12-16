@@ -46,19 +46,19 @@ enum Route: Hashable {
     case campuses(String?)
     /// A supervisor's map of their own staff who chose to share their location (2026-12-16).
     case staffMap
-    /// A step of a guided answer that is the person's own, on the decision card (Capital 0237). The item comes with
+    /// A step of a guided answer that is the person's own, on the decision card (Capital 0249). The item comes with
     /// the answer, so the card opens even before the list has loaded it.
     case decide(WorkItem)
-    /// Send a pay application, an invoice or a quote from the phone (Capital 0238).
+    /// Send a pay application, an invoice or a quote from the phone (Capital 0250).
     case upload
     case payApp(String)
     case invoiceUpload
     case quoteUpload
-    /// Release a payment run with Face ID (Finance 0239).
+    /// Release a payment run with Face ID (Finance 0251).
     case release(String)
 }
 
-/// Where the Face ID release screen stands (Finance 0239).
+/// Where the Face ID release screen stands (Finance 0251).
 enum ReleaseState: Equatable {
     /// Releasing payment runs is not the person's.
     case notAllowed(String)
@@ -773,7 +773,7 @@ final class AppModel {
         return nil
     }
 
-    // MARK: Releasing a payment run with Face ID (Finance 0239)
+    // MARK: Releasing a payment run with Face ID (Finance 0251)
 
     /// Whether this phone can release the run now, and the district's check of it when it can.
     func releaseState(_ run: String) async -> ReleaseState {
@@ -899,7 +899,7 @@ final class AppModel {
         }
     }
 
-    /// Asks whoever owns a step of a guided answer to take it (nudge_step, Capital 0237). The ask goes on their
+    /// Asks whoever owns a step of a guided answer to take it (nudge_step, Capital 0249). The ask goes on their
     /// K12 Stack list and their phone, never by email. Returns the stack's own sentence about who was asked.
     func nudge(_ step: GuidedStep) async -> String {
         guard let args = step.nudgeArgs else { return "There is no one to ask about this step." }

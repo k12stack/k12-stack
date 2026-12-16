@@ -1,4 +1,4 @@
-// Supabase Edge Function: release a payment run from the iPhone app with Face ID (migration 0239).
+// Supabase Edge Function: release a payment run from the iPhone app with Face ID (migration 0251).
 //   POST /payment-release  (signed in) {challenge, signature}  ->  what release_payment_run returns, or {allowed: false, reason}
 // The phone asked the database for a challenge (release_challenge), showed the run, asked for Face ID and signed the
 // challenge with its Secure Enclave key. This checks the signature against the key on file for the signed-in person's

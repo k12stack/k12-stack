@@ -217,9 +217,9 @@ public struct ToDoReview: Sendable, Equatable {
         case workOrder(String)
         /// Approve or deny a leave request with the HR stack's own functions.
         case leave(String)
-        /// Upload and enter the contract's next pay application (Capital 0238).
+        /// Upload and enter the contract's next pay application (Capital 0250).
         case payApp(String)
-        /// Release a payment run with Face ID (Finance 0239).
+        /// Release a payment run with Face ID (Finance 0251).
         case release(String)
         case web
     }

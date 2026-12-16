@@ -65,13 +65,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case arrival_notices
     case set_arrival_notices
     case work_order_arrived
-    // Guided contractor pay (Capital 0010, 0237): certifying, approving or returning a pay application on the
+    // Guided contractor pay (Capital 0010, 0249): certifying, approving or returning a pay application on the
     // decision card, and asking whoever owns a step that isn't the person's own. The ask stays inside K12 Stack.
     case certify_pay_app
     case approve_pay_app
     case return_pay_app
     case nudge_step
-    // Uploads from the phone (Core 0125, Capital 0238): where a document goes in the district's private bucket; a pay
+    // Uploads from the phone (Core 0125, Capital 0250): where a document goes in the district's private bucket; a pay
     // application with its file; an invoice matched to its purchase order (Accounts Payable enters it, from its own
     // inbox when someone else sent it); and a quote's vendor before the requisition opens with the quote on it.
     case document_upload_path
@@ -82,7 +82,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case enter_inbox_invoice
     case return_inbox_invoice
     case quote_upload_form
-    // Releasing a payment run with Face ID (Finance 0239): whether this person may release and which of their phones
+    // Releasing a payment run with Face ID (Finance 0251): whether this person may release and which of their phones
     // can, adding or removing this phone's Secure Enclave key, and the challenge the phone signs. The release itself
     // goes through the district's payment-release service (EdgeFunction), never straight to release_payment_run.
     case release_key_status

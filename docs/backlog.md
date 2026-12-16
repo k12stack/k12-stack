@@ -63,6 +63,88 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Energy Management
 
 ## Transportation
+- The Map screen (0239) has run in no browser: no test browser installs where it was built. Its first run is the
+  screens check on GitHub. Read the screenshot `transportation-map` there before the owner relies on it.
+- A street background for the demo: build a map file for the demo's area, place it in the project's storage, set the
+  two settings (owner's yes; a live change). Until then the map is stops and runs on a plain ground.
+- Map, smaller things from the review of phase 3: the rider's home map opens as one pin unless a stop is near (fit
+  it to the home and the rider's stop); the map keeps its colours when the theme changes while it is open; the map
+  boxes carry a label with no role and the stop panel does not announce itself to a screen reader; "Show" does
+  nothing while a pin is down; a pin off screen is not brought into view; the map file's header is read again on
+  each redraw, with no time limit; no check yet for the import leaving a version or for the legal-hold refusal.
+- Versions cover a stop and a run's stops. A route's and a run's own fields (name, vehicle, driver, tier) are not
+  versioned yet. A publish (0241) keeps what a run's name, route and tier were, for its own rollback only.
+- Scenarios (0241), left for later: a publish dated ahead (today a publish takes effect the day it is made, and the
+  planned day is only said in the notices); scenario runs drawn on the map beside what is in force; placing one
+  rider by hand from the screen (`tr_scenario_place_rider` exists and is tested; no screen calls it, because picking
+  a rider there would list names); the built-in planner does not add or close runs, move a rider to another stop,
+  or use each bus's own seats (it counts every bus as the smallest); an import kind for a scenario. The Scenarios
+  tab has run in no browser: its first run is the screens check on GitHub.
+- Drivers and the fleet (0244), left for later: read the inspection rules (49 CFR 396.11 and .13 apply to some
+  buses, and the Texas handbook) and offer a starting checklist with its sources; whether a background check not on
+  file as cleared should block a route (the owner's decision); the check runs only when a route's driver changes, so
+  a driver whose credential lapses stays on the route and shows as Not ready on Drivers until someone acts; a driver
+  is listed to cover by readiness today, and the server checks the day; the App's own inspection screen (the to-do
+  opens My bus on the web); a driver sees the office screens on the menu (the server refuses them); a Vehicle or
+  Fleet category for Work Order; `tr_driver_check` is called by no screen yet. The Drivers, Fleet and My bus screens
+  have run in no browser.
+- Trips (0245), left for later: whether an approved trip sets its estimate aside in the campus budget (Business
+  and Finance would hear `transportation.trip.approved`; the owner's decision); a contract for another group's use of
+  a bus (Educ. Code 34.010); driver trip pay from `transportation.trip.completed`; permission slips and a trip's
+  rider list; the trip's own rates by bus kind. The Trips screen has run in no browser. From the review: the assistant's preview
+  accepts negative counts and miles (sending refuses them) and ignores a return day; assigning a bus turns any guard's
+  refusal into "would stop the trip"; two people booking one bus at the same moment can both succeed; a waiting
+  request holding a bus blocks edits to an approved trip with it; the kept estimate is not refreshed when buses change
+  after approval; trip numbers are one sequence for every district; the screen shows times in the browser's time zone;
+  no test yet for a second district, level 4 approval or a principal who asked for the trip.
+- Special transportation and incidents (0246), left for later: counsel to confirm who reads what a plan requires of
+  the ride (Educ. Code 29.003 and FERPA not read in full); the agency's collision form and its due date (34.015);
+  how often drills are held (34.0021, not on the official page); school of origin; parent notice of an incident;
+  photos on an incident; a district's own incident kinds; a demo login for the aide. The screens have run in no browser.
+  From the review: a permission check before "no such run" on reports and drills; plain refusals for a bad student id,
+  a legal hold and two saves at once; incident events readable by all Transportation staff (kind included); referral
+  dead ends (two campuses, a student who moved, a closed incident, status after filing); a reporter who also handles
+  discipline; a narrative naming another campus's student; late reports using today's riders and bus; wording on a
+  "Plan" status and the drill pill; the demo's need and incident rider; one incident number sequence; drills unaudited.
+- Live buses (0243), left for later: check the Zonar request and answer against Zonar's own documentation and a
+  read-only test account before any district reads Zonar; deploy `zonar-pull` and schedule its `/scheduled` route
+  (the owner's decision); ridership from Z Pass; a late-bus push notification to families; counsel to confirm the
+  parent card's rule before a district turns it on; the Live buses tab and the parent card have run in no browser
+  (their first run is the screens check on GitHub); a run from school ends at its depot, untested; from the review:
+  two first-late readings at once can race on the late-run insert, readings out of order are taken as they come,
+  the tab's refresh timer could stack, and sandbox copies carry the live tables' rows.
+- Road routing (0242), left for later: run the worker against a real VROOM and OSRM and check its reading of the
+  engine's answer against VROOM's documentation; deploy the `routing-worker` door (the owner's decision); time and
+  distance tables for the built-in planner; road distance for eligibility (it would send a home's point out of the
+  database, which design rule 6 does not allow without a new decision); time windows, ride-time limits, tier
+  turn-around and traffic; compare on road miles when both sides have them.
+- Distance and eligibility (0240), left for later: store the adopted hazardous-area policy as a file (today the
+  record says where it is kept); draw an area by clicking on the map (corners are typed, latitude then longitude);
+  keep a history of an area's shape and of a campus landmark (a change replaces the last one); work out
+  hazardous-area miles and the ten percent limit (`hazard.mileage`, `hazard.limit`; left out of phase 10, whose handbook excerpt says hazardous-area service is reported with two-or-more-mile service); distance along roads
+  from a routing worker (phase 5), after which the provider setting gains choices; when a policy ends or an area is
+  taken out of use, the riders confirmed on it are counted for a person to review, but their answers are not reopened by the system.
+- Smaller things from the review of phase 4, not fixed: the card's fix text is the same whether a policy is
+  unconfirmed, ended or its area out of use; a shape of three identical points, a bow-tie, or one crossing the 180th
+  meridian is accepted (none is a Texas case); the adoption date has no bounds; taking a campus landmark off does
+  not answer a legal hold with its reason; an edited sample area keeps its sample mark; a failed read of the check
+  card always says the role lacks permission; the record form keeps the old area selected when the category is
+  changed; "A Manager or above" and two statute citations are written into card text; policies, areas and campus
+  landmarks have no import kind; the check card can be opened without a logged reason and shows the estimate to two
+  decimals, and `tr_riders()` shows a recorded distance to everyone who can open Transportation.
+- The shared test runner (`core/tests/run.sh`), found by the same review and older than this stack: inside its
+  `if ( ... )` only the test file's own result decides, so an error line from a migration step followed by a clean
+  test file is reported as passed; a path with a space escapes the error patterns. Checking psql's exit status on
+  each step would cover both.
+- The check card and the Map screen's hazardous-area and landmark cards (0240) have run in no browser. Their first
+  run is the screens check on GitHub.
+- `tr_riders()` still lists "From a routing engine" among its measures (0238). No screen reads that list now (the
+  record form reads the check card's list) and the server refuses a typed routing answer. Drop it when `tr_riders`
+  is next recreated.
+- The shared test runner (`core/tests/run.sh`) now fails a file when psql itself reports an error, for example a
+  `\gset` that returned no row and stopped the file early. Before 0240 such a file was reported as passed.
+- The first load is 84 bytes under its 153 KB cap after the Map and Settings menu entries. The next menu entry needs
+  the cap moved or the manifest's menus loaded with the stack.
 
 ## Board and Governance
 - Records: track whether the district has adopted its TSLAC retention schedules (and filed what TSLAC asks for). Owner decision 2026-12-02: districts are expected to have them adopted, it is not a Business and Finance concern, and if it is built it is built here.
@@ -185,6 +267,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Demo: seed files loaded on a later day than the demo district was seeded date their rows from the load day, so in a new sandbox those rows run ahead by the days between (0185 fixed only the rounding). Either date every seed row from `seeded_at`, or have Load demo rebuild the demo district so it has one date.
 - Core: screens that still read tables directly (184 relations across the page files) should read server functions, as Student Records and Elevate do, so a screen and its read rule cannot drift apart.
 - Core: the first-load budget went to 152 KB for the Planning and Funding entry in the manifest (2026-12-11, owner to confirm). Move Energy's list and tile styles out of `app/styles.css` (about 1.2 KB; `.exc` is also used by the ledger screen and `.tiles` by the network map, so they need a shared home or their own copies) to get back under 151.
+- Core: the first-load budget went to 153 KB for the Transportation entry in the manifest (2026-12-13, owner to confirm). The same move of Energy's styles gets back under 152; the manifest's menus could also load with the stack instead of with the first page.
 - Planning and Funding: put Educ. Code 11.251 to 11.253 into the legal baseline by the knowledge base's procedure and take them off the known-gaps list (decision P9); read ESEA 1112 to 1118 and 2 CFR part 200 word for word from the official sources before grants and compliance (decision P8); name the retention series (decision P7).
 - Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; reminder notices before a review or action step is due (needs a scheduled sweep); evidence files on a review.
 - Business and Finance: announce `finance.grant.saved` and spending against a grant or account, so Planning and Funding can show actual beside planned without reading finance tables.
@@ -207,4 +290,23 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Volunteer and visitor management: applications, approvals, hours.
 - Before and after school care: enrollment, attendance, billing.
 - The district website and mass notification (Communications sends; it does not host a site).
-
+- Transportation assistant and records (0248), left for later: more questions (a driver's runs, a trip's bus);
+  filing a route under SD3500-06 when a version supersedes it; a written period for GPS readings under GR1000-50 (the
+  district's). From the phase 11 review: the bus-out answer leaves out a trip already under way; the spoken times use
+  a 24-hour clock; the No-signal sentence does not say the readings are simulated; the stop answer's per-run counts
+  read as adding up to more than the total (say "rides" per run); the back-fill dates records by UTC where the trigger
+  uses the district's time zone; an assignment entered with a future end date is filed at once, and a completed
+  trip's return date edited later is not refiled; the Records kept tab's "Filed" column could read "Classified";
+  `tr_records_kept()` returns nothing rather than a refusal for a driver; tests for a direct ask with another
+  district's stop id and for a sandbox copy by a returning visitor.
+- Transportation State reports (0247), left for later: hazardous-area miles and the ten percent limit; regular and
+  special miles split per vehicle rather than suggested from route descriptions; a district's own rounding where the
+  State's system rounds; the first-load budget has 10 bytes left after the State reports menu entry (two comments in
+  `app/app.js` were shortened to make room). The share-log check in `stacks/transportation/tests/special.test.sql`
+  orders `sensitive_access_log` by its uuid id, which is random; `reports.test.sql` compares against the ids from
+  before instead, and special's check should do the same. From the phase 10 review: field trips taken over
+  the summer count as route-related miles, since trips are read by school year and the odometer by its window; setting
+  a vehicle's type or program, recording or removing a count, removing a waiver day and saving bus passes write no audit
+  line or set-by; the demo marks its buses Regular as confirmed; the fleet table counts suggested types as settled; the
+  to-do title has no year; bus passes and mileage entries can be replaced but not deleted. The worksheet reads a
+  district of about 200 routes in about 2 seconds, most of it the per-route rider checks.

@@ -1,4 +1,4 @@
--- Uploads from the phone (0238), on the demo district: a project manager uploads a pay application and is told who
+-- Uploads from the phone (0250), on the demo district: a project manager uploads a pay application and is told who
 -- certifies it; anyone on staff uploads an invoice, is walked to the purchase order it belongs to, and Accounts
 -- Payable enters it from its own list; a quote opens the requisition process with its vendor and travels with it.
 -- Run: core/tests/run.sh core/tests/phone_uploads_demo.test.sql

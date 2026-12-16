@@ -1,6 +1,6 @@
 import Foundation
 
-// Releasing a payment run from the phone with Face ID (Finance 0239). Thomas: releasing payment from the phone is fine
+// Releasing a payment run from the phone with Face ID (Finance 0251). Thomas: releasing payment from the phone is fine
 // "as long as all of the approvals are in place and a FACE ID is used to verify the person releasing the payment is
 // the correct person."
 //

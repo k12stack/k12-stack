@@ -196,8 +196,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `release_challenge`
 - `release_hold`
 - `release_key_status`
-- `release_payment_run_verified`
-- `release_proof_input`
 - `remittance_for`
 - `remove_release_key`
 - `remove_solicitation_evaluator`
@@ -253,6 +251,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `student_campus_scope`
 - `student_schedule`
 - `submit_pay_app_upload`
+- `tr_driver_check`
+- `tr_scenario_place_rider`
 - `unsubmit_work`
 - `upload_court_order`
 - `upload_invoice`

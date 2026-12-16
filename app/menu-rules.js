@@ -47,6 +47,7 @@ export default {
       ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup']), Import: ST, Settings: MG },
     brief: ['Overview', 'Budget', 'Financial statements', 'Grants', 'Board report'],
   },
+  transportation: { needs: { Import: ST, Settings: MG }, brief: ['Overview', 'Riders', 'Stops and routes', 'Map', 'Fleet'], notice: student(['Riders']) },
   planning_funding: { brief: ['Overview', 'Plans', 'Progress', 'Compliance'] },
   hr: { brief: ['Overview', 'People', 'Positions', 'Hiring'] },
   campus: { brief: ['My day', 'Absences', 'Staff'] },
