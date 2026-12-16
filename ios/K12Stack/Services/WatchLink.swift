@@ -43,7 +43,7 @@ final class WatchLink: NSObject, WCSessionDelegate, @unchecked Sendable {
                 return await look(done: false, message: why)
             }
         case .start, .close:
-            if case let .close(_, note) = ask, let problem = WorkOrderArgs.completeProblem(note: note) {
+            if case let .close(_, note) = ask, let problem = CloseOutStep.completeProblem(note: NoteText.english(of: note)) {
                 return WatchReply(done: false, message: problem)
             }
             guard let change = WatchDesk.change(for: ask) else { return .unreadable }
