@@ -58,12 +58,20 @@ export const milesFields = () => [
 export const vehicleFields = v => [
   { name: 'category', label: 'Type for the report', type: 'select', blank: 'Not said yet', options: CATEGORIES, value: v?.category || '' },
   { name: 'program', label: 'Program', type: 'select', blank: 'Not said yet', options: PROGRAMS, value: v?.program || '' }];
-export const dateFields = report => [
+export const dateFields = (report, d) => [
   { name: 'report', label: 'Report', type: 'select', options: REPORTS, value: report || REPORTS[0], required: true },
-  { name: 'due_on', label: 'Due date', type: 'date', required: true },
-  { name: 'basis', label: 'What the date rests on', type: 'textarea', full: true, required: true,
+  { name: 'due_on', label: 'Due date', type: 'date', value: d?.due_on || '', required: true },
+  { name: 'basis', label: 'What the date rests on', type: 'textarea', full: true, value: d?.basis || '', required: true,
     help: "Such as the handbook for the year or the agency's notice, as you read it." },
-  { name: 'remind_days', label: 'Remind me this many days before', type: 'number', min: 1, value: 30, required: true }];
+  { name: 'remind_days', label: 'Remind me this many days before', type: 'number', min: 1, value: d?.remind_days ?? 30, required: true }];
+// How many riders on a route a person has confirmed, and in which category. None is called not eligible: that is a person's call.
+export const eligText = e => `Eligibility: ${num(e?.confirmed)} confirmed for two or more miles or a hazardous area, ` +
+  `${num(e?.other)} confirmed in another category, ${num(e?.waiting)} not confirmed yet.`;
+// The official counts on a route, with no names. Only someone who keeps the reports sees Remove.
+export const countsHtml = (counts, can) => table(counts || [], [{ h: 'Day', v: c => day(c.counted_on) }, { h: 'Riders', v: c => num(c.riders), num: true },
+  { h: '', html: c => can ? `<button data-rcdel="${c.id}">Remove</button>` : '' }], { search: false, empty: 'No counts yet.' });
+// Which answers the screen asks for: the open tab's, and the due dates for the heading, the years and the third tab.
+export const rpcsFor = t => [...(t === 'Operations' ? ['tr_operations'] : t === 'Due dates' ? [] : ['tr_route_services']), 'tr_reports'];
 export const filedFields = today => [
   { name: 'filed_on', label: 'Day it was filed', type: 'date', value: today, required: true },
   { name: 'note', label: 'Note', type: 'textarea', full: true, help: "Such as the confirmation the State's system showed." }];
@@ -80,7 +88,7 @@ const routeCols = can => [
   { h: 'Average riders', html: l => l.adr == null ? statePill(l.adr_state) : `${num(l.adr)} ${statePill(l.adr_state)}` },
   { h: 'Riders', v: l => num(l.riders), num: true },
   { h: 'To look at', html: l => looksHtml(l.looks) },
-  { h: '', html: l => `<button data-rroute="${l.route}">Open</button>` + (can ? ` <button data-rset="${l.route}">Service and miles</button> <button data-rcount="${l.route}">Add a count</button>` : '') }];
+  { h: '', html: l => `<button data-rcounts="${l.route}">Counts</button> <button data-rroute="${l.route}">Riders</button>` + (can ? ` <button data-rset="${l.route}">Service and miles</button> <button data-rcount="${l.route}">Add a count</button>` : '') }];
 
 function routeServices(o) {
   const t = o.totals || {}, can = o.can_manage;
@@ -88,7 +96,7 @@ function routeServices(o) {
       { label: 'Route miles', value: num(t.miles ?? 0), sub: esc(CHECK) }, { label: 'Average daily riders', value: num(t.adr ?? 0), sub: esc(CHECK) },
       { label: 'Routes with something to look at', value: num(t.waiting), tone: t.waiting ? 'warn' : '' }]) +
     card('Routes', ruleHtml(o.rule) + ruleHtml(o.counts_rule) + table(o.routes || [], routeCols(can), { empty: 'No routes yet.' })) +
-    card('Days added by a waiver', '<p class="muted small">Missed instructional days and staff development days the State approved, as a person reads the approval. They add to every route that ran that year.</p>' +
+    card('Days added by a waiver', '<p class="muted small">Missed instructional days and staff development days the State approved, as a person reads the approval. They add to each route that carried riders that day and ran no school day for its campuses.</p>' +
       table(o.waiver_days || [], [{ h: 'Day', v: w => day(w.day) }, { h: 'Kind', k: 'kind' }, { h: 'What approved it', html: w => esc(w.approval) + sample(w) }, { h: 'Entered by', k: 'entered_by' },
         { h: '', html: w => can ? `<button data-rwdel="${w.id}">Remove</button>` : '' }], { empty: 'None entered.', search: false }) +
       (can ? '<p><button id="rwadd">Add a day</button></p>' : '')) +
@@ -132,26 +140,24 @@ function dueDates(o) {
     table(o.dates || [], [{ h: 'Report', html: d => `<b>${esc(d.report)}</b>${sample(d)}` }, { h: 'Due', v: dueText }, { h: 'State', html: d => statePill(d.state) },
       { h: 'Rests on', html: d => d.basis ? esc(d.basis) : ruleHtml(d.rule) }, { h: 'Confirmed by', k: 'confirmed_by' }, { h: 'Filed note', k: 'filed_note' },
       { h: '', html: d => !can ? '' : d.state === 'Pause and confirm' ? `<button data-rconf="${esc(d.report)}">Confirm the date</button>`
-        : d.state === 'Confirmed' ? `<button data-rfiled="${d.id}">Say it was filed</button>` : '' }], { search: false, empty: 'No dates yet.' }));
+        : d.state === 'Confirmed' ? `<button data-rfiled="${d.id}">Say it was filed</button> <button data-rchg="${d.id}">Change the date</button>` : '' }], { search: false, empty: 'No dates yet.' }));
 }
 
 async function openRoute(route) {
   let o; try { o = await rpc('tr_report_route', { p_route: route, ...(year ? { p_year: year } : {}) }); } catch (e) { toast(e.message, 'bad'); return; }
   const l = o.line || {};
   openDialog(l.name || 'Route', `<p>${num(l.days_counted)} days counted${l.days !== l.days_counted ? `, ${num(l.days)} on the report` : ''}. ` +
-      `Eligibility: ${num(l.eligibility?.confirmed)} confirmed, ${num(l.eligibility?.waiting)} waiting, ${num(l.eligibility?.other)} not eligible or not assessed.</p>` + looksHtml(l.looks) +
-    '<h3>Official counts</h3>' + table(l.counts || [], [{ h: 'Day', v: c => day(c.counted_on) }, { h: 'Riders', v: c => num(c.riders), num: true },
-      { h: '', html: c => `<button data-rcdel="${c.id}">Remove</button>` }], { search: false, empty: 'No counts yet.' }) +
+      esc(eligText(l.eligibility)) + '</p>' + looksHtml(l.looks) +
     (o.runs || []).map(n => `<h3>${esc(n.name)}</h3><p class="muted small">${esc(n.direction || '')}, ${esc(n.campus_name || '')}</p>` +
       table(n.riders || [], [{ h: 'Rider', k: 'name' }, { h: 'From', v: r => day(r.starts_on) }, { h: 'Until', v: r => r.ends_on ? day(r.ends_on) : '' }], { search: false, empty: 'No riders this year.' })).join('') +
-    '<p class="muted small">Opening the names is logged in Student Records.</p>',
-    () => bind('[data-rcdel]', 'click', (e, el) => act('tr_remove_rider_count', { p_id: el.dataset.rcdel }, 'Count removed')));
+    '<p class="muted small">Opening the names is logged in Student Records.</p>');
 }
 
 // The screen. The page calls this; a save redraws it through the page, and the tab and year stay as they were.
 export async function screen(soft, notYours) {
   const y = year ? { p_year: year } : {};
-  const [rs, ops, rp] = await Promise.all([soft(rpc('tr_route_services', y), null), soft(rpc('tr_operations', y), null), soft(rpc('tr_reports', y), null)]);
+  const got = await Promise.all(rpcsFor(tab).map(f => soft(rpc(f, y), null))), rp = got.at(-1);
+  const rs = tab === TABS[0] ? got[0] : null, ops = tab === 'Operations' ? got[0] : null;
   if (!rp) { main().innerHTML = head('State reports', esc(notYours)); return; }
   const years = (rp.years || []).map(s => `<option value="${s.id}" ${s.id === (rp.year?.id) ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
   const body = tab === 'Operations' ? (ops ? operations(ops) : '<div class="empty">No school year is set up yet.</div>')
@@ -162,6 +168,8 @@ export async function screen(soft, notYours) {
   bind('#ryear', 'change', (e, el) => { year = el.value; again(); });
   bind('[data-rroute]', 'click', (e, el) => openRoute(el.dataset.rroute));
   const line = id => (rs?.routes || []).find(l => l.route === id);
+  bind('[data-rcounts]', 'click', (e, el) => openDialog(`${line(el.dataset.rcounts)?.name}: official counts`, countsHtml(line(el.dataset.rcounts)?.counts, rs?.can_manage),
+    () => bind('[data-rcdel]', 'click', (e2, b) => act('tr_remove_rider_count', { p_id: b.dataset.rcdel }, 'Count removed'))));
   bind('[data-rset]', 'click', (e, el) => formDialog(`${line(el.dataset.rset)?.name}: service and miles`, routeFields(line(el.dataset.rset)), 'Save',
     f => act('tr_set_route_report', routeFrom(el.dataset.rset, f), 'Saved')));
   bind('[data-rcount]', 'click', (e, el) => formDialog(`${line(el.dataset.rcount)?.name}: an official count`, countFields(), 'Save',
@@ -178,6 +186,10 @@ export async function screen(soft, notYours) {
       'A suggested type comes from the kind of vehicle in Fleet. Saving says it for the report.'); });
   bind('[data-rconf]', 'click', (e, el) => formDialog("Confirm this year's due date", dateFields(el.dataset.rconf), 'Confirm',
     f => act('tr_confirm_report_date', { p_report: f.report, p_due_on: f.due_on, p_basis: f.basis, p_remind_days: +f.remind_days }, 'Date confirmed')));
+  bind('[data-rchg]', 'click', (e, el) => { const d = (rp.dates || []).find(x => x.id === el.dataset.rchg);
+    formDialog('Change the due date', dateFields(d?.report, d).slice(1), 'Save',
+      f => act('tr_confirm_report_date', { p_report: d.report, p_due_on: f.due_on, p_basis: f.basis, p_remind_days: +f.remind_days, p_id: d.id }, 'Date changed'),
+      'This moves the reminder. It does not add a second one.'); });
   bind('[data-rfiled]', 'click', (e, el) => formDialog('Say the report was filed', filedFields(new Date().toLocaleDateString('en-CA')), 'Save',
     f => act('tr_mark_report_filed', { p_id: el.dataset.rfiled, p_filed_on: f.filed_on, p_note: blank(f.note) }, 'Saved'),
     "Only once it was filed in the State's system. This ends the reminder."));

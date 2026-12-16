@@ -295,4 +295,9 @@ One line each; none is built or promised. Each becomes a work order only when th
   State's system rounds; the first-load budget has 10 bytes left after the State reports menu entry (two comments in
   `app/app.js` were shortened to make room). The share-log check in `stacks/transportation/tests/special.test.sql`
   orders `sensitive_access_log` by its uuid id, which is random; `reports.test.sql` compares against the ids from
-  before instead, and special's check should do the same.
+  before instead, and special's check should do the same. From the phase 10 review: field trips taken over
+  the summer count as route-related miles, since trips are read by school year and the odometer by its window; setting
+  a vehicle's type or program, recording or removing a count, removing a waiver day and saving bus passes write no audit
+  line or set-by; the demo marks its buses Regular as confirmed; the fleet table counts suggested types as settled; the
+  to-do title has no year; bus passes and mileage entries can be replaced but not deleted. The worksheet reads a
+  district of about 200 routes in about 2 seconds, most of it the per-route rider checks.

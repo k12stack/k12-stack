@@ -1220,7 +1220,7 @@ begin
     ('tr_complete_trip(p_id text, p_miles numeric, p_hours numeric, p_note text)'),
     ('tr_confirm_eligibility(p_rider uuid, p_basis text)'),
     ('tr_confirm_hazard_policy(p_id uuid)'),
-    ('tr_confirm_report_date(p_report text, p_due_on date, p_basis text, p_remind_days integer)'),
+    ('tr_confirm_report_date(p_report text, p_due_on date, p_basis text, p_remind_days integer, p_id uuid)'),
     ('tr_cover_route(p_route uuid, p_day date, p_driver uuid, p_note text)'),
     ('tr_coverage(p_day date)'),
     ('tr_create_scenario(p_name text, p_note text, p_planned_on date)'),

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { statePill, perText, dueText, routeFields, routeFrom, countFields, waiverFields, passFields, passFrom, milesFields, vehicleFields,
-  dateFields, filedFields, SERVICES, CATEGORIES, REPORTS, TABS } from '../transportation-reports.js';
+  dateFields, filedFields, eligText, countsHtml, rpcsFor, SERVICES, CATEGORIES, REPORTS, TABS } from '../transportation-reports.js';
 import MANIFEST from '../../stacks/manifest.js';
 
 const src = readFileSync(new URL('../transportation-reports.js', import.meta.url), 'utf8');
@@ -55,7 +55,7 @@ test('the entry forms ask what the server needs', () => {
 
 test('the screen never files, and never says a district or a rider meets a rule', () => {
   assert.doesNotMatch(src, /tr_submit|upload|fetch\(/);
-  const words = src.replace(/^\s*\/\/.*$/gm, '').replace(/eligibility|Eligibility|not eligible/g, '');
+  const words = src.replace(/^\s*\/\/.*$/gm, '').replace(/eligibility|Eligibility/g, '');
   assert.doesNotMatch(words, /\b(compliant|eligible|approved for funding|safe)\b/i);
   assert.match(src, /The system does not file/);
   assert.match(src, /Check before using/);
@@ -67,4 +67,31 @@ test('State reports is on the Transportation menu and the page opens it', () => 
   assert.ok(t.menus.default.indexOf('State reports') === t.menus.default.indexOf('Incidents') + 1);
   assert.match(page, /'State reports'\(\) \{ return R\.screen\(soft, NOT_YOURS\); \}/);
   assert.deepEqual(TABS, ['Route services', 'Operations', 'Due dates']);
+});
+
+test('the riders on a route are counted by what a person confirmed, and none is called not eligible', () => {
+  const t = eligText({ confirmed: 4, other: 2, waiting: 3 });
+  assert.equal(t, 'Eligibility: 4 confirmed for two or more miles or a hazardous area, 2 confirmed in another category, 3 not confirmed yet.');
+  assert.doesNotMatch(t, /not eligible|not assessed/);
+});
+
+test('official counts show on the worksheet without names, and only someone who keeps the reports can remove one', () => {
+  const counts = [{ id: 'c1', counted_on: '2026-10-01', riders: 41 }];
+  assert.match(countsHtml(counts, true), /data-rcdel="c1"/);
+  assert.doesNotMatch(countsHtml(counts, false), /data-rcdel|Remove/);
+  assert.match(countsHtml(counts, false), /41/);
+  assert.match(src, /data-rcounts=/);
+});
+
+test('a confirmed date can be corrected, and the form starts from what was confirmed', () => {
+  const d = dateFields('Operations Report', { due_on: '2027-07-30', basis: 'Handbook section 4.3', remind_days: 21 });
+  assert.equal(d[1].value, '2027-07-30'); assert.equal(d[2].value, 'Handbook section 4.3'); assert.equal(d[3].value, 21);
+  assert.match(src, /data-rchg=/);
+  assert.match(src, /p_id: /);
+});
+
+test('the screen asks only for the open tab, and the due dates every time', () => {
+  assert.deepEqual(rpcsFor('Route services'), ['tr_route_services', 'tr_reports']);
+  assert.deepEqual(rpcsFor('Operations'), ['tr_operations', 'tr_reports']);
+  assert.deepEqual(rpcsFor('Due dates'), ['tr_reports']);
 });

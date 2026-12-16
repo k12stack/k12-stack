@@ -109,21 +109,35 @@ $$;
 create or replace function _tr_year_json(y school_years) returns jsonb language sql stable set search_path = public as $$
   select jsonb_build_object('id', y.id, 'name', y.name, 'starts_on', y.starts_on, 'ends_on', y.ends_on, 'status', y.status)
 $$;
--- A run of the route carried an assigned rider that day.
-create or replace function _tr_route_carried(p_route uuid, p_day date, p_school boolean) returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from tr_runs n join tr_assignments a on a.run = n.id
-                  where n.route = p_route and a.starts_on <= p_day and (a.ends_on is null or a.ends_on >= p_day)
-                    and (not p_school or is_school_day(p_day, n.campus)))
+-- Each route's days counted, for all routes at once (or one): a day counts when a run of the route carried an assigned rider
+-- on a school day of that run's campus. Waiver days add where the district had no school day and none of the route's campuses did.
+-- Worked out as sets, not day by day, so a district of hundreds of routes reads in a moment.
+create or replace function _tr_route_days(y school_years, p_route uuid default null) returns table (route uuid, counted int, waiver int)
+language sql stable security definer set search_path = public as $$
+  with lim as (select least(y.ends_on, _tr_today()) upto),
+  runs as (select n.id, n.route, n.campus from tr_runs n where p_route is null or n.route = p_route),
+  sd as (select distinct on (s.day, s.campus) s.day, s.campus, s.kind from school_days s, lim where s.day between y.starts_on and lim.upto),
+  -- the instruction days of each campus a run serves; the campus's own row wins over the district's, as in is_school_day
+  inst as (select c.campus, g::date d from (select distinct campus from runs) c cross join lim cross join generate_series(y.starts_on, lim.upto, interval '1 day') g
+             left join sd own on own.day = g::date and own.campus = c.campus left join sd dist on dist.day = g::date and dist.campus is null
+            where coalesce(own.kind, dist.kind) = 'instruction'),
+  -- when each route had an assigned rider, by campus, as one set of date ranges
+  cov as (select n.route, n.campus, range_agg(daterange(a.starts_on, a.ends_on, '[]')) dr
+            from runs n join tr_assignments a on a.run = n.id, lim where a.starts_on <= lim.upto and (a.ends_on is null or a.ends_on >= y.starts_on)
+           group by n.route, n.campus),
+  counted as (select c.route, count(distinct i.d)::int c from cov c join inst i on i.campus = c.campus and i.d <@ c.dr group by c.route),
+  waiver as (select c.route, count(distinct w.day)::int c from tr_report_days w join cov c on w.day <@ c.dr, lim
+              where w.day between y.starts_on and lim.upto and not is_school_day(w.day, null)
+                and not exists (select 1 from runs n where n.route = c.route and is_school_day(w.day, n.campus))
+              group by c.route)
+  select r.id, coalesce(c.c, 0), coalesce(w.c, 0) from tr_routes r left join counted c on c.route = r.id left join waiver w on w.route = r.id
+   where p_route is null or r.id = p_route
 $$;
 -- One route's line on the Route Services worksheet.
-create or replace function _tr_route_line(r tr_routes, y school_years) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare upto date := least(y.ends_on, _tr_today()); counted int; waiver int; days_ int; adr numeric; months int; riders_ uuid[]; two int; looks jsonb := '[]';
+create or replace function _tr_route_line(r tr_routes, y school_years, counted int, waiver int) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare upto date := least(y.ends_on, _tr_today()); days_ int; adr numeric; months int; riders_ uuid[]; two int; looks jsonb := '[]';
   conf int; waiting int; other_ int; miles_ numeric;
 begin
-  select count(*) into counted from generate_series(y.starts_on, upto, interval '1 day') d where _tr_route_carried(r.id, d::date, true);
-  select count(*) into waiver from tr_report_days w
-   where w.day between y.starts_on and upto and not is_school_day(w.day, null) and _tr_route_carried(r.id, w.day, false)
-     and not exists (select 1 from tr_runs n where n.route = r.id and is_school_day(w.day, n.campus));
   days_ := least(counted + waiver, 180);
   select count(*), sum(mx) into months, adr from (
     select max(c.riders) mx from tr_rider_counts c where c.route = r.id and c.counted_on between y.starts_on and y.ends_on
@@ -157,7 +171,7 @@ begin
     'eligibility', jsonb_build_object('confirmed', conf, 'waiting', waiting, 'other', other_), 'looks', looks);
 end $$;
 create or replace function _tr_route_lines(y school_years) returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(_tr_route_line(r, y) order by r.name), '[]') from tr_routes r
+  select coalesce(jsonb_agg(_tr_route_line(r, y, d.counted, d.waiver) order by r.name), '[]') from tr_routes r join _tr_route_days(y) d on d.route = r.id
    where r.active or exists (select 1 from tr_runs n join tr_assignments a on a.run = n.id where n.route = r.id and a.starts_on <= y.ends_on and (a.ends_on is null or a.ends_on >= y.starts_on))
 $$;
 -- The fiscal year the school year starts in.
@@ -176,7 +190,7 @@ create or replace function _tr_report_says() returns text language sql immutable
   select 'Worksheets from this year''s records, for a person to carry into the State''s system. The system does not file. '
       || 'Every figure here, cost per mile and per rider included, is worked out from the records: check before using. Pause and confirm marks what a person still has to say.'
 $$;
-revoke all on function _tr_year(uuid), _tr_route_carried(uuid, date, boolean), _tr_route_line(tr_routes, school_years), _tr_route_lines(school_years),
+revoke all on function _tr_year(uuid), _tr_route_days(school_years, uuid), _tr_route_line(tr_routes, school_years, int, int), _tr_route_lines(school_years),
                        _tr_fiscal(school_years) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ what a person enters
@@ -291,7 +305,7 @@ begin
   return a || jsonb_build_object('id', p_vehicle);
 end $$;
 
-create or replace function tr_confirm_report_date(p_report text, p_due_on date, p_basis text, p_remind_days int default 30) returns jsonb
+create or replace function tr_confirm_report_date(p_report text, p_due_on date, p_basis text, p_remind_days int default 30, p_id uuid default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('transportation.report.manage', 'transportation'); act text := 'transportation.report.manage'; id_ uuid;
 begin
@@ -300,9 +314,18 @@ begin
   if p_due_on is null then return refuse(act, 'Say the due date.'); end if;
   if length(trim(coalesce(p_basis, ''))) < 10 then return refuse(act, 'Say what the date rests on, such as the handbook for the year or the agency''s notice.'); end if;
   if coalesce(p_remind_days, 30) not between 1 and 120 then return refuse(act, 'Remind from 1 to 120 days before.'); end if;
-  insert into tr_report_dates (report, due_on, basis, remind_days, confirmed_by) values (p_report, p_due_on, trim(p_basis), coalesce(p_remind_days, 30), current_person_id())
-    on conflict (org_id, report, due_on) do update set basis = excluded.basis, remind_days = excluded.remind_days, confirmed_by = excluded.confirmed_by, confirmed_at = now()
-    returning id into id_;
+  if p_id is not null then
+    -- A correction: the date still waiting to be filed moves, so no second reminder is left behind.
+    if exists (select 1 from tr_report_dates where report = p_report and due_on = p_due_on and id <> p_id) then
+      return refuse(act, 'That report already has that date.'); end if;
+    update tr_report_dates set due_on = p_due_on, basis = trim(p_basis), remind_days = coalesce(p_remind_days, 30), confirmed_by = current_person_id(), confirmed_at = now(), sample = false
+      where id = p_id and report = p_report and filed_on is null returning id into id_;
+    if id_ is null then return refuse(act, 'That date is not waiting to be filed.'); end if;
+  else
+    insert into tr_report_dates (report, due_on, basis, remind_days, confirmed_by) values (p_report, p_due_on, trim(p_basis), coalesce(p_remind_days, 30), current_person_id())
+      on conflict (org_id, report, due_on) do update set basis = excluded.basis, remind_days = excluded.remind_days, confirmed_by = excluded.confirmed_by, confirmed_at = now()
+      returning id into id_;
+  end if;
   perform write_audit(act, 'Allowed', id_::text);
   return a || jsonb_build_object('id', id_);
 end $$;
@@ -449,7 +472,7 @@ begin
   select coalesce(array_agg(distinct s.student), '{}') into ids from tr_assignments a join tr_runs n on n.id = a.run join tr_riders s on s.id = a.rider
    where n.route = r.id and a.starts_on <= upto and (a.ends_on is null or a.ends_on >= y.starts_on);
   names := _tr_student_names(ids);
-  return jsonb_build_object('allowed', true, 'year', _tr_year_json(y), 'line', _tr_route_line(r, y),
+  return jsonb_build_object('allowed', true, 'year', _tr_year_json(y), 'line', (select _tr_route_line(r, y, d.counted, d.waiver) from _tr_route_days(y, r.id) d),
     'runs', (select coalesce(jsonb_agg(jsonb_build_object('run', n.id, 'name', n.name, 'direction', n.direction, 'campus_name', _tr_campus_name(n.campus), 'active', n.active,
                'riders', (select coalesce(jsonb_agg(jsonb_build_object('rider', a.rider, 'name', coalesce(names ->> s.student::text, 'Name not shared'),
                             'starts_on', greatest(a.starts_on, y.starts_on), 'ends_on', a.ends_on) order by names ->> s.student::text, a.starts_on), '[]')

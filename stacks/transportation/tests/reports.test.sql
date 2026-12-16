@@ -274,6 +274,10 @@ select t_ok(exists (select 1 from jsonb_array_elements(my_work() -> 'items') x w
                       and x ->> 'title' like 'Route Services Report%')
         and not exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'transportation.reports' and x ->> 'title' like 'Operations Report%'),
             'Within 30 days of its due date the Route Services Report is on the list; the Operations Report is not yet');
+select tr_confirm_report_date('Operations Report', :'today'::date + 50, 'The agency''s notice for this year, read today', 30, :'d2') ->> 'id' as d2b \gset
+select t_ok(:'d2b' = :'d2' and (select count(*) = 1 and min(x ->> 'due_on') = (:'today'::date + 50)::text
+                                   from jsonb_array_elements(tr_reports(:'YEAR') -> 'dates') x where x ->> 'report' = 'Operations Report'),
+            'Confirming a report''s date again corrects the one still waiting to be filed; no second reminder is left behind');
 \set WHO :DRV
 :as
 select t_ok(not exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'transportation.reports'), 'A driver''s list has no report');
