@@ -56,6 +56,8 @@ enum Route: Hashable {
     case quoteUpload
     /// Release a payment run with Face ID (Finance 0251).
     case release(String)
+    /// A driver's pre-trip or post-trip inspection (Transportation 0244). Nil: today's bus and whichever is next.
+    case inspection(String?, Inspection.Kind?)
 }
 
 /// Where the Face ID release screen stands (Finance 0251).
@@ -771,6 +773,37 @@ final class AppModel {
         let facts = QuoteForm.requisitionFacts(title: title, amount: amount, vendorKey: vendorKey, quote: stored)
         take(await assistant.open(.process, key: QuoteForm.process, said: "", facts: facts), afterSend: false)
         return nil
+    }
+
+    // MARK: Bus inspections (Transportation 0244)
+
+    /// Today's bus for the driver, with the district's checklist.
+    func myBus() async -> MyBus {
+        do {
+            return MyBus(json: try await backend.call(.tr_my_bus, .object([:])))
+        } catch {
+            return MyBus(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// Records the inspection. The district checks every answer again; a failed critical item takes the bus out of
+    /// service there, and Work Order opens the repair. Needs a signal: the bus may not be safe to drive.
+    func submitInspection(_ inspection: Inspection, bus: String) async -> UploadResult {
+        guard let args = inspection.args else {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(inspection.problem ?? "")]))
+        }
+        do {
+            let reply = try await backend.call(.tr_submit_inspection, args)
+            guard reply["allowed"]?.bool != false else { return UploadResult(json: reply) }
+            await reload()
+            return UploadResult(json: .object(["allowed": .bool(true), "id": reply["id"] ?? .null,
+                                               "say": .string(Inspection.said(reply, bus: bus, kind: inspection.kind))]))
+        } catch where Outbox.isOffline(error) {
+            return UploadResult(json: .object(["allowed": .bool(false),
+                                               "reason": .string(String(localized: "An inspection needs a signal, so the Transportation office sees it before the bus leaves. Try again when you're back online, or call the office."))]))
+        } catch {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
     }
 
     // MARK: Releasing a payment run with Face ID (Finance 0251)

@@ -148,6 +148,14 @@ struct ToDoView: View {
             } footer: {
                 Text("See every invoice in the run and who approved it, then confirm it's you with Face ID.")
             }
+        case let .inspection(vehicle, kind):
+            Section {
+                NavigationLink(value: Route.inspection(vehicle, kind)) {
+                    Label("Start the \(kind.title.lowercased())", systemImage: "checklist")
+                }
+            } footer: {
+                Text("Pass or fail each item on the checklist. A failed critical item takes the bus out of service.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {

@@ -221,6 +221,8 @@ public struct ToDoReview: Sendable, Equatable {
         case payApp(String)
         /// Release a payment run with Face ID (Finance 0251).
         case release(String)
+        /// A driver's pre-trip or post-trip inspection of a bus (Transportation 0244).
+        case inspection(vehicle: String, kind: Inspection.Kind)
         case web
     }
 
@@ -240,6 +242,9 @@ public struct ToDoReview: Sendable, Equatable {
         case "finance.payment_release":
             // "Release:RUN-1124", from the to-do list or the guided contractor pay step.
             return PaymentRelease.run(fromKey: item.key).map(Action.release) ?? .web
+        case "transportation.inspections":
+            // "tr-inspection:<bus>:<day>:Pre-trip", today's inspection the driver still owes.
+            return Inspection.fromKey(item.key).map { Action.inspection(vehicle: $0.vehicle, kind: $0.kind) } ?? .web
         default: return .web
         }
     }
