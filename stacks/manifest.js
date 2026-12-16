@@ -403,7 +403,7 @@ export default {
       "id": "transportation",
       "name": "Transportation Stack",
       "tag": "Routes and fleet",
-      "blurb": "Riders, stops, runs and routes built by hand on a map, with drivers, the fleet and trips. A rider's home and stop open one at a time, with a reason kept.",
+      "blurb": "Riders and routes on a map, with drivers, the fleet, trips, plan-required rides and incidents. Private details open with a reason.",
       "group": "operations",
       "status": "live",
       "sort": 5,
@@ -416,6 +416,8 @@ export default {
         "Drivers",
         "Fleet",
         "Trips",
+        "Special transportation",
+        "Incidents",
         "My bus",
         "What the rules ask"
       ],
@@ -428,6 +430,8 @@ export default {
           "Drivers",
           "Fleet",
           "Trips",
+          "Special transportation",
+          "Incidents",
           "My bus",
           "What the rules ask",
           "Import",
@@ -461,7 +465,7 @@ export default {
         "Routing Specialist",
         "Bus Driver"
       ],
-      "tryThis": "As the Routing Specialist, open Riders and assign a rider to a run. Then open that rider's home and stop: it asks for a reason and keeps it. Everything in the demo is sample data."
+      "tryThis": "As the Routing Specialist, assign a rider on Riders, then open their home and stop: it asks why. All of it is sample data."
     },
     {
       "id": "business_office",

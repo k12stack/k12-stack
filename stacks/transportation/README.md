@@ -15,7 +15,9 @@ a district connects Zonar. Phase 7 (0244) is drivers and the fleet: whether a dr
 Human Resource's records; cover for a driver who is off; pre-trip and post-trip inspections as to-dos in the driver's
 App, a failed item opening a repair in Work Order; odometer and fuel readings. Phase 8 (0245) is trips: a field or
 activity trip asked for by staff, priced from the district's own rates, given buses and drivers, approved, and
-recorded after.
+recorded after. Phase 9 (0246) is special transportation and incidents: what a rider's plan requires of the ride, kept
+locked and opened one rider at a time; aides named on runs; incidents on a bus, a behavior incident sent to the
+student's campus for discipline; the collision facts Education Code 34.015 asks; and the district's drill log.
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
@@ -173,7 +175,9 @@ rider's home or stop: that takes `transportation.rider.reveal`, which the chief 
 as the chain of command gives it everywhere. No one confirms a category they recorded themselves. `transportation.fleet.manage`, `transportation.route.manage`, `transportation.rider.reveal`,
 `transportation.eligibility.record`, `transportation.scenario.manage` (build a scenario, run the planner, record a
 dry run, draft a notice): Specialist. `transportation.driver.manage`, `transportation.eligibility.confirm`,
-`transportation.scenario.publish` (publish a stage, roll one back): Manager.
+`transportation.scenario.publish` (publish a stage, roll one back): Manager. `transportation.special.manage` (what a
+plan requires of the ride, aides, drills) and `transportation.incident.manage` (every incident, collision facts,
+closing): Specialist (0246).
 
 ## After it is applied
 Load the demo seeds once more after 0238, 0239 and 0240 (`scripts/load-demo.sh`, by the owner's yes: a reload is not
@@ -238,6 +242,37 @@ district that already has the earlier sample data. It is in its dry run and noth
 - **After the trip** a Specialist records it as done with the miles and hours driven (`tr_complete_trip`), which
   raises `transportation.trip.completed` with each driver's hours. Pay is not worked out here.
 - **Nothing in phase 8 leaves the district** (rule R7).
+- **What a plan requires of the ride is its own locked record** (0246, `tr_rider_needs`). A wheelchair spot, a car
+  seat, vest or other restraint, an aide, door-to-door, and a note, from a special education or Section 504 plan. It
+  is recorded only when Student Records shows that plan in force (a case at Plan or Active), by a Specialist
+  (`transportation.special.manage`), with the plan's date. Saving again ends the earlier record and keeps it. The
+  note is encrypted with the student records key. None of it is in the rider list, the overview, a run, an event, a
+  scenario or the routing worker's job. It opens one rider at a time: for Transportation office staff with a reason,
+  and for the driver and aide of the rider's run that day (My bus), written down each time as "Serving on today's
+  run". The note always asks a reason. Each opening is in `tr_reveals` (`what` Plan-required transportation) and
+  `sensitive_access_log`. The plan itself (diagnosis, services, goals) stays in Student Records and is never read
+  here. Who reads these records is for counsel to confirm (Educ. Code 29.003 and FERPA were not read in full).
+- **What each run lacks** (0246): the Special transportation screen checks each run against its riders' records in
+  counts only: wheelchair riders against the bus's wheelchair positions (a stop), riders needing an aide with none
+  named (a look), restraints for the driver to check. An aide is a person in the Transportation department named on
+  a run from a day (`tr_run_aides`); the aide sees the run on My bus, and a later naming gives way so a run has one
+  aide on any day. The counts are an unlogged summary for office staff, for routing: on a run where one rider has a
+  record, a count says what that rider needs. The driver and aide who open a note are not told which kind of plan it
+  comes from. Names come from the rider share for just the students asked about (0246 lets that share take a list).
+- **Incidents** (0246, `transportation.incident.manage` for the office). The driver or aide of a run that day, or the
+  office, reports one: kind, when, where, what happened (encrypted) and up to three riders of the run, sent as ids.
+  A behavior incident goes to each student's campus as a referral; a campus administrator with
+  `sis.discipline.manage` files it in Discipline with a behavior code (`report_incident`), and decides there. An
+  incident opens for the office, the person who reported it and the campus it was sent to; a campus sees names of
+  its own students only. Each opening is in `sensitive_access_log`. `transportation.incident.reported` carries the
+  incident, kind, time and each student's id and campus, and no name or text.
+- **A collision** (0246, Educ. Code 34.015, read in phase 1): reporting a collision opens a record of the bus's
+  kind, which the office completes with the seat belts on the bus, the students and adults involved, and each injury
+  with whether a belt was worn, without names. The worksheet for a span of days says "Pause and confirm": the
+  agency's form and due date were not read, and the stack files nothing.
+- **The drill log** is the district's own (0246). Education Code 34.0021 was not on the official page when phase 1
+  read the sources, so no rule for how often is assumed. The office sees which runs have no drill in the last year.
+- **Nothing in phase 9 leaves the district** (rule R7).
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
@@ -249,7 +284,8 @@ District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles
 they were measured for and when), `tr_gps_units`, `tr_positions`, `tr_stop_visits`, `tr_late_runs`,
 `tr_gps_connections` (0243; positions are not under legal hold, visits and late runs are), `tr_coverage`,
 `tr_inspection_items`, `tr_inspections`, `tr_inspection_answers`, `tr_vehicle_readings` (0244), `tr_trip_rates`,
-`tr_trips`, `tr_trip_vehicles` (0245).
+`tr_trips`, `tr_trip_vehicles` (0245), `tr_rider_needs`, `tr_run_aides`, `tr_incidents`, `tr_incident_students`,
+`tr_incident_referrals`, `tr_collisions`, `tr_collision_injuries`, `tr_drills` (0246; `tr_reveals` gains `what`).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
@@ -262,6 +298,8 @@ stage, not one for each rider it moves. `transportation.run.late` `{run, day, mi
 `transportation.trip.approved` `{trip, campus, account, estimate}`, `transportation.trip.cancelled` `{trip}` (only
 when it had been approved) and `transportation.trip.completed` `{trip, miles, hours, drivers}` (0245); nothing hears
 them yet. The App's to-do list reads `transportation.trips` (trips to put buses on, trips to approve).
+`transportation.incident.reported` `{incident, kind, at, students: [{student, campus}]}` (0246, raised when a student
+is named); nothing hears it yet. The App's to-do list reads `transportation.incidents` (referrals to file at a campus).
 Listens to `student.enrollment.started`,
 `student.enrollment.ended`, `student.court_order.reviewed`. No notice is sent by the system (0241 drafts them).
 Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation_runs`.
@@ -317,6 +355,12 @@ and a route; approval by supervisor and by campus principal, never self, and the
 completed events; that a principal approves only their own campus's staff; what a requester sees of a driver; the
 14-day limit, an overnight estimate, and no decision or cancel once an approved trip has left.
 `app/tests/transportation-trips.test.mjs`: what the Trips screen says from an answer.
+`tests/special.test.sql` (0246): no table is readable; a need recorded only with a plan in force, each refusal, the
+encrypted note and that no list, overview or event carries it; replacing and ending; the run checks; who opens a
+record and that each opening is written down; aides and My bus for an aide; who lists a run's riders; reporting an
+incident and each refusal; the referral, its to-do and filing it in Discipline; what each reader of an incident
+sees; the collision facts and their refusals; the worksheet; closing; drills.
+`app/tests/transportation-special.test.mjs`: what the Special transportation, Incidents and My bus screens say and send.
 `supabase/functions/zonar-pull/zonar.test.mjs`: the request address, the reader's tolerance and refusal, and that an
 error carries no password or address; a failed database call is recorded as a failed read.
 `app/tests/transportation-live.test.mjs`: what the Live buses tab and the parent's card say from an answer.
@@ -336,6 +380,8 @@ fields. Ridership from a provider's card reader (Zonar's Z Pass): not built. The
 are written from Zonar's overview pages and not checked against its documentation or a live account. Family push
 notifications for a late bus (email only). For trips: setting the estimate aside in the campus budget, a contract
 for another group's use of a bus (34.010), driver trip pay, permission slips and the rider list for a trip.
-Special transportation, school of origin and incidents (phase 9, after counsel). State reports and cost (phase 10).
+School of origin. For phase 9: the agency's collision form and its due date (not read), a rule for how often drills
+are held (34.0021, not read), a district's own incident kinds, photos on an incident, and parent notice of an
+incident. State reports and cost (phase 10).
 The campus's own view of its riders (decision T7) and a separate Fleet department. The one-time seat belt report
 of Transp. Code 547.701(f) is not tracked.

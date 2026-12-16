@@ -74,5 +74,5 @@ test('the screen reads only server functions, and the Trips menu is in the stack
   assert.doesNotMatch(src + page, /sel\('tr_trip|from\('tr_trip/);
   assert.match(page, /async Trips\(\)/); assert.match(page, /rpc\('tr_trips'\)/);
   const manifest = readFileSync(new URL('../../stacks/manifest.js', import.meta.url), 'utf8');
-  assert.match(manifest, /"Fleet",\s*"Trips",\s*"My bus"/);
+  assert.match(manifest, /"Fleet",\s*"Trips",\s*"Special transportation",\s*"Incidents",\s*"My bus"/);
 });

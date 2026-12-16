@@ -15,6 +15,10 @@ const CALLS = [
   ['tr_fleet', 'transportation_director', 'tr_fleet()'],
   ['tr_rules_overview', 'transportation_director', 'tr_rules_overview()'],
   ['tr_hazards', 'transportation_specialist', 'tr_hazards()'],
+  // Special transportation and incidents (0246): the lists only. Nothing here opens a rider's record or an incident.
+  ['tr_special', 'transportation_specialist', 'tr_special()'],
+  ['tr_incidents', 'transportation_specialist', 'tr_incidents()'],
+  ['tr_drills', 'transportation_specialist', 'tr_drills()'],
   // One rider's check card (0240): a hazardous-area rider, so the card shows the area, the estimate and the record together. It carries no point.
   ['tr_eligibility_check', 'transportation_specialist', "(select k from (select tr_eligibility_check((r ->> 'id')::uuid) k, r ->> 'name' n from jsonb_array_elements(tr_riders() -> 'riders') r where r -> 'eligibility' ->> 'category' = 'Hazardous area') x order by n limit 1)"],
   // Opening one rider writes a line in the opening log of the database this runs against: a test database, never a district's.

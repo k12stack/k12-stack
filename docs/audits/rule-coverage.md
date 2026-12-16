@@ -10,7 +10,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | | Count |
 |---|---|
 | Cited and in the baseline | 40 |
-| Cited and **not** in the baseline | 119 |
+| Cited and **not** in the baseline | 121 |
 | In the baseline and cited nowhere in the app or migrations | 42 |
 
 ## Cited and not in the baseline
@@ -94,6 +94,8 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 33.081 | `app/pages/learning.js:84`, `app/pages/learning.js:490`, `app/pages/learning.js:504` and 7 more |
 | Educ. Code § 34.003 | `supabase/migrations/0245_transportation_trips.sql:5` |
 | Educ. Code § 34.007 | `supabase/migrations/0237_transportation_rules.sql:139` |
+| Educ. Code § 34.015 | `app/pages/transportation.js:205`, `supabase/migrations/0246_transportation_special.sql:18`, `supabase/migrations/0246_transportation_special.sql:495` and 1 more |
+| Educ. Code § 34.0021 | `supabase/migrations/0246_transportation_special.sql:542` |
 | Educ. Code § 37.0812 | `supabase/migrations/0062_staff_subs_tables.sql:27` |
 | Educ. Code § 38.017 | `supabase/migrations/0004_facilities_operations.sql:198` |
 | Educ. Code § 38.0041 | `supabase/migrations/0062_staff_subs_tables.sql:27`, `supabase/migrations/0063_staff_subs_functions.sql:931` |
@@ -108,7 +110,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 45.205 | `app/pages/money-ledger.js:228`, `app/sources.js:35`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:148` and 1 more |
 | Educ. Code § 45.206 | `app/pages/money-ledger.js:231`, `app/sources.js:37`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:106` and 2 more |
 | Educ. Code § 45.208 | `app/sources.js:39`, `app/sources.js:46`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
-| Educ. Code § 48.151 | `supabase/migrations/0237_transportation_rules.sql:55`, `supabase/migrations/0237_transportation_rules.sql:80`, `supabase/migrations/0237_transportation_rules.sql:82` and 5 more |
+| Educ. Code § 48.151 | `supabase/migrations/0237_transportation_rules.sql:55`, `supabase/migrations/0237_transportation_rules.sql:80`, `supabase/migrations/0237_transportation_rules.sql:82` and 6 more |
 | Fam. Code § 261.101 | `app/pages/hr.js:529`, `supabase/migrations/0219_hr_chro_review.sql:397` |
 | Gov't Code § 437.202 | `supabase/migrations/0019_hr_leave.sql:11`, `supabase/migrations/0019_hr_leave.sql:19` |
 | Gov't Code § 551.005 | `supabase/migrations/0171_governance_portal.sql:131` |

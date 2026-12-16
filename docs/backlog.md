@@ -97,6 +97,15 @@ Work that is worth doing and is not in the current work order. One line each. No
   request holding a bus blocks edits to an approved trip with it; the kept estimate is not refreshed when buses change
   after approval; trip numbers are one sequence for every district; the screen shows times in the browser's time zone;
   no test yet for a second district, level 4 approval or a principal who asked for the trip.
+- Special transportation and incidents (0246), left for later: counsel to confirm who reads what a plan requires of
+  the ride (Educ. Code 29.003 and FERPA not read in full); the agency's collision form and its due date (34.015);
+  how often drills are held (34.0021, not on the official page); school of origin; parent notice of an incident;
+  photos on an incident; a district's own incident kinds; a demo login for the aide. The screens have run in no browser.
+  From the review: a permission check before "no such run" on reports and drills; plain refusals for a bad student id,
+  a legal hold and two saves at once; incident events readable by all Transportation staff (kind included); referral
+  dead ends (two campuses, a student who moved, a closed incident, status after filing); a reporter who also handles
+  discipline; a narrative naming another campus's student; late reports using today's riders and bus; wording on a
+  "Plan" status and the drill pill; the demo's need and incident rider; one incident number sequence; drills unaudited.
 - Live buses (0243), left for later: check the Zonar request and answer against Zonar's own documentation and a
   read-only test account before any district reads Zonar; deploy `zonar-pull` and schedule its `/scheduled` route
   (the owner's decision); ridership from Z Pass; a late-bus push notification to families; counsel to confirm the

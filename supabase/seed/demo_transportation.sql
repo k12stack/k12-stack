@@ -354,3 +354,61 @@ begin
     (rbe, 'Field trip', 'Grade 3 nature center walk', 'County nature center (made up)', (day3 + time '08:45') at time zone z, (day3 + time '12:15') at time zone z,
      46, 6, null, acct, tch, now() - interval '1 day', true) returning id into c;
 end $seed$;
+
+-- ---------------------------------------------------------------- phase 9 (0246): special transportation and incidents
+-- Mia Torres, a made-up bus aide, rides the Riverbend north morning run. The Riverbend student whose special education
+-- plan is in force (demo_sis.sql) has a made-up record of what the ride needs: a safety vest and an aide. Ruth reported
+-- a made-up behavior incident on the Riverbend north afternoon run, sent to Riverbend and not filed yet. Devon reported
+-- a small made-up collision with bus 102, whose facts the specialist recorded. One drill is on record. Sample data, all of it.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  spec uuid := 'e2000000-0000-0000-0000-000000000002';
+  d1 uuid := 'e2000000-0000-0000-0000-000000000011';
+  d2 uuid := 'e2000000-0000-0000-0000-000000000012';
+  aide uuid := 'e2000000-0000-0000-0000-000000000015';
+  rbe uuid; rid uuid; am uuid; pm uuid; v102 uuid; v101 uuid; st uuid; inc uuid; d0 date := _tr_today(); z text := _tr_tz(); day_ date;
+begin
+  perform set_config('k12.org', t::text, true);
+  insert into people (id, full_name, title, level, email, demo, org_id) values (aide, 'Mia Torres', 'Bus Aide', 1, 'mia.torres@demo.example', true, t)
+  on conflict (id) do nothing;
+  insert into role_assignments (person_id, department_id, role, org_id) values (aide, 'transportation', 'Clerk', t) on conflict (person_id, department_id) do nothing;
+  if exists (select 1 from tr_incidents where org_id = t) or not exists (select 1 from tr_runs where org_id = t) then return; end if;   -- run once
+  select location into rbe from org_units where org_id = t and id = 'campus_rbe';
+  select id into am from tr_runs where org_id = t and name = 'Riverbend north, morning';
+  select id into pm from tr_runs where org_id = t and name = 'Riverbend north, afternoon';
+  select id into v101 from tr_vehicles where org_id = t and number = '101';
+  select id into v102 from tr_vehicles where org_id = t and number = '102';
+  if rbe is null or am is null or pm is null or v102 is null then return; end if;
+
+  insert into tr_run_aides (run, person, starts_on, named_by, sample) values (am, aide, d0 - 30, spec, true);
+  select r.id into rid from tr_riders r join program_cases c on c.student = r.student and c.program = 'special_education' and c.status in ('Plan', 'Active')
+   where r.org_id = t order by r.id limit 1;
+  if rid is not null then
+    insert into tr_rider_needs (rider, plan, restraint, aide, note_enc, plan_date, starts_on, recorded_by, sample)
+      values (rid, 'Special education', 'Safety vest', true, sis_encrypt('Demo note: the vest buckles at the back. The aide checks it before the bus moves.'), d0 - 21, d0 - 20, spec, true);
+  end if;
+
+  select a.rider into rid from tr_assignments a where a.run = pm and a.ends_on is null order by a.rider limit 1;
+  select student into st from tr_riders where id = rid;
+  select max(g::date) into day_ from generate_series(d0 - 10, d0 - 1, interval '1 day') g where is_school_day(g::date, rbe);
+  if st is not null and day_ is not null then
+    insert into tr_incidents (occurred_at, run, vehicle, campus, kind, what_enc, location, status, reported_by, reported_at, sample)
+      values ((day_ + time '15:40') at time zone z, pm, v101, rbe, 'Student behavior', sis_encrypt('Demo narrative: stood up while the bus was moving and would not sit after two reminders.'),
+              'Middle seats', 'Referred', d1, (day_ + time '16:30') at time zone z, true) returning id into inc;
+    insert into tr_incident_students (incident, student) values (inc, st);
+    insert into tr_incident_referrals (incident, campus) values (inc, rbe);
+    perform _publish('transportation.incident.reported', jsonb_build_object('incident', inc, 'kind', 'Student behavior', 'at', (day_ + time '15:40') at time zone z,
+      'students', jsonb_build_array(jsonb_build_object('student', st, 'campus', rbe))), null);
+
+    insert into tr_incidents (occurred_at, vehicle, kind, what_enc, location, status, reported_by, reported_at, sample)
+      values ((day_ + time '07:10') at time zone z, v102, 'Collision', sis_encrypt('Demo narrative: a car backed into the bus at the depot gate. Slow speed. Mirror bent.'),
+              'Depot gate', 'Open', d2, (day_ + time '07:30') at time zone z, true) returning id into inc;
+    insert into tr_collisions (incident, vehicle, bus_type, belts, students, adults, completed_by, completed_at)
+      select inc, v.id, v.kind, case when v.three_point_belts then 'Lap and shoulder (three-point)' else 'Lap only' end, 0, 1, spec, now() from tr_vehicles v where v.id = v102;
+  end if;
+
+  if day_ is not null then
+    insert into tr_drills (day, run, vehicle, riders, note, recorded_by, sample) values (day_, am, v101, 18, 'Sample data: rear door, everyone off in under two minutes.', spec, true);
+  end if;
+end $seed$;

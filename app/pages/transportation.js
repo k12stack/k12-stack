@@ -9,6 +9,7 @@
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks, rec } from '../ui.js';
 import { draw, corners, cornersText } from '../maps.js';
 import * as T from '../transportation-trips.js';   // field and activity trips (phase 8)
+import * as S from '../transportation-special.js'; // special transportation and incidents (phase 9)
 import * as F from '../transportation-fleet.js';   // drivers, coverage, inspections and readings (phase 7)   // small; the map library itself loads only when a map is drawn
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -151,6 +152,62 @@ async function openTrip(id) {
   });
 }
 
+// ---------- special transportation and incidents (phase 9, 0246) ----------
+const facts = list => `<dl class="facts">${list.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const why = (title, help, go) => formDialog(title, [{ name: 'reason', label: 'Why are you opening it?', type: 'textarea', required: true, full: true,
+  help: help || 'A few words someone could read later. Your name, the time and this reason are kept.' }], 'Open', f => go(f.reason));
+// One rider's record, opened with a reason: what the ride needs, the plan it comes from, and the note. The office can change or end it.
+function openNeed(r, o) {
+  why(`Open what ${r.name || 'this rider'}'s ride needs`, null, async reason => {
+    let x; try { x = await rpc('tr_need_reveal', { p_rider: r.rider, p_reason: reason }); } catch (e) { toast(e.message, 'bad'); return; }
+    openDialog(r.name || 'Rider', `<p class="muted">Opened for: ${esc(reason)}. This opening is on record.</p>
+      ${facts([['The ride needs', esc(S.needText({ ...x, has_note: false }))], ['From', esc(x.plan) + (x.plan_date ? `, dated ${day(x.plan_date)}` : '')],
+        ['Since', day(x.starts_on)], ['Note', x.note ? esc(x.note) : '<span class="muted">None</span>']])}
+      ${o ? '<p><button id="needchange" class="primary">Change</button> <button id="needend">End this record</button></p>' : ''}`, dl => {
+      dl.querySelector('#needchange')?.addEventListener('click', () => needForm(r, o, x));
+      dl.querySelector('#needend')?.addEventListener('click', () => formDialog('End this record', [{ name: 'reason', label: 'Why does it end?', type: 'textarea', required: true, full: true,
+        help: 'Such as "the plan of 1/12 no longer requires it". The record is kept.' }], 'End it', f => act('tr_end_need', { p_rider: r.rider, p_reason: f.reason }, 'Ended')));
+    });
+  });
+}
+const needForm = (r, o, n) => formDialog(`What ${r.name || 'this rider'}'s ride needs`, S.needFields(o, n), 'Save',
+  f => act('tr_record_need', { p_rider: r.rider, p: S.needFrom(f) }, 'Saved'),
+  'Record only what the plan in Student Records requires of the ride. Saving again replaces the record, and the earlier one is kept.');
+// Report an incident: on a run (its riders can be named) or on a bus alone.
+async function reportIncident(o, where) {
+  const go = async w => {
+    const rr = w.run ? await soft(rpc('tr_run_riders', { p_run: w.run }), { riders: [] }) : { riders: [] };
+    formDialog('Report an incident', S.incidentFields(o, rr.riders), 'Report', f => act('tr_report_incident', { p: S.incidentFrom(f, w) },
+      x => `Reported as ${x.number}.${f.kind === 'Student behavior' && (f.student_1 || f.student_2 || f.student_3) ? ' It goes to each student\'s campus for discipline.' : ''}`),
+      'Write what happened here and nowhere else: it is kept locked. A behavior incident goes to the students\' campus, where an administrator decides.');
+  };
+  if (where) return go(where);
+  const pick = [...(o.runs || []).map(n => ({ value: 'run|' + n.id, label: `${n.name}${n.bus ? ', bus ' + n.bus : ''}` })), ...(o.buses || []).map(v => ({ value: 'bus|' + v.id, label: `Bus ${v.number}, not on a run` }))];
+  if (!pick.length) { toast('You are not on a run or a bus today.', 'bad'); return; }
+  formDialog('Report an incident', [{ name: 'on', label: 'Run or bus', type: 'select', options: pick, required: true, full: true }], 'Next',
+    f => { const [k, id] = f.on.split('|'); go(k === 'run' ? { run: id } : { vehicle: id }); });
+}
+async function openIncident(id) {
+  let i; try { i = await rpc('tr_incident', { p_id: id }); } catch (e) { toast(e.message, 'bad'); return; }
+  const c = i.collision, file = (i.referrals || []).filter(x => x.mine && !x.filed);
+  openDialog(`${i.number}, ${i.kind}`, `<p class="muted small">Opening this is on record for each student named.</p>${facts(S.incidentFacts(i))}
+    ${(i.students || []).length ? `<h3>Students</h3><p>${(i.students || []).map(s => esc(s.name)).join(', ')}</p>` : ''}
+    ${(i.referrals || []).length ? `<h3>Sent to the campus</h3>${table(i.referrals, [{ h: 'Campus', k: 'campus_name' },
+      { h: 'Discipline', html: x => x.filed ? `Filed by ${esc(x.filed_by || '')}` : pill('Not filed yet', 'warn') }], { search: false })}` : ''}
+    ${file.length ? '<p><button id="incfile" class="primary">File the discipline referral</button></p>' : ''}
+    ${c ? `<h3>Collision</h3>${c.complete ? facts([['Bus', esc(c.bus_type || '')], ['Seat belts', esc(c.belts)], ['Involved', `${c.students} students, ${c.adults} adults`],
+      ['Injuries', (c.injuries || []).length ? esc(S.injuriesText(c.injuries)).replace(/\n/g, '<br>') : 'None']]) : '<p class="muted">The collision facts are not recorded yet.</p>'}` : ''}
+    <p>${i.can?.collision ? `<button id="inccol">${c?.complete ? 'Change the collision facts' : 'Record the collision facts'}</button> ` : ''}${i.can?.close ? '<button id="incclose">Close it</button>' : ''}</p>`, dl => {
+    dl.querySelector('#incfile')?.addEventListener('click', () => formDialog('File the discipline referral', [{ name: 'behavior', label: 'Behavior', type: 'select', required: true, full: true,
+      options: (i.behaviors || []).map(b => ({ value: b.code, label: b.label })) }], 'File it', f => act('tr_file_referral', { p_incident: i.id, p_behavior: f.behavior }, 'Filed in Discipline'),
+      'This files the incident in Discipline for the students at your campus, where you decide what follows.'));
+    dl.querySelector('#inccol')?.addEventListener('click', () => formDialog('Collision facts', S.collisionFields(c), 'Save', f => { const x = S.collisionFrom(f);
+      if (x.bad) { toast(x.bad, 'bad'); return; } return act('tr_record_collision', { p_incident: i.id, p: x.p }, 'Saved'); }, 'What Education Code 34.015 asks after a school bus collision, as read. Name no one.'));
+    dl.querySelector('#incclose')?.addEventListener('click', () => formDialog('Close this incident', [{ name: 'note', label: 'What was done', type: 'textarea', required: true, full: true }], 'Close it',
+      f => act('tr_close_incident', { p_id: i.id, p_note: f.note }, 'Closed')));
+  });
+}
+
 const pages = {
   async Overview() {
     const o = await soft(rpc('tr_overview'), null);
@@ -193,7 +250,7 @@ const pages = {
         { h: 'To school', html: r => runCell(r, 'to_school', o.can_route) }, { h: 'From school', html: r => runCell(r, 'from_school', o.can_route) },
         { h: 'Home point', html: r => r.has_home ? pill('On file') : '<span class="muted">None</span>' },
         { h: '', html: acts }], { empty: 'No riders yet. A student becomes a rider when Student Records enrolls them, once the share is on.' })) +
-      card('About the category', `<p class="muted">The category is a person's answer: what it rests on, the measurement and how it was made. It says "Pause and confirm" until a Manager or above confirms it. A built-in estimate is never enough to confirm. Check opens what the record shows for one rider, beside what was read, and is where a Manager or above confirms. Plan-required transportation and school of origin are not recorded here yet. ${READING}</p>`);
+      card('About the category', `<p class="muted">The category is a person's answer: what it rests on, the measurement and how it was made. It says "Pause and confirm" until a Manager or above confirms it. A built-in estimate is never enough to confirm. Check opens what the record shows for one rider, beside what was read, and is where a Manager or above confirms. Plan-required transportation is recorded on Special transportation. School of origin is not recorded here yet. ${READING}</p>`);
     bind('#sync', 'click', () => act('tr_sync_riders', {}, r => `${r.added} added, ${r.ended} ended`));
     bind('[data-check]', 'click', (e, el) => checkCard(by[el.dataset.check]));
     bind('[data-cat]', 'click', async (e, el) => { const r = by[el.dataset.cat], k = await soft(rpc('tr_eligibility_check', { p_rider: r.id }), null);
@@ -542,9 +599,11 @@ const pages = {
 
   async 'My bus'() {
     const d = await soft(rpc('tr_my_bus'), null);
-    if (!d || d.allowed === false) { main().innerHTML = head('My bus', 'My bus is for a driver named in Transportation. The office names drivers on the Drivers screen.'); return; }
-    const list = d.checklist || {};
-    main().innerHTML = head('My bus', esc(F.myBusSays(d))) +
+    if (!d || d.allowed === false) { main().innerHTML = head('My bus', 'My bus is for a driver or aide named in Transportation. The office names drivers on the Drivers screen and aides on Special transportation.'); return; }
+    const list = d.checklist || {}, inc = await soft(rpc('tr_incidents'), {});
+    main().innerHTML = head('My bus', esc(S.myBusLine(d) || F.myBusSays(d)), '<button id="myinc">Report an incident</button>') +
+      (d.runs || []).map(n => card(n.name, `<p>${num(n.riders)} rider${n.riders === 1 ? '' : 's'} today.${n.needs ? ` ${num(n.needs)} with needs from a plan.` : ''}</p>
+        <p>${n.needs ? `<button class="primary" data-needs="${n.id}" data-name="${esc(n.name)}">What riders need</button> ` : ''}<button data-runinc="${n.id}">Report an incident</button> <button data-drill="${n.id}" data-name="${esc(n.name)}">Record a drill</button></p>`, n.as_aide ? pill('Aide') : '')).join('') +
       (d.buses || []).map(b => { const next = F.nextInspection(b, list);
         return card(`Bus ${esc(b.number)}`, `<p>${esc(b.route_name)}${b.covering ? ' ' + pill('Covering') : ''}${b.status !== 'In service' ? ' ' + pill(b.status, 'warn') : ''}</p>
           <p>${F.doneCell(b, 'Pre-trip')} ${F.doneCell(b, 'Post-trip')}</p>
@@ -554,6 +613,73 @@ const pages = {
     bind('[data-fuel]', 'click', (e, el) => formDialog(`Bus ${el.dataset.number}`, [
       { name: 'odometer', label: 'Odometer', type: 'number', min: 0 }, { name: 'gallons', label: 'Fuel put in (gallons)', type: 'number', step: '0.1', min: 0 }], 'Save',
       f => act('tr_record_reading', { p_vehicle: el.dataset.fuel, p_odometer: blank(f.odometer), p_gallons: blank(f.gallons) }, 'Saved')));
+    bind('#myinc', 'click', () => reportIncident(inc));
+    bind('[data-runinc]', 'click', (e, el) => reportIncident(inc, { run: el.dataset.runinc }));
+    bind('[data-drill]', 'click', (e, el) => formDialog(`Drill on ${el.dataset.name}`, S.drillFields([{ id: el.dataset.drill, name: el.dataset.name }]), 'Save',
+      f => act('tr_record_drill', { p_day: f.day, p_run: f.run, p_riders: +f.riders, p_note: blank(f.note) }, 'Drill recorded')));
+    bind('[data-needs]', 'click', async (e, el) => {
+      let x; try { x = await rpc('tr_my_run_needs', { p_run: el.dataset.needs }); } catch (er) { toast(er.message, 'bad'); return; }
+      const by = Object.fromEntries((x.riders || []).map(r => [r.rider, r]));
+      openDialog(`What riders need on ${el.dataset.name}`, `<p class="muted small">Opening this is on record. Keep it to yourself and the people on the bus.</p>` +
+        table(x.riders || [], [{ h: 'Rider', k: 'name' }, { h: 'The ride needs', v: r => S.needText(r) },
+          { h: '', html: r => r.has_note ? `<button data-note="${r.rider}">Open the note</button>` : '' }], { empty: 'No rider on this run has needs from a plan today.', search: false }), dl =>
+        dl.querySelectorAll('[data-note]').forEach(b => b.addEventListener('click', () => why('Open the note', null, async reason => {
+          try { const n = await rpc('tr_need_reveal', { p_rider: b.dataset.note, p_reason: reason });
+            openDialog(by[b.dataset.note].name || 'Note', `<p class="muted">Opened for: ${esc(reason)}. This opening is on record.</p><p>${esc(n.note || 'No note.')}</p>`); }
+          catch (er) { toast(er.message, 'bad'); } }))));
+    });
+  },
+
+  async 'Special transportation'() {
+    const [o, rd, dr] = await Promise.all([soft(rpc('tr_special'), null), soft(rpc('tr_riders'), {}), soft(rpc('tr_drills'), {})]);
+    if (!o) { main().innerHTML = head('Special transportation', NOT_YOURS); return; }
+    const byR = Object.fromEntries((o.riders || []).map(r => [r.rider, r])), allR = (rd.riders || []).filter(r => r.enrolled);
+    main().innerHTML = head('Special transportation', esc(S.specialSays()), '<button id="addneed" class="primary">Record what a plan requires</button>') +
+      card('Riders with needs from a plan', table(o.riders || [], [{ h: 'Rider', html: r => esc(r.name || 'Name not shared') + (r.sample ? ' ' + SAMPLE : '') }, { h: 'Campus', k: 'campus_name' }, { h: 'Since', v: r => day(r.since) },
+        { h: 'Runs today', v: r => (r.runs || []).join(', ') || 'Not on a run' }, { h: '', html: r => `<button data-need="${r.rider}">Open</button>` }],
+        { empty: 'No rider has needs recorded from a plan.' })) +
+      (o.runs || []).map(n => card(`${n.name}`, `<p class="muted small">${esc(n.route || '')}${n.bus ? `, bus ${esc(n.bus)}` : ', no bus'}</p>${checks(S.runChecks(n))}`)).join('') +
+      card('Aides', table(o.all_runs || [], [{ h: 'Run', k: 'name' }, { h: 'Aide', html: n => n.aide ? esc(n.aide) : '<span class="muted">None</span>' },
+        { h: '', html: n => `<button data-aide="${n.id}" data-name="${esc(n.name)}">Name an aide</button>` }], { empty: 'No runs yet.' })) +
+      card('Bus evacuation drills', `<p class="muted small">${esc(dr.rule || '')}</p>` + table(dr.drills || [], [{ h: 'Day', v: x => day(x.day) }, { h: 'Run', k: 'run' }, { h: 'Bus', k: 'bus' },
+        { h: 'Riders', v: x => num(x.riders), num: true }, { h: 'By', k: 'by' }, { h: 'Note', html: x => esc(x.note || '') + (x.sample ? ' ' + SAMPLE : '') }], { empty: 'No drill recorded in the last year.' }) +
+        ((dr.runs_without || []).length ? `<p>${pill(`${dr.runs_without.length} run${dr.runs_without.length === 1 ? '' : 's'} with no drill this year`, 'warn')} ${esc(dr.runs_without.join(', '))}</p>` : '') +
+        '<p><button id="adddrill">Record a drill</button></p>');
+    bind('#addneed', 'click', () => {
+      if (!allR.length) { toast('No enrolled rider is listed yet. Riders come from Student Records.', 'bad'); return; }
+      formDialog('Which rider?', [{ name: 'rider', label: 'Rider', type: 'select', required: true, full: true,
+        options: allR.map(r => ({ value: r.id, label: `${r.name || 'Name not shared'}, ${r.campus_name || ''}` })) }], 'Next',
+        f => { const r = allR.find(x => x.id === f.rider); needForm({ rider: r.id, name: r.name }, o, null); });
+    });
+    bind('[data-need]', 'click', (e, el) => openNeed(byR[el.dataset.need], o));
+    bind('[data-aide]', 'click', (e, el) => formDialog(`Aide on ${el.dataset.name}`, [
+      { name: 'person', label: 'Aide', type: 'select', blank: 'No aide', options: (o.people || []).map(p => ({ value: p.id, label: p.title ? `${p.name}, ${p.title}` : p.name })) },
+      { name: 'from', label: 'From', type: 'date', help: 'Today when left empty.' }], 'Save',
+      f => act('tr_set_run_aide', { p_run: el.dataset.aide, p_person: blank(f.person), p_from: blank(f.from) }, 'Saved'),
+      'An aide sees this run on My bus, and what its riders need. Someone works in the Transportation department before they can be named.'));
+    bind('#adddrill', 'click', () => formDialog('Record a drill', S.drillFields(o.all_runs), 'Save',
+      f => act('tr_record_drill', { p_day: f.day, p_run: f.run, p_riders: +f.riders, p_note: blank(f.note) }, 'Drill recorded')));
+  },
+
+  async Incidents() {
+    const o = await soft(rpc('tr_incidents'), null);
+    if (!o) { main().innerHTML = head('Incidents', 'Incidents are for district staff. Sign in with your staff account.'); return; }
+    const g = S.incidentGroups(o.incidents || []);
+    const cols = [{ h: 'Incident', html: i => `<b>${esc(i.number)}</b><div class="muted small">${esc(i.kind)}${i.sample ? ' ' + SAMPLE : ''}</div>` }, { h: 'When', v: i => when(i.at) },
+      { h: 'Run or bus', v: i => [i.run, i.bus && `bus ${i.bus}`].filter(Boolean).join(', ') }, { h: 'Students', v: i => num(i.students), num: true },
+      { h: 'Status', html: i => S.incidentPill(i.status) + (i.to_file ? ` ${pill(`${i.to_file} to file`, 'bad')}` : '') + (i.collision === 'To complete' ? ` ${pill('Collision facts to record', 'warn')}` : '') },
+      { h: '', html: i => `<button data-inc="${i.id}">Open</button>` }];
+    main().innerHTML = head('Incidents', esc(S.incidentsSays(o)), '<button id="addinc" class="primary">Report an incident</button>' + (o.office ? ' <button id="colrep">Collision worksheet</button>' : '')) +
+      card('Open', table(g.open, cols, { empty: 'No open incident.' })) + card('Closed', table(g.closed, cols, { empty: 'None in the last year.' }));
+    bind('#addinc', 'click', () => reportIncident(o));
+    bind('[data-inc]', 'click', (e, el) => openIncident(el.dataset.inc));
+    bind('#colrep', 'click', () => formDialog('Collision worksheet', [{ name: 'from', label: 'First day', type: 'date', required: true }, { name: 'to', label: 'Last day', type: 'date', required: true }], 'Show',
+      async f => { let w; try { w = await rpc('tr_collision_report', { p_from: f.from, p_to: f.to }); } catch (er) { toast(er.message, 'bad'); return; }
+        openDialog('Collision worksheet', `<p>${pill(w.state, 'warn')} ${esc(w.note)}</p><p class="muted small">${esc(w.asks || '')}</p>` +
+          table(w.collisions || [], [{ h: 'Incident', k: 'number' }, { h: 'Day', v: c => day(c.day) }, { h: 'Bus', k: 'bus' }, { h: 'Kind of bus', k: 'bus_type' }, { h: 'Seat belts', k: 'belts' },
+            { h: 'Students', v: c => num(c.students), num: true }, { h: 'Adults', v: c => num(c.adults), num: true },
+            { h: 'Injuries', v: c => (c.injuries || []).map(j => `${j.who}, ${j.injury}, belt ${j.belt.toLowerCase()}`).join('; ') || 'None' }],
+            { empty: 'No collision between these days.', search: false })); }));
   },
 
   async 'What the rules ask'() {
