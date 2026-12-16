@@ -182,18 +182,8 @@ struct WaitingOnMeIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        do {
-            let reply = try await Backend.shared.call(.my_work, .object([:]))
-            if reply["allowed"]?.bool == false {
-                let text = reply["reason"]?.string ?? "Open K12 Stack and sign in first."
-                return .result(dialog: Conversation.dialog(text), view: VoiceCard(content: .note(text)))
-            }
-            let items = WorkItem.list(from: reply)
-            return .result(dialog: Conversation.dialog(WorkItem.spokenCount(items.count)), view: VoiceCard(content: .work(items)))
-        } catch {
-            let text = Assistant.message(error)
-            return .result(dialog: Conversation.dialog(text), view: VoiceCard(content: .note(text)))
-        }
+        let out = await Conversation.waitingOnMe()
+        return .result(dialog: Conversation.dialog(out.dialog), view: VoiceCard(content: out.card))
     }
 }
 
@@ -237,6 +227,9 @@ struct SpokenProblem: Error, CustomLocalizedStringResourceConvertible {
 }
 
 /// The phrases Siri knows from the day the app is installed. No setup by the person.
+/// Apple allows an app ten of these. The one-breath questions share one, with the question as its parameter, and
+/// the work order walk-through takes the place of "Report a problem". Every intent here, these and the ones
+/// without phrases (Check stock, Check a budget account, Report a problem), is also an action in the Shortcuts app.
 struct K12StackShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -250,24 +243,39 @@ struct K12StackShortcuts: AppShortcutsProvider {
             systemImageName: "bubble.left.and.text.bubble.right"
         )
         AppShortcut(
-            intent: CheckStockIntent(),
+            intent: AskAboutIntent(),
             phrases: [
-                "Am I low on any stock in \(.applicationName)",
-                "Ask \(.applicationName) if I am low on any stock",
-                "Check stock in \(.applicationName)",
+                "\(\.$topic) in \(.applicationName)",
+                "Ask \(.applicationName) \(\.$topic)",
+                "Ask \(.applicationName) about \(\.$topic)",
+                "Check \(\.$topic) in \(.applicationName)",
             ],
-            shortTitle: "Check stock",
-            systemImageName: "shippingbox"
+            shortTitle: "Ask a question",
+            systemImageName: "questionmark.bubble"
         )
         AppShortcut(
-            intent: CheckAccountIntent(),
+            intent: SubmitWorkOrderIntent(),
             phrases: [
-                "Is there money in my account in \(.applicationName)",
-                "Ask \(.applicationName) if there is money in my account",
-                "Check a budget account in \(.applicationName)",
+                "Submit a work order in \(.applicationName)",
+                "I need to submit a work order in \(.applicationName)",
+                "Start a work order in \(.applicationName)",
+                "Report a problem in \(.applicationName)",
+                "Submit a \(\.$kind) work order in \(.applicationName)",
+                "Report a \(\.$kind) problem in \(.applicationName)",
             ],
-            shortTitle: "Check a budget account",
-            systemImageName: "banknote"
+            shortTitle: "Submit a work order",
+            systemImageName: "wrench.and.screwdriver"
+        )
+        AppShortcut(
+            intent: WaitingOnMeIntent(),
+            phrases: [
+                "What is waiting on me in \(.applicationName)",
+                "What's waiting on me in \(.applicationName)",
+                "What needs me in \(.applicationName)",
+                "Ask \(.applicationName) what is waiting on me",
+            ],
+            shortTitle: "What is waiting on me",
+            systemImageName: "tray.full"
         )
         AppShortcut(
             intent: RoomTooColdIntent(),
@@ -290,16 +298,6 @@ struct K12StackShortcuts: AppShortcutsProvider {
             systemImageName: "thermometer.sun"
         )
         AppShortcut(
-            intent: ReportProblemIntent(),
-            phrases: [
-                "Report a problem in \(.applicationName)",
-                "Report a problem with \(.applicationName)",
-                "Start a work order in \(.applicationName)",
-            ],
-            shortTitle: "Report a problem",
-            systemImageName: "wrench.and.screwdriver"
-        )
-        AppShortcut(
             intent: RequestTimeOffIntent(),
             phrases: [
                 "Request time off in \(.applicationName)",
@@ -316,16 +314,6 @@ struct K12StackShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Start a purchase request",
             systemImageName: "cart"
-        )
-        AppShortcut(
-            intent: WaitingOnMeIntent(),
-            phrases: [
-                "What is waiting on me in \(.applicationName)",
-                "What needs me in \(.applicationName)",
-                "Ask \(.applicationName) what is waiting on me",
-            ],
-            shortTitle: "What is waiting on me",
-            systemImageName: "tray.full"
         )
         AppShortcut(
             intent: DirectionsToNextWorkOrderIntent(),

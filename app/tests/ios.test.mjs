@@ -140,6 +140,26 @@ test('every Siri shortcut needs an unlocked phone and none opens the app', () =>
   assert.ok(found >= 4, 'the Siri shortcuts are missing');
 });
 
+test('Siri knows at most ten shortcuts, each with the app name, and a work order asks which kind first', () => {
+  // Apple allows an app ten App Shortcuts; an eleventh fails the build (Core 0228, docs/design/voice.md).
+  const text = read('ios/K12Stack/Intents/Intents.swift');
+  const provider = text.slice(text.indexOf('struct K12StackShortcuts'));
+  const shortcuts = provider.split('AppShortcut(').slice(1);
+  assert.ok(shortcuts.length >= 4 && shortcuts.length <= 10, `${shortcuts.length} App Shortcuts: Apple allows ten`);
+  for (const one of shortcuts) {
+    const phrases = [...one.matchAll(/^\s*"(.*)",$/gm)].map((m) => m[1]);
+    assert.ok(phrases.length > 0, 'a shortcut has no phrases');
+    for (const phrase of phrases) {
+      assert.ok(phrase.includes('\\(.applicationName)'), `"${phrase}" does not name the app`);
+      assert.ok((phrase.match(/\\\(\\\./g) || []).length <= 1, `"${phrase}" holds more than one parameter`);
+    }
+  }
+  const ask = read('ios/K12Stack/Intents/AskAbout.swift');
+  const submit = ask.slice(ask.indexOf('struct SubmitWorkOrderIntent'));
+  assert.ok(submit.indexOf('var kind') < submit.indexOf('var problem'), 'the kind of work order is asked before the problem');
+  assert.ok(/maintenance or a technology work order/.test(submit), 'Siri asks whether it is maintenance or technology');
+});
+
 test('a request is sent by voice only after the read-back is confirmed', () => {
   const text = read('ios/K12Stack/Intents/Conversation.swift');
   const confirm = text.indexOf('requestConfirmation(');
