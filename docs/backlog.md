@@ -88,6 +88,15 @@ Work that is worth doing and is not in the current work order. One line each. No
   opens My bus on the web); a driver sees the office screens on the menu (the server refuses them); a Vehicle or
   Fleet category for Work Order; `tr_driver_check` is called by no screen yet. The Drivers, Fleet and My bus screens
   have run in no browser.
+- Trips (0245), left for later: whether an approved trip sets its estimate aside in the campus budget (Business
+  and Finance would hear `transportation.trip.approved`; the owner's decision); a contract for another group's use of
+  a bus (Educ. Code 34.010); driver trip pay from `transportation.trip.completed`; permission slips and a trip's
+  rider list; the trip's own rates by bus kind. The Trips screen has run in no browser. From the review: the assistant's preview
+  accepts negative counts and miles (sending refuses them) and ignores a return day; assigning a bus turns any guard's
+  refusal into "would stop the trip"; two people booking one bus at the same moment can both succeed; a waiting
+  request holding a bus blocks edits to an approved trip with it; the kept estimate is not refreshed when buses change
+  after approval; trip numbers are one sequence for every district; the screen shows times in the browser's time zone;
+  no test yet for a second district, level 4 approval or a principal who asked for the trip.
 - Live buses (0243), left for later: check the Zonar request and answer against Zonar's own documentation and a
   read-only test account before any district reads Zonar; deploy `zonar-pull` and schedule its `/scheduled` route
   (the owner's decision); ridership from Z Pass; a late-bus push notification to families; counsel to confirm the

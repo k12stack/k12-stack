@@ -2,10 +2,13 @@
 // Phase 3 (0239): the Map. Stops move by dragging or by typing a point; every move is kept and can be undone.
 // Phase 4 (0240): distance and eligibility. A rider's check card, the built-in estimate, hazardous areas and the campus
 // points distance is measured to. The card says what the record shows and what was read, never that a rider qualifies.
+// Phase 8 (0245): Trips. Any staff member asks for a bus for a field trip or an activity; Transportation puts buses and
+// drivers on it; the requester's supervisor or principal, a chief or the superintendent approves it. The check card reads 34.003.
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks, rec } from '../ui.js';
 import { draw, corners, cornersText } from '../maps.js';
+import * as T from '../transportation-trips.js';   // field and activity trips (phase 8)
 import * as F from '../transportation-fleet.js';   // drivers, coverage, inspections and readings (phase 7)   // small; the map library itself loads only when a map is drawn
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -114,6 +117,37 @@ async function checkCard(r) {
     d.querySelector('#trclose').addEventListener('click', closeDialog);
     d.querySelector('#trrec')?.addEventListener('click', () => recordForm(r, k));
     d.querySelector('#trconf')?.addEventListener('click', () => confirmForm(r, k));
+  });
+}
+
+// ---------- trips ----------
+async function openTrip(id) {
+  const d = await soft(rpc('tr_trip', { p_id: id }), null);
+  if (!d) { toast('That trip is not one you can see.', 'bad'); return; }
+  const t = d.trip, can = d.can || {};
+  openDialog(`${t.purpose}`, `<dl class="facts">${T.tripFacts(t, d.estimate).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    ${['Requested', 'Approved'].includes(t.status) ? rec(d.rec, 'The trip') : ''}
+    ${(d.assigned || []).length ? table(d.assigned, [{ h: 'Vehicle', v: a => `${a.kind} ${a.number}` }, { h: 'Driver', v: a => a.driver_name || 'No driver yet' },
+      { h: 'Students', v: a => num(a.students), num: true }, { h: 'Adults', v: a => num(a.adults), num: true }], { search: false }) : ''}
+    <p class="muted small">${READING}</p>${rule(d.rule)}${rule(d.cost_rule)}
+    <div class="formactions">${can.schedule ? '<button id="trassign">Put buses on it</button>' : ''}${can.decide ? '<button id="trdeny">Deny</button> <button class="primary" id="trapprove">Approve</button>' : ''}
+      ${can.complete ? '<button id="trdone">Record how it went</button>' : ''}${can.cancel ? '<button id="trcancel">Cancel the trip</button>' : ''}<button id="trclose">Close</button></div>`, dl => {
+    const on = (sel, f) => { const b = dl.querySelector(sel); if (b) b.addEventListener('click', f); };
+    on('#trclose', closeDialog);
+    on('#trapprove', () => act('tr_decide_trip', { p_id: t.id, p_approve: true, p_note: null }, r => `Approved. ${T.money(r.estimate) ? 'The estimate kept is ' + T.money(r.estimate) + '.' : ''}`));
+    on('#trdeny', () => formDialog(`Deny ${t.id}`, [{ name: 'note', label: 'Why', type: 'textarea', required: true, full: true, help: 'The requester reads it.' }], 'Deny',
+      f => act('tr_decide_trip', { p_id: t.id, p_approve: false, p_note: f.note }, 'Denied')));
+    on('#trcancel', () => formDialog(`Cancel ${t.id}`, [{ name: 'reason', label: 'Why', type: 'textarea', required: true, full: true }], 'Cancel the trip',
+      f => act('tr_cancel_trip', { p_id: t.id, p_reason: f.reason }, 'Cancelled')));
+    on('#trdone', () => formDialog(`How ${t.id} went`, [
+      { name: 'miles', label: 'Miles driven, all vehicles together', type: 'number', step: '0.1', min: 0, required: true },
+      { name: 'hours', label: 'Driver hours, all drivers together', type: 'number', step: '0.25', min: 0, required: true }, { name: 'note', label: 'Note', full: true }], 'Save',
+      f => act('tr_complete_trip', { p_id: t.id, p_miles: +f.miles, p_hours: +f.hours, p_note: blank(f.note) }, r => `Recorded. The trip cost ${T.money(r.cost)}.`)));
+    on('#trassign', () => { const rows = Math.max(3, (d.assigned || []).length + 1);
+      formDialog(`Buses for ${t.id}`, T.assignFields(t, d, rows), 'Save', f => { const list = T.vehiclesFrom(f, rows), miss = T.assignMissing(list, t);
+        if (miss && t.status === 'Approved') { toast(miss, 'bad'); return; }
+        act('tr_assign_trip', { p_id: t.id, p_vehicles: list }, miss ? `Saved. ${miss}` : 'Saved. Every rider has a seat.'); },
+        `${T.riders(t)}. Leave a row's vehicle as None to leave it out. An approved trip takes no change that would stop it.`); });
   });
 }
 
@@ -417,6 +451,33 @@ const pages = {
         { name: 'status', label: 'Status', type: 'select', options: ['Active', 'Inactive'], value: d.status },
         { name: 'note', label: 'Note', type: 'textarea', value: d.note, full: true, help: 'Nothing about health or credentials goes here.' }], 'Save',
         f => act('tr_save_driver', { p_id: d.id, p_person: d.person, p_depot: blank(f.depot), p_status: f.status, p_note: blank(f.note) })); });
+  },
+
+  async Trips() {
+    const o = await soft(rpc('tr_trips'), null);
+    if (!o) { main().innerHTML = head('Trips', 'Trips are for district staff. Sign in with your staff account.'); return; }
+    const can = o.can || {}, g = T.groups(o.trips || []), byId = Object.fromEntries((o.trips || []).map(t => [t.id, t]));
+    const rates = can.office ? await soft(rpc('tr_trip_rates'), null) : null;
+    const cols = [{ h: 'Trip', html: t => `<b>${esc(t.purpose)}</b><div class="muted small">${esc(t.id)}, ${esc(t.kind)}${t.sample ? ' ' + SAMPLE : ''}</div>` },
+      { h: 'Where', k: 'destination' }, { h: 'When', v: T.tripWhen }, { h: 'From', k: 'campus_name' }, { h: 'Who is going', v: T.riders },
+      { h: 'Status', html: t => T.statusPill(t.status) + (t.status === 'Requested' ? `<div class="muted small">${t.seated ? 'Buses on it; waiting for approval' : 'Waiting for a bus'}</div>` : '') },
+      { h: 'Cost', v: t => T.money(t.actual_cost ?? t.estimate) }, { h: '', html: t => `<button data-trip="${esc(t.id)}">Open</button>` }];
+    main().innerHTML = head('Trips', esc(T.tripsSays(o)), '<button id="asktrip" class="primary">Ask for a bus</button>') +
+      card('Waiting', table(g.waiting, cols, { empty: 'No trip is waiting.' })) +
+      card('Approved', table(g.ahead, cols, { empty: 'No approved trip is ahead.', search: false })) +
+      card('Earlier, denied or cancelled', table(g.earlier, cols, { empty: 'None yet.' })) +
+      (rates ? card('What a trip costs', `<p class="muted small">A trip's estimate counts each vehicle at the round-trip miles and the rate per mile, and a driver for each vehicle for the hours the trip is out at the rate per driver hour, from the rates in force on the trip day. Trip costs are kept apart from home-to-school transportation. Nothing is set aside in a budget: Finance hears each approved, cancelled and completed trip.</p>` +
+        table(T.rateRows(rates.rates), [{ h: 'Rate', k: 'kind' }, { h: 'Amount', k: 'amount_text' }, { h: 'From', k: 'from' }, { h: 'Confirmed by', k: 'confirmed_by' }, { h: 'Note', k: 'note' }],
+          { empty: 'No rates yet. Until a manager sets them, trips have no estimate.', search: false }) +
+        (rates.can_set ? '<p><button id="setrate">Set a rate</button></p>' : '')) : '');
+    bind('#asktrip', 'click', () => formDialog('Ask for a bus for a trip', T.requestFields(o), 'Send to Transportation',
+      f => act('tr_request_trip', { p_fields: T.requestFrom(f) }, r => `Sent. ${r.id} waits for a bus.`),
+      'Transportation puts a bus and a driver on it, then your supervisor or principal approves it. You can also ask the assistant: "I need a bus for a field trip".'));
+    bind('#setrate', 'click', () => formDialog('Set a trip rate', [
+      { name: 'kind', label: 'Rate', type: 'select', options: ['Per mile', 'Driver per hour'] }, { name: 'amount', label: 'Amount in dollars', type: 'number', step: '0.01', min: 0, required: true },
+      { name: 'starts', label: 'From', type: 'date', required: true }, { name: 'note', label: 'Note', full: true, help: 'Where the rate comes from, such as the board\'s fee schedule.' }], 'Save',
+      f => act('tr_save_trip_rate', { p_kind: f.kind, p_amount: +f.amount, p_starts_on: f.starts, p_note: blank(f.note) }, 'Rate saved')));
+    bind('[data-trip]', 'click', (e, el) => openTrip(byId[el.dataset.trip].id));
   },
 
   async Fleet() {

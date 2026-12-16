@@ -10,7 +10,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | | Count |
 |---|---|
 | Cited and in the baseline | 40 |
-| Cited and **not** in the baseline | 118 |
+| Cited and **not** in the baseline | 119 |
 | In the baseline and cited nowhere in the app or migrations | 42 |
 
 ## Cited and not in the baseline
@@ -92,6 +92,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 32.156 | `app/pages/connections.js:48`, `app/pages/connections.js:71`, `supabase/migrations/0080_learning_connections.sql:15` and 3 more |
 | Educ. Code § 32.1021 | `supabase/migrations/0038_it_cyber_catalog.sql:25` |
 | Educ. Code § 33.081 | `app/pages/learning.js:84`, `app/pages/learning.js:490`, `app/pages/learning.js:504` and 7 more |
+| Educ. Code § 34.003 | `supabase/migrations/0245_transportation_trips.sql:5` |
 | Educ. Code § 34.007 | `supabase/migrations/0237_transportation_rules.sql:139` |
 | Educ. Code § 37.0812 | `supabase/migrations/0062_staff_subs_tables.sql:27` |
 | Educ. Code § 38.017 | `supabase/migrations/0004_facilities_operations.sql:198` |

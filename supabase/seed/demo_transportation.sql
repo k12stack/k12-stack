@@ -302,3 +302,55 @@ begin
     update tr_inspections set event = ev where id = ins;
   end if;
 end $seed$;
+
+-- ---------------------------------------------------------------- phase 8 (0245): trips
+-- Rates a director confirmed, and three made-up trips from Riverbend: one waiting for a bus, one with a bus waiting on
+-- the principal's approval, and one approved. The approval raises its event, as it would in a district. Sample data.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  dir uuid := 'e2000000-0000-0000-0000-000000000001';
+  d1 uuid := 'e2000000-0000-0000-0000-000000000011';
+  d3 uuid := 'e2000000-0000-0000-0000-000000000013';
+  tch uuid := 'd0000000-0000-0000-0000-000000000012';
+  maya uuid := 'd1000000-0000-0000-0000-000000000001';
+  rbe uuid; acct uuid; d0 date := _tr_today(); day1 date; day2 date; day3 date; z text := _tr_tz(); est jsonb; a text; b text; c text;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from tr_trips where org_id = t) or not exists (select 1 from tr_vehicles where org_id = t) then return; end if;   -- run once
+  select location into rbe from org_units where org_id = t and id = 'campus_rbe';
+  if rbe is null then return; end if;
+  insert into records (kind, key, name, data, owner_stack)
+    select 'account_code', 'TRIPS', '199-11-6412.00-999 Student travel, field trips (demo)',
+           '{"fasrg":{"fund":"199","function":"11","object":"6412","sub":"00","org":"999","pic":"99"}}', 'finance'
+     where not exists (select 1 from records where org_id = t and kind = 'account_code' and key = 'TRIPS');
+  select id into acct from records where org_id = t and kind = 'account_code' and key = 'TRIPS';
+  insert into tr_trip_rates (kind, amount, starts_on, note, confirmed_by, sample) values
+    ('Per mile', 2.85, _tr_year_start(d0), 'Sample data: a district takes this from its own fee schedule', dir, true),
+    ('Driver per hour', 24.50, _tr_year_start(d0), 'Sample data: a district takes this from its own pay schedule', dir, true);
+  select min(g::date) into day1 from generate_series(d0 + 10, d0 + 40, interval '1 day') g where is_school_day(g::date, rbe);
+  select min(g::date) into day2 from generate_series(day1 + 1, d0 + 50, interval '1 day') g where is_school_day(g::date, rbe);
+  select min(g::date) into day3 from generate_series(day2 + 3, d0 + 60, interval '1 day') g where is_school_day(g::date, rbe);
+  if day3 is null then return; end if;
+
+  insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample) values
+    (rbe, 'Field trip', 'Grade 3 science museum visit', 'City science museum (made up)', (day1 + time '09:15') at time zone z, (day1 + time '13:30') at time zone z,
+     44, 5, 38, acct, tch, now() - interval '6 days', true) returning id into a;
+  insert into tr_trip_vehicles (trip, vehicle, driver, students, adults, assigned_by)
+    select a, v.id, (select id from tr_drivers where person = d1), 44, 5, dir from tr_vehicles v where v.org_id = t and v.number = '104';
+  est := _tr_trip_estimate(a);
+  update tr_trips set status = 'Approved', decided_by = maya, decided_at = now() - interval '4 days', estimate = (est ->> 'amount')::numeric where id = a;
+  perform _publish('transportation.trip.approved', jsonb_build_object('trip', a, 'kind', 'Field trip', 'campus', rbe, 'account', acct, 'day', day1,
+    'leaves_at', (day1 + time '09:15') at time zone z, 'returns_at', (day1 + time '13:30') at time zone z, 'students', 44, 'adults', 5,
+    'vehicles', est -> 'vehicles', 'miles', 38, 'hours', est -> 'hours', 'estimate', (est ->> 'amount')::numeric), null);
+
+  insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample) values
+    (rbe, 'Extracurricular', 'Robotics club regional contest', 'Regional event center (made up)', (day2 + time '10:00') at time zone z, (day2 + time '14:00') at time zone z,
+     12, 2, 52, acct, tch, now() - interval '3 days', true) returning id into b;
+  insert into tr_trip_vehicles (trip, vehicle, driver, students, adults, assigned_by)
+    select b, v.id, (select id from tr_drivers where person = d3), 12, 2, dir from tr_vehicles v where v.org_id = t and v.number = 'A1';
+
+  insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample) values
+    (rbe, 'Field trip', 'Grade 3 nature center walk', 'County nature center (made up)', (day3 + time '08:45') at time zone z, (day3 + time '12:15') at time zone z,
+     46, 6, null, acct, tch, now() - interval '1 day', true) returning id into c;
+end $seed$;

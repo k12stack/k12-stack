@@ -13,7 +13,9 @@ on its own server that measures a draft's runs on real roads; it receives points
 planned against actual, and the parent's bus card in the family portal. The built-in simulator drives the runs until
 a district connects Zonar. Phase 7 (0244) is drivers and the fleet: whether a driver may be put on a route, read from
 Human Resource's records; cover for a driver who is off; pre-trip and post-trip inspections as to-dos in the driver's
-App, a failed item opening a repair in Work Order; odometer and fuel readings.
+App, a failed item opening a repair in Work Order; odometer and fuel readings. Phase 8 (0245) is trips: a field or
+activity trip asked for by staff, priced from the district's own rates, given buses and drivers, approved, and
+recorded after.
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
@@ -215,6 +217,27 @@ district that already has the earlier sample data. It is in its dry run and noth
   inspection). An odometer never reads less than the last reading, unless Fleet staff say why in a note. The fleet
   shows the first reading since the school year began and the last (guide.records asks for both), and fuel this year.
 - **Nothing in phase 7 leaves the district** (rule R7): no check, cover, inspection or reading is sent anywhere.
+- **A trip is asked for, priced, given buses, then approved** (0245). Any staff member asks for one
+  (`tr_request_trip`: campus, destination, purpose, leave and return, students and adults, miles if known, a budget
+  account). A Specialist puts buses and drivers on it (`tr_assign_trip`). It is checked before anyone approves:
+  seats for everyone, the right vehicle, buses in service, drivers ready that day (the phase 7 check), no bus or
+  driver on another trip or a route run at the same time (`transportation_trip_route_window_minutes`, default 90),
+  and a cost. Approval is the requester's supervisor, or the principal of the campus the trip leaves from when the requester
+  works there, or level 4 (`transportation.trip.approve`); never the requester. A trip is not decided once it has left,
+  and an approved trip that has left is recorded, not cancelled. A trip is out 14 days at most. Outside Transportation,
+  the card says a driver, a booking or a route stands in the way, and not who or why. An approved trip that is then changed so a check stops is
+  refused.
+- **The cost is the district's own rates** (0245). Per mile and per driver hour, dated, set by a Manager
+  (`tr_save_trip_rate`). No rate was read in phase 1, so none is assumed and a trip with none set shows no cost. Before
+  buses are named the estimate counts buses from the largest in service. For a trip out overnight it leaves driver
+  time for Transportation to work out. Section 34.003(b) and (c) (use of a bus for
+  another purpose, charged at cost) is quoted on the screen. Nothing is set aside in the budget: an approved trip
+  raises `transportation.trip.approved` with its account and estimate, and nothing hears it yet.
+- **A vehicle other than a school or motor bus carries fewer than 15 students** (0245, Educ. Code 34.003, read in
+  phase 1). The check stops a trip that puts more on one.
+- **After the trip** a Specialist records it as done with the miles and hours driven (`tr_complete_trip`), which
+  raises `transportation.trip.completed` with each driver's hours. Pay is not worked out here.
+- **Nothing in phase 8 leaves the district** (rule R7).
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
@@ -225,7 +248,8 @@ District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles
 `tr_worker_enrollments`, `tr_routing_jobs` (0242; `tr_scenario_runs` gains its road miles, minutes, the stop order
 they were measured for and when), `tr_gps_units`, `tr_positions`, `tr_stop_visits`, `tr_late_runs`,
 `tr_gps_connections` (0243; positions are not under legal hold, visits and late runs are), `tr_coverage`,
-`tr_inspection_items`, `tr_inspections`, `tr_inspection_answers`, `tr_vehicle_readings` (0244).
+`tr_inspection_items`, `tr_inspections`, `tr_inspection_answers`, `tr_vehicle_readings` (0244), `tr_trip_rates`,
+`tr_trips`, `tr_trip_vehicles` (0245).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
@@ -235,6 +259,9 @@ Published: `transportation.rider.assigned` `{rider, run, direction, on}`; `trans
 stage, not one for each rider it moves. `transportation.run.late` `{run, day, minutes}` (0243, real feeds only).
 `transportation.inspection.failed` `{inspection, vehicle, kind, failed, critical}` (0244), heard by Work Order
 (`facilities_on_inspection_failed`). The App's to-do list reads `transportation.inspections` (0244).
+`transportation.trip.approved` `{trip, campus, account, estimate}`, `transportation.trip.cancelled` `{trip}` (only
+when it had been approved) and `transportation.trip.completed` `{trip, miles, hours, drivers}` (0245); nothing hears
+them yet. The App's to-do list reads `transportation.trips` (trips to put buses on, trips to approve).
 Listens to `student.enrollment.started`,
 `student.enrollment.ended`, `student.court_order.reviewed`. No notice is sent by the system (0241 drafts them).
 Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation_runs`.
@@ -250,7 +277,8 @@ stop times (0242). `transportation_gps_provider` (Simulator, Zonar), `transporta
 10), `transportation_arrive_meters` (50 to 500, default 150), `transportation_parent_bus_meters` (100 to 3000,
 default 800), `transportation_family_late_email` (default off), `transportation_position_days` (1 to 365, default
 30) (0243). `transportation_driver_credentials` (a list of Human Resource credential type codes, default empty) and
-`transportation_credential_warning_days` (0 to 180, default 30) (0244).
+`transportation_credential_warning_days` (0 to 180, default 30) (0244). `transportation_trip_route_window_minutes`
+(0 to 240, default 90), how close to a route's bell a trip counts as running at the same time (0245).
 
 ## Tests
 `tests/rules.test.sql` (0237): the sources and items, and that nothing unread is counted.
@@ -283,6 +311,12 @@ absent, asked off, each refusal, covered and removed; the checklist and its refu
 each refusal of an inspection; a passed and a failed one, the bus out of service, the event's payload and the repair
 in Work Order; readings and the correction rule; the fleet, drivers and overview reads.
 `app/tests/transportation-fleet.test.mjs`: what the Drivers, Fleet and My bus screens say from an answer.
+`tests/trips.test.sql` (0245): no table is readable; rates and their refusals; asking, by account id or key, and each
+refusal; the estimate with and without rates; each check; assigning and its refusals; double booking against a trip
+and a route; approval by supervisor and by campus principal, never self, and the to-dos; the approved, cancelled and
+completed events; that a principal approves only their own campus's staff; what a requester sees of a driver; the
+14-day limit, an overnight estimate, and no decision or cancel once an approved trip has left.
+`app/tests/transportation-trips.test.mjs`: what the Trips screen says from an answer.
 `supabase/functions/zonar-pull/zonar.test.mjs`: the request address, the reader's tolerance and refusal, and that an
 error carries no password or address; a failed database call is recorded as a failed read.
 `app/tests/transportation-live.test.mjs`: what the Live buses tab and the parent's card say from an answer.
@@ -300,7 +334,8 @@ are typed. The adopted policy as a stored file. Hazardous-area miles and the ten
 drawn on the map, placing one rider by hand from the screen (the function exists), versions of a route's own
 fields. Ridership from a provider's card reader (Zonar's Z Pass): not built. The Zonar request and answer formats
 are written from Zonar's overview pages and not checked against its documentation or a live account. Family push
-notifications for a late bus (email only). Inspections, credential expiry from Human Resource, "may this driver drive" (phase 7). Trips (phase 8).
+notifications for a late bus (email only). For trips: setting the estimate aside in the campus budget, a contract
+for another group's use of a bus (34.010), driver trip pay, permission slips and the rider list for a trip.
 Special transportation, school of origin and incidents (phase 9, after counsel). State reports and cost (phase 10).
 The campus's own view of its riders (decision T7) and a separate Fleet department. The one-time seat belt report
 of Transp. Code 547.701(f) is not tracked.
