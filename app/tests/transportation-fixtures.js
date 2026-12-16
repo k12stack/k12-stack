@@ -37,44 +37,30 @@ export const TRANSPORTATION = {
  "tr_riders": {
   "riders": [
    {
-    "id": "2172bb96-8574-421a-a752-cc91c0296bd9",
-    "name": "Grant Reyes",
-    "grade": "7",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "id": "10244c89-4dc1-4a6c-8437-716e1370736b",
+    "name": "Sofia Yamada",
+    "grade": "6",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": "Student Records moved this rider to another campus. The old runs ended. Assign a run for the new campus.",
     "enrolled": true,
     "has_home": true,
     "to_school": null,
     "campus_name": "Lakeview Middle (demo)",
-    "eligibility": {
-     "asks": null,
-     "cite": null,
-     "note": null,
-     "basis": "Under two miles and no hazardous area on the way (sample data)",
-     "state": "Confirmed",
-     "category": "Not eligible",
-     "citation": null,
-     "distance": 0.8,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
-     "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-21T16:28:48.243283+00:00",
-     "confirmed_by": "Lena Okafor",
-     "measured_how": "Measured on a map by a person"
-    },
+    "eligibility": null,
     "from_school": null
    },
    {
-    "id": "d1e5a82c-bdfd-4e51-ab74-ef460769945e",
+    "id": "626dca79-cc3c-42a6-a301-527313c478ea",
     "name": "Abel Meyer",
     "grade": "3",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Riverbend north, morning",
-     "run_id": "b1ea67b2-08f2-4719-8494-c88c38248245",
-     "assignment": "e4de0e82-978d-4467-99bb-690d7c2cce5a"
+     "run_id": "d2028bbf-9629-4b49-b57e-b632121cf303",
+     "assignment": "5769f656-64a4-4ee3-9d06-e3dbfd903408"
     },
     "campus_name": "Riverbend Elementary (demo)",
     "eligibility": {
@@ -86,23 +72,23 @@ export const TRANSPORTATION = {
      "category": "District choice",
      "citation": null,
      "distance": 1.3,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-26T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-26T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Riverbend north, afternoon",
-     "run_id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
-     "assignment": "b5c0b8f7-462c-438f-b636-91ae2178750e"
+     "run_id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
+     "assignment": "c1261beb-370f-479c-a012-1ed1cfcda7f3"
     }
    },
    {
-    "id": "7023d293-7397-46df-8511-5b202475a272",
+    "id": "b6b62555-b34e-40f0-abae-48b8c82714fd",
     "name": "Amara Santos",
     "grade": "K",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -112,17 +98,17 @@ export const TRANSPORTATION = {
     "from_school": null
    },
    {
-    "id": "d304e38f-e590-4f9c-ad12-9d3c919f6e88",
+    "id": "5f6df9a6-ce19-45ee-b04a-1765efc554bf",
     "name": "Ana Patel",
     "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "328842e3-89e4-4902-b780-465bf70f8f96"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "bd89bcbe-c143-4a91-9490-d1315b9b00aa"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -134,7 +120,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 5,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -142,22 +128,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "6351385d-52d3-4c79-b096-f4ef9c5c7767"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "cd7733b1-51d5-4c58-8663-4e5780179a78"
     }
    },
    {
-    "id": "6dc2dc66-6c47-45a7-a4fb-2116f2d04c5b",
+    "id": "8846e610-41a1-42f6-8745-9731f10949f9",
     "name": "Ava Morales",
     "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "b5441a3a-91e4-49ca-bb3b-3d1db2968606"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "988c57b5-2539-4241-a2c6-b29152ffcb67"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -169,30 +155,30 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-16T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-16T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "8319d2a8-13de-4b09-8b67-0a73e1c6a489"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "c6d178b6-c04a-45cb-a246-0c6bb677b04f"
     }
    },
    {
-    "id": "ac176a0c-e88a-4202-a065-58a95e738448",
+    "id": "9e2c556c-718d-4b64-ba91-cf7c14f3c275",
     "name": "Ben Lopez",
     "grade": "10",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "cd49271e-fc30-46ed-962b-d6f829b1b524"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "c4320498-039b-4c6c-aec0-b8410ebcbff8"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -204,30 +190,30 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 2.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-16T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-16T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "e9aef0d7-5b21-4157-adaa-97fcb83ad6f3"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "0cf2c94e-c441-4512-a922-330173579d04"
     }
    },
    {
-    "id": "fe50c5ca-b578-473b-a761-d5bf1a7ac6df",
+    "id": "bde5c893-92e2-4251-b2a6-0ba8c99743bc",
     "name": "Caleb Reyes",
     "grade": "10",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "b3f3d0f8-2bdf-4d3d-8a13-74278ef17705"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "da1cdc80-00d2-4c08-8ba1-af8a340dca54"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -239,7 +225,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 2.7,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -247,22 +233,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "e4ac767b-462e-4382-b885-b53bcd1e43ae"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "706d3e8d-46ae-4055-8ad4-d672ce27abfb"
     }
    },
    {
-    "id": "e46d6d73-4730-4220-b3d1-53cd58f7723f",
+    "id": "8bab443d-f2fd-4265-8d7c-3d95f6f60090",
     "name": "Clara Nguyen",
     "grade": "10",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "1a5a10bd-ce74-4949-9bf5-1059e2f5ffff"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "0acecfde-eb6c-45ee-8ba5-af955fdc3b04"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -274,7 +260,7 @@ export const TRANSPORTATION = {
      "category": "Hazardous area",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 1.3,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -282,22 +268,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "c9300e98-8652-47ed-af65-c40377ba4908"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "c8923514-5433-4b52-b802-d435b95c0d17"
     }
    },
    {
-    "id": "87de85e7-e05d-48e9-b2cb-e1029865c135",
+    "id": "c2a853b5-5064-47b5-a0b1-669c31c6d0b9",
     "name": "Cole Brooks",
     "grade": "K",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Riverbend north, morning",
-     "run_id": "b1ea67b2-08f2-4719-8494-c88c38248245",
-     "assignment": "4490df5e-5c48-4637-84f1-876a64f8fb52"
+     "run_id": "d2028bbf-9629-4b49-b57e-b632121cf303",
+     "assignment": "45aecfe1-0892-4da9-9cf9-fe5804fd60da"
     },
     "campus_name": "Riverbend Elementary (demo)",
     "eligibility": {
@@ -309,7 +295,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.1,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -317,22 +303,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Riverbend north, afternoon",
-     "run_id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
-     "assignment": "abd7ddda-732d-4011-8d8a-9c90fa1fd9ba"
+     "run_id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
+     "assignment": "603ab614-ef60-45d6-bc04-60bb27fef0a3"
     }
    },
    {
-    "id": "c455b58b-2498-4352-803c-2b81930a52d1",
+    "id": "7ba8d60c-ab2b-4965-ab8a-bb1c144b6b53",
     "name": "Daisy Ibarra",
     "grade": "7",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "64cb4eed-8e00-45f3-b133-14de3ec95018"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "6da5e6bb-379a-4d11-91d6-7c6b93b30ffb"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -344,30 +330,30 @@ export const TRANSPORTATION = {
      "category": "District choice",
      "citation": null,
      "distance": 1.3,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-26T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-26T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "767d2e39-4a42-447b-a5bf-43282db179c5"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "42bc227b-1df7-4168-840b-7b102b9c8a2a"
     }
    },
    {
-    "id": "dec57123-10ae-4a39-a2f9-e77659971baf",
+    "id": "08f99e4f-4afe-45a4-897e-2e8621746499",
     "name": "Dean Kim",
     "grade": "3",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Riverbend north, morning",
-     "run_id": "b1ea67b2-08f2-4719-8494-c88c38248245",
-     "assignment": "c67cefc3-d4b8-4e26-acd5-765327ace372"
+     "run_id": "d2028bbf-9629-4b49-b57e-b632121cf303",
+     "assignment": "c21d4bed-deca-4bc7-837d-d0f7e666608d"
     },
     "campus_name": "Riverbend Elementary (demo)",
     "eligibility": {
@@ -379,7 +365,7 @@ export const TRANSPORTATION = {
      "category": "Hazardous area",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 1.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -387,22 +373,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Riverbend north, afternoon",
-     "run_id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
-     "assignment": "2dd5732d-faa7-44f7-bdbc-44d83188dac6"
+     "run_id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
+     "assignment": "1a9373b0-e8df-4665-b11e-187a285a5dbd"
     }
    },
    {
-    "id": "d508e5be-6f81-4080-9f2f-13d55a0afb34",
+    "id": "78c80a77-4b0b-4bea-84ac-270bc9e57395",
     "name": "Elena Harper",
     "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "45034aad-91fb-4eac-8859-64571d8a0bdf"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "110b040c-4dcf-4938-a1c4-4a9ab2862f9d"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -414,23 +400,23 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 4.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-16T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-16T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "528cc9f1-b705-49ea-83f3-baec852b4201"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "51b47a60-7a58-44ce-8109-743bc8b2b44a"
     }
    },
    {
-    "id": "0efc699c-4ab0-4f73-92f1-ee36da84f890",
+    "id": "d0bdd201-dbbd-400f-90d5-2708e06e9c48",
     "name": "Elena Tran",
     "grade": "10",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -445,19 +431,19 @@ export const TRANSPORTATION = {
      "category": "Not eligible",
      "citation": null,
      "distance": 0.8,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-21T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-21T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": null
    },
    {
-    "id": "5a811a6b-9a1a-4806-9cf3-8e765dd00394",
+    "id": "3f59a260-004e-4f33-be7f-e4e2e2c3ac04",
     "name": "Eli Rivera",
     "grade": "K",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -467,17 +453,17 @@ export const TRANSPORTATION = {
     "from_school": null
    },
    {
-    "id": "299c0576-be0c-47a6-ac16-8fa99ba286a9",
+    "id": "8f1cebad-2b63-4ebf-8def-f2706739105b",
     "name": "Esme Harper",
     "grade": "K",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Riverbend north, morning",
-     "run_id": "b1ea67b2-08f2-4719-8494-c88c38248245",
-     "assignment": "dde8de25-2956-4ddf-a253-05af3e7f981b"
+     "run_id": "d2028bbf-9629-4b49-b57e-b632121cf303",
+     "assignment": "1974d2b2-4054-4eaf-9f27-474469fa8144"
     },
     "campus_name": "Riverbend Elementary (demo)",
     "eligibility": {
@@ -489,30 +475,30 @@ export const TRANSPORTATION = {
      "category": "District choice",
      "citation": null,
      "distance": 1.1,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-26T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-26T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Riverbend north, afternoon",
-     "run_id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
-     "assignment": "34ec8ebf-9001-42a2-8aed-1b4cd6aba6e5"
+     "run_id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
+     "assignment": "c5649271-8854-4224-b165-6efe08f16a37"
     }
    },
    {
-    "id": "2aacf52a-5f0c-429a-ba60-98f2a9a9c70d",
+    "id": "c44cacae-307c-4c3d-ac10-00ffcf08c5c0",
     "name": "Ezra Flores",
     "grade": "6",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "7fd8e666-a625-4ea2-a7dd-19337013d096"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "3178e0bc-a464-42ff-8a0c-d2bcba6a47ac"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -524,30 +510,30 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 4.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-16T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-16T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "78d8eceb-dbca-4baa-a7c2-8fe1890c304b"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "4b5b936d-d77c-4365-aa97-eadfb91df42a"
     }
    },
    {
-    "id": "fbd7052e-e695-46dd-9b27-20e4577d4c3f",
+    "id": "04759f6d-d446-4cfa-b38d-d164eb64d44a",
     "name": "Finn Brooks",
     "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "f9176760-5765-4b1a-9971-c3dc1d581575"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "691ab8c5-41df-4c9b-9789-706c9534aef9"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -559,7 +545,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.1,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -567,22 +553,49 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "5df2088f-90a2-4058-8dd2-36046dad89f0"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "a6cbdd7d-8975-49f6-ba80-a0d08e68f5ae"
     }
    },
    {
-    "id": "20c28015-b07e-4158-92c7-b48ff9f75534",
+    "id": "a8b88832-3209-4a48-ad3d-42f660124afb",
+    "name": "Grant Reyes",
+    "grade": "7",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
+    "review": null,
+    "enrolled": true,
+    "has_home": true,
+    "to_school": null,
+    "campus_name": "Lakeview Middle (demo)",
+    "eligibility": {
+     "asks": null,
+     "cite": null,
+     "note": null,
+     "basis": "Under two miles and no hazardous area on the way (sample data)",
+     "state": "Confirmed",
+     "category": "Not eligible",
+     "citation": null,
+     "distance": 0.8,
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
+     "recorded_by": "Sam Whitfield",
+     "confirmed_at": "2026-11-21T17:45:14.151215+00:00",
+     "confirmed_by": "Lena Okafor",
+     "measured_how": "Measured on a map by a person"
+    },
+    "from_school": null
+   },
+   {
+    "id": "acb3871a-40be-407c-8084-6fb28411b6b6",
     "name": "Hazel Greene",
     "grade": "6",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "602dadb6-d48c-406e-95ff-6baf0f3ba4d3"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "29941374-b834-40c2-8821-1c60345177e7"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -594,7 +607,7 @@ export const TRANSPORTATION = {
      "category": "Hazardous area",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 1.4,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -602,15 +615,15 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "cbfda467-797b-4591-895d-8ebbcde74ab5"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "5f02c561-a734-49a6-bee5-73928070124e"
     }
    },
    {
-    "id": "a612d37c-3bc3-42aa-9900-127ad7c2a6ae",
+    "id": "51cd8af0-9279-4e11-8a11-34a67edd239c",
     "name": "Hugo Wright",
     "grade": "3",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -620,10 +633,10 @@ export const TRANSPORTATION = {
     "from_school": null
    },
    {
-    "id": "4cc46721-66a1-4353-b997-3bf20b01a389",
+    "id": "7a20fd0c-3da8-4e26-9f15-7b6e990a0e3a",
     "name": "Idris Singh",
     "grade": "7",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -633,17 +646,17 @@ export const TRANSPORTATION = {
     "from_school": null
    },
    {
-    "id": "f5c008af-740a-4957-9bdd-aa0eab789fbf",
+    "id": "aa1371d5-c88c-4c42-a1e1-ed9b6e1f6fb4",
     "name": "Iris Alvarez",
     "grade": "6",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "25f98ff2-8c72-49e6-8e75-10fd4c928211"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "ea480aa6-19de-4258-b943-4ffcebe54d1d"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -655,7 +668,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 2.7,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -663,22 +676,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "06fb2698-336c-49e6-a3fe-4f0f531935aa"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "2f38a1ca-eced-433b-b460-81732ec5a80b"
     }
    },
    {
-    "id": "74d30b0d-d45c-4c56-bfc9-4d962f41e0e1",
+    "id": "da5731a1-e05f-4245-bea7-2c244be1a11c",
     "name": "Ivy Mensah",
     "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "f6e7ddcd-3d12-498f-827c-8f9d70777b44"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "4474fa48-cc58-4834-b104-0043a27ae156"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -690,30 +703,30 @@ export const TRANSPORTATION = {
      "category": "District choice",
      "citation": null,
      "distance": 1.3,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-26T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-26T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "958c7d3d-de53-42eb-8242-a92c96f253bf"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "4c9b9259-493b-47c4-afa8-85a9ae75ba0f"
     }
    },
    {
-    "id": "01125f7b-3fd3-4433-8296-f14a74367ae3",
+    "id": "ca67871c-4f6b-4af2-8a9e-45cb8d3c0cce",
     "name": "Jay Chen",
     "grade": "7",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "7f8ce748-1a7b-4f66-a2e1-03f0de182e2f"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "af94f8cb-cb90-42cf-90bd-7b145579513b"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -725,7 +738,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.6,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -733,22 +746,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "467e495b-8797-4a49-ae8f-487ed6cad9f0"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "40dd4dda-9ab6-40d9-92c7-fd7495d5f7c0"
     }
    },
    {
-    "id": "5d7791d8-bcee-4ded-ae04-0600718d8dc9",
+    "id": "4f174e55-697d-44bc-a2b3-64b1e3961c98",
     "name": "Jonah Lindqvist",
     "grade": "6",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "a6c05ef6-a9a7-495b-a38a-68afd92242ff"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "3e91b663-5306-44e5-b07e-5b405d5fa601"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -760,7 +773,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.6,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -768,22 +781,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "3ff262f6-877f-474f-b886-f4e679ec7688"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "b850363c-3d40-4098-b295-d0e4790c4680"
     }
    },
    {
-    "id": "133fdcea-312d-4bf9-ab6c-00ffbfcdde23",
+    "id": "89808cfb-7173-48d2-ac56-f33b4477f6e1",
     "name": "Jude Meyer",
     "grade": "10",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "458b2ec3-0ac2-4a37-b76c-f8756cb57bae"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "5fc37288-374f-4444-9599-815f88f6da93"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -795,7 +808,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.1,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -803,22 +816,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "df4f1a69-d716-4e9c-a9d1-cd5b019cef20"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "650e070f-209c-434a-9075-5091a9aed255"
     }
    },
    {
-    "id": "0b3ea270-4723-4c87-bf35-f294769a9557",
+    "id": "645dbcb1-9492-4ea3-a25b-07b353861ca3",
     "name": "June Okoye",
     "grade": "K",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Riverbend north, morning",
-     "run_id": "b1ea67b2-08f2-4719-8494-c88c38248245",
-     "assignment": "5d8de2e7-ef2a-41d7-870b-4fff7f4f9015"
+     "run_id": "d2028bbf-9629-4b49-b57e-b632121cf303",
+     "assignment": "b0bcb57b-5868-4853-b001-b636bed52c79"
     },
     "campus_name": "Riverbend Elementary (demo)",
     "eligibility": {
@@ -830,7 +843,7 @@ export const TRANSPORTATION = {
      "category": "Hazardous area",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 1.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -838,22 +851,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Riverbend north, afternoon",
-     "run_id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
-     "assignment": "fcdbb925-4cfd-43d1-8a2d-7ca918f99d84"
+     "run_id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
+     "assignment": "6e8d85c0-dc0d-41fa-9eee-5b049b6af362"
     }
    },
    {
-    "id": "1903d5c1-7ab8-4ebe-a9d5-3364d81eec11",
+    "id": "a293ca5d-566b-43d8-9a48-7a455cc70cd5",
     "name": "Kira Nguyen",
     "grade": "3",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Riverbend north, morning",
-     "run_id": "b1ea67b2-08f2-4719-8494-c88c38248245",
-     "assignment": "9478d8c1-8763-4127-8185-202efde60a68"
+     "run_id": "d2028bbf-9629-4b49-b57e-b632121cf303",
+     "assignment": "c5f409a5-8622-48aa-ae01-e5f68a14cf66"
     },
     "campus_name": "Riverbend Elementary (demo)",
     "eligibility": {
@@ -865,30 +878,30 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-16T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-16T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Riverbend north, afternoon",
-     "run_id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
-     "assignment": "58a8b39f-a2fa-4df2-91c6-614296f07c02"
+     "run_id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
+     "assignment": "55ecd7ff-5db1-43a3-ad52-73da9aa32cd6"
     }
    },
    {
-    "id": "a59b2dcb-0c93-4076-a5a6-100bce27b9ea",
+    "id": "9324325e-f003-43d6-8f27-a287adc37c27",
     "name": "Kofi Novak",
     "grade": "7",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "b9db4cd2-dade-433d-9a68-1fdbb0f4aa35"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "30f4d5ca-e0fe-4e15-93ab-64b0f15e81d5"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -900,30 +913,30 @@ export const TRANSPORTATION = {
      "category": "District choice",
      "citation": null,
      "distance": 1.5,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-26T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-26T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "e1d57d45-2779-4dc5-9c3e-63514a19bde1"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "197cba8c-db5a-43b8-a939-f517ee3ba0ff"
     }
    },
    {
-    "id": "c8b7a1cd-60ae-421e-a29d-225b17c24889",
+    "id": "fc794823-1484-465b-8e17-cf4f3a559c29",
     "name": "Lena Ibarra",
     "grade": "3",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Riverbend north, morning",
-     "run_id": "b1ea67b2-08f2-4719-8494-c88c38248245",
-     "assignment": "3a3376f3-7ea7-4f5b-b822-7e1bb7d97d76"
+     "run_id": "d2028bbf-9629-4b49-b57e-b632121cf303",
+     "assignment": "8922d340-8b1d-4d24-87fe-b4b660780676"
     },
     "campus_name": "Riverbend Elementary (demo)",
     "eligibility": {
@@ -935,30 +948,30 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 4.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-16T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-16T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Riverbend north, afternoon",
-     "run_id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
-     "assignment": "c3d73001-ded4-4e7a-af0a-754b0d895475"
+     "run_id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
+     "assignment": "4d1d3094-bf1d-45b0-9ffb-673aebe4e26e"
     }
    },
    {
-    "id": "a508b6ec-a04b-4588-b9d6-80f0f25e61be",
+    "id": "eb968489-5b39-40ef-9a2e-f6d3ea4f1bc7",
     "name": "Leo Hughes",
     "grade": "6",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "56acd677-1f86-4931-8813-fe9b62b1bb55"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "6e812a27-f5f8-4ef2-8458-c6ec69d68f2b"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -970,23 +983,23 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 2.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-16T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-16T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "3e60477e-6b21-4983-9a2f-de86edfe5da1"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "183b8184-a0fc-4ee9-aded-5f8c4051bfa8"
     }
    },
    {
-    "id": "21607bf0-eeff-49b2-b728-7463126aa7c1",
+    "id": "eeb76958-71ec-4181-ac16-34571217633f",
     "name": "Liam Wright",
     "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -996,17 +1009,17 @@ export const TRANSPORTATION = {
     "from_school": null
    },
    {
-    "id": "85248174-6de3-4bd2-af9d-792379506365",
+    "id": "67b93cf8-7a61-48fd-9028-e26ccd06934e",
     "name": "Lucy Schmidt",
     "grade": "10",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "ee4a4209-375f-4077-ac90-9f5e1adcdd79"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "df90a221-db5c-4ef0-9d16-b15536fc26ce"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -1018,7 +1031,7 @@ export const TRANSPORTATION = {
      "category": "Hazardous area",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 1.5,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -1026,15 +1039,15 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "7ec0fdfa-7502-4edf-86b8-fb3c420a5f14"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "5345ab06-35a8-4184-a530-293c615d0f63"
     }
    },
    {
-    "id": "4647367f-6533-4085-8db5-fa49396736db",
+    "id": "adf95879-eb10-4924-bc74-bf40e03e1fb6",
     "name": "Luke Walsh",
     "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -1044,10 +1057,10 @@ export const TRANSPORTATION = {
     "from_school": null
    },
    {
-    "id": "70eb6d94-62d0-4b31-afbb-6e32d62c54d6",
+    "id": "b1c63c2e-ac17-4233-a8dd-eee87244f03a",
     "name": "Mateo Singh",
     "grade": "6",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -1057,17 +1070,17 @@ export const TRANSPORTATION = {
     "from_school": null
    },
    {
-    "id": "89bd2fba-fb34-41ea-9b43-65baf6ed6fef",
+    "id": "664255a4-27be-468a-9c40-0c5644806a62",
     "name": "Maya Santos",
     "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "f190d280-a7a8-40f5-955a-0b40d18deb5f"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "28a19c0e-6c75-4ebe-842a-2d67b3da3695"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -1079,23 +1092,23 @@ export const TRANSPORTATION = {
      "category": "District choice",
      "citation": null,
      "distance": 0.9,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-26T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-26T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "49065849-d88a-45e3-a520-375fe0bf7968"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "c512af15-eeb9-456a-84e4-55536e958674"
     }
    },
    {
-    "id": "ed8ac4e4-dfe8-4fa7-a5cf-f454f2b9c8f2",
+    "id": "d37f08d6-66e7-4275-8ef0-81f7877e424f",
     "name": "Mia Rivera",
     "grade": "3",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -1105,17 +1118,17 @@ export const TRANSPORTATION = {
     "from_school": null
    },
    {
-    "id": "31b2d070-71d5-4b87-acb0-d8de2dc6437f",
+    "id": "f7ba4da6-5b08-4582-baa0-024758b66957",
     "name": "Miles Haddad",
     "grade": "6",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "cbd03be4-f019-4fa2-b23d-9161904f183e"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "363477f6-231f-4612-89a1-4f8cde6bc748"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -1127,7 +1140,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 5,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -1135,22 +1148,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "a819f6b2-67b8-4207-9847-661538387162"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "e8839565-4762-4448-99ec-f3729b9e5dbc"
     }
    },
    {
-    "id": "66d6156b-6321-4ddd-ab98-6892b69b59ed",
+    "id": "1b0bead5-3fb4-4fd5-86cc-95ca6ad596f0",
     "name": "Miles Kim",
     "grade": "10",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "939c86ea-1522-45b7-b8d1-1067abe94fbb"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "230025b4-0c68-4317-9668-95330c82ce5d"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -1162,7 +1175,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 5,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -1170,22 +1183,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "77e511e4-9978-4eb6-a4fe-ea59161b8143"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "575fb27a-37d4-4214-b7dc-0a68ce6f808a"
     }
    },
    {
-    "id": "a6f8d479-658d-4aca-b224-ca3fbf2aa5ee",
+    "id": "6204e7ed-fed2-4e53-a9a1-9f47ce746d2f",
     "name": "Mina Khan",
     "grade": "7",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "09fb6f29-70e5-4ddd-b402-8da1284fb41d"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "87a99a31-83e0-4934-8c5d-41866225de7b"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -1197,7 +1210,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.1,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -1205,22 +1218,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "6d0c4e2f-d8f0-456a-997a-377206dc3807"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "861c6375-d815-4831-bb37-1f3996d04419"
     }
    },
    {
-    "id": "63948706-dde0-4633-87c6-e3048bb2ab29",
+    "id": "a51c8f2f-9e77-46ce-ba60-b2d8c58323d9",
     "name": "Mina Mensah",
     "grade": "3",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Riverbend north, morning",
-     "run_id": "b1ea67b2-08f2-4719-8494-c88c38248245",
-     "assignment": "a2887e3a-f9d2-44b2-bec9-5cd56e275547"
+     "run_id": "d2028bbf-9629-4b49-b57e-b632121cf303",
+     "assignment": "c6075207-fbf1-4664-ba04-3a27558d6217"
     },
     "campus_name": "Riverbend Elementary (demo)",
     "eligibility": {
@@ -1232,7 +1245,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 5,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -1240,15 +1253,15 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Riverbend north, afternoon",
-     "run_id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
-     "assignment": "a3144248-5b47-44af-b817-70bf0df285ab"
+     "run_id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
+     "assignment": "5dba9e69-5017-4182-aeb6-ada121f2a08e"
     }
    },
    {
-    "id": "d4969e85-c781-4e39-b432-5b8f9099a301",
+    "id": "99b5480f-825d-4455-b17c-8e75190247eb",
     "name": "Naomi Ortega",
     "grade": "K",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
@@ -1263,26 +1276,26 @@ export const TRANSPORTATION = {
      "category": "Not eligible",
      "citation": null,
      "distance": 0.8,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-21T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-21T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": null
    },
    {
-    "id": "4de8fb71-6978-4474-9009-34caf4bcb235",
+    "id": "acffea6f-9517-403c-93bf-1c12f928254f",
     "name": "Nico Dawson",
     "grade": "7",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "471b8b49-1803-48c4-ad22-f935afd91da6"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "18060ff1-43ec-4691-badb-91cfbd418ec4"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -1294,30 +1307,30 @@ export const TRANSPORTATION = {
      "category": "District choice",
      "citation": null,
      "distance": 1.1,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-26T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-26T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "540dc530-efa4-422f-8f64-116b4ba66af8"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "161c63d0-992e-4816-b7f1-aa0756ac52a1"
     }
    },
    {
-    "id": "abe234db-f49f-4ce0-a6b6-c28bc03798e4",
+    "id": "c6633178-7bff-4220-b912-944dfe17c6ca",
     "name": "Nina Castillo",
     "grade": "10",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "b8d96c42-de11-4333-8379-5cb6d44c8a74"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "2cc29f56-e9ad-4e3c-aa95-3231b271fb01"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -1329,30 +1342,30 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-16T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-16T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "92f8a94a-8027-44de-bb1e-86e19ad8cfdb"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "0093e79a-5984-48de-a107-e744f2407ec7"
     }
    },
    {
-    "id": "6e57fbbd-3e97-4c69-ad9d-43e32a59765d",
+    "id": "b67e821e-83fc-480d-af14-6cc816700fec",
     "name": "Noah Bennett",
     "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "6bf0ae90-804a-4c48-9cbe-78296a9f7498"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "24556902-2aee-4c41-a9f5-c0f93ac7b7aa"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -1364,7 +1377,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 2.7,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -1372,22 +1385,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "a8156cfe-8f34-4483-afdf-840d64c269ae"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "4812729d-2ee6-4d5f-91a1-805054e01053"
     }
    },
    {
-    "id": "dd0973ef-73ff-41e1-bc6c-5c493d8fb7a6",
+    "id": "0a6bc293-4abc-4671-8485-e6a764cf1f71",
     "name": "Nora Okafor",
     "grade": "6",
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Lakeview south, morning",
-     "run_id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
-     "assignment": "c4c7c977-68a2-49b7-a4b2-0ce04e49ae3c"
+     "run_id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
+     "assignment": "736acb48-8ef3-452a-848e-40ab79d12c6b"
     },
     "campus_name": "Lakeview Middle (demo)",
     "eligibility": {
@@ -1399,7 +1412,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 4.6,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -1407,22 +1420,22 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Lakeview south, afternoon",
-     "run_id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
-     "assignment": "649cbd88-bed7-413c-80c0-f3f560d62a9c"
+     "run_id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
+     "assignment": "737fe1b9-16bd-4d81-9486-367cf9788355"
     }
    },
    {
-    "id": "1d2a9fbc-dfbf-4761-83f1-d2fdce06b18e",
+    "id": "bd161fe4-3b9a-4509-896b-bf62ade797d6",
     "name": "Omar Novak",
     "grade": "10",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "c5ab59b7-a8a7-47d9-8302-452b4b6e6547"
+     "run_id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+     "assignment": "a3280009-8663-4968-9fa8-3f40bef2e2bb"
     },
     "campus_name": "Founders High (demo)",
     "eligibility": {
@@ -1434,30 +1447,30 @@ export const TRANSPORTATION = {
      "category": "District choice",
      "citation": null,
      "distance": 1.5,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-26T16:28:48.243283+00:00",
+     "confirmed_at": "2026-11-26T17:45:14.151215+00:00",
      "confirmed_by": "Lena Okafor",
      "measured_how": "Measured on a map by a person"
     },
     "from_school": {
      "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "05f17d87-743d-4ca6-b0d4-6ba91ed2246f"
+     "run_id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
+     "assignment": "9991fe79-e7c5-453a-b2d2-d44d44341ee5"
     }
    },
    {
-    "id": "eb0c58c6-b44a-407f-beab-689f086815ed",
+    "id": "89da9a78-599f-4e4e-8f83-1fc6b4677e38",
     "name": "Opal Morales",
     "grade": "3",
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "review": null,
     "enrolled": true,
     "has_home": true,
     "to_school": {
      "run": "Riverbend north, morning",
-     "run_id": "b1ea67b2-08f2-4719-8494-c88c38248245",
-     "assignment": "3e7b8977-789e-45be-814a-3734fbc1983f"
+     "run_id": "d2028bbf-9629-4b49-b57e-b632121cf303",
+     "assignment": "fe197841-f8bf-4a9c-8b1a-3962aff9c58e"
     },
     "campus_name": "Riverbend Elementary (demo)",
     "eligibility": {
@@ -1469,7 +1482,7 @@ export const TRANSPORTATION = {
      "category": "Two or more miles",
      "citation": "Tex. Educ. Code 48.151",
      "distance": 3.1,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+     "recorded_at": "2026-12-16T17:45:14.151215+00:00",
      "recorded_by": "Sam Whitfield",
      "confirmed_at": null,
      "confirmed_by": null,
@@ -1477,43 +1490,8 @@ export const TRANSPORTATION = {
     },
     "from_school": {
      "run": "Riverbend north, afternoon",
-     "run_id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
-     "assignment": "8d4a85c4-303d-4baf-8043-d911f61c4748"
-    }
-   },
-   {
-    "id": "b94106f2-4583-4135-9a26-7dfeb482432b",
-    "name": "Owen Pham",
-    "grade": "12",
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
-    "review": null,
-    "enrolled": true,
-    "has_home": true,
-    "to_school": {
-     "run": "Founders north, morning",
-     "run_id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-     "assignment": "da8d01d1-415d-4109-8810-cf6c93bd154f"
-    },
-    "campus_name": "Founders High (demo)",
-    "eligibility": {
-     "asks": "A regular eligible student lives two or more miles from the campus of regular attendance, measured along the shortest route that may be traveled on public roads, and is not classified as eligible for special education services; or is a homeless child or youth as federal law defines one.",
-     "cite": "48.151(b)(1)",
-     "note": null,
-     "basis": "Read off the district map, nearest practical route (sample data)",
-     "state": "Confirmed",
-     "category": "Two or more miles",
-     "citation": "Tex. Educ. Code 48.151",
-     "distance": 2.2,
-     "recorded_at": "2026-12-16T16:28:48.243283+00:00",
-     "recorded_by": "Sam Whitfield",
-     "confirmed_at": "2026-11-16T16:28:48.243283+00:00",
-     "confirmed_by": "Lena Okafor",
-     "measured_how": "Measured on a map by a person"
-    },
-    "from_school": {
-     "run": "Founders north, afternoon",
-     "run_id": "abfcb971-8003-41c4-b741-29fe01cb4386",
-     "assignment": "26a24924-2d2f-453c-b0d1-e3b08c918fbc"
+     "run_id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
+     "assignment": "0e1636c4-96db-4b2b-acc9-7a0f9b5a76ca"
     }
    }
   ],
@@ -1521,15 +1499,15 @@ export const TRANSPORTATION = {
   "allowed": true,
   "campuses": [
    {
-    "id": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "id": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "name": "Founders High (demo)"
    },
    {
-    "id": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "id": "a0b2f368-4564-4688-ab03-57d24da02431",
     "name": "Lakeview Middle (demo)"
    },
    {
-    "id": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "id": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "name": "Riverbend Elementary (demo)"
    }
   ],
@@ -1555,7 +1533,7 @@ export const TRANSPORTATION = {
  "tr_routes": {
   "stops": [
    {
-    "id": "902b906b-05d9-4d2b-a39f-6419c1e5223a",
+    "id": "c3c347f7-8235-4a80-80c6-611a86046ac8",
     "lat": 31.036,
     "lng": -96.996,
     "name": "Sample Creek Road at Mill",
@@ -1564,7 +1542,7 @@ export const TRANSPORTATION = {
     "description": "Gravel pull-off on the east side"
    },
    {
-    "id": "4e926725-f98d-4995-8178-cf284d7941d4",
+    "id": "b871fa41-4b38-4808-bbef-7c0e51a695ad",
     "lat": 30.959,
     "lng": -97.012,
     "name": "Sample Depot Street at 9th",
@@ -1573,7 +1551,7 @@ export const TRANSPORTATION = {
     "description": "Across from the feed store"
    },
    {
-    "id": "75a7af66-e4ed-453f-b1c8-de9e2491b621",
+    "id": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4",
     "lat": 31.024,
     "lng": -97.031,
     "name": "Sample Oak Street at 1st",
@@ -1582,7 +1560,7 @@ export const TRANSPORTATION = {
     "description": "Corner by the mailbox cluster"
    },
    {
-    "id": "80f3af2f-06ba-4489-96dc-4e0038f60e19",
+    "id": "9063429e-d745-4436-a081-f4a1b0f1c2dd",
     "lat": 31.021,
     "lng": -97.018,
     "name": "Sample Oak Street at 4th",
@@ -1591,7 +1569,7 @@ export const TRANSPORTATION = {
     "description": "In front of the park gate"
    },
    {
-    "id": "bfee7e0c-99dd-4498-b27d-e8384493e3db",
+    "id": "908bea07-8488-48c9-ab45-477a07661806",
     "lat": 30.967,
     "lng": -97.029,
     "name": "Sample Orchard Way",
@@ -1600,7 +1578,7 @@ export const TRANSPORTATION = {
     "description": "Entrance to the apartments"
    },
    {
-    "id": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d",
+    "id": "94503f42-6be7-494d-97fc-46645cc409bc",
     "lat": 30.972,
     "lng": -96.959,
     "name": "Sample Prairie Lane at County Road 12",
@@ -1609,7 +1587,7 @@ export const TRANSPORTATION = {
     "description": "By the green cattle gate"
    },
    {
-    "id": "9742abe4-b485-43f0-9545-b39140283fe4",
+    "id": "4f934386-7028-466c-9e64-ea7a61ad3ab4",
     "lat": 30.981,
     "lng": -96.973,
     "name": "Sample Prairie Lane at Elm",
@@ -1618,7 +1596,7 @@ export const TRANSPORTATION = {
     "description": "Bus shelter"
    },
    {
-    "id": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1",
+    "id": "bd976582-b58b-4dde-9838-617db9b73d50",
     "lat": 31.058,
     "lng": -97.044,
     "name": "Sample Quarry Road at Farm Road 7",
@@ -1627,7 +1605,7 @@ export const TRANSPORTATION = {
     "description": "Wide shoulder, north side"
    },
    {
-    "id": "d1efd23b-3451-4cca-9231-b6caa55da4bb",
+    "id": "af7f3291-d217-499c-a6dc-bb0b0d5af00d",
     "lat": 31.0476,
     "lng": -96.9814,
     "name": "Sample Ridge Court",
@@ -1638,11 +1616,11 @@ export const TRANSPORTATION = {
   ],
   "tiers": [
    {
-    "id": "9ae6b7bb-9095-4259-95d4-27b3edd63f97",
+    "id": "ea60c917-5719-4c3e-9766-4e8e13b63dc3",
     "name": "Tier 1, high school",
     "note": null,
     "campuses": [
-     "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273"
+     "bdbe92c3-0fb4-4356-a792-7c7c63fb844b"
     ],
     "bells_from": "Entered by Transportation. Campus bell schedules are not in the system yet.",
     "campus_names": [
@@ -1652,11 +1630,11 @@ export const TRANSPORTATION = {
     "afternoon_bell": "14:35"
    },
    {
-    "id": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+    "id": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
     "name": "Tier 2, elementary",
     "note": null,
     "campuses": [
-     "173e9818-f0be-4a0d-aedc-2f35ccbd7432"
+     "3f060111-d7eb-4a3e-b558-dcc7613f5fce"
     ],
     "bells_from": "Entered by Transportation. Campus bell schedules are not in the system yet.",
     "campus_names": [
@@ -1666,11 +1644,11 @@ export const TRANSPORTATION = {
     "afternoon_bell": "15:20"
    },
    {
-    "id": "73e4a58d-b874-483f-b35b-b9064cdb151e",
+    "id": "a148b636-315b-4c8a-aacd-dd407b80e0a1",
     "name": "Tier 3, middle school",
     "note": null,
     "campuses": [
-     "0810a759-8e94-46d8-857b-4de8dd91ab92"
+     "a0b2f368-4564-4688-ab03-57d24da02431"
     ],
     "bells_from": "Entered by Transportation. Campus bell schedules are not in the system yet.",
     "campus_names": [
@@ -1682,337 +1660,337 @@ export const TRANSPORTATION = {
   ],
   "depots": [
    {
-    "id": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "id": "7158f314-da50-4704-b5a3-1cea730cb038",
     "name": "Central bus barn"
    },
    {
-    "id": "b5de5999-ddfd-4e79-92fd-74ed6cf7c92e",
+    "id": "abcfcac7-1fac-42c8-8c38-082e75dd6737",
     "name": "North lot"
    }
   ],
   "routes": [
    {
-    "id": "2855727a-0f55-404a-bd5a-78577a2478af",
+    "id": "89445d3d-9584-45d0-ba80-329a49067f06",
     "name": "Route 2, Lakeview south",
     "runs": [
      {
-      "id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
+      "id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
       "name": "Lakeview south, morning",
       "over": false,
-      "tier": "73e4a58d-b874-483f-b35b-b9064cdb151e",
+      "tier": "a148b636-315b-4c8a-aacd-dd407b80e0a1",
       "seats": 71,
       "stops": [
        {
         "at": "08:05",
         "name": "Sample Prairie Lane at County Road 12",
-        "stop": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d"
+        "stop": "94503f42-6be7-494d-97fc-46645cc409bc"
        },
        {
         "at": "08:11",
         "name": "Sample Prairie Lane at Elm",
-        "stop": "9742abe4-b485-43f0-9545-b39140283fe4"
+        "stop": "4f934386-7028-466c-9e64-ea7a61ad3ab4"
        },
        {
         "at": "08:17",
         "name": "Sample Depot Street at 9th",
-        "stop": "4e926725-f98d-4995-8178-cf284d7941d4"
+        "stop": "b871fa41-4b38-4808-bbef-7c0e51a695ad"
        },
        {
         "at": "08:23",
         "name": "Sample Orchard Way",
-        "stop": "bfee7e0c-99dd-4498-b27d-e8384493e3db"
+        "stop": "908bea07-8488-48c9-ab45-477a07661806"
        }
       ],
       "active": true,
-      "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+      "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
       "riders": 16,
       "direction": "To school",
       "tier_name": "Tier 3, middle school",
       "campus_name": "Lakeview Middle (demo)"
      },
      {
-      "id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
+      "id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
       "name": "Lakeview south, afternoon",
       "over": false,
-      "tier": "73e4a58d-b874-483f-b35b-b9064cdb151e",
+      "tier": "a148b636-315b-4c8a-aacd-dd407b80e0a1",
       "seats": 71,
       "stops": [
        {
         "at": "16:20",
         "name": "Sample Orchard Way",
-        "stop": "bfee7e0c-99dd-4498-b27d-e8384493e3db"
+        "stop": "908bea07-8488-48c9-ab45-477a07661806"
        },
        {
         "at": "16:26",
         "name": "Sample Depot Street at 9th",
-        "stop": "4e926725-f98d-4995-8178-cf284d7941d4"
+        "stop": "b871fa41-4b38-4808-bbef-7c0e51a695ad"
        },
        {
         "at": "16:32",
         "name": "Sample Prairie Lane at Elm",
-        "stop": "9742abe4-b485-43f0-9545-b39140283fe4"
+        "stop": "4f934386-7028-466c-9e64-ea7a61ad3ab4"
        },
        {
         "at": "16:38",
         "name": "Sample Prairie Lane at County Road 12",
-        "stop": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d"
+        "stop": "94503f42-6be7-494d-97fc-46645cc409bc"
        }
       ],
       "active": true,
-      "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+      "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
       "riders": 16,
       "direction": "From school",
       "tier_name": "Tier 3, middle school",
       "campus_name": "Lakeview Middle (demo)"
      }
     ],
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "seats": 71,
     "active": true,
-    "driver": "4e859866-9595-4eb0-aa07-c1ec3c75bbb8",
-    "vehicle": "c4de3dc3-e50f-4280-88f3-95a8108b7511",
+    "driver": "9cb8eed9-d148-45d1-87f6-d1570907dec8",
+    "vehicle": "24b14831-2346-4fdf-8f66-635d0ffd5ff9",
     "depot_name": "Central bus barn",
     "driver_name": "Devon Marsh",
     "vehicle_number": "102"
    },
    {
-    "id": "4a84c978-12cb-45ae-83a3-40478683d190",
+    "id": "7355c300-9eee-43de-bef5-e3a1023057e4",
     "name": "Route 3, Founders north",
     "runs": [
      {
-      "id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
+      "id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
       "name": "Founders north, morning",
       "over": true,
-      "tier": "9ae6b7bb-9095-4259-95d4-27b3edd63f97",
+      "tier": "ea60c917-5719-4c3e-9766-4e8e13b63dc3",
       "seats": 20,
       "stops": [
        {
         "at": "06:40",
         "name": "Sample Quarry Road at Farm Road 7",
-        "stop": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1"
+        "stop": "bd976582-b58b-4dde-9838-617db9b73d50"
        },
        {
         "at": "06:46",
         "name": "Sample Ridge Court",
-        "stop": "d1efd23b-3451-4cca-9231-b6caa55da4bb"
+        "stop": "af7f3291-d217-499c-a6dc-bb0b0d5af00d"
        },
        {
         "at": "06:52",
         "name": "Sample Creek Road at Mill",
-        "stop": "902b906b-05d9-4d2b-a39f-6419c1e5223a"
+        "stop": "c3c347f7-8235-4a80-80c6-611a86046ac8"
        },
        {
         "at": "06:58",
         "name": "Sample Oak Street at 1st",
-        "stop": "75a7af66-e4ed-453f-b1c8-de9e2491b621"
+        "stop": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4"
        }
       ],
       "active": true,
-      "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+      "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
       "riders": 21,
       "direction": "To school",
       "tier_name": "Tier 1, high school",
       "campus_name": "Founders High (demo)"
      },
      {
-      "id": "abfcb971-8003-41c4-b741-29fe01cb4386",
+      "id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
       "name": "Founders north, afternoon",
       "over": true,
-      "tier": "9ae6b7bb-9095-4259-95d4-27b3edd63f97",
+      "tier": "ea60c917-5719-4c3e-9766-4e8e13b63dc3",
       "seats": 20,
       "stops": [
        {
         "at": "14:50",
         "name": "Sample Oak Street at 1st",
-        "stop": "75a7af66-e4ed-453f-b1c8-de9e2491b621"
+        "stop": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4"
        },
        {
         "at": "14:56",
         "name": "Sample Creek Road at Mill",
-        "stop": "902b906b-05d9-4d2b-a39f-6419c1e5223a"
+        "stop": "c3c347f7-8235-4a80-80c6-611a86046ac8"
        },
        {
         "at": "15:02",
         "name": "Sample Ridge Court",
-        "stop": "d1efd23b-3451-4cca-9231-b6caa55da4bb"
+        "stop": "af7f3291-d217-499c-a6dc-bb0b0d5af00d"
        },
        {
         "at": "15:08",
         "name": "Sample Quarry Road at Farm Road 7",
-        "stop": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1"
+        "stop": "bd976582-b58b-4dde-9838-617db9b73d50"
        }
       ],
       "active": true,
-      "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+      "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
       "riders": 21,
       "direction": "From school",
       "tier_name": "Tier 1, high school",
       "campus_name": "Founders High (demo)"
      }
     ],
-    "depot": "b5de5999-ddfd-4e79-92fd-74ed6cf7c92e",
+    "depot": "abcfcac7-1fac-42c8-8c38-082e75dd6737",
     "seats": 20,
     "active": true,
-    "driver": "9b8af83d-a81f-45cd-984a-2630f9c33c5e",
-    "vehicle": "e276dfaf-b7a8-45ec-bf08-38f70c77dd9e",
+    "driver": "424f280f-77ac-4333-b6a0-0cc4e06e438d",
+    "vehicle": "e770ebed-bd28-40dc-89ad-657529f3f32f",
     "depot_name": "North lot",
     "driver_name": "Hana Kowalski",
     "vehicle_number": "103"
    },
    {
-    "id": "422d2cab-3f08-42af-9dba-df4f2341ab7c",
+    "id": "cc9bbe5f-488a-4730-b691-ba6ade168129",
     "name": "Route 1, Riverbend north",
     "runs": [
      {
-      "id": "b1ea67b2-08f2-4719-8494-c88c38248245",
+      "id": "d2028bbf-9629-4b49-b57e-b632121cf303",
       "name": "Riverbend north, morning",
       "over": false,
-      "tier": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+      "tier": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
       "seats": 71,
       "stops": [
        {
         "at": "07:20",
         "name": "Sample Quarry Road at Farm Road 7",
-        "stop": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1"
+        "stop": "bd976582-b58b-4dde-9838-617db9b73d50"
        },
        {
         "at": "07:26",
         "name": "Sample Oak Street at 1st",
-        "stop": "75a7af66-e4ed-453f-b1c8-de9e2491b621"
+        "stop": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4"
        },
        {
         "at": "07:32",
         "name": "Sample Oak Street at 4th",
-        "stop": "80f3af2f-06ba-4489-96dc-4e0038f60e19"
+        "stop": "9063429e-d745-4436-a081-f4a1b0f1c2dd"
        },
        {
         "at": "07:38",
         "name": "Sample Creek Road at Mill",
-        "stop": "902b906b-05d9-4d2b-a39f-6419c1e5223a"
+        "stop": "c3c347f7-8235-4a80-80c6-611a86046ac8"
        }
       ],
       "active": true,
-      "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+      "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
       "riders": 14,
       "direction": "To school",
       "tier_name": "Tier 2, elementary",
       "campus_name": "Riverbend Elementary (demo)"
      },
      {
-      "id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
+      "id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
       "name": "Riverbend north, afternoon",
       "over": false,
-      "tier": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+      "tier": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
       "seats": 71,
       "stops": [
        {
         "at": "15:35",
         "name": "Sample Creek Road at Mill",
-        "stop": "902b906b-05d9-4d2b-a39f-6419c1e5223a"
+        "stop": "c3c347f7-8235-4a80-80c6-611a86046ac8"
        },
        {
         "at": "15:41",
         "name": "Sample Oak Street at 4th",
-        "stop": "80f3af2f-06ba-4489-96dc-4e0038f60e19"
+        "stop": "9063429e-d745-4436-a081-f4a1b0f1c2dd"
        },
        {
         "at": "15:47",
         "name": "Sample Oak Street at 1st",
-        "stop": "75a7af66-e4ed-453f-b1c8-de9e2491b621"
+        "stop": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4"
        },
        {
         "at": "15:53",
         "name": "Sample Quarry Road at Farm Road 7",
-        "stop": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1"
+        "stop": "bd976582-b58b-4dde-9838-617db9b73d50"
        }
       ],
       "active": true,
-      "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+      "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
       "riders": 14,
       "direction": "From school",
       "tier_name": "Tier 2, elementary",
       "campus_name": "Riverbend Elementary (demo)"
      }
     ],
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "seats": 71,
     "active": true,
-    "driver": "18332de8-e995-46e2-b92d-d5bcfbc28ca2",
-    "vehicle": "568eb144-46b1-46f6-80cc-8115f1fea718",
+    "driver": "079c3260-25e5-4950-9001-2b7aa36e747c",
+    "vehicle": "63651bbe-6c02-412e-ad27-776c5427b11c",
     "depot_name": "Central bus barn",
     "driver_name": "Ruth Castillo",
     "vehicle_number": "101"
    },
    {
-    "id": "aaf99e13-53de-47df-8957-14fd8f971561",
+    "id": "ed912d63-ea64-4e60-98dc-e6de289e3a80",
     "name": "Route 4, Riverbend south",
     "runs": [
      {
-      "id": "97125fe3-53f6-4db9-bbcc-1f089600e144",
+      "id": "8878e7fd-0758-442a-bcff-864416b8408f",
       "name": "Riverbend south, morning",
       "over": false,
-      "tier": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+      "tier": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
       "seats": 47,
       "stops": [
        {
         "at": "07:25",
         "name": "Sample Prairie Lane at County Road 12",
-        "stop": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d"
+        "stop": "94503f42-6be7-494d-97fc-46645cc409bc"
        },
        {
         "at": "07:31",
         "name": "Sample Prairie Lane at Elm",
-        "stop": "9742abe4-b485-43f0-9545-b39140283fe4"
+        "stop": "4f934386-7028-466c-9e64-ea7a61ad3ab4"
        },
        {
         "at": "07:37",
         "name": "Sample Orchard Way",
-        "stop": "bfee7e0c-99dd-4498-b27d-e8384493e3db"
+        "stop": "908bea07-8488-48c9-ab45-477a07661806"
        }
       ],
       "active": true,
-      "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+      "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
       "riders": 0,
       "direction": "To school",
       "tier_name": "Tier 2, elementary",
       "campus_name": "Riverbend Elementary (demo)"
      },
      {
-      "id": "b0d6366a-6479-499b-91f2-9b300224e0e4",
+      "id": "757cb4c6-3aa1-4a5d-b14a-f30ced8b48b1",
       "name": "Riverbend south, afternoon",
       "over": false,
-      "tier": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+      "tier": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
       "seats": 47,
       "stops": [
        {
         "at": "15:35",
         "name": "Sample Orchard Way",
-        "stop": "bfee7e0c-99dd-4498-b27d-e8384493e3db"
+        "stop": "908bea07-8488-48c9-ab45-477a07661806"
        },
        {
         "at": "15:41",
         "name": "Sample Prairie Lane at Elm",
-        "stop": "9742abe4-b485-43f0-9545-b39140283fe4"
+        "stop": "4f934386-7028-466c-9e64-ea7a61ad3ab4"
        },
        {
         "at": "15:47",
         "name": "Sample Prairie Lane at County Road 12",
-        "stop": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d"
+        "stop": "94503f42-6be7-494d-97fc-46645cc409bc"
        }
       ],
       "active": true,
-      "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+      "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
       "riders": 0,
       "direction": "From school",
       "tier_name": "Tier 2, elementary",
       "campus_name": "Riverbend Elementary (demo)"
      }
     ],
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "seats": 47,
     "active": true,
     "driver": null,
-    "vehicle": "93cf5396-d911-47d4-b4ee-48eab6e8121b",
+    "vehicle": "cff4cd88-2aa2-4280-a865-6922b22e6399",
     "depot_name": "Central bus barn",
     "driver_name": null,
     "vehicle_number": "104"
@@ -2022,55 +2000,55 @@ export const TRANSPORTATION = {
   "allowed": true,
   "drivers": [
    {
-    "id": "4e859866-9595-4eb0-aa07-c1ec3c75bbb8",
+    "id": "9cb8eed9-d148-45d1-87f6-d1570907dec8",
     "name": "Devon Marsh"
    },
    {
-    "id": "9b8af83d-a81f-45cd-984a-2630f9c33c5e",
+    "id": "424f280f-77ac-4333-b6a0-0cc4e06e438d",
     "name": "Hana Kowalski"
    },
    {
-    "id": "18332de8-e995-46e2-b92d-d5bcfbc28ca2",
+    "id": "079c3260-25e5-4950-9001-2b7aa36e747c",
     "name": "Ruth Castillo"
    }
   ],
   "campuses": [
    {
-    "id": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "id": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "name": "Founders High (demo)"
    },
    {
-    "id": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "id": "a0b2f368-4564-4688-ab03-57d24da02431",
     "name": "Lakeview Middle (demo)"
    },
    {
-    "id": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "id": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "name": "Riverbend Elementary (demo)"
    }
   ],
   "vehicles": [
    {
-    "id": "c3ad4b4e-632b-4a32-b7a0-c7c657875460",
+    "id": "7b43257a-de2c-4931-96e0-73fbecb1a15b",
     "label": "A1, School activity bus, 44 seats"
    },
    {
-    "id": "568eb144-46b1-46f6-80cc-8115f1fea718",
+    "id": "63651bbe-6c02-412e-ad27-776c5427b11c",
     "label": "101, School bus, 71 seats"
    },
    {
-    "id": "c4de3dc3-e50f-4280-88f3-95a8108b7511",
+    "id": "24b14831-2346-4fdf-8f66-635d0ffd5ff9",
     "label": "102, School bus, 71 seats"
    },
    {
-    "id": "e276dfaf-b7a8-45ec-bf08-38f70c77dd9e",
+    "id": "e770ebed-bd28-40dc-89ad-657529f3f32f",
     "label": "103, School bus, 20 seats"
    },
    {
-    "id": "93cf5396-d911-47d4-b4ee-48eab6e8121b",
+    "id": "cff4cd88-2aa2-4280-a865-6922b22e6399",
     "label": "104, School bus, 47 seats"
    },
    {
-    "id": "5ac869cd-1347-493f-9127-4100be693e0e",
+    "id": "77280dab-6343-4cd6-bb5a-b9c78f2592e9",
     "label": "105, School bus, 71 seats"
    }
   ],
@@ -2079,7 +2057,7 @@ export const TRANSPORTATION = {
  "tr_map": {
   "runs": [
    {
-    "id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
+    "id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
     "line": [
      [
       -96.959,
@@ -2106,7 +2084,7 @@ export const TRANSPORTATION = {
     "campus_name": "Lakeview Middle (demo)"
    },
    {
-    "id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
+    "id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
     "line": [
      [
       -97.029,
@@ -2133,7 +2111,7 @@ export const TRANSPORTATION = {
     "campus_name": "Lakeview Middle (demo)"
    },
    {
-    "id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
+    "id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
     "line": [
      [
       -97.044,
@@ -2160,7 +2138,7 @@ export const TRANSPORTATION = {
     "campus_name": "Founders High (demo)"
    },
    {
-    "id": "abfcb971-8003-41c4-b741-29fe01cb4386",
+    "id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
     "line": [
      [
       -97.031,
@@ -2187,7 +2165,7 @@ export const TRANSPORTATION = {
     "campus_name": "Founders High (demo)"
    },
    {
-    "id": "b1ea67b2-08f2-4719-8494-c88c38248245",
+    "id": "d2028bbf-9629-4b49-b57e-b632121cf303",
     "line": [
      [
       -97.044,
@@ -2214,7 +2192,7 @@ export const TRANSPORTATION = {
     "campus_name": "Riverbend Elementary (demo)"
    },
    {
-    "id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
+    "id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
     "line": [
      [
       -96.996,
@@ -2241,7 +2219,7 @@ export const TRANSPORTATION = {
     "campus_name": "Riverbend Elementary (demo)"
    },
    {
-    "id": "97125fe3-53f6-4db9-bbcc-1f089600e144",
+    "id": "8878e7fd-0758-442a-bcff-864416b8408f",
     "line": [
      [
       -96.959,
@@ -2264,7 +2242,7 @@ export const TRANSPORTATION = {
     "campus_name": "Riverbend Elementary (demo)"
    },
    {
-    "id": "b0d6366a-6479-499b-91f2-9b300224e0e4",
+    "id": "757cb4c6-3aa1-4a5d-b14a-f30ced8b48b1",
     "line": [
      [
       -97.029,
@@ -2289,7 +2267,7 @@ export const TRANSPORTATION = {
   ],
   "stops": [
    {
-    "id": "902b906b-05d9-4d2b-a39f-6419c1e5223a",
+    "id": "c3c347f7-8235-4a80-80c6-611a86046ac8",
     "lat": 31.036,
     "lng": -96.996,
     "name": "Sample Creek Road at Mill",
@@ -2298,7 +2276,7 @@ export const TRANSPORTATION = {
     "description": "Gravel pull-off on the east side"
    },
    {
-    "id": "4e926725-f98d-4995-8178-cf284d7941d4",
+    "id": "b871fa41-4b38-4808-bbef-7c0e51a695ad",
     "lat": 30.959,
     "lng": -97.012,
     "name": "Sample Depot Street at 9th",
@@ -2307,7 +2285,7 @@ export const TRANSPORTATION = {
     "description": "Across from the feed store"
    },
    {
-    "id": "75a7af66-e4ed-453f-b1c8-de9e2491b621",
+    "id": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4",
     "lat": 31.024,
     "lng": -97.031,
     "name": "Sample Oak Street at 1st",
@@ -2316,7 +2294,7 @@ export const TRANSPORTATION = {
     "description": "Corner by the mailbox cluster"
    },
    {
-    "id": "80f3af2f-06ba-4489-96dc-4e0038f60e19",
+    "id": "9063429e-d745-4436-a081-f4a1b0f1c2dd",
     "lat": 31.021,
     "lng": -97.018,
     "name": "Sample Oak Street at 4th",
@@ -2325,7 +2303,7 @@ export const TRANSPORTATION = {
     "description": "In front of the park gate"
    },
    {
-    "id": "bfee7e0c-99dd-4498-b27d-e8384493e3db",
+    "id": "908bea07-8488-48c9-ab45-477a07661806",
     "lat": 30.967,
     "lng": -97.029,
     "name": "Sample Orchard Way",
@@ -2334,7 +2312,7 @@ export const TRANSPORTATION = {
     "description": "Entrance to the apartments"
    },
    {
-    "id": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d",
+    "id": "94503f42-6be7-494d-97fc-46645cc409bc",
     "lat": 30.972,
     "lng": -96.959,
     "name": "Sample Prairie Lane at County Road 12",
@@ -2343,7 +2321,7 @@ export const TRANSPORTATION = {
     "description": "By the green cattle gate"
    },
    {
-    "id": "9742abe4-b485-43f0-9545-b39140283fe4",
+    "id": "4f934386-7028-466c-9e64-ea7a61ad3ab4",
     "lat": 30.981,
     "lng": -96.973,
     "name": "Sample Prairie Lane at Elm",
@@ -2352,7 +2330,7 @@ export const TRANSPORTATION = {
     "description": "Bus shelter"
    },
    {
-    "id": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1",
+    "id": "bd976582-b58b-4dde-9838-617db9b73d50",
     "lat": 31.058,
     "lng": -97.044,
     "name": "Sample Quarry Road at Farm Road 7",
@@ -2361,7 +2339,7 @@ export const TRANSPORTATION = {
     "description": "Wide shoulder, north side"
    },
    {
-    "id": "d1efd23b-3451-4cca-9231-b6caa55da4bb",
+    "id": "af7f3291-d217-499c-a6dc-bb0b0d5af00d",
     "lat": 31.0476,
     "lng": -96.9814,
     "name": "Sample Ridge Court",
@@ -2376,13 +2354,13 @@ export const TRANSPORTATION = {
   },
   "depots": [
    {
-    "id": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "id": "7158f314-da50-4704-b5a3-1cea730cb038",
     "lat": 30.988,
     "lng": -97.02,
     "name": "Central bus barn"
    },
    {
-    "id": "b5de5999-ddfd-4e79-92fd-74ed6cf7c92e",
+    "id": "abcfcac7-1fac-42c8-8c38-082e75dd6737",
     "lat": 31.031,
     "lng": -96.994,
     "name": "North lot"
@@ -2392,90 +2370,90 @@ export const TRANSPORTATION = {
   "allowed": true,
   "history": [
    {
-    "at": "2026-12-10T16:28:48.243283+00:00",
+    "at": "2026-12-10T17:45:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "72e1a4b4-7f7a-4d1e-b3bb-1fac4cad5985",
+    "id": "a95b535f-747c-472a-b208-91db850b70f4",
     "what": "stop",
     "label": "Moved Sample Ridge Court",
     "undone": false,
     "can_undo": true
    },
    {
-    "at": "2026-10-02T16:46:48.243283+00:00",
+    "at": "2026-10-02T18:03:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "971858bc-216f-4faf-b063-a412122cefe7",
+    "id": "e20c8885-12f8-47d3-89c9-a3a2560d5780",
     "what": "stop",
     "label": "Added Sample Ridge Court",
     "undone": false,
     "can_undo": false
    },
    {
-    "at": "2026-10-02T16:44:48.243283+00:00",
+    "at": "2026-10-02T18:01:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "6285bcfe-cc10-46ae-9293-06ff983ef458",
+    "id": "40b97362-3fa8-416e-b341-83424e67fb1b",
     "what": "stop",
     "label": "Added Sample Quarry Road at Farm Road 7",
     "undone": false,
     "can_undo": false
    },
    {
-    "at": "2026-10-02T16:42:48.243283+00:00",
+    "at": "2026-10-02T17:59:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "22da4c1d-e1a6-4180-8f68-8fb310744a1b",
+    "id": "b000b2c9-b052-4a42-a435-01fd3e285eaa",
     "what": "stop",
     "label": "Added Sample Prairie Lane at Elm",
     "undone": false,
     "can_undo": false
    },
    {
-    "at": "2026-10-02T16:40:48.243283+00:00",
+    "at": "2026-10-02T17:57:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "415f1ad9-5a26-4c40-94ab-2d2682037c7a",
+    "id": "6093fa7b-d01e-4590-83b2-259614de083d",
     "what": "stop",
     "label": "Added Sample Prairie Lane at County Road 12",
     "undone": false,
     "can_undo": false
    },
    {
-    "at": "2026-10-02T16:38:48.243283+00:00",
+    "at": "2026-10-02T17:55:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "b16b4a01-7570-432e-acee-51204150ab2e",
+    "id": "c0274b46-ea0b-42b2-9a75-8ae643f3af84",
     "what": "stop",
     "label": "Added Sample Orchard Way",
     "undone": false,
     "can_undo": false
    },
    {
-    "at": "2026-10-02T16:36:48.243283+00:00",
+    "at": "2026-10-02T17:53:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "0298ed8c-88ff-4043-bdbe-e1fc34e8d3fa",
+    "id": "f20eddba-398e-4bb6-ab30-5131fdbda6e9",
     "what": "stop",
     "label": "Added Sample Oak Street at 4th",
     "undone": false,
     "can_undo": false
    },
    {
-    "at": "2026-10-02T16:34:48.243283+00:00",
+    "at": "2026-10-02T17:51:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "a42a5f96-510e-475b-af2f-6bf6da66ef77",
+    "id": "fe11a697-e855-41f3-bc9c-f9051aa45588",
     "what": "stop",
     "label": "Added Sample Oak Street at 1st",
     "undone": false,
     "can_undo": false
    },
    {
-    "at": "2026-10-02T16:32:48.243283+00:00",
+    "at": "2026-10-02T17:49:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "4a7269be-b56a-409d-84f0-24069b82148a",
+    "id": "1694c6aa-f19c-425e-aff7-139c0087c365",
     "what": "stop",
     "label": "Added Sample Depot Street at 9th",
     "undone": false,
     "can_undo": false
    },
    {
-    "at": "2026-10-02T16:30:48.243283+00:00",
+    "at": "2026-10-02T17:47:14.151215+00:00",
     "by": "Sam Whitfield",
-    "id": "d50b6697-dbb9-4f98-b3d4-82b3bc513946",
+    "id": "405eebde-361e-4efb-9cc9-278087dc3c4d",
     "what": "stop",
     "label": "Added Sample Creek Road at Mill",
     "undone": false,
@@ -2487,7 +2465,7 @@ export const TRANSPORTATION = {
   "stops_without_point": 0
  },
  "tr_run": {
-  "id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
+  "id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
   "name": "Riverbend north, afternoon",
   "route": "Route 1, Riverbend north",
   "seats": 71,
@@ -2496,7 +2474,7 @@ export const TRANSPORTATION = {
     "at": "15:35",
     "seq": 1,
     "name": "Sample Creek Road at Mill",
-    "stop": "902b906b-05d9-4d2b-a39f-6419c1e5223a",
+    "stop": "c3c347f7-8235-4a80-80c6-611a86046ac8",
     "riders": 3,
     "description": "Gravel pull-off on the east side"
    },
@@ -2504,7 +2482,7 @@ export const TRANSPORTATION = {
     "at": "15:41",
     "seq": 2,
     "name": "Sample Oak Street at 4th",
-    "stop": "80f3af2f-06ba-4489-96dc-4e0038f60e19",
+    "stop": "9063429e-d745-4436-a081-f4a1b0f1c2dd",
     "riders": 4,
     "description": "In front of the park gate"
    },
@@ -2512,7 +2490,7 @@ export const TRANSPORTATION = {
     "at": "15:47",
     "seq": 3,
     "name": "Sample Oak Street at 1st",
-    "stop": "75a7af66-e4ed-453f-b1c8-de9e2491b621",
+    "stop": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4",
     "riders": 4,
     "description": "Corner by the mailbox cluster"
    },
@@ -2520,16 +2498,16 @@ export const TRANSPORTATION = {
     "at": "15:53",
     "seq": 4,
     "name": "Sample Quarry Road at Farm Road 7",
-    "stop": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1",
+    "stop": "bd976582-b58b-4dde-9838-617db9b73d50",
     "riders": 3,
     "description": "Wide shoulder, north side"
    }
   ],
   "active": true,
-  "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+  "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
   "riders": 14,
   "allowed": true,
-  "route_id": "422d2cab-3f08-42af-9dba-df4f2341ab7c",
+  "route_id": "cc9bbe5f-488a-4730-b691-ba6ade168129",
   "can_route": true,
   "direction": "From school",
   "tier_name": "Tier 2, elementary",
@@ -2633,11 +2611,11 @@ export const TRANSPORTATION = {
   ],
   "depots": [
    {
-    "id": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "id": "7158f314-da50-4704-b5a3-1cea730cb038",
     "name": "Central bus barn"
    },
    {
-    "id": "b5de5999-ddfd-4e79-92fd-74ed6cf7c92e",
+    "id": "abcfcac7-1fac-42c8-8c38-082e75dd6737",
     "name": "North lot"
    }
   ],
@@ -2662,7 +2640,7 @@ export const TRANSPORTATION = {
   "allowed": true,
   "drivers": [
    {
-    "id": "4e859866-9595-4eb0-aa07-c1ec3c75bbb8",
+    "id": "9cb8eed9-d148-45d1-87f6-d1570907dec8",
     "name": "Devon Marsh",
     "note": null,
     "check": {
@@ -2683,13 +2661,13 @@ export const TRANSPORTATION = {
       }
      ],
      "ready": true,
-     "driver": "4e859866-9595-4eb0-aa07-c1ec3c75bbb8",
+     "driver": "9cb8eed9-d148-45d1-87f6-d1570907dec8",
      "absence": null,
      "cleared": true,
      "inactive": false,
      "none_required": false
     },
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "route": "Route 2, Lakeview south",
     "title": "Bus Driver",
     "person": "e2000000-0000-0000-0000-000000000012",
@@ -2697,7 +2675,7 @@ export const TRANSPORTATION = {
     "depot_name": "Central bus barn"
    },
    {
-    "id": "9b8af83d-a81f-45cd-984a-2630f9c33c5e",
+    "id": "424f280f-77ac-4333-b6a0-0cc4e06e438d",
     "name": "Hana Kowalski",
     "note": null,
     "check": {
@@ -2718,13 +2696,13 @@ export const TRANSPORTATION = {
       }
      ],
      "ready": true,
-     "driver": "9b8af83d-a81f-45cd-984a-2630f9c33c5e",
+     "driver": "424f280f-77ac-4333-b6a0-0cc4e06e438d",
      "absence": "Absent",
      "cleared": true,
      "inactive": false,
      "none_required": false
     },
-    "depot": "b5de5999-ddfd-4e79-92fd-74ed6cf7c92e",
+    "depot": "abcfcac7-1fac-42c8-8c38-082e75dd6737",
     "route": "Route 3, Founders north",
     "title": "Bus Driver",
     "person": "e2000000-0000-0000-0000-000000000013",
@@ -2732,7 +2710,7 @@ export const TRANSPORTATION = {
     "depot_name": "North lot"
    },
    {
-    "id": "18332de8-e995-46e2-b92d-d5bcfbc28ca2",
+    "id": "079c3260-25e5-4950-9001-2b7aa36e747c",
     "name": "Ruth Castillo",
     "note": null,
     "check": {
@@ -2753,13 +2731,13 @@ export const TRANSPORTATION = {
       }
      ],
      "ready": true,
-     "driver": "18332de8-e995-46e2-b92d-d5bcfbc28ca2",
+     "driver": "079c3260-25e5-4950-9001-2b7aa36e747c",
      "absence": null,
      "cleared": true,
      "inactive": false,
      "none_required": false
     },
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "route": "Route 1, Riverbend north",
     "title": "Bus Driver",
     "person": "e2000000-0000-0000-0000-000000000011",
@@ -2767,7 +2745,7 @@ export const TRANSPORTATION = {
     "depot_name": "Central bus barn"
    },
    {
-    "id": "50b8a4b6-5fe8-49bf-af83-2d32900586cf",
+    "id": "60d6e71c-fab8-481f-a9cf-dbb90d69eb9a",
     "name": "Otis Bell",
     "note": "On leave until spring (sample data)",
     "check": {
@@ -2788,13 +2766,13 @@ export const TRANSPORTATION = {
       }
      ],
      "ready": false,
-     "driver": "50b8a4b6-5fe8-49bf-af83-2d32900586cf",
+     "driver": "60d6e71c-fab8-481f-a9cf-dbb90d69eb9a",
      "absence": null,
      "cleared": false,
      "inactive": true,
      "none_required": false
     },
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "route": null,
     "title": "Bus Driver",
     "person": "e2000000-0000-0000-0000-000000000014",
@@ -2835,7 +2813,7 @@ export const TRANSPORTATION = {
   ],
   "depots": [
    {
-    "id": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "id": "7158f314-da50-4704-b5a3-1cea730cb038",
     "lat": 30.988,
     "lng": -97.02,
     "name": "Central bus barn",
@@ -2844,7 +2822,7 @@ export const TRANSPORTATION = {
     "vehicles": 4
    },
    {
-    "id": "b5de5999-ddfd-4e79-92fd-74ed6cf7c92e",
+    "id": "abcfcac7-1fac-42c8-8c38-082e75dd6737",
     "lat": 31.031,
     "lng": -96.994,
     "name": "North lot",
@@ -2856,12 +2834,12 @@ export const TRANSPORTATION = {
   "failed": [
    {
     "by": "Hana Kowalski",
-    "id": "cb0c1700-7bea-4402-a1e0-04f62f33d3eb",
+    "id": "eb055327-9ebc-474b-a031-15791aa32bea",
     "day": "2026-12-13",
     "kind": "Pre-trip",
     "items": "Tires and wheels: Left rear tread looks low (sample data)",
     "number": "103",
-    "vehicle": "e276dfaf-b7a8-45ec-bf08-38f70c77dd9e",
+    "vehicle": "e770ebed-bd28-40dc-89ad-657529f3f32f",
     "critical": false,
     "work_order": "WO-1065",
     "work_order_status": "Open"
@@ -2871,11 +2849,11 @@ export const TRANSPORTATION = {
   "allowed": true,
   "vehicles": [
    {
-    "id": "c3ad4b4e-632b-4a32-b7a0-c7c657875460",
+    "id": "7b43257a-de2c-4931-96e0-73fbecb1a15b",
     "kind": "School activity bus",
     "make": "Sample Coach",
     "note": null,
-    "depot": "b5de5999-ddfd-4e79-92fd-74ed6cf7c92e",
+    "depot": "abcfcac7-1fac-42c8-8c38-082e75dd6737",
     "plate": null,
     "route": null,
     "today": {},
@@ -2892,11 +2870,11 @@ export const TRANSPORTATION = {
     "wheelchair_positions": 0
    },
    {
-    "id": "568eb144-46b1-46f6-80cc-8115f1fea718",
+    "id": "63651bbe-6c02-412e-ad27-776c5427b11c",
     "kind": "School bus",
     "make": "Sample Coach",
     "note": null,
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "plate": null,
     "route": "Route 1, Riverbend north",
     "today": {},
@@ -2913,11 +2891,11 @@ export const TRANSPORTATION = {
     "wheelchair_positions": 0
    },
    {
-    "id": "c4de3dc3-e50f-4280-88f3-95a8108b7511",
+    "id": "24b14831-2346-4fdf-8f66-635d0ffd5ff9",
     "kind": "School bus",
     "make": "Sample Coach",
     "note": null,
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "plate": null,
     "route": "Route 2, Lakeview south",
     "today": {},
@@ -2934,11 +2912,11 @@ export const TRANSPORTATION = {
     "wheelchair_positions": 0
    },
    {
-    "id": "e276dfaf-b7a8-45ec-bf08-38f70c77dd9e",
+    "id": "e770ebed-bd28-40dc-89ad-657529f3f32f",
     "kind": "School bus",
     "make": "Sample Coach",
     "note": null,
-    "depot": "b5de5999-ddfd-4e79-92fd-74ed6cf7c92e",
+    "depot": "abcfcac7-1fac-42c8-8c38-082e75dd6737",
     "plate": null,
     "route": "Route 3, Founders north",
     "today": {},
@@ -2955,11 +2933,11 @@ export const TRANSPORTATION = {
     "wheelchair_positions": 2
    },
    {
-    "id": "93cf5396-d911-47d4-b4ee-48eab6e8121b",
+    "id": "cff4cd88-2aa2-4280-a865-6922b22e6399",
     "kind": "School bus",
     "make": "Sample Coach",
     "note": null,
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "plate": null,
     "route": "Route 4, Riverbend south",
     "today": {},
@@ -2976,11 +2954,11 @@ export const TRANSPORTATION = {
     "wheelchair_positions": 0
    },
    {
-    "id": "5ac869cd-1347-493f-9127-4100be693e0e",
+    "id": "77280dab-6343-4cd6-bb5a-b9c78f2592e9",
     "kind": "School bus",
     "make": "Sample Coach",
     "note": "In the shop: brakes (sample data)",
-    "depot": "900dc57e-6fc3-4e1c-aca8-3477275b9e33",
+    "depot": "7158f314-da50-4704-b5a3-1cea730cb038",
     "plate": null,
     "route": null,
     "today": {},
@@ -3000,7 +2978,7 @@ export const TRANSPORTATION = {
   "can_fleet": true,
   "checklist": [
    {
-    "id": "78b240f7-9817-4da2-a3d8-f22cc4baf5f3",
+    "id": "3664443c-8d84-43eb-9532-f27b2773f74e",
     "kind": "Pre-trip",
     "sort": 10,
     "label": "Brakes and air pressure",
@@ -3008,7 +2986,7 @@ export const TRANSPORTATION = {
     "critical": true
    },
    {
-    "id": "e6e79f0b-4635-49f9-a0eb-da61059e9d77",
+    "id": "e36f771f-5078-46c2-929c-38b973c2a92e",
     "kind": "Pre-trip",
     "sort": 20,
     "label": "Lights, flashers and stop arm",
@@ -3016,7 +2994,7 @@ export const TRANSPORTATION = {
     "critical": true
    },
    {
-    "id": "915b8f34-f370-4297-997e-8417556fd7d6",
+    "id": "8a7e5173-d341-4cd0-bac8-f0c2b7f5ae94",
     "kind": "Pre-trip",
     "sort": 30,
     "label": "Emergency exits open and the alarm sounds",
@@ -3024,7 +3002,7 @@ export const TRANSPORTATION = {
     "critical": true
    },
    {
-    "id": "03c31281-26d7-4311-a8d8-1caa6e363f96",
+    "id": "070a2d0d-767e-4838-b6f1-3e1901ecfe63",
     "kind": "Pre-trip",
     "sort": 40,
     "label": "Tires and wheels",
@@ -3032,7 +3010,7 @@ export const TRANSPORTATION = {
     "critical": false
    },
    {
-    "id": "afae0cc9-7b63-4bca-9431-77df80540f00",
+    "id": "6cac3ae0-6d29-463b-8b47-c119d6e23d84",
     "kind": "Pre-trip",
     "sort": 50,
     "label": "Mirrors set and clean",
@@ -3040,7 +3018,7 @@ export const TRANSPORTATION = {
     "critical": false
    },
    {
-    "id": "cdfbf103-5065-4050-b124-8f2690a084b0",
+    "id": "6d25a718-a323-4105-b2a6-fbe8a1b69129",
     "kind": "Pre-trip",
     "sort": 60,
     "label": "First aid kit and fire extinguisher on board",
@@ -3048,7 +3026,7 @@ export const TRANSPORTATION = {
     "critical": false
    },
    {
-    "id": "80af694c-0925-486b-97a4-24a3e0d9f681",
+    "id": "848adeb1-fb24-4714-b848-4488c77827b4",
     "kind": "Post-trip",
     "sort": 10,
     "label": "Walked to the back: no one left on the bus",
@@ -3056,7 +3034,7 @@ export const TRANSPORTATION = {
     "critical": true
    },
    {
-    "id": "816912ff-e708-45d5-bd82-4120d5eecf5d",
+    "id": "d99d1033-7107-4fa2-84f3-a944a481b59c",
     "kind": "Post-trip",
     "sort": 20,
     "label": "Windows closed and the bus locked",
@@ -3073,10 +3051,10 @@ export const TRANSPORTATION = {
    "citation": "Tex. Educ. Code ch. 34"
   },
   "records_rule": {
-   "asks": "For each route the district keeps a turn-by-turn description, and for each eligible route a roster of eligible riders. Odometer readings are kept for the beginning and end of the year.",
+   "asks": "For each route the district keeps a turn-by-turn description, and for each eligible route a roster of eligible riders, the two official counts, the hazardous-area policy, odometer readings for the beginning and end of the year, and the records of bus passes bought.",
    "cite": "Handbook, section 5",
    "label": "Records to keep",
-   "confirm": "Guidance, read through a summary. The handbook names the local retention schedule for how long; that was not checked here.",
+   "confirm": "Guidance, read through quoted excerpts of a stored copy of the handbook. The handbook names the local retention schedule for how long; that was not checked here.",
    "citation": "TEA School Transportation Allotment Handbook, effective beginning with the 2023-2024 school year"
   }
  },
@@ -3847,7 +3825,7 @@ export const TRANSPORTATION = {
  "tr_hazards": {
   "areas": [
    {
-    "id": "438cbb03-0950-47e4-8155-7f567baebf97",
+    "id": "ad19aa57-63b9-4942-8aa8-2d6251ec7898",
     "kind": "Hazardous traffic conditions",
     "name": "Sample Depot Street crossing",
     "shape": [
@@ -3870,7 +3848,7 @@ export const TRANSPORTATION = {
     ],
     "active": true,
     "counts": true,
-    "policy": "5b4cfceb-54b6-41b4-8aa6-15e31fcdc965",
+    "policy": "669fdeaa-e7d7-46d2-b9d4-164dab5b9db5",
     "riders": 7,
     "why_not": null,
     "conditions": "Four lanes, no sidewalk and no signal at the crossing (sample data)",
@@ -3927,31 +3905,31 @@ export const TRANSPORTATION = {
   "allowed": true,
   "campuses": [
    {
-    "id": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "id": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "lat": 30.972,
     "lng": -97.022,
     "name": "Founders High (demo)",
-    "set_at": "2026-12-16T16:28:48.243283+00:00",
+    "set_at": "2026-12-16T17:45:14.151215+00:00",
     "set_by": "Sam Whitfield",
     "source": "Transportation",
     "landmark": "Front door flagpole (made up for the demo)"
    },
    {
-    "id": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "id": "a0b2f368-4564-4688-ab03-57d24da02431",
     "lat": 30.948,
     "lng": -97.024,
     "name": "Lakeview Middle (demo)",
-    "set_at": "2026-12-16T16:28:48.243283+00:00",
+    "set_at": "2026-12-16T17:45:14.151215+00:00",
     "set_by": "Sam Whitfield",
     "source": "Transportation",
     "landmark": "Bus loop entrance (made up for the demo)"
    },
    {
-    "id": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "id": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "lat": 30.97,
     "lng": -97.002,
     "name": "Riverbend Elementary (demo)",
-    "set_at": "2026-12-16T16:28:48.243283+00:00",
+    "set_at": "2026-12-16T17:45:14.151215+00:00",
     "set_by": "Sam Whitfield",
     "source": "Transportation",
     "landmark": "Front door flagpole (made up for the demo)"
@@ -3959,7 +3937,7 @@ export const TRANSPORTATION = {
   ],
   "policies": [
    {
-    "id": "5b4cfceb-54b6-41b4-8aa6-15e31fcdc965",
+    "id": "669fdeaa-e7d7-46d2-b9d4-164dab5b9db5",
     "mine": true,
     "areas": 1,
     "state": "Confirmed",
@@ -3967,9 +3945,9 @@ export const TRANSPORTATION = {
     "kept_at": "Made-up board meeting, item 7 (sample data)",
     "ended_on": null,
     "adopted_on": "2026-05-30",
-    "recorded_at": "2026-06-04T16:28:48.243283+00:00",
+    "recorded_at": "2026-06-04T17:45:14.151215+00:00",
     "recorded_by": "Sam Whitfield",
-    "confirmed_at": "2026-06-09T16:28:48.243283+00:00",
+    "confirmed_at": "2026-06-09T17:45:14.151215+00:00",
     "confirmed_by": "Lena Okafor"
    }
   ],
@@ -4026,7 +4004,7 @@ export const TRANSPORTATION = {
    {
     "name": "Silas Walsh",
     "runs": [],
-    "rider": "275d73c7-b71c-4ab7-a6ca-31fd74f3b17a",
+    "rider": "29be02bb-35c0-4357-af84-b3466f4c9133",
     "since": "2026-11-26",
     "sample": true,
     "campus_name": "Riverbend Elementary (demo)"
@@ -4035,42 +4013,42 @@ export const TRANSPORTATION = {
   "allowed": true,
   "all_runs": [
    {
-    "id": "abfcb971-8003-41c4-b741-29fe01cb4386",
+    "id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
     "aide": null,
     "name": "Founders north, afternoon"
    },
    {
-    "id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
+    "id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
     "aide": null,
     "name": "Founders north, morning"
    },
    {
-    "id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
+    "id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
     "aide": null,
     "name": "Lakeview south, afternoon"
    },
    {
-    "id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
+    "id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
     "aide": null,
     "name": "Lakeview south, morning"
    },
    {
-    "id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
+    "id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
     "aide": null,
     "name": "Riverbend north, afternoon"
    },
    {
-    "id": "b1ea67b2-08f2-4719-8494-c88c38248245",
+    "id": "d2028bbf-9629-4b49-b57e-b632121cf303",
     "aide": "Mia Torres",
     "name": "Riverbend north, morning"
    },
    {
-    "id": "b0d6366a-6479-499b-91f2-9b300224e0e4",
+    "id": "757cb4c6-3aa1-4a5d-b14a-f30ced8b48b1",
     "aide": null,
     "name": "Riverbend south, afternoon"
    },
    {
-    "id": "97125fe3-53f6-4db9-bbcc-1f089600e144",
+    "id": "8878e7fd-0758-442a-bcff-864416b8408f",
     "aide": null,
     "name": "Riverbend south, morning"
    }
@@ -4084,69 +4062,69 @@ export const TRANSPORTATION = {
  "tr_incidents": {
   "runs": [
    {
-    "id": "abfcb971-8003-41c4-b741-29fe01cb4386",
+    "id": "97353c06-3e5e-4cf7-8f69-41f17676638b",
     "bus": "103",
     "name": "Founders north, afternoon"
    },
    {
-    "id": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
+    "id": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
     "bus": "103",
     "name": "Founders north, morning"
    },
    {
-    "id": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
+    "id": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
     "bus": "102",
     "name": "Lakeview south, afternoon"
    },
    {
-    "id": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
+    "id": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
     "bus": "102",
     "name": "Lakeview south, morning"
    },
    {
-    "id": "b9cf856a-119a-4274-a79d-2980d4db1edd",
+    "id": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
     "bus": "101",
     "name": "Riverbend north, afternoon"
    },
    {
-    "id": "b1ea67b2-08f2-4719-8494-c88c38248245",
+    "id": "d2028bbf-9629-4b49-b57e-b632121cf303",
     "bus": "101",
     "name": "Riverbend north, morning"
    },
    {
-    "id": "b0d6366a-6479-499b-91f2-9b300224e0e4",
+    "id": "757cb4c6-3aa1-4a5d-b14a-f30ced8b48b1",
     "bus": "104",
     "name": "Riverbend south, afternoon"
    },
    {
-    "id": "97125fe3-53f6-4db9-bbcc-1f089600e144",
+    "id": "8878e7fd-0758-442a-bcff-864416b8408f",
     "bus": "104",
     "name": "Riverbend south, morning"
    }
   ],
   "buses": [
    {
-    "id": "568eb144-46b1-46f6-80cc-8115f1fea718",
+    "id": "63651bbe-6c02-412e-ad27-776c5427b11c",
     "number": "101"
    },
    {
-    "id": "c4de3dc3-e50f-4280-88f3-95a8108b7511",
+    "id": "24b14831-2346-4fdf-8f66-635d0ffd5ff9",
     "number": "102"
    },
    {
-    "id": "e276dfaf-b7a8-45ec-bf08-38f70c77dd9e",
+    "id": "e770ebed-bd28-40dc-89ad-657529f3f32f",
     "number": "103"
    },
    {
-    "id": "93cf5396-d911-47d4-b4ee-48eab6e8121b",
+    "id": "cff4cd88-2aa2-4280-a865-6922b22e6399",
     "number": "104"
    },
    {
-    "id": "5ac869cd-1347-493f-9127-4100be693e0e",
+    "id": "77280dab-6343-4cd6-bb5a-b9c78f2592e9",
     "number": "105"
    },
    {
-    "id": "c3ad4b4e-632b-4a32-b7a0-c7c657875460",
+    "id": "7b43257a-de2c-4931-96e0-73fbecb1a15b",
     "number": "A1"
    }
   ],
@@ -4163,7 +4141,7 @@ export const TRANSPORTATION = {
   "incidents": [
    {
     "at": "2026-12-15T21:40:00+00:00",
-    "id": "aeeb688c-2c1c-448b-8f6d-ad6a1aae9a4a",
+    "id": "ce48f698-699e-4f14-9c9b-25a0dcff40a0",
     "bus": "101",
     "run": "Riverbend north, afternoon",
     "kind": "Student behavior",
@@ -4176,7 +4154,7 @@ export const TRANSPORTATION = {
    },
    {
     "at": "2026-12-15T13:10:00+00:00",
-    "id": "2f8da584-a860-428e-966d-a7183788b4f6",
+    "id": "943cd96f-1353-47a7-955c-7e2846647735",
     "bus": "102",
     "run": null,
     "kind": "Collision",
@@ -4194,7 +4172,7 @@ export const TRANSPORTATION = {
   "drills": [
    {
     "by": "Sam Whitfield",
-    "id": "de8f92bf-2ab6-412e-80dd-beb58032dbb7",
+    "id": "be3d4a3c-5c58-426c-9a03-86fa6caa7ad5",
     "bus": "101",
     "day": "2026-12-15",
     "run": "Riverbend north, morning",
@@ -4215,10 +4193,441 @@ export const TRANSPORTATION = {
    "Riverbend south, morning"
   ]
  },
+ "tr_route_services": {
+  "rule": {
+   "asks": "The Route Services Report is due August 1. For each route it gives the route service type (regular, special, career and technical, or private), the daily mileage on the route description, the number of days the route operated and the average daily ridership; the State's system works out total miles from the daily mileage. Hazardous-area service is reported together with two-or-more-mile service. Bus passes are reported by month in the regular program section, with the number bought and the cost of each. Route days are the days the route ran, plus missed instructional days the TEA State Waivers Unit approved while the route was in service and approved staff development days, and never more than 180. A route for a single student leaves out a day it did not run.",
+   "cite": "Handbook, section 4.2",
+   "label": "Route Services Report",
+   "confirm": "Guidance, read through quoted excerpts of a stored copy of the handbook. A deadline is a dated value a person confirms. The stack prepares a worksheet; a person files in the State's system.",
+   "citation": "TEA School Transportation Allotment Handbook, effective beginning with the 2023-2024 school year"
+  },
+  "says": "Worksheets from this year's records, for a person to carry into the State's system. The system does not file. Every figure here, cost per mile and per rider included, is worked out from the records: check before using. Pause and confirm marks what a person still has to say.",
+  "year": {
+   "id": "da000000-0000-0000-0000-000000000001",
+   "name": "2026-27",
+   "status": "Current",
+   "ends_on": "2027-05-27",
+   "starts_on": "2026-08-13"
+  },
+  "routes": [
+   {
+    "adr": 12.5,
+    "days": 38,
+    "name": "Route 1, Riverbend north",
+    "looks": [
+     "8 riders' eligibility is not confirmed yet."
+    ],
+    "miles": 931,
+    "route": "cc9bbe5f-488a-4730-b691-ba6ade168129",
+    "active": true,
+    "counts": [
+     {
+      "id": "acaf1aba-8b86-4b0b-8798-369126a29f82",
+      "riders": 12,
+      "counted_on": "2026-09-01"
+     },
+     {
+      "id": "062a69d5-4ab3-47aa-88e6-5d3e23b55b63",
+      "riders": 13,
+      "counted_on": "2026-10-01"
+     }
+    ],
+    "riders": 14,
+    "sample": true,
+    "service": "Regular",
+    "adr_state": "Worked out",
+    "daily_miles": 24.5,
+    "eligibility": {
+     "other": 2,
+     "waiting": 8,
+     "confirmed": 4
+    },
+    "waiver_days": 0,
+    "days_counted": 38,
+    "on_two_routes": 0,
+    "service_state": "Confirmed"
+   },
+   {
+    "adr": 14.5,
+    "days": 38,
+    "name": "Route 2, Lakeview south",
+    "looks": [
+     "9 riders' eligibility is not confirmed yet."
+    ],
+    "miles": 1159,
+    "route": "89445d3d-9584-45d0-ba80-329a49067f06",
+    "active": true,
+    "counts": [
+     {
+      "id": "40100621-b1c0-4f7b-a029-dc5f555b9555",
+      "riders": 14,
+      "counted_on": "2026-09-01"
+     },
+     {
+      "id": "f11ed4a3-bfca-4695-9479-979ffe1d1746",
+      "riders": 15,
+      "counted_on": "2026-10-01"
+     }
+    ],
+    "riders": 16,
+    "sample": true,
+    "service": "Regular",
+    "adr_state": "Worked out",
+    "daily_miles": 30.5,
+    "eligibility": {
+     "other": 3,
+     "waiting": 9,
+     "confirmed": 4
+    },
+    "waiver_days": 0,
+    "days_counted": 38,
+    "on_two_routes": 0,
+    "service_state": "Confirmed"
+   },
+   {
+    "adr": 19.5,
+    "days": 38,
+    "name": "Route 3, Founders north",
+    "looks": [
+     "12 riders' eligibility is not confirmed yet."
+    ],
+    "miles": 1387,
+    "route": "7355c300-9eee-43de-bef5-e3a1023057e4",
+    "active": true,
+    "counts": [
+     {
+      "id": "09c7b53e-68f9-4e13-b57f-7d605002ed8b",
+      "riders": 19,
+      "counted_on": "2026-09-01"
+     },
+     {
+      "id": "e0718a7a-2443-4f68-8639-7addf591c808",
+      "riders": 20,
+      "counted_on": "2026-10-01"
+     }
+    ],
+    "riders": 21,
+    "sample": true,
+    "service": "Regular",
+    "adr_state": "Worked out",
+    "daily_miles": 36.5,
+    "eligibility": {
+     "other": 4,
+     "waiting": 12,
+     "confirmed": 5
+    },
+    "waiver_days": 0,
+    "days_counted": 38,
+    "on_two_routes": 0,
+    "service_state": "Confirmed"
+   },
+   {
+    "adr": null,
+    "days": 0,
+    "name": "Route 4, Riverbend south",
+    "looks": [
+     "Say the route's service: Regular, Special, Career and technical, or Private.",
+     "Enter the daily miles from the route's turn-by-turn description.",
+     "Enter official counts from two different months."
+    ],
+    "miles": null,
+    "route": "ed912d63-ea64-4e60-98dc-e6de289e3a80",
+    "active": true,
+    "counts": [],
+    "riders": 0,
+    "sample": true,
+    "service": null,
+    "adr_state": "Pause and confirm",
+    "daily_miles": null,
+    "eligibility": {
+     "other": 0,
+     "waiting": 0,
+     "confirmed": 0
+    },
+    "waiver_days": 0,
+    "days_counted": 0,
+    "on_two_routes": 0,
+    "service_state": "Pause and confirm"
+   }
+  ],
+  "totals": {
+   "adr": 46.5,
+   "days": 114,
+   "miles": 3477,
+   "routes": 4,
+   "waiting": 4
+  },
+  "allowed": true,
+  "bus_passes": [
+   {
+    "id": "0fd8c440-c9a6-410a-a1ea-ca64dee7c50c",
+    "month": "2026-09-01",
+    "total": 300,
+    "passes": 12,
+    "cost_each": 25
+   }
+  ],
+  "can_manage": true,
+  "counts_rule": {
+   "asks": "Official rider counts are taken in at least two months. Average daily ridership for a route is the two counts, or the two highest, from different months, added and divided by two. A student is counted on no more than one route.",
+   "cite": "Handbook, sections 6.5 and 6.6",
+   "label": "Average daily ridership",
+   "confirm": "Guidance, read through quoted excerpts of a stored copy of the handbook. Confirm how counts are taken for the year in hand.",
+   "citation": "TEA School Transportation Allotment Handbook, effective beginning with the 2023-2024 school year"
+  },
+  "waiver_days": []
+ },
+ "tr_operations": {
+  "rule": {
+   "asks": "The Operations Report is due December 1. It gives the actual cost of student transportation by object: 6100 salaries and benefits, 6200 purchased and contracted services, 6300 supplies and materials, 6400 depreciation and other operating expenses, 6500 debt service, with the costs of each program (regular and special). Miles fall into four groups: route-related, extracurricular and cocurricular, non-school organizations, and other use, each rounded to the nearest whole mile and split between the regular and special programs. Odometer readings are taken at the beginning and the end of the year; route-related miles may be found by tracking the other three groups. A reasonable estimate is allowed only in an extraordinary case, with the method kept. Vehicles are counted by type (Type A, B, C or D school bus, passenger car, passenger van, motor bus or activity bus) and by program.",
+   "cite": "Handbook, section 4.3",
+   "label": "Operations Report",
+   "confirm": "Guidance, read through quoted excerpts of a stored copy of the handbook. A deadline is a dated value a person confirms. The stack prepares a worksheet; a person files in the State's system.",
+   "citation": "TEA School Transportation Allotment Handbook, effective beginning with the 2023-2024 school year"
+  },
+  "says": "Worksheets from this year's records, for a person to carry into the State's system. The system does not file. Every figure here, cost per mile and per rider included, is worked out from the records: check before using. Pause and confirm marks what a person still has to say.",
+  "year": {
+   "id": "da000000-0000-0000-0000-000000000001",
+   "name": "2026-27",
+   "status": "Current",
+   "ends_on": "2027-05-27",
+   "starts_on": "2026-08-13"
+  },
+  "costs": {
+   "to": "2027-06-30",
+   "from": "2026-07-01",
+   "total": 0,
+   "by_object": [
+    {
+     "code": "6100",
+     "name": "Salaries and benefits",
+     "amount": 0
+    },
+    {
+     "code": "6200",
+     "name": "Purchased and contracted services",
+     "amount": 0
+    },
+    {
+     "code": "6300",
+     "name": "Supplies and materials",
+     "amount": 0
+    },
+    {
+     "code": "6400",
+     "name": "Depreciation and other operating expenses",
+     "amount": 0
+    },
+    {
+     "code": "6500",
+     "name": "Debt service",
+     "amount": 0
+    }
+   ],
+   "by_program": [],
+   "special_suggested": 0
+  },
+  "fleet": [
+   {
+    "regular": 1,
+    "special": 0,
+    "category": "Motor bus or activity bus",
+    "not_said": 0
+   },
+   {
+    "regular": 5,
+    "special": 0,
+    "category": "Type not said",
+    "not_said": 0
+   }
+  ],
+  "looks": [],
+  "miles": {
+   "other": 140,
+   "total": 60120,
+   "trips": 0,
+   "entries": [
+    {
+     "id": "2300bf10-8381-4be2-9fcc-2f7338349156",
+     "group": "Other use",
+     "miles": 140,
+     "method": "Sample data: odometer readings before and after each driver training run.",
+     "entered_by": "Sam Whitfield"
+    }
+   ],
+   "non_school": 0,
+   "route_related": 59980,
+   "route_description": {
+    "Regular": 3477
+   }
+  },
+  "allowed": true,
+  "per_mile": 0,
+  "vehicles": [
+   {
+    "end": 59020,
+    "kind": "School bus",
+    "begin": 49000,
+    "label": "Bus 101",
+    "looks": [
+     "Say the bus's type, A to D."
+    ],
+    "miles": 10020,
+    "sample": true,
+    "status": "In service",
+    "program": "Regular",
+    "vehicle": "63651bbe-6c02-412e-ad27-776c5427b11c",
+    "category": null,
+    "program_state": "Confirmed",
+    "category_state": "Pause and confirm"
+   },
+   {
+    "end": 68020,
+    "kind": "School bus",
+    "begin": 58000,
+    "label": "Bus 102",
+    "looks": [
+     "Say the bus's type, A to D."
+    ],
+    "miles": 10020,
+    "sample": true,
+    "status": "In service",
+    "program": "Regular",
+    "vehicle": "24b14831-2346-4fdf-8f66-635d0ffd5ff9",
+    "category": null,
+    "program_state": "Confirmed",
+    "category_state": "Pause and confirm"
+   },
+   {
+    "end": 77020,
+    "kind": "School bus",
+    "begin": 67000,
+    "label": "Bus 103",
+    "looks": [
+     "Say the bus's type, A to D."
+    ],
+    "miles": 10020,
+    "sample": true,
+    "status": "In service",
+    "program": "Regular",
+    "vehicle": "e770ebed-bd28-40dc-89ad-657529f3f32f",
+    "category": null,
+    "program_state": "Confirmed",
+    "category_state": "Pause and confirm"
+   },
+   {
+    "end": 86020,
+    "kind": "School bus",
+    "begin": 76000,
+    "label": "Bus 104",
+    "looks": [
+     "Say the bus's type, A to D."
+    ],
+    "miles": 10020,
+    "sample": true,
+    "status": "In service",
+    "program": "Regular",
+    "vehicle": "cff4cd88-2aa2-4280-a865-6922b22e6399",
+    "category": null,
+    "program_state": "Confirmed",
+    "category_state": "Pause and confirm"
+   },
+   {
+    "end": 95020,
+    "kind": "School bus",
+    "begin": 85000,
+    "label": "Bus 105",
+    "looks": [
+     "Say the bus's type, A to D."
+    ],
+    "miles": 10020,
+    "sample": true,
+    "status": "Out of service",
+    "program": "Regular",
+    "vehicle": "77280dab-6343-4cd6-bb5a-b9c78f2592e9",
+    "category": null,
+    "program_state": "Confirmed",
+    "category_state": "Pause and confirm"
+   },
+   {
+    "end": 104020,
+    "kind": "School activity bus",
+    "begin": 94000,
+    "label": "School activity bus A1",
+    "looks": [],
+    "miles": 10020,
+    "sample": true,
+    "status": "In service",
+    "program": "Regular",
+    "vehicle": "7b43257a-de2c-4931-96e0-73fbecb1a15b",
+    "category": "Motor bus or activity bus",
+    "program_state": "Confirmed",
+    "category_state": "Suggested"
+   }
+  ],
+  "per_rider": 0,
+  "can_manage": true,
+  "special_per_mile": null
+ },
+ "tr_reports": {
+  "says": "Worksheets from this year's records, for a person to carry into the State's system. The system does not file. Every figure here, cost per mile and per rider included, is worked out from the records: check before using. Pause and confirm marks what a person still has to say.",
+  "year": {
+   "id": "da000000-0000-0000-0000-000000000001",
+   "name": "2026-27",
+   "status": "Current",
+   "ends_on": "2027-05-27",
+   "starts_on": "2026-08-13"
+  },
+  "dates": [
+   {
+    "id": "5767a9b4-a95c-4fab-9d1d-8c8e488c244c",
+    "basis": "Sample data: a made-up due date for the demo, not one the State set.",
+    "state": "Confirmed",
+    "due_on": "2026-12-30",
+    "report": "Operations Report",
+    "filed_by": null,
+    "filed_on": null,
+    "filed_note": null,
+    "remind_days": 30,
+    "confirmed_at": "2026-12-16T17:45:14.507261+00:00",
+    "confirmed_by": "Sam Whitfield"
+   },
+   {
+    "due": "August 1",
+    "rule": {
+     "asks": "The Route Services Report is due August 1. For each route it gives the route service type (regular, special, career and technical, or private), the daily mileage on the route description, the number of days the route operated and the average daily ridership; the State's system works out total miles from the daily mileage. Hazardous-area service is reported together with two-or-more-mile service. Bus passes are reported by month in the regular program section, with the number bought and the cost of each. Route days are the days the route ran, plus missed instructional days the TEA State Waivers Unit approved while the route was in service and approved staff development days, and never more than 180. A route for a single student leaves out a day it did not run.",
+     "cite": "Handbook, section 4.2",
+     "label": "Route Services Report",
+     "confirm": "Guidance, read through quoted excerpts of a stored copy of the handbook. A deadline is a dated value a person confirms. The stack prepares a worksheet; a person files in the State's system.",
+     "citation": "TEA School Transportation Allotment Handbook, effective beginning with the 2023-2024 school year"
+    },
+    "state": "Pause and confirm",
+    "report": "Route Services Report"
+   }
+  ],
+  "years": [
+   {
+    "id": "da000000-0000-0000-0000-000000000002",
+    "name": "2027-28",
+    "status": "Planning",
+    "ends_on": "2028-05-25",
+    "starts_on": "2027-08-12"
+   },
+   {
+    "id": "da000000-0000-0000-0000-000000000001",
+    "name": "2026-27",
+    "status": "Current",
+    "ends_on": "2027-05-27",
+    "starts_on": "2026-08-13"
+   }
+  ],
+  "allowed": true,
+  "can_manage": true
+ },
  "tr_eligibility_check": {
   "areas": [
    {
-    "id": "438cbb03-0950-47e4-8155-7f567baebf97",
+    "id": "ad19aa57-63b9-4942-8aa8-2d6251ec7898",
     "kind": "Hazardous traffic conditions",
     "name": "Sample Depot Street crossing",
     "counts": true,
@@ -4226,7 +4635,7 @@ export const TRANSPORTATION = {
     "why_not": null
    }
   ],
-  "rider": "e46d6d73-4730-4220-b3d1-53cd58f7723f",
+  "rider": "8bab443d-f2fd-4265-8d7c-3d95f6f60090",
   "rules": [
    {
     "asks": "A regular eligible student lives two or more miles from the campus of regular attendance, measured along the shortest route that may be traveled on public roads, and is not classified as eligible for special education services; or is a homeless child or youth as federal law defines one.",
@@ -4313,7 +4722,7 @@ export const TRANSPORTATION = {
   ],
   "record": {
    "area": {
-    "id": "438cbb03-0950-47e4-8155-7f567baebf97",
+    "id": "ad19aa57-63b9-4942-8aa8-2d6251ec7898",
     "name": "Sample Depot Street crossing"
    },
    "note": "Crossing at Sample Depot Street (sample data)",
@@ -4322,7 +4731,7 @@ export const TRANSPORTATION = {
    "detail": null,
    "category": "Hazardous area",
    "distance": 1.3,
-   "recorded_at": "2026-12-16T16:28:48.243283+00:00",
+   "recorded_at": "2026-12-16T17:45:14.151215+00:00",
    "recorded_by": "Sam Whitfield",
    "confirmed_at": null,
    "confirmed_by": null,
@@ -4357,7 +4766,7 @@ export const TRANSPORTATION = {
   "campus_has_point": true
  },
  "tr_rider_reveal": {
-  "id": "d1e5a82c-bdfd-4e51-ab74-ef460769945e",
+  "id": "626dca79-cc3c-42a6-a301-527313c478ea",
   "name": "Abel Meyer",
   "stops": [
    {
@@ -4390,12 +4799,12 @@ export const TRANSPORTATION = {
   "allowed": true,
   "scenarios": [
    {
-    "id": "42846fd0-55f3-4a55-967d-2f8142f3463b",
+    "id": "413b1835-5c6e-4fef-912d-65973460ee0f",
     "name": "Ease the Riverbend north run",
     "note": "Moves its last morning stop to the south run (sample data)",
     "runs": 8,
     "state": "Dry run",
-    "created_at": "2026-12-16T16:28:48.432578+00:00",
+    "created_at": "2026-12-16T17:45:14.348427+00:00",
     "created_by": "Sam Whitfield",
     "planned_on": "2027-01-06",
     "published_runs": 0
@@ -4405,48 +4814,48 @@ export const TRANSPORTATION = {
   "can_publish": true
  },
  "tr_scenario": {
-  "id": "42846fd0-55f3-4a55-967d-2f8142f3463b",
+  "id": "413b1835-5c6e-4fef-912d-65973460ee0f",
   "name": "Ease the Riverbend north run",
   "note": "Moves its last morning stop to the south run (sample data)",
   "open": true,
   "runs": [
    {
-    "id": "380dc58b-0ae0-4462-a139-27cb8b589f8d",
+    "id": "eeb2af97-5bfc-4ea3-8a13-982d324a7944",
     "keep": true,
     "kind": "Same",
     "name": "Founders north, morning",
     "over": true,
-    "tier": "9ae6b7bb-9095-4259-95d4-27b3edd63f97",
+    "tier": "ea60c917-5719-4c3e-9766-4e8e13b63dc3",
     "drive": "Not needed",
-    "route": "4a84c978-12cb-45ae-83a3-40478683d190",
+    "route": "7355c300-9eee-43de-bef5-e3a1023057e4",
     "seats": 20,
     "stops": [
      {
       "at": "06:40",
       "name": "Sample Quarry Road at Farm Road 7",
-      "stop": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1",
+      "stop": "bd976582-b58b-4dde-9838-617db9b73d50",
       "riders": 5
      },
      {
       "at": "06:46",
       "name": "Sample Ridge Court",
-      "stop": "d1efd23b-3451-4cca-9231-b6caa55da4bb",
+      "stop": "af7f3291-d217-499c-a6dc-bb0b0d5af00d",
       "riders": 6
      },
      {
       "at": "06:52",
       "name": "Sample Creek Road at Mill",
-      "stop": "902b906b-05d9-4d2b-a39f-6419c1e5223a",
+      "stop": "c3c347f7-8235-4a80-80c6-611a86046ac8",
       "riders": 5
      },
      {
       "at": "06:58",
       "name": "Sample Oak Street at 1st",
-      "stop": "75a7af66-e4ed-453f-b1c8-de9e2491b621",
+      "stop": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4",
       "riders": 5
      }
     ],
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "riders": 21,
     "changed": false,
     "dry_run": null,
@@ -4461,42 +4870,42 @@ export const TRANSPORTATION = {
     "times_estimated": false
    },
    {
-    "id": "d58bac71-0017-4694-af59-1a2081e931fa",
+    "id": "1b10c076-4f61-4ede-8f94-c6f9128b3f9f",
     "keep": true,
     "kind": "Same",
     "name": "Founders north, afternoon",
     "over": true,
-    "tier": "9ae6b7bb-9095-4259-95d4-27b3edd63f97",
+    "tier": "ea60c917-5719-4c3e-9766-4e8e13b63dc3",
     "drive": "Not needed",
-    "route": "4a84c978-12cb-45ae-83a3-40478683d190",
+    "route": "7355c300-9eee-43de-bef5-e3a1023057e4",
     "seats": 20,
     "stops": [
      {
       "at": "14:50",
       "name": "Sample Oak Street at 1st",
-      "stop": "75a7af66-e4ed-453f-b1c8-de9e2491b621",
+      "stop": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4",
       "riders": 5
      },
      {
       "at": "14:56",
       "name": "Sample Creek Road at Mill",
-      "stop": "902b906b-05d9-4d2b-a39f-6419c1e5223a",
+      "stop": "c3c347f7-8235-4a80-80c6-611a86046ac8",
       "riders": 5
      },
      {
       "at": "15:02",
       "name": "Sample Ridge Court",
-      "stop": "d1efd23b-3451-4cca-9231-b6caa55da4bb",
+      "stop": "af7f3291-d217-499c-a6dc-bb0b0d5af00d",
       "riders": 6
      },
      {
       "at": "15:08",
       "name": "Sample Quarry Road at Farm Road 7",
-      "stop": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1",
+      "stop": "bd976582-b58b-4dde-9838-617db9b73d50",
       "riders": 5
      }
     ],
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "riders": 21,
     "changed": false,
     "dry_run": null,
@@ -4511,42 +4920,42 @@ export const TRANSPORTATION = {
     "times_estimated": false
    },
    {
-    "id": "4048f37a-d51d-4d90-8f19-1c9e6a86c9a7",
+    "id": "b96d0aae-7206-4a42-aab0-6e3f91484b7e",
     "keep": true,
     "kind": "Same",
     "name": "Lakeview south, morning",
     "over": false,
-    "tier": "73e4a58d-b874-483f-b35b-b9064cdb151e",
+    "tier": "a148b636-315b-4c8a-aacd-dd407b80e0a1",
     "drive": "Not needed",
-    "route": "2855727a-0f55-404a-bd5a-78577a2478af",
+    "route": "89445d3d-9584-45d0-ba80-329a49067f06",
     "seats": 71,
     "stops": [
      {
       "at": "08:05",
       "name": "Sample Prairie Lane at County Road 12",
-      "stop": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d",
+      "stop": "94503f42-6be7-494d-97fc-46645cc409bc",
       "riders": 4
      },
      {
       "at": "08:11",
       "name": "Sample Prairie Lane at Elm",
-      "stop": "9742abe4-b485-43f0-9545-b39140283fe4",
+      "stop": "4f934386-7028-466c-9e64-ea7a61ad3ab4",
       "riders": 4
      },
      {
       "at": "08:17",
       "name": "Sample Depot Street at 9th",
-      "stop": "4e926725-f98d-4995-8178-cf284d7941d4",
+      "stop": "b871fa41-4b38-4808-bbef-7c0e51a695ad",
       "riders": 4
      },
      {
       "at": "08:23",
       "name": "Sample Orchard Way",
-      "stop": "bfee7e0c-99dd-4498-b27d-e8384493e3db",
+      "stop": "908bea07-8488-48c9-ab45-477a07661806",
       "riders": 4
      }
     ],
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "riders": 16,
     "changed": false,
     "dry_run": null,
@@ -4561,42 +4970,42 @@ export const TRANSPORTATION = {
     "times_estimated": false
    },
    {
-    "id": "a4e4d5c7-2436-48dd-9787-8f624762e6d8",
+    "id": "3cfa3ec6-92a6-4ddd-bd0f-751da0b3309a",
     "keep": true,
     "kind": "Same",
     "name": "Lakeview south, afternoon",
     "over": false,
-    "tier": "73e4a58d-b874-483f-b35b-b9064cdb151e",
+    "tier": "a148b636-315b-4c8a-aacd-dd407b80e0a1",
     "drive": "Not needed",
-    "route": "2855727a-0f55-404a-bd5a-78577a2478af",
+    "route": "89445d3d-9584-45d0-ba80-329a49067f06",
     "seats": 71,
     "stops": [
      {
       "at": "16:20",
       "name": "Sample Orchard Way",
-      "stop": "bfee7e0c-99dd-4498-b27d-e8384493e3db",
+      "stop": "908bea07-8488-48c9-ab45-477a07661806",
       "riders": 4
      },
      {
       "at": "16:26",
       "name": "Sample Depot Street at 9th",
-      "stop": "4e926725-f98d-4995-8178-cf284d7941d4",
+      "stop": "b871fa41-4b38-4808-bbef-7c0e51a695ad",
       "riders": 4
      },
      {
       "at": "16:32",
       "name": "Sample Prairie Lane at Elm",
-      "stop": "9742abe4-b485-43f0-9545-b39140283fe4",
+      "stop": "4f934386-7028-466c-9e64-ea7a61ad3ab4",
       "riders": 4
      },
      {
       "at": "16:38",
       "name": "Sample Prairie Lane at County Road 12",
-      "stop": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d",
+      "stop": "94503f42-6be7-494d-97fc-46645cc409bc",
       "riders": 4
      }
     ],
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "riders": 16,
     "changed": false,
     "dry_run": null,
@@ -4611,36 +5020,36 @@ export const TRANSPORTATION = {
     "times_estimated": false
    },
    {
-    "id": "f83f2049-ca35-4ac0-b5a4-5cf20edc5042",
+    "id": "5d97c9ca-516f-4522-9599-1fc27563839f",
     "keep": true,
     "kind": "Changed",
     "name": "Riverbend north, morning",
     "over": false,
-    "tier": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+    "tier": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
     "drive": "Works",
-    "route": "422d2cab-3f08-42af-9dba-df4f2341ab7c",
+    "route": "cc9bbe5f-488a-4730-b691-ba6ade168129",
     "seats": 71,
     "stops": [
      {
       "at": "07:20",
       "name": "Sample Quarry Road at Farm Road 7",
-      "stop": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1",
+      "stop": "bd976582-b58b-4dde-9838-617db9b73d50",
       "riders": 3
      },
      {
       "at": "07:26",
       "name": "Sample Oak Street at 1st",
-      "stop": "75a7af66-e4ed-453f-b1c8-de9e2491b621",
+      "stop": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4",
       "riders": 4
      },
      {
       "at": "07:32",
       "name": "Sample Oak Street at 4th",
-      "stop": "80f3af2f-06ba-4489-96dc-4e0038f60e19",
+      "stop": "9063429e-d745-4436-a081-f4a1b0f1c2dd",
       "riders": 4
      }
     ],
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "riders": 11,
     "changed": true,
     "dry_run": {
@@ -4661,42 +5070,42 @@ export const TRANSPORTATION = {
     "times_estimated": false
    },
    {
-    "id": "7f548389-b915-40bc-a722-68a9f94a703b",
+    "id": "6e67e4ca-69b0-401b-ab9b-ed777df19e22",
     "keep": true,
     "kind": "Changed",
     "name": "Riverbend south, morning",
     "over": false,
-    "tier": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+    "tier": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
     "drive": "Not driven",
-    "route": "aaf99e13-53de-47df-8957-14fd8f971561",
+    "route": "ed912d63-ea64-4e60-98dc-e6de289e3a80",
     "seats": 47,
     "stops": [
      {
       "at": "07:25",
       "name": "Sample Prairie Lane at County Road 12",
-      "stop": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d",
+      "stop": "94503f42-6be7-494d-97fc-46645cc409bc",
       "riders": 0
      },
      {
       "at": "07:31",
       "name": "Sample Prairie Lane at Elm",
-      "stop": "9742abe4-b485-43f0-9545-b39140283fe4",
+      "stop": "4f934386-7028-466c-9e64-ea7a61ad3ab4",
       "riders": 0
      },
      {
       "at": "07:37",
       "name": "Sample Orchard Way",
-      "stop": "bfee7e0c-99dd-4498-b27d-e8384493e3db",
+      "stop": "908bea07-8488-48c9-ab45-477a07661806",
       "riders": 0
      },
      {
       "at": "07:43",
       "name": "Sample Creek Road at Mill",
-      "stop": "902b906b-05d9-4d2b-a39f-6419c1e5223a",
+      "stop": "c3c347f7-8235-4a80-80c6-611a86046ac8",
       "riders": 3
      }
     ],
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "riders": 3,
     "changed": true,
     "dry_run": null,
@@ -4711,42 +5120,42 @@ export const TRANSPORTATION = {
     "times_estimated": false
    },
    {
-    "id": "960099fd-59d1-42de-a4e8-48b3e538fd5d",
+    "id": "982995bb-5e19-4757-8eef-7903c86401b7",
     "keep": true,
     "kind": "Same",
     "name": "Riverbend north, afternoon",
     "over": false,
-    "tier": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+    "tier": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
     "drive": "Not needed",
-    "route": "422d2cab-3f08-42af-9dba-df4f2341ab7c",
+    "route": "cc9bbe5f-488a-4730-b691-ba6ade168129",
     "seats": 71,
     "stops": [
      {
       "at": "15:35",
       "name": "Sample Creek Road at Mill",
-      "stop": "902b906b-05d9-4d2b-a39f-6419c1e5223a",
+      "stop": "c3c347f7-8235-4a80-80c6-611a86046ac8",
       "riders": 3
      },
      {
       "at": "15:41",
       "name": "Sample Oak Street at 4th",
-      "stop": "80f3af2f-06ba-4489-96dc-4e0038f60e19",
+      "stop": "9063429e-d745-4436-a081-f4a1b0f1c2dd",
       "riders": 4
      },
      {
       "at": "15:47",
       "name": "Sample Oak Street at 1st",
-      "stop": "75a7af66-e4ed-453f-b1c8-de9e2491b621",
+      "stop": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4",
       "riders": 4
      },
      {
       "at": "15:53",
       "name": "Sample Quarry Road at Farm Road 7",
-      "stop": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1",
+      "stop": "bd976582-b58b-4dde-9838-617db9b73d50",
       "riders": 3
      }
     ],
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "riders": 14,
     "changed": false,
     "dry_run": null,
@@ -4761,36 +5170,36 @@ export const TRANSPORTATION = {
     "times_estimated": false
    },
    {
-    "id": "a3b1b6c7-713a-47b9-8290-b57e2ef8d7bd",
+    "id": "e7341feb-ed17-4179-8362-08acf8ab2ecd",
     "keep": true,
     "kind": "Same",
     "name": "Riverbend south, afternoon",
     "over": false,
-    "tier": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+    "tier": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
     "drive": "Not needed",
-    "route": "aaf99e13-53de-47df-8957-14fd8f971561",
+    "route": "ed912d63-ea64-4e60-98dc-e6de289e3a80",
     "seats": 47,
     "stops": [
      {
       "at": "15:35",
       "name": "Sample Orchard Way",
-      "stop": "bfee7e0c-99dd-4498-b27d-e8384493e3db",
+      "stop": "908bea07-8488-48c9-ab45-477a07661806",
       "riders": 0
      },
      {
       "at": "15:41",
       "name": "Sample Prairie Lane at Elm",
-      "stop": "9742abe4-b485-43f0-9545-b39140283fe4",
+      "stop": "4f934386-7028-466c-9e64-ea7a61ad3ab4",
       "riders": 0
      },
      {
       "at": "15:47",
       "name": "Sample Prairie Lane at County Road 12",
-      "stop": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d",
+      "stop": "94503f42-6be7-494d-97fc-46645cc409bc",
       "riders": 0
      }
     ],
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "riders": 0,
     "changed": false,
     "dry_run": null,
@@ -4808,92 +5217,92 @@ export const TRANSPORTATION = {
   "state": "Dry run",
   "stops": [
    {
-    "id": "902b906b-05d9-4d2b-a39f-6419c1e5223a",
+    "id": "c3c347f7-8235-4a80-80c6-611a86046ac8",
     "name": "Sample Creek Road at Mill",
     "placed": true
    },
    {
-    "id": "4e926725-f98d-4995-8178-cf284d7941d4",
+    "id": "b871fa41-4b38-4808-bbef-7c0e51a695ad",
     "name": "Sample Depot Street at 9th",
     "placed": true
    },
    {
-    "id": "75a7af66-e4ed-453f-b1c8-de9e2491b621",
+    "id": "bdf6bc42-b8cf-43a2-b048-e337d37a34a4",
     "name": "Sample Oak Street at 1st",
     "placed": true
    },
    {
-    "id": "80f3af2f-06ba-4489-96dc-4e0038f60e19",
+    "id": "9063429e-d745-4436-a081-f4a1b0f1c2dd",
     "name": "Sample Oak Street at 4th",
     "placed": true
    },
    {
-    "id": "bfee7e0c-99dd-4498-b27d-e8384493e3db",
+    "id": "908bea07-8488-48c9-ab45-477a07661806",
     "name": "Sample Orchard Way",
     "placed": true
    },
    {
-    "id": "eb36d1e5-fcc0-4269-a83f-1b75c40cc69d",
+    "id": "94503f42-6be7-494d-97fc-46645cc409bc",
     "name": "Sample Prairie Lane at County Road 12",
     "placed": true
    },
    {
-    "id": "9742abe4-b485-43f0-9545-b39140283fe4",
+    "id": "4f934386-7028-466c-9e64-ea7a61ad3ab4",
     "name": "Sample Prairie Lane at Elm",
     "placed": true
    },
    {
-    "id": "83b6a4c1-eb53-4dfc-bade-e5598078a9c1",
+    "id": "bd976582-b58b-4dde-9838-617db9b73d50",
     "name": "Sample Quarry Road at Farm Road 7",
     "placed": true
    },
    {
-    "id": "d1efd23b-3451-4cca-9231-b6caa55da4bb",
+    "id": "af7f3291-d217-499c-a6dc-bb0b0d5af00d",
     "name": "Sample Ridge Court",
     "placed": true
    }
   ],
   "tiers": [
    {
-    "id": "9ae6b7bb-9095-4259-95d4-27b3edd63f97",
+    "id": "ea60c917-5719-4c3e-9766-4e8e13b63dc3",
     "name": "Tier 1, high school",
     "campuses": [
-     "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273"
+     "bdbe92c3-0fb4-4356-a792-7c7c63fb844b"
     ]
    },
    {
-    "id": "fffabc48-9c5c-4a81-aaf7-504a0c4d723f",
+    "id": "2982cfb3-22f3-4d36-9894-bef843e3bf75",
     "name": "Tier 2, elementary",
     "campuses": [
-     "173e9818-f0be-4a0d-aedc-2f35ccbd7432"
+     "3f060111-d7eb-4a3e-b558-dcc7613f5fce"
     ]
    },
    {
-    "id": "73e4a58d-b874-483f-b35b-b9064cdb151e",
+    "id": "a148b636-315b-4c8a-aacd-dd407b80e0a1",
     "name": "Tier 3, middle school",
     "campuses": [
-     "0810a759-8e94-46d8-857b-4de8dd91ab92"
+     "a0b2f368-4564-4688-ab03-57d24da02431"
     ]
    }
   ],
   "routes": [
    {
-    "id": "2855727a-0f55-404a-bd5a-78577a2478af",
+    "id": "89445d3d-9584-45d0-ba80-329a49067f06",
     "name": "Route 2, Lakeview south",
     "label": "Route 2, Lakeview south, bus 102, 71 seats"
    },
    {
-    "id": "4a84c978-12cb-45ae-83a3-40478683d190",
+    "id": "7355c300-9eee-43de-bef5-e3a1023057e4",
     "name": "Route 3, Founders north",
     "label": "Route 3, Founders north, bus 103, 20 seats"
    },
    {
-    "id": "422d2cab-3f08-42af-9dba-df4f2341ab7c",
+    "id": "cc9bbe5f-488a-4730-b691-ba6ade168129",
     "name": "Route 1, Riverbend north",
     "label": "Route 1, Riverbend north, bus 101, 71 seats"
    },
    {
-    "id": "aaf99e13-53de-47df-8957-14fd8f971561",
+    "id": "ed912d63-ea64-4e60-98dc-e6de289e3a80",
     "name": "Route 4, Riverbend south",
     "label": "Route 4, Riverbend south, bus 104, 47 seats"
    }
@@ -4901,34 +5310,34 @@ export const TRANSPORTATION = {
   "allowed": true,
   "drivers": [
    {
-    "id": "4e859866-9595-4eb0-aa07-c1ec3c75bbb8",
+    "id": "9cb8eed9-d148-45d1-87f6-d1570907dec8",
     "name": "Devon Marsh"
    },
    {
-    "id": "9b8af83d-a81f-45cd-984a-2630f9c33c5e",
+    "id": "424f280f-77ac-4333-b6a0-0cc4e06e438d",
     "name": "Hana Kowalski"
    },
    {
-    "id": "18332de8-e995-46e2-b92d-d5bcfbc28ca2",
+    "id": "079c3260-25e5-4950-9001-2b7aa36e747c",
     "name": "Ruth Castillo"
    }
   ],
   "notices": [],
   "campuses": [
    {
-    "id": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "id": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "name": "Founders High (demo)"
    },
    {
-    "id": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "id": "a0b2f368-4564-4688-ab03-57d24da02431",
     "name": "Lakeview Middle (demo)"
    },
    {
-    "id": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "id": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "name": "Riverbend Elementary (demo)"
    }
   ],
-  "copied_at": "2026-12-12T16:28:48.432578+00:00",
+  "copied_at": "2026-12-12T17:45:14.348427+00:00",
   "publishes": [],
   "can_manage": true,
   "created_by": "Sam Whitfield",
@@ -4947,13 +5356,13 @@ export const TRANSPORTATION = {
   "codes_waiting": 0
  },
  "tr_scenario_compare": {
-  "id": "42846fd0-55f3-4a55-967d-2f8142f3463b",
+  "id": "413b1835-5c6e-4fef-912d-65973460ee0f",
   "name": "Ease the Riverbend north run",
   "state": "Dry run",
   "stages": [
    {
     "runs": 2,
-    "campus": "571c76e9-5b6a-4f15-9c3e-4e7f1bebe273",
+    "campus": "bdbe92c3-0fb4-4356-a792-7c7c63fb844b",
     "runs_new": 0,
     "campus_name": "Founders High (demo)",
     "runs_closed": 0,
@@ -4964,7 +5373,7 @@ export const TRANSPORTATION = {
    },
    {
     "runs": 2,
-    "campus": "0810a759-8e94-46d8-857b-4de8dd91ab92",
+    "campus": "a0b2f368-4564-4688-ab03-57d24da02431",
     "runs_new": 0,
     "campus_name": "Lakeview Middle (demo)",
     "runs_closed": 0,
@@ -4975,7 +5384,7 @@ export const TRANSPORTATION = {
    },
    {
     "runs": 4,
-    "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+    "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
     "runs_new": 0,
     "campus_name": "Riverbend Elementary (demo)",
     "runs_closed": 0,
@@ -5016,7 +5425,7 @@ export const TRANSPORTATION = {
   "stage": {
    "runs": 4,
    "tier": null,
-   "campus": "173e9818-f0be-4a0d-aedc-2f35ccbd7432",
+   "campus": "3f060111-d7eb-4a3e-b558-dcc7613f5fce",
    "tier_name": null,
    "campus_name": "Riverbend Elementary (demo)",
    "riders_moved": 3,
@@ -5084,21 +5493,27 @@ export const TRANSPORTATION = {
   "runs": [
    {
     "bus": "103",
-    "run": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
+    "run": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
     "last": "06:58:00",
-    "late": null,
+    "late": {
+     "note": null,
+     "cleared": true,
+     "minutes": 12,
+     "simulated": true,
+     "acknowledged_by": null
+    },
     "name": "Founders north, morning",
     "first": "06:40:00",
     "route": "Route 3, Founders north",
     "state": "Done",
     "campus": "Founders High (demo)",
     "direction": "To school",
-    "last_seen": "2026-12-15T12:58:00+00:00",
+    "last_seen": "2026-12-15T13:10:00+00:00",
     "minutes_late": null
    },
    {
     "bus": "101",
-    "run": "b1ea67b2-08f2-4719-8494-c88c38248245",
+    "run": "d2028bbf-9629-4b49-b57e-b632121cf303",
     "last": "07:38:00",
     "late": null,
     "name": "Riverbend north, morning",
@@ -5112,7 +5527,7 @@ export const TRANSPORTATION = {
    },
    {
     "bus": "104",
-    "run": "97125fe3-53f6-4db9-bbcc-1f089600e144",
+    "run": "8878e7fd-0758-442a-bcff-864416b8408f",
     "last": "07:37:00",
     "late": null,
     "name": "Riverbend south, morning",
@@ -5126,7 +5541,7 @@ export const TRANSPORTATION = {
    },
    {
     "bus": "102",
-    "run": "850021f5-2fac-4b87-8abc-5859d46a6d0a",
+    "run": "093349e6-0ee7-45bc-b81b-eb8a7adcce05",
     "last": "08:23:00",
     "late": null,
     "name": "Lakeview south, morning",
@@ -5140,7 +5555,7 @@ export const TRANSPORTATION = {
    },
    {
     "bus": "103",
-    "run": "abfcb971-8003-41c4-b741-29fe01cb4386",
+    "run": "97353c06-3e5e-4cf7-8f69-41f17676638b",
     "last": "15:08:00",
     "late": null,
     "name": "Founders north, afternoon",
@@ -5149,12 +5564,12 @@ export const TRANSPORTATION = {
     "state": "Not started",
     "campus": "Founders High (demo)",
     "direction": "From school",
-    "last_seen": "2026-12-15T12:58:00+00:00",
+    "last_seen": "2026-12-15T13:10:00+00:00",
     "minutes_late": null
    },
    {
     "bus": "101",
-    "run": "b9cf856a-119a-4274-a79d-2980d4db1edd",
+    "run": "6b1b2251-2cdc-4e9d-a99d-0706da0a69da",
     "last": "15:53:00",
     "late": null,
     "name": "Riverbend north, afternoon",
@@ -5168,7 +5583,7 @@ export const TRANSPORTATION = {
    },
    {
     "bus": "104",
-    "run": "b0d6366a-6479-499b-91f2-9b300224e0e4",
+    "run": "757cb4c6-3aa1-4a5d-b14a-f30ced8b48b1",
     "last": "15:47:00",
     "late": null,
     "name": "Riverbend south, afternoon",
@@ -5182,7 +5597,7 @@ export const TRANSPORTATION = {
    },
    {
     "bus": "102",
-    "run": "95a8ed05-070f-48d6-9f9d-1f0c2b485e71",
+    "run": "dbe4fc1a-fee3-4144-8ac7-97204f838894",
     "last": "16:38:00",
     "late": null,
     "name": "Lakeview south, afternoon",
@@ -5201,7 +5616,7 @@ export const TRANSPORTATION = {
     "bus": "101",
     "lat": 31.058,
     "lng": -97.044,
-    "vehicle": "568eb144-46b1-46f6-80cc-8115f1fea718",
+    "vehicle": "63651bbe-6c02-412e-ad27-776c5427b11c",
     "speed_mph": null
    },
    {
@@ -5209,7 +5624,7 @@ export const TRANSPORTATION = {
     "bus": "104",
     "lat": 30.977333,
     "lng": -96.979333,
-    "vehicle": "93cf5396-d911-47d4-b4ee-48eab6e8121b",
+    "vehicle": "cff4cd88-2aa2-4280-a865-6922b22e6399",
     "speed_mph": null
    }
   ],
@@ -5217,32 +5632,32 @@ export const TRANSPORTATION = {
    {
     "bus": "101",
     "unit": null,
-    "vehicle": "568eb144-46b1-46f6-80cc-8115f1fea718"
+    "vehicle": "63651bbe-6c02-412e-ad27-776c5427b11c"
    },
    {
     "bus": "102",
     "unit": null,
-    "vehicle": "c4de3dc3-e50f-4280-88f3-95a8108b7511"
+    "vehicle": "24b14831-2346-4fdf-8f66-635d0ffd5ff9"
    },
    {
     "bus": "103",
     "unit": null,
-    "vehicle": "e276dfaf-b7a8-45ec-bf08-38f70c77dd9e"
+    "vehicle": "e770ebed-bd28-40dc-89ad-657529f3f32f"
    },
    {
     "bus": "104",
     "unit": null,
-    "vehicle": "93cf5396-d911-47d4-b4ee-48eab6e8121b"
+    "vehicle": "cff4cd88-2aa2-4280-a865-6922b22e6399"
    },
    {
     "bus": "105",
     "unit": null,
-    "vehicle": "5ac869cd-1347-493f-9127-4100be693e0e"
+    "vehicle": "77280dab-6343-4cd6-bb5a-b9c78f2592e9"
    },
    {
     "bus": "A1",
     "unit": null,
-    "vehicle": "c3ad4b4e-632b-4a32-b7a0-c7c657875460"
+    "vehicle": "7b43257a-de2c-4931-96e0-73fbecb1a15b"
    }
   ],
   "allowed": true,
@@ -5257,8 +5672,14 @@ export const TRANSPORTATION = {
  "tr_run_actual": {
   "bus": "103",
   "day": "2026-12-15",
-  "run": "0d0d0475-e065-441b-b5de-aa147e9db9ee",
-  "late": null,
+  "run": "b429fdde-67d0-4a1e-947b-1c7262c98d7a",
+  "late": {
+   "note": null,
+   "minutes": 12,
+   "simulated": true,
+   "first_late_at": "2026-12-15T12:51:00+00:00",
+   "acknowledged_by": null
+  },
   "name": "Founders north, morning",
   "route": "Route 3, Founders north",
   "stops": [
@@ -5267,32 +5688,32 @@ export const TRANSPORTATION = {
     "stop": "Sample Quarry Road at Farm Road 7",
     "state": "Reached",
     "planned": "06:40",
-    "reached": "06:40",
-    "minutes_off": 0
+    "reached": "06:52",
+    "minutes_off": 12
    },
    {
     "seq": 2,
     "stop": "Sample Ridge Court",
     "state": "Reached",
     "planned": "06:46",
-    "reached": "06:46",
-    "minutes_off": 0
+    "reached": "06:58",
+    "minutes_off": 12
    },
    {
     "seq": 3,
     "stop": "Sample Creek Road at Mill",
     "state": "Reached",
     "planned": "06:52",
-    "reached": "06:52",
-    "minutes_off": 0
+    "reached": "07:04",
+    "minutes_off": 12
    },
    {
     "seq": 4,
     "stop": "Sample Oak Street at 1st",
     "state": "Reached",
     "planned": "06:58",
-    "reached": "06:58",
-    "minutes_off": 0
+    "reached": "07:10",
+    "minutes_off": 12
    }
   ],
   "allowed": true

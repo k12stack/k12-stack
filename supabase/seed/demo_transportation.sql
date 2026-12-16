@@ -412,3 +412,45 @@ begin
     insert into tr_drills (day, run, vehicle, riders, note, recorded_by, sample) values (day_, am, v101, 18, 'Sample data: rear door, everyone off in under two minutes.', spec, true);
   end if;
 end $seed$;
+
+-- ---------------------------------------------------------------- phase 10 (0247): State reports
+-- What a district would have by mid-year: three routes with their service and daily miles read off made-up route
+-- descriptions (the fourth still waits for a person), official counts from two made-up months, one month of bus passes,
+-- other-use miles, and a made-up Operations Report due date a person confirmed, two weeks out, so the reminder shows
+-- on the to-do list. The date is not the State's: it is sample data, and so is every figure here.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  spec uuid := 'e2000000-0000-0000-0000-000000000002';
+  y school_years; d0 date := _tr_today(); m1 date; m2 date; r record;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from tr_report_dates where org_id = t) or not exists (select 1 from tr_routes where org_id = t) then return; end if;   -- run once
+  y := _tr_year(null);
+  if y.id is null then return; end if;
+  -- The first school day of the second and third months of the year, if they have come.
+  select min(g::date) filter (where date_trunc('month', g) = date_trunc('month', y.starts_on) + interval '1 month'),
+         min(g::date) filter (where date_trunc('month', g) = date_trunc('month', y.starts_on) + interval '2 months')
+    into m1, m2 from generate_series(y.starts_on, least(y.ends_on, d0 - 1), interval '1 day') g where is_school_day(g::date, null);
+
+  for r in select x.id, x.name, row_number() over (order by x.name) n,
+                  (select count(distinct a.rider) from tr_assignments a join tr_runs u on u.id = a.run where u.route = x.id and a.ends_on is null) riders
+             from tr_routes x where x.org_id = t and x.active order by x.name loop
+    if r.n < 4 then
+      update tr_routes set report_service = 'Regular', report_daily_miles = 18.5 + 6 * r.n, report_set_by = spec where id = r.id;
+    end if;
+    if m1 is not null and m2 is not null and r.riders > 0 then
+      insert into tr_rider_counts (route, counted_on, riders, counted_by, sample) values
+        (r.id, m1, greatest(r.riders - 2, 1), spec, true), (r.id, m2, greatest(r.riders - 1, 1), spec, true);
+    end if;
+  end loop;
+  update tr_vehicles set report_program = 'Regular' where org_id = t and status <> 'Retired' and kind ilike '%bus%';
+
+  if m1 is not null then
+    insert into tr_bus_passes (month, passes, cost_each, entered_by, sample) values (date_trunc('month', m1)::date, 12, 25.00, spec, true);
+  end if;
+  insert into tr_mileage_entries (year, grp, miles, method, entered_by, sample)
+    values (y.id, 'Other use', 140, 'Sample data: odometer readings before and after each driver training run.', spec, true);
+  insert into tr_report_dates (report, due_on, basis, remind_days, confirmed_by, sample)
+    values ('Operations Report', d0 + 14, 'Sample data: a made-up due date for the demo, not one the State set.', 30, spec, true);
+end $seed$;

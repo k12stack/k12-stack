@@ -19,6 +19,10 @@ const CALLS = [
   ['tr_special', 'transportation_specialist', 'tr_special()'],
   ['tr_incidents', 'transportation_specialist', 'tr_incidents()'],
   ['tr_drills', 'transportation_specialist', 'tr_drills()'],
+  // State reports (0247): the worksheets and due dates. Opening a route's riders by name is left out: it writes to the share log.
+  ['tr_route_services', 'transportation_specialist', 'tr_route_services()'],
+  ['tr_operations', 'transportation_specialist', 'tr_operations()'],
+  ['tr_reports', 'transportation_specialist', 'tr_reports()'],
   // One rider's check card (0240): a hazardous-area rider, so the card shows the area, the estimate and the record together. It carries no point.
   ['tr_eligibility_check', 'transportation_specialist', "(select k from (select tr_eligibility_check((r ->> 'id')::uuid) k, r ->> 'name' n from jsonb_array_elements(tr_riders() -> 'riders') r where r -> 'eligibility' ->> 'category' = 'Hazardous area') x order by n limit 1)"],
   // Opening one rider writes a line in the opening log of the database this runs against: a test database, never a district's.

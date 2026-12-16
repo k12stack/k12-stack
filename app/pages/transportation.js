@@ -4,12 +4,15 @@
 // points distance is measured to. The card says what the record shows and what was read, never that a rider qualifies.
 // Phase 8 (0245): Trips. Any staff member asks for a bus for a field trip or an activity; Transportation puts buses and
 // drivers on it; the requester's supervisor or principal, a chief or the superintendent approves it. The check card reads 34.003.
+// Phase 10 (0247): State reports. Worksheets worked out from the year's records, cost per mile and per rider, and due dates a
+// person confirmed; the system reminds and never files (app/transportation-reports.js).
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks, rec } from '../ui.js';
 import { draw, corners, cornersText } from '../maps.js';
 import * as T from '../transportation-trips.js';   // field and activity trips (phase 8)
 import * as S from '../transportation-special.js'; // special transportation and incidents (phase 9)
+import * as R from '../transportation-reports.js'; // State report worksheets, cost and due dates (phase 10)
 import * as F from '../transportation-fleet.js';   // drivers, coverage, inspections and readings (phase 7)   // small; the map library itself loads only when a map is drawn
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -681,6 +684,8 @@ const pages = {
             { h: 'Injuries', v: c => (c.injuries || []).map(j => `${j.who}, ${j.injury}, belt ${j.belt.toLowerCase()}`).join('; ') || 'None' }],
             { empty: 'No collision between these days.', search: false })); }));
   },
+
+  'State reports'() { return R.screen(soft, NOT_YOURS); },
 
   async 'What the rules ask'() {
     const o = await soft(rpc('tr_rules_overview'), null);

@@ -17,7 +17,9 @@ App, a failed item opening a repair in Work Order; odometer and fuel readings. P
 activity trip asked for by staff, priced from the district's own rates, given buses and drivers, approved, and
 recorded after. Phase 9 (0246) is special transportation and incidents: what a rider's plan requires of the ride, kept
 locked and opened one rider at a time; aides named on runs; incidents on a bus, a behavior incident sent to the
-student's campus for discipline; the collision facts Education Code 34.015 asks; and the district's drill log.
+student's campus for discipline; the collision facts Education Code 34.015 asks; and the district's drill log. Phase 10 (0247) is State reports:
+worksheets for the Route Services and Operations reports worked out from the year's records, cost per mile and per
+rider marked to check, and reminders for the due dates a person confirmed. The system does not file.
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
@@ -273,6 +275,20 @@ district that already has the earlier sample data. It is in its dry run and noth
 - **The drill log** is the district's own (0246). Education Code 34.0021 was not on the official page when phase 1
   read the sources, so no rule for how often is assumed. The office sees which runs have no drill in the last year.
 - **Nothing in phase 9 leaves the district** (rule R7).
+- **State reports are worksheets** (0247, the TEA allotment handbook as guidance, read through quoted excerpts of a
+  stored copy). `transportation.report.manage` (Specialist) enters what only a person knows: each route's service and
+  daily miles from its description, the official rider counts, days a State waiver added, bus passes by month,
+  non-school and other-use miles with how they were found, each vehicle's type and program, the year's due dates and
+  that a report was filed. Everything else is worked out: route days are instruction days on which the route had a
+  rider assigned, plus waiver days, never more than 180; average daily ridership is the highest count in each of the
+  two highest months, halved; odometer miles run from the day after last year ended to the day before next year
+  starts; costs are posted journal lines on function 34, objects 6100 to 6500, in the fiscal year. Anything still
+  missing says "Pause and confirm", a type or program read from the vehicle or its routes says "Suggested, check",
+  and cost per mile and per rider say "check before using". No State rate is stored. The worksheets show counts;
+  a route's riders open by name one route at a time through the rider share, logged in Student Records.
+- **Due dates** start as what the handbook names (August 1, December 1) and say "Pause and confirm" until a person
+  confirms the year's date and what it rests on. A confirmed date is on the to-do list of whoever keeps the reports
+  from the days before they chose until a person says it was filed in the State's system. The system never files.
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
@@ -285,7 +301,9 @@ they were measured for and when), `tr_gps_units`, `tr_positions`, `tr_stop_visit
 `tr_gps_connections` (0243; positions are not under legal hold, visits and late runs are), `tr_coverage`,
 `tr_inspection_items`, `tr_inspections`, `tr_inspection_answers`, `tr_vehicle_readings` (0244), `tr_trip_rates`,
 `tr_trips`, `tr_trip_vehicles` (0245), `tr_rider_needs`, `tr_run_aides`, `tr_incidents`, `tr_incident_students`,
-`tr_incident_referrals`, `tr_collisions`, `tr_collision_injuries`, `tr_drills` (0246; `tr_reveals` gains `what`).
+`tr_incident_referrals`, `tr_collisions`, `tr_collision_injuries`, `tr_drills` (0246; `tr_reveals` gains `what`),
+`tr_rider_counts`, `tr_report_days`, `tr_bus_passes`, `tr_mileage_entries`, `tr_report_dates` (0247; `tr_routes`
+gains its report service and daily miles, `tr_vehicles` its report type and program).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
@@ -374,7 +392,7 @@ or this site, the vendored files' checksums, that nothing loads the map library 
 ## Not built
 A street background for the demo (needs a map file in storage). Runs drawn along roads and distance along roads
 (a routing worker, phase 5). Geocoding (decision T2: not built). Drawing an area by clicking on the map: corners
-are typed. The adopted policy as a stored file. Hazardous-area miles and the ten percent limit (phase 10). In scenarios: a publish dated ahead, scenario runs
+are typed. The adopted policy as a stored file. Hazardous-area miles and the ten percent limit (left out of phase 10). In scenarios: a publish dated ahead, scenario runs
 drawn on the map, placing one rider by hand from the screen (the function exists), versions of a route's own
 fields. Ridership from a provider's card reader (Zonar's Z Pass): not built. The Zonar request and answer formats
 are written from Zonar's overview pages and not checked against its documentation or a live account. Family push
@@ -382,6 +400,7 @@ notifications for a late bus (email only). For trips: setting the estimate aside
 for another group's use of a bus (34.010), driver trip pay, permission slips and the rider list for a trip.
 School of origin. For phase 9: the agency's collision form and its due date (not read), a rule for how often drills
 are held (34.0021, not read), a district's own incident kinds, photos on an incident, and parent notice of an
-incident. State reports and cost (phase 10).
+incident. For phase 10: the State's rates, filing anything, regular and special miles split by vehicle, and
+rounding rules the State's system applies.
 The campus's own view of its riders (decision T7) and a separate Fleet department. The one-time seat belt report
 of Transp. Code 547.701(f) is not tracked.

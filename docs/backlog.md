@@ -121,7 +121,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Distance and eligibility (0240), left for later: store the adopted hazardous-area policy as a file (today the
   record says where it is kept); draw an area by clicking on the map (corners are typed, latitude then longitude);
   keep a history of an area's shape and of a campus landmark (a change replaces the last one); work out
-  hazardous-area miles and the ten percent limit (`hazard.mileage`, `hazard.limit`, phase 10); distance along roads
+  hazardous-area miles and the ten percent limit (`hazard.mileage`, `hazard.limit`; left out of phase 10, whose handbook excerpt says hazardous-area service is reported with two-or-more-mile service); distance along roads
   from a routing worker (phase 5), after which the provider setting gains choices; when a policy ends or an area is
   taken out of use, the riders confirmed on it are counted for a person to review, but their answers are not reopened by the system.
 - Smaller things from the review of phase 4, not fixed: the card's fix text is the same whether a policy is
@@ -290,4 +290,9 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Volunteer and visitor management: applications, approvals, hours.
 - Before and after school care: enrollment, attendance, billing.
 - The district website and mass notification (Communications sends; it does not host a site).
-
+- Transportation State reports (0247), left for later: hazardous-area miles and the ten percent limit; regular and
+  special miles split per vehicle rather than suggested from route descriptions; a district's own rounding where the
+  State's system rounds; the first-load budget has 10 bytes left after the State reports menu entry (two comments in
+  `app/app.js` were shortened to make room). The share-log check in `stacks/transportation/tests/special.test.sql`
+  orders `sensitive_access_log` by its uuid id, which is random; `reports.test.sql` compares against the ids from
+  before instead, and special's check should do the same.

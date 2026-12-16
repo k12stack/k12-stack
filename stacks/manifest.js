@@ -418,6 +418,7 @@ export default {
         "Trips",
         "Special transportation",
         "Incidents",
+        "State reports",
         "My bus",
         "What the rules ask"
       ],
@@ -432,6 +433,7 @@ export default {
           "Trips",
           "Special transportation",
           "Incidents",
+          "State reports",
           "My bus",
           "What the rules ask",
           "Import",
