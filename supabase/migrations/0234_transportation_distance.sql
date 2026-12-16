@@ -1,4 +1,4 @@
--- 0230 Transportation Stack, phase 4: distance and eligibility (docs/work-orders/2026-12-12-transportation.md;
+-- 0234 Transportation Stack, phase 4: distance and eligibility (docs/work-orders/2026-12-12-transportation.md;
 -- design in docs/design/transportation.md). Module `transportation`.
 --
 -- What this is: how far a rider lives from the campus, with how that was measured; the board's hazardous areas as
@@ -7,7 +7,7 @@
 -- Rules of the stack, set here:
 --   * Eligibility shows its measurement and its source (design rule 4). A distance on record says how it was
 --     measured and who recorded it. No function and no screen says a rider qualifies for anything: the card says
---     what the record shows and what the law and the handbook ask, as read in 0227.
+--     what the record shows and what the law and the handbook ask, as read in 0231.
 --   * Nothing is decided on an estimate. The built-in estimate is a straight line times the district's factor. The
 --     server works it out from the rider's home point and the campus's point; a person cannot type one. It is kept
 --     with what it was made from, and a category resting on it is never confirmed.
@@ -22,7 +22,7 @@
 --   * The Hazardous area category is confirmed with an area chosen from those, not with a typed sentence. Whether
 --     the home point falls inside the shape is shown and decides nothing: the category is about the walk to school.
 --   * The check card is for those who record eligibility. It says how far and whether a home point is inside an
---     area, and never where the home is. The point itself stays behind the logged reveal (0228).
+--     area, and never where the home is. The point itself stays behind the logged reveal (0232).
 --   * The campus's point is the campus's own location record (Core). Transportation reads it and keeps no copy.
 -- Not here: road distance, drive time and the routing worker; drawing a shape by clicking on the map; the adopted
 -- document as a file; hazardous-area miles and the 10 percent limit (state reports, a later phase).

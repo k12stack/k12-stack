@@ -2,7 +2,7 @@
 //   POST /enroll  { code, version, host }                        one-time setup code -> a worker id and secret (returned once)
 //   GET  /jobs    Authorization: Worker <id>.<secret>            the routing jobs that wait: points and counts, no names, no ids of people or stops
 //   POST /answer  Authorization: Worker <id>.<secret>  { job, answer }
-// A job never holds a student's name, a home point, a stop's name or any record id (0232 builds it that way and a test
+// A job never holds a student's name, a home point, a stop's name or any record id (0236 builds it that way and a test
 // reads it back). An answer changes nothing by itself: the database checks it against the job, and a person applies it
 // to a draft scenario. Nothing this function returns is a command.
 import { createClient } from "jsr:@supabase/supabase-js@2";

@@ -289,7 +289,7 @@ select t_ok(not (record_notice('student') ->> 'needs_ack')::boolean and (select 
   'Acknowledging the notice opens nothing by itself: the technician still reads no student');
 commit;
 
--- ------------------------------------------------------------------ the Transportation map's history (0229), in the demo
+-- ------------------------------------------------------------------ the Transportation map's history (0233), in the demo
 begin;
 select set_config('request.jwt.claims', sr_claim('transportation_specialist'), true);
 select tr_map() as trm \gset
@@ -307,7 +307,7 @@ select t_ok(jsonb_array_length(:'trs'::jsonb -> 'history') = 10 and not (:'trs':
   'The superintendent reads the map and its history, and is offered no undo');
 commit;
 
--- ------------------------------------------------------------------ distance and eligibility (0230), in the demo
+-- ------------------------------------------------------------------ distance and eligibility (0234), in the demo
 -- The made-up map is one map: every home, the campus landmarks and the sample hazardous area agree, so no check card in
 -- the demo opens on a record that argues with its own estimate.
 begin;

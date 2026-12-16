@@ -21,6 +21,19 @@ final class ServerTests: XCTestCase {
         }
     }
 
+    func testAServiceEndingCopiedFromTheDashboardIsDropped() throws {
+        for typed in ["https://db.example-district.org/rest/v1", "https://db.example-district.org/rest/v1/",
+                      "https://db.example-district.org/auth/v1", "https://db.example-district.org/REST/V1/"] {
+            let address = try ServerAddress(url: typed, key: "sb_publishable_test")
+            XCTAssertEqual(address.url.absoluteString, "https://db.example-district.org", typed)
+        }
+        // A district that runs K12 Stack under a path keeps that path.
+        let nested = try ServerAddress(url: "https://example-district.org/k12/rest/v1", key: "sb_publishable_test")
+        XCTAssertEqual(nested.url.absoluteString, "https://example-district.org/k12")
+        XCTAssertEqual(ServerRequests(address: nested).authSettings().url?.absoluteString,
+                       "https://example-district.org/k12/auth/v1/settings")
+    }
+
     func testASecretKeyIsRefused() {
         XCTAssertThrowsError(try ServerAddress(url: "https://db.example-district.org", key: "sb_secret_abc")) { error in
             XCTAssertEqual(error as? ServerAddress.Problem, .secretKey)
@@ -62,8 +75,13 @@ final class ServerTests: XCTestCase {
 
     func testTheAppCallsOnlyTheseFunctions() {
         XCTAssertEqual(Set(ServerCall.allCases.map(\.rawValue)), [
-            "whoami", "check_sign_in", "switch_hat", "start_demo", "end_demo",
-            "my_work", "my_measures", "my_processes", "process_step", "my_answers", "answer_step",
+            "whoami", "check_sign_in", "switch_hat", "demo_people", "start_demo", "end_demo",
+            "my_work", "my_work_review", "my_measures", "my_processes", "process_step", "my_answers", "answer_step",
+            "my_work_orders", "work_order_card", "update_work_order", "issue_part",
+            "approve_absence", "deny_absence", "approve_requisition", "decide_requisition", "approve_invoice", "ai_check",
+            "my_mileage", "log_tracked_mileage", "submit_expense_report",
+            "ai_district_key_status", "ai_district_key_save", "ai_district_key_remove",
+            "ai_my_key_status", "ai_my_key_save", "ai_my_key_remove",
         ])
     }
 
@@ -85,11 +103,11 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self), "{}")
     }
 
-    func testTheOnlyTableReadIsTheDemoList() throws {
-        let request = ServerRequests(address: try address()).demoPersonas(accessToken: "t")
-        XCTAssertEqual(request.httpMethod, "GET")
-        XCTAssertEqual(request.url?.path, "/rest/v1/demo_personas")
-        XCTAssertNil(request.httpBody)
+    func testThePhoneReadsNoTable() throws {
+        // The demo list was the one table read; it is now the demo_people function, so every request is a function call.
+        let request = ServerRequests(address: try address()).rpc(.demo_people, args: .null, accessToken: "t")
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.path, "/rest/v1/rpc/demo_people")
     }
 
     // MARK: Sign-in

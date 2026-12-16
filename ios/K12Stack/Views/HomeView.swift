@@ -6,17 +6,18 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
     @State private var draft = ""
-    @State private var showSettings = false
     @FocusState private var typing: Bool
 
     private let end = "end"
 
     var body: some View {
-        NavigationStack {
+        @Bindable var model = model
+        NavigationStack(path: $model.path) {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
+                        workOrders
                         waiting
                         if model.entries.isEmpty, model.pending == nil {
                             starters
@@ -35,6 +36,7 @@ struct HomeView: View {
                     }
                     .padding()
                 }
+                .background(Backdrop())
                 .onChange(of: model.entries.count) { _, _ in
                     withAnimation { proxy.scrollTo(end, anchor: .bottom) }
                 }
@@ -48,7 +50,7 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        showSettings = true
+                        model.settingsOpen = true
                     } label: {
                         Label("Settings", systemImage: "gearshape")
                     }
@@ -60,9 +62,19 @@ struct HomeView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { askBar }
-            .sheet(isPresented: $showSettings) {
+            .sheet(isPresented: $model.settingsOpen) {
                 SettingsView()
                     .environment(model)
+            }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .workOrders: WorkOrdersView()
+                case let .workOrder(id): WorkOrderView(id: id)
+                case .waiting: WaitingView()
+                case let .toDo(id): ToDoView(itemID: id)
+                case .mileage: MileageView()
+                case let .mileageDay(day): MileageDayView(day: day)
+                }
             }
         }
     }
@@ -86,31 +98,110 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private var waiting: some View {
-        CardFrame(title: model.work.isEmpty ? "Nothing is waiting on you" : "Waiting on you: \(model.work.count)") {
-            ForEach(model.work.prefix(6)) { item in
-                Button {
-                    if let link = model.webLink(item.link) { openURL(link) }
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title)
-                            .multilineTextAlignment(.leading)
-                        if !item.detail.isEmpty {
-                            Text(item.detail)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.leading)
+    /// The person's work orders, when that is part of their job: the next one on its own pane, and the way to it.
+    @ViewBuilder private var workOrders: some View {
+        if let list = model.workOrders, !list.open.isEmpty || (list.mayAssign && !list.waiting.isEmpty) {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeading(list.open.isEmpty ? "Work orders" : "Your work orders: \(list.open.count) open")
+                if let next = list.next {
+                    VStack(alignment: .leading, spacing: 12) {
+                        NavigationLink(value: Route.workOrder(next.id)) {
+                            HStack {
+                                WorkOrderRow(order: next, showsAssignee: false)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                                    .accessibilityHidden(true)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        HStack {
+                            if let campus = next.campus, campus.canGiveDirections {
+                                Button {
+                                    Directions.open(to: campus)
+                                } label: {
+                                    Label("Directions", systemImage: "car.fill")
+                                }
+                                .buttonStyle(.glass)
+                            }
+                            NavigationLink(value: Route.workOrder(next.id)) {
+                                Label("Work it", systemImage: "wrench.and.screwdriver")
+                            }
+                            .buttonStyle(.glassProminent)
                         }
                     }
+                    .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .pane()
+                }
+                if list.mayAssign, !list.waiting.isEmpty {
+                    Text(list.waiting.count == 1 ? "1 new work order needs someone." : "\(list.waiting.count) new work orders need someone.")
+                        .font(.footnote)
+                        .padding(.horizontal, 4)
+                }
+                NavigationLink(value: Route.workOrders) {
+                    Text("All work orders")
+                        .font(.footnote)
+                }
+                .padding(.horizontal, 4)
+            }
+        }
+    }
+
+    /// What is waiting on the person, each thing on its own pane.
+    @ViewBuilder private var waiting: some View {
+        let miles = model.mileage.due()
+        let count = model.work.count + (miles.isEmpty ? 0 : 1)
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeading(count == 0 ? "Nothing is waiting on you" : "Waiting on you: \(count)")
+            if let first = miles.first {
+                // The day's mileage, kept on this phone until the person approves it.
+                NavigationLink(value: miles.count == 1 ? Route.mileageDay(first.day) : Route.mileage) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(miles.count == 1 ? "Approve your mileage for \(MileageMath.dayTitle(first.day))" : "Approve your mileage: \(miles.count) days")
+                                .multilineTextAlignment(.leading)
+                            Text("\(MileageMath.milesText(miles.reduce(0) { $0 + $1.trackedMiles })) miles tracked on this phone")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                    .pane(radius: 18)
                 }
                 .buttonStyle(.plain)
-                .disabled(model.webLink(item.link) == nil)
+            }
+            ForEach(model.work.prefix(6)) { item in
+                NavigationLink(value: Route.toDo(item.id)) {
+                    HStack {
+                        WorkItemRow(item: item)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                    .pane(radius: 18)
+                }
+                .buttonStyle(.plain)
             }
             if model.work.count > 6 {
-                Text("\(model.work.count - 6) more in K12 Stack")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                NavigationLink(value: Route.waiting) {
+                    Text("See all \(model.work.count)")
+                        .font(.footnote)
+                }
+                .padding(.horizontal, 4)
             }
         }
     }
@@ -125,7 +216,7 @@ struct HomeView: View {
                     Button(offer.title) {
                         Task { await model.open(offer) }
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
                 }
                 Text("With the app closed, say \"Hey Siri, ask K12 Stack\" and then what you need.")
                     .font(.footnote)
@@ -140,7 +231,7 @@ struct HomeView: View {
             Text(text)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(Color.accentColor.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+                .pane(radius: 18, tint: .accentColor)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .accessibilityLabel("You said: \(text)")
         case let .text(text):
@@ -171,7 +262,7 @@ struct HomeView: View {
                     Button(choice.label) {
                         Task { await model.choose(choice) }
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
                     .disabled(model.busy)
                 }
                 if question.choices.count > 12 {
@@ -199,7 +290,7 @@ struct HomeView: View {
                     Button("Send it") {
                         Task { await model.send() }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .disabled(!card.ready || model.busy)
                     Menu("Change something") {
                         ForEach(pending.offer.facts, id: \.key) { fact in
@@ -217,7 +308,10 @@ struct HomeView: View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(model.question == nil ? "Ask, or say what you need" : "Your answer", text: $draft, axis: .vertical)
                 .lineLimit(1...4)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .pane(radius: 22)
                 .focused($typing)
                 .submitLabel(.send)
                 .onSubmit(sendDraft)
@@ -230,12 +324,25 @@ struct HomeView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
-        .background(.bar)
     }
 
     private func sendDraft() {
         let text = draft
         draft = ""
         Task { await model.submit(text) }
+    }
+}
+
+/// The heading over a group of panes.
+struct SectionHeading: View {
+    let text: LocalizedStringKey
+
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.headline)
+            .padding(.horizontal, 4)
+            .accessibilityAddTraits(.isHeader)
     }
 }

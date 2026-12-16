@@ -49,16 +49,22 @@ the session. No address or key is committed to the repository.
 ## Voice
 - **Any sentence.** "Ask K12 Stack" takes the person's own words. The assistant matches them by words against what
   that person's stacks publish, the same way the web App's bar does. When nothing matches it says what it can do.
-- **Named shortcuts** for the common asks, so they work in one breath and do not depend on a follow-up: check
-  stock, check a budget account, my room is too cold, my room is too hot, report a problem, request time off, start
-  a purchase request, what is waiting on me.
+- **Named shortcuts** for the common asks, so they work in one breath and do not depend on a follow-up: ask a
+  question (approvals, work orders, time to resolve, cleanliness, my KPIs, contractor pay, old invoices, my leave,
+  my requests, stock, a budget account), submit a work order, my room is too cold, my room is too hot, request time
+  off, start a purchase request, what is waiting on me, directions to my next work order. Apple allows ten; the
+  questions share one shortcut with the question as its parameter (0228, `docs/work-orders/2026-12-15-more-shortcuts.md`).
+- **A work order asks which kind first.** "Submit a work order" asks whether it is maintenance or technology, then
+  walks through that stack's own request.
+- **Each person hears their own department.** A question is answered only by the answers the server offers that
+  person, so maintenance hears maintenance work orders and technology hears technology tickets.
 - **One missing detail at a time.** Siri asks the stack's own question for each fact the server still needs.
 - **An unlocked phone, always.** Every shortcut requires authentication. A test fails if one does not.
 - **No shortcut opens the app.**
 
 ## What Siri says aloud
 A spoken answer can be overheard.
-- An answer its stack marks private (a budget account) is spoken as the stack's quiet sentence, which carries no
+- An answer its stack marks private (a budget account, old invoices, requisitions waiting for approval) is spoken as the stack's quiet sentence, which carries no
   amount. The amounts are on the card. The person can turn on "Say amounts aloud".
 - To-dos are counted aloud and never read out.
 - A measure's number is on the card, and spoken only with "Say amounts aloud" on.

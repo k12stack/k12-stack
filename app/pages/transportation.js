@@ -1,6 +1,6 @@
-// Transportation Stack, phase 2 (0228): riders, stops, runs, routes, drivers and the fleet, built by hand.
-// Phase 3 (0229): the Map. Stops move by dragging or by typing a point; every move is kept and can be undone.
-// Phase 4 (0230): distance and eligibility. A rider's check card, the built-in estimate, hazardous areas and the campus
+// Transportation Stack, phase 2 (0232): riders, stops, runs, routes, drivers and the fleet, built by hand.
+// Phase 3 (0233): the Map. Stops move by dragging or by typing a point; every move is kept and can be undone.
+// Phase 4 (0234): distance and eligibility. A rider's check card, the built-in estimate, hazardous areas and the campus
 // points distance is measured to. The card says what the record shows and what was read, never that a rider qualifies.
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
@@ -65,7 +65,7 @@ async function reveal(r, can) {
   }, 'A rider\'s home, stop and pickup adults are restricted. They are not shown in any list.');
 }
 
-// ---------- the eligibility check card (0230) ----------
+// ---------- the eligibility check card (0234) ----------
 // Recording: the estimate is never typed. Choosing "Built-in estimate" sends no distance, and the server works it out.
 function recordForm(r, k) {
   const c = k.record || {}, areas = (k.areas || []).map(a => ({ value: a.id, label: a.counts ? a.name : `${a.name} (cannot be confirmed today)` }));
@@ -316,7 +316,7 @@ const pages = {
     bind('[data-type]', 'click', (e, el) => typed(by[el.dataset.type]));
     bind('[data-undo]', 'click', (e, el) => act('tr_undo', { p_version: el.dataset.undo }, 'Undone'));
 
-    // Hazardous areas (0230). A policy is entered by one person and confirmed by another; an area is typed as its corners.
+    // Hazardous areas (0234). A policy is entered by one person and confirmed by another; an area is typed as its corners.
     const polForm = x => formDialog(x ? 'Change the policy' : 'Add a hazardous-area policy', [
       { name: 'title', label: 'Title of the policy', value: x?.title, required: true, full: true },
       { name: 'adopted', label: 'Date the board adopted it', type: 'date', value: x?.adopted_on, required: true },

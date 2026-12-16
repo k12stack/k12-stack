@@ -1,5 +1,5 @@
 -- fixture: none
--- Transportation Stack, phase 6 (0233): live buses. Positions come from a GPS provider (Zonar, read only, pulled by
+-- Transportation Stack, phase 6 (0237): live buses. Positions come from a GPS provider (Zonar, read only, pulled by
 -- the server) or from the simulator that drives the demo. A stop is reached when the bus comes near it, or passed
 -- when the bus reaches a later stop. A run is late when it is behind its stop times by the district's minutes, and
 -- only while its bus is reporting. Real lateness raises one event and tells the department head; the simulator's

@@ -2,14 +2,14 @@
 
 The Transportation Stack (`transportation`; module `transportation`; department Transportation). Work order
 `docs/work-orders/2026-12-12-transportation.md`; design `docs/design/transportation.md`; sources
-`docs/knowledge-base/transportation/`. Phase 1 (0227) is the rules, read. Phase 2 (0228) is the foundation and makes
-the stack live. Phase 3 (0229) is the map: stops and runs drawn, a stop moved by dragging, every edit a version with
-undo. Phase 4 (0230) is distance and eligibility: a built-in estimate, the board's hazardous-area policy and its
-areas as shapes, the landmark each campus is measured to, and a check card for each rider. Phase 5 (0231) is
+`docs/knowledge-base/transportation/`. Phase 1 (0231) is the rules, read. Phase 2 (0232) is the foundation and makes
+the stack live. Phase 3 (0233) is the map: stops and runs drawn, a stop moved by dragging, every edit a version with
+undo. Phase 4 (0234) is distance and eligibility: a built-in estimate, the board's hazardous-area policy and its
+areas as shapes, the landmark each campus is measured to, and a check card for each rider. Phase 5 (0235) is
 scenarios: a proposed set of runs kept apart from what is in force, compared, driven as a dry run, published a
-campus or a tier at a time, and rolled back if it has to be. Its routing worker (0232) is a program the district runs
+campus or a tier at a time, and rolled back if it has to be. Its routing worker (0236) is a program the district runs
 on its own server that measures a draft's runs on real roads; it receives points and counts, never a name. Phase 6
-(0233) is live: where each bus is, each run's state against its stop times, a late run told to Transportation once,
+(0237) is live: where each bus is, each run's state against its stop times, a late run told to Transportation once,
 planned against actual, and the parent's bus card in the family portal. The built-in simulator drives the runs until
 a district connects Zonar.
 
@@ -33,7 +33,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
 - **Eligibility waits for a person.** `tr_record_eligibility` records a category, the distance and how it was
   measured, and says "Pause and confirm". A Manager or above confirms (`tr_confirm_eligibility`). Earlier answers
   are kept; one is current. **No function or screen says a rider is eligible for funding.**
-- **An estimate never decides** (0230, design rule 4). The built-in estimate is a straight line from the home point
+- **An estimate never decides** (0234, design rule 4). The built-in estimate is a straight line from the home point
   to the campus's point, times `transportation_estimate_factor` (1.3 by default). The server works it out; a person
   cannot type one, and cannot type a routing engine's answer (no routing worker is connected, and the provider
   setting offers only the built-in estimate). Two or more miles is not confirmed with no distance, with an estimate,
@@ -41,7 +41,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   confirmed on an estimate either; at a measured two miles or more it can be confirmed (the reason can be something
   other than distance) and the card asks a person to look. District choice does not rest on a distance. A typed
   distance has two decimal places at most and is kept as typed: 1.996 is refused, not rounded up to 2.
-- **A hazardous area is one the district drew from its board's policy** (0230, principle 5). `tr_hazard_policies`
+- **A hazardous area is one the district drew from its board's policy** (0234, principle 5). `tr_hazard_policies`
   holds the policy's title, the day the board adopted it, where the adopted document is kept, and an end date if it
   has one. A second person confirms the policy, and not before its adoption date. `tr_hazard_areas` holds each
   area's name, kind (hazardous traffic conditions, high risk of violence), the board's words for why, and its shape
@@ -64,7 +64,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   is before a second person has seen it), and whether the record agrees with the estimate. Opening a card is not
   logged as a reveal: it shows a distance, which the rider list already shows. Each line is passed, failed or a
   warning, with the fix. The card carries no coordinates and no address. Record and Confirm open from the card.
-- **A scenario is never published in one step** (0231, design rule 1). `tr_create_scenario` copies every run in
+- **A scenario is never published in one step** (0235, design rule 1). `tr_create_scenario` copies every run in
   use, its stops and where each rider boards. Edits to the copy (`tr_scenario_save_run`, `tr_scenario_set_stops`,
   `tr_scenario_move_stop`, `tr_scenario_place_rider`) change nothing in force. `tr_scenario_compare` sets it beside
   what is in force: riders moved, riders left without a seat, runs changed, added and closed, buses, miles and the
@@ -73,8 +73,8 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   one tier (`tr_publish`), after `tr_publish_check` shows every check. A check that stops cannot be overridden:
   no bus for a run, a changed run not driven or driven with a problem, a rider who would be left on a closed run or
   at a stop their run no longer makes. A publish takes effect the day it is made: each rider it moves gets a new
-  assignment from that day, and each run whose stops change gets a version (0229) named for the scenario.
-- **Live positions are read, kept a short time, and say nothing of a rider** (0233). Positions come from the built-in
+  assignment from that day, and each run whose stops change gets a version (0233) named for the scenario.
+- **Live positions are read, kept a short time, and say nothing of a rider** (0237). Positions come from the built-in
   simulator (the default: `transportation_gps_provider` Simulator; it drives only a demo district or a sandbox, never
   a real district, so no family or office screen there can show a made-up bus) or from Zonar (`zonar-pull`, read-only account,
   user name and password encrypted in `connection_tokens`). One provider at a time. A reading ahead of the clock by
@@ -91,14 +91,14 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   choice): once a run and day, to the guardians of riders whose stop the bus has not reached, saying the bus number,
   the minutes and the last report time, never a stop or a name, and only to a guardian who may see that child's card.
   A sandbox sends none.
-- **The parent's card follows Student Records' rules** (0233). `tr_family_bus` answers only a signed-in guardian, for
+- **The parent's card follows Student Records' rules** (0237). `tr_family_bus` answers only a signed-in guardian, for
   their own child, when the link is active and verified, the parent may receive information, the guardian is not a
   restricted contact, no court order about possession or pickup names them (reviewed with a limit, or not yet
   reviewed), no order restricts their contact, and no other guardian's address is kept confidential. Each opening is
   logged in `disclosure_log` (area transportation), as the rest of the portal is. It shows the stop, time, bus, whether the run is late, when the bus reached the stop, and the bus's
   point only while it is within `transportation_parent_bus_meters` (default 800) of the stop. Counsel should confirm
   this rule, including the confidential address rule, before a district turns the card on for families.
-- **Road routing proposes; a person applies and publishes** (0232, design rules 4 and 6). A Manager or above adds a
+- **Road routing proposes; a person applies and publishes** (0236, design rules 4 and 6). A Manager or above adds a
   routing worker with a one-time setup code (`tr_create_worker_enrollment`, one hour, one use, kept only as a hash)
   and can remove it (`tr_revoke_worker`). A Specialist asks for road routing of one campus and direction in a draft
   (`tr_request_routing`). The job holds the campus's point, each stop's point with how many board there, and each
@@ -138,7 +138,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   545.426, `road.door_capacity`). A person reads it.
 - **One vehicle, one route. One driver, one route.** A route in use does not share its vehicle or its driver.
   A run with riders is not moved to another campus, direction or route until they are moved.
-- **The map carries no rider** (0229). `tr_map` returns depots, stops with a boarding count, runs as straight lines
+- **The map carries no rider** (0233). `tr_map` returns depots, stops with a boarding count, runs as straight lines
   between their stops in order, and the recent changes. No rider, home point or address is in it. A straight line is
   not the road the bus drives and the screen says so. A rider's home point reaches a map only inside the reveal
   dialog, after the opening is on record, and that view is not remembered.
@@ -160,7 +160,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   file asks for is printed under the map as plain words. The map library
   (MapLibre, in `app/vendor/`) is loaded only by the Map screen and the reveal dialog, and fetches nothing else.
 - **Screens read server functions.** `authenticated` has no select on any district `tr_` table.
-- **What the rules ask is data** (0227): `tr_sources`, `tr_requirements`. Nine sources were not read and say so.
+- **What the rules ask is data** (0231): `tr_sources`, `tr_requirements`. Nine sources were not read and say so.
   Nothing rests on them. No attorney has reviewed any reading.
 
 ## Authority (department Transportation)
@@ -172,7 +172,7 @@ dry run, draft a notice): Specialist. `transportation.driver.manage`, `transport
 `transportation.scenario.publish` (publish a stage, roll one back): Manager.
 
 ## After it is applied
-Load the demo seeds once more after 0228, 0229 and 0230 (`scripts/load-demo.sh`, by the owner's yes: a reload is not
+Load the demo seeds once more after 0232, 0233 and 0234 (`scripts/load-demo.sh`, by the owner's yes: a reload is not
 additions only). The transportation seed runs once per district: where an earlier build of it has already been
 loaded, it adds nothing, so phase 4's sample policy, area and campus landmarks arrive only with a first load. The
 seed places each sample home to fit its category and records the distances from the same geometry the check card
@@ -186,56 +186,56 @@ district that already has the earlier sample data. It is in its dry run and noth
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
-`tr_versions` (0229; holds no ids inside its before and after, so a sandbox copy renumbers it), `tr_hazard_policies`,
-`tr_hazard_areas`, `tr_campus_points` (0230), `tr_scenarios`, `tr_scenario_runs`, `tr_scenario_stops`,
+`tr_versions` (0233; holds no ids inside its before and after, so a sandbox copy renumbers it), `tr_hazard_policies`,
+`tr_hazard_areas`, `tr_campus_points` (0234), `tr_scenarios`, `tr_scenario_runs`, `tr_scenario_stops`,
 `tr_scenario_riders`, `tr_dry_runs`, `tr_publications`, `tr_publication_runs`, `tr_publication_assignments`,
-`tr_notices` (0231; `tr_assignments` gains `publication`, the publish that made the assignment), `tr_workers`,
-`tr_worker_enrollments`, `tr_routing_jobs` (0232; `tr_scenario_runs` gains its road miles, minutes, the stop order
+`tr_notices` (0235; `tr_assignments` gains `publication`, the publish that made the assignment), `tr_workers`,
+`tr_worker_enrollments`, `tr_routing_jobs` (0236; `tr_scenario_runs` gains its road miles, minutes, the stop order
 they were measured for and when), `tr_gps_units`, `tr_positions`, `tr_stop_visits`, `tr_late_runs`,
-`tr_gps_connections` (0233; positions are not under legal hold, visits and late runs are).
+`tr_gps_connections` (0237; positions are not under legal hold, visits and late runs are).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
 ## Events
 Published: `transportation.rider.assigned` `{rider, run, direction, on}`; `transportation.scenario.published` and
-`transportation.scenario.rolled_back` (0231: ids and counts; no rider, no stop). A publish sends one event for the
-stage, not one for each rider it moves. `transportation.run.late` `{run, day, minutes}` (0233, real feeds only).
+`transportation.scenario.rolled_back` (0235: ids and counts; no rider, no stop). A publish sends one event for the
+stage, not one for each rider it moves. `transportation.run.late` `{run, day, minutes}` (0237, real feeds only).
 Listens to `student.enrollment.started`,
-`student.enrollment.ended`, `student.court_order.reviewed`. No notice is sent by the system (0231 drafts them).
+`student.enrollment.ended`, `student.court_order.reviewed`. No notice is sent by the system (0235 drafts them).
 Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation_runs`.
 
 ## Settings
 Category Transportation, owned by the department (Manager and above open the screen): `transportation_map_background`
 (None, District map file) and `transportation_map_file`; `transportation_distance_provider` (Built-in estimate is
 the only choice until a routing worker is connected), `transportation_estimate_factor` (1 to 2, default 1.3) and
-`transportation_measuring_standard` (0230); `transportation_estimate_speed_mph` (5 to 45, default 20) and
-`transportation_bell_margin_minutes` (0 to 60, default 10), which shape only the built-in planner's times (0231);
+`transportation_measuring_standard` (0234); `transportation_estimate_speed_mph` (5 to 45, default 20) and
+`transportation_bell_margin_minutes` (0 to 60, default 10), which shape only the built-in planner's times (0235);
 `transportation_stop_minutes` (0 to 10, default 1), the minutes at each stop when a routing worker's drive becomes
-stop times (0232). `transportation_gps_provider` (Simulator, Zonar), `transportation_late_minutes` (3 to 60, default
+stop times (0236). `transportation_gps_provider` (Simulator, Zonar), `transportation_late_minutes` (3 to 60, default
 10), `transportation_arrive_meters` (50 to 500, default 150), `transportation_parent_bus_meters` (100 to 3000,
 default 800), `transportation_family_late_email` (default off), `transportation_position_days` (1 to 365, default
-30) (0233).
+30) (0237).
 
 ## Tests
-`tests/rules.test.sql` (0227): the sources and items, and that nothing unread is counted.
-`tests/foundation.test.sql` (0228): who opens what; depots, vehicles, drivers; tiers, stops, routes, runs; riders by
+`tests/rules.test.sql` (0231): the sources and items, and that nothing unread is counted.
+`tests/foundation.test.sql` (0232): who opens what; depots, vehicles, drivers; tiers, stops, routes, runs; riders by
 share and by event; no copied names; the reveal and its log; eligibility and its refusals; assignments, the event's
 payload, capacity; campus change and court order; the three import kinds.
-`tests/maps.test.sql` (0229): the two settings; a version for each kind of stop edit and for a run's stops; undo, its
+`tests/maps.test.sql` (0233): the two settings; a version for each kind of stop edit and for a run's stops; undo, its
 refusals and where it is offered; the map carries no rider; the file address rule; a second district sees nothing.
 Not checked there: the import leaving a version, the legal-hold refusal on a run's stops, two people undoing at once.
-`tests/distance.test.sql` (0230): the three settings; the estimate and that it cannot be typed; the policy, its
+`tests/distance.test.sql` (0234): the three settings; the estimate and that it cannot be typed; the policy, its
 second person and its dates; areas, their shapes and taking one out of use; the campus landmark; the check card and
 that it carries no point; what is and is not confirmed for each category; a second district sees nothing.
-`tests/scenarios.test.sql` (0231): who builds and who publishes; the copy and that editing it changes nothing in
+`tests/scenarios.test.sql` (0235): who builds and who publishes; the copy and that editing it changes nothing in
 force; compare; the planner and its labels; the dry run and what resets it; each check that stops a publish; a
 staged publish, its versions, assignments and event; rollback, the hand-moved rider it leaves, and its refusal;
 notices and that none is sent; that a read names no rider; a second district sees nothing.
-`tests/routing.test.sql` (0232): who adds, asks and applies; the setup code and its hash; that a job holds points
+`tests/routing.test.sql` (0236): who adds, asks and applies; the setup code and its hash; that a job holds points
 and counts and no name or id; the worker's door for the service account only; each check on an answer; failed,
 out-of-date, cancelled and handed-on jobs; applying to a draft and the times it works out; road miles marked when
 the order changes; that nothing in force moves; removing a worker.
-`tests/live.test.sql` (0233): no live table is readable; the settings; no simulator in a real district; the
+`tests/live.test.sql` (0237): no live table is readable; the settings; no simulator in a real district; the
 simulator's path, waits and late run, and that it tells no one; the run states; units and their refusals; readings taken, unknown and refused; reaching
 and passing a stop; driving by a later stop early; the end of a run at the school; one notice to the office for a late run; marking it seen; the family email only when on and
 only once, with no stop or name, and none to a parent an order keeps from pickup; the parent's card, each refusal and

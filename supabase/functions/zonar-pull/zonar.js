@@ -1,4 +1,4 @@
-// Reading bus positions from Zonar (Transportation phase 6, 0233). Plain functions, no Deno, so node can test them.
+// Reading bus positions from Zonar (Transportation phase 6, 0237). Plain functions, no Deno, so node can test them.
 //
 // NOT VERIFIED: Zonar's API documentation was not read beyond its overview (docs/knowledge-base/transportation, the
 // GPS row). The request below uses the names that overview gives (showposition, current) and asks for JSON; the

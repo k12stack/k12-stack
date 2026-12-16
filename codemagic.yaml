@@ -3,7 +3,8 @@
 # Workflow 1 needs no Apple account. Workflow 2 needs the Apple Developer Program and an
 # App Store Connect API key added in Codemagic's team settings (never in this repository).
 # The server address a build carries comes from a Codemagic variable group named k12stack_server
-# (K12_SERVER_URL, K12_SERVER_KEY, K12_WEB_URL). The key is the publishable one the web App uses.
+# (K12_SERVER_URL, K12_SERVER_KEY, K12_WEB_URL, and optionally K12_DEMO_SERVER_URL, K12_DEMO_SERVER_KEY,
+# K12_DEMO_WEB_URL for a separate demo district). The keys are publishable ones, as the web App uses.
 workflows:
   ios-compile-check:
     name: K12 Stack app, compile and test (no signing)
@@ -57,6 +58,9 @@ workflows:
             echo "K12_SERVER_URL = $(esc "${K12_SERVER_URL:-}")"
             echo "K12_SERVER_KEY = ${K12_SERVER_KEY:-}"
             echo "K12_WEB_URL = $(esc "${K12_WEB_URL:-}")"
+            echo "K12_DEMO_SERVER_URL = $(esc "${K12_DEMO_SERVER_URL:-}")"
+            echo "K12_DEMO_SERVER_KEY = ${K12_DEMO_SERVER_KEY:-}"
+            echo "K12_DEMO_WEB_URL = $(esc "${K12_DEMO_WEB_URL:-}")"
           } > ios/Config/Server.local.xcconfig
       - name: Generate Xcode project
         script: brew install xcodegen && cd ios && xcodegen generate

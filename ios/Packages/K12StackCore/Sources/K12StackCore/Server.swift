@@ -1,21 +1,45 @@
 import Foundation
 
 /// Every server function the iPhone app may call. app/tests/ios.test.mjs keeps this list honest: the app can
-/// call nothing that is not here, and nothing is here that the web App's own server does not answer.
-/// The app reads no table of record and writes nothing itself. A request is sent by process_step, which runs
-/// the stack's own function with the person's own access.
+/// call nothing that is not here, and nothing is here that the database does not publish to signed-in people.
+/// The app reads no table and holds no rule. A request is sent by process_step, and work is done by the stacks'
+/// own functions (update_work_order, issue_part, approve_absence, deny_absence), which the web App's stack screens
+/// call too, with the person's own access and the stack's own checks.
 public enum ServerCall: String, CaseIterable, Sendable {
     case whoami
     case check_sign_in
     case switch_hat
+    case demo_people
     case start_demo
     case end_demo
     case my_work
+    case my_work_review
     case my_measures
     case my_processes
     case process_step
     case my_answers
     case answer_step
+    case my_work_orders
+    case work_order_card
+    case update_work_order
+    case issue_part
+    case approve_absence
+    case deny_absence
+    case approve_requisition
+    case decide_requisition
+    case approve_invoice
+    case ai_check
+    // Mileage the phone tracks (Finance 0133, Core 0230): the district's rate and the person's own report, a day's
+    // approved miles, and sending the month's report to the person's supervisor.
+    case my_mileage
+    case log_tracked_mileage
+    case submit_expense_report
+    case ai_district_key_status
+    case ai_district_key_save
+    case ai_district_key_remove
+    case ai_my_key_status
+    case ai_my_key_save
+    case ai_my_key_remove
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -50,7 +74,7 @@ public enum ServerError: Error, Equatable, Sendable {
     public static func from(status: Int, body: Data) -> ServerError {
         let json = (try? JSONValue.parse(body)) ?? .null
         let message = json["message"]?.string ?? json["error_description"]?.string ?? json["msg"]?.string
-            ?? json["error"]?.string
+            ?? json["error"]?.string ?? json["reason"]?.string
             ?? (status == 429 ? "Too many tries. Wait a minute and try again." : "K12 Stack answered with an error (\(status)).")
         return .rejected(status: status, code: json["code"]?.string ?? json["error_code"]?.string, message: message)
     }
@@ -83,9 +107,7 @@ public struct ServerAddress: Codable, Sendable, Equatable {
         guard parts.scheme?.lowercased() == "https" else { throw Problem.notHTTPS }
         parts.query = nil
         parts.fragment = nil
-        var path = parts.path
-        while path.hasSuffix("/") { path.removeLast() }
-        parts.path = path
+        parts.path = Self.basePath(parts.path)
         guard let cleaned = parts.url else { throw Problem.notAnAddress }
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw Problem.missingKey }
@@ -110,6 +132,23 @@ public struct ServerAddress: Codable, Sendable, Equatable {
               let address = try? ServerAddress(url: url, key: key, web: value("web"))
         else { return nil }
         self = address
+    }
+
+    /// The server's own address, without a trailing slash or the ending of one of its services ("/rest/v1"),
+    /// which people often copy from the dashboard. The app adds those endings itself, so a second one fails.
+    static func basePath(_ raw: String) -> String {
+        var path = raw
+        var changed = true
+        while changed {
+            changed = false
+            while path.hasSuffix("/") { path.removeLast(); changed = true }
+            for ending in ["/rest/v1", "/auth/v1", "/functions/v1", "/storage/v1", "/graphql/v1"]
+            where path.lowercased().hasSuffix(ending) {
+                path.removeLast(ending.count)
+                changed = true
+            }
+        }
+        return path
     }
 
     /// A key that would let the app act as the server itself. It must never be on a phone.
@@ -210,13 +249,15 @@ public struct ServerRequests: Sendable, Equatable {
         return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: accessToken, body: body)
     }
 
-    /// The demo district's list of people to try. The only table the app reads, as on the web.
-    public func demoPersonas(accessToken: String) -> URLRequest {
-        request("GET", endpoint("/rest/v1/demo_personas", query: [
-            URLQueryItem(name: "select", value: "key,label,stack,role_label,sort,person"),
-            URLQueryItem(name: "order", value: "sort"),
-        ]), accessToken: accessToken)
+    /// One of the district's own services (EdgeFunction), run as the signed-in person. It may take longer than a
+    /// database function, because it may wait on a model.
+    public func function(_ function: EdgeFunction, body: JSONValue, accessToken: String) -> URLRequest {
+        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)"), accessToken: accessToken, body: body)
+        made.timeoutInterval = Self.functionTimeout
+        return made
     }
+
+    public static let functionTimeout: TimeInterval = 75
 
     // MARK: Sign-in
 

@@ -26,11 +26,29 @@ const swift = files(ios, '.swift');
 const appSwift = swift.filter((f) => f.includes('/K12Stack/'));
 const sourceSwift = swift.filter((f) => !f.includes('/Tests/'));
 
-// What the web App may call, plus the two functions the answers pull request adds (0226).
+// What the web App may call (0226 added the answers), the demo people list (0227), and the stacks' own functions
+// the web App's stack screens call to do the work: the phone does the work itself instead of opening the web.
+// Each of them checks the person's role and access on the server; the phone holds no rule.
 const MAY_CALL = [
-  'whoami', 'check_sign_in', 'switch_hat', 'start_demo', 'end_demo',
-  'my_work', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
+  'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo',
+  'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
+  'ai_check',
+  // Work Orders (0004, 0227)
+  'my_work_orders', 'work_order_card', 'update_work_order', 'issue_part',
+  // Human Resource leave decisions (0019)
+  'approve_absence', 'deny_absence',
+  // Finance approvals (0003, 0086, 0091): the decision card's Approve, Hold (send back) and Decline
+  'approve_requisition', 'decide_requisition', 'approve_invoice',
+  // Mileage the phone tracks (0133, 0230): only the day's date, miles and description, after the person approves it
+  'my_mileage', 'log_tracked_mileage', 'submit_expense_report',
+  // Help on a work order (0229): which ChatGPT or Claude key answers, the district's or the person's own (0201).
+  // The key goes to the server once and never comes back: these return only its last four characters.
+  'ai_district_key_status', 'ai_district_key_save', 'ai_district_key_remove',
+  'ai_my_key_status', 'ai_my_key_save', 'ai_my_key_remove',
 ];
+
+// The district's own services the phone may reach, as the signed-in person. Each asks the database first.
+const MAY_REACH = ['wo-help'];
 
 test('the phone calls only the server functions the App may call', () => {
   const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
@@ -49,6 +67,35 @@ test('the phone calls only the server functions the App may call', () => {
   }
 });
 
+test('the phone reaches only the district services it may, and each one exists', () => {
+  const help = read('ios/Packages/K12StackCore/Sources/K12StackCore/Help.swift');
+  const body = help.match(/enum EdgeFunction[^{]*\{([\s\S]*?)\n\}/);
+  assert.ok(body, 'EdgeFunction is missing');
+  const names = [...body[1].matchAll(/case\s+\w+\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(names, MAY_REACH);
+  for (const name of names) {
+    assert.ok(existsSync(join(root, 'supabase', 'functions', name, 'index.ts')), `${name} is not a service in this repository`);
+  }
+  for (const file of sourceSwift) {
+    const text = readFileSync(file, 'utf8');
+    const reached = [...text.matchAll(/functions\/v1\/([a-z-]+)/g)].map((m) => m[1]);
+    assert.deepEqual(reached, [], `${file} names a service directly instead of through EdgeFunction`);
+  }
+});
+
+test('Spanish is offered, and the microphone, speech and camera say why they are asked for', () => {
+  const plist = read('ios/Config/Info.plist');
+  assert.ok(/<key>CFBundleLocalizations<\/key>\s*<array>\s*<string>en<\/string>\s*<string>es<\/string>/.test(plist), 'Info.plist must list English and Spanish');
+  for (const key of ['NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription', 'NSCameraUsageDescription']) {
+    assert.ok(new RegExp(`<key>${key}</key>\\s*<string>[^<]{20,}</string>`).test(plist), `${key} must say why`);
+  }
+  const strings = JSON.parse(read('ios/K12Stack/Resources/Localizable.xcstrings'));
+  const translated = Object.values(strings.strings).filter((s) => s.localizations?.es?.stringUnit?.value).length;
+  assert.ok(translated >= 150, 'the app\'s own words are in Spanish');
+  // A Spanish note is kept with its English, so every reader of the work order can follow it.
+  assert.ok(/NoteText\.forWorkOrder\(english:/.test(read('ios/K12Stack/Views/NoteComposer.swift')));
+});
+
 test('the network is reached in one place only', () => {
   for (const file of sourceSwift) {
     if (file.endsWith('/Services/Backend.swift')) continue;
@@ -59,10 +106,24 @@ test('the network is reached in one place only', () => {
   assert.ok(/URLSessionConfiguration\.ephemeral/.test(backend), 'Backend must not cache replies on the phone');
 });
 
-test('the only table read is the demo people list', () => {
-  const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
-  const tables = [...server.matchAll(/rest\/v1\/([a-z_]+)/g)].map((m) => m[1]).filter((t) => t !== 'rpc');
-  assert.deepEqual([...new Set(tables)], ['demo_personas']);
+test('the phone reads no table: everything comes from a server function', () => {
+  for (const file of sourceSwift) {
+    const text = readFileSync(file, 'utf8');
+    const tables = [...text.matchAll(/rest\/v1\/([a-z_]+)/g)].map((m) => m[1]).filter((t) => t !== 'rpc');
+    assert.deepEqual(tables, [], `${file} reads a table`);
+  }
+});
+
+test('Apple Intelligence asks the district first and never sends what was said', () => {
+  const ai = read('ios/K12Stack/Services/AppleIntelligence.swift');
+  assert.ok(/districtRefusal\(\.navigate\)/.test(ai) && /districtRefusal\(\.troubleshoot\)/.test(ai), 'each use asks ai_check first');
+  const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/Navigate.swift');
+  const args = core.match(/func checkArgs[\s\S]*?\n    \}/);
+  assert.ok(args, 'checkArgs is missing');
+  assert.ok(!/said|sentence|prompt|title|detail/.test(args[0]), 'the check must not carry what the person said');
+  const vendors = read('supabase/seed/demo_learning.sql');
+  assert.ok(vendors.includes(`'Apple Intelligence on this device'`), 'the demo district approves the phone model by name');
+  assert.ok(core.includes('"Apple Intelligence on this device"'), 'the phone asks under the approved name');
 });
 
 test('every Siri shortcut needs an unlocked phone and none opens the app', () => {
@@ -81,6 +142,26 @@ test('every Siri shortcut needs an unlocked phone and none opens the app', () =>
   assert.ok(found >= 4, 'the Siri shortcuts are missing');
 });
 
+test('Siri knows at most ten shortcuts, each with the app name, and a work order asks which kind first', () => {
+  // Apple allows an app ten App Shortcuts; an eleventh fails the build (Core 0228, docs/design/voice.md).
+  const text = read('ios/K12Stack/Intents/Intents.swift');
+  const provider = text.slice(text.indexOf('struct K12StackShortcuts'));
+  const shortcuts = provider.split('AppShortcut(').slice(1);
+  assert.ok(shortcuts.length >= 4 && shortcuts.length <= 10, `${shortcuts.length} App Shortcuts: Apple allows ten`);
+  for (const one of shortcuts) {
+    const phrases = [...one.matchAll(/^\s*"(.*)",$/gm)].map((m) => m[1]);
+    assert.ok(phrases.length > 0, 'a shortcut has no phrases');
+    for (const phrase of phrases) {
+      assert.ok(phrase.includes('\\(.applicationName)'), `"${phrase}" does not name the app`);
+      assert.ok((phrase.match(/\\\(\\\./g) || []).length <= 1, `"${phrase}" holds more than one parameter`);
+    }
+  }
+  const ask = read('ios/K12Stack/Intents/AskAbout.swift');
+  const submit = ask.slice(ask.indexOf('struct SubmitWorkOrderIntent'));
+  assert.ok(submit.indexOf('var kind') < submit.indexOf('var problem'), 'the kind of work order is asked before the problem');
+  assert.ok(/maintenance or a technology work order/.test(submit), 'Siri asks whether it is maintenance or technology');
+});
+
 test('a request is sent by voice only after the read-back is confirmed', () => {
   const text = read('ios/K12Stack/Intents/Conversation.swift');
   const confirm = text.indexOf('requestConfirmation(');
@@ -97,7 +178,8 @@ test('a request is sent by voice only after the read-back is confirmed', () => {
 
 test('no address, key or team is committed, and the generated project is not', () => {
   const config = read('ios/Config/Signing.xcconfig');
-  for (const name of ['K12STACK_TEAM_ID', 'K12_SERVER_URL', 'K12_SERVER_KEY', 'K12_WEB_URL']) {
+  for (const name of ['K12STACK_TEAM_ID', 'K12_SERVER_URL', 'K12_SERVER_KEY', 'K12_WEB_URL',
+    'K12_DEMO_SERVER_URL', 'K12_DEMO_SERVER_KEY', 'K12_DEMO_WEB_URL']) {
     assert.ok(new RegExp(`^${name} =\\s*$`, 'm').test(config), `${name} must be empty in the repository`);
   }
   assert.ok(!existsSync(join(ios, 'K12Stack.xcodeproj')), 'the Xcode project is generated, not committed');
@@ -127,4 +209,69 @@ test('the cloud builds start by hand and carry no secret', () => {
   const actions = read('.github/workflows/ios.yml');
   assert.ok(!/secrets\./.test(actions), 'the iOS check must need no secret');
   assert.ok(/CODE_SIGNING_ALLOWED=NO/.test(actions), 'the iOS check must not sign');
+});
+
+test('the encryption answer in Info.plist still matches the code', () => {
+  // The owner answered Apple's question "None of the algorithms mentioned above", so Info.plist says false.
+  // That holds while the app uses only the system's HTTPS, the Keychain and a SHA-256 hash for sign-in.
+  const plist = read('ios/Config/Info.plist');
+  assert.ok(/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(plist), 'Info.plist must carry the encryption answer');
+  for (const file of sourceSwift) {
+    const text = code(readFileSync(file, 'utf8'));
+    assert.ok(!/import CommonCrypto|\bAES\b|ChaChaPoly|SecKeyCreateEncryptedData|SecKeyEncrypt|\bCCCrypt\b/.test(text),
+      `${file} adds its own encryption: ask the owner to answer Apple's encryption question again before shipping`);
+    if (/import CryptoKit/.test(text)) {
+      const uses = text.match(/\b(SHA256|SHA384|SHA512|Insecure|AES|ChaChaPoly|HMAC|P256|P384|P521|Curve25519|HKDF)\b/g) || [];
+      for (const u of uses) assert.ok(/^SHA(256|384|512)$/.test(u), `${file} uses CryptoKit ${u}: the encryption answer needs a fresh look`);
+    }
+  }
+});
+
+test('mileage tracking is the person\'s choice and the route never leaves the phone', () => {
+  // Location is read in one place, and that place never talks to the server.
+  for (const file of appSwift) {
+    const text = code(readFileSync(file, 'utf8'));
+    if (/CLLocationManager\b/.test(text)) {
+      assert.ok(file.endsWith('/Services/MileageTracker.swift'), `${file} reads the phone's location outside MileageTracker`);
+      assert.ok(!/backend|Backend|ServerCall|\.call\(/.test(text), 'MileageTracker must not talk to the server');
+    }
+  }
+  // What is sent for a day: its date, its miles and a description. Nothing that says where.
+  const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/Mileage.swift');
+  const args = core.match(/static func args\(for day[\s\S]*?\n    \}/);
+  assert.ok(args, 'MileageReview.args is missing');
+  const keys = [...args[0].matchAll(/"(p_[a-z_]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(keys, ['p_on', 'p_miles', 'p_description']);
+  assert.ok(!/lat|lon|place|from|to:/.test(args[0].replace(/claimed\(countsCommute/g, '')), 'a day must not carry where the driving was');
+  // Places and trips are PII: nothing in the mileage code hands them to an outside service (no map tiles,
+  // no geocoding, no network of its own). The only thing sent is the approved day above, to the district's server.
+  for (const file of ['ios/K12Stack/Services/MileageTracker.swift', 'ios/K12Stack/Services/MileageStore.swift',
+    'ios/K12Stack/Views/MileageView.swift', 'ios/Packages/K12StackCore/Sources/K12StackCore/Mileage.swift']) {
+    const text = code(read(file));
+    assert.ok(!/import MapKit|\bMap\(|CLGeocoder|MKLocalSearch|MKDirections|URLSession|URLRequest|openURL|maps\.apple/.test(text),
+      `${file} must not send a place or a trip to an outside service`);
+  }
+  // Off until the person turns it on.
+  const store = read('ios/K12Stack/Services/MileageStore.swift');
+  assert.ok(/var enabled = false/.test(store), 'mileage tracking must start off');
+  assert.ok(/completeFileProtectionUntilFirstUserAuthentication/.test(store) && /isExcludedFromBackup = true/.test(store),
+    'trips are protected by the passcode and left out of backups');
+  // The phone says why it asks, and may track in the background only for this.
+  const plist = read('ios/Config/Info.plist');
+  for (const key of ['NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription']) {
+    assert.ok(plist.includes(`<key>${key}</key>`), `Info.plist must say why it asks (${key})`);
+  }
+  assert.ok(/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>location<\/string>/.test(plist), 'background location is declared');
+});
+
+test('every screen shares the glass look, and it turns solid when transparency is turned down', () => {
+  const glass = code(read('ios/K12Stack/Views/Glass.swift'));
+  for (const setting of ['accessibilityReduceTransparency', 'colorSchemeContrast']) {
+    assert.ok(glass.includes(setting), `Glass.swift must follow ${setting}`);
+  }
+  for (const file of sourceSwift.filter((f) => f.includes('/Views/'))) {
+    const text = code(readFileSync(file, 'utf8'));
+    if (/\b(List|Form) \{/.test(text)) assert.ok(text.includes('.glassList()'), `${file} has a list without the shared look`);
+    assert.ok(!/secondarySystemBackground/.test(text) || file.endsWith('Glass.swift'), `${file} draws its own card: use .pane()`);
+  }
 });

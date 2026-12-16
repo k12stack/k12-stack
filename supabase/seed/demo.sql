@@ -26,6 +26,10 @@ update settings set value = '"Demo ISD (synthetic)"' where key = 'district_name'
 update settings set value = '"DEMO"' where key = 'district_short';
 update settings set value = 'true' where key = 'demo_mode';
 update settings set value = '"RENT"' where key = 'rental_revenue_account';
+-- Mileage in the demo (0133, 0230). A made-up rate for a made-up district, not a published one: a real district enters
+-- its own from its travel policy. The commute setting stays empty, so the phone leaves home-to-base driving out.
+update settings set value = '0.7', basis = 'Demo value (synthetic). Not a published or adopted rate.' where key = 'travel_mileage_rate';
+update settings set value = '"TRAVEL"' where key = 'travel_mileage_account';
 
 -- ===========================================================================
 -- Part 1. Reference data
@@ -116,6 +120,10 @@ insert into records (kind, key, name, data, owner_stack) values
    '{"fasrg":{"fund":"199","function":"51","object":"6259","sub":"00","org":"999","pic":"99"}}','finance'),
   ('account_code','INSTR','199-11-6399.00-999 Instructional supplies (demo)',
    '{"fasrg":{"fund":"199","function":"11","object":"6399","sub":"00","org":"999","pic":"99"}}','finance'),
+  -- Staff travel, which mileage tracked on the iPhone app is charged to in the demo (0230). Object 6411, as the travel
+  -- test account in stacks/finance/tests uses it; function 41, general administration.
+  ('account_code','TRAVEL','199-41-6411.00-999 Staff travel and mileage (demo)',
+   '{"fasrg":{"fund":"199","function":"41","object":"6411","sub":"00","org":"999","pic":"99"}}','finance'),
   -- Revenue objects as the state names them (TEA FASRG Version 20, Module 1 FAR Appendices, A.4.5 and A.4.7; read
   -- 2026-12-01): 5743 Rent, 5744 revenue from foundations and gifts, 5749 other local revenue, 7911 issuance of bonds.
   ('account_code','RENT','199-00-5743.00-999 Facility rental revenue (demo)',
@@ -262,8 +270,16 @@ join records a on a.kind = 'asset' and a.key = x.ak join records l on l.kind = '
 on conflict (asset) do update set location = excluded.location, category = excluded.category, make = excluded.make, model = excluded.model,
   pm_interval_days = excluded.pm_interval_days, replacement_cost = excluded.replacement_cost;
 
+-- A weekly custodial walkthrough, so "how clean are our campuses" has walkthroughs to read (0228)
+insert into inspection_templates (id, name, category, frequency_days, basis, items) values
+ ('custodial_walkthrough', 'Custodial walkthrough', 'Custodial', 7, 'District custodial standard: a weekly walkthrough of each campus.',
+  '[{"id":"cu1","label":"Restrooms clean, stocked and odor-free","type":"pass_fail"},{"id":"cu2","label":"Classroom floors swept and trash emptied","type":"pass_fail"},{"id":"cu3","label":"Hallways and entrances clear and clean","type":"pass_fail"},{"id":"cu4","label":"Cafeteria tables and floor cleaned after service","type":"pass_fail"},{"id":"cu5","label":"No spills, pests or damage left unreported","type":"pass_fail"}]')
+on conflict do nothing;
+
 insert into inspection_points (template, location, area)
 select x.t, l.id, x.area from (values
+  ('custodial_walkthrough','RBE','Whole campus'), ('custodial_walkthrough','LMS','Whole campus'), ('custodial_walkthrough','FHS','Whole campus'),
+  ('custodial_walkthrough','CCE','Whole campus'),
   ('fire_extinguisher','RBE','B-hall by room 204'), ('fire_extinguisher','RBE','Cafeteria kitchen'), ('fire_extinguisher','FHS','Science wing'),
   ('fire_extinguisher','LMS','Gym lobby'), ('aed','LMS','Front office'), ('aed','FHS','Field house'), ('aed','CCE','Nurse office'),
   ('playground','RBE','Main playground'), ('playground','CCE','Pre-K playground'), ('exit_lighting','OPM','Auditorium'),
@@ -509,6 +525,12 @@ begin
     r := (select jsonb_object_agg(it ->> 'id', case when it ->> 'type' = 'text' then '20x25x2' else 'pass' end) from jsonb_array_elements(x.items) it);
     if x.template = 'aed' and x.area = 'Field house' then r := r || '{"aed3":"fail"}'; end if;
     if x.template = 'playground' and x.area = 'Pre-K playground' then continue; end if;   -- never inspected
+    if x.template = 'custodial_walkthrough' then
+      -- The walkthrough a month ago passed everywhere; this week Lakeview's restrooms did not
+      perform pg_temp.ok(record_inspection(x.id, r, 'Weekly walkthrough (demo)'), 'walkthrough ' || x.area);
+      update inspections set performed_at = now() - interval '30 days' where point = x.id;
+      if (select l.key from inspection_points p join records l on l.id = p.location where p.id = x.id) = 'LMS' then r := r || '{"cu1":"fail"}'; end if;
+    end if;
     perform pg_temp.ok(record_inspection(x.id, r, 'Monthly check (demo)'), 'inspection ' || x.area);
     if x.n % 4 = 0 then update inspections set performed_at = now() - interval '45 days' where point = x.id; end if;
     if x.n % 4 = 1 then update inspections set performed_at = now() - interval '26 days' where point = x.id; end if;

@@ -1,4 +1,4 @@
--- Transportation Stack, phase 1 (0227): what the rules ask, as universal data with the day each source was read.
+-- Transportation Stack, phase 1 (0231): what the rules ask, as universal data with the day each source was read.
 -- Run: core/tests/run.sh stacks/transportation/tests/rules.test.sql
 \set STF '00000000-0000-0000-0000-0000000000e1'
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);

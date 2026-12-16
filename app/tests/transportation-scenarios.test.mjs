@@ -1,4 +1,4 @@
-// The Scenarios tab (app/transportation-scenarios.js, Transportation phase 5, 0231). What is tested here is what the
+// The Scenarios tab (app/transportation-scenarios.js, Transportation phase 5, 0235). What is tested here is what the
 // screen says and offers from an answer of the server: the drawing into the page and the clicks run only in a browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,7 +87,7 @@ test('the screen reads and writes through server functions, and sends no notice 
     assert.match(src, new RegExp(`'${fn}'`), `${fn} is reachable from the screen`);
 });
 
-// ---------------------------------------------------------------- road routing (0232)
+// ---------------------------------------------------------------- road routing (0236)
 const W1 = { id: 'aaaaaaaa-0000-0000-0000-000000000001', name: 'District <server>', engine: 'vroom with osrm', version: '0.1.0', host: 'ops-1', removed: false, connected: true, last_seen: '2026-12-14T12:00:00Z' };
 const ROAD = { allowed: true, can_manage: true, can_ask: true, codes_waiting: 1, note: 'A routing job holds points and counts. It holds no name and no rider.',
   workers: [W1, { ...W1, id: 'aaaaaaaa-0000-0000-0000-000000000002', name: 'Spare', connected: false }, { ...W1, id: 'aaaaaaaa-0000-0000-0000-000000000003', name: 'Old box', removed: true, connected: false }],

@@ -1,7 +1,7 @@
--- 0232 Transportation Stack, phase 5: the routing worker (docs/work-orders/2026-12-12-transportation.md,
+-- 0236 Transportation Stack, phase 5: the routing worker (docs/work-orders/2026-12-12-transportation.md,
 -- docs/design/transportation.md).
 --
--- The built-in planner (0231) estimates from straight lines. A district that wants road miles and drive times runs
+-- The built-in planner (0235) estimates from straight lines. A district that wants road miles and drive times runs
 -- a small program beside its own road data (routing-worker/). This migration is the receiving side: workers and
 -- their one-time setup codes, routing jobs, the check on an answer, and the step where a person applies an answer
 -- to a draft scenario.
@@ -18,7 +18,7 @@
 --     are kept. Anything else the worker sends is dropped.
 --   * An answer changes nothing by itself. A Specialist or above applies it, only to a draft, and only while the
 --     scenario still matches what was asked. Applying writes a proposal like the planner's: a person reviews it,
---     drivers drive it, a Manager or above publishes it (0231).
+--     drivers drive it, a Manager or above publishes it (0235).
 --   * Stop times come from the bell, the worker's drive minutes and the district's minutes at a stop. Road data
 --     does not know today's traffic, so they stay marked as worked out, not set by a person.
 -- Not here: road distance from a rider's home (a home point never goes into a job); matrices; a worker picked per

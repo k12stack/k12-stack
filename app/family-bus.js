@@ -1,4 +1,4 @@
-// The bus card of the family portal (Transportation phase 6, 0233). The server decides who may see it and what it holds
+// The bus card of the family portal (Transportation phase 6, 0237). The server decides who may see it and what it holds
 // (tr_family_bus): a parent sees their own child's stop, time and bus, whether it runs late, and whether the bus is near
 // the stop. This only draws that answer in words; the bus's point is not written out.
 import { esc, pill } from './ui.js';

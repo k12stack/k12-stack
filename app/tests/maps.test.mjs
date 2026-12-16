@@ -116,7 +116,7 @@ test('the map loads with a map screen, never with the app', () => {
   assert.match(m, /await import\(VENDOR\.map\)/);
 });
 
-// ---------- phase 4 (0230): hazardous areas and the campus points distance is measured to ----------
+// ---------- phase 4 (0234): hazardous areas and the campus points distance is measured to ----------
 const SQ = [[29.60, -95.63], [29.60, -95.61], [29.62, -95.61], [29.62, -95.63]];   // as the server keeps a shape: latitude first
 
 test('an area is typed as corners, one to a line, latitude first', () => {
@@ -156,7 +156,7 @@ test('an area or a campus on the map still carries no rider', () => {
   assert.doesNotMatch(text, /Ava|home|29\.5\b|riders/);
 });
 
-// ---------- phase 6 (0233): buses on the Live buses tab ----------
+// ---------- phase 6 (0237): buses on the Live buses tab ----------
 test('a bus is drawn where it last reported, labelled with its number, and nothing else of it reaches the map', () => {
   const g = geo({ buses: [{ vehicle: 'v1', bus: '14', lat: 29.61, lng: -95.62, at: '2026-12-11T13:20:00Z', speed_mph: 22, driver: 'Dev' }, { vehicle: 'v2', bus: '15', lat: null, lng: null }] });
   assert.equal(g.buses.features.length, 1);

@@ -1,9 +1,9 @@
-// Transportation Stack, phase 5 (0231): the Scenarios tab of Stops and routes. Loaded only when the tab is opened.
+// Transportation Stack, phase 5 (0235): the Scenarios tab of Stops and routes. Loaded only when the tab is opened.
 // A scenario is a whole proposed set of runs, kept apart from what is in force. It is compared, driven as a dry run,
 // published a campus or a tier at a time, and can be rolled back. The planner proposes inside a draft; a person
 // publishes. What the screen holds to: it shows how many board at a stop and never who; a number that is an estimate
 // says so; a publish goes through its check card; and the screen sends no notice, it shows one for a person to send.
-// Road routing (0232): a draft can ask the district's routing worker for a drive on real roads. The worker gets points
+// Road routing (0236): a draft can ask the district's routing worker for a drive on real roads. The worker gets points
 // and counts and no name; its answer waits here until a person applies it to the draft.
 // The first half is plain functions (tested in app/tests/transportation-scenarios.test.mjs). The second half draws.
 import { esc, day, when, num, rpc, act, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast, checks } from './ui.js';
@@ -65,7 +65,7 @@ export const runButtons = (d, n) => { if (!d.can_manage || !d.open || n.publishe
 // A notice is written and sent after a publish as often as before it, so it stays editable once the scenario is published.
 export const noticeEditable = (d, x) => !!d.can_manage && x.state === 'Draft';
 
-// ---------------------------------------------------------------- road routing (0232)
+// ---------------------------------------------------------------- road routing (0236)
 const driving = (miles, minutes) => [miles != null && `${num(miles)} road miles`, minutes != null && `${num(minutes)} min of driving`].filter(Boolean).join(', ');
 export const roadMiles = (r, run) => { const x = (r?.road || []).find(y => y.run === run);
   return x ? `<div class="small muted">${esc(driving(x.miles, x.minutes))}${x.fresh ? '' : ', measured for another stop order'}</div>` : ''; };

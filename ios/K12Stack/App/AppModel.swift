@@ -28,6 +28,19 @@ struct Entry: Identifiable, Equatable {
     static func == (a: Entry, b: Entry) -> Bool { a.id == b.id }
 }
 
+/// The screens the home screen can open. Each one asks the server again when it opens.
+enum Route: Hashable {
+    case workOrders
+    case workOrder(String)
+    case waiting
+    /// Something waiting on the person, by its WorkItem id.
+    case toDo(String)
+    /// The person's tracked mileage and this month's report.
+    case mileage
+    /// One day's mileage, on the decision card (2026-12-15).
+    case mileageDay(String)
+}
+
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
 /// from the server, as the signed-in person, and is asked for again each time.
 @MainActor
@@ -42,6 +55,8 @@ final class AppModel {
     /// Why the sign-in screen is showing, when there is something to say.
     private(set) var note: String?
     private(set) var providers: Set<String> = []
+    /// The server did not answer when the sign-in screen asked which sign-ins are on.
+    private(set) var serverUnreachable = false
     private(set) var demoPeople: [DemoPerson] = []
     private(set) var entries: [Entry] = []
     private(set) var work: [WorkItem] = []
@@ -56,11 +71,29 @@ final class AppModel {
     private(set) var offered: ServerAddress?
     /// The campuses the facilities stack offers, for the My room setting.
     private(set) var campuses: [Choice] = []
+    /// The person's work orders, when the Work Orders stack is on for them.
+    private(set) var workOrders: WorkOrderList?
+    /// Where the person is in the app. A sentence can move it, as a tap can.
+    var path: [Route] = []
+    var settingsOpen = false
+    /// The language the app speaks, chosen in Settings. Work order notes are always kept in English as well.
+    private(set) var language: AppLanguage = LocalSettings.language
 
     private let backend = Backend.shared
+    /// Mileage the phone tracks, when the person has turned it on. Kept on the phone; see MileageTracker.
+    let mileage = MileageTracker.shared
+    /// Days whose card has already opened by itself this time the app was open.
+    private var mileageShown: Set<String> = []
 
     var serverAddress: ServerAddress? { LocalSettings.serverAddress }
     var addressIsManaged: Bool { LocalSettings.managedAddress != nil }
+    /// The places this build can sign in to with one tap.
+    var choices: [ServerChoice] { LocalSettings.choices }
+    /// What to call the place the app is using: the choice's name, or the server's host for one typed in.
+    var placeName: String {
+        guard let address = serverAddress else { return "" }
+        return choices.first(where: { $0.address == address })?.name ?? address.url.host() ?? address.url.absoluteString
+    }
 
     private var assistant: Assistant {
         Assistant(server: backend, myRoom: myRoom)
@@ -136,9 +169,13 @@ final class AppModel {
         entries = []
         work = []
         offers = []
+        workOrders = nil
+        path = []
         clearPending()
         note = why
-        providers = await backend.providers()
+        let found = await backend.providers()
+        serverUnreachable = found == nil
+        providers = found ?? []
         demoPeople = await backend.demoPeople()
         phase = .signIn
     }
@@ -150,6 +187,184 @@ final class AppModel {
         }
         if let found = try? await assistant.offers() {
             offers = found
+        }
+        await loadWorkOrders()
+        showDueMileage()
+    }
+
+    // MARK: Mileage
+
+    /// The day's mileage card opens by itself once the day's reminder time has passed, or when the person tapped
+    /// the reminder. Only from the home screen, and once each time the app is open.
+    func showDueMileage() {
+        guard phase == .ready, pending == nil else { return }
+        if let day = mileage.openedDay {
+            mileage.openedDay = nil
+            if mileage.day(day) != nil {
+                mileageShown.insert(day)
+                path = [.mileage, .mileageDay(day)]
+                return
+            }
+        }
+        guard path.isEmpty, let next = mileage.due().first(where: { !mileageShown.contains($0.day) }) else { return }
+        mileageShown.insert(next.day)
+        path = [.mileage, .mileageDay(next.day)]
+    }
+
+    /// What the district says about mileage, for this person.
+    func mileageDistrict() async -> MileageDistrict {
+        do {
+            return MileageDistrict(json: try await backend.call(.my_mileage, .object([:])))
+        } catch let error as ServerError where error.isMissingFunction {
+            return .unknown("Your district's K12 Stack does not take tracked mileage yet. It needs the update that adds it.")
+        } catch {
+            return .unknown(Assistant.message(error))
+        }
+    }
+
+    /// Sends one approved day: its date, its miles and a short description. Never where the driving was.
+    /// Returns what stopped it, in the server's words, or nil when the miles are on the person's report.
+    func approveMileage(_ day: MileageDay, district: MileageDistrict) async -> String? {
+        let args = MileageReview.args(for: day, district: district)
+        do {
+            let reply = try await backend.call(.log_tracked_mileage, args)
+            guard reply["allowed"]?.bool == true else {
+                return reply["reason"]?.string ?? "K12 Stack did not take the miles."
+            }
+            mileage.approved(day.day, miles: reply["miles"]?.number ?? day.claimedMiles(countsCommute: district.countsCommute),
+                             report: reply["report"]?.string)
+            await reload()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Sends the month's mileage report to the person's supervisor, as the web App's Send for approval does.
+    func sendMileageReport(_ id: String) async -> String? {
+        await act(.submit_expense_report, .object(["p_report": .string(id)]))
+    }
+
+    // MARK: Work orders
+
+    /// The person's work orders. Nil when the stack is off for them or they have no part in it.
+    func loadWorkOrders() async {
+        guard let reply = try? await backend.call(.my_work_orders, .object([:])) else { return }
+        let list = WorkOrderList(json: reply)
+        workOrders = list.allowed ? list : nil
+    }
+
+    func workOrderCard(_ id: String) async -> WorkOrderCard {
+        do {
+            return WorkOrderCard(json: try await backend.call(.work_order_card, WorkOrderArgs.card(id)))
+        } catch {
+            return WorkOrderCard(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    func setLanguage(_ new: AppLanguage) {
+        LocalSettings.language = new
+        language = new
+    }
+
+    /// Asks the work order's help chat, through the district's wo-help service.
+    func askForHelp(workOrder: String, turns: [HelpTurn], photoJPEG: Data?) async -> HelpReply {
+        do {
+            let body = try HelpChat.body(workOrder: workOrder, turns: turns, photoJPEG: photoJPEG, language: language)
+            return HelpChat.reply(try await backend.call(.woHelp, body))
+        } catch let problem as HelpChat.Problem {
+            return .refused(problem.message)
+        } catch {
+            return .refused(Assistant.message(error))
+        }
+    }
+
+    /// The district's AI key, or the person's own, without the key itself.
+    func aiKeyStatus(district: Bool) async -> AIKeyStatus {
+        do {
+            return AIKeyStatus(json: try await backend.call(district ? .ai_district_key_status : .ai_my_key_status, .object([:])))
+        } catch {
+            return AIKeyStatus(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// Saves or removes an AI key. Returns what stopped it, or nil when it was done.
+    func saveAIKey(district: Bool, provider: AIProvider, model: String, key: String) async -> String? {
+        await keyChange(district ? .ai_district_key_save : .ai_my_key_save, AIProvider.saveArgs(provider, model: model, key: key))
+    }
+
+    func removeAIKey(district: Bool) async -> String? {
+        await keyChange(district ? .ai_district_key_remove : .ai_my_key_remove, .object([:]))
+    }
+
+    private func keyChange(_ call: ServerCall, _ args: JSONValue) async -> String? {
+        do {
+            let reply = try await backend.call(call, args)
+            return reply["allowed"]?.bool == false ? (reply["reason"]?.string ?? "K12 Stack did not allow that.") : nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Runs one of the stack's own functions. Returns what stopped it, in the stack's words, or nil when it was done.
+    func act(_ call: ServerCall, _ args: JSONValue) async -> String? {
+        do {
+            let reply = try await backend.call(call, args)
+            if reply["allowed"]?.bool == false {
+                return reply["reason"]?.string ?? "K12 Stack did not allow that."
+            }
+            await reload()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    // MARK: Going places
+
+    /// Moves to a place a sentence asked for, and says so in the conversation.
+    func go(_ place: Destination) async {
+        switch place {
+        case .workOrders:
+            await loadWorkOrders()
+            guard workOrders != nil else {
+                entries.append(Entry(body: .text("Work orders are not part of your job here.")))
+                return
+            }
+            entries.append(Entry(body: .text(place.opening)))
+            path = [.workOrders]
+        case .nextWorkOrder:
+            await loadWorkOrders()
+            guard let list = workOrders else {
+                entries.append(Entry(body: .text("Work orders are not part of your job here.")))
+                return
+            }
+            guard let next = list.next else {
+                entries.append(Entry(body: .text("You have no open work orders.")))
+                return
+            }
+            entries.append(Entry(body: .text(place.opening)))
+            path = [.workOrders, .workOrder(next.id)]
+        case .directions:
+            await loadWorkOrders()
+            guard let next = workOrders?.next else {
+                entries.append(Entry(body: .text(workOrders == nil ? "Work orders are not part of your job here." : "You have no open work orders.")))
+                return
+            }
+            guard let campus = next.campus, Directions.open(to: campus) else {
+                entries.append(Entry(body: .text("\(next.id) has no campus location on record, so I can't give directions. Here it is.")))
+                path = [.workOrders, .workOrder(next.id)]
+                return
+            }
+            entries.append(Entry(body: .text("Directions to \(campus.name) for \(next.id) are open in Maps.")))
+        case .waiting:
+            entries.append(Entry(body: .text(place.opening)))
+            path = [.waiting]
+        case .mileage:
+            entries.append(Entry(body: .text(place.opening)))
+            path = [.mileage]
+        case .settings:
+            settingsOpen = true
         }
     }
 
@@ -166,6 +381,25 @@ final class AppModel {
             return problem.message
         } catch {
             return "That is not a server address."
+        }
+    }
+
+    /// One of the places this build carries, picked with one tap.
+    func choose(_ choice: ServerChoice) async {
+        guard !addressIsManaged else { return }
+        // The build's main address is the default, so choosing it clears any address typed in earlier.
+        if choice.id == "main" {
+            if LocalSettings.serverAddress != choice.address {
+                await backend.forget()
+                LocalSettings.myRoom = nil
+                myRoom = nil
+                mileage.deleteEverything()
+            }
+            LocalSettings.serverAddress = nil
+            phase = .loading
+            await refresh()
+        } else {
+            await use(choice.address)
         }
     }
 
@@ -188,10 +422,11 @@ final class AppModel {
 
     private func use(_ address: ServerAddress) async {
         if address != LocalSettings.serverAddress {
-            // A session belongs to one server. It is never carried to another.
+            // A session belongs to one server. It is never carried to another, and neither are trips.
             await backend.forget()
             LocalSettings.myRoom = nil
             myRoom = nil
+            mileage.deleteEverything()
         }
         LocalSettings.serverAddress = address
         phase = .loading
@@ -204,10 +439,13 @@ final class AppModel {
         LocalSettings.serverAddress = nil
         LocalSettings.myRoom = nil
         myRoom = nil
+        mileage.deleteEverything()
         me = nil
         entries = []
         work = []
         offers = []
+        workOrders = nil
+        path = []
         clearPending()
         phase = .setup
     }
@@ -254,6 +492,8 @@ final class AppModel {
 
     func signOut() async {
         phase = .loading
+        // Trips belong to whoever was signed in. The next person on this phone starts with none.
+        mileage.deleteEverything()
         if me?.signedIn == true {
             await backend.signOut()
         } else {
@@ -277,8 +517,16 @@ final class AppModel {
             await reload()
         } else if let pending {
             take(await assistant.reply(said, to: pending), afterSend: false)
+        } else if let place = Destination.match(said) {
+            await go(place)
         } else {
-            take(await assistant.start(said), afterSend: false)
+            let turn = await assistant.start(said)
+            if case .unknown = turn, let place = await AppleIntelligence.destination(for: said) {
+                // The words placed nothing. Apple Intelligence on this phone picked one of the app's places.
+                await go(place)
+            } else {
+                take(turn, afterSend: false)
+            }
         }
     }
 

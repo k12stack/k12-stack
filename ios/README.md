@@ -4,6 +4,9 @@ The native app. Its first job is voice: with the app closed, a person says "Hey 
 they need, and K12 Stack's own server answers as that person.
 
 - "Am I low on any stock" and "Is there money in this account" are answers the stacks publish (`my_answers`, `answer_step`).
+- "How many work orders are in the system", "What's our mean time to resolution" and the other questions in
+  `docs/work-orders/2026-12-15-more-shortcuts.md` are answers too (0228), each offered only to the people who read
+  its records. "Submit a work order" asks maintenance or technology first.
 - "It's cold in my room" starts the maintenance request the Work Order Stack publishes (`my_processes`, `process_step`).
   Siri reads it back and sends it only after a yes.
 
@@ -17,6 +20,7 @@ The design that binds this code is `docs/design/voice.md`. The work order is `do
 | `K12Stack/Services` | The one door to the network (`Backend`), the Keychain, and the few settings kept on the phone |
 | `K12Stack/App`, `K12Stack/Views` | The app's own screen: what is waiting on you, and a place to ask |
 | `K12Stack/Intents` | The Siri shortcuts. Every one requires an unlocked phone |
+| `K12Stack/Services/MileageTracker.swift` | Mileage tracking, off until the person turns it on. The only code that reads the phone's location, and it never talks to the server: only a day's date, miles and description are sent, after the person approves the day (`docs/work-orders/2026-12-15-app-mileage.md`) |
 | `project.yml` | The XcodeGen spec. The Xcode project is generated, never committed |
 
 The app is only an interface, like the web App. It calls the same server functions as the signed-in person and
@@ -41,15 +45,20 @@ These are done in your own accounts. Nothing in this repository does them for yo
 2. **App record.** In App Store Connect, create the app with the bundle ID `org.k12stack.app` and the name K12 Stack.
 3. **App Store Connect API key.** Create one and add it in Codemagic's team settings under the name
    `K12 Stack App Store Connect key`, the name `codemagic.yaml` looks for.
-4. **Codemagic.** Add this repository as an app. Add a variable group named `k12stack_server` with `K12_SERVER_URL`,
-   `K12_SERVER_KEY` (the publishable key the web App uses, never a secret key) and `K12_WEB_URL`.
+4. **Codemagic.** Add this repository as an app. Add a variable group named `k12stack_server` with `K12_SERVER_URL`
+   (the server's own address, ending at `.supabase.co`), `K12_SERVER_KEY` (the publishable key the web App uses,
+   never a secret key) and `K12_WEB_URL`. The app opens on that server with nothing to type, and its demo district
+   shows on the sign-in screen. To keep a real district and a separate demo server side by side, also add
+   `K12_DEMO_SERVER_URL`, `K12_DEMO_SERVER_KEY` and `K12_DEMO_WEB_URL`; the app then offers both with one tap under
+   Change district. A setting reaches the phone only in the next build.
 5. **Sign-in address.** In the project's sign-in settings, add `k12stack://auth-callback` to the allowed redirect
    addresses. Without it, Google and Microsoft sign-in from the phone are refused. The demo people need no change.
 6. **Start the build.** Run `ios-testflight` in Codemagic, then install from TestFlight on an iPhone with iOS 27.
 7. **Apple's questions.** App Store Connect asks about encryption and about data collection. The answers are yours to
    give. For reference: the app uses only the system's own HTTPS and Keychain, and it sends data only to the
-   district's own K12 Stack server. Dayline's Info.plist answers the encryption question with the key
-   `ITSAppUsesNonExemptEncryption`. This app leaves that key out so the answer stays yours.
+   district's own K12 Stack server, and a SHA-256 check during sign-in. The owner's answer to the encryption
+   question was "None of the algorithms mentioned above", so Info.plist carries `ITSAppUsesNonExemptEncryption`
+   set to false and later builds skip the question. Change it only if the app adds its own encryption.
 
 ## Running it on a Mac
 

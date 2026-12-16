@@ -3,16 +3,6 @@ import Foundation
 import K12StackCore
 import Security
 
-/// One person K12 Stack's demo district lets a visitor try.
-struct DemoPerson: Identifiable, Sendable, Equatable {
-    let key: String
-    let label: String
-    let roleLabel: String
-    let stack: String
-
-    var id: String { key }
-}
-
 /// The app's only door to the network. Every call goes to the district's own K12 Stack server, as the signed-in
 /// person, through the server functions listed in ServerCall. Nothing is sent anywhere else.
 actor Backend: ServerTransport {
@@ -20,6 +10,8 @@ actor Backend: ServerTransport {
 
     private let keychain = KeychainStore()
     private let network: URLSession
+    /// For the district's own services (EdgeFunction), which may wait on a model for up to a minute.
+    private let slowNetwork: URLSession
     private var loaded = false
     private var tokens: SessionTokens?
     private var refreshing: Task<SessionTokens, Error>?
@@ -32,6 +24,13 @@ actor Backend: ServerTransport {
         configuration.timeoutIntervalForRequest = 20
         configuration.waitsForConnectivity = false
         network = URLSession(configuration: configuration)
+        let slow = URLSessionConfiguration.ephemeral
+        slow.requestCachePolicy = .reloadIgnoringLocalCacheData
+        slow.urlCache = nil
+        slow.httpCookieStorage = nil
+        slow.timeoutIntervalForRequest = ServerRequests.functionTimeout
+        slow.waitsForConnectivity = false
+        slowNetwork = URLSession(configuration: slow)
     }
 
     // MARK: Session
@@ -104,27 +103,35 @@ actor Backend: ServerTransport {
         }
     }
 
-    /// The demo district's people. Empty where the server is a district's own and has no demo.
-    func demoPeople() async -> [DemoPerson] {
-        guard let requests = try? endpoints(), let token = try? await accessToken(),
-              let data = try? await Self.send(requests.demoPersonas(accessToken: token), on: network),
-              let rows = try? JSONValue.parse(data).array
-        else { return [] }
-        return rows.compactMap { row in
-            guard let key = row["key"]?.string, row["person"]?.isNull == false, row["stack"]?.string != "core" else { return nil }
-            let label = row["label"]?.string ?? key
-            return DemoPerson(key: key, label: label, roleLabel: row["role_label"]?.string ?? label, stack: row["stack"]?.string ?? "")
+    /// One of the district's own services (EdgeFunction), as the signed-in person. Like a server function, it goes
+    /// only to the district's own server; the service decides what, if anything, goes further.
+    func call(_ function: EdgeFunction, _ body: JSONValue) async throws -> JSONValue {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        do {
+            return try JSONValue.parse(try await Self.send(requests.function(function, body: body, accessToken: token), on: slowNetwork))
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            return try JSONValue.parse(try await Self.send(requests.function(function, body: body, accessToken: fresh), on: slowNetwork))
         }
+    }
+
+    /// The demo district's people, once each (demo_people). Empty where the server is a district's own and has no demo.
+    func demoPeople() async -> [DemoPerson] {
+        guard let reply = try? await call(.demo_people, .object([:])) else { return [] }
+        return DemoPerson.list(from: reply)
     }
 
     // MARK: Sign-in
 
     /// The sign-in providers the district turned on, by the names the sign-in service uses.
-    func providers() async -> Set<String> {
+    /// Nil when the server could not be reached or did not answer, which is not the same as none turned on.
+    func providers() async -> Set<String>? {
         guard let requests = try? endpoints(),
               let data = try? await Self.send(requests.authSettings(), on: network),
               let external = try? JSONValue.parse(data)["external"]?.object
-        else { return [] }
+        else { return nil }
         return Set(external.filter { $0.value.bool == true }.keys)
     }
 
