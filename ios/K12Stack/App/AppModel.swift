@@ -48,10 +48,20 @@ enum Route: Hashable {
     /// A step of a guided answer that is the person's own, on the decision card (Capital 0237). The item comes with
     /// the answer, so the card opens even before the list has loaded it.
     case decide(WorkItem)
+    /// Send a pay application, an invoice or a quote from the phone (Capital 0238).
+    case upload
+    case payApp(String)
+    case invoiceUpload
+    case quoteUpload
 }
 
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
 /// from the server, as the signed-in person, and is asked for again each time.
+/// What stopped an upload, in words for the person.
+enum UploadProblem: Error {
+    case said(String)
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -634,6 +644,116 @@ final class AppModel {
         } catch {
             return Assistant.message(error)
         }
+    }
+
+    // MARK: Uploads
+
+    /// Stores a picked document in the district's private document bucket, as the person, and says which file it
+    /// is (its SHA-256 and kind). Documents need a signal: they do not wait on the phone.
+    func storeDocument(_ document: PickedDocument) async throws -> UploadedDocument {
+        guard !document.isTooLarge else { throw UploadProblem.said(String(localized: "That file is too large to send. Send a smaller copy.")) }
+        guard let uploaded = document.uploaded else { throw UploadProblem.said(String(localized: "That kind of file can't be sent.")) }
+        let reply = try await backend.call(.document_upload_path, uploaded.pathArgs)
+        guard let path = reply.string, ServerRequests.isDocumentPath(path) else {
+            throw UploadProblem.said(String(localized: "K12 Stack did not give a place for the file. You may not be able to send documents."))
+        }
+        try await backend.uploadDocument(document.data, path: path)
+        return uploaded
+    }
+
+    /// Runs one upload step: store the file first, when there is one, then the stack's own function with it.
+    private func upload(_ document: PickedDocument?, _ call: ServerCall, _ args: (UploadedDocument?) -> JSONValue) async -> UploadResult {
+        do {
+            var stored: UploadedDocument?
+            if let document { stored = try await storeDocument(document) }
+            let result = UploadResult(json: try await backend.call(call, args(stored)))
+            if result.allowed { await reload() }
+            return result
+        } catch UploadProblem.said(let words) {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(words)]))
+        } catch where Outbox.isOffline(error) {
+            return UploadResult(json: .object(["allowed": .bool(false),
+                                               "reason": .string(String(localized: "Sending a document needs a signal. Try again when you're back online."))]))
+        } catch {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// The contracts the person follows in Time to pay contractors, with the step each is on. Those whose step is
+    /// the person's own entering of the pay application come first.
+    func contractsToBill() async -> (steps: [GuidedStep], problem: String?) {
+        do {
+            let reply = try await backend.call(.answer_step, .object(["p_key": .string("capital.contractor_pay"), "p_op": .string("answer"),
+                                                                      "p_args": .object(["facts": .object([:])])]))
+            if reply["allowed"]?.bool == false {
+                return ([], reply["reason"]?.string ?? String(localized: "Time to pay contractors is not open to you."))
+            }
+            let steps = AnswerReply(json: reply["answer"] ?? .null).steps.filter { $0.ref.hasPrefix("CC-") }
+            return (steps.sorted { ($0.decide?.source == "capital.pay_app_entry" ? 0 : 1) < ($1.decide?.source == "capital.pay_app_entry" ? 0 : 1) }, nil)
+        } catch {
+            return ([], Assistant.message(error))
+        }
+    }
+
+    func payAppForm(_ cc: String) async -> PayAppForm {
+        do {
+            return PayAppForm(json: try await backend.call(.pay_app_form, PayAppForm.args(cc)))
+        } catch {
+            return PayAppForm(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    func submitPayApp(cc: String, periodTo: String, lines: JSONValue, document: PickedDocument?) async -> UploadResult {
+        await upload(document, .submit_pay_app_upload) { PayAppMath.submitArgs(cc: cc, periodTo: periodTo, lines: lines, document: $0) }
+    }
+
+    func invoiceForm(_ args: JSONValue) async -> InvoiceForm {
+        do {
+            return InvoiceForm(json: try await backend.call(.invoice_upload_form, args))
+        } catch {
+            return InvoiceForm(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    func uploadInvoice(vendorKey: String, invoiceNo: String, invoiceDate: String, amount: Decimal, tax: Decimal, po: String?,
+                       document: PickedDocument?) async -> UploadResult {
+        await upload(document, .upload_invoice) {
+            InvoiceForm.uploadArgs(vendorKey: vendorKey, invoiceNo: invoiceNo, invoiceDate: invoiceDate, amount: amount, tax: tax,
+                                   po: po, document: $0)
+        }
+    }
+
+    func quoteForm(vendor: String?, amount: Decimal?) async -> QuoteForm {
+        do {
+            return QuoteForm(json: try await backend.call(.quote_upload_form, QuoteForm.args(vendor: vendor, amount: amount)))
+        } catch {
+            return QuoteForm(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// Stores the quote, then opens the requisition in the conversation with what the quote says already filled
+    /// in. The assistant asks for whatever is still missing and shows the stack's checks before anything is sent.
+    func startRequisition(title: String?, amount: Decimal?, vendorKey: String?, quote: PickedDocument?) async -> String? {
+        var stored: UploadedDocument?
+        if let quote {
+            do {
+                stored = try await storeDocument(quote)
+            } catch UploadProblem.said(let words) {
+                return words
+            } catch where Outbox.isOffline(error) {
+                return String(localized: "Sending a document needs a signal. Try again when you're back online.")
+            } catch {
+                return Assistant.message(error)
+            }
+        }
+        if pending != nil { clearPending() }
+        path = []
+        busy = true
+        defer { busy = false }
+        entries.append(Entry(body: .said(String(localized: "Start a requisition from this quote"))))
+        let facts = QuoteForm.requisitionFacts(title: title, amount: amount, vendorKey: vendorKey, quote: stored)
+        take(await assistant.open(.process, key: QuoteForm.process, said: "", facts: facts), afterSend: false)
+        return nil
     }
 
     /// Sets or clears a campus's address. Returns what stopped it, or nil when it was done.

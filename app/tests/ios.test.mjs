@@ -61,6 +61,11 @@ const MAY_CALL = [
   // Construction pay applications (0010, 0237): certifying, approving or returning one on the decision card, and
   // asking whoever owns a step. Each checks again who may; the ask stays inside K12 Stack.
   'certify_pay_app', 'approve_pay_app', 'return_pay_app', 'nudge_step',
+  // Documents sent from the phone (0125, 0238): where one goes in the private district-documents bucket; a pay
+  // application with its file; an invoice matched to its order (Accounts Payable enters it, from its own inbox
+  // when someone else sent it); and a quote's vendor before the requisition opens with the quote on it.
+  'document_upload_path', 'pay_app_form', 'submit_pay_app_upload', 'invoice_upload_form', 'upload_invoice',
+  'enter_inbox_invoice', 'return_inbox_invoice', 'quote_upload_form',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
@@ -510,4 +515,20 @@ test('a guided answer shows who is on first, and a nudge is confirmed and stays 
   assert.ok(/func nudge\(_ step: GuidedStep\)[\s\S]*?backend\.call\(\.nudge_step, args\)/.test(model), 'one call asks the owner');
   const migration = read('supabase/migrations/0237_guided_pay_apps.sql');
   assert.ok(/'capital\.pay_app_nudge'[\s\S]*?'\{inapp\}'/.test(migration), 'the nudge topic sends no email by default');
+});
+
+test('a document goes only to the district bucket, and nothing is entered or sent until the person confirms it', () => {
+  const server = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift'));
+  assert.ok(/documentBucket = "district-documents"/.test(server), 'documents go only to the private district bucket');
+  assert.ok(/guard Self\.isDocumentPath\(path\)/.test(server), 'only a path the server handed out is stored');
+  const views = code(read('ios/K12Stack/Views/UploadViews.swift'));
+  assert.ok(!/Backend|ServerCall|URLSession/.test(views), 'the upload screens reach the server only through the model');
+  assert.equal((views.match(/confirmationDialog/g) ?? []).length, 2, 'a pay application and an invoice each ask before sending');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(/func storeDocument[\s\S]*?backend\.call\(\.document_upload_path[\s\S]*?backend\.uploadDocument/.test(model),
+    'the server names the place before the file is stored');
+  // A requisition from a quote opens in the conversation, so the stack's checks show before the person sends it.
+  assert.ok(/func startRequisition[\s\S]*?assistant\.open\(\.process, key: QuoteForm\.process/.test(model));
+  const migration = read('supabase/migrations/0238_phone_uploads.sql');
+  assert.ok(/'finance\.invoice_inbox'[\s\S]*?'\{inapp\}'/.test(migration), 'an invoice sent to Accounts Payable sends no email by default');
 });

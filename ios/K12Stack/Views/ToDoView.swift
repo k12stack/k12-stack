@@ -132,6 +132,14 @@ struct ToDoView: View {
             WorkOrderQuickActions(id: id)
         case .leave:
             EmptyView()
+        case let .payApp(cc):
+            Section {
+                NavigationLink(value: Route.payApp(cc)) {
+                    Label("Upload the pay application", systemImage: "doc.badge.plus")
+                }
+            } footer: {
+                Text("Scan it or choose the PDF, check the lines, and send it to the construction manager.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {
