@@ -90,3 +90,5 @@ begin
 end $$;
 grant execute on function set_campus_address(text, text) to authenticated;
 revoke execute on function set_campus_address(text, text) from public, anon;
+
+select _hand_functions_to_app();
