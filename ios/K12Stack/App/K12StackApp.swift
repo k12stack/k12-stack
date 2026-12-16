@@ -10,6 +10,8 @@ struct K12StackApp: App {
         // Mileage tracking, when the person turned it on, starts again here, also when the phone relaunches the
         // app in the background after a large move.
         MileageTracker.shared.resume()
+        // Arrival notices, when the technician turned them on: the system may have opened the app for an arrival.
+        ArrivalWatcher.shared.resume()
         // Approve and Review on a decision notification.
         ApprovalNotifier.registerCategory()
     }

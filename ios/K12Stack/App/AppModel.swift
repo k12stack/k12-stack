@@ -96,6 +96,34 @@ final class AppModel {
     /// Where the person is in the app. A sentence can move it, as a tap can.
     var path: [Route] = []
     var settingsOpen = false
+    /// "Your technician is on site" is on for this person (the server's switch; nil until read).
+    private(set) var arrivalNoticesOn = false
+    private var arrivalRead = false
+
+    /// Reads the technician's own switch, and starts or stops watching to match it.
+    func loadArrivalNotices() async {
+        guard let reply = try? await backend.call(.arrival_notices, .object([:])), reply["allowed"]?.bool == true else { return }
+        arrivalNoticesOn = reply["on"]?.bool ?? false
+        if !arrivalNoticesOn { await ArrivalWatcher.shared.stop() }
+    }
+
+    /// Turns arrival notices on or off. Returns what stopped it, or nil when it was done.
+    func setArrivalNotices(_ on: Bool) async -> String? {
+        do {
+            let reply = try await backend.call(.set_arrival_notices, ArrivalPlan.switchArgs(on))
+            if reply["allowed"]?.bool == false { return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            arrivalNoticesOn = on
+            if on {
+                await loadWorkOrders()
+            } else {
+                await ArrivalWatcher.shared.stop()
+            }
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
     /// A new work order started from a photo shared to K12 Stack (the Share sheet), waiting to be described.
     var sharedPhotoDraft: NewWorkOrderDraft?
     /// The language the app speaks, chosen in Settings. Work order notes are always kept in English as well.
@@ -299,6 +327,10 @@ final class AppModel {
         if let found = try? await assistant.offers() {
             offers = found
         }
+        if !arrivalRead {
+            arrivalRead = true
+            await loadArrivalNotices()
+        }
         await loadWorkOrders()
         showDueMileage()
     }
@@ -375,6 +407,10 @@ final class AppModel {
         // The Home Screen counts, the Lock Screen job and Spotlight follow what was just read.
         await Glances.update(work: work, orders: workOrders)
         await SpotlightIndex.update(orders: workOrders)
+        // Arrival notices on: watch the campuses of this technician's open work orders, and only those.
+        if arrivalNoticesOn, let list = workOrders {
+            await ArrivalWatcher.shared.watch(ArrivalPlan.campuses(from: list))
+        }
         if !campusesIndexed {
             campusesIndexed = true
             await SpotlightIndex.update(campuses: await campuses())
@@ -717,6 +753,9 @@ final class AppModel {
         await backend.signOut()
         await Glances.clear()
         await SpotlightIndex.clear()
+        await ArrivalWatcher.shared.stop()
+        arrivalNoticesOn = false
+        arrivalRead = false
         ApprovalNotifier.forgetAll()
         waitingLink = nil
         LocalSettings.serverAddress = nil
@@ -781,6 +820,9 @@ final class AppModel {
         waitingLink = nil
         await Glances.clear()
         await SpotlightIndex.clear()
+        await ArrivalWatcher.shared.stop()
+        arrivalNoticesOn = false
+        arrivalRead = false
         ApprovalNotifier.forgetAll()
         // Trips belong to whoever was signed in. The next person on this phone starts with none.
         mileage.deleteEverything()

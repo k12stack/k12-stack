@@ -52,6 +52,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case work_order_photo_path
     case add_work_order_photo
     case work_order_photos
+    // "Your technician is on site" (Facilities 0235): the technician's own switch, and arriving at a campus.
+    case arrival_notices
+    case set_arrival_notices
+    case work_order_arrived
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

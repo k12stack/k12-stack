@@ -78,9 +78,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>With mileage tracking on, K12 Stack measures your work driving while the app is closed, so it can ask you each evening to approve the day's miles. Your route stays on this iPhone. Only the miles you approve go to your school district.</string>
+	<string>With mileage tracking on, K12 Stack measures your work driving while the app is closed, so it can ask you each evening to approve the day's miles. With arrival notices on, it notices when you reach the campus of a work order assigned to you, so the person who opened it hears you are on site. Your route stays on this iPhone. Only the miles you approve, and the work order numbers when you arrive, go to your school district.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>K12 Stack uses your location only when you turn on mileage tracking or set your home or base. Your route stays on this iPhone. Only the miles you approve go to your school district.</string>
+	<string>K12 Stack uses your location only when you turn on mileage tracking or arrival notices, or set your home or base. Your route stays on this iPhone. Only the miles you approve, and the work order numbers when you arrive, go to your school district.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

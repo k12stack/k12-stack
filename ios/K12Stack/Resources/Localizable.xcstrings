@@ -2762,6 +2762,86 @@
           }
         }
       }
+    },
+    "Arrival notices": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisos de llegada"
+          }
+        }
+      }
+    },
+    "Tell requesters when I arrive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisar a los solicitantes cuando llegue"
+          }
+        }
+      }
+    },
+    "Tell requesters when you arrive?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Avisar a los solicitantes cuando llegue?"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar"
+          }
+        }
+      }
+    },
+    "K12 Stack did not allow that.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K12 Stack no permitió eso."
+          }
+        }
+      }
+    },
+    "When you reach the campus of a work order assigned to you, during work hours, the person who opened it is told you are on site. Only that is sent: not where you are, and not when you leave.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando llega al plantel de una orden de trabajo asignada a usted, en horario laboral, se avisa a quien la abrió que usted está en el sitio. Solo se envía eso: no dónde está ni cuándo se va."
+          }
+        }
+      }
+    },
+    "Location is off for K12 Stack, so arrivals can't be noticed. Turn it on in the Settings app under K12 Stack, Location.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ubicación está desactivada para K12 Stack, así que no se pueden detectar las llegadas. Actívela en la app Configuración, en K12 Stack, Ubicación."
+          }
+        }
+      }
+    },
+    "Location is set to While Using the App, so an arrival is noticed only while K12 Stack is open. Choose Always in the Settings app for it to work all day.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ubicación está en Al usar la app, así que una llegada solo se detecta mientras K12 Stack está abierta. Elija Siempre en la app Configuración para que funcione todo el día."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
