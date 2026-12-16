@@ -83,6 +83,8 @@ final class ServerTests: XCTestCase {
             "my_location_sharing", "share_location_with_supervisors", "share_my_location", "clear_my_location", "staff_map",
             "ai_district_key_status", "ai_district_key_save", "ai_district_key_remove",
             "ai_my_key_status", "ai_my_key_save", "ai_my_key_remove",
+            "work_order_photo_path", "add_work_order_photo", "work_order_photos",
+            "arrival_notices", "set_arrival_notices", "work_order_arrived",
         ])
     }
 
