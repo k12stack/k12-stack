@@ -1,7 +1,7 @@
 import K12StackCore
 import SwiftUI
 
-/// Who is on first, under an answer that walks a process (Capital 0237): for each thing, the step it is on, who may
+/// Who is on first, under an answer that walks a process (Capital 0249): for each thing, the step it is on, who may
 /// take it, what comes next and how long it has waited. When the step is the person's own, Decide opens the decision
 /// card. When it is someone else's, Nudge asks them, after the person confirms; the ask goes on that person's K12
 /// Stack list and phone, never by email. The server works out every owner; the phone only shows them.

@@ -738,5 +738,37 @@ KINDS = [
     col("employee_email", True, "email", "", "ana.teacher@district.example"),
     col("framework", True, "framework short name", "", "T-TESS"),
     col("held_on", True, "date", "", "2027-08-18"),
-    col("how", False, "Face to face | Online | Other", "Default Face to face.", "Face to face")]}
+    col("how", False, "Face to face | Online | Other", "Default Face to face.", "Face to face")]},
+ # Transportation Stack, phase 2 (0238). Points are entered here with the stop: the stack does not turn an address into a point.
+ {"kind": "transportation_vehicles", "title": "Buses and other vehicles", "who": "Transportation (Specialist and above)",
+  "description": "The district's buses, activity buses, vans and cars that carry students. A row whose number is already on file replaces that vehicle's details. Leave the seat belt column blank when the answer is not known: blank means not recorded.",
+  "columns": [
+    col("number", True, "text", "The district's number for the vehicle.", "14"),
+    col("kind", True, "School bus | School activity bus | Multifunction school activity bus | Motor bus | Passenger van | Passenger car | Other", "", "School bus"),
+    col("capacity", True, "number", "How many passengers the maker designed it for.", "71"),
+    col("wheelchair_positions", False, "number", "", "2"),
+    col("three_point_belts", False, "yes | no", "Does every passenger seat and the driver's seat have a three-point seat belt? Blank means not recorded.", "yes"),
+    col("model_year", False, "number", "", "2024"),
+    col("make", False, "text", "", "Blue Bird"),
+    col("plate", False, "text", "", "1234567"),
+    col("depot", False, "text", "The depot's name, as it is on the Fleet screen.", "North yard"),
+    col("status", False, "In service | Out of service | Retired", "Blank means In service.", "In service"),
+    col("note", False, "text", "", "")]},
+ {"kind": "transportation_stops", "title": "Bus stops", "who": "Transportation (Specialist and above)",
+  "description": "Bus stops with the point where the bus stops. A row whose name is already on file replaces that stop's description and point. Never put a student's name or a home address in a stop's name or description.",
+  "columns": [
+    col("name", True, "text", "What drivers and the office call the stop.", "Elm and 3rd"),
+    col("description", False, "text", "Where exactly, for a driver.", "North-east corner, by the mailbox"),
+    col("latitude", True, "number", "In decimal degrees.", "29.6101"),
+    col("longitude", True, "number", "In decimal degrees. West is negative.", "-95.6102")]},
+ {"kind": "transportation_runs", "title": "Runs and their stops", "who": "Transportation (Specialist and above)",
+  "description": "One row per run: one bus, one direction, one bell. The route is created if it is not on file. Stops are named in the order the bus makes them and must already be on file. A row whose route and run are already on file replaces that run's stops.",
+  "columns": [
+    col("route", True, "text", "The route the run belongs to: a bus's day.", "Route 14"),
+    col("run", True, "text", "The run's name.", "Riverbend morning"),
+    col("direction", True, "To school | From school", "", "To school"),
+    col("campus", True, "location key", "The campus the run serves.", "RBE"),
+    col("tier", False, "text", "The tier's name, as it is on the Stops and routes screen.", "Tier 1"),
+    col("stops", True, "text", "Stop names in order, separated by semicolons.", "Elm and 3rd; Oak Park gate"),
+    col("times", False, "text", "The time at each stop, in the same order, as 24-hour HH:MM separated by semicolons.", "07:05; 07:12")]},
 ]

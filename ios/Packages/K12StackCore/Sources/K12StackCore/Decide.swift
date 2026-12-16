@@ -93,7 +93,7 @@ public struct Decision: Sendable, Equatable {
                        needsReason: true, call: .return_pay_app),
             ]
         case ("finance.invoice_inbox", "Enter"):
-            // An invoice someone outside Accounts Payable sent from their phone (Capital 0238). enter_inbox_invoice
+            // An invoice someone outside Accounts Payable sent from their phone (Capital 0250). enter_inbox_invoice
             // runs Finance's own enter_invoice as this person, so the match and duplicate checks run there.
             options = [
                 Option(choice: .approve, label: "Enter",

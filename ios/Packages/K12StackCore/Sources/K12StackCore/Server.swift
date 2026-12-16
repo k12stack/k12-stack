@@ -65,13 +65,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case arrival_notices
     case set_arrival_notices
     case work_order_arrived
-    // Guided contractor pay (Capital 0010, 0237): certifying, approving or returning a pay application on the
+    // Guided contractor pay (Capital 0010, 0249): certifying, approving or returning a pay application on the
     // decision card, and asking whoever owns a step that isn't the person's own. The ask stays inside K12 Stack.
     case certify_pay_app
     case approve_pay_app
     case return_pay_app
     case nudge_step
-    // Uploads from the phone (Core 0125, Capital 0238): where a document goes in the district's private bucket; a pay
+    // Uploads from the phone (Core 0125, Capital 0250): where a document goes in the district's private bucket; a pay
     // application with its file; an invoice matched to its purchase order (Accounts Payable enters it, from its own
     // inbox when someone else sent it); and a quote's vendor before the requisition opens with the quote on it.
     case document_upload_path

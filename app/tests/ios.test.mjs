@@ -58,10 +58,10 @@ const MAY_CALL = [
   'work_order_photo_path', 'add_work_order_photo', 'work_order_photos',
   // "Your technician is on site" (0236): the technician's own switch; arriving sends only the work order's number
   'arrival_notices', 'set_arrival_notices', 'work_order_arrived',
-  // Construction pay applications (0010, 0237): certifying, approving or returning one on the decision card, and
+  // Construction pay applications (0010, 0249): certifying, approving or returning one on the decision card, and
   // asking whoever owns a step. Each checks again who may; the ask stays inside K12 Stack.
   'certify_pay_app', 'approve_pay_app', 'return_pay_app', 'nudge_step',
-  // Documents sent from the phone (0125, 0238): where one goes in the private district-documents bucket; a pay
+  // Documents sent from the phone (0125, 0250): where one goes in the private district-documents bucket; a pay
   // application with its file; an invoice matched to its order (Accounts Payable enters it, from its own inbox
   // when someone else sent it); and a quote's vendor before the requisition opens with the quote on it.
   'document_upload_path', 'pay_app_form', 'submit_pay_app_upload', 'invoice_upload_form', 'upload_invoice',
@@ -513,7 +513,7 @@ test('a guided answer shows who is on first, and a nudge is confirmed and stays 
     'a nudge carries only which step, never any words');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   assert.ok(/func nudge\(_ step: GuidedStep\)[\s\S]*?backend\.call\(\.nudge_step, args\)/.test(model), 'one call asks the owner');
-  const migration = read('supabase/migrations/0237_guided_pay_apps.sql');
+  const migration = read('supabase/migrations/0249_guided_pay_apps.sql');
   assert.ok(/'capital\.pay_app_nudge'[\s\S]*?'\{inapp\}'/.test(migration), 'the nudge topic sends no email by default');
 });
 
@@ -529,6 +529,6 @@ test('a document goes only to the district bucket, and nothing is entered or sen
     'the server names the place before the file is stored');
   // A requisition from a quote opens in the conversation, so the stack's checks show before the person sends it.
   assert.ok(/func startRequisition[\s\S]*?assistant\.open\(\.process, key: QuoteForm\.process/.test(model));
-  const migration = read('supabase/migrations/0238_phone_uploads.sql');
+  const migration = read('supabase/migrations/0250_phone_uploads.sql');
   assert.ok(/'finance\.invoice_inbox'[\s\S]*?'\{inapp\}'/.test(migration), 'an invoice sent to Accounts Payable sends no email by default');
 });

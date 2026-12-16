@@ -17,7 +17,7 @@ public struct AnswerRow: Sendable, Equatable, Identifiable {
     }
 }
 
-/// One step of a guided answer (Capital 0237): the thing it is about, the step it is on, who may take that step,
+/// One step of a guided answer (Capital 0249): the thing it is about, the step it is on, who may take that step,
 /// what comes after, and the one thing the person can do about it here. The server works out who owns the step each
 /// time, by the same rule the step itself checks; the phone only shows it.
 public struct GuidedStep: Sendable, Equatable, Identifiable {
@@ -118,7 +118,7 @@ public struct AnswerReply: Sendable, Equatable {
     /// Facts the stack still needs before it can answer.
     public var missing: [String]
     public var facts: [String: JSONValue]
-    /// Who is on first, for answers that walk a process (Capital 0237): each thing's step and its owner.
+    /// Who is on first, for answers that walk a process (Capital 0249): each thing's step and its owner.
     public var steps: [GuidedStep]
 
     public init(say: String, quiet: String? = nil, isPrivate: Bool = false, rows: [AnswerRow] = [], count: Int? = nil,

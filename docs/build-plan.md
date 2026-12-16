@@ -65,7 +65,8 @@ Everything through migration 0221 is applied to the demo database and the demo d
 still says "not yet applied", this section is the newer word. Sixteen stacks are live in the demo: Core, Work Order,
 Facility Rental, Project Management, Energy Management, Business and Finance, Planning and Funding, Human Resource,
 Employee, Teaching and Learning, Student Records, Elevate, Information Technology, Board and Governance, Public
-Information and Communications. Transportation and the District AI Assistant are coming soon. The demo runs on
+Information, Communications and Transportation (riders, stops, runs and routes by hand, drawn on a map). The District AI
+Assistant is coming soon. The demo runs on
 synthetic data. Nothing here is ready for a district's real records: see "Before any pilot" below.
 
 | Work order | State | What is left |
@@ -95,7 +96,12 @@ sign-in are right before it cares how many stacks there are.
    field). Each ends with the stack's decisions carrying a recommendation grounded in policy, procedure, standard or
    law.
 4. **Close the open stacks**: Public Information phases 7 to 10; Planning and Funding 3b and 4b; Energy's later phases.
-5. **Transportation** (coming soon): the next new stack, and the owner's own field.
+5. **Transportation**: opened 2026-12-12 (`docs/work-orders/2026-12-12-transportation.md`). Research, the game plan,
+   phase 1 (the rules, read, 0237), phase 2 (the foundation, 0238), phase 3 (maps, 0239), phase 4 (distance and
+   eligibility, 0240), phase 5 (scenarios, 0241; the routing worker, 0242), phase 6 (live buses, 0243) and phase 7
+   (drivers and the fleet, 0244), phase 8 (trips, 0245), phase 9 (special transportation and incidents, 0246), phase 10 (State reports, 0247) and phase 11 (the assistant and records kept, 0248) are built and wait for the owner's merge (`docs/work-orders/2026-12-16-transportation-release.md`). Deploying the routing worker's door and `zonar-pull`, where a district runs the
+   worker, and whether a district reads Zonar are the owner's and the district's decisions. All eleven phases are
+   built; the director's review is next.
 6. **New stacks**, each replacing a recurring subscription, in `docs/backlog.md` › Stack candidates. First two:
    Child Nutrition, then Safety and Emergency Management.
 7. **The SIS's unbuilt parts** (fees, immunisations, state reporting) as their sources are supplied.

@@ -1,4 +1,4 @@
--- 0237 The App: guided contractor pay (2026-12-16, Thomas Lawing: "I don't want to have to open K12stack ... Time to
+-- 0249 The App: guided contractor pay (2026-12-16, Thomas Lawing: "I don't want to have to open K12stack ... Time to
 -- pay contractors should walk me through the process ... I want to know who's on first without having to open the
 -- website. I need this app to hold the users hand through each interaction.")
 --
@@ -185,7 +185,7 @@ declare def text := pg_get_functiondef('capital_contractor_pay_answer(jsonb)'::r
         old_dec text := $s$rows jsonb; say text;$s$;
 begin
   if position(old_ret in def) = 0 or position(old_dec in def) = 0 then
-    raise exception '0237: capital_contractor_pay_answer is not the function this migration expects';
+    raise exception '0249: capital_contractor_pay_answer is not the function this migration expects';
   end if;
   def := replace(def, old_dec, $s$rows jsonb; say text; steps jsonb; open_n int; lead_step jsonb;$s$);
   def := replace(def, old_ret, $s$  -- Who is on first: each open contract's step, the person's own first. The sentence leads with it, so Siri says it.

@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import VisionKit
 
-/// Send a pay application, an invoice or a quote from the phone (Capital 0238). Each screen walks the person through
+/// Send a pay application, an invoice or a quote from the phone (Capital 0250). Each screen walks the person through
 /// it: the file, what was read off it, the stack's own checks, then who is next. Nothing is sent until they press
 /// the last button, and the server runs every rule again.
 struct UploadView: View {

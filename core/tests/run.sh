@@ -13,13 +13,14 @@ if [ "$#" -gt 0 ]; then files=("$@"); else
   files=(core/tests/*.test.sql stacks/*/tests/*.test.sql)
 fi
 
-# Fails on any ERROR, even when psql itself kept going, so a broken migration can't pass quietly.
+# Fails on any ERROR, even when psql itself kept going, so a broken migration can't pass quietly. Fails on psql's own
+# errors too (a \gset that found no row stops the file): a test that stopped early is not a test that passed.
 run() { local out
         out=$(psql -X -q -t -A -o /dev/null -v ON_ERROR_STOP=1 -d "$db" -f "$1" 2>&1 \
               | sed -E 's/^psql:[^ ]+ (NOTICE|ERROR):  /\1: /' \
               | grep -v -e 'already exists, skipping' -e 'does not exist, skipping' -e 'has already been granted membership')
         [ -n "$out" ] && printf '%s\n' "$out"
-        ! printf '%s\n' "$out" | grep -q '^ERROR'; }
+        ! printf '%s\n' "$out" | grep -q -e '^ERROR' -e '^psql:[^ ]* error: '; }
 
 failed=0
 for f in "${files[@]}"; do
