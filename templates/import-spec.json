@@ -4083,5 +4083,183 @@
     "example": "Face to face"
    }
   ]
+ },
+ {
+  "kind": "transportation_vehicles",
+  "title": "Buses and other vehicles",
+  "who": "Transportation (Specialist and above)",
+  "description": "The district's buses, activity buses, vans and cars that carry students. A row whose number is already on file replaces that vehicle's details. Leave the seat belt column blank when the answer is not known: blank means not recorded.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The district's number for the vehicle.",
+    "example": "14"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "School bus | School activity bus | Multifunction school activity bus | Motor bus | Passenger van | Passenger car | Other",
+    "help": "",
+    "example": "School bus"
+   },
+   {
+    "name": "capacity",
+    "required": true,
+    "type": "number",
+    "help": "How many passengers the maker designed it for.",
+    "example": "71"
+   },
+   {
+    "name": "wheelchair_positions",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "2"
+   },
+   {
+    "name": "three_point_belts",
+    "required": false,
+    "type": "yes | no",
+    "help": "Does every passenger seat and the driver's seat have a three-point seat belt? Blank means not recorded.",
+    "example": "yes"
+   },
+   {
+    "name": "model_year",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "2024"
+   },
+   {
+    "name": "make",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Blue Bird"
+   },
+   {
+    "name": "plate",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "1234567"
+   },
+   {
+    "name": "depot",
+    "required": false,
+    "type": "text",
+    "help": "The depot's name, as it is on the Fleet screen.",
+    "example": "North yard"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "In service | Out of service | Retired",
+    "help": "Blank means In service.",
+    "example": "In service"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "transportation_stops",
+  "title": "Bus stops",
+  "who": "Transportation (Specialist and above)",
+  "description": "Bus stops with the point where the bus stops. A row whose name is already on file replaces that stop's description and point. Never put a student's name or a home address in a stop's name or description.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "What drivers and the office call the stop.",
+    "example": "Elm and 3rd"
+   },
+   {
+    "name": "description",
+    "required": false,
+    "type": "text",
+    "help": "Where exactly, for a driver.",
+    "example": "North-east corner, by the mailbox"
+   },
+   {
+    "name": "latitude",
+    "required": true,
+    "type": "number",
+    "help": "In decimal degrees.",
+    "example": "29.6101"
+   },
+   {
+    "name": "longitude",
+    "required": true,
+    "type": "number",
+    "help": "In decimal degrees. West is negative.",
+    "example": "-95.6102"
+   }
+  ]
+ },
+ {
+  "kind": "transportation_runs",
+  "title": "Runs and their stops",
+  "who": "Transportation (Specialist and above)",
+  "description": "One row per run: one bus, one direction, one bell. The route is created if it is not on file. Stops are named in the order the bus makes them and must already be on file. A row whose route and run are already on file replaces that run's stops.",
+  "columns": [
+   {
+    "name": "route",
+    "required": true,
+    "type": "text",
+    "help": "The route the run belongs to: a bus's day.",
+    "example": "Route 14"
+   },
+   {
+    "name": "run",
+    "required": true,
+    "type": "text",
+    "help": "The run's name.",
+    "example": "Riverbend morning"
+   },
+   {
+    "name": "direction",
+    "required": true,
+    "type": "To school | From school",
+    "help": "",
+    "example": "To school"
+   },
+   {
+    "name": "campus",
+    "required": true,
+    "type": "location key",
+    "help": "The campus the run serves.",
+    "example": "RBE"
+   },
+   {
+    "name": "tier",
+    "required": false,
+    "type": "text",
+    "help": "The tier's name, as it is on the Stops and routes screen.",
+    "example": "Tier 1"
+   },
+   {
+    "name": "stops",
+    "required": true,
+    "type": "text",
+    "help": "Stop names in order, separated by semicolons.",
+    "example": "Elm and 3rd; Oak Park gate"
+   },
+   {
+    "name": "times",
+    "required": false,
+    "type": "text",
+    "help": "The time at each stop, in the same order, as 24-hour HH:MM separated by semicolons.",
+    "example": "07:05; 07:12"
+   }
+  ]
  }
 ]

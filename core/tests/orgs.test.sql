@@ -170,6 +170,13 @@ select t_ok(not exists (
                            -- fp_library (0221) is the same case: an agency's published compliance items, each with its
                            -- source, standing and version. A district's grants, requirements and files are behind the wall.
                            'pf_sources', 'pf_requirements', 'fp_library',
+                           -- Universal data: what Texas law, agency rules and agency guidance ask of a district that
+                           -- carries students, and what three map providers' terms allow, each with its source and the
+                           -- day it was read (0237). Written only by migrations. A district's riders, routes, drivers
+                           -- and buses are behind the wall.
+                           'tr_sources', 'tr_requirements',
+                           -- Code: the series each kind of transportation record is classified under (0248).
+                           'tr_retention_map',
                            -- Universal data: the five paired terms 19 TAC 150.1002(g) gives for rating the performance
                            -- of a teacher's students (0192), written only by migrations.
                            'elv_sp_terms',

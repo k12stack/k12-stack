@@ -403,28 +403,71 @@ export default {
       "id": "transportation",
       "name": "Transportation Stack",
       "tag": "Routes and fleet",
-      "blurb": "Routing, fleet and rider-cost intelligence for student transportation.",
+      "blurb": "Riders and routes on a map, with drivers, the fleet, trips, plan-required rides and incidents. Private details open with a reason.",
       "group": "operations",
-      "status": "coming_soon",
+      "status": "live",
       "sort": 5,
       "defaultChief": "coo",
       "inCatalog": true,
-      "modules": [],
+      "modules": [
+        "Riders",
+        "Stops and routes",
+        "Map",
+        "Drivers",
+        "Fleet",
+        "Trips",
+        "Special transportation",
+        "Incidents",
+        "State reports",
+        "My bus",
+        "What the rules ask"
+      ],
       "menus": {
-        "default": []
+        "default": [
+          "Overview",
+          "Riders",
+          "Stops and routes",
+          "Map",
+          "Drivers",
+          "Fleet",
+          "Trips",
+          "Special transportation",
+          "Incidents",
+          "State reports",
+          "My bus",
+          "What the rules ask",
+          "Import",
+          "Settings"
+        ]
       },
       "menuNeeds": {},
-      "importKinds": [],
-      "settingsCategories": [],
-      "folders": [],
+      "importKinds": [
+        "transportation_vehicles",
+        "transportation_stops",
+        "transportation_runs"
+      ],
+      "settingsCategories": [
+        "Transportation"
+      ],
+      "folders": [
+        "stacks/transportation"
+      ],
       "dbModules": [
         "transportation"
       ],
-      "pages": [],
+      "pages": [
+        "app/pages/transportation.js"
+      ],
       "mounts": [],
-      "seeds": [],
-      "demoRoles": [],
-      "tryThis": ""
+      "seeds": [
+        "demo_transportation.sql"
+      ],
+      "demoRoles": [
+        "Director of Transportation",
+        "Routing Specialist",
+        "Bus Driver"
+      ],
+      "tryThis": "As the Routing Specialist, assign a rider on Riders, then open their home and stop: it asks why. All of it is sample data."
     },
     {
       "id": "business_office",

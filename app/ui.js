@@ -1,4 +1,4 @@
-// Shared screen helpers. Every write is a server function that checks the signed-in person; this file only shows and asks.
+// Shared screen helpers. Every write is a server function that checks who is signed in; this file only shows and asks.
 import { createClient } from './vendor/supabase-js-2.45.4.mjs';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
@@ -242,7 +242,7 @@ export async function fileDocument(file, { title, kind, links = [] }) {
   return rpc('file_document', { p_title: title, p_kind: kind, p_sha256: hash, p_storage_path: path, p_links: links });
 }
 
-// ---------- Loading, with a little whimsy. Shown only if a screen takes longer than a blink, so a fast load never flickers. ----------
+// ---------- Loading, with a little whimsy: shown only past a blink, so a fast load never flickers ----------
 const LOADING = {
   _: ['Dusting off the files', 'Flipping through the Rolodex', 'Sharpening the pencils', 'Finding the right binder', 'Asking the copier nicely',
       'Straightening the bulletin board', 'Checking the mailboxes', 'Warming up the laminator', 'Looking under the stack of memos', 'Refilling the stapler'],

@@ -72,8 +72,8 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
-ok(liveN === 16, `The first page shows the Core Stack and fifteen live stacks (saw ${liveN})`);
-ok(soonN === 2 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
+ok(liveN === 17, `The first page shows the Core Stack and sixteen live stacks (saw ${liveN})`);
+ok(soonN === 1 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
 {
@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { planning_funding: 'Planning and funding overview', elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
+  const H1 = { transportation: 'Transportation overview', planning_funding: 'Planning and funding overview', elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -378,6 +378,135 @@ await page.goto(base + '/#/planning_funding/what-the-law-asks'); await settled()
 { const t = await page.textContent('main');
   ok(await page.locator('main .pf-law').count() === 20 && await page.locator('main a[href*="statutes.capitol.texas.gov"]').count() === 3, 'Planning: what the law asks lists twenty items, with the three statute sections linked to the State\'s page');
   ok(/not legal advice/.test(t) && /Agency guidance/.test(t) && /Guidance, not law/.test(t), 'Planning: guidance is labelled as guidance, and the screen says no attorney has reviewed the readings'); }
+
+// Transportation: who rides which run; a home and stop open one rider at a time, with a reason; the rules as read, never a verdict
+await page.goto(base + '/#/transportation/overview'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Sample data/.test(await page.textContent('main .pagehead')) && await page.locator('main .kpi').count() === 10 && await page.locator('main .kpi a').count() === 10,
+     'Transportation: the overview is labelled as sample data, and every number on the strip opens its records');
+  ok(/more riders assigned than the vehicle has seats/.test(t) && /545\.426/.test(t) && /nothing here decides state funding/.test(t),
+     'Transportation: a run over its seats is a warning beside what the statute says, and the overview says what is not built'); }
+await page.goto(base + '/#/transportation/riders'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main table tbody tr').count() >= 10 && await page.locator('main [data-reveal]').count() >= 10 && !/Sample (Oak|Creek|Prairie|Depot|Orchard|Quarry|Ridge)/.test(t) && !/\b31\.0\d{4}\b/.test(t),
+     'Transportation: the riders list shows names and runs, and no home, stop or point');
+  ok(/Pause and confirm/.test(t) && /A Manager or above confirms it/.test(t) && !/\b(compliant|eligible for funding)\b/i.test(t), 'Transportation: a category waits for a person to confirm it, and the list never says a rider counts for funding');
+  await page.locator('main [data-reveal]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/Why are you opening it\?/.test(await page.locator('#dlg').innerText()) && /restricted/.test(await page.locator('#dlg').innerText()), 'Transportation: opening a rider\'s home and stop asks for a reason first');
+  await page.locator('#dlg textarea').fill('Checking the stop for a parent phone call'); await page.locator('#dlgform button.primary').click();
+  await page.waitForSelector('#dlg #trclose');
+  ok(/This opening is on record/.test(await page.locator('#dlg').innerText()) && (await page.evaluate(() => window.__calls)).some(c => c.fn === 'tr_rider_reveal' && /parent phone call/.test(c.params.p_reason)),
+     'Transportation: the reason goes to the server with the opening, and the screen says it is on record');
+  // the home point is drawn on a small map only here, after the opening is on record; where no map can be drawn the dialog says so
+  await page.waitForFunction(() => document.querySelector('#dlg #trhomemap canvas') || !document.querySelector('#dlg #trhomemap'), null, { timeout: 20000 }).catch(() => {});
+  ok(await page.locator('#dlg #trhomemap canvas').count() === 1 || /without it/.test(await page.textContent('#dlg #trhomenote')),
+     'Transportation: the opened rider\'s home point is on a small map, or the dialog says the map could not be drawn');
+  await shot('transportation-rider'); await page.locator('#dlg #trclose').click(); }
+// The check card (phase 4): what the record shows beside what was read, an estimate labelled as one, no point, and never a verdict.
+{ await page.locator('main [data-check]').first().click(); await page.waitForSelector('#dlg #trclose');
+  const d = await page.locator('#dlg').innerText();
+  ok(await page.locator('#dlg .checks li').count() >= 6 && /Built-in estimate/.test(d) && /never enough to confirm/.test(d) && /does not decide anything/.test(d),
+     'Transportation: a rider\'s check card lists its checks and shows the estimate as an estimate that decides nothing');
+  ok(!/qualif|eligible for funding|compliant/i.test(d) && !/-9[67]\.\d{2}/.test(d) && (await calls('tr_eligibility_check')).some(c => c.params.p_rider),
+     'Transportation: the card never says a rider qualifies and carries no point');
+  await shot('transportation-check');
+  await page.locator('#dlg #trrec').click(); await page.waitForSelector('#dlg[open] #dlgform');
+  ok(await page.locator('#dlgform [name=area] option').count() >= 2 && !/routing engine/i.test(await page.locator('#dlgform [name=how]').innerText()),
+     'Transportation: recording offers the areas in the board\'s policy, and a routing engine\'s answer cannot be typed');
+  await page.locator('#dlgform [name=how]').selectOption('Built-in estimate'); await page.locator('#dlgform [name=distance]').fill('3'); await page.locator('#dlgform button.primary').click();
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_record_eligibility')); await settled();
+  ok((await calls('tr_record_eligibility')).some(c => c.params.p_measured_how === 'Built-in estimate' && c.params.p_distance === null),
+     'Transportation: with the built-in estimate no typed distance goes to the server, which works it out itself'); }
+await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Route 1, Riverbend north/.test(t) && /drawn on the Map/.test(t) && await page.locator('main [data-board]').count() >= 4, 'Transportation: routes list their runs, each run opens who boards, and the screen points to the map');
+  await shot('transportation-routes'); }
+// Scenarios (phase 5): a tab of this screen. The sample scenario is in its dry run; one changed run has not been driven,
+// so the check card stops the publish and offers no Publish button. Nothing is published by looking.
+{ await page.click('main .tabs button[data-tab="Scenarios"]'); await page.waitForSelector('main [data-sopen]');
+  ok(/Ease the Riverbend north run/.test(await page.textContent('main')), 'Transportation: the Scenarios tab lists the scenarios, kept apart from what is in force');
+  await page.click('main [data-sopen] >> nth=0'); await page.waitForSelector('main #scnback');
+  const t = await page.textContent('main');
+  ok(/Beside what is in force/.test(t) && /not road miles/.test(t) && /Not driven yet/.test(t) && /Works/.test(t) && /Riders moved/.test(t),
+     'Transportation: an open scenario stands beside what is in force, labels its miles an estimate, and shows which changed runs a driver has driven');
+  const { TRANSPORTATION: TR } = await import(new URL('./transportation-fixtures.js', import.meta.url));
+  ok(TR.tr_riders.riders.length > 0 && !TR.tr_riders.riders.some(r => t.includes(r.name)), 'Transportation: a scenario shows how many board at a stop and names no rider');
+  ok(/Road routing/.test(t) && /points and counts/.test(t) && /No routing worker yet/.test(t) && (await calls('tr_create_worker_enrollment')).length === 0,
+     'Transportation: an open scenario shows road routing, says a job holds points and counts, and with no worker in the demo creates no setup code by looking');
+  await shot('transportation-scenario');
+  await page.click('main [data-scheck] >> nth=0'); await page.waitForSelector('#dlg[open]');
+  const d = await page.textContent('#dlg');
+  ok(/stops the publish/.test(d) && await page.locator('#dlg #scnpublish').count() === 0, 'Transportation: the check card stops a publish while a changed run has not been driven, and offers no Publish');
+  ok((await calls('tr_publish')).length === 0, 'Transportation: opening a check card publishes nothing');
+  await shot('transportation-publish-check');
+  await page.click('#dlg .x'); await page.click('main #scnback'); await page.waitForSelector('main [data-sopen]');
+  await page.click('main .tabs button[data-tab="In force"]'); await settled(); }
+// The map (phase 3): stops and runs, no rider; a stop moves by dragging or by typing, every move is kept and can be undone;
+// and with no district map file the screen asks nothing of any other site.
+{ const outside = [], watch = r => { const u = r.url(); if (!u.startsWith(base) && !/^(data|blob):/.test(u) && !/fonts\.g/.test(u)) outside.push(u); };
+  page.on('request', watch);
+  await page.goto(base + '/#/transportation/map'); await settled();
+  const t = await page.textContent('main');
+  ok(/No rider is on this map/.test(t) && /not the road the bus takes/.test(t) && await page.locator('main [data-show]').count() === 9 && !/\b30\.95\d{2}\b/.test(t),
+     'Transportation: the map screen lists every stop beside the map, says its lines are not the road, and carries no rider\'s point');
+  ok(/Moved Sample Ridge Court/.test(t) && /Sam Whitfield/.test(t) && await page.locator('main [data-undo]').count() >= 1, 'Transportation: recent changes name who moved what, and the newest can be undone');
+  await page.waitForFunction(() => document.querySelector('#trmap canvas') || !document.querySelector('#trmap'), null, { timeout: 20000 }).catch(() => {});
+  const drawn = await page.locator('#trmap canvas').count() === 1;
+  ok(drawn || /without it/.test(await page.textContent('#trmapnote')), `Transportation: the map draws, or the screen says it could not and carries on (${drawn ? 'drawn' : 'not drawn here'})`);
+  if (drawn) { await page.waitForTimeout(1500);
+    ok((await page.textContent('#trmapnote')).trim() === '', `Transportation: the drawn map reports no problem (${(await page.textContent('#trmapnote')).trim() || 'none'})`); }
+  await page.locator('main [data-show]').first().click();
+  ok(/Sample Creek Road at Mill/.test(await page.textContent('#trstop')) && await page.locator('#trstop #trtype').count() === 1, 'Transportation: picking a stop in the list shows it, with a way to move it by typing');
+  if (drawn) { await page.locator('#trstop #trmove').click();
+    ok(await page.locator('#trmap .maplibregl-marker').count() === 1 && /Drag the pin/.test(await page.textContent('#trstop')), 'Transportation: moving a stop on the map puts one pin down to drag, and nothing is saved yet');
+    ok((await calls('tr_move_stop')).length === 0, 'Transportation: a pin on the map is not a move until the person saves it');
+    await shot('transportation-map');
+    await page.locator('#trstop #trcancel').click();
+    ok(await page.locator('#trmap .maplibregl-marker').count() === 0, 'Transportation: cancelling takes the pin away'); }
+  await page.locator('#trstop #trtype').click(); await page.waitForSelector('#dlg[open] #dlgform');
+  await page.locator('#dlgform [name=lat]').fill('30.9712'); await page.locator('#dlgform [name=lng]').fill('-96.9588'); await page.locator('#dlgform button.primary').click();
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_move_stop')); await settled();
+  ok((await calls('tr_move_stop')).some(c => c.params.p_lat === 30.9712 && c.params.p_lng === -96.9588 && c.params.p_stop), 'Transportation: a move typed as a point goes to the server as numbers, for that stop');
+  await page.locator('main [data-undo]').first().click();
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_undo')); await settled();
+  ok((await calls('tr_undo')).some(c => c.params.p_version), 'Transportation: undo names the change to put back and goes to the server');
+  // Hazardous areas and the campus points distance is measured to (phase 4).
+  { const m = await page.textContent('main');
+    ok(/Sample Depot Street crossing/.test(m) && /Confirmed, in use/.test(m) && /Hazardous traffic areas \(sample data\)/.test(m) && /confirmed by Lena Okafor/.test(m),
+       'Transportation: the map screen lists the board\'s policy, who confirmed it, and its area as counting today');
+    ok(await page.locator('main [data-camp]').count() === 3 && /Set by Transportation/.test(m) && /made up for the demo/.test(m), 'Transportation: each campus shows the point distance is measured to and where it came from');
+    await page.locator('main #trarea').click(); await page.waitForSelector('#dlg[open] #dlgform');
+    await page.locator('#dlgform [name=name]').fill('Sample Mill Lane curve'); await page.locator('#dlgform [name=conditions]').fill('No shoulder on a blind curve');
+    await page.locator('#dlgform [name=corners]').fill('30.99, -97.01\n30.99, -97.00'); await page.locator('#dlgform button.primary').click();
+    await page.waitForTimeout(300);
+    ok((await calls('tr_save_hazard_area')).length === 0 && await page.locator('#dlg[open] #dlgform').count() === 1, 'Transportation: an area with two corners is not sent, and the form stays open to fix');
+    await page.locator('#dlgform [name=corners]').fill('30.99, -97.01\n30.99, -97.00\n31.00, -97.00'); await page.locator('#dlgform button.primary').click();
+    await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_save_hazard_area')); await settled();
+    ok((await calls('tr_save_hazard_area')).some(c => Array.isArray(c.params.p_shape) && c.params.p_shape.length === 3 && c.params.p_shape[0][0] === 30.99 && c.params.p_shape[0][1] === -97.01 && c.params.p_policy),
+       'Transportation: an area goes to the server as its corners, latitude first, under the policy that names it'); }
+  await page.waitForTimeout(500); page.off('request', watch);
+  ok(outside.length === 0, `Transportation: with no district map file the map screen asks nothing of any other site (${outside.slice(0, 3).join(', ') || 'none'})`); }
+// The live buses (phase 6): every run of the morning with its state, a run's stops one run at a time, and no rider.
+await page.goto(base + '/#/transportation/map'); await settled();
+await page.locator('main .tabs button[data-tab="Live buses"]').click(); await page.waitForSelector('#trlivebox table');
+{ const t = await page.textContent('#trlivebox');
+  ok(/simulated/.test(t) && /not real/.test(t) && /Founders north, morning/.test(t) && !/Sample Quarry Road/.test(t) && !/Maria|Rivera/.test(t),
+     'Transportation: the live buses tab says the buses are simulated, lists each run of the morning, and names no stop and no rider');
+  ok((await calls('tr_simulate_now')).length >= 1, 'Transportation: opening the live buses tab moves the simulated buses up to now');
+  await page.locator('#trlivebox [data-actual]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/Sample Quarry Road at Farm Road 7/.test(await page.textContent('#dlg')) && /6:40 AM/.test(await page.textContent('#dlg')), 'Transportation: planned and actual opens one run, with each stop\'s planned time');
+  await shot('transportation-live');
+  await page.locator('#dlg .x').first().click().catch(() => {});
+  await page.locator('main .tabs button[data-tab="Map"]').click(); await settled(); }
+await page.goto(base + '/#/transportation/settings'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Transportation settings/.test(t) && /Map background/.test(t) && /Address of the district map file/.test(t) && !/competitive procurement/.test(t),
+     'Transportation › Settings shows the map background and the map file, and no other stack\'s settings'); }
+await page.goto(base + '/#/transportation/fleet'); await settled();
+ok(/Not recorded/.test(await page.textContent('main')) && await page.locator('main [data-vehicle]').count() >= 5, 'Transportation: a vehicle with no answer on three-point belts says Not recorded, never a guess');
+await page.goto(base + '/#/transportation/what-the-rules-ask'); await settled();
+{ const t = await page.textContent('main');
+  ok(/never says the district meets a rule/.test(t) && !/\bcompliant\b/i.test(t) && /could not be read/.test(t), 'Transportation: what the rules ask shows what was read and what could not be, and never calls the district compliant'); }
 
 // Energy: the command center is a ranked list, labelled as sample data, and each item opens its evidence
 await page.goto(base + '/#/energy/command-center'); await settled();
@@ -1198,8 +1327,8 @@ ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() ===
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 15 && await page.locator('#wizard input[name=stack][disabled]').count() === 1,
-   'Signed in, the wizard offers the fifteen live stacks and shows one coming soon');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 16 && await page.locator('#wizard input[name=stack][disabled]').count() === 0,
+   'Signed in, the wizard offers the sixteen live stacks, and none is coming soon');
 ok(await page.locator('#wizard .pick').count() === 16, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
@@ -1224,6 +1353,9 @@ ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3
 await page.click('.portalcard:has-text("Family portal")'); await page.waitForSelector('.stucard');
 ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
 ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');
+await page.locator('[data-bus]').first().click(); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_family_bus'));
+{ const b = await page.textContent('#sisfamily');
+  ok(/Bus 101 at Sample Ridge Court/.test(b) && /about 11 minutes late/.test(b) && /near your stop/.test(b) && !/30\.95/.test(b), 'The family portal shows the bus for the parent\'s child, late or not and whether it is near, with no point written out'); }
 await page.click('[data-invite]'); await page.fill('#sf input[name=email]', 'tutor@example.org'); await page.fill('#sf input[name=rel]', 'Tutor');
 await page.click('#sf button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'invite_family'));
