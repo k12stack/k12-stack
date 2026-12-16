@@ -151,9 +151,9 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); raw bytea; hours numeric := coalesce(setting_num('phone_release_wait_hours'), 24);
         dev text := left(trim(coalesce(p_device, '')), 60); kid uuid; usable timestamptz;
 begin
-  if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in first.'); end if;
+  if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in first. Then open the payment run again.'); end if;
   if check_authority(me, 'finance.payment.release', dept_for('accounts_payable'), null, '{}') is not null then
-    return refuse('finance.payment.release', 'Only people who release payment runs can add a phone for it.', null);
+    return refuse('finance.payment.release', 'Only people who release payment runs can add a phone for it. Ask Finance if you should be one of them.', null);
   end if;
   begin raw := decode(coalesce(p_public_key, ''), 'base64'); exception when others then raw := null; end;
   if raw is null or length(raw) <> 65 or get_byte(raw, 0) <> 4 then
@@ -161,7 +161,7 @@ begin
   end if;
   if dev = '' then dev := 'An iPhone'; end if;
   if exists (select 1 from release_keys where org_id = current_org() and public_key = p_public_key) then
-    return jsonb_build_object('allowed', false, 'reason', 'This key is already on file.');
+    return jsonb_build_object('allowed', false, 'reason', 'This key is already on file. Nothing more is needed.');
   end if;
   if p_replaces is not null then
     update release_keys set removed_at = now(), removed_by = me
@@ -188,7 +188,7 @@ declare me uuid := current_person_id(); dev text;
 begin
   update release_keys set removed_at = now(), removed_by = me
    where id = p_id and person = me and org_id = current_org() and removed_at is null returning device into dev;
-  if dev is null then return jsonb_build_object('allowed', false, 'reason', 'That phone is not one of yours.'); end if;
+  if dev is null then return jsonb_build_object('allowed', false, 'reason', 'That phone is not one of yours. Look at your list of phones again.'); end if;
   perform notify(me, 'finance.release_phone', jsonb_build_object('device', dev, 'what', 'removed', 'when', ''));
   perform write_audit('finance.payment.release_phone', 'Allowed', format('removed %s %s', p_id, dev));
   return jsonb_build_object('allowed', true, 'say', 'This phone can no longer release payment runs.');
@@ -201,7 +201,7 @@ declare me uuid := current_person_id(); k release_keys; f jsonb; r payment_runs;
         nonce text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); expires timestamptz := now() + interval '2 minutes';
         body text;
 begin
-  if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in first.'); end if;
+  if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in first. Then open the payment run again.'); end if;
   select * into k from release_keys where id = p_key and org_id = current_org();
   if not found or k.person <> me or k.removed_at is not null then
     return jsonb_build_object('allowed', false, 'reason', 'This phone is not set up to release payments for you. Add it again.', 'set_up', true);
@@ -211,7 +211,7 @@ begin
                                                                 to_char(k.usable_from at time zone _tz(), 'FMMon FMDD at FMHH12:MI AM')));
   end if;
   f := _release_facts(p_run);
-  if f is null then return jsonb_build_object('allowed', false, 'reason', 'That payment run is not in this district.'); end if;
+  if f is null then return jsonb_build_object('allowed', false, 'reason', 'That payment run is not in this district. Open it from your K12 Stack list.'); end if;
   if not (f ->> 'ready')::boolean then
     return jsonb_build_object('allowed', false, 'reason', f ->> 'reason', 'facts', f);
   end if;
@@ -270,7 +270,7 @@ begin
   if not found or c.person is distinct from me then
     return jsonb_build_object('allowed', false, 'reason', 'That release check is not yours. Nothing was released.');
   end if;
-  if c.used_at is not null then return jsonb_build_object('allowed', false, 'reason', 'That release check was already used.'); end if;
+  if c.used_at is not null then return jsonb_build_object('allowed', false, 'reason', 'That release check was already used. Nothing more was released.'); end if;
   if c.verified_at is null or c.verified_at < now() - interval '2 minutes' then
     return jsonb_build_object('allowed', false, 'reason', 'Face ID was not confirmed for this release. Nothing was released.');
   end if;
