@@ -235,7 +235,7 @@ select t_ok(not exists (select 1 from pg_class c join pg_namespace n on n.oid = 
             'Every transportation table belongs to one district, behind the wall between districts');
 select t_ok(not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
                          where n.nspname = 'public' and c.relkind = 'r' and c.relname like 'tr\_%'
-                           and (has_table_privilege('anon', c.oid, 'select') or (c.relname not in ('tr_requirements', 'tr_sources', 'tr_retention_map') and has_table_privilege('authenticated', c.oid, 'select')))),
+                           and (has_table_privilege('anon', c.oid, 'select') or (c.relname not in ('tr_requirements', 'tr_sources') and has_table_privilege('authenticated', c.oid, 'select')))),
             'No screen and no signed-out visitor reads a transportation table directly');
 \set B 'b0000000-0000-0000-0000-00000000011b'
 insert into organizations (id, name, slug) values (:'B', 'Second ISD (synthetic)', 'second-transportation-11');

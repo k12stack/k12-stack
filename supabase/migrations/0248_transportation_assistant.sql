@@ -241,10 +241,11 @@ insert into tr_retention_map (record, table_name, series_number, auto, what, not
   ('position', 'tr_positions', null, false, 'A GPS reading',
    'No transportation series describes it. The nearest is Transitory information (GR1000-50), which is AV: the district sets the period in writing. Until then the district''s days setting (30 to start) applies, and readings are kept while a legal hold is on.', 11);
 alter table tr_retention_map enable row level security;
-create policy tr_retention_map_read on tr_retention_map for select to authenticated using (true);
-revoke all on tr_retention_map from public, anon;
-revoke insert, update, delete, truncate on tr_retention_map from k12_app, authenticated;
-grant select on tr_retention_map to authenticated, k12_app;
+-- Read through tr_records_kept(): like every transportation table, no screen reads it directly.
+create policy tr_retention_map_read on tr_retention_map for select to k12_app using (true);
+revoke all on tr_retention_map from public, anon, authenticated;
+revoke insert, update, delete, truncate on tr_retention_map from k12_app;
+grant select on tr_retention_map to k12_app;
 
 create or replace function _tr_classify_one(p_org uuid, p_table text, p_id text, p_series text, p_triggers jsonb) returns void
 language sql security definer set search_path = public as $$

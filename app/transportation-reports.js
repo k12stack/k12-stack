@@ -11,7 +11,7 @@ export const PROGRAMS = ['Regular', 'Special'];
 export const WAIVER_KINDS = ['Missed instructional day', 'Staff development day'];
 export const MILE_GROUPS = ['Non-school organizations', 'Other use'];
 export const REPORTS = ['Route Services Report', 'Operations Report'];
-export const TABS = ['Route services', 'Operations', 'Due dates'];
+export const TABS = ['Route services', 'Operations', 'Due dates', 'Records kept'];
 const CHECK = 'Worked out from the records. Check before using.';
 
 // How sure a figure is, as the server says it. Nothing here ever reads as compliant, eligible or approved.
@@ -71,7 +71,14 @@ export const eligText = e => `Eligibility: ${num(e?.confirmed)} confirmed for tw
 export const countsHtml = (counts, can) => table(counts || [], [{ h: 'Day', v: c => day(c.counted_on) }, { h: 'Riders', v: c => num(c.riders), num: true },
   { h: '', html: c => can ? `<button data-rcdel="${c.id}">Remove</button>` : '' }], { search: false, empty: 'No counts yet.' });
 // Which answers the screen asks for: the open tab's, and the due dates for the heading, the years and the third tab.
-export const rpcsFor = t => [...(t === 'Operations' ? ['tr_operations'] : t === 'Due dates' ? [] : ['tr_route_services']), 'tr_reports'];
+export const rpcsFor = t => [...(t === 'Operations' ? ['tr_operations'] : t === 'Records kept' ? ['tr_records_kept'] : t === 'Due dates' ? [] : ['tr_route_services']), 'tr_reports'];
+// How each kind of record is kept (0248): the series from the State's schedule, or that a person classifies it. Nothing here
+// sets a destruction date; Core's disposition asks a person.
+export const keptHtml = k => !k ? '<div class="empty">Not yours to read.</div>' : `<p class="muted">${esc(k.says)}</p><p class="muted small">${esc(k.positions)}</p>` +
+  table(k.records || [], [{ h: 'Record', html: r => `<b>${esc(r.what)}</b><div class="small muted">${esc(r.note || '')}</div>` },
+    { h: 'Series', html: r => `${esc(r.series)}${r.title ? `<div class="small muted">${esc(r.title)}</div>` : ''}` }, { h: 'Kept', v: r => r.period || '' },
+    { h: 'Filed', html: r => r.automatic ? `${num(r.classified ?? 0)}` : pill('By a person', 'warn') }], { search: false });
+
 export const filedFields = today => [
   { name: 'filed_on', label: 'Day it was filed', type: 'date', value: today, required: true },
   { name: 'note', label: 'Note', type: 'textarea', full: true, help: "Such as the confirmation the State's system showed." }];
@@ -157,11 +164,11 @@ async function openRoute(route) {
 export async function screen(soft, notYours) {
   const y = year ? { p_year: year } : {};
   const got = await Promise.all(rpcsFor(tab).map(f => soft(rpc(f, y), null))), rp = got.at(-1);
-  const rs = tab === TABS[0] ? got[0] : null, ops = tab === 'Operations' ? got[0] : null;
+  const rs = tab === TABS[0] ? got[0] : null, ops = tab === 'Operations' ? got[0] : null, kept = tab === 'Records kept' ? got[0] : null;
   if (!rp) { main().innerHTML = head('State reports', esc(notYours)); return; }
   const years = (rp.years || []).map(s => `<option value="${s.id}" ${s.id === (rp.year?.id) ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
   const body = tab === 'Operations' ? (ops ? operations(ops) : '<div class="empty">No school year is set up yet.</div>')
-    : tab === 'Due dates' ? dueDates(rp) : (rs ? routeServices(rs) : '<div class="empty">No school year is set up yet.</div>');
+    : tab === 'Records kept' ? keptHtml(kept) : tab === 'Due dates' ? dueDates(rp) : (rs ? routeServices(rs) : '<div class="empty">No school year is set up yet.</div>');
   main().innerHTML = head('State reports', esc(rp.says), years ? `<select id="ryear" aria-label="School year">${years}</select>` : '') + tabs(TABS, tab) + body;
   const again = () => screen(soft, notYours), yr = rp.year?.id;
   bind('[data-tab]', 'click', (e, el) => { tab = el.dataset.tab; again(); });

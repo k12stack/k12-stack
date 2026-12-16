@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { statePill, perText, dueText, routeFields, routeFrom, countFields, waiverFields, passFields, passFrom, milesFields, vehicleFields,
-  dateFields, filedFields, eligText, countsHtml, rpcsFor, SERVICES, CATEGORIES, REPORTS, TABS } from '../transportation-reports.js';
+  dateFields, filedFields, eligText, countsHtml, rpcsFor, keptHtml, SERVICES, CATEGORIES, REPORTS, TABS } from '../transportation-reports.js';
 import MANIFEST from '../../stacks/manifest.js';
 
 const src = readFileSync(new URL('../transportation-reports.js', import.meta.url), 'utf8');
@@ -66,7 +66,7 @@ test('State reports is on the Transportation menu and the page opens it', () => 
   assert.ok(t.modules.includes('State reports'));
   assert.ok(t.menus.default.indexOf('State reports') === t.menus.default.indexOf('Incidents') + 1);
   assert.match(page, /'State reports'\(\) \{ return R\.screen\(soft, NOT_YOURS\); \}/);
-  assert.deepEqual(TABS, ['Route services', 'Operations', 'Due dates']);
+  assert.deepEqual(TABS, ['Route services', 'Operations', 'Due dates', 'Records kept']);
 });
 
 test('the riders on a route are counted by what a person confirmed, and none is called not eligible', () => {
@@ -94,4 +94,32 @@ test('the screen asks only for the open tab, and the due dates every time', () =
   assert.deepEqual(rpcsFor('Route services'), ['tr_route_services', 'tr_reports']);
   assert.deepEqual(rpcsFor('Operations'), ['tr_operations', 'tr_reports']);
   assert.deepEqual(rpcsFor('Due dates'), ['tr_reports']);
+  assert.deepEqual(rpcsFor('Records kept'), ['tr_records_kept', 'tr_reports']);
+});
+
+test('records kept: each kind with its series and period, the ones a person classifies marked, and no claim of compliance', () => {
+  const k = { says: 'How records are kept. Not legal advice.', positions: 'GPS readings follow no transportation series (GR1000-50).',
+    records: [{ record: 'inspection', what: 'A pre-trip inspection', series: 'SD3500-07c', title: 'Daily activity', period: '2 years', automatic: true, classified: 3, note: '2 years from its day.' },
+      { record: 'incident', what: 'A bus incident', series: 'A person classifies it', title: null, period: null, automatic: false, classified: null, note: 'By what happened.' },
+      { record: 'x', what: '<script>', series: 'SD3500-04', period: '3 years', automatic: true, classified: 0, note: '' }] };
+  const h = keptHtml(k);
+  assert.match(h, /Not legal advice/);
+  assert.match(h, /GR1000-50/);
+  assert.match(h, /SD3500-07c.*2 years/s);
+  assert.match(h, /A person classifies it/);
+  assert.match(h, /pill warn[^<]*>By a person/);
+  assert.match(h, />3</);
+  assert.doesNotMatch(h, /<script>/);
+  assert.doesNotMatch(h, /compliant|in compliance/i);
+  assert.match(keptHtml(null), /class="empty"/);
+});
+
+test('records kept, from what the server sends in the demo district', async () => {
+  const { TRANSPORTATION: TR } = await import('./transportation-fixtures.js');
+  const k = TR.tr_records_kept;
+  assert.ok(k && k.records.length >= 8, 'the server sends the map');
+  const h = keptHtml(k);
+  for (const r of k.records) assert.ok(h.includes(r.series), r.record);
+  assert.match(h, /SD3500-07c/);
+  assert.ok(k.records.some(r => r.automatic && r.classified > 0), 'the demo district has records filed');
 });

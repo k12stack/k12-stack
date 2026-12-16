@@ -290,6 +290,10 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Volunteer and visitor management: applications, approvals, hours.
 - Before and after school care: enrollment, attendance, billing.
 - The district website and mass notification (Communications sends; it does not host a site).
+- Transportation assistant and records (0248), left for later: more questions (a driver's runs, a trip's bus);
+  filing a route under SD3500-06 when a version supersedes it; a written period for GPS readings under GR1000-50 (the
+  district's); deleting a vehicle during a hold in a district errors because its readings are kept (vehicles are
+  retired, not deleted).
 - Transportation State reports (0247), left for later: hazardous-area miles and the ten percent limit; regular and
   special miles split per vehicle rather than suggested from route descriptions; a district's own rounding where the
   State's system rounds; the first-load budget has 10 bytes left after the State reports menu entry (two comments in

@@ -19,7 +19,9 @@ recorded after. Phase 9 (0246) is special transportation and incidents: what a r
 locked and opened one rider at a time; aides named on runs; incidents on a bus, a behavior incident sent to the
 student's campus for discipline; the collision facts Education Code 34.015 asks; and the district's drill log. Phase 10 (0247) is State reports:
 worksheets for the Route Services and Operations reports worked out from the year's records, cost per mile and per
-rider marked to check, and reminders for the due dates a person confirmed. The system does not file.
+rider marked to check, and reminders for the due dates a person confirmed. The system does not file. Phase 11 (0248)
+is K12 Stack's assistant and the records schedule: "where is bus 14", "who rides a stop" and "what if bus 14 is out"
+answered for the office, and each kind of transportation record filed under the State's records schedule.
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
@@ -289,6 +291,23 @@ district that already has the earlier sample data. It is in its dry run and noth
 - **Due dates** start as what the handbook names (August 1, December 1) and say "Pause and confirm" until a person
   confirms the year's date and what it rests on. A confirmed date is on the to-do list of whoever keeps the reports
   from the days before they chose until a person says it was filed in the State's system. The system never files.
+- **The assistant's questions** (0248, Core's answers, 0226): "Where is bus 14", "Who rides a stop" and "What if bus
+  14 is out", for those who read the live map (`transportation.view`: Transportation office staff and chiefs; a
+  driver is offered none). The words are matched on the person's device and the server answers as that person in a
+  read-only transaction: no AI service and nothing outside the district sees a question or an answer (rule R7). A bus
+  answer gives its run, how late, stops made of stops and the last reading's time, and says when the readings come from
+  the simulator; it never names a stop or gives a point, since a stop can be a family's door. A stop answer gives
+  riders by run in force today, never names: those open on Riders, logged. "What if bus 14 is out" counts the runs,
+  riders and trips in the next 14 days that would need another bus and lists the in-service buses with no route by
+  seats; it changes nothing.
+- **Records kept** (0248, TSLAC Schedule SD as verified in the records knowledge base): `tr_retention_map`, written
+  only by migrations, says each kind's series. Vehicles (SD3500-07a, LA), inspections and odometer or fuel readings
+  (07c, 2 years), completed trips (07d), rider counts and ended assignments (04, 3 years) are filed in Core's
+  classifications at their close point; routes (06, US + 3), collisions, incidents and filed reports are left to a
+  person. No destruction date is set here: Core's disposition asks a person. The State reports screen has a Records
+  kept tab. GPS readings follow no series; the nearest is Transitory information (GR1000-50, AV), so the district
+  sets their period in writing, and until then the 30-day setting stands. While a legal hold is active in a district,
+  no GPS reading is deleted.
 ## Data
 District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles`, `tr_drivers`, `tr_tiers`,
 `tr_stops`, `tr_routes`, `tr_runs`, `tr_run_stops`, `tr_riders`, `tr_eligibility`, `tr_assignments`, `tr_reveals`,
@@ -298,13 +317,13 @@ District tables (behind the wall, legal-hold guarded): `tr_depots`, `tr_vehicles
 `tr_notices` (0241; `tr_assignments` gains `publication`, the publish that made the assignment), `tr_workers`,
 `tr_worker_enrollments`, `tr_routing_jobs` (0242; `tr_scenario_runs` gains its road miles, minutes, the stop order
 they were measured for and when), `tr_gps_units`, `tr_positions`, `tr_stop_visits`, `tr_late_runs`,
-`tr_gps_connections` (0243; positions are not under legal hold, visits and late runs are), `tr_coverage`,
+`tr_gps_connections` (0243; positions are not under the legal-hold guard, visits and late runs are; since 0248 no position is deleted while a hold is active in the district), `tr_coverage`,
 `tr_inspection_items`, `tr_inspections`, `tr_inspection_answers`, `tr_vehicle_readings` (0244), `tr_trip_rates`,
 `tr_trips`, `tr_trip_vehicles` (0245), `tr_rider_needs`, `tr_run_aides`, `tr_incidents`, `tr_incident_students`,
 `tr_incident_referrals`, `tr_collisions`, `tr_collision_injuries`, `tr_drills` (0246; `tr_reveals` gains `what`),
 `tr_rider_counts`, `tr_report_days`, `tr_bus_passes`, `tr_mileage_entries`, `tr_report_dates` (0247; `tr_routes`
 gains its report service and daily miles, `tr_vehicles` its report type and program).
-Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`.
+Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`, `tr_retention_map` (0248; read only through `tr_records_kept()`).
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
 ## Events
@@ -379,6 +398,10 @@ record and that each opening is written down; aides and My bus for an aide; who 
 incident and each refusal; the referral, its to-do and filing it in Discipline; what each reader of an incident
 sees; the collision facts and their refusals; the worksheet; closing; drills.
 `app/tests/transportation-special.test.mjs`: what the Special transportation, Incidents and My bus screens say and send.
+`tests/assistant.test.sql` (0248): the three questions, who is offered them, what each says and never names, that
+asking changes nothing; the records map, each automatic filing at its close point and what is left to a person; GPS
+readings kept during a hold in a district and not in a sandbox; every `tr_` table behind the wall, none read by a
+screen, and another district's buses and stops never answered.
 `supabase/functions/zonar-pull/zonar.test.mjs`: the request address, the reader's tolerance and refusal, and that an
 error carries no password or address; a failed database call is recorded as a failed read.
 `app/tests/transportation-live.test.mjs`: what the Live buses tab and the parent's card say from an answer.
@@ -401,6 +424,7 @@ for another group's use of a bus (34.010), driver trip pay, permission slips and
 School of origin. For phase 9: the agency's collision form and its due date (not read), a rule for how often drills
 are held (34.0021, not read), a district's own incident kinds, photos on an incident, and parent notice of an
 incident. For phase 10: the State's rates, filing anything, regular and special miles split by vehicle, and
-rounding rules the State's system applies.
+rounding rules the State's system applies. For phase 11: questions beyond the three, a stop's name in "where is bus",
+classifying routes on supersession, a series for GPS readings (the district's), driver records (HR's, SD3500-03).
 The campus's own view of its riders (decision T7) and a separate Fleet department. The one-time seat belt report
 of Transp. Code 547.701(f) is not tracked.

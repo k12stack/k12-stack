@@ -1260,6 +1260,7 @@ begin
     ('tr_record_need(p_rider uuid, p jsonb)'),
     ('tr_record_reading(p_vehicle uuid, p_odometer integer, p_gallons numeric, p_note text)'),
     ('tr_record_rider_count(p_route uuid, p_counted_on date, p_riders integer)'),
+    ('tr_records_kept()'),
     ('tr_remove_rider_count(p_id uuid)'),
     ('tr_remove_waiver_day(p_id uuid)'),
     ('tr_report_incident(p jsonb)'),
