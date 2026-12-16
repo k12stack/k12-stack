@@ -36,8 +36,7 @@ jobs:
         working-directory: ios
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
-          # With the widget extension, so it is compiled on every change. The signed build uses project.yml
-          # until the widget's identifiers are registered (see project-widgets.yml).
+          # With the widget, Share sheet and Watch targets, as the signed build uses (see project-widgets.yml).
           xcodegen generate --spec project-widgets.yml
       - name: Build the app for the simulator (unsigned)
         working-directory: ios
@@ -50,6 +49,33 @@ jobs:
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || status=$?
           grep -E 'error:|warning: .*(deprecated|concurrency)|BUILD (SUCCEEDED|FAILED)' "$RUNNER_TEMP/build.log" | sort -u | head -150 || true
           exit "$status"
+      # What App Store Connect checks in each bundle on upload, read from the built app, so a missing icon or a
+      # mismatched version shows here and not after a signed build.
+      - name: Check the bundles App Store Connect will read
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/K12Stack.app"
+          watch="$app/Watch/K12StackWatch.app"
+          get() { plutil -extract "$2" raw -o - "$1/Info.plist" 2>/dev/null || true; }
+          fail=0
+          problem() { echo "::error::$1"; fail=1; }
+          [ -d "$watch" ] || problem "The Watch app is not inside the iPhone app"
+          version=$(get "$app" CFBundleShortVersionString); build=$(get "$app" CFBundleVersion)
+          for bundle in "$app" "$watch"; do
+            [ "$(get "$bundle" CFBundleIconName)" = AppIcon ] || problem "${bundle##*/} has no CFBundleIconName"
+            [ -f "$bundle/Assets.car" ] || problem "${bundle##*/} has no compiled asset catalog"
+          done
+          [ "$(get "$watch" WKApplication)" = true ] || problem "The Watch app is not marked WKApplication"
+          [ "$(get "$watch" WKCompanionAppBundleIdentifier)" = org.k12stack.app ] || problem "The Watch app names another companion app"
+          for ext in "$app"/PlugIns/*.appex; do
+            [ -n "$(get "$ext" NSExtension.NSExtensionPointIdentifier)" ] || problem "${ext##*/} has no extension point"
+            case "$(get "$ext" CFBundleIdentifier)" in org.k12stack.app.*) ;; *) problem "${ext##*/} has an identifier outside org.k12stack.app" ;; esac
+          done
+          for bundle in "$watch" "$app"/PlugIns/*.appex; do
+            [ "$(get "$bundle" CFBundleShortVersionString)" = "$version" ] || problem "${bundle##*/} version differs from the app's ($version)"
+            [ "$(get "$bundle" CFBundleVersion)" = "$build" ] || problem "${bundle##*/} build number differs from the app's ($build)"
+          done
+          ls "$app"/PlugIns
+          exit "$fail"
       # A short video of the app's opening on a simulator, light and dark, for review on a pull request.
       # Nothing is signed or published; a simulator problem never fails the build.
       - name: Record the opening on a simulator
