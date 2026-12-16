@@ -2192,6 +2192,426 @@
           }
         }
       }
+    },
+    "Scan": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear"
+          }
+        }
+      }
+    },
+    "What to scan": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué escanear"
+          }
+        }
+      }
+    },
+    "Invoice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Factura"
+          }
+        }
+      }
+    },
+    "Camera. Point it at an equipment tag or plate.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cámara. Apúntala a la etiqueta o placa del equipo."
+          }
+        }
+      }
+    },
+    "Camera. Point it at a printed invoice.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cámara. Apúntala a una factura impresa."
+          }
+        }
+      }
+    },
+    "This iPhone can't scan live. Type the tag number, or choose a photo of the tag or plate.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone no puede escanear en vivo. Escribe el número de etiqueta o elige una foto de la etiqueta o placa."
+          }
+        }
+      }
+    },
+    "This iPhone can't scan live. Choose a photo of the invoice.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone no puede escanear en vivo. Elige una foto de la factura."
+          }
+        }
+      }
+    },
+    "Tag or serial number": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiqueta o número de serie"
+          }
+        }
+      }
+    },
+    "Photo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        }
+      }
+    },
+    "From the plate": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De la placa"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo"
+          }
+        }
+      }
+    },
+    "Serial": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie"
+          }
+        }
+      }
+    },
+    "Find it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscarlo"
+          }
+        }
+      }
+    },
+    "Start a work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar una orden de trabajo"
+          }
+        }
+      }
+    },
+    "From the invoice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De la factura"
+          }
+        }
+      }
+    },
+    "Purchase order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden de compra"
+          }
+        }
+      }
+    },
+    "Total": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        }
+      }
+    },
+    "Open %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir %@"
+          }
+        }
+      }
+    },
+    "No invoice waiting on you matches this one yet. Keep the whole invoice in view, or it may not be on your list.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna factura pendiente para ti coincide con esta todavía. Mantén toda la factura a la vista, o puede que no esté en tu lista."
+          }
+        }
+      }
+    },
+    "Nothing in K12 Stack has the tag or serial number %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada en K12 Stack tiene la etiqueta o el número de serie %@."
+          }
+        }
+      }
+    },
+    "That photo couldn't be opened.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir esa foto."
+          }
+        }
+      }
+    },
+    "This iPhone can't read text in photos.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone no puede leer texto en fotos."
+          }
+        }
+      }
+    },
+    "No text could be read in that photo.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer texto en esa foto."
+          }
+        }
+      }
+    },
+    "Tag": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiqueta"
+          }
+        }
+      }
+    },
+    "Next service": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo servicio"
+          }
+        }
+      }
+    },
+    "No work orders on this equipment yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este equipo aún no tiene órdenes de trabajo."
+          }
+        }
+      }
+    },
+    "1 open work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 orden de trabajo abierta"
+          }
+        }
+      }
+    },
+    "%lld open work orders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld órdenes de trabajo abiertas"
+          }
+        }
+      }
+    },
+    "What's wrong": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué pasa"
+          }
+        }
+      }
+    },
+    "For example: No cooling in room 104": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por ejemplo: No enfría en el salón 104"
+          }
+        }
+      }
+    },
+    "Detail": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalle"
+          }
+        }
+      }
+    },
+    "Anything that helps the technician": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que ayude al técnico"
+          }
+        }
+      }
+    },
+    "New work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva orden de trabajo"
+          }
+        }
+      }
+    },
+    "Send": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
+          }
+        }
+      }
+    },
+    "The work order wasn't opened.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se abrió la orden de trabajo."
+          }
+        }
+      }
+    },
+    "Approve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobar"
+          }
+        }
+      }
+    },
+    "Review": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar"
+          }
+        }
+      }
+    },
+    "Something is waiting on you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo espera tu acción"
+          }
+        }
+      }
+    },
+    "Approved. It's in your history in K12 Stack.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobado. Está en tu historial de K12 Stack."
+          }
+        }
+      }
+    },
+    "It wasn't approved. Open K12 Stack to review it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se aprobó. Abre K12 Stack para revisarlo."
+          }
+        }
+      }
+    },
+    "It wasn't approved: the stack's rules stopped it. Open K12 Stack to see why.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se aprobó: las reglas del sistema lo detuvieron. Abre K12 Stack para ver por qué."
+          }
+        }
+      }
+    },
+    "Open K12 Stack to review it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre K12 Stack para revisarlo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

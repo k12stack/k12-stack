@@ -51,6 +51,13 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        model.path.append(.scan)
+                    } label: {
+                        Label("Scan", systemImage: "viewfinder")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
                         model.settingsOpen = true
                     } label: {
                         Label("Settings", systemImage: "gearshape")
@@ -75,6 +82,7 @@ struct HomeView: View {
                 case let .toDo(id): ToDoView(itemID: id)
                 case .mileage: MileageView()
                 case let .mileageDay(day): MileageDayView(day: day)
+                case .scan: ScanView()
                 case .staffMap: StaffMapView()
                 }
             }

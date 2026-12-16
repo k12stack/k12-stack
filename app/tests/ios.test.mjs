@@ -51,6 +51,8 @@ const MAY_CALL = [
   'ai_my_key_status', 'ai_my_key_save', 'ai_my_key_remove',
   // Campuses and their street addresses (0233): the list, and a Facilities manager's change to an address
   'my_campuses', 'set_campus_address',
+  // The scanner (0234): equipment by its tag or plate serial; a new work order from a scan, sent as the person (0004)
+  'asset_by_code', 'create_work_order',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
@@ -291,7 +293,7 @@ test('mileage tracking is the person\'s choice and the route never leaves the ph
   for (const key of ['NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription']) {
     assert.ok(plist.includes(`<key>${key}</key>`), `Info.plist must say why it asks (${key})`);
   }
-  assert.ok(/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>location<\/string>/.test(plist), 'background location is declared');
+  assert.ok(/<key>UIBackgroundModes<\/key>\s*<array>(\s*<string>\w+<\/string>)*\s*<string>location<\/string>/.test(plist), 'background location is declared');
 });
 
 test('sharing location with supervisors is the person\'s choice, never from home, and only through one call', () => {
@@ -340,4 +342,58 @@ test('every screen shares the glass look, and it turns solid when transparency i
     if (/\b(List|Form) \{/.test(text)) assert.ok(text.includes('.glassList()'), `${file} has a list without the shared look`);
     assert.ok(!/secondarySystemBackground/.test(text) || file.endsWith('Glass.swift'), `${file} draws its own card: use .pane()`);
   }
+});
+
+test('the brand opening never holds anything up and follows Reduce Motion', () => {
+  const view = code(read('ios/K12Stack/Views/OpeningView.swift'));
+  assert.ok(view.includes('.allowsHitTesting(false)'), 'a tap goes straight through the opening');
+  assert.ok(view.includes('.accessibilityHidden(true)'), 'VoiceOver never sees the opening');
+  assert.ok(/isReduceMotionEnabled/.test(view), 'Reduce Motion gets the still version');
+  assert.ok(!/Image\(|URLSession|Bundle\.main\.url|\.mp4\b|\.mov\b|Lottie|SceneKit/.test(view), 'the opening is drawn in code, with nothing to load or license');
+  assert.ok(/#if DEBUG[\s\S]*-K12ShowOpening[\s\S]*#endif/.test(view), 'only a debug build can force the opening');
+  const root = code(read('ios/K12Stack/App/K12StackApp.swift'));
+  assert.ok(/onOpenURL[\s\S]*OpeningGate\.cameForSomething = true/.test(root), 'a link skips the opening');
+  assert.ok(/onChange\(of: model\.path\)[\s\S]*endOpening\(\)/.test(root), 'a shortcut or Siri moving to a screen ends the opening');
+  const tracker = code(read('ios/K12Stack/Services/MileageTracker.swift'));
+  assert.ok(/didReceive[\s\S]*OpeningGate\.cameForSomething = true/.test(tracker), 'a notification skips the opening');
+  const plan = read('ios/Packages/K12StackCore/Sources/K12StackCore/Opening.swift');
+  const length = Number(/case \.animated: ([\d.]+)/.exec(plan)?.[1]);
+  assert.ok(length > 0 && length <= 2, 'the opening lasts two seconds at most');
+});
+
+test('the widget and the Lock Screen show counts and a work order number, never what it is about', () => {
+  const glance = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Glance.swift'));
+  const fields = [...glance.matchAll(/^\s+public var (\w+): /gm)].map((m) => m[1]);
+  for (const field of fields.slice(0, 5)) assert.ok(['waiting', 'openWorkOrders', 'dueSoon', 'hasWorkOrders', 'updated'].includes(field), `the widget file holds ${field}`);
+  const shared = code(read('ios/K12Stack/Shared/JobActivity.swift'));
+  assert.ok(!/title|requester|note|detail/i.test(shared.replace(/\/\/.*$/gm, '')), 'the Lock Screen job carries no title, name or note');
+  for (const file of swift.filter((f) => f.includes('/K12StackWidgets/'))) {
+    const text = readFileSync(file, 'utf8');
+    assert.ok(!/URLSession|Backend|Keychain|supabase/i.test(text), `${file} must not reach the server or the sign-in`);
+  }
+  // The signed TestFlight build stays on project.yml until the widget's identifiers are registered.
+  assert.ok(/xcodegen generate\s*$/m.test(read('codemagic.yaml')) || /cd ios && xcodegen generate\n/.test(read('codemagic.yaml')), 'the signed build is unchanged');
+  assert.ok(/--spec project-widgets\.yml/.test(read('.github/workflows/ios.yml')), 'the unsigned build compiles the widget');
+  // The app's own links only move between screens: nothing in them approves, sends or signs in.
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  const follow = /private func follow\(_ link: AppLink\) \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(follow && !/await|backend|act\(/.test(follow), 'a link only changes the screen');
+});
+
+test('the scanner sends only a tag or a serial, and matches invoices on the phone', () => {
+  const view = code(read('ios/K12Stack/Views/ScanView.swift'));
+  assert.ok(/model\.asset\(code:/.test(view) && /invoice\.match\(in: model\.work\)/.test(view));
+  assert.ok(!/backend|URLSession/.test(view), 'the scanner talks to the server only through the app model');
+  assert.ok(/clientRef = UUID\(\)\.uuidString/.test(view), 'one reference per new work order form, so sending twice opens one');
+});
+
+test('approving from a notification needs the phone unlocked and a clean pass, and says nothing private', () => {
+  const notifier = code(read('ios/K12Stack/Services/ApprovalNotifier.swift'));
+  assert.ok(/approveAction[\s\S]*options: \[\.authenticationRequired\]/.test(notifier), 'Approve asks for Face ID, Touch ID or the passcode');
+  assert.ok(/ApprovalAlerts\.outcome\(item: item, review: review\)/.test(notifier), 'the item and its checks are read fresh before approving');
+  assert.ok(!/decline_|deny_|decide_requisition/.test(notifier), 'a notification never declines, denies or sends back');
+  const alerts = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/ApprovalAlerts.swift'));
+  assert.ok(!/item\.(title|detail)/.test(alerts), 'the notification never shows a to-do\'s own words');
+  const plist = read('ios/Config/Info.plist');
+  assert.ok(/BGTaskSchedulerPermittedIdentifiers[\s\S]*org\.k12stack\.app\.refresh/.test(plist));
 });

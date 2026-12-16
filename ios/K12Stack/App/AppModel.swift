@@ -39,6 +39,8 @@ enum Route: Hashable {
     case mileage
     /// One day's mileage, on the decision card (2026-12-15).
     case mileageDay(String)
+    /// The scanner: equipment tags and plates, and printed invoices.
+    case scan
     /// A supervisor's map of their own staff who chose to share their location (2026-12-16).
     case staffMap
 }
@@ -62,6 +64,10 @@ final class AppModel {
     private(set) var demoPeople: [DemoPerson] = []
     private(set) var entries: [Entry] = []
     private(set) var work: [WorkItem] = []
+    /// A widget or Lock Screen link that came before the person was signed in.
+    private var waitingLink: AppLink?
+    /// A to-do opened from a notification's Review before the person was signed in.
+    private var waitingToDo: String?
     private(set) var offers: [Offer] = []
     /// The request or question that is open, with what the server needs next.
     private(set) var pending: Pending?
@@ -174,6 +180,14 @@ final class AppModel {
             note = nil
             phase = .ready
             await reload()
+            if let link = waitingLink {
+                waitingLink = nil
+                follow(link)
+            }
+            if let item = waitingToDo {
+                waitingToDo = nil
+                path = [.waiting, .toDo(item)]
+            }
         } catch {
             await showSignIn(Assistant.message(error))
         }
@@ -185,6 +199,8 @@ final class AppModel {
     }
 
     private func showSignIn(_ why: String?) async {
+        await Glances.clear()
+        ApprovalNotifier.forgetAll()
         me = nil
         sharing = nil
         entries = []
@@ -205,6 +221,8 @@ final class AppModel {
     func reload() async {
         if let reply = try? await backend.call(.my_work, .object([:])) {
             work = WorkItem.list(from: reply)
+            // The person sees the list now, so nothing on it needs a notification later.
+            await ApprovalNotifier.noticed(work, inBackground: false)
         }
         if let found = try? await assistant.offers() {
             offers = found
@@ -354,6 +372,8 @@ final class AppModel {
         guard let reply = try? await backend.call(.my_work_orders, .object([:])) else { return }
         let list = WorkOrderList(json: reply)
         workOrders = list.allowed ? list : nil
+        // The Home Screen counts and the Lock Screen job follow what was just read.
+        await Glances.update(work: work, orders: workOrders)
     }
 
     func workOrderCard(_ id: String) async -> WorkOrderCard {
@@ -387,6 +407,32 @@ final class AppModel {
             return CampusList(json: try await backend.call(.my_campuses, .object([:])))
         } catch {
             return CampusList(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    // MARK: Scanning
+
+    /// The equipment a scanned tag or plate serial names, or what stopped the lookup. Nil and nil: not found.
+    func asset(code: String) async -> (asset: ScannedAsset?, problem: String?) {
+        do {
+            let reply = try await backend.call(.asset_by_code, .object(["p_code": .string(code)]))
+            if let refusal = ScannedAsset.refusal(reply) { return (nil, refusal) }
+            return (ScannedAsset(json: reply), nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// Opens a work order as the signed-in person. Returns its number, or what stopped it.
+    func createWorkOrder(title: String, detail: String?, campusKey: String?, assetKey: String?, clientRef: String) async -> (id: String?, problem: String?) {
+        let args = NewWorkOrder.args(title: title, detail: detail, campusKey: campusKey, assetKey: assetKey, clientRef: clientRef)
+        do {
+            let reply = try await backend.call(.create_work_order, args)
+            if reply["allowed"]?.bool == false { return (nil, reply["reason"]?.string ?? "K12 Stack did not allow that.") }
+            await loadWorkOrders()
+            return (reply["id"]?.text, nil)
+        } catch {
+            return (nil, Assistant.message(error))
         }
     }
 
@@ -524,6 +570,42 @@ final class AppModel {
 
     /// A setup link a district handed out. It is shown to the person first and used only when they agree,
     /// because a link can come from anyone.
+    /// One of the app's own links, from the widget or the Lock Screen. It only moves between screens.
+    /// Before sign-in it waits; it is dropped if the person signs in as someone else's district or not at all.
+    func open(_ url: URL) {
+        guard let link = AppLink(url) else {
+            offer(url)
+            return
+        }
+        guard phase == .ready else {
+            waitingLink = link
+            return
+        }
+        follow(link)
+    }
+
+    /// Review on a decision notification: the decision card for that to-do, or the list when there is none.
+    func review(_ itemID: String?) {
+        guard let itemID else {
+            open(AppLink.waiting.url)
+            return
+        }
+        guard phase == .ready else {
+            waitingToDo = itemID
+            return
+        }
+        path = [.waiting, .toDo(itemID)]
+    }
+
+    private func follow(_ link: AppLink) {
+        switch link {
+        case .waiting: path = [.waiting]
+        case .workOrders: path = [.workOrders]
+        case let .workOrder(id): path = [.workOrders, .workOrder(id)]
+        case .scan: path = [.scan]
+        }
+    }
+
     func offer(_ link: URL) {
         guard !addressIsManaged, let address = ServerAddress(setupLink: link), address != LocalSettings.serverAddress else { return }
         offered = address
@@ -557,6 +639,9 @@ final class AppModel {
         guard !addressIsManaged else { return }
         await stopSharingBeforeLeaving()
         await backend.signOut()
+        await Glances.clear()
+        ApprovalNotifier.forgetAll()
+        waitingLink = nil
         LocalSettings.serverAddress = nil
         LocalSettings.myRoom = nil
         myRoom = nil
@@ -613,6 +698,9 @@ final class AppModel {
 
     func signOut() async {
         phase = .loading
+        waitingLink = nil
+        await Glances.clear()
+        ApprovalNotifier.forgetAll()
         // Trips belong to whoever was signed in. The next person on this phone starts with none, and does not
         // share the last person's location.
         await stopSharingBeforeLeaving()

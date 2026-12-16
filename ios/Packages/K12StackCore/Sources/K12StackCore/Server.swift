@@ -29,6 +29,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case decide_requisition
     case approve_invoice
     case ai_check
+    // The scanner (Facilities 0234): a tag or a plate's serial number finds the equipment, and a new work order
+    // can be started for it (create_work_order, 0004; client_ref makes a resend from the phone harmless).
+    case asset_by_code
+    case create_work_order
     // Campuses and their street addresses (Facilities 0233); a Facilities manager sets an address.
     case my_campuses
     case set_campus_address

@@ -352,7 +352,25 @@ extension MileageTracker: UNUserNotificationCenterDelegate {
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let day = response.notification.request.content.userInfo["day"] as? String
-        await MainActor.run { self.openedDay = day }
+        let content = response.notification.request.content
+        if content.threadIdentifier == "approvals" {
+            let item = content.userInfo[ApprovalAlerts.itemKey] as? String
+            if response.actionIdentifier == ApprovalAlerts.approveAction, let item {
+                // Only reached once the phone is unlocked (the action asks for Face ID, Touch ID or the passcode).
+                await ApprovalNotifier.approve(itemID: item)
+            } else if response.actionIdentifier != UNNotificationDismissActionIdentifier {
+                await MainActor.run {
+                    OpeningGate.cameForSomething = true
+                    ApprovalNotifier.review(item)
+                }
+            }
+            return
+        }
+        let day = content.userInfo["day"] as? String
+        await MainActor.run {
+            // Opened from a notification: the brand opening gives way at once.
+            OpeningGate.cameForSomething = true
+            self.openedDay = day
+        }
     }
 }
