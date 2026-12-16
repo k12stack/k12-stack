@@ -49,6 +49,8 @@ const MAY_CALL = [
   // The key goes to the server once and never comes back: these return only its last four characters.
   'ai_district_key_status', 'ai_district_key_save', 'ai_district_key_remove',
   'ai_my_key_status', 'ai_my_key_save', 'ai_my_key_remove',
+  // Campuses and their street addresses (0233): the list, and a Facilities manager's change to an address
+  'my_campuses', 'set_campus_address',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
@@ -128,6 +130,30 @@ test('Apple Intelligence asks the district first and never sends what was said',
   const vendors = read('supabase/seed/demo_learning.sql');
   assert.ok(vendors.includes(`'Apple Intelligence on this device'`), 'the demo district approves the phone model by name');
   assert.ok(core.includes('"Apple Intelligence on this device"'), 'the phone asks under the approved name');
+});
+
+test('every on-device use asks the district first, and a read-out names no work item', () => {
+  const ai = read('ios/K12Stack/Services/AppleIntelligence.swift');
+  const ask = ai.match(/private static func ask\([\s\S]*?\n    \}/);
+  assert.ok(ask && /districtRefusal\(use\)/.test(ask[0]), 'the shared ask checks the district for its use');
+  for (const use of ['help', 'tidyNote', 'translate', 'summarize'])
+    assert.ok(new RegExp(`ask\\(\\.${use}\\b`).test(ai), `${use} goes through the shared ask`);
+  assert.ok(!/LanguageModelSession\(/.test(ai.replace(ask[0], '').replace(/static func (destination|troubleshootingIdeas)[\s\S]*?\n    \}/g, '')),
+    'no other place starts the phone model without the check');
+  const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/PhoneAI.swift');
+  const spoken = core.match(/static func waitingSpoken[\s\S]*?\n    \}/);
+  assert.ok(spoken && !/\.title|\.detail/.test(spoken[0]), 'what is read aloud for the waiting list carries counts and areas, not titles');
+  assert.ok(/let spoken = PhoneSummary\.waitingSpoken/.test(ai), 'the waiting list read-out always speaks the counts');
+});
+
+test('a campus opens Apple Maps from its own record, and only a manager changes it', () => {
+  const dir = read('ios/K12Stack/Services/Directions.swift');
+  assert.ok(/campus\.mapsURL/.test(dir) && /openInMaps/.test(dir), 'directions go to Apple Maps');
+  const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/WorkOrders.swift');
+  assert.ok(/https:\/\/maps\.apple\.com\//.test(core), 'the address link is Apple Maps');
+  const sql = read('supabase/migrations/0233_campus_addresses.sql');
+  assert.ok(/_campus_address_editor\(me, r\.owner_stack\)/.test(sql) && /write_audit\('facilities\.campus\.address'/.test(sql),
+    'the server decides who may change an address, and records it');
 });
 
 test('every Siri shortcut needs an unlocked phone and none opens the app', () => {

@@ -80,6 +80,9 @@ final class AppModel {
     var settingsOpen = false
     /// The language the app speaks, chosen in Settings. Work order notes are always kept in English as well.
     private(set) var language: AppLanguage = LocalSettings.language
+    /// Help on a work order answers first with Apple Intelligence on this phone, and asks ChatGPT or Claude only
+    /// when the person taps for them, sends a photo, or the phone can't answer. On unless the person turns it off.
+    private(set) var helpOnPhoneFirst: Bool = LocalSettings.helpOnPhoneFirst
 
     private let backend = Backend.shared
     /// Mileage the phone tracks, when the person has turned it on. Kept on the phone; see MileageTracker.
@@ -376,6 +379,22 @@ final class AppModel {
         } catch {
             return .refused(Assistant.message(error))
         }
+    }
+
+    /// The district's campuses with their street addresses, and whether I may change each one.
+    func campuses() async -> CampusList {
+        do {
+            return CampusList(json: try await backend.call(.my_campuses, .object([:])))
+        } catch {
+            return CampusList(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// Sets or clears a campus's address. Returns what stopped it, or nil when it was done.
+    func setCampusAddress(key: String, address: String) async -> String? {
+        let stopped = await keyChange(.set_campus_address, CampusList.saveArgs(key: key, address: address))
+        if stopped == nil { await loadWorkOrders() }
+        return stopped
     }
 
     /// The district's AI key, or the person's own, without the key itself.
@@ -747,6 +766,11 @@ final class AppModel {
     func setSayAmounts(_ on: Bool) {
         sayAmounts = on
         LocalSettings.sayAmounts = on
+    }
+
+    func setHelpOnPhoneFirst(_ on: Bool) {
+        helpOnPhoneFirst = on
+        LocalSettings.helpOnPhoneFirst = on
     }
 
     func webLink(_ path: String?) -> URL? {

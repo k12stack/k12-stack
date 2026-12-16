@@ -10,12 +10,15 @@ public struct Campus: Sendable, Equatable, Hashable {
     public var name: String
     public var latitude: Double?
     public var longitude: Double?
+    /// The street address the district recorded (0233), shown wherever the app names the campus.
+    public var address: String?
 
-    public init(key: String, name: String, latitude: Double? = nil, longitude: Double? = nil) {
+    public init(key: String, name: String, latitude: Double? = nil, longitude: Double? = nil, address: String? = nil) {
         self.key = key
         self.name = name
         self.latitude = latitude
         self.longitude = longitude
+        self.address = Campus.tidy(address)
     }
 
     init?(json: JSONValue?) {
@@ -24,13 +27,36 @@ public struct Campus: Sendable, Equatable, Hashable {
         name = json["name"]?.string ?? key
         latitude = json["lat"]?.number
         longitude = json["lng"]?.number
+        address = Campus.tidy(json["address"]?.string)
     }
 
-    /// True when the phone can give directions to it.
-    public var canGiveDirections: Bool {
+    static func tidy(_ text: String?) -> String? {
+        let words = (text ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return words.isEmpty ? nil : words
+    }
+
+    /// True when the district recorded the campus's place on the map.
+    public var hasMapPoint: Bool {
         guard let latitude, let longitude else { return false }
         return (-90...90).contains(latitude) && (-180...180).contains(longitude) && !(latitude == 0 && longitude == 0)
     }
+
+    /// Apple Maps driving directions: to the map point when there is one, otherwise to the street address.
+    public var mapsURL: URL? {
+        var parts = URLComponents(string: "https://maps.apple.com/")
+        if hasMapPoint, let latitude, let longitude {
+            parts?.queryItems = [URLQueryItem(name: "daddr", value: "\(latitude),\(longitude)"),
+                                 URLQueryItem(name: "q", value: name), URLQueryItem(name: "dirflg", value: "d")]
+        } else if let address {
+            parts?.queryItems = [URLQueryItem(name: "daddr", value: address), URLQueryItem(name: "dirflg", value: "d")]
+        } else {
+            return nil
+        }
+        return parts?.url
+    }
+
+    /// True when the phone can give directions to it.
+    public var canGiveDirections: Bool { hasMapPoint || address != nil }
 }
 
 public struct WorkOrder: Sendable, Equatable, Identifiable, Hashable {

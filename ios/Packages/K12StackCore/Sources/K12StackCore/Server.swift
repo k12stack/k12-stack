@@ -29,6 +29,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case decide_requisition
     case approve_invoice
     case ai_check
+    // Campuses and their street addresses (Facilities 0233); a Facilities manager sets an address.
+    case my_campuses
+    case set_campus_address
     // Mileage the phone tracks (Finance 0133, Core 0230): the district's rate and the person's own report, a day's
     // approved miles, and sending the month's report to the person's supervisor.
     case my_mileage

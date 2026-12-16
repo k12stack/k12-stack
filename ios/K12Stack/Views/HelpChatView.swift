@@ -3,9 +3,12 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// Help on one work order: the technician asks in words, by voice or with a photo, and ChatGPT or Claude answers
-/// through the district's wo-help service, with the district's key or the person's own. The service sends the work
-/// order's facts, never who asked for it or who has it. The answers are ideas: the technician decides what is safe.
+/// Help on one work order: the technician asks in words, by voice or with a photo. Apple Intelligence answers first,
+/// on this phone, when it can and the person hasn't turned that off; nothing leaves the phone for that answer. With a
+/// photo, when the phone can't answer, or when the person asks for it, ChatGPT or Claude answers through the
+/// district's wo-help service, with the district's key or the person's own. The service sends the work order's facts,
+/// never who asked for it or who has it, and filters personal details first. The answers are ideas: the technician
+/// decides what is safe.
 struct HelpChatView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -23,6 +26,7 @@ struct HelpChatView: View {
     @State private var credit: String?
     @State private var speech = SpeechNotes()
     @State private var before = ""
+    @State private var phoneProblem: String?
 
     var body: some View {
         NavigationStack {
@@ -32,7 +36,9 @@ struct HelpChatView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("\(order.id): \(order.title)")
                                 .font(.headline)
-                            Text("Ask what to check, or add a photo of the equipment. Don't photograph students or anything with a name on it.")
+                            Text(model.helpOnPhoneFirst
+                                 ? "Ask what to check, or add a photo of the equipment. Apple Intelligence answers first on this iPhone; a photo goes to ChatGPT or Claude. Don't photograph students or anything with a name on it."
+                                 : "Ask what to check, or add a photo of the equipment. Don't photograph students or anything with a name on it.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -61,8 +67,22 @@ struct HelpChatView: View {
                         Label(problem, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                     }
-                    if let credit, !turns.isEmpty {
-                        Text("Answers by \(credit). They are only ideas: you decide what is safe and right, and lock out and tag out before you open equipment.")
+                    if let last = turns.last, last.role == .helper, last.onPhone, !asking {
+                        Button {
+                            Task { await askService(PhoneHelp.forService(turns)) }
+                        } label: {
+                            Label("Ask ChatGPT or Claude", systemImage: "arrow.up.forward.circle")
+                        }
+                        .buttonStyle(.glass)
+                        .listRowBackground(Color.clear)
+                    }
+                    if let phoneProblem, credit == nil {
+                        Text(phoneProblem)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    if !turns.isEmpty, turns.contains(where: { $0.role == .helper }) {
+                        Text(creditLine)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -100,6 +120,11 @@ struct HelpChatView: View {
         return HStack {
             if mine { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 4) {
+                if !mine, turn.onPhone {
+                    Label("Apple Intelligence on this iPhone", systemImage: "sparkles")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if turn.hasPhoto {
                     Label("Photo sent", systemImage: "photo")
                         .font(.footnote)
@@ -185,6 +210,18 @@ struct HelpChatView: View {
         .background(.bar)
     }
 
+    /// Who wrote the answers on screen. They are only ideas either way.
+    private var creditLine: String {
+        let phone = turns.contains { $0.role == .helper && $0.onPhone }
+        let who: String
+        switch (phone, credit) {
+        case let (true, service?): who = String(localized: "Apple Intelligence on this iPhone and \(service)")
+        case let (false, service?): who = service
+        default: who = String(localized: "Apple Intelligence on this iPhone")
+        }
+        return String(localized: "Answers by \(who). They are only ideas: you decide what is safe and right, and lock out and tag out before you open equipment.")
+    }
+
     private func send() async {
         if speech.listening { speech.stop() }
         let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -194,9 +231,34 @@ struct HelpChatView: View {
         turns.append(HelpTurn(role: .technician, text: question, hasPhoto: withPhoto != nil))
         draft = ""
         before = ""
+        // The phone answers first when it can: no photo (the phone's model reads words, not pictures), and the
+        // person hasn't turned it off. Only the district's yes-or-no check goes to the server for this answer.
+        if withPhoto == nil, model.helpOnPhoneFirst {
+            asking = true
+            do {
+                let text = try await AppleIntelligence.helpAnswer(for: order, turns: turns, language: model.language)
+                asking = false
+                turns.append(HelpTurn(role: .helper, text: text, onPhone: true))
+                phoneProblem = nil
+                return
+            } catch let AppleIntelligence.Problem.unavailable(why) {
+                phoneProblem = why
+            } catch {
+                phoneProblem = nil
+            }
+            asking = false
+        }
+        await askService(turns)
+    }
+
+    /// ChatGPT or Claude, through the district's wo-help service.
+    private func askService(_ sent: [HelpTurn]) async {
+        guard !sent.isEmpty else { return }
+        problem = nil
         asking = true
         defer { asking = false }
-        switch await model.askForHelp(workOrder: order.id, turns: turns, photoJPEG: withPhoto) {
+        let withPhoto = photo
+        switch await model.askForHelp(workOrder: order.id, turns: sent, photoJPEG: withPhoto) {
         case let .answer(text, vendor, _, ownKey):
             turns.append(HelpTurn(role: .helper, text: text))
             credit = HelpChat.credit(vendor: vendor, ownKey: ownKey)

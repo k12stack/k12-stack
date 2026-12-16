@@ -111,6 +111,12 @@ struct SettingsView: View {
                     Section("District") {
                         if model.serverAddress != nil {
                             LabeledContent("Signed in to", value: model.placeName)
+                            NavigationLink {
+                                CampusesView()
+                                    .environment(model)
+                            } label: {
+                                Label("Campuses and directions", systemImage: "map")
+                            }
                         }
                         if model.addressIsManaged {
                             Text("Set by your district for this phone.")

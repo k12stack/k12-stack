@@ -90,17 +90,29 @@ public enum OnDeviceAI {
     public static let vendor = "Apple Intelligence on this device"
     public static let model = "apple-foundation-model"
 
-    public enum Use: String, Sendable {
+    /// What the phone's model is being used for. Each one is asked of the district first.
+    public enum Use: String, Sendable, CaseIterable, Hashable {
         /// Picking which place in the app a sentence is about.
-        case navigate = "classification_suggestions"
+        case navigate
         /// Ideas to check while troubleshooting a work order. Only a draft: the technician decides.
-        case troubleshoot = "drafting"
+        case troubleshoot
+        /// A first answer in a work order's Help chat. ChatGPT or Claude answer only when asked.
+        case help
+        /// A spoken or typed note made tidy for the work order. The person reads it before saving or closing.
+        case tidyNote
+        /// A Spanish note put into English, when the phone has no Spanish download for Apple's translation.
+        case translate
+        /// A short read-out of a work order, or of what is waiting on the person.
+        case summarize
+
+        /// The district's name for the use (ai.approved_use_cases). Everything but navigating is a draft a person
+        /// reads and decides on.
+        public var useCase: String {
+            self == .navigate ? "classification_suggestions" : "drafting"
+        }
 
         var action: String {
-            switch self {
-            case .navigate: return "suggest"
-            case .troubleshoot: return "draft"
-            }
+            self == .navigate ? "suggest" : "draft"
         }
     }
 
@@ -108,7 +120,7 @@ public enum OnDeviceAI {
         .object([
             "p_vendor": .string(vendor),
             "p_model": .string(model),
-            "p_use_case": .string(use.rawValue),
+            "p_use_case": .string(use.useCase),
             "p_action": .string(use.action),
             "p_data_categories": .array([]),
         ])
