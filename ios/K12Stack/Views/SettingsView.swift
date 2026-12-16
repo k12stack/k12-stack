@@ -65,6 +65,19 @@ struct SettingsView: View {
                     .onChange(of: room) { _, _ in saveRoom() }
 
                     Section {
+                        NavigationLink {
+                            MileageSettingsView()
+                                .environment(model)
+                        } label: {
+                            LabeledContent("Track my mileage", value: model.mileage.enabled ? "On" : "Off")
+                        }
+                    } header: {
+                        Text("Mileage")
+                    } footer: {
+                        Text("Off until you turn it on. The phone measures your work driving and asks you each evening to approve the day's miles. Only the miles you approve go to your district.")
+                    }
+
+                    Section {
                         Toggle("Say amounts aloud", isOn: $amounts)
                             .onChange(of: amounts) { _, on in model.setSayAmounts(on) }
                         ShortcutsLink()

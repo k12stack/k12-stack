@@ -39,6 +39,8 @@ const MAY_CALL = [
   'approve_absence', 'deny_absence',
   // Finance approvals (0003, 0086, 0091): the decision card's Approve, Hold (send back) and Decline
   'approve_requisition', 'decide_requisition', 'approve_invoice',
+  // Mileage the phone tracks (0133, 0230): only the day's date, miles and description, after the person approves it
+  'my_mileage', 'log_tracked_mileage', 'submit_expense_report',
   // Help on a work order (0229): which ChatGPT or Claude key answers, the district's or the person's own (0201).
   // The key goes to the server once and never comes back: these return only its last four characters.
   'ai_district_key_status', 'ai_district_key_save', 'ai_district_key_remove',
@@ -223,6 +225,43 @@ test('the encryption answer in Info.plist still matches the code', () => {
       for (const u of uses) assert.ok(/^SHA(256|384|512)$/.test(u), `${file} uses CryptoKit ${u}: the encryption answer needs a fresh look`);
     }
   }
+});
+
+test('mileage tracking is the person\'s choice and the route never leaves the phone', () => {
+  // Location is read in one place, and that place never talks to the server.
+  for (const file of appSwift) {
+    const text = code(readFileSync(file, 'utf8'));
+    if (/CLLocationManager\b/.test(text)) {
+      assert.ok(file.endsWith('/Services/MileageTracker.swift'), `${file} reads the phone's location outside MileageTracker`);
+      assert.ok(!/backend|Backend|ServerCall|\.call\(/.test(text), 'MileageTracker must not talk to the server');
+    }
+  }
+  // What is sent for a day: its date, its miles and a description. Nothing that says where.
+  const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/Mileage.swift');
+  const args = core.match(/static func args\(for day[\s\S]*?\n    \}/);
+  assert.ok(args, 'MileageReview.args is missing');
+  const keys = [...args[0].matchAll(/"(p_[a-z_]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(keys, ['p_on', 'p_miles', 'p_description']);
+  assert.ok(!/lat|lon|place|from|to:/.test(args[0].replace(/claimed\(countsCommute/g, '')), 'a day must not carry where the driving was');
+  // Places and trips are PII: nothing in the mileage code hands them to an outside service (no map tiles,
+  // no geocoding, no network of its own). The only thing sent is the approved day above, to the district's server.
+  for (const file of ['ios/K12Stack/Services/MileageTracker.swift', 'ios/K12Stack/Services/MileageStore.swift',
+    'ios/K12Stack/Views/MileageView.swift', 'ios/Packages/K12StackCore/Sources/K12StackCore/Mileage.swift']) {
+    const text = code(read(file));
+    assert.ok(!/import MapKit|\bMap\(|CLGeocoder|MKLocalSearch|MKDirections|URLSession|URLRequest|openURL|maps\.apple/.test(text),
+      `${file} must not send a place or a trip to an outside service`);
+  }
+  // Off until the person turns it on.
+  const store = read('ios/K12Stack/Services/MileageStore.swift');
+  assert.ok(/var enabled = false/.test(store), 'mileage tracking must start off');
+  assert.ok(/completeFileProtectionUntilFirstUserAuthentication/.test(store) && /isExcludedFromBackup = true/.test(store),
+    'trips are protected by the passcode and left out of backups');
+  // The phone says why it asks, and may track in the background only for this.
+  const plist = read('ios/Config/Info.plist');
+  for (const key of ['NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription']) {
+    assert.ok(plist.includes(`<key>${key}</key>`), `Info.plist must say why it asks (${key})`);
+  }
+  assert.ok(/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>location<\/string>/.test(plist), 'background location is declared');
 });
 
 test('every screen shares the glass look, and it turns solid when transparency is turned down', () => {

@@ -35,6 +35,10 @@ enum Route: Hashable {
     case waiting
     /// Something waiting on the person, by its WorkItem id.
     case toDo(String)
+    /// The person's tracked mileage and this month's report.
+    case mileage
+    /// One day's mileage, on the decision card (2026-12-15).
+    case mileageDay(String)
 }
 
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
@@ -76,6 +80,10 @@ final class AppModel {
     private(set) var language: AppLanguage = LocalSettings.language
 
     private let backend = Backend.shared
+    /// Mileage the phone tracks, when the person has turned it on. Kept on the phone; see MileageTracker.
+    let mileage = MileageTracker.shared
+    /// Days whose card has already opened by itself this time the app was open.
+    private var mileageShown: Set<String> = []
 
     var serverAddress: ServerAddress? { LocalSettings.serverAddress }
     var addressIsManaged: Bool { LocalSettings.managedAddress != nil }
@@ -181,6 +189,60 @@ final class AppModel {
             offers = found
         }
         await loadWorkOrders()
+        showDueMileage()
+    }
+
+    // MARK: Mileage
+
+    /// The day's mileage card opens by itself once the day's reminder time has passed, or when the person tapped
+    /// the reminder. Only from the home screen, and once each time the app is open.
+    func showDueMileage() {
+        guard phase == .ready, pending == nil else { return }
+        if let day = mileage.openedDay {
+            mileage.openedDay = nil
+            if mileage.day(day) != nil {
+                mileageShown.insert(day)
+                path = [.mileage, .mileageDay(day)]
+                return
+            }
+        }
+        guard path.isEmpty, let next = mileage.due().first(where: { !mileageShown.contains($0.day) }) else { return }
+        mileageShown.insert(next.day)
+        path = [.mileage, .mileageDay(next.day)]
+    }
+
+    /// What the district says about mileage, for this person.
+    func mileageDistrict() async -> MileageDistrict {
+        do {
+            return MileageDistrict(json: try await backend.call(.my_mileage, .object([:])))
+        } catch let error as ServerError where error.isMissingFunction {
+            return .unknown("Your district's K12 Stack does not take tracked mileage yet. It needs the update that adds it.")
+        } catch {
+            return .unknown(Assistant.message(error))
+        }
+    }
+
+    /// Sends one approved day: its date, its miles and a short description. Never where the driving was.
+    /// Returns what stopped it, in the server's words, or nil when the miles are on the person's report.
+    func approveMileage(_ day: MileageDay, district: MileageDistrict) async -> String? {
+        let args = MileageReview.args(for: day, district: district)
+        do {
+            let reply = try await backend.call(.log_tracked_mileage, args)
+            guard reply["allowed"]?.bool == true else {
+                return reply["reason"]?.string ?? "K12 Stack did not take the miles."
+            }
+            mileage.approved(day.day, miles: reply["miles"]?.number ?? day.claimedMiles(countsCommute: district.countsCommute),
+                             report: reply["report"]?.string)
+            await reload()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Sends the month's mileage report to the person's supervisor, as the web App's Send for approval does.
+    func sendMileageReport(_ id: String) async -> String? {
+        await act(.submit_expense_report, .object(["p_report": .string(id)]))
     }
 
     // MARK: Work orders
@@ -298,6 +360,9 @@ final class AppModel {
         case .waiting:
             entries.append(Entry(body: .text(place.opening)))
             path = [.waiting]
+        case .mileage:
+            entries.append(Entry(body: .text(place.opening)))
+            path = [.mileage]
         case .settings:
             settingsOpen = true
         }
@@ -328,6 +393,7 @@ final class AppModel {
                 await backend.forget()
                 LocalSettings.myRoom = nil
                 myRoom = nil
+                mileage.deleteEverything()
             }
             LocalSettings.serverAddress = nil
             phase = .loading
@@ -356,10 +422,11 @@ final class AppModel {
 
     private func use(_ address: ServerAddress) async {
         if address != LocalSettings.serverAddress {
-            // A session belongs to one server. It is never carried to another.
+            // A session belongs to one server. It is never carried to another, and neither are trips.
             await backend.forget()
             LocalSettings.myRoom = nil
             myRoom = nil
+            mileage.deleteEverything()
         }
         LocalSettings.serverAddress = address
         phase = .loading
@@ -372,6 +439,7 @@ final class AppModel {
         LocalSettings.serverAddress = nil
         LocalSettings.myRoom = nil
         myRoom = nil
+        mileage.deleteEverything()
         me = nil
         entries = []
         work = []
@@ -424,6 +492,8 @@ final class AppModel {
 
     func signOut() async {
         phase = .loading
+        // Trips belong to whoever was signed in. The next person on this phone starts with none.
+        mileage.deleteEverything()
         if me?.signedIn == true {
             await backend.signOut()
         } else {

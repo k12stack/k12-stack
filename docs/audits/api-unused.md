@@ -133,12 +133,14 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `load_payroll_register_line`
 - `load_payroll_ytd`
 - `load_weather_day`
+- `log_tracked_mileage`
 - `match_bank_lines`
 - `module_staff`
 - `my_answers`
 - `my_budget_orgs`
 - `my_family_messages`
 - `my_guardian_profile`
+- `my_mileage`
 - `my_pay_stubs`
 - `my_push`
 - `my_todo`

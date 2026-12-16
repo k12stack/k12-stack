@@ -26,6 +26,10 @@ update settings set value = '"Demo ISD (synthetic)"' where key = 'district_name'
 update settings set value = '"DEMO"' where key = 'district_short';
 update settings set value = 'true' where key = 'demo_mode';
 update settings set value = '"RENT"' where key = 'rental_revenue_account';
+-- Mileage in the demo (0133, 0230). A made-up rate for a made-up district, not a published one: a real district enters
+-- its own from its travel policy. The commute setting stays empty, so the phone leaves home-to-base driving out.
+update settings set value = '0.7', basis = 'Demo value (synthetic). Not a published or adopted rate.' where key = 'travel_mileage_rate';
+update settings set value = '"TRAVEL"' where key = 'travel_mileage_account';
 
 -- ===========================================================================
 -- Part 1. Reference data
@@ -116,6 +120,10 @@ insert into records (kind, key, name, data, owner_stack) values
    '{"fasrg":{"fund":"199","function":"51","object":"6259","sub":"00","org":"999","pic":"99"}}','finance'),
   ('account_code','INSTR','199-11-6399.00-999 Instructional supplies (demo)',
    '{"fasrg":{"fund":"199","function":"11","object":"6399","sub":"00","org":"999","pic":"99"}}','finance'),
+  -- Staff travel, which mileage tracked on the iPhone app is charged to in the demo (0230). Object 6411, as the travel
+  -- test account in stacks/finance/tests uses it; function 41, general administration.
+  ('account_code','TRAVEL','199-41-6411.00-999 Staff travel and mileage (demo)',
+   '{"fasrg":{"fund":"199","function":"41","object":"6411","sub":"00","org":"999","pic":"99"}}','finance'),
   -- Revenue objects as the state names them (TEA FASRG Version 20, Module 1 FAR Appendices, A.4.5 and A.4.7; read
   -- 2026-12-01): 5743 Rent, 5744 revenue from foundations and gifts, 5749 other local revenue, 7911 issuance of bonds.
   ('account_code','RENT','199-00-5743.00-999 Facility rental revenue (demo)',

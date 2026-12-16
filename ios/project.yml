@@ -50,6 +50,8 @@ targets:
       - sdk: AppIntents.framework
       - sdk: AuthenticationServices.framework
       - sdk: Security.framework
+      - sdk: CoreLocation.framework
+      - sdk: UserNotifications.framework
 
 schemes:
   K12Stack:

@@ -72,6 +72,8 @@ struct HomeView: View {
                 case let .workOrder(id): WorkOrderView(id: id)
                 case .waiting: WaitingView()
                 case let .toDo(id): ToDoView(itemID: id)
+                case .mileage: MileageView()
+                case let .mileageDay(day): MileageDayView(day: day)
                 }
             }
         }
@@ -150,8 +152,34 @@ struct HomeView: View {
 
     /// What is waiting on the person, each thing on its own pane.
     @ViewBuilder private var waiting: some View {
+        let miles = model.mileage.due()
+        let count = model.work.count + (miles.isEmpty ? 0 : 1)
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeading(model.work.isEmpty ? "Nothing is waiting on you" : "Waiting on you: \(model.work.count)")
+            SectionHeading(count == 0 ? "Nothing is waiting on you" : "Waiting on you: \(count)")
+            if let first = miles.first {
+                // The day's mileage, kept on this phone until the person approves it.
+                NavigationLink(value: miles.count == 1 ? Route.mileageDay(first.day) : Route.mileage) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(miles.count == 1 ? "Approve your mileage for \(MileageMath.dayTitle(first.day))" : "Approve your mileage: \(miles.count) days")
+                                .multilineTextAlignment(.leading)
+                            Text("\(MileageMath.milesText(miles.reduce(0) { $0 + $1.trackedMiles })) miles tracked on this phone")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                    .pane(radius: 18)
+                }
+                .buttonStyle(.plain)
+            }
             ForEach(model.work.prefix(6)) { item in
                 NavigationLink(value: Route.toDo(item.id)) {
                     HStack {

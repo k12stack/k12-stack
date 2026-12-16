@@ -29,6 +29,11 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case decide_requisition
     case approve_invoice
     case ai_check
+    // Mileage the phone tracks (Finance 0133, Core 0230): the district's rate and the person's own report, a day's
+    // approved miles, and sending the month's report to the person's supervisor.
+    case my_mileage
+    case log_tracked_mileage
+    case submit_expense_report
     case ai_district_key_status
     case ai_district_key_save
     case ai_district_key_remove
