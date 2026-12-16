@@ -176,7 +176,7 @@ public struct Inspection: Sendable, Equatable {
 }
 
 /// A field or extracurricular trip, as the decision card and the guided steps name it.
-public enum Trip {
+public enum FieldTrip {
     /// "tr-trip:TRIP-2:approve" → "TRIP-2". Nil for any other key.
     public static func id(fromKey key: String) -> String? {
         let parts = key.split(separator: ":", omittingEmptySubsequences: false).map(String.init)

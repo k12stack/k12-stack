@@ -116,7 +116,7 @@ public struct Decision: Sendable, Equatable {
                        effect: "Sends it back to the employee with your reason, so they can fix it and send it again.",
                        needsReason: true, call: .decide_expense_report),
             ]
-        case ("transportation.trips", "tr-trip") where Trip.step(fromKey: item.key) == "approve":
+        case ("transportation.trips", "tr-trip") where FieldTrip.step(fromKey: item.key) == "approve":
             // A field or extracurricular trip waiting on its approver (Transportation 0245). tr_decide_trip checks
             // again that this person may decide it, that they didn't ask for it, and that nothing on its check card
             // stops it. Approving records the trip's estimated cost, and the trip goes to Transportation to schedule.
@@ -185,7 +185,7 @@ public struct Decision: Sendable, Equatable {
         case .return_inbox_invoice:
             return .object(["p_id": id, "p_reason": .string(reason)])
         case .tr_decide_trip:
-            guard let trip = Trip.id(fromKey: item.key) else { return nil }
+            guard let trip = FieldTrip.id(fromKey: item.key) else { return nil }
             var args: [String: JSONValue] = ["p_id": .string(trip), "p_approve": .bool(option.choice == .approve)]
             if !reason.isEmpty { args["p_note"] = .string(reason) }
             return .object(args)

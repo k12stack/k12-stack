@@ -72,10 +72,10 @@ final class TransportationTests: XCTestCase {
         XCTAssertEqual(found?.kind, .postTrip)
         XCTAssertNil(Inspection.fromKey("tr-inspection:not-a-bus:2026-12-16:Pre-trip"))
         XCTAssertNil(Inspection.fromKey("tr-inspection:\(bus):2026-12-16:Lunch"))
-        XCTAssertEqual(Trip.id(fromKey: "tr-trip:TRIP-6:approve"), "TRIP-6")
-        XCTAssertEqual(Trip.step(fromKey: "tr-trip:TRIP-6:schedule"), "schedule")
-        XCTAssertNil(Trip.id(fromKey: "tr-trip:TRIP-:approve"))
-        XCTAssertNil(Trip.id(fromKey: "Approve:PA-1003"))
+        XCTAssertEqual(FieldTrip.id(fromKey: "tr-trip:TRIP-6:approve"), "TRIP-6")
+        XCTAssertEqual(FieldTrip.step(fromKey: "tr-trip:TRIP-6:schedule"), "schedule")
+        XCTAssertNil(FieldTrip.id(fromKey: "tr-trip:TRIP-:approve"))
+        XCTAssertNil(FieldTrip.id(fromKey: "Approve:PA-1003"))
 
         let item = WorkItem(source: "transportation.inspections", stack: "", key: "tr-inspection:\(bus):2026-12-16:Pre-trip",
                             title: "", detail: "", due: nil, link: nil)
