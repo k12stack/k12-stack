@@ -193,6 +193,30 @@ final class MileageTests: XCTestCase {
         XCTAssertFalse(MileageDistrict(json: json(#"{"allowed": false, "reason": "Only district staff claim mileage."}"#)).allowed)
     }
 
+    func testTheMonthsReportGoesForApprovalByItself() throws {
+        let auto = MileageDistrict(json: json(#"""
+        {"allowed": true, "ready": true, "rate": 0.75, "auto_send": true, "days": [],
+         "open_report": {"id": "ER-12", "status": "Draft", "month": "2026-12-01", "days": 2, "miles": 20, "amount": 15, "sends_on": "2027-01-03"}}
+        """#))
+        XCTAssertTrue(auto.autoSend)
+        let report = try XCTUnwrap(auto.openReport)
+        XCTAssertEqual(report.sendsOn, "2027-01-03")
+        XCTAssertTrue(report.isDraft)
+        XCTAssertTrue(report.canSend)
+
+        let returned = MileageDistrict(json: json(#"""
+        {"allowed": true, "ready": true, "auto_send": true, "days": [],
+         "open_report": {"id": "ER-9", "status": "Returned", "month": "2026-11-01", "days": 3, "miles": 40, "amount": 30, "sends_on": null}}
+        """#))
+        XCTAssertNil(returned.openReport?.sendsOn)
+        XCTAssertTrue(returned.openReport?.isReturned ?? false)
+        XCTAssertTrue(returned.openReport?.canSend ?? false)
+
+        // An older server says nothing about it: the person sends the report, as before.
+        XCTAssertFalse(ready.autoSend)
+        XCTAssertNil(ready.openReport?.sendsOn)
+    }
+
     func testTheWaitingDaysAreOpenOnesWithTrips() {
         let days = [
             MileageDay(day: "2026-12-11", trips: [trip(4, nil, nil)]),

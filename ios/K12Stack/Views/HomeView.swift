@@ -17,6 +17,7 @@ struct HomeView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
+                        sharingNote
                         workOrders
                         waiting
                         if model.entries.isEmpty, model.pending == nil {
@@ -74,6 +75,7 @@ struct HomeView: View {
                 case let .toDo(id): ToDoView(itemID: id)
                 case .mileage: MileageView()
                 case let .mileageDay(day): MileageDayView(day: day)
+                case .staffMap: StaffMapView()
                 }
             }
         }
@@ -95,6 +97,37 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+
+    /// Always in view while the person shares their location, so it is never on without them knowing. A tap opens
+    /// the switch. For a supervisor, the way to the map of their own staff.
+    @ViewBuilder private var sharingNote: some View {
+        if model.mileage.sharing {
+            Button {
+                model.settingsOpen = true
+            } label: {
+                Label {
+                    Text(model.sharing?.supervisor.map { "Sharing your location with \($0) in work hours" } ?? "Sharing your location with your supervisor in work hours")
+                        .multilineTextAlignment(.leading)
+                } icon: {
+                    Image(systemName: "location.fill")
+                }
+                .font(.subheadline)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .pane(radius: 16)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens Settings, where you can turn it off.")
+        }
+        if model.sharing?.seesStaff == true {
+            NavigationLink(value: Route.staffMap) {
+                Label("Map of my staff", systemImage: "map")
+                    .font(.subheadline)
+            }
+            .padding(.horizontal, 4)
         }
     }
 

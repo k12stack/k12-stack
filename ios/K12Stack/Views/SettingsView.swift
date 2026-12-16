@@ -78,6 +78,27 @@ struct SettingsView: View {
                     }
 
                     Section {
+                        NavigationLink {
+                            LocationSharingView()
+                                .environment(model)
+                        } label: {
+                            LabeledContent("Share my location with my supervisor", value: model.mileage.sharing ? "On" : "Off")
+                        }
+                        if model.sharing?.seesStaff == true {
+                            Button {
+                                dismiss()
+                                model.path = [.staffMap]
+                            } label: {
+                                Label("Map of my staff", systemImage: "map")
+                            }
+                        }
+                    } header: {
+                        Text("Location")
+                    } footer: {
+                        Text("Off until you turn it on. Separate from mileage. Your supervisors see only where your phone was last, during work hours, and never your home.")
+                    }
+
+                    Section {
                         Toggle("Say amounts aloud", isOn: $amounts)
                             .onChange(of: amounts) { _, on in model.setSayAmounts(on) }
                         ShortcutsLink()

@@ -36,6 +36,9 @@ select set_config('request.jwt.claim.sub', :'MIKE', false);
 select t_ok(t_allowed(decide_travel(:'trip', true)), 'His supervisor approves it');
 select set_config('request.jwt.claim.sub', :'TOM', false);
 select start_expense_report(:'trip') ->> 'id' as er \gset
+reset role;
+update settings set value = 'null' where key = 'travel_mileage_rate';   -- every district starts at $0.75 (0232); emptied here
+set role authenticated;
 select t_ok((add_expense_line(:'er', 'Mileage', current_date - 10, 330, null, 'Round trip to Austin') ->> 'reason') like '%has not set its mileage rate%',
   'Mileage cannot be claimed until the district sets its rate');
 reset role;
