@@ -19,14 +19,16 @@ final class RepliesTests: XCTestCase {
     }
 
     func testAGuidedAnswerSaysWhoIsOnFirst() throws {
-        let reply = AnswerReply(json: json(##"{"say": "The next step is yours.", "steps": [
+        let reply = AnswerReply(json: json(##"""
+            {"say": "The next step is yours.", "steps": [
             {"ref": "CC-100", "title": "Riverbend · Gulf Coast Builders", "step": "Certify pay application 3.", "who": "You", "next": "Then the construction director approves it.", "since": "Waiting 2 days.", "tone": "ok", "mine": true,
              "decide": {"source": "capital.pay_apps", "key": "Certify:PA-3", "title": "Certify pay application 3", "detail": "Gulf Coast Builders"}, "nudge": null},
             {"ref": "CC-101", "title": "Lakeview · Brazos Design Group", "step": "Enter the pay application for November.", "who": "Pat Lee, Project Manager", "next": "", "since": "", "tone": "warn", "mine": false,
              "decide": null, "nudge": {"source": "capital.contractor_pay", "ref": "CC-101"}},
             {"ref": "CC-102", "title": "Done one", "step": "Paid through November.", "who": "", "mine": false, "decide": null, "nudge": null},
             {"ref": "CC-103", "title": "No step", "step": ""}
-        ]}"##))
+            ]}
+            """##))
         XCTAssertEqual(reply.steps.map(\.ref), ["CC-100", "CC-101", "CC-102"])
         let mine = reply.steps[0]
         XCTAssertTrue(mine.mine)

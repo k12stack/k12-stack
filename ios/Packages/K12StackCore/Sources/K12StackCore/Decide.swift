@@ -167,10 +167,10 @@ public struct Decision: Sendable, Equatable {
     /// Said once the choice is done.
     public static func done(_ option: Option) -> String {
         switch (option.choice, option.call) {
-        case (.approve, .certify_pay_app): return "Certified. It goes to the construction director next."
-        case (.approve, .approve_pay_app): return "Approved. Accounts Payable pays it next."
+        case (.approve, .some(.certify_pay_app)): return "Certified. It goes to the construction director next."
+        case (.approve, .some(.approve_pay_app)): return "Approved. Accounts Payable pays it next."
         case (.approve, _): return "Approved."
-        case (.decline, .return_pay_app): return "Sent back to the project manager with your reason."
+        case (.decline, .some(.return_pay_app)): return "Sent back to the project manager with your reason."
         case (.hold, nil): return "Held. It stays on your list."
         case (.hold, _): return "Sent back to the requester with your reason."
         case (.decline, _):
