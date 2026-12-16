@@ -318,6 +318,10 @@ extension MileageTracker: UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let day = response.notification.request.content.userInfo["day"] as? String
-        await MainActor.run { self.openedDay = day }
+        await MainActor.run {
+            // Opened from a notification: the brand opening gives way at once.
+            OpeningGate.cameForSomething = true
+            self.openedDay = day
+        }
     }
 }

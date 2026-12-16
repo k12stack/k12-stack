@@ -1,4 +1,5 @@
 import SwiftUI
+import K12StackCore
 
 @main
 struct K12StackApp: App {
@@ -16,6 +17,8 @@ struct K12StackApp: App {
                 .environment(model)
                 .task { await model.boot() }
                 .onOpenURL { link in
+                    // Opened for something: the opening gives way at once.
+                    OpeningGate.cameForSomething = true
                     // Only a district's setup link is taken here, and only after the person agrees to it.
                     // Sign-in comes back through the sign-in sheet, never through this door.
                     model.offer(link)
@@ -27,6 +30,10 @@ struct K12StackApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    /// The short brand opening, decided once when the window first appears. It sits over the app, which loads
+    /// underneath it, and never takes a tap.
+    @State private var opening: OpeningStyle = OpeningGate.styleForThisLaunch()
+    @State private var openingStarted = Date.now
 
     private var offering: Binding<Bool> {
         Binding(get: { model.offered != nil }, set: { showing in if !showing { model.declineOffer() } })
@@ -47,6 +54,12 @@ struct RootView: View {
         }
         // The language chosen in Settings, for the app's own words. Notes on work orders stay in English as well.
         .environment(\.locale, Locale(identifier: model.language.rawValue))
+        .overlay {
+            if opening != .skipped {
+                OpeningView(style: opening, started: openingStarted) { opening = .skipped }
+                    .transition(.opacity)
+            }
+        }
         .alert("Use this server?", isPresented: offering, presenting: model.offered) { _ in
             Button("Use it") { Task { await model.acceptOffer() } }
             Button("Cancel", role: .cancel) { model.declineOffer() }
@@ -64,7 +77,21 @@ struct RootView: View {
         }
         .onChange(of: model.mileage.openedDay) { _, day in
             // The person tapped a mileage reminder.
-            if day != nil { model.showDueMileage() }
+            if day != nil { endOpening(); model.showDueMileage() }
         }
+        .onOpenURL { _ in endOpening() }
+        .onChange(of: model.path) { _, path in
+            // Something (a shortcut, Siri, a notification) moved the app to a screen: get out of the way.
+            if !path.isEmpty { endOpening() }
+        }
+        .onChange(of: model.settingsOpen) { _, open in
+            if open { endOpening() }
+        }
+    }
+
+    /// The person came in for something, so the opening goes now rather than at its end.
+    private func endOpening() {
+        guard opening != .skipped else { return }
+        withAnimation(.easeOut(duration: 0.2)) { opening = .skipped }
     }
 }

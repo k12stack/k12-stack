@@ -43,9 +43,42 @@ jobs:
           status=0
           xcodebuild build -project K12Stack.xcodeproj -scheme K12Stack \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || status=$?
           grep -E 'error:|warning: .*(deprecated|concurrency)|BUILD (SUCCEEDED|FAILED)' "$RUNNER_TEMP/build.log" | sort -u | head -150 || true
           exit "$status"
+      # A short video of the app's opening on a simulator, light and dark, for review on a pull request.
+      # Nothing is signed or published; a simulator problem never fails the build.
+      - name: Record the opening on a simulator
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/K12Stack.app"
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].udid')
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$app"
+          mkdir -p "$RUNNER_TEMP/opening"
+          for look in light dark; do
+            xcrun simctl ui "$udid" appearance "$look"
+            xcrun simctl terminate "$udid" org.k12stack.app 2>/dev/null || true
+            sleep 2
+            xcrun simctl io "$udid" recordVideo --codec h264 --force "$RUNNER_TEMP/opening/opening-$look.mp4" &
+            recorder=$!
+            sleep 2
+            xcrun simctl launch "$udid" org.k12stack.app -K12ShowOpening
+            sleep 5
+            kill -INT "$recorder"; wait "$recorder" || true
+          done
+          ls -la "$RUNNER_TEMP/opening"
+      - name: Keep the opening video
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-opening
+          path: ${{ runner.temp }}/opening
+          if-no-files-found: ignore
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4

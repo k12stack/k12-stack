@@ -9,12 +9,19 @@ enum LocalSettings {
     private static let amountsKey = "k12.say.amounts"
     private static let languageKey = "k12.language"
     private static let helpOnPhoneKey = "k12.help.on.phone.first"
+    private static let openingKey = "k12.opening.last"
     /// The system's own list of the languages this app should use, read when the app starts.
     private static let appleLanguagesKey = "AppleLanguages"
     /// Where a district's device management puts an app's settings (Apple's managed app configuration).
     private static let managedKey = "com.apple.configuration.managed"
 
     private static var store: UserDefaults { .standard }
+
+    /// When the brand opening last played, so a quick relaunch skips it.
+    static var openingLastShown: Date? {
+        get { store.object(forKey: openingKey) as? Date }
+        set { store.set(newValue, forKey: openingKey) }
+    }
 
     /// An address the district set for every phone it manages. It wins over one typed in by hand.
     static var managedAddress: ServerAddress? {

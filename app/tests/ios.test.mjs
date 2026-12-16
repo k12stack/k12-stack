@@ -301,3 +301,20 @@ test('every screen shares the glass look, and it turns solid when transparency i
     assert.ok(!/secondarySystemBackground/.test(text) || file.endsWith('Glass.swift'), `${file} draws its own card: use .pane()`);
   }
 });
+
+test('the brand opening never holds anything up and follows Reduce Motion', () => {
+  const view = code(read('ios/K12Stack/Views/OpeningView.swift'));
+  assert.ok(view.includes('.allowsHitTesting(false)'), 'a tap goes straight through the opening');
+  assert.ok(view.includes('.accessibilityHidden(true)'), 'VoiceOver never sees the opening');
+  assert.ok(/isReduceMotionEnabled/.test(view), 'Reduce Motion gets the still version');
+  assert.ok(!/Image\(|URLSession|Bundle\.main\.url|\.mp4\b|\.mov\b|Lottie|SceneKit/.test(view), 'the opening is drawn in code, with nothing to load or license');
+  assert.ok(/#if DEBUG[\s\S]*-K12ShowOpening[\s\S]*#endif/.test(view), 'only a debug build can force the opening');
+  const root = code(read('ios/K12Stack/App/K12StackApp.swift'));
+  assert.ok(/onOpenURL[\s\S]*OpeningGate\.cameForSomething = true/.test(root), 'a link skips the opening');
+  assert.ok(/onChange\(of: model\.path\)[\s\S]*endOpening\(\)/.test(root), 'a shortcut or Siri moving to a screen ends the opening');
+  const tracker = code(read('ios/K12Stack/Services/MileageTracker.swift'));
+  assert.ok(/didReceive[\s\S]*OpeningGate\.cameForSomething = true/.test(tracker), 'a notification skips the opening');
+  const plan = read('ios/Packages/K12StackCore/Sources/K12StackCore/Opening.swift');
+  const length = Number(/case \.animated: ([\d.]+)/.exec(plan)?.[1]);
+  assert.ok(length > 0 && length <= 2, 'the opening lasts two seconds at most');
+});
