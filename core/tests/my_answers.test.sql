@@ -12,8 +12,10 @@ select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 insert into org_stacks (org_id, stack_id) values
   ('a0000000-0000-0000-0000-000000000001', 'procurement'), ('a0000000-0000-0000-0000-000000000001', 'finance'),
   ('a0000000-0000-0000-0000-000000000001', 'facilities') on conflict do nothing;
+-- This file is about the first two answers (0226); the answers 0228 added are in more_answers.test.sql.
 create function t_keys(m jsonb) returns text[] language sql as $$
-  select coalesce(array_agg(x ->> 'key' order by x ->> 'key'), '{}') from jsonb_array_elements(m -> 'items') x $$;
+  select coalesce(array_agg(x ->> 'key' order by x ->> 'key'), '{}') from jsonb_array_elements(m -> 'items') x
+   where x ->> 'key' in ('finance.account', 'procurement.stock') $$;
 create function t_ans(p_key text, p_facts jsonb default '{}') returns jsonb language sql as $$
   select answer_step(p_key, 'answer', jsonb_build_object('facts', p_facts)) -> 'answer' $$;
 
@@ -47,7 +49,7 @@ insert into ledger (account, fiscal_year, kind, amount, source) values
   (t_rec('account_code', 'LEGAL'), fiscal_year(), 'expense', 5600, 'test');
 
 -- ===== The registry takes the new kind, and holds it to the same rules as every provider =====
-select t_ok((select count(*) from core_providers where kind = 'answer') = 2
+select t_ok((select count(*) from core_providers where kind = 'answer' and key in ('finance.account', 'procurement.stock')) = 2
         and _provider_shape('answer') = 'jsonb', 'Two answers are registered: stock and a budget account');
 select t_ok(not has_function_privilege('authenticated', 'procurement_stock_answer(jsonb)', 'execute')
         and not has_function_privilege('authenticated', 'finance_account_answer(jsonb)', 'execute')
