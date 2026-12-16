@@ -1,0 +1,166 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Urgent work orders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Órdenes de trabajo urgentes"
+          }
+        }
+      }
+    },
+    "Nothing urgent is assigned to you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tiene nada urgente asignado."
+          }
+        }
+      }
+    },
+    "Waiting on you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendiente de usted"
+          }
+        }
+      }
+    },
+    "Turn on Approve from Apple Watch in K12 Stack Settings on your iPhone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active Aprobar desde el Apple Watch en la Configuración de K12 Stack en su iPhone."
+          }
+        }
+      }
+    },
+    "Nothing the watch can approve.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada que el reloj pueda aprobar."
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisando…"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar"
+          }
+        }
+      }
+    },
+    "Say what you did": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diga lo que hizo"
+          }
+        }
+      }
+    },
+    "Close work order": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar la orden de trabajo"
+          }
+        }
+      }
+    },
+    "Approve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobar"
+          }
+        }
+      }
+    },
+    "Approves only when every check passes. Anything else waits for you on your iPhone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo aprueba cuando pasan todas las revisiones. Lo demás lo espera en su iPhone."
+          }
+        }
+      }
+    },
+    "Your iPhone isn't reachable. Keep it nearby with Bluetooth on, then try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede conectar con su iPhone. Téngalo cerca con Bluetooth activado y vuelva a intentarlo."
+          }
+        }
+      }
+    },
+    "Sign in to K12 Stack on your iPhone first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero inicie sesión en K12 Stack en su iPhone."
+          }
+        }
+      }
+    },
+    "That didn't come through. Try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eso no llegó. Vuelva a intentarlo."
+          }
+        }
+      }
+    },
+    "Your iPhone has no signal right now. Try again when it does.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su iPhone no tiene señal ahora. Vuelva a intentarlo cuando la tenga."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

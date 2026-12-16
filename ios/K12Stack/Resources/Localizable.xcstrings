@@ -2842,6 +2842,56 @@
           }
         }
       }
+    },
+    "Approve from Apple Watch": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobar desde el Apple Watch"
+          }
+        }
+      }
+    },
+    "Apple Watch": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
+          }
+        }
+      }
+    },
+    "Your unlocked Apple Watch can approve only what the stack's own checks all pass. Anything else waits for you on your iPhone. Urgent work orders and close notes work either way.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su Apple Watch desbloqueado solo puede aprobar lo que pasa todas las revisiones del módulo. Lo demás lo espera en su iPhone. Las órdenes urgentes y las notas de cierre funcionan de todos modos."
+          }
+        }
+      }
+    },
+    "%@ is in progress.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está en curso."
+          }
+        }
+      }
+    },
+    "%@ is closed. Nice work.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está cerrada. Buen trabajo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

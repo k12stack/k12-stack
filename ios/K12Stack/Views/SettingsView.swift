@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var campus = ""
     @State private var room = ""
     @State private var amounts = false
+    @State private var watchApprovals = LocalSettings.watchApprovals
     @State private var language = AppLanguage.english
 
     var body: some View {
@@ -78,6 +79,17 @@ struct SettingsView: View {
                     }
 
                     ArrivalNoticesSection()
+
+                    #if K12_WATCH
+                    Section {
+                        Toggle("Approve from Apple Watch", isOn: $watchApprovals)
+                            .onChange(of: watchApprovals) { _, on in LocalSettings.watchApprovals = on }
+                    } header: {
+                        Text("Apple Watch")
+                    } footer: {
+                        Text("Your unlocked Apple Watch can approve only what the stack's own checks all pass. Anything else waits for you on your iPhone. Urgent work orders and close notes work either way.")
+                    }
+                    #endif
 
                     Section {
                         Toggle("Say amounts aloud", isOn: $amounts)

@@ -119,6 +119,12 @@ enum LocalSettings {
         set { store.set(newValue, forKey: amountsKey) }
     }
 
+    /// Off unless the person turns it on: the Apple Watch may approve what the stack's own checks all pass.
+    static var watchApprovals: Bool {
+        get { store.bool(forKey: "k12.watch.approvals") }
+        set { store.set(newValue, forKey: "k12.watch.approvals") }
+    }
+
     /// On until the person turns it off: Help answers first with Apple Intelligence on this phone.
     static var helpOnPhoneFirst: Bool {
         get { store.object(forKey: helpOnPhoneKey) == nil ? true : store.bool(forKey: helpOnPhoneKey) }

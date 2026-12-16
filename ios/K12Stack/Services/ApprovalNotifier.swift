@@ -96,8 +96,15 @@ enum ApprovalNotifier {
 
     // MARK: The buttons
 
-    /// Approve, after the phone was unlocked. Reads the to-do and its checks fresh, and approves only on a clean pass.
-    static func approve(itemID: String) async {
+    /// What came of an approval made away from the decision card (a notification or the Apple Watch).
+    enum Checked: Equatable {
+        case approved
+        /// Not approved; the words are safe for the lock screen and the wrist.
+        case notApproved(String)
+    }
+
+    /// Reads the to-do and the stack's checks fresh, and approves only on a clean pass.
+    static func approveChecked(itemID: String) async -> Checked {
         let backend = Backend.shared
         var outcome = ApprovalAlerts.Outcome.review(String(localized: "Open K12 Stack to review it."))
         if let reply = try? await backend.call(.my_work, .object([:])) {
@@ -108,19 +115,26 @@ enum ApprovalNotifier {
             }
             outcome = ApprovalAlerts.outcome(item: item, review: review)
         }
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["k12.approval.\(itemID)"])
         switch outcome {
         case let .approve(call, args):
             let reply = try? await backend.call(call, args)
-            if let reply, reply["allowed"]?.bool != false {
-                await post(id: "k12.approval.done.\(itemID)", title: "K12 Stack", body: String(localized: "Approved. It's in your history in K12 Stack."), item: nil)
-            } else {
-                let why = reply?["reason"]?.string
-                await post(id: "k12.approval.done.\(itemID)", title: "K12 Stack",
-                           body: why == nil ? String(localized: "It wasn't approved. Open K12 Stack to review it.") : String(localized: "It wasn't approved: the stack's rules stopped it. Open K12 Stack to see why."),
-                           item: itemID)
-            }
+            if let reply, reply["allowed"]?.bool != false { return .approved }
+            return .notApproved(reply?["reason"]?.string == nil
+                ? String(localized: "It wasn't approved. Open K12 Stack to review it.")
+                : String(localized: "It wasn't approved: the stack's rules stopped it. Open K12 Stack to see why."))
         case let .review(why):
+            return .notApproved(why)
+        }
+    }
+
+    /// Approve on the notification, after the phone was unlocked.
+    static func approve(itemID: String) async {
+        let checked = await approveChecked(itemID: itemID)
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["k12.approval.\(itemID)"])
+        switch checked {
+        case .approved:
+            await post(id: "k12.approval.done.\(itemID)", title: "K12 Stack", body: String(localized: "Approved. It's in your history in K12 Stack."), item: nil)
+        case let .notApproved(why):
             await post(id: "k12.approval.done.\(itemID)", title: "K12 Stack", body: why, item: itemID)
         }
     }

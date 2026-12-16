@@ -428,3 +428,19 @@ test('an arrival sends only the work order number, starts off, and stops on sign
   const settings = code(read('ios/K12Stack/Views/SettingsView.swift'));
   assert.ok(/confirmationDialog\([\s\S]*?ArrivalPlan\.disclosure/.test(settings), 'the person reads what is sent before turning it on');
 });
+
+test('the Apple Watch holds no sign-in, reaches no server, and approves only on a clean pass the person turned on', () => {
+  const watch = files(join(ios, 'K12StackWatch'), '.swift').map((f) => code(readFileSync(f, 'utf8'))).join('\n');
+  assert.ok(watch.length > 0, 'the Watch app is missing');
+  assert.ok(!/Backend|ServerCall|URLSession|URLRequest|Keychain|SessionTokens|UserDefaults|FileManager/.test(watch),
+    'the watch holds no sign-in, saves nothing and talks only to the iPhone');
+  const link = code(read('ios/K12Stack/Services/WatchLink.swift'));
+  assert.ok(/guard LocalSettings\.watchApprovals else \{ return \.approvalsOff \}/.test(link), 'watch approvals are off until the person turns them on');
+  assert.ok(/ApprovalNotifier\.approveChecked\(itemID: item\)/.test(link), 'a watch approval goes through the same fresh clean-pass check as a notification');
+  assert.ok(/WatchDesk\.change\(for: ask\)/.test(link), 'only a well-formed start or close is sent');
+  const settings = read('ios/K12Stack/Services/LocalSettings.swift');
+  assert.ok(/var watchApprovals: Bool \{\s*get \{ store\.bool\(/.test(settings), 'watch approvals start off');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(/LocalSettings\.watchApprovals = false/.test(body), 'signing out turns watch approvals off');
+});

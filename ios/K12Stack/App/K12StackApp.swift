@@ -14,6 +14,10 @@ struct K12StackApp: App {
         ArrivalWatcher.shared.resume()
         // Approve and Review on a decision notification.
         ApprovalNotifier.registerCategory()
+        #if K12_WATCH
+        // Answers the Apple Watch app. It holds no sign-in; the iPhone asks the server for it.
+        WatchLink.shared.start()
+        #endif
     }
 
     var body: some Scene {

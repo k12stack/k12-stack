@@ -824,6 +824,8 @@ final class AppModel {
         arrivalNoticesOn = false
         arrivalRead = false
         ApprovalNotifier.forgetAll()
+        // The next person on this phone turns watch approvals on for themselves.
+        LocalSettings.watchApprovals = false
         // Trips belong to whoever was signed in. The next person on this phone starts with none.
         mileage.deleteEverything()
         OfflineStore.forgetAll()
