@@ -40,7 +40,7 @@ before districts see it.
 
 ## Part 2: what the release would do
 
-**Merge.** The branch `transportation/2-rules-and-foundation` into `main`: 27 commits (22 of work, 5 merges), 101 files, about 22,600 lines.
+**Merge.** The branch `transportation/2-rules-and-foundation` into `main`: about 30 commits, 101 files, about 22,600 lines.
 It contains PR 212's commit (the research and game plan), so PR 212 closes with it. It merges with `main` cleanly as
 of 2026-12-16 (main's newer work is the iPhone app only). No pull request is open for the branch yet. PR 219 (demo
 court order duplicates) and PR 228 (the outbound screen, migration 0231) are separate and untouched. The merge runs the
