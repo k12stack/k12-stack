@@ -299,6 +299,9 @@ public struct MileageDistrict: Sendable, Equatable {
     public var openReport: OpenReport?
     /// Days already sent, so a day approved on another phone is not asked again.
     public var sentDays: [String: Double]
+    /// The month's report goes for approval by itself after the month ends (Core 0232). False on an older server,
+    /// where the person sends it.
+    public var autoSend: Bool
 
     public struct OpenReport: Sendable, Equatable {
         public var id: String
@@ -307,6 +310,14 @@ public struct MileageDistrict: Sendable, Equatable {
         public var days: Int
         public var miles: Double
         public var amount: Double
+        /// The day a draft goes to the supervisor by itself (2026-12-03), from the server (Core 0232). Nil once it
+        /// is sent, and for a report that came back to the person, which waits for them to send it again.
+        public var sendsOn: String?
+
+        public var isDraft: Bool { status == "Draft" }
+        public var isReturned: Bool { status == "Returned" }
+        /// The person can send it now: a draft early, or a returned report again.
+        public var canSend: Bool { (isDraft || isReturned) && days > 0 }
     }
 
     public init(json: JSONValue) {
@@ -320,8 +331,9 @@ public struct MileageDistrict: Sendable, Equatable {
         if let report = json["open_report"], let id = report["id"]?.string {
             openReport = OpenReport(id: id, status: report["status"]?.string ?? "Draft", month: report["month"]?.string ?? "",
                                     days: Int(report["days"]?.number ?? 0), miles: report["miles"]?.number ?? 0,
-                                    amount: report["amount"]?.number ?? 0)
+                                    amount: report["amount"]?.number ?? 0, sendsOn: report["sends_on"]?.string)
         }
+        autoSend = json["auto_send"]?.bool ?? false
         var sent: [String: Double] = [:]
         for row in json["days"]?.array ?? [] {
             if let on = row["on"]?.string { sent[on] = row["miles"]?.number ?? 0 }

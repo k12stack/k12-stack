@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-231 functions:
+236 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -60,6 +60,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `chief_head_over`
 - `classify_ai_interaction`
 - `classify_record`
+- `clear_my_location`
 - `co_cap_problem`
 - `compare_pay_run`
 - `complete_assignment`
@@ -142,6 +143,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_campuses`
 - `my_family_messages`
 - `my_guardian_profile`
+- `my_location_sharing`
 - `my_mileage`
 - `my_pay_stubs`
 - `my_push`
@@ -220,6 +222,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_role_limit`
 - `set_stack_enabled`
 - `set_trs_membership`
+- `share_location_with_supervisors`
+- `share_my_location`
 - `sign_payroll_cutover`
 - `signature_file_access`
 - `sis_ai_allowed`
@@ -229,6 +233,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `sis_reader`
 - `solicitation_purchasing`
 - `solicitation_read`
+- `staff_map`
 - `start_onboarding`
 - `student_campus_scope`
 - `student_schedule`

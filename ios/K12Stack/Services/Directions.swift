@@ -5,7 +5,7 @@ import MapKit
 import UIKit
 
 /// Directions to a campus, in Apple Maps. Where the campus is comes from the district's own record of it: its map
-/// point when the district recorded one, otherwise its street address (0232).
+/// point when the district recorded one, otherwise its street address (0233).
 @MainActor
 enum Directions {
     /// Opens driving directions. Returns false when the district has recorded neither a map point nor an address.
