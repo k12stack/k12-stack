@@ -2,37 +2,61 @@ import XCTest
 @testable import K12StackCore
 
 final class OpeningTests: XCTestCase {
-    let now = Date(timeIntervalSince1970: 1_800_000_000)
-
-    func testAFirstLaunchPlaysTheOpening() {
-        XCTAssertEqual(OpeningPlan.style(lastShown: nil, now: now, reduceMotion: false, cameForSomething: false), .animated)
+    func testEveryLaunchPlaysTheOpening() {
+        XCTAssertEqual(OpeningPlan.style(reduceMotion: false, cameForSomething: false), .animated)
     }
 
     func testReduceMotionGetsTheStillVersion() {
-        XCTAssertEqual(OpeningPlan.style(lastShown: nil, now: now, reduceMotion: true, cameForSomething: false), .still)
+        XCTAssertEqual(OpeningPlan.style(reduceMotion: true, cameForSomething: false), .still)
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 600, reduceMotion: true, cameForSomething: false), .still)
     }
 
-    func testAQuickRelaunchSkipsIt() {
-        let fiveMinutesAgo = now.addingTimeInterval(-5 * 60)
-        XCTAssertEqual(OpeningPlan.style(lastShown: fiveMinutesAgo, now: now, reduceMotion: false, cameForSomething: false), .skipped)
-        XCTAssertEqual(OpeningPlan.style(lastShown: fiveMinutesAgo, now: now, reduceMotion: true, cameForSomething: false), .skipped)
-        let anHourAgo = now.addingTimeInterval(-3600)
-        XCTAssertEqual(OpeningPlan.style(lastShown: anHourAgo, now: now, reduceMotion: false, cameForSomething: false), .animated)
+    func testComingBackToTheAppPlaysItAgain() {
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 60, reduceMotion: false, cameForSomething: false), .animated)
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 3 * 3600, reduceMotion: false, cameForSomething: false), .animated)
     }
 
-    func testAClockSetBackwardsDoesNotHideItForever() {
-        let tomorrow = now.addingTimeInterval(86_400)
-        XCTAssertEqual(OpeningPlan.style(lastShown: tomorrow, now: now, reduceMotion: false, cameForSomething: false), .animated)
+    func testAQuickSwitchAwayAndBackSkipsIt() {
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 4, reduceMotion: false, cameForSomething: false), .skipped)
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 4, reduceMotion: true, cameForSomething: false), .skipped)
+    }
+
+    func testAClockSetBackwardsDoesNotHideIt() {
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: -3600, reduceMotion: false, cameForSomething: false), .animated)
     }
 
     func testOpeningForALinkNotificationOrShortcutSkipsIt() {
-        XCTAssertEqual(OpeningPlan.style(lastShown: nil, now: now, reduceMotion: false, cameForSomething: true), .skipped)
+        XCTAssertEqual(OpeningPlan.style(reduceMotion: false, cameForSomething: true), .skipped)
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 600, reduceMotion: false, cameForSomething: true), .skipped)
     }
 
-    func testTheOpeningIsShort() {
-        XCTAssertLessThanOrEqual(OpeningPlan.length(.animated), 2)
-        XCTAssertLessThanOrEqual(OpeningPlan.length(.still), 1)
+    func testTheOpeningIsALittleLongerButStillShort() {
+        XCTAssertEqual(OpeningPlan.length(.animated), 2.4, accuracy: 0.001)
+        XCTAssertGreaterThan(OpeningPlan.length(.animated), 1.6, "longer than the first version")
+        XCTAssertLessThanOrEqual(OpeningPlan.length(.still), 1.5)
         XCTAssertEqual(OpeningPlan.length(.skipped), 0)
+    }
+
+    func testTheFinishedPictureWaitsForTheAppButNotForever() {
+        let fade = OpeningPlan.fadeStarts(.animated)
+        // Ready early: it fades on time.
+        XCTAssertEqual(OpeningPlan.fadeStarts(.animated, readyAt: 0.5), fade)
+        // Ready a little late: it waits for the app.
+        XCTAssertEqual(OpeningPlan.fadeStarts(.animated, readyAt: fade + 0.8), fade + 0.8, accuracy: 0.001)
+        // Still loading: it fades after the longest wait, never later.
+        XCTAssertEqual(OpeningPlan.fadeStarts(.animated, readyAt: nil), fade + OpeningPlan.longestWait)
+        XCTAssertEqual(OpeningPlan.fadeStarts(.animated, readyAt: 60), fade + OpeningPlan.longestWait)
+        XCTAssertLessThanOrEqual(OpeningPlan.ends(.animated, readyAt: nil), 5, "it never covers the app for more than 5 seconds")
+        XCTAssertEqual(OpeningPlan.ends(.skipped, readyAt: nil), 0)
+    }
+
+    func testWhileTheAppLoadsTheFinishedPictureStaysUp() {
+        let waiting = OpeningBeats.at(OpeningPlan.length(.animated), style: .animated, readyAt: nil)
+        XCTAssertEqual(waiting.panes, [1, 1, 1])
+        XCTAssertEqual(waiting.name, 1)
+        XCTAssertEqual(waiting.dissolve, 0)
+        let gone = OpeningBeats.at(OpeningPlan.ends(.animated, readyAt: nil), style: .animated, readyAt: nil)
+        XCTAssertEqual(gone.dissolve, 1)
     }
 
     func testTheBeatsStartEmptyAndEndFinished() {
@@ -68,13 +92,15 @@ final class OpeningTests: XCTestCase {
     }
 
     func testEveryBeatStaysInRange() {
-        for t in stride(from: -0.5, through: 2.5, by: 0.01) {
-            let beats = OpeningBeats.at(t, style: .animated)
-            for value in [beats.traces, beats.name, beats.dissolve] {
-                XCTAssert((0...1).contains(value), "\(value) at \(t)")
-            }
-            for pane in beats.panes {
-                XCTAssert((0...1.2).contains(pane), "a pane may overshoot a little, not more: \(pane) at \(t)")
+        for readyAt in [nil, 0, 2.5] as [TimeInterval?] {
+            for t in stride(from: -0.5, through: 6, by: 0.01) {
+                let beats = OpeningBeats.at(t, style: .animated, readyAt: readyAt)
+                for value in [beats.traces, beats.name, beats.dissolve] {
+                    XCTAssert((0...1).contains(value), "\(value) at \(t)")
+                }
+                for pane in beats.panes {
+                    XCTAssert((0...1.2).contains(pane), "a pane may overshoot a little, not more: \(pane) at \(t)")
+                }
             }
         }
     }

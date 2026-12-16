@@ -58,10 +58,12 @@ struct K12StackApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    /// The short brand opening, decided once when the window first appears. It sits over the app, which loads
-    /// underneath it, and never takes a tap.
+    /// The short brand opening, played each time the app opens: when it starts, and when the person comes back
+    /// to it after more than a quick switch. It sits over the app, which loads underneath it, and never takes a tap.
     @State private var opening: OpeningStyle = OpeningGate.styleForThisLaunch()
     @State private var openingStarted = Date.now
+    /// When the app last went to the background, so a quick switch away and back does not replay the opening.
+    @State private var leftAt: Date?
 
     private var offering: Binding<Bool> {
         Binding(get: { model.offered != nil }, set: { showing in if !showing { model.declineOffer() } })
@@ -84,7 +86,8 @@ struct RootView: View {
         .environment(\.locale, Locale(identifier: model.language.rawValue))
         .overlay {
             if opening != .skipped {
-                OpeningView(style: opening, started: openingStarted) { opening = .skipped }
+                OpeningView(style: opening, started: openingStarted, ready: model.phase != .loading) { opening = .skipped }
+                    .id(openingStarted)
                     .transition(.opacity)
             }
         }
@@ -95,6 +98,26 @@ struct RootView: View {
             Text("\(address.url.host() ?? address.url.absoluteString)\n\nAccept this only if your district gave you the link. You will be signed out of the server you use now.")
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                // Going away: put the opening's plain first frame up now, so coming back starts from it rather
+                // than flashing the old screen first (and the app switcher shows no work).
+                leftAt = .now
+                OpeningGate.cameForSomething = false
+                openingStarted = .distantFuture
+                opening = OpeningGate.styleForThisLaunch()
+            }
+            if phase == .active, let away = leftAt.map({ Date.now.timeIntervalSince($0) }) {
+                // Back again: play the opening over the refresh below, unless this was a quick switch or the
+                // person came back for something.
+                leftAt = nil
+                let style = OpeningGate.styleOnReturn(away: away)
+                if style == .skipped {
+                    withAnimation(.easeOut(duration: 0.2)) { opening = .skipped }
+                } else {
+                    openingStarted = .now
+                    opening = style
+                }
+            }
             // Coming back to the app asks the server again. Nothing shown is trusted from before.
             if phase == .active {
                 model.mileage.resume()
@@ -130,6 +153,8 @@ struct RootView: View {
 
     /// The person came in for something, so the opening goes now rather than at its end.
     private func endOpening() {
+        // Remembered too, in case this happens while the app is still coming back from the background.
+        OpeningGate.cameForSomething = true
         guard opening != .skipped else { return }
         withAnimation(.easeOut(duration: 0.2)) { opening = .skipped }
     }
