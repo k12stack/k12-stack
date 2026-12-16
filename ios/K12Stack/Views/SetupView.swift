@@ -14,43 +14,46 @@ struct SetupView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if model.choices.isEmpty {
-                    Section {
-                        Text("K12 Stack runs on your district's own server. Open the setup link your district gave you, or scan its code with the Camera, and this fills itself in. You can also type it here.")
-                    }
-                } else {
-                    Section {
-                        ForEach(model.choices) { choice in
-                            Button {
-                                saving = true
-                                Task {
-                                    await model.choose(choice)
-                                    saving = false
-                                }
-                            } label: {
-                                HStack {
-                                    Text(choice.name)
-                                    Spacer()
-                                    if choice.address == model.serverAddress {
-                                        Image(systemName: "checkmark")
+                GlassRows {
+                    if model.choices.isEmpty {
+                        Section {
+                            Text("K12 Stack runs on your district's own server. Open the setup link your district gave you, or scan its code with the Camera, and this fills itself in. You can also type it here.")
+                        }
+                    } else {
+                        Section {
+                            ForEach(model.choices) { choice in
+                                Button {
+                                    saving = true
+                                    Task {
+                                        await model.choose(choice)
+                                        saving = false
+                                    }
+                                } label: {
+                                    HStack {
+                                        Text(choice.name)
+                                        Spacer()
+                                        if choice.address == model.serverAddress {
+                                            Image(systemName: "checkmark")
+                                        }
                                     }
                                 }
+                                .disabled(saving)
                             }
-                            .disabled(saving)
+                            Button(typing ? "Hide another district" : "Another district") {
+                                typing.toggle()
+                            }
+                        } header: {
+                            Text("Where do you want to sign in?")
+                        } footer: {
+                            Text("Each one has its own sign-in. The demo district is made up.")
                         }
-                        Button(typing ? "Hide another district" : "Another district") {
-                            typing.toggle()
-                        }
-                    } header: {
-                        Text("Where do you want to sign in?")
-                    } footer: {
-                        Text("Each one has its own sign-in. The demo district is made up.")
+                    }
+                    if model.choices.isEmpty || typing {
+                        typedAddress
                     }
                 }
-                if model.choices.isEmpty || typing {
-                    typedAddress
-                }
             }
+            .glassList()
             .toolbar {
                 if model.serverAddress != nil {
                     ToolbarItem(placement: .cancellationAction) {

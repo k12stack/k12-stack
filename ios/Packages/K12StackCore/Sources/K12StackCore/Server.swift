@@ -29,6 +29,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case decide_requisition
     case approve_invoice
     case ai_check
+    case ai_district_key_status
+    case ai_district_key_save
+    case ai_district_key_remove
+    case ai_my_key_status
+    case ai_my_key_save
+    case ai_my_key_remove
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -63,7 +69,7 @@ public enum ServerError: Error, Equatable, Sendable {
     public static func from(status: Int, body: Data) -> ServerError {
         let json = (try? JSONValue.parse(body)) ?? .null
         let message = json["message"]?.string ?? json["error_description"]?.string ?? json["msg"]?.string
-            ?? json["error"]?.string
+            ?? json["error"]?.string ?? json["reason"]?.string
             ?? (status == 429 ? "Too many tries. Wait a minute and try again." : "K12 Stack answered with an error (\(status)).")
         return .rejected(status: status, code: json["code"]?.string ?? json["error_code"]?.string, message: message)
     }
@@ -237,6 +243,16 @@ public struct ServerRequests: Sendable, Equatable {
         let body: JSONValue = args.object == nil ? .object([:]) : args
         return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: accessToken, body: body)
     }
+
+    /// One of the district's own services (EdgeFunction), run as the signed-in person. It may take longer than a
+    /// database function, because it may wait on a model.
+    public func function(_ function: EdgeFunction, body: JSONValue, accessToken: String) -> URLRequest {
+        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)"), accessToken: accessToken, body: body)
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    public static let functionTimeout: TimeInterval = 75
 
     // MARK: Sign-in
 

@@ -39,7 +39,14 @@ const MAY_CALL = [
   'approve_absence', 'deny_absence',
   // Finance approvals (0003, 0086, 0091): the decision card's Approve, Hold (send back) and Decline
   'approve_requisition', 'decide_requisition', 'approve_invoice',
+  // Help on a work order (0229): which ChatGPT or Claude key answers, the district's or the person's own (0201).
+  // The key goes to the server once and never comes back: these return only its last four characters.
+  'ai_district_key_status', 'ai_district_key_save', 'ai_district_key_remove',
+  'ai_my_key_status', 'ai_my_key_save', 'ai_my_key_remove',
 ];
+
+// The district's own services the phone may reach, as the signed-in person. Each asks the database first.
+const MAY_REACH = ['wo-help'];
 
 test('the phone calls only the server functions the App may call', () => {
   const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
@@ -56,6 +63,35 @@ test('the phone calls only the server functions the App may call', () => {
   for (const name of names) {
     assert.ok(published.has(name) || arriving.has(name), `${name} is not a published server function`);
   }
+});
+
+test('the phone reaches only the district services it may, and each one exists', () => {
+  const help = read('ios/Packages/K12StackCore/Sources/K12StackCore/Help.swift');
+  const body = help.match(/enum EdgeFunction[^{]*\{([\s\S]*?)\n\}/);
+  assert.ok(body, 'EdgeFunction is missing');
+  const names = [...body[1].matchAll(/case\s+\w+\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(names, MAY_REACH);
+  for (const name of names) {
+    assert.ok(existsSync(join(root, 'supabase', 'functions', name, 'index.ts')), `${name} is not a service in this repository`);
+  }
+  for (const file of sourceSwift) {
+    const text = readFileSync(file, 'utf8');
+    const reached = [...text.matchAll(/functions\/v1\/([a-z-]+)/g)].map((m) => m[1]);
+    assert.deepEqual(reached, [], `${file} names a service directly instead of through EdgeFunction`);
+  }
+});
+
+test('Spanish is offered, and the microphone, speech and camera say why they are asked for', () => {
+  const plist = read('ios/Config/Info.plist');
+  assert.ok(/<key>CFBundleLocalizations<\/key>\s*<array>\s*<string>en<\/string>\s*<string>es<\/string>/.test(plist), 'Info.plist must list English and Spanish');
+  for (const key of ['NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription', 'NSCameraUsageDescription']) {
+    assert.ok(new RegExp(`<key>${key}</key>\\s*<string>[^<]{20,}</string>`).test(plist), `${key} must say why`);
+  }
+  const strings = JSON.parse(read('ios/K12Stack/Resources/Localizable.xcstrings'));
+  const translated = Object.values(strings.strings).filter((s) => s.localizations?.es?.stringUnit?.value).length;
+  assert.ok(translated >= 150, 'the app\'s own words are in Spanish');
+  // A Spanish note is kept with its English, so every reader of the work order can follow it.
+  assert.ok(/NoteText\.forWorkOrder\(english:/.test(read('ios/K12Stack/Views/NoteComposer.swift')));
 });
 
 test('the network is reached in one place only', () => {
@@ -186,5 +222,17 @@ test('the encryption answer in Info.plist still matches the code', () => {
       const uses = text.match(/\b(SHA256|SHA384|SHA512|Insecure|AES|ChaChaPoly|HMAC|P256|P384|P521|Curve25519|HKDF)\b/g) || [];
       for (const u of uses) assert.ok(/^SHA(256|384|512)$/.test(u), `${file} uses CryptoKit ${u}: the encryption answer needs a fresh look`);
     }
+  }
+});
+
+test('every screen shares the glass look, and it turns solid when transparency is turned down', () => {
+  const glass = code(read('ios/K12Stack/Views/Glass.swift'));
+  for (const setting of ['accessibilityReduceTransparency', 'colorSchemeContrast']) {
+    assert.ok(glass.includes(setting), `Glass.swift must follow ${setting}`);
+  }
+  for (const file of sourceSwift.filter((f) => f.includes('/Views/'))) {
+    const text = code(readFileSync(file, 'utf8'));
+    if (/\b(List|Form) \{/.test(text)) assert.ok(text.includes('.glassList()'), `${file} has a list without the shared look`);
+    assert.ok(!/secondarySystemBackground/.test(text) || file.endsWith('Glass.swift'), `${file} draws its own card: use .pane()`);
   }
 });

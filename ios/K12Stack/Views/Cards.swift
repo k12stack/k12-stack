@@ -49,9 +49,9 @@ struct CardFrame<Content: View>: View {
             }
             content
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+        .pane()
     }
 }
 
@@ -65,7 +65,7 @@ struct AnswerCard: View {
                 Text(reply.say)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(Array(reply.rows.prefix(12).enumerated()), id: \.offset) { _, row in
+            ForEach(Array(reply.rows.prefix(12).enumerated()), id: \.offset) { index, row in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: Tone.symbol(row.tone))
                         .foregroundStyle(Tone.color(row.tone))
@@ -83,6 +83,7 @@ struct AnswerCard: View {
                         .fontWeight(.semibold)
                         .multilineTextAlignment(.trailing)
                 }
+                .stripe(index)
                 .accessibilityElement(children: .combine)
             }
             if reply.rows.count > 12 {
@@ -99,7 +100,7 @@ struct CheckCardView: View {
 
     var body: some View {
         CardFrame(title: card.title) {
-            ForEach(Array(card.lines.enumerated()), id: \.offset) { _, line in
+            ForEach(Array(card.lines.enumerated()), id: \.offset) { index, line in
                 HStack(alignment: .firstTextBaseline) {
                     Text(line.label)
                         .foregroundStyle(.secondary)
@@ -107,6 +108,7 @@ struct CheckCardView: View {
                     Text(line.value)
                         .multilineTextAlignment(.trailing)
                 }
+                .stripe(index)
                 .accessibilityElement(children: .combine)
             }
             if !card.verdict.isEmpty || !card.summary.isEmpty {
@@ -142,13 +144,14 @@ struct MeasuresCard: View {
 
     var body: some View {
         CardFrame(title: "") {
-            ForEach(measures.prefix(8)) { measure in
+            ForEach(Array(measures.prefix(8).enumerated()), id: \.element.id) { index, measure in
                 HStack(alignment: .firstTextBaseline) {
                     Text(measure.label)
                     Spacer(minLength: 8)
                     Text(measure.value)
                         .fontWeight(.semibold)
                 }
+                .stripe(index)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -177,7 +180,7 @@ struct WorkCard: View {
 
     var body: some View {
         CardFrame(title: items.isEmpty ? "Nothing is waiting on you" : "Waiting on you") {
-            ForEach(items.prefix(8)) { item in
+            ForEach(Array(items.prefix(8).enumerated()), id: \.element.id) { index, item in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
                     if !item.detail.isEmpty {
@@ -186,6 +189,8 @@ struct WorkCard: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .stripe(index)
             }
             if items.count > 8 {
                 Text("\(items.count - 8) more in K12 Stack")
@@ -213,13 +218,15 @@ struct WorkOrdersCard: View {
 
     var body: some View {
         CardFrame(title: list.open.isEmpty ? "No open work orders" : "Open work orders: \(list.open.count)") {
-            ForEach(list.open.prefix(4)) { order in
+            ForEach(Array(list.open.prefix(4).enumerated()), id: \.element.id) { index, order in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(order.title)
                     Text([order.id, order.place, order.priority].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .stripe(index)
             }
             if list.mayAssign, !list.waiting.isEmpty {
                 Text(list.waiting.count == 1 ? "1 new work order needs someone." : "\(list.waiting.count) new work orders need someone.")
