@@ -58,7 +58,7 @@ const MAY_CALL = [
   'work_order_photo_path', 'add_work_order_photo', 'work_order_photos',
   // "Your technician is on site" (0236): the technician's own switch; arriving sends only the work order's number
   'arrival_notices', 'set_arrival_notices', 'work_order_arrived',
-  // Construction pay applications (0010, 0237): certifying, approving or returning one on the decision card, and
+  // Construction pay applications (0010, 0249): certifying, approving or returning one on the decision card, and
   // asking whoever owns a step. Each checks again who may; the ask stays inside K12 Stack.
   'certify_pay_app', 'approve_pay_app', 'return_pay_app', 'nudge_step',
 ];
@@ -508,6 +508,6 @@ test('a guided answer shows who is on first, and a nudge is confirmed and stays 
     'a nudge carries only which step, never any words');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   assert.ok(/func nudge\(_ step: GuidedStep\)[\s\S]*?backend\.call\(\.nudge_step, args\)/.test(model), 'one call asks the owner');
-  const migration = read('supabase/migrations/0237_guided_pay_apps.sql');
+  const migration = read('supabase/migrations/0249_guided_pay_apps.sql');
   assert.ok(/'capital\.pay_app_nudge'[\s\S]*?'\{inapp\}'/.test(migration), 'the nudge topic sends no email by default');
 });

@@ -65,7 +65,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case arrival_notices
     case set_arrival_notices
     case work_order_arrived
-    // Guided contractor pay (Capital 0010, 0237): certifying, approving or returning a pay application on the
+    // Guided contractor pay (Capital 0010, 0249): certifying, approving or returning a pay application on the
     // decision card, and asking whoever owns a step that isn't the person's own. The ask stays inside K12 Stack.
     case certify_pay_app
     case approve_pay_app

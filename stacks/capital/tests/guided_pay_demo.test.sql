@@ -1,4 +1,4 @@
--- Guided contractor pay (0237), on the demo district: Time to pay contractors says, for each open contract, the step
+-- Guided contractor pay (0249), on the demo district: Time to pay contractors says, for each open contract, the step
 -- its pay application is on and who may take it; Decide opens the stack's own card when the step is the asker's;
 -- Nudge asks the owner inside K12 Stack; and the to-dos follow the step as it moves.
 -- Run: core/tests/run.sh stacks/capital/tests/guided_pay_demo.test.sql

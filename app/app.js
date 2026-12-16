@@ -150,7 +150,7 @@ async function boot() {
 }
 onRerender(() => render());
 
-// ---------- the public bond dashboard: totals only, open to anyone, off unless the district turns it on ----------
+// ---------- the public bond dashboard: totals only, off unless the district turns it on ----------
 async function publicDashboard() {
   document.body.className = 'public';
   let d;
@@ -353,7 +353,7 @@ async function render() {
   catch (e) { main().innerHTML = head(state.view) + `<div class="notice">${esc(e.message)}</div>`; }
 }
 
-// ---------- settings, shared by every stack: its own categories of the settings registry (work order task 8) ----------
+// ---------- settings, shared by every stack (work order task 8) ----------
 async function settingsPage({ stack }) {
   const s = OPERATIONS.find(x => x.id === stack);
   const { settingsScreen } = await import('./pages/core.js');
