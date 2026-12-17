@@ -9,7 +9,6 @@ enum LocalSettings {
     private static let amountsKey = "k12.say.amounts"
     private static let languageKey = "k12.language"
     private static let helpOnPhoneKey = "k12.help.on.phone.first"
-    private static let openingKey = "k12.opening.last"
     private static let alertedKey = "k12.approvals.alerted"
     private static let arrivalKey = "k12.arrival.campuses"
     /// The system's own list of the languages this app should use, read when the app starts.
@@ -18,12 +17,6 @@ enum LocalSettings {
     private static let managedKey = "com.apple.configuration.managed"
 
     private static var store: UserDefaults { .standard }
-
-    /// When the brand opening last played, so a quick relaunch skips it.
-    static var openingLastShown: Date? {
-        get { store.object(forKey: openingKey) as? Date }
-        set { store.set(newValue, forKey: openingKey) }
-    }
 
     /// The to-dos the phone has already told the person about (their ids only: a source and an internal number),
     /// so each one gets one notification. Cleared on sign-out.
