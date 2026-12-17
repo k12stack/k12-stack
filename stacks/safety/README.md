@@ -4,7 +4,7 @@ The Safety and Security Stack (`safety`; module `safety`; department Safety and 
 `docs/work-orders/2026-12-17-safety.md`; design `docs/design/safety.md`; sources `docs/knowledge-base/safety/`.
 
 It keeps the dated school-safety duties Texas puts on a district and its campuses on one calendar, and follows each
-one to what proves it was done. Merge 1 is phases 1 to 3:
+one to what proves it was done. Merge 1 is phases 1 to 3; merge 2 is phases 4 to 6.
 
 - **Phase 1, the rules (0260).** What Texas law, the commissioner's rules and agency guidance ask, read, with the day
   and the way each source was read. Universal data: `ss_sources`, `ss_requirements`, `ss_retention`.
@@ -15,8 +15,20 @@ one to what proves it was done. Merge 1 is phases 1 to 3:
 - **Phase 3, drills (0263).** Drills against what the rule asks each semester, a day proposed for each, a one-minute
   log in counts and times, follow-ups, and the facts of an active threat exercise where a district holds one.
 
-Phases 4 to 9 (plans and audits, threat assessment process log, reunification and the panic alert register, state
-findings, evidence reports and the public verification sheet) come in later merges.
+- **Phase 4, plans and the committee (0264).** The district's emergency operations plan, each campus's plan and its
+  annexes, with version, adoption, yearly review and each topic the rules name recorded as covered or not; the
+  Texas School Safety Center's request clock; site plans with the agencies each was sent to; new or renovated space
+  reviewed before students use it; the committee's seats against the rule's list, its meetings, notice and agenda.
+- **Phase 5, audits and findings (0265).** The three-year audit, the state's intruder detection audits and
+  vulnerability assessments, each finding with its clock (60 days for a state finding), its steps, corrective
+  actions and the proof that closes it; a state finding goes on a board agenda; the yearly certification.
+- **Phase 6, people and equipment (0266).** An armed officer at each campus or the board's good cause exception (a
+  kind and a count, never who), staff mental health training as a count against the year's target, the public
+  information officer, marshal regulations and sheriff meetings; the equipment register with silent panic alerts
+  against classrooms, each item's test, and a failed test opened as a report and a repair.
+
+Phases 7 to 9 (threat assessment process log, events, incidents and the reunification roster, evidence reports and
+the public verification sheet) come in later merges.
 
 ## Rules
 
@@ -56,6 +68,17 @@ findings, evidence reports and the public verification sheet) come in later merg
 | `ss_week_notes` | A reason written beside a week with no inspection |
 | `ss_drills`, `ss_drill_reviews` | Drills planned and logged, and their follow-ups |
 | `ss_exercises` | Active threat exercises |
+| `ss_plans`, `ss_plan_reviews` | Plans and annexes (record only, never the plan's text), and each yearly review |
+| `ss_plan_requests` | Requests from the Texas School Safety Center and what came of them |
+| `ss_site_plans`, `ss_plan_shares` | Site plan versions and each agency a copy was sent to (security confidential) |
+| `ss_space_reviews` | New, acquired or renovated space and its security review |
+| `ss_committee_seats`, `ss_meetings`, `ss_meeting_items` | The committee's seats, meetings and agenda items, open or closed |
+| `ss_audits`, `ss_findings`, `ss_actions` | Audits and assessments, their findings, and corrective actions |
+| `ss_certifications` | The yearly certification, as signed |
+| `ss_coverage` | Each campus's officer coverage or good cause exception for a year (a kind and a count) |
+| `ss_training_counts` | Staff in scope and trained, as of a day (counts only) |
+| `ss_people_log` | Public information officer, marshal regulations, sheriff meetings |
+| `ss_equipment`, `ss_equipment_tests` | The equipment register and each test |
 
 ## Events
 
@@ -64,6 +87,9 @@ findings, evidence reports and the public verification sheet) come in later merg
 | `safety.deficiency.reported` | `_ss_open_deficiency` (ids only) | `facilities_on_safety_deficiency` opens a work order |
 | Work order opened | Facilities | `safety_on_work_order_opened` marks the deficiency "Repair opened" |
 | Work order completed | Facilities | `safety_on_work_order_completed` marks it waiting for re-check |
+| `safety.meeting.scheduled` | `ss_save_meeting` (ids and the day) | No handler yet |
+| `safety.finding.board_item_due` | A state finding (ids and the due day) | `governance_on_safety_finding` proposes a board information item |
+| `safety.exception.renewal_due` | A good cause exception with no board renewal | `governance_on_safety_exception` proposes a board approval item |
 
 ## Settings
 
@@ -71,7 +97,8 @@ Category "Safety and Security": the school year and semester days, `safety_inspe
 `safety_recheck_days` (5), and the eight counsel questions with the design's recommendation as each default
 (`safety_threat_log_access`, `safety_threat_log_record_class`, `safety_site_plan_storage`, `safety_police_records`,
 `safety_public_request_route`, `safety_drill_accommodations`, `safety_notice_templates_approved`,
-`safety_retention_action`), with `safety_counsel_confirmed` recording when counsel has answered. Until then each
+`safety_retention_action`), `safety_committee_notice`, `safety_finding_days` (60) and `safety_equipment_test_days`
+(90, the district's practice, not a number in the rules), with `safety_counsel_confirmed` recording when counsel has answered. Until then each
 screen that rests on one says it is not confirmed.
 
 ## Tests
@@ -84,11 +111,18 @@ screen that rests on one says it is not confirmed.
 - `doors.test.sql`: a failed door becomes a deficiency and a work order, and closes only after a re-check by a
   second person; a missed week cannot be back-filled.
 - `drills.test.sql`: logging a drill closes its calendar item; a drill names no student; follow-ups.
+- `plans.test.sql`: plans, restricted annexes closed without a grant, the Center's clock, site plans and shares,
+  space reviews, committee seats and meetings with closed items.
+- `audits.test.sql`: a state finding gets its 60 days and a board item; a door finding opens a repair; a finding
+  closes only with proof and every step recorded; a principal sees only their campus.
+- `people_equipment.test.sql`: coverage and the exception's board item; training as a count; a failed equipment
+  test opens a report and a repair.
 
 `app/tests/safety-screens.test.mjs` renders every screen from answers recorded as demo logins
 (`node scripts/safety-fixtures.mjs k12_demo`).
 
 ## Not built
 
-Visitor management, a tip line and alerting are left out of v1 (owner's defaults). Phone screens, Siri and offline
+Visitor management, a tip line and alerting are left out of v1 (owner's defaults). Training counts are entered by
+staff; reading them from Human Resources is left for later. Phone screens, Siri and offline
 copies are left out: no Texas source asks for them.

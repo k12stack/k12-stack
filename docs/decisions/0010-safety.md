@@ -41,3 +41,12 @@ until `safety_counsel_confirmed` records the day counsel answered.
 - **B3. Citations not yet in the legal baseline** are listed as known gaps in `core/tests/rule_coverage.baseline.json`
   for the owner to add by the knowledge base's GOVERNANCE.md procedure.
 - **B4. First-load budget 155 KB** for the stack's entry in the manifest (owner to confirm), as each stack before it.
+- **B5. Plans are records, not text.** The stack keeps each plan's version, adoption, yearly review, where the signed
+  copy is and which topics it covers. The plan itself stays in its signed copy, so no plan text sits in the stack.
+- **B6. Training is a count.** Staff mental health training is entered as staff in scope and trained, as of a day,
+  against the year's target (50, then 75, then 100 percent). No list of names is kept; reading the count from Human
+  Resources is left for later.
+- **B7. Equipment test cadence is the district's.** `safety_equipment_test_days` (90) is the district's practice, and
+  each screen says so; no Texas source sets it.
+- **B8. Board items are proposed, never placed.** A state finding and an unrenewed good cause exception propose an
+  item to Governance; a person puts it on an agenda.
