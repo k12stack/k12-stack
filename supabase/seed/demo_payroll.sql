@@ -5,7 +5,7 @@
 -- a deduction code, a deposit election, and a monthly run the Specialist drafted and submitted, waiting for the Payroll
 -- Manager to approve and release it.
 -- The IRS and TRS tables (P-01, P-03) are still not supplied. So that the Manager's steps can be tried, the demo loads
--- made-up practice rates (migration 0254): marked as samples, source 'DEMO', not law, and read only by a demo or a
+-- made-up practice rates (migration 0255): marked as samples, source 'DEMO', not law, and read only by a demo or a
 -- sandbox. A real district reads none of them and still says "Pause and confirm". The hourly group is left with one
 -- thing to fix (nobody has said whether its people are TRS members), so a draft there still shows a run that is blocked.
 do $seed$

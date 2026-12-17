@@ -2,7 +2,7 @@
 -- in a private sandbox, switching between the three logins, because no one approves their own work.
 -- Run: core/tests/run.sh stacks/payroll/tests/payroll_demo.test.sql
 --
--- The rates the demo loads are MADE-UP PRACTICE FIGURES (migration 0254), not law. What is tested here is that the
+-- The rates the demo loads are MADE-UP PRACTICE FIGURES (migration 0255), not law. What is tested here is that the
 -- steps work and that each rule about who may take them holds, never that a tax amount is right.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_hiring.sql

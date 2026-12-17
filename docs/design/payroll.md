@@ -39,7 +39,7 @@ order on file, no rate, no account, negative net. Review exceptions: new this ru
 Release outside a demo organization refuses until `payroll_release_enabled` is on, and that can only be turned on after
 a parallel run with zero differences is signed (`compare_pay_run`, `sign_payroll_cutover`).
 
-## Practice figures (0254)
+## Practice figures (0255)
 `tax_tables` and `trs_rates` have a `sample` column. A real row has `verified` set and `sample` false; a practice row
 is the reverse, and a check on each table allows nothing else. The read policy shows a practice row only where
 `practice_district()` is true (the signed-in organization is a demo or a sandbox), and the build functions read the

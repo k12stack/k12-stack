@@ -2,7 +2,7 @@
 // about a person came from HR's events, and every line of a run says where its number came from.
 // Federal taxes, TRS and withholding orders wait for their source files (P-01, P-03, P-06): until then a run shows
 // "Pause and confirm" and cannot be approved. Releasing real money is off outside a demo (decision 0003, G1).
-// A demo or sandbox carries made-up practice rates (migration 0254) so approve, release, void and reissue can be tried;
+// A demo or sandbox carries made-up practice rates (migration 0255) so approve, release, void and reissue can be tried;
 // every screen that shows a number figured from them says they are practice figures and not law.
 import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, openDialog, toast, peopleNames, money } from '../ui.js';
 
