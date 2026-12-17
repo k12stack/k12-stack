@@ -42,6 +42,15 @@ const CALLS = [
   ['ss_incidents', 'safety_director', "ss_incidents(null, 'All')"],
   ['ss_notice_templates', 'safety_director', 'ss_notice_templates()'],
   ['ss_reunification@safety_principal', 'safety_principal', "ss_reunification((ss_incidents(null, 'All') #>> '{reunifications,0,id}')::uuid)"],
+  ['ss_report_list', 'safety_director', 'ss_report_list()'],
+  ['ss_report_list@safety_principal', 'safety_principal', 'ss_report_list()'],
+  ['ss_evidence', 'safety_director', "ss_evidence(null, 'Filed')"],
+  ['ss_evidence@safety_principal', 'safety_principal', `ss_evidence(${RBE}, 'Filed')`],
+  ['ss_report_binder', 'safety_director', `ss_report('Vulnerability assessment binder', ${RBE}, null)`],
+  ['ss_report_board', 'safety_director', "ss_report('Board safety report', null, null)"],
+  ['ss_report_workbook', 'safety_director', "ss_report('Three-year audit workbook', null, null)"],
+  ['ss_report_sheet', 'safety_director', "ss_report('Public verification sheet', null, null)"],
+  ['ss_public_sheet', 'safety_director', 'ss_public_sheet(null)'],
 ];
 const U = 'ef000000-0000-0000-0000-000000000013';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

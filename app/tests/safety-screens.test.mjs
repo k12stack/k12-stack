@@ -7,11 +7,12 @@ import { readFileSync } from 'node:fs';
 import * as S from '../safety-screens.js';
 import * as R from '../safety-records.js';
 import * as X from '../safety-response.js';
+import * as V from '../safety-evidence.js';
 import { SAFETY as F } from './safety-fixtures.js';
 import MANIFEST from '../../stacks/manifest.js';
 
 const src = readFileSync(new URL('../safety-screens.js', import.meta.url), 'utf8') + readFileSync(new URL('../safety-records.js', import.meta.url), 'utf8')
-  + readFileSync(new URL('../safety-response.js', import.meta.url), 'utf8');
+  + readFileSync(new URL('../safety-response.js', import.meta.url), 'utf8') + readFileSync(new URL('../safety-evidence.js', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../pages/safety.js', import.meta.url), 'utf8');
 const campuses = F.ss_today.campuses.map(c => ({ campus: c.campus, name: c.name }));
 const campus = F.campus || campuses[0].campus;
@@ -52,6 +53,15 @@ const SCREENS = {
   Incidents: () => X.incidentsHtml({ body: X.incidentsListHtml(F.ss_incidents, { campuses, show: 'All' }), sample: true }),
   'Incidents, reunification': () => X.incidentsHtml({ tab: 'Reunification', body: X.reunificationsHtml(F.ss_incidents) }),
   'Incidents, notice templates': () => X.incidentsHtml({ tab: 'Notice templates', body: X.templatesHtml(F.ss_notice_templates) }),
+  Evidence: () => V.evidenceHtml({ body: V.reportListHtml(F.ss_report_list, { campuses, campus }), sample: true }),
+  'Evidence, as a principal': () => V.evidenceHtml({ body: V.reportListHtml(F['ss_report_list@safety_principal']) }),
+  'Evidence, binder index': () => V.evidenceHtml({ tab: 'Binder index', body: V.binderHtml(F.ss_evidence, { campuses }) }),
+  'Evidence, binder index as a principal': () => V.evidenceHtml({ tab: 'Binder index', body: V.binderHtml(F['ss_evidence@safety_principal']) }),
+  'Evidence, public verification sheet': () => V.evidenceHtml({ tab: 'Public verification sheet', body: V.publicSheetHtml(F.ss_public_sheet) }),
+  'Vulnerability assessment binder': () => V.reportViewHtml(F.ss_report_binder),
+  'Board safety report': () => V.reportViewHtml(F.ss_report_board),
+  'Three-year audit workbook': () => V.reportViewHtml(F.ss_report_workbook),
+  'Public verification sheet, to print': () => V.reportViewHtml(F.ss_report_sheet),
 };
 
 for (const [name, render] of Object.entries(SCREENS)) test(`${name} renders the recorded answer with nothing missing`, () => clean(name, render()));
@@ -257,4 +267,44 @@ test('Today carries the team, the log and the events for the person who may see 
   assert.match(lines, /Threat team:/); assert.match(lines, /Process log:/); assert.match(lines, /Next event:/);
   assert.match(S.todayHtml(F['ss_today@safety_principal']), /Process log:/);
   assert.doesNotMatch(S.todayHtml(F.ss_today), /Process log:/);
+});
+
+test('a confidential report carries the stamp and a watermark naming who made it; the public sheet carries neither', () => {
+  const b = V.reportViewHtml(F.ss_report_binder);
+  assert.match(b, /Security confidential/);
+  assert.match(b, /made for [^.]+ on /);
+  assert.match(b, /does not say whether the district meets the law/);
+  assert.equal(F.ss_report_sheet.stamp, null);
+  assert.equal(F.ss_report_sheet.watermark, null);
+  assert.doesNotMatch(V.reportViewHtml(F.ss_report_sheet), /made for/);
+});
+
+test('the board report gives counts by campus and no names, door numbers or findings in words', () => {
+  const c = F.ss_report_board.body.campuses;
+  assert.ok(c.length >= 1);
+  for (const r of c) assert.ok(!('findings' in r) && !('doors' in r) && !('people' in r), r.campus_name);
+  assert.match(V.reportViewHtml(F.ss_report_board), /closed session/i);
+});
+
+test('a principal makes only the campus reports, and files only for their own campus', () => {
+  const kinds = F['ss_report_list@safety_principal'].reports.map(r => r.kind).sort();
+  assert.deepEqual(kinds, ['Drill log', 'Vulnerability assessment binder']);
+  assert.equal(F.ss_report_list.reports.length, 9);
+  assert.ok(F['ss_evidence@safety_principal'].lines.every(l => l.campus === null || l.campus === F['ss_evidence@safety_principal'].campus));
+});
+
+test('the public verification sheet answers its nine items and names no door, finding or person', () => {
+  const s = F.ss_public_sheet, h = V.publicSheetHtml(s);
+  assert.equal(s.items.length, 9);
+  assert.equal(s.rule.cite, '37.108(c-2)');
+  for (const i of s.items) assert.ok(i.answer, `item ${i.n} has an answer`);
+  assert.doesNotMatch(h, /Door [A-Z0-9-]+ |finding:/i);
+  assert.match(h, /records officer/);
+});
+
+test('filing a paper asks what it is and where it is kept, never its text, and defaults to confidential', () => {
+  const f = V.FILE_FIELDS(F.ss_evidence);
+  assert.ok(f.some(x => x.name === 'held_at') && f.some(x => x.name === 'file'));
+  assert.equal(f.find(x => x.name === 'confidential').value, 'Yes');
+  assert.ok(!f.some(x => /text|body|content/i.test(x.name)));
 });

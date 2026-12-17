@@ -473,7 +473,7 @@ export default {
       "id": "safety",
       "name": "Safety and Security Stack",
       "tag": "School safety duties",
-      "blurb": "What Texas asks of school safety, on one calendar: doors and the weekly inspection, each problem followed to its repair and re-check, drills, plans, the committee, audits, officers, equipment, threat teams, events and incidents. Every duty shows its source.",
+      "blurb": "What Texas asks of school safety, on one calendar: weekly door inspections, each problem followed to repair and re-check, drills, plans, committee, audits, officers, equipment, threat teams, events, incidents and evidence. Each duty cites its source.",
       "group": "operations",
       "status": "live",
       "sort": 6,
@@ -491,6 +491,7 @@ export default {
         "Threat teams",
         "Events",
         "Incidents",
+        "Evidence",
         "Report a problem",
         "What the rules ask"
       ],
@@ -508,6 +509,7 @@ export default {
           "Threat teams",
           "Events",
           "Incidents",
+          "Evidence",
           "Report a problem",
           "What the rules ask",
           "Setup",
@@ -540,7 +542,7 @@ export default {
         "Principal, Riverbend Elementary",
         "Safety Specialist"
       ],
-      "tryThis": "As the Director of Safety and Security, open Doors at Founders High and look at the door that does not latch: it opened a work order in Maintenance, and it closes only after someone else checks it again. All of it is sample data."
+      "tryThis": "As the Director of Safety and Security, open Doors at Founders High. The door that does not latch opened a work order in Maintenance and closes only after someone else re-checks it. All of it is sample data."
     },
     {
       "id": "business_office",

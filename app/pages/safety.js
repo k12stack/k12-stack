@@ -2,10 +2,11 @@
 // inspection, reports followed to their repair and re-check, and drills. Every screen reads a server function; the browser
 // never reads an ss_ table. The words on each screen are app/safety-screens.js; this file asks the server and binds buttons.
 // Design: docs/design/safety.md. Nothing here names a student, and no screen says the district meets the law.
-import { main, esc, day, rpc, act, head, bind, openDialog, closeDialog, formDialog, toast, peopleNames } from '../ui.js';
+import { main, esc, day, rpc, act, head, bind, openDialog, closeDialog, formDialog, toast, peopleNames, fileDocument } from '../ui.js';
 import * as S from '../safety-screens.js';
 import * as R from '../safety-records.js';
 import * as X from '../safety-response.js';
+import * as V from '../safety-evidence.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const blank = v => v === '' || v == null ? null : v;
@@ -15,6 +16,7 @@ const opt = list => list.map(([value, label]) => ({ value, label }));
 // Kept while a screen redraws after a save.
 let campus = null, doorTab = 'Inspections', reportShow = 'Open', calShow = 'Open', calCampus = '', setupTab = 'Campuses';
 let planTab = 'Plans', auditTab = 'Findings', findShow = 'Open', equipCampus = '';
+let evTab = 'Reports', evCampus = '', evYear = '', binderShow = 'Filed', binderCampus = '';
 let teamTab = 'Teams', teamCampus = '', logShow = 'Open', eventShow = 'Coming', eventCampus = '', incTab = 'Incidents', incShow = 'Open', incCampus = '';
 
 // The campuses this person may open, in the order Today lists them, and whether the district holds the sample data.
@@ -638,6 +640,51 @@ const pages = {
 
   async 'What the rules ask'() {
     main().innerHTML = S.rulesHtml(await soft(rpc('ss_rules'), null));
+  },
+
+  // Phase 9: the evidence binder index, the reports and the public verification sheet. A report reads only; nothing is sent.
+  async Evidence() {
+    const { campuses, sample } = await context();
+    let body = '', after = () => {};
+    const open = async (kind, oneCampus = false) => {
+      const r = await soft(rpc('ss_report', { p_kind: kind, p_campus: oneCampus ? blank(evCampus) || campus : null, p_year: blank(evYear) }), null);
+      main().innerHTML = V.reportViewHtml(r);
+      bind('#ssprint', 'click', () => window.print());
+      bind('#ssback', 'click', () => pages.Evidence());
+    };
+    if (evTab === 'Binder index') {
+      const x = await soft(rpc('ss_evidence', { p_campus: blank(binderCampus), p_show: binderShow }), null);
+      body = V.binderHtml(x, { campuses, campus: binderCampus, show: binderShow });
+      after = () => {
+        bind('#sscampus', 'change', (e, el) => { binderCampus = el.value; pages.Evidence(); });
+        bind('[data-show]', 'click', (e, el) => { binderShow = el.dataset.show; pages.Evidence(); });
+        bind('#ssfile', 'click', () => formDialog(`File a paper: ${x.campus_name || 'District'}`, V.FILE_FIELDS(x), 'File it', async f => {
+          let document = null;
+          if (f.file && f.file.size) {
+            try { document = (await fileDocument(f.file, { title: f.title, kind: 'safety_evidence' }))?.id || null; } catch (err) { toast(err.message, 'bad'); return; }
+          }
+          return act('ss_file_evidence', { p_id: null, p_campus: blank(binderCampus), p_fields: { requirement: blank(f.requirement), topic: blank(f.topic), title: f.title,
+            dated_on: f.dated_on, held_at: blank(f.held_at), document, confidential: f.confidential !== 'No', note: blank(f.note) } }, 'Filed in the binder index');
+        }, 'A line says what the paper is and where it is kept. Never copy a paper\'s text here, and never a student\'s name.'));
+        bind('[data-unfile]', 'click', (e, el) => reason('Remove from the binder index', 'ss_remove_evidence', n => ({ p_id: el.dataset.unfile, p_reason: n }), 'Removed. The line stays on record as removed.', 'Why', 'Remove it'));
+      };
+    } else if (evTab === 'Public verification sheet') {
+      body = V.publicSheetHtml(await soft(rpc('ss_public_sheet', { p_year: blank(evYear) }), null), { year: evYear });
+      after = () => bind('[data-report]', 'click', (e, el) => open(el.dataset.report));
+    } else {
+      const x = await soft(rpc('ss_report_list'), null);
+      if (!evCampus || !campuses.some(c => c.campus === evCampus)) evCampus = campus || '';
+      body = V.reportListHtml(x, { campuses, campus: evCampus, year: evYear });
+      after = () => {
+        bind('#sscampus', 'change', (e, el) => { evCampus = el.value; });
+        bind('#ssyear', 'change', (e, el) => { evYear = el.value; });
+        const one = Object.fromEntries((x?.reports || []).map(r => [r.kind, r.campus === true]));
+        bind('[data-report]', 'click', (e, el) => open(el.dataset.report, one[el.dataset.report]));
+      };
+    }
+    main().innerHTML = V.evidenceHtml({ tab: evTab, body, sample });
+    bind('[data-tab]', 'click', (e, el) => { evTab = el.dataset.tab; pages.Evidence(); });
+    after();
   },
 
   async Setup() {

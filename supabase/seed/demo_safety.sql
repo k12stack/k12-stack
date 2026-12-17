@@ -353,3 +353,31 @@ begin
   insert into ss_equipment_tests (equipment, tested_on, passed, note, deficiency, sample, created_by)
     values (eq, d0 - 3, false, 'Could not reach the far field (sample)', def, true, spec);
 end $seed$;
+
+-- Phase 9 (0269): the evidence binder. Each line says where a paper is kept; none of these papers exists, and no file is
+-- attached. The reports and the public verification sheet are built from the records above when someone opens them.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  dir uuid := 'e3000000-0000-0000-0000-000000000001'; spec uuid := 'e3000000-0000-0000-0000-000000000002';
+  maya uuid := 'd1000000-0000-0000-0000-000000000001';
+  rbe uuid; fhs uuid; d0 date := current_date;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from ss_evidence where org_id = t) then return; end if;   -- run once
+  select location into rbe from org_units where org_id = t and id = 'campus_rbe';
+  select location into fhs from org_units where org_id = t and id = 'campus_fhs';
+  if rbe is null or fhs is null or not exists (select 1 from people where id = dir) then return; end if;
+  if not exists (select 1 from people where id = maya) then maya := spec; end if;
+  insert into ss_evidence (campus, topic, requirement, title, dated_on, held_at, confidential, note, sample, created_by) values
+    (null, 'Plans, committee and audit', 'plan.review', 'Committee minutes: yearly review of the emergency operations plan (sample)', d0 - 30,
+     'Safety office, binder 1, tab 2 (sample)', true, 'Sample data: no such meeting was held', true, dir),
+    (null, 'Plans, committee and audit', 'audit.cycle', 'Board agenda item: district safety and security audit results (sample)', d0 - 90,
+     'Board records, public file (sample)', false, 'Sample data', true, dir),
+    (null, 'People, training and money', 'money.allotment', 'School safety allotment uses, signed by the business office (sample)', d0 - 45,
+     'Business office, grants drawer (sample)', true, 'Sample data. The amounts are in Finance, not here.', true, dir),
+    (rbe, 'Drills, exercises and events', 'drill.lockdown', 'Lockdown drill sign-in sheet (sample)', d0 - 20,
+     'Riverbend front office, drill folder (sample)', true, 'Sample data', true, maya),
+    (fhs, 'Buildings, doors and equipment', 'door.maintenance', 'Twice-yearly door maintenance checklist, fall (sample)', d0 - 60,
+     'Maintenance shop, Founders High folder (sample)', true, 'Sample data', true, spec);
+end $seed$;
