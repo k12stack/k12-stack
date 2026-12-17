@@ -24,7 +24,7 @@ export const SAFETY = {
       "entered": "2026-12-15",
       "noted_by": null,
       "noted_on": null,
-      "inspection": "7721f1cb-4b01-4407-9ce1-7c82a30f0c62"
+      "inspection": "7920ca26-eafd-4744-b78b-1126f00bdf54"
      },
      "doors": 9,
      "to_recheck": 0,
@@ -33,7 +33,7 @@ export const SAFETY = {
      "recheck_late": 0,
      "weeks_without": 1
     },
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "drills": {
      "next": null,
      "to_log": 0,
@@ -45,7 +45,7 @@ export const SAFETY = {
      "done": 2,
      "next": [
       {
-       "id": "ad7be2c2-0681-492a-95ce-8129027ad0c0",
+       "id": "caab1e47-e3b5-4e0a-b14f-6ce7ec491acf",
        "seq": 2,
        "note": null,
        "rule": {
@@ -63,7 +63,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Due soon",
        "title": "Fire drill (2 of 2)",
-       "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+       "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
        "due_on": "2026-12-31",
        "period": "Fall",
        "status": "Open",
@@ -77,7 +77,7 @@ export const SAFETY = {
        "requirement": "drill.fire"
       },
       {
-       "id": "624ba422-0c2b-4ca0-b6f4-98f6bd7fda85",
+       "id": "e10cc3ce-58af-4bfd-9b4b-7d11d1e7fd72",
        "seq": 1,
        "note": null,
        "rule": {
@@ -95,7 +95,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Maintenance checks",
-       "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+       "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
        "due_on": "2027-01-31",
        "period": "First half",
        "status": "Open",
@@ -109,7 +109,7 @@ export const SAFETY = {
        "requirement": "door.maintenance"
       },
       {
-       "id": "80da76ff-f600-486e-b23c-f2cdbca3c9d6",
+       "id": "7ba8a346-9c98-40d0-ade9-12b4925ded47",
        "seq": 1,
        "note": null,
        "rule": {
@@ -127,7 +127,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Drill accommodations",
-       "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+       "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -141,7 +141,7 @@ export const SAFETY = {
        "requirement": "drill.accommodations"
       },
       {
-       "id": "d47889d9-5410-4c94-9c47-1ff2d1f82ea3",
+       "id": "1119e887-7671-4dee-ac5f-104a90b1284d",
        "seq": 1,
        "note": null,
        "rule": {
@@ -159,7 +159,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Evacuation drill",
-       "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+       "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -173,7 +173,7 @@ export const SAFETY = {
        "requirement": "drill.evacuation"
       },
       {
-       "id": "ce4cb628-8717-4ef1-ac39-7132a33ce47f",
+       "id": "8739124a-45cf-4584-bffb-cf5431ab06b3",
        "seq": 1,
        "note": null,
        "rule": {
@@ -191,7 +191,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Secure drill",
-       "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+       "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -205,7 +205,7 @@ export const SAFETY = {
        "requirement": "drill.secure"
       },
       {
-       "id": "57519e10-25af-4c2c-9e3f-e9f092e6cc41",
+       "id": "6f61db53-46b9-405f-a632-1b2319c9b70b",
        "seq": 1,
        "note": null,
        "rule": {
@@ -223,7 +223,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Shelter drill",
-       "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+       "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -266,10 +266,10 @@ export const SAFETY = {
      "recheck_late": 0,
      "weeks_without": 2
     },
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "drills": {
      "next": {
-      "id": "22b250fd-d6cd-49e0-8f6a-bda3dadbf636",
+      "id": "f28eb51d-28c1-4162-a7b1-b2d7470bf369",
       "day": "2026-12-23",
       "kind": "Lockdown",
       "led_by": "Marcus Webb (synthetic)"
@@ -283,7 +283,7 @@ export const SAFETY = {
      "done": 3,
      "next": [
       {
-       "id": "1c9e0418-0c97-40f0-be95-167d1e5e57fa",
+       "id": "7ebab7ad-a14f-422b-9d2c-fe644dc234c0",
        "seq": 3,
        "note": null,
        "rule": {
@@ -301,7 +301,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Due soon",
        "title": "Fire drill (3 of 3)",
-       "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+       "campus": "69207821-d96b-450c-b46f-76253aad6517",
        "due_on": "2026-12-31",
        "period": "Fall",
        "status": "Open",
@@ -315,7 +315,7 @@ export const SAFETY = {
        "requirement": "drill.fire"
       },
       {
-       "id": "2802d63b-5052-4a14-b1ff-afb6c5c4aac5",
+       "id": "7b42edc6-6732-4e31-8b8b-b6f3166f9edf",
        "seq": 1,
        "note": null,
        "rule": {
@@ -333,7 +333,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Due soon",
        "title": "Lockdown drill",
-       "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+       "campus": "69207821-d96b-450c-b46f-76253aad6517",
        "due_on": "2026-12-31",
        "period": "Fall",
        "status": "Open",
@@ -347,7 +347,7 @@ export const SAFETY = {
        "requirement": "drill.lockdown"
       },
       {
-       "id": "12f9bf20-94ea-4374-bab1-ea9f13c4831f",
+       "id": "ec56e0bd-6c92-4319-bd28-79e02a02120d",
        "seq": 1,
        "note": null,
        "rule": {
@@ -365,7 +365,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Open",
        "title": "Maintenance checks",
-       "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+       "campus": "69207821-d96b-450c-b46f-76253aad6517",
        "due_on": "2027-01-31",
        "period": "First half",
        "status": "Open",
@@ -379,7 +379,7 @@ export const SAFETY = {
        "requirement": "door.maintenance"
       },
       {
-       "id": "c0e20da8-056f-46d4-bca4-06be5595f1c1",
+       "id": "d5f7b9b4-0c14-4afe-947f-bfcf0b643d07",
        "seq": 1,
        "note": null,
        "rule": {
@@ -397,7 +397,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Open",
        "title": "Drill accommodations",
-       "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+       "campus": "69207821-d96b-450c-b46f-76253aad6517",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -411,7 +411,7 @@ export const SAFETY = {
        "requirement": "drill.accommodations"
       },
       {
-       "id": "33b8a188-4e0d-4aa3-b958-0bf3a25300bc",
+       "id": "2ee5c8f6-f0a1-459d-ae84-f594936e1cbe",
        "seq": 1,
        "note": null,
        "rule": {
@@ -429,7 +429,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Open",
        "title": "Evacuation drill",
-       "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+       "campus": "69207821-d96b-450c-b46f-76253aad6517",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -443,7 +443,7 @@ export const SAFETY = {
        "requirement": "drill.evacuation"
       },
       {
-       "id": "1751f30c-ae96-4fa5-b203-5176c9537f32",
+       "id": "2fdbe685-7d89-4b9b-b265-b0d275e8e07f",
        "seq": 1,
        "note": null,
        "rule": {
@@ -461,7 +461,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Open",
        "title": "Shelter drill",
-       "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+       "campus": "69207821-d96b-450c-b46f-76253aad6517",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -504,10 +504,10 @@ export const SAFETY = {
      "recheck_late": 0,
      "weeks_without": 0
     },
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "drills": {
      "next": {
-      "id": "fc119820-f7c1-4213-bf5d-ffd3d431eacc",
+      "id": "eed3ff17-b63a-4d03-8a62-392f913bcb8e",
       "day": "2026-12-22",
       "kind": "Secure",
       "led_by": "Carmen Ruiz (synthetic)"
@@ -521,7 +521,7 @@ export const SAFETY = {
      "done": 4,
      "next": [
       {
-       "id": "c1b41769-c6d3-49fa-a8bc-f732447d4295",
+       "id": "a8d4e489-1607-4e00-85c7-b3a743b21e8c",
        "seq": 1,
        "note": null,
        "rule": {
@@ -539,7 +539,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Maintenance checks",
-       "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+       "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
        "due_on": "2027-01-31",
        "period": "First half",
        "status": "Open",
@@ -553,7 +553,7 @@ export const SAFETY = {
        "requirement": "door.maintenance"
       },
       {
-       "id": "46b59d77-1bed-4d95-9e95-64703b6cdf50",
+       "id": "eecb569a-68b7-40a7-b6d1-6a15c56e397a",
        "seq": 1,
        "note": null,
        "rule": {
@@ -571,7 +571,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Drill accommodations",
-       "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+       "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -585,7 +585,7 @@ export const SAFETY = {
        "requirement": "drill.accommodations"
       },
       {
-       "id": "f59ad1f2-f562-4398-b54b-b121731e5b9e",
+       "id": "f2c29159-3be1-4102-a94a-edf372b7c1bc",
        "seq": 1,
        "note": null,
        "rule": {
@@ -603,7 +603,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Secure drill",
-       "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+       "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -617,7 +617,7 @@ export const SAFETY = {
        "requirement": "drill.secure"
       },
       {
-       "id": "cd96ec99-ac75-477f-ba10-7d77c843414c",
+       "id": "12c10ac7-d2cc-4402-b93e-3a1c60f1e628",
        "seq": 1,
        "note": null,
        "rule": {
@@ -635,7 +635,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Shelter drill",
-       "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+       "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -660,7 +660,7 @@ export const SAFETY = {
    "done": 1,
    "next": [
     {
-     "id": "85efecc2-2275-4840-acf5-8ed13396e8f9",
+     "id": "8222f753-0989-4585-90de-2f10e0a7c368",
      "seq": 1,
      "note": null,
      "rule": {
@@ -692,7 +692,7 @@ export const SAFETY = {
      "requirement": "people.exception"
     },
     {
-     "id": "3c17c20c-1e39-4e2d-b344-127c27b3a3e0",
+     "id": "9209ee84-b24e-4515-b09e-7c306b8841a3",
      "seq": 1,
      "note": null,
      "rule": {
@@ -724,7 +724,7 @@ export const SAFETY = {
      "requirement": "sentinel.upkeep"
     },
     {
-     "id": "84fd571b-f6d5-4630-97bf-4c03c0ce74eb",
+     "id": "9c0200b7-a881-4527-9557-266467c18ed3",
      "seq": 1,
      "note": null,
      "rule": {
@@ -756,7 +756,7 @@ export const SAFETY = {
      "requirement": "plan.review"
     },
     {
-     "id": "53dce314-f787-491f-9d5f-d785543888dc",
+     "id": "12ff0f59-1e62-43b3-b61f-1abe4cf62284",
      "seq": 1,
      "note": null,
      "rule": {
@@ -788,7 +788,7 @@ export const SAFETY = {
      "requirement": "cert.annual"
     },
     {
-     "id": "7c42ca78-2efb-45e4-98e6-8b45df60630a",
+     "id": "03f3c5f0-14fe-4018-adcc-e75c9d38fb11",
      "seq": 1,
      "note": null,
      "rule": {
@@ -862,10 +862,10 @@ export const SAFETY = {
      "recheck_late": 0,
      "weeks_without": 0
     },
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "drills": {
      "next": {
-      "id": "fc119820-f7c1-4213-bf5d-ffd3d431eacc",
+      "id": "eed3ff17-b63a-4d03-8a62-392f913bcb8e",
       "day": "2026-12-22",
       "kind": "Secure",
       "led_by": "Carmen Ruiz (synthetic)"
@@ -879,7 +879,7 @@ export const SAFETY = {
      "done": 4,
      "next": [
       {
-       "id": "c1b41769-c6d3-49fa-a8bc-f732447d4295",
+       "id": "a8d4e489-1607-4e00-85c7-b3a743b21e8c",
        "seq": 1,
        "note": null,
        "rule": {
@@ -897,7 +897,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Maintenance checks",
-       "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+       "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
        "due_on": "2027-01-31",
        "period": "First half",
        "status": "Open",
@@ -911,7 +911,7 @@ export const SAFETY = {
        "requirement": "door.maintenance"
       },
       {
-       "id": "46b59d77-1bed-4d95-9e95-64703b6cdf50",
+       "id": "eecb569a-68b7-40a7-b6d1-6a15c56e397a",
        "seq": 1,
        "note": null,
        "rule": {
@@ -929,7 +929,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Drill accommodations",
-       "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+       "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -943,7 +943,7 @@ export const SAFETY = {
        "requirement": "drill.accommodations"
       },
       {
-       "id": "f59ad1f2-f562-4398-b54b-b121731e5b9e",
+       "id": "f2c29159-3be1-4102-a94a-edf372b7c1bc",
        "seq": 1,
        "note": null,
        "rule": {
@@ -961,7 +961,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Secure drill",
-       "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+       "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -975,7 +975,7 @@ export const SAFETY = {
        "requirement": "drill.secure"
       },
       {
-       "id": "cd96ec99-ac75-477f-ba10-7d77c843414c",
+       "id": "12c10ac7-d2cc-4402-b93e-3a1c60f1e628",
        "seq": 1,
        "note": null,
        "rule": {
@@ -993,7 +993,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Shelter drill",
-       "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+       "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -1026,7 +1026,7 @@ export const SAFETY = {
   "year": "2026-27",
   "items": [
    {
-    "id": "ad7be2c2-0681-492a-95ce-8129027ad0c0",
+    "id": "caab1e47-e3b5-4e0a-b14f-6ce7ec491acf",
     "seq": 2,
     "note": null,
     "rule": {
@@ -1044,7 +1044,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Due soon",
     "title": "Fire drill (2 of 2)",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2026-12-31",
     "period": "Fall",
     "status": "Open",
@@ -1058,7 +1058,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "1c9e0418-0c97-40f0-be95-167d1e5e57fa",
+    "id": "7ebab7ad-a14f-422b-9d2c-fe644dc234c0",
     "seq": 3,
     "note": null,
     "rule": {
@@ -1076,7 +1076,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Due soon",
     "title": "Fire drill (3 of 3)",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2026-12-31",
     "period": "Fall",
     "status": "Open",
@@ -1090,7 +1090,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "2802d63b-5052-4a14-b1ff-afb6c5c4aac5",
+    "id": "7b42edc6-6732-4e31-8b8b-b6f3166f9edf",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1108,7 +1108,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Due soon",
     "title": "Lockdown drill",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2026-12-31",
     "period": "Fall",
     "status": "Open",
@@ -1122,7 +1122,7 @@ export const SAFETY = {
     "requirement": "drill.lockdown"
    },
    {
-    "id": "624ba422-0c2b-4ca0-b6f4-98f6bd7fda85",
+    "id": "e10cc3ce-58af-4bfd-9b4b-7d11d1e7fd72",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1140,7 +1140,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Maintenance checks",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2027-01-31",
     "period": "First half",
     "status": "Open",
@@ -1154,7 +1154,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "12f9bf20-94ea-4374-bab1-ea9f13c4831f",
+    "id": "ec56e0bd-6c92-4319-bd28-79e02a02120d",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1172,7 +1172,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Open",
     "title": "Maintenance checks",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2027-01-31",
     "period": "First half",
     "status": "Open",
@@ -1186,7 +1186,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "c1b41769-c6d3-49fa-a8bc-f732447d4295",
+    "id": "a8d4e489-1607-4e00-85c7-b3a743b21e8c",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1204,7 +1204,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Open",
     "title": "Maintenance checks",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "due_on": "2027-01-31",
     "period": "First half",
     "status": "Open",
@@ -1218,7 +1218,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "a7d4affb-fcb4-4793-b4c3-f642cecdbd61",
+    "id": "d6adf1c3-4e39-45e6-83ef-2ee1f4e25f70",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1250,7 +1250,7 @@ export const SAFETY = {
     "requirement": "committee.meets"
    },
    {
-    "id": "47b027a7-d027-4139-a875-844270db94a2",
+    "id": "35599356-216d-4118-b9ae-87415b7324f8",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1268,7 +1268,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Not yet open",
     "title": "Fire drill (1 of 2)",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1282,7 +1282,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "1abfe661-5ff6-47b0-b198-ca5ca1688026",
+    "id": "b7059c2d-a8ed-4dc6-b215-051d6c83b324",
     "seq": 2,
     "note": null,
     "rule": {
@@ -1300,7 +1300,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Not yet open",
     "title": "Fire drill (2 of 2)",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1314,7 +1314,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "859a68a6-d67b-4d78-bf48-82e99fd4fb04",
+    "id": "ee155be7-1f52-4ca4-9e8e-d9d77f59053e",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1332,7 +1332,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Not yet open",
     "title": "Lockdown drill",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1346,7 +1346,7 @@ export const SAFETY = {
     "requirement": "drill.lockdown"
    },
    {
-    "id": "9f6ebf72-5c48-431c-b116-9b1b2dc11239",
+    "id": "2eff4e8e-728c-44c8-bff5-099ba8632117",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1364,7 +1364,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Fire drill (1 of 3)",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1378,7 +1378,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "977557ee-250a-4a79-8a75-cda0d252ffbd",
+    "id": "6ad5ff90-8d58-4221-b209-77a5b61f0758",
     "seq": 2,
     "note": null,
     "rule": {
@@ -1396,7 +1396,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Fire drill (2 of 3)",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1410,7 +1410,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "b0052576-2867-4bc4-a16c-1c7e02b6ef8f",
+    "id": "9586f633-6851-4d77-b030-d6eac36e4cfd",
     "seq": 3,
     "note": null,
     "rule": {
@@ -1428,7 +1428,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Fire drill (3 of 3)",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1442,7 +1442,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "4895d14b-2715-407f-85d7-822ba5239bf7",
+    "id": "5d223bae-ab42-4cb4-8e43-748516f44f3f",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1460,7 +1460,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Lockdown drill",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1474,7 +1474,7 @@ export const SAFETY = {
     "requirement": "drill.lockdown"
    },
    {
-    "id": "0051f893-3f6a-4b75-91a5-39308ca725ab",
+    "id": "cc273d3b-79d8-49b1-bf69-0245330dbeda",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1492,7 +1492,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Not yet open",
     "title": "Fire drill (1 of 2)",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1506,7 +1506,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "8f3811dc-d2c1-4436-8ad0-9da299a64552",
+    "id": "07ec2869-3a99-45bd-94d5-23e92aefdb07",
     "seq": 2,
     "note": null,
     "rule": {
@@ -1524,7 +1524,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Not yet open",
     "title": "Fire drill (2 of 2)",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1538,7 +1538,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "b91274d0-904c-4998-ab5a-19671cfba873",
+    "id": "a5a6aeb2-639a-409e-8d13-76194e455106",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1556,7 +1556,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Not yet open",
     "title": "Lockdown drill",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1570,7 +1570,7 @@ export const SAFETY = {
     "requirement": "drill.lockdown"
    },
    {
-    "id": "85efecc2-2275-4840-acf5-8ed13396e8f9",
+    "id": "8222f753-0989-4585-90de-2f10e0a7c368",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1602,7 +1602,7 @@ export const SAFETY = {
     "requirement": "people.exception"
    },
    {
-    "id": "3c17c20c-1e39-4e2d-b344-127c27b3a3e0",
+    "id": "9209ee84-b24e-4515-b09e-7c306b8841a3",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1634,7 +1634,7 @@ export const SAFETY = {
     "requirement": "sentinel.upkeep"
    },
    {
-    "id": "84fd571b-f6d5-4630-97bf-4c03c0ce74eb",
+    "id": "9c0200b7-a881-4527-9557-266467c18ed3",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1666,7 +1666,7 @@ export const SAFETY = {
     "requirement": "plan.review"
    },
    {
-    "id": "8e393574-ebc8-4508-b073-14c9569039b6",
+    "id": "ab6aef5e-443c-43d0-aae7-498accfd951a",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1698,7 +1698,7 @@ export const SAFETY = {
     "requirement": "committee.meets"
    },
    {
-    "id": "53dce314-f787-491f-9d5f-d785543888dc",
+    "id": "12ff0f59-1e62-43b3-b61f-1abe4cf62284",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1730,7 +1730,7 @@ export const SAFETY = {
     "requirement": "cert.annual"
    },
    {
-    "id": "80da76ff-f600-486e-b23c-f2cdbca3c9d6",
+    "id": "7ba8a346-9c98-40d0-ade9-12b4925ded47",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1748,7 +1748,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Drill accommodations",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -1762,7 +1762,7 @@ export const SAFETY = {
     "requirement": "drill.accommodations"
    },
    {
-    "id": "d47889d9-5410-4c94-9c47-1ff2d1f82ea3",
+    "id": "1119e887-7671-4dee-ac5f-104a90b1284d",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1780,7 +1780,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Evacuation drill",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -1794,7 +1794,7 @@ export const SAFETY = {
     "requirement": "drill.evacuation"
    },
    {
-    "id": "529875ba-af0b-466f-9e8d-97fbf19e342e",
+    "id": "0ba43299-ae8f-42cf-b47f-e05bece89f96",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1812,7 +1812,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Not yet open",
     "title": "Maintenance checks",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2027-07-31",
     "period": "Second half",
     "status": "Open",
@@ -1826,7 +1826,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "ce4cb628-8717-4ef1-ac39-7132a33ce47f",
+    "id": "8739124a-45cf-4584-bffb-cf5431ab06b3",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1844,7 +1844,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Secure drill",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -1858,7 +1858,7 @@ export const SAFETY = {
     "requirement": "drill.secure"
    },
    {
-    "id": "57519e10-25af-4c2c-9e3f-e9f092e6cc41",
+    "id": "6f61db53-46b9-405f-a632-1b2319c9b70b",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1876,7 +1876,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Shelter drill",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -1890,7 +1890,7 @@ export const SAFETY = {
     "requirement": "drill.shelter"
    },
    {
-    "id": "c0e20da8-056f-46d4-bca4-06be5595f1c1",
+    "id": "d5f7b9b4-0c14-4afe-947f-bfcf0b643d07",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1908,7 +1908,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Open",
     "title": "Drill accommodations",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -1922,7 +1922,7 @@ export const SAFETY = {
     "requirement": "drill.accommodations"
    },
    {
-    "id": "33b8a188-4e0d-4aa3-b958-0bf3a25300bc",
+    "id": "2ee5c8f6-f0a1-459d-ae84-f594936e1cbe",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1940,7 +1940,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Open",
     "title": "Evacuation drill",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -1954,7 +1954,7 @@ export const SAFETY = {
     "requirement": "drill.evacuation"
    },
    {
-    "id": "d059c16b-14e3-4b5c-8a53-d0900fe3e4df",
+    "id": "a308103d-dc5b-42d4-88e8-84433a0cc57c",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1972,7 +1972,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Maintenance checks",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2027-07-31",
     "period": "Second half",
     "status": "Open",
@@ -1986,7 +1986,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "1751f30c-ae96-4fa5-b203-5176c9537f32",
+    "id": "2fdbe685-7d89-4b9b-b265-b0d275e8e07f",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2004,7 +2004,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Open",
     "title": "Shelter drill",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2018,7 +2018,7 @@ export const SAFETY = {
     "requirement": "drill.shelter"
    },
    {
-    "id": "46b59d77-1bed-4d95-9e95-64703b6cdf50",
+    "id": "eecb569a-68b7-40a7-b6d1-6a15c56e397a",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2036,7 +2036,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Open",
     "title": "Drill accommodations",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2050,7 +2050,7 @@ export const SAFETY = {
     "requirement": "drill.accommodations"
    },
    {
-    "id": "e9d04b52-c99c-45de-851b-f72244fb09b9",
+    "id": "bb3d010c-e039-4e89-a571-c3c72e877759",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2068,7 +2068,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Not yet open",
     "title": "Maintenance checks",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "due_on": "2027-07-31",
     "period": "Second half",
     "status": "Open",
@@ -2082,7 +2082,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "f59ad1f2-f562-4398-b54b-b121731e5b9e",
+    "id": "f2c29159-3be1-4102-a94a-edf372b7c1bc",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2100,7 +2100,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Open",
     "title": "Secure drill",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2114,7 +2114,7 @@ export const SAFETY = {
     "requirement": "drill.secure"
    },
    {
-    "id": "cd96ec99-ac75-477f-ba10-7d77c843414c",
+    "id": "12c10ac7-d2cc-4402-b93e-3a1c60f1e628",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2132,7 +2132,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Open",
     "title": "Shelter drill",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2146,7 +2146,7 @@ export const SAFETY = {
     "requirement": "drill.shelter"
    },
    {
-    "id": "7c42ca78-2efb-45e4-98e6-8b45df60630a",
+    "id": "03f3c5f0-14fe-4018-adcc-e75c9d38fb11",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2225,7 +2225,7 @@ export const SAFETY = {
    {
     "name": "Founders High (demo)",
     "note": "Sample data. Nobody has answered the railroad question yet.",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "in_use": true,
     "near_rail": null,
     "principal": "Renee Castillo (synthetic)",
@@ -2237,7 +2237,7 @@ export const SAFETY = {
    {
     "name": "Lakeview Middle (demo)",
     "note": "Sample data. The made-up track runs behind the practice field.",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8",
+    "campus": "69207821-d96b-450c-b46f-76253aad6517",
     "in_use": true,
     "near_rail": true,
     "principal": "Marcus Webb (synthetic)",
@@ -2249,7 +2249,7 @@ export const SAFETY = {
    {
     "name": "Riverbend Elementary (demo)",
     "note": "Sample data",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999",
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5",
     "in_use": true,
     "near_rail": false,
     "principal": "Maya Ellison (synthetic)",
@@ -3502,15 +3502,15 @@ export const SAFETY = {
   "campuses": [
    {
     "name": "Founders High (demo)",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9"
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e"
    },
    {
     "name": "Lakeview Middle (demo)",
-    "campus": "d067e939-a58e-4971-8ab7-f3dc132e2ac8"
+    "campus": "69207821-d96b-450c-b46f-76253aad6517"
    },
    {
     "name": "Riverbend Elementary (demo)",
-    "campus": "c2d3842e-5fc3-4f0e-887a-44971b0d9999"
+    "campus": "570b57c2-d025-45b3-97c3-b3d9303a4af5"
    }
   ],
   "problems": [
@@ -3536,11 +3536,11 @@ export const SAFETY = {
    "entered": "2026-12-15",
    "noted_by": null,
    "noted_on": null,
-   "inspection": "7721f1cb-4b01-4407-9ce1-7c82a30f0c62"
+   "inspection": "7920ca26-eafd-4744-b78b-1126f00bdf54"
   },
   "doors": [
    {
-    "id": "d4f7273f-d65c-4448-89e5-374266f3e2b0",
+    "id": "4e220687-24b9-48b9-905e-957fadca5e35",
     "kind": "Exterior",
     "number": "1",
     "location": "Main entrance, by the front office",
@@ -3548,7 +3548,7 @@ export const SAFETY = {
     "primary_entrance": true
    },
    {
-    "id": "373536f5-22f4-4291-a236-025b8ba75e95",
+    "id": "45a34cb4-9432-4d53-9c34-e8cca1ec697c",
     "kind": "Exterior",
     "number": "2",
     "location": "Student parking entrance",
@@ -3556,7 +3556,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "31162b07-9be4-497f-b175-6dad5a4f4c54",
+    "id": "75fb52f7-de32-45af-abad-ce71c29d2fab",
     "kind": "Exterior",
     "number": "3",
     "location": "Fine arts wing",
@@ -3564,7 +3564,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "d61912e6-edca-437a-b560-53418a0e75ec",
+    "id": "931e848a-5e02-473a-a25d-a60d3146b2c1",
     "kind": "Exterior",
     "number": "4",
     "location": "Career and technical wing, to the shop yard",
@@ -3572,7 +3572,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "4ad1a6c3-1296-4d56-a0c2-3fa3d6eee41d",
+    "id": "c01c8b96-4676-4146-aeaa-3c46695891ec",
     "kind": "Exterior",
     "number": "5",
     "location": "Gym, north side",
@@ -3580,7 +3580,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "d3f0a612-b800-4626-b868-355521cf260e",
+    "id": "4968f934-8d67-44d1-9d74-a4496436501b",
     "kind": "Exterior",
     "number": "6",
     "location": "Gym, south side",
@@ -3588,7 +3588,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "5c957d50-aba1-4ab0-8f8f-50aeabc9b2fb",
+    "id": "2481fdc5-132c-4f85-9e6a-a2d07c60b49f",
     "kind": "Exterior",
     "number": "7",
     "location": "Cafeteria, to the service drive",
@@ -3596,7 +3596,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "8d40aff2-16bf-4c14-8437-d0d6d146ed01",
+    "id": "6dfcea18-5b92-481e-aba9-b227a4b71154",
     "kind": "Exterior",
     "number": "8",
     "location": "Library courtyard",
@@ -3604,7 +3604,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "48410728-de2c-4b10-97b3-6068623ef6c2",
+    "id": "0fc7c73a-c062-43fc-ae43-02850f374f64",
     "kind": "Portable",
     "number": "P1",
     "location": "Portable building 1, west lot",
@@ -3642,7 +3642,7 @@ export const SAFETY = {
    "counsel": "Counsel has not confirmed which records may be withheld (question C3). This is the default."
   },
   "today": "2026-12-17",
-  "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+  "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
   "problems": [
    "Unlocked",
    "Does not latch",
@@ -3692,7 +3692,7 @@ export const SAFETY = {
     "entered": "2026-12-15",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "7721f1cb-4b01-4407-9ce1-7c82a30f0c62"
+    "inspection": "7920ca26-eafd-4744-b78b-1126f00bdf54"
    },
    {
     "by": "Eli Navarro",
@@ -3705,7 +3705,7 @@ export const SAFETY = {
     "entered": "2026-12-08",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "9eded10c-3b1b-439b-9a55-583570e2ab65"
+    "inspection": "fc64e203-269d-439b-a29c-b06c48574150"
    },
    {
     "by": "Eli Navarro",
@@ -3718,7 +3718,7 @@ export const SAFETY = {
     "entered": "2026-12-01",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "838bfb63-7be0-4765-9cd0-8e3247290bc3"
+    "inspection": "8770098f-ca3a-4c4f-aac5-a0b3cce2837e"
    },
    {
     "by": "Eli Navarro",
@@ -3731,7 +3731,7 @@ export const SAFETY = {
     "entered": "2026-11-24",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "d72186d2-b7e4-4fde-96ac-5601f7791f41"
+    "inspection": "221227c4-7d22-49c7-8ef9-c3031e53c5d7"
    },
    {
     "by": "Eli Navarro",
@@ -3744,7 +3744,7 @@ export const SAFETY = {
     "entered": "2026-11-17",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "6d3e6abb-36a6-45ad-be5f-5f6b107ec9c1"
+    "inspection": "c8feb46a-e6ac-4238-ae61-0b8479db1d57"
    },
    {
     "by": "Eli Navarro",
@@ -3757,7 +3757,7 @@ export const SAFETY = {
     "entered": "2026-11-10",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "8b96afcc-e0f5-476b-90c0-d6ed9a4e609b"
+    "inspection": "9dd14a84-515e-4d02-8476-0611c2c5ac4c"
    },
    {
     "by": "Eli Navarro",
@@ -3770,7 +3770,7 @@ export const SAFETY = {
     "entered": "2026-11-03",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "230937ed-131e-4601-9f55-6746cc9f0fa6"
+    "inspection": "e388060e-8953-4821-b04d-b5c8eb207e35"
    },
    {
     "by": "Eli Navarro",
@@ -3783,10 +3783,10 @@ export const SAFETY = {
     "entered": "2026-10-27",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "5f98afec-5902-41c3-b624-b08089786157"
+    "inspection": "4dada0c8-e907-4bc4-88c3-d80781aebc65"
    }
   ],
-  "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+  "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
   "checks": []
  },
  "ss_doors": {
@@ -3797,7 +3797,7 @@ export const SAFETY = {
   "name": "Founders High (demo)",
   "doors": [
    {
-    "id": "d4f7273f-d65c-4448-89e5-374266f3e2b0",
+    "id": "4e220687-24b9-48b9-905e-957fadca5e35",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3811,7 +3811,7 @@ export const SAFETY = {
     "primary_entrance": true
    },
    {
-    "id": "373536f5-22f4-4291-a236-025b8ba75e95",
+    "id": "45a34cb4-9432-4d53-9c34-e8cca1ec697c",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3825,7 +3825,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "31162b07-9be4-497f-b175-6dad5a4f4c54",
+    "id": "75fb52f7-de32-45af-abad-ce71c29d2fab",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3839,7 +3839,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "d61912e6-edca-437a-b560-53418a0e75ec",
+    "id": "931e848a-5e02-473a-a25d-a60d3146b2c1",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3853,7 +3853,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "4ad1a6c3-1296-4d56-a0c2-3fa3d6eee41d",
+    "id": "c01c8b96-4676-4146-aeaa-3c46695891ec",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3867,7 +3867,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "d3f0a612-b800-4626-b868-355521cf260e",
+    "id": "4968f934-8d67-44d1-9d74-a4496436501b",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3881,7 +3881,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "5c957d50-aba1-4ab0-8f8f-50aeabc9b2fb",
+    "id": "2481fdc5-132c-4f85-9e6a-a2d07c60b49f",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3895,7 +3895,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "8d40aff2-16bf-4c14-8437-d0d6d146ed01",
+    "id": "6dfcea18-5b92-481e-aba9-b227a4b71154",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3909,7 +3909,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "48410728-de2c-4b10-97b3-6068623ef6c2",
+    "id": "0fc7c73a-c062-43fc-ae43-02850f374f64",
     "kind": "Portable",
     "note": null,
     "in_use": true,
@@ -3981,7 +3981,7 @@ export const SAFETY = {
    "label": "Security confidential",
    "counsel": "Counsel has not confirmed which records may be withheld (question C3). This is the default."
   },
-  "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+  "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
   "inspectors": []
  },
  "ss_deficiencies": {
@@ -3996,25 +3996,25 @@ export const SAFETY = {
   },
   "reports": [
    {
-    "id": "329534b9-a00a-4759-8e0a-ac03c281a4d3",
-    "door": "d61912e6-edca-437a-b560-53418a0e75ec",
+    "id": "92e13072-985e-4768-a7f4-d477d9e74d97",
+    "door": "931e848a-5e02-473a-a25d-a60d3146b2c1",
     "what": "Door 4",
     "steps": [
      {
-      "at": "2026-12-17T05:56:39.368227-06:00",
-      "by": null,
-      "note": "Weekly inspection",
-      "step": "Reported"
-     },
-     {
-      "at": "2026-12-17T05:56:39.368227-06:00",
+      "at": "2026-12-17T06:22:00.974045-06:00",
       "by": null,
       "note": "Work order WO-1066",
       "step": "Repair opened"
+     },
+     {
+      "at": "2026-12-17T06:22:00.974045-06:00",
+      "by": null,
+      "note": "Weekly inspection",
+      "step": "Reported"
      }
     ],
     "where": "Career and technical wing, to the shop yard",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "detail": "Swings shut and bounces back open. Sample data.",
     "source": "Weekly inspection",
     "status": "Repair opened",
@@ -4064,7 +4064,7 @@ export const SAFETY = {
     "asked": 1,
     "items": [
      {
-      "item": "ce4cb628-8717-4ef1-ac39-7132a33ce47f",
+      "item": "8739124a-45cf-4584-bffb-cf5431ab06b3",
       "state": "Open",
       "title": "Secure drill",
       "due_on": "2027-07-31",
@@ -4095,7 +4095,7 @@ export const SAFETY = {
     "asked": 2,
     "items": [
      {
-      "item": "4c451deb-b677-45a6-a5b4-1bb23eca84d8",
+      "item": "077994d9-cb44-4b38-902e-f5b0dcdbad59",
       "state": "Done",
       "title": "Lockdown drill",
       "due_on": "2026-12-31",
@@ -4107,7 +4107,7 @@ export const SAFETY = {
       "starts_on": "2026-08-01"
      },
      {
-      "item": "859a68a6-d67b-4d78-bf48-82e99fd4fb04",
+      "item": "ee155be7-1f52-4ca4-9e8e-d9d77f59053e",
       "state": "Not yet open",
       "title": "Lockdown drill",
       "due_on": "2027-05-31",
@@ -4138,7 +4138,7 @@ export const SAFETY = {
     "asked": 1,
     "items": [
      {
-      "item": "d47889d9-5410-4c94-9c47-1ff2d1f82ea3",
+      "item": "1119e887-7671-4dee-ac5f-104a90b1284d",
       "state": "Open",
       "title": "Evacuation drill",
       "due_on": "2027-07-31",
@@ -4169,7 +4169,7 @@ export const SAFETY = {
     "asked": 1,
     "items": [
      {
-      "item": "57519e10-25af-4c2c-9e3f-e9f092e6cc41",
+      "item": "6f61db53-46b9-405f-a632-1b2319c9b70b",
       "state": "Open",
       "title": "Shelter drill",
       "due_on": "2027-07-31",
@@ -4200,7 +4200,7 @@ export const SAFETY = {
     "asked": 4,
     "items": [
      {
-      "item": "fcaf5fbe-375a-4a1f-876f-063b96ca390e",
+      "item": "89f28ff0-ef2b-4fe4-8156-b3949cce8087",
       "state": "Done",
       "title": "Fire drill (1 of 2)",
       "due_on": "2026-12-31",
@@ -4212,7 +4212,7 @@ export const SAFETY = {
       "starts_on": "2026-08-01"
      },
      {
-      "item": "ad7be2c2-0681-492a-95ce-8129027ad0c0",
+      "item": "caab1e47-e3b5-4e0a-b14f-6ce7ec491acf",
       "state": "Due soon",
       "title": "Fire drill (2 of 2)",
       "due_on": "2026-12-31",
@@ -4224,7 +4224,7 @@ export const SAFETY = {
       "starts_on": "2026-08-01"
      },
      {
-      "item": "47b027a7-d027-4139-a875-844270db94a2",
+      "item": "35599356-216d-4118-b9ae-87415b7324f8",
       "state": "Not yet open",
       "title": "Fire drill (1 of 2)",
       "due_on": "2027-05-31",
@@ -4236,7 +4236,7 @@ export const SAFETY = {
       "starts_on": "2027-01-01"
      },
      {
-      "item": "1abfe661-5ff6-47b0-b198-ca5ca1688026",
+      "item": "b7059c2d-a8ed-4dc6-b215-051d6c83b324",
       "state": "Not yet open",
       "title": "Fire drill (2 of 2)",
       "due_on": "2027-05-31",
@@ -4261,15 +4261,15 @@ export const SAFETY = {
    "Shelter",
    "Fire"
   ],
-  "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+  "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
   "drills": [
    {
-    "id": "e9bd4fc6-7418-41f5-b7e0-223c3f5239d8",
+    "id": "9b469675-2e12-4b27-89df-2864e000baeb",
     "day": null,
     "kind": "Evacuation",
     "late": false,
     "notes": null,
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "led_by": "d1000000-0000-0000-0000-000000000003",
     "status": "Cancelled",
     "minutes": null,
@@ -4288,12 +4288,12 @@ export const SAFETY = {
     "accommodations_reviewed": null
    },
    {
-    "id": "16b74dbe-467d-4b13-9512-9ae57fd12040",
+    "id": "b98f3e50-4a3c-495c-af1d-41c0090c9305",
     "day": "2026-11-19",
     "kind": "Lockdown",
     "late": false,
     "notes": "Sample data.",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "led_by": "d1000000-0000-0000-0000-000000000003",
     "status": "Held",
     "minutes": 15,
@@ -4312,12 +4312,12 @@ export const SAFETY = {
     "accommodations_reviewed": true
    },
    {
-    "id": "6c316f6e-5400-47cd-bcb8-6d6ca114f3f7",
+    "id": "0b7c3639-e096-42c3-8e07-f02322bc0010",
     "day": "2026-10-15",
     "kind": "Fire",
     "late": false,
     "notes": "Sample data.",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "led_by": "d1000000-0000-0000-0000-000000000003",
     "status": "Held",
     "minutes": 7,
@@ -4392,10 +4392,10 @@ export const SAFETY = {
   "notices": "Counsel has not approved the notice wording (question C8). The stack sends no notice: it records the day the district sent its own.",
   "exercises": [
    {
-    "id": "1d9f465e-5a4c-4f5e-885d-790054cdec77",
+    "id": "a071e777-21f9-455b-bc5a-dbdb44020e16",
     "note": "With the made-up Sample County Sheriff's Office. Sample data.",
     "state": "Planned",
-    "campus": "f83f81ee-43b2-4e63-8f80-c87bd7eeeef9",
+    "campus": "f900d020-c444-4b07-8e6a-9cd4fe61df2e",
     "checks": [
      {
       "ok": true,

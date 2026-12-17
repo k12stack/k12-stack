@@ -19,10 +19,11 @@
 \i supabase/seed/demo_planning.sql
 \i supabase/seed/demo_signatures.sql
 \i supabase/seed/demo_transportation.sql
+\i supabase/seed/demo_safety.sql
 
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 select t_ok(not exists (select 1 from demo_personas group by stack having count(*) filter (where is_default) <> 1)
-            and (select count(*) from demo_personas where key like 'supt\_%' and not is_default) = 16,
+            and (select count(*) from demo_personas where key like 'supt\_%' and not is_default) = 17,
   'In the whole demo every stack still opens as exactly one role, and the superintendent login is never that role');
 insert into auth.users (id, is_anonymous) select md5('sr' || key)::uuid, true from demo_personas where person is not null;
 insert into demo_sessions (auth_user_id, persona) select md5('sr' || key)::uuid, key from demo_personas where person is not null;

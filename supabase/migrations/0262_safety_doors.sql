@@ -668,7 +668,7 @@ insert into import_kinds (kind, title, description, who, columns, sort) values
      {"name": "numbered_inside", "required": false, "type": "boolean", "help": "Is the number posted on the inside?", "example": "yes"},
      {"name": "primary_entrance", "required": false, "type": "boolean", "help": "Is this a main entrance?", "example": "no"},
      {"name": "in_use", "required": false, "type": "boolean", "help": "Blank means yes.", "example": "yes"},
-     {"name": "note", "required": false, "type": "text", "help": "Anything the inspector should know.", "example": "Card reader on the left"}]'::jsonb, 90)
+     {"name": "note", "required": false, "type": "text", "help": "Anything the inspector should know.", "example": "Card reader on the left"}]'::jsonb, 85)
 on conflict (kind) do update set title = excluded.title, description = excluded.description,
   who = excluded.who, columns = excluded.columns, sort = excluded.sort;
 

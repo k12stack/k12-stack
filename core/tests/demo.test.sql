@@ -2,7 +2,7 @@
 -- their job and only their job.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo.sql
-select t_ok((select count(*) from demo_personas) = 38 and (select count(*) from people where demo) = 20, 'The demo seed loads, and loads again without duplicates (' || (select count(*) from demo_personas) || ' logins, ' || (select count(*) from people where demo) || ' demo people)');
+select t_ok((select count(*) from demo_personas) = 39 and (select count(*) from people where demo) = 20, 'The demo seed loads, and loads again without duplicates (' || (select count(*) from demo_personas) || ' logins, ' || (select count(*) from people where demo) || ' demo people)');
 -- The superintendent's reading login (0224) is listed under every stack, including the ones whose own roles come from
 -- the later seed files; superintendent_reads_demo checks the whole demo for one opening role per stack.
 select t_ok((select count(distinct stack) from demo_personas where key not like 'supt\_%') = 6 and (select count(*) from demo_personas where is_default) = 6

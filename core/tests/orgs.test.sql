@@ -177,6 +177,10 @@ select t_ok(not exists (
                            'tr_sources', 'tr_requirements',
                            -- Code: the series each kind of transportation record is classified under (0248).
                            'tr_retention_map',
+                           -- Universal data: what Texas law, the commissioner's rules and agency guidance ask of a
+                           -- district for school safety, each with its source and the day and way it was read, and
+                           -- what the State's schedule names for these records (0260). Written only by migrations.
+                           'ss_sources', 'ss_requirements', 'ss_retention',
                            -- Universal data: the five paired terms 19 TAC 150.1002(g) gives for rating the performance
                            -- of a teacher's students (0192), written only by migrations.
                            'elv_sp_terms',

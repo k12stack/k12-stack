@@ -351,7 +351,7 @@ delete from demo_sessions;
 delete from demo_personas where key not in ('core','bo_ap_manager','bo_ap_clerk','bo_finance_chief','pur_manager','pur_buyer','pur_requester',
   'wo_director','wo_tech','wo_chief','fr_director','fr_coordinator','fr_renter','pm_director','pm_manager','pm_chief',
   'supt_business_office','supt_work_orders','supt_facility_rentals','supt_projects','supt_hr','supt_technology','supt_campus','supt_student_records','su
-  pt_communications','supt_learning','supt_energy','supt_governance','supt_public_information','supt_planning_funding','supt_elevate','supt_transportation');
+  pt_communications','supt_learning','supt_energy','supt_governance','supt_public_information','supt_planning_funding','supt_elevate','supt_transportation','supt_safety');
 insert into demo_personas (key, stack, role_label, is_default, label, description, person, renter_org, sort) values
   ('core','core','System Architect',true,'Core Stack','Accounts, org chart, departments to chiefs, job titles, approval paths, settings, bulk import','d0000000-0000-0000-0000-000000000001',null,1),
   ('bo_ap_manager','business_office','AP Manager',true,'Business and Finance Stack','Approves invoices and builds payment runs','d0000000-0000-0000-0000-000000000004',null,10),
@@ -385,7 +385,8 @@ insert into demo_personas (key, stack, role_label, is_default, label, descriptio
   ('supt_public_information','public_information','Superintendent',false,'Public Information Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,912),
   ('supt_planning_funding','planning_funding','Superintendent',false,'Planning and Funding Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,913),
   ('supt_elevate','elevate','Superintendent',false,'Elevate Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,914),
-  ('supt_transportation','transportation','Superintendent',false,'Transportation Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,915)
+  ('supt_transportation','transportation','Superintendent',false,'Transportation Stack','Reads every record: a short menu, with every screen one step away under All screens','d0000000-0000-0000-0000-0000000000f5',null,915),
+  ('supt_safety','safety','Superintendent',false,'Safety and Security Stack','Reads every record, and each read is written down','d0000000-0000-0000-0000-0000000000f5',null,916)
 on conflict (key) do update set stack = excluded.stack, role_label = excluded.role_label, is_default = excluded.is_default,
   label = excluded.label, description = excluded.description, person = excluded.person, renter_org = excluded.renter_org, sort = excluded.sort;
 
