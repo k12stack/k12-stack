@@ -207,3 +207,109 @@ begin
   update ss_calendar_items i set status = 'Done', done_on = d0 - 30, done_by = dir, evidence = 'Committee minutes, fall meeting (sample data: no such meeting was held)'
    where i.org_id = t and i.campus is null and i.requirement = 'committee.meets' and i.status = 'Open' and d0 - 30 between i.starts_on and i.due_on;
 end $seed$;
+
+-- Phases 4 to 6 (0264 to 0266): plans, site plans, the committee, audits and findings, campus coverage, training counts and
+-- the equipment register. Sample data, marked sample = true. Nothing here was adopted, audited, tested or met.
+-- What a person opening it sees: Founders has no campus plan yet; the Center's request was sent and waits on the Center;
+-- Lakeview has a state finding with its board agenda and improvement plan still to do; Founders runs under a good cause
+-- exception the board has not renewed this year; Riverbend's radio failed its last test and a repair is open.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  dir uuid := 'e3000000-0000-0000-0000-000000000001'; spec uuid := 'e3000000-0000-0000-0000-000000000002';
+  maya uuid := 'd1000000-0000-0000-0000-000000000001'; marcus uuid := 'd1000000-0000-0000-0000-000000000002';
+  rbe uuid; lms uuid; fhs uuid; d0 date := current_date; yr text; dp uuid; sp uuid; mt uuid; au uuid; ida uuid; eq uuid; def uuid;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from ss_plans where org_id = t) then return; end if;   -- run once
+  select location into rbe from org_units where org_id = t and id = 'campus_rbe';
+  select location into lms from org_units where org_id = t and id = 'campus_lms';
+  select location into fhs from org_units where org_id = t and id = 'campus_fhs';
+  if rbe is null or lms is null or fhs is null or not exists (select 1 from people where id = dir) then return; end if;
+  if not exists (select 1 from people where id = marcus) then marcus := maya; end if;
+  yr := _ss_year_label(_ss_year_start(d0));
+
+  -- ---------------------------------------------------------------- plans
+  insert into ss_plans (campus, kind, title, version, status, adopted_on, adopted_by, held_at, covers, note, sample, created_by) values
+    (null, 'District plan', 'District multihazard emergency operations plan', '2026.1', 'Adopted', d0 - 120, 'Board, regular meeting (sample data)', 'Safety office, binder 1 (sample)',
+     '{"chain_of_command": true, "portables": true, "disabilities": true, "parent_notification": true, "psychological_safety": true, "substitutes": true,
+       "srp_terms": true, "phases": true, "extracurricular": false, "rail": true, "polling": true}', 'Sample data', true, dir)
+    returning id into dp;
+  insert into ss_plans (campus, kind, parent, title, status, restricted, note, sample, created_by) values
+    (null, 'Annex', dp, 'Annex R: radio channels and call signs', 'Draft', true, 'Sample data', true, dir),
+    (null, 'Annex', dp, 'Annex W: severe weather', 'Draft', false, 'Sample data', true, dir);
+  insert into ss_plans (campus, kind, title, version, status, adopted_on, adopted_by, held_at, sample, created_by) values
+    (rbe, 'Campus plan', 'Riverbend Elementary campus plan', '2026.1', 'Adopted', d0 - 90, 'Principal (sample data)', 'Front office (sample)', true, maya),
+    (lms, 'Campus plan', 'Lakeview Middle campus plan', '2026.1', 'Adopted', d0 - 85, 'Principal (sample data)', 'Front office (sample)', true, marcus);
+  insert into ss_plan_requests (received_on, sent_on, note, sample, created_by) values (d0 - 20, d0 - 6, 'Sample data: no such request was made', true, dir);
+
+  insert into ss_site_plans (campus, drawn_on, version, true_north, door_numbers, in_main_office, note, sample, created_by)
+    values (rbe, d0 - 100, 'A', true, true, true, 'Sample data', true, spec) returning id into sp;
+  insert into ss_plan_shares (site_plan, agency, agency_name, sent_on, walkthrough_offered_on, sample, created_by) values
+    (sp, '9-1-1 district', 'Sample County 9-1-1 (made up)', d0 - 95, d0 - 95, true, spec),
+    (sp, 'Law enforcement', 'Sample County Sheriff''s Office (made up)', d0 - 95, d0 - 95, true, spec);
+  insert into ss_site_plans (campus, drawn_on, version, true_north, door_numbers, in_main_office, note, sample, created_by)
+    values (lms, d0 - 60, 'A', true, false, true, 'Sample data. Door numbers still to be added.', true, spec);
+  insert into ss_space_reviews (campus, space, kind, occupancy_on, note, sample, created_by)
+    values (fhs, 'Science wing addition', 'New', d0 + 40, 'Sample data: no such wing exists', true, spec);
+
+  -- ---------------------------------------------------------------- the committee
+  insert into ss_committee_seats (seat, holder, person, starts_on, sample, created_by) values
+    ('Board president', 'Board president (sample)', null, d0 - 300, true, dir),
+    ('Second trustee', 'Trustee, place 4 (sample)', null, d0 - 300, true, dir),
+    ('Superintendent', 'Superintendent (sample)', null, d0 - 300, true, dir),
+    ('Classroom teacher', 'Fourth grade teacher, Riverbend (sample)', null, d0 - 300, true, dir),
+    ('Law enforcement', 'Sample County Sheriff''s Office (made up)', null, d0 - 300, true, dir),
+    ('Emergency management', 'Director of Safety and Security', dir, d0 - 300, true, dir),
+    ('Parent', 'Parent, Lakeview Middle (sample)', null, d0 - 300, true, dir);
+  insert into ss_meetings (year, term, meets_on, status, notice_posted_on, held_on, minutes_approved_on, note, sample, created_by)
+    values (yr, 'Fall', d0 - 30, 'Held', d0 - 34, d0 - 30, null, 'Sample data: no such meeting was held', true, dir) returning id into mt;
+  insert into ss_meeting_items (meeting, sort, title, session, closed_basis, outcome) values
+    (mt, 1, 'Review of the district plan', 'Open', null, 'Reviewed; no changes (sample)'),
+    (mt, 2, 'Results of the intruder detection audit', 'Closed', 'Security matters (sample)', 'Corrective plan to be drafted (sample)');
+  insert into ss_meetings (year, term, meets_on, status, note, sample, created_by)
+    values (yr, 'Spring', d0 + 50, 'Scheduled', 'Sample data', true, dir);
+
+  -- ---------------------------------------------------------------- audits and findings
+  insert into ss_audits (kind, title, started_on, kept_at, note, sample, created_by)
+    values ('District safety and security audit', 'Three-year audit, this cycle', d0 - 40, 'Safety office (sample)', 'Sample data: no audit was done', true, dir) returning id into au;
+  insert into ss_findings (audit, campus, area, summary, found_on, due_on, owner, status, proof, closed_by, closed_on, sample, created_by)
+    values (au, null, 'Training', 'Substitute orientation did not cover the standard response terms (sample)', d0 - 35, d0 + 55, dir, 'Closed',
+            'Orientation slides updated; sign-in sheets in the safety office (sample)', dir, d0 - 5, true, dir);
+  insert into ss_audits (kind, campus, notice_on, report_on, kept_at, note, sample, created_by)
+    values ('Intruder detection audit', lms, d0 - 27, d0 - 20, 'Safety office (sample)', 'Sample data: no audit was done', true, dir) returning id into ida;
+  insert into ss_findings (audit, campus, area, summary, found_on, due_on, state_finding, owner, staff_trained_on, committee_reviewed_on, sample, created_by)
+    values (ida, lms, 'Access control', 'A visitor reached a classroom hallway without being stopped (sample)', d0 - 20, d0 + 40, true, marcus, d0 - 8, null, true, dir);
+
+  -- ---------------------------------------------------------------- coverage, training and people duties
+  insert into ss_coverage (campus, year, how, officer_kind, officers, alternative_standard, note, sample, created_by) values
+    (rbe, yr, 'Armed officer present', 'School resource officer', 1, null, 'Sample data', true, dir),
+    (lms, yr, 'Armed officer present', 'District police officer', 1, null, 'Sample data', true, dir),
+    (fhs, yr, 'Good cause exception', null, 0, 'Two trained staff and a camera feed to dispatch (sample data)', 'Sample data', true, dir);
+  insert into ss_training_counts (year, as_of, in_scope, trained, kept_at, sample, created_by) values (yr, d0 - 7, 412, 198, 'Training system export (sample)', true, dir);
+  insert into ss_people_log (kind, on_day, person, note, sample, created_by) values
+    ('Public information officer appointed', d0 - 200, dir, 'Sample data', true, dir),
+    ('Public information officer certified', d0 - 150, dir, 'Sample data', true, dir),
+    ('Sheriff meeting attended', d0 - 60, dir, 'Sample data: no such meeting was held', true, dir);
+
+  -- ---------------------------------------------------------------- equipment
+  insert into ss_equipment (campus, kind, location, tag, installed_on, expires_on, sample, created_by) values
+    (rbe, 'Silent panic alert', 'Room 101', 'PA-101', d0 - 200, null, true, spec),
+    (rbe, 'Silent panic alert', 'Room 102', 'PA-102', d0 - 200, null, true, spec),
+    (rbe, 'AED', 'Front office', 'AED-1', d0 - 400, d0 + 20, true, spec),
+    (rbe, 'Bleeding control station', 'Gym', null, d0 - 300, null, true, spec),
+    (lms, 'Silent panic alert', 'Room 210', 'PA-210', d0 - 180, null, true, spec),
+    (lms, 'Breaching tool', 'Front office, locked cabinet', null, d0 - 100, null, true, spec),
+    (lms, 'Ballistic shield', 'Front office, locked cabinet', null, d0 - 100, null, true, spec),
+    (fhs, 'Breaching tool', 'Police office', null, d0 - 100, null, true, spec),
+    (fhs, 'Opioid antagonist', 'Nurse''s office', null, d0 - 50, d0 + 300, true, spec);
+  insert into ss_equipment_tests (equipment, tested_on, passed, note, sample, created_by)
+    select e.id, d0 - 14, true, 'Signal reached dispatch (sample)', true, spec from ss_equipment e where e.org_id = t and e.kind = 'Silent panic alert';
+  insert into ss_equipment (campus, kind, location, tag, installed_on, sample, created_by)
+    values (rbe, 'Radio', 'Front office', 'R-1', d0 - 300, true, spec) returning id into eq;
+  def := _ss_open_deficiency(rbe, null, 'Radio, Front office, R-1', 'Equipment test', null, 'Does not work', 'Could not reach the far field. Sample data.', 'Front office');
+  update ss_deficiencies set sample = true, reported_by = spec where id = def;
+  update ss_deficiency_steps set person = spec where deficiency = def and person is null;
+  insert into ss_equipment_tests (equipment, tested_on, passed, note, deficiency, sample, created_by)
+    values (eq, d0 - 3, false, 'Could not reach the far field (sample)', def, true, spec);
+end $seed$;

@@ -24,6 +24,15 @@ const CALLS = [
   ['ss_deficiencies', 'safety_director', `ss_deficiencies(${CAMPUS}, 'Open')`],
   ['ss_drills', 'safety_director', `ss_drills(${CAMPUS})`],
   ['ss_exercises', 'safety_director', 'ss_exercises(null)'],
+  ['ss_plans', 'safety_director', 'ss_plans(null)'],
+  ['ss_plans@safety_principal', 'safety_principal', 'ss_plans(null)'],
+  ['ss_site_plans', 'safety_director', `ss_site_plans(${CAMPUS})`],
+  ['ss_committee', 'safety_director', 'ss_committee()'],
+  ['ss_audits', 'safety_director', 'ss_audits()'],
+  ['ss_findings', 'safety_director', "ss_findings(null, 'All')"],
+  ['ss_findings@safety_principal', 'safety_principal', "ss_findings(null, 'Open')"],
+  ['ss_people', 'safety_director', 'ss_people()'],
+  ['ss_equipment', 'safety_director', `ss_equipment(${CAMPUS})`],
 ];
 const U = 'ef000000-0000-0000-0000-000000000013';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `
