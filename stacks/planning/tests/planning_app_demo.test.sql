@@ -84,7 +84,11 @@ select t_ok(fp_review(:'fr'::uuid, false, 'The sign-in sheet is missing.') ->> '
 
 -- ===== Filing federal documentation, on its own screen =====
 select pl_as('campus_principal');
-select pl_item('federal_programs.evidence') as req \gset
+-- One with nothing filed yet. The requirement returned above is on this list too, with its file, and keys are random,
+-- so the first key alone would sometimes pick it.
+select i ->> 'key' as req from jsonb_array_elements(my_work() -> 'items') i
+ where i ->> 'source' = 'federal_programs.evidence' and federal_requirement_card((i ->> 'key')::uuid) ->> 'status' = 'Assigned'
+ order by i ->> 'key' limit 1 \gset
 select t_ok((federal_requirement_card(:'req'::uuid) ->> 'allowed')::boolean, 'The requirement opens on the phone');
 select t_ok((federal_requirement_card(:'req'::uuid) ->> 'may_attach')::boolean and not (federal_requirement_card(:'req'::uuid) ->> 'may_submit')::boolean,
             'Files can be added; there is nothing to submit yet');

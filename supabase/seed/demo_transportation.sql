@@ -490,7 +490,9 @@ begin
   select id into acct from records where org_id = t and kind = 'account_code' and key = 'TRIPS';
   if rbe is null or lms is null or fhs is null or acct is null then return; end if;
 
-  -- Inspections: the last ten school days, the driver's own bus, before and after the runs.
+  -- Inspections: the last ten school days, the driver's own bus, before and after the runs. Once only: a load that
+  -- found no school days ahead for the trips below still left these, and the next load adds only the trips.
+  if not exists (select 1 from tr_inspections where org_id = t and kind = 'Post-trip') then
   for r in select rt.id route, rt.vehicle, dr.id driver, dr.person, v.number from tr_routes rt
              join tr_drivers dr on dr.id = rt.driver join tr_vehicles v on v.id = rt.vehicle
             where rt.org_id = t and v.status = 'In service' loop
@@ -512,17 +514,19 @@ begin
       n := n + 1;
     end loop;
   end loop;
+  end if;
 
-  -- School days to hang trips on.
-  select max(g::date) into past from generate_series(d0 - 30, d0 - 7, interval '1 day') g where is_school_day(g::date, rbe);
-  select min(g::date) into soon from generate_series(d0 + 2, d0 + 9, interval '1 day') g where is_school_day(g::date, fhs);
-  select min(g::date) into f1 from generate_series(d0 + 12, d0 + 45, interval '1 day') g where is_school_day(g::date, lms);
-  select min(g::date) into f2 from generate_series(f1 + 2, d0 + 55, interval '1 day') g where is_school_day(g::date, fhs);
-  select min(g::date) into f3 from generate_series(f2 + 2, d0 + 65, interval '1 day') g where is_school_day(g::date, rbe);
-  select min(g::date) into f4 from generate_series(f3 + 3, d0 + 75, interval '1 day') g where is_school_day(g::date, lms);
+  -- School days to hang trips on. The windows are wide enough to reach past a winter or spring break: a load during
+  -- one finds the first school days after it.
+  select max(g::date) into past from generate_series(d0 - 60, d0 - 7, interval '1 day') g where is_school_day(g::date, rbe);
+  select min(g::date) into soon from generate_series(d0 + 2, d0 + 45, interval '1 day') g where is_school_day(g::date, fhs);
+  select min(g::date) into f1 from generate_series(greatest(d0 + 12, soon + 10), soon + 60, interval '1 day') g where is_school_day(g::date, lms);
+  select min(g::date) into f2 from generate_series(f1 + 2, f1 + 30, interval '1 day') g where is_school_day(g::date, fhs);
+  select min(g::date) into f3 from generate_series(f2 + 2, f2 + 30, interval '1 day') g where is_school_day(g::date, rbe);
+  select min(g::date) into f4 from generate_series(f3 + 3, f3 + 30, interval '1 day') g where is_school_day(g::date, lms);
   if past is null or soon is null or f4 is null then return; end if;
 
-  -- Founders: a game in two school days with no bus yet, so Transportation sees it first.
+  -- Founders: a game on the first school day at least two days out, with no bus yet, so Transportation sees it first.
   insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample) values
     (fhs, 'Extracurricular', 'Varsity volleyball away game', 'Northgate High gym (made up)', (soon + time '15:45') at time zone z, (soon + time '21:30') at time zone z,
      14, 3, 34, acct, hannah, now() - interval '2 days', true);
