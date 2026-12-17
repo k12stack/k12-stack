@@ -2892,6 +2892,26 @@
           }
         }
       }
+    },
+    "Things you can ask": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que puedes preguntar"
+          }
+        }
+      }
+    },
+    "Tap one to ask it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca una para preguntarla."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

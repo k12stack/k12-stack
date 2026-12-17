@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
     @State private var draft = ""
+    @State private var askInfo = false
     @FocusState private var typing: Bool
 
     private let end = "end"
@@ -21,9 +22,6 @@ struct HomeView: View {
                         sharingNote
                         workOrders
                         waiting
-                        if model.entries.isEmpty, model.pending == nil {
-                            starters
-                        }
                         ForEach(model.entries) { entry in
                             row(entry)
                         }
@@ -78,6 +76,12 @@ struct HomeView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { askBar }
+            .sheet(isPresented: $askInfo) {
+                AskInfoSheet(offers: model.offers) { offer in
+                    askInfo = false
+                    Task { await model.open(offer) }
+                }
+            }
             .sheet(isPresented: $model.settingsOpen) {
                 SettingsView()
                     .environment(model)
@@ -294,25 +298,6 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private var starters: some View {
-        if !model.offers.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("You can ask")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(model.offers) { offer in
-                    Button(offer.title) {
-                        Task { await model.open(offer) }
-                    }
-                    .buttonStyle(.glass)
-                }
-                Text("With the app closed, say \"Hey Siri, ask K12 Stack\" and then what you need.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
     @ViewBuilder private func row(_ entry: Entry) -> some View {
         switch entry.body {
         case let .said(text):
@@ -394,6 +379,17 @@ struct HomeView: View {
 
     private var askBar: some View {
         HStack(alignment: .bottom, spacing: 8) {
+            // What the person can ask, and the Siri phrase, behind one button rather than a list on the screen.
+            if !model.offers.isEmpty {
+                Button {
+                    askInfo = true
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.title2)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel("Things you can ask")
+            }
             TextField(model.question == nil ? "Ask, or say what you need" : "Your answer", text: $draft, axis: .vertical)
                 .lineLimit(1...4)
                 .textFieldStyle(.plain)
@@ -432,5 +428,42 @@ struct SectionHeading: View {
             .font(.headline)
             .padding(.horizontal, 4)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The things the person can ask, each a button that asks it, and how to ask Siri with the app closed.
+private struct AskInfoSheet: View {
+    let offers: [Offer]
+    let ask: (Offer) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Tap one to ask it.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    ForEach(offers) { offer in
+                        Button(offer.title) { ask(offer) }
+                            .buttonStyle(.glass)
+                    }
+                    Text("With the app closed, say \"Hey Siri, ask K12 Stack\" and then what you need.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 8)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+            }
+            .navigationTitle("You can ask")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
