@@ -1,4 +1,4 @@
--- Demo district: cleanliness inspections in the Work Order Stack (0255). Synthetic only; never run in a real district.
+-- Demo district: cleanliness inspections in the Work Order Stack (0270). Synthetic only; never run in a real district.
 -- Run after demo.sql (it uses the demo campuses and the Maintenance department).
 -- Everything here is SAMPLE DATA: each inspection is flagged sample, so the screen labels it.
 -- Shows: a custodial supervisor's login; six campuses walked about once a month for six months; Riverbend getting

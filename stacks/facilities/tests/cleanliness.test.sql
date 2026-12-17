@@ -1,4 +1,4 @@
--- Cleanliness inspections (0255): five levels, a level for each area on a campus walk, supervisors and above only,
+-- Cleanliness inspections (0270): five levels, a level for each area on a campus walk, supervisors and above only,
 -- follow-up work, and the numbers behind "how clean are my schools".
 -- Run: core/tests/run.sh stacks/facilities/tests/cleanliness.test.sql
 \set SAM  '00000000-0000-0000-0000-000000000002'

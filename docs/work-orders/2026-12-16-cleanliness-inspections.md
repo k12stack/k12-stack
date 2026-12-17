@@ -3,7 +3,7 @@
 Opened 2026-12-16 at the owner's direction: "I want inspections in the maintenance module if they are not there. It
 needs to be grounded in cleanliness levels and the supervisors and up can access the inspections. They cover the
 different locations that should be checked and the levels of cleanliness to choose. I need to know how clean my
-schools are." The database part is `supabase/migrations/0255_cleanliness_inspections.sql`; the screen is
+schools are." The database part is `supabase/migrations/0270_cleanliness_inspections.sql`; the screen is
 `app/facilities-cleanliness.js`.
 
 One pull request. Nothing merges, reaches a database or reloads the demo without the owner's word.

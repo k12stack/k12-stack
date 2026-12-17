@@ -1,4 +1,4 @@
-// Cleanliness inspections (app/facilities-cleanliness.js, 0255). What is tested is what the screen says and sends from
+// Cleanliness inspections (app/facilities-cleanliness.js, 0270). What is tested is what the screen says and sends from
 // an answer of the server, and the whole screen drawn from one; the dialogs and clicks run only in a browser. The scorecard is the one recorded from the
 // demo district (facilities-fixtures.js); stacks/facilities/tests/cleanliness.test.sql checks the server.
 import { test } from 'node:test';

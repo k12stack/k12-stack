@@ -1,4 +1,4 @@
--- 0255 Cleanliness inspections for the Work Order Stack (docs/work-orders/2026-12-16-cleanliness-inspections.md).
+-- 0270 Cleanliness inspections for the Work Order Stack (docs/work-orders/2026-12-16-cleanliness-inspections.md).
 --
 -- The owner, 2026-12-16: "I want inspections in the maintenance module if they are not there. It needs to be grounded in
 -- cleanliness levels and the supervisors and up can access the inspections. They cover the different locations that

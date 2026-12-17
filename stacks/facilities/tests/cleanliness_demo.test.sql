@@ -1,4 +1,4 @@
--- Cleanliness inspections on the demo district (0255, demo_cleanliness.sql), through the same sandbox and logins a
+-- Cleanliness inspections on the demo district (0270, demo_cleanliness.sql), through the same sandbox and logins a
 -- visitor uses: the Custodial Supervisor reads and records, the technician is refused, the superintendent reads only.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_cleanliness.sql

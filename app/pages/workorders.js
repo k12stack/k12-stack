@@ -168,7 +168,7 @@ const pages = {
       `<p class="muted small">FCI bands follow common practice: under 5% good, 5–10% fair, over 10% poor.</p>`;
   },
 
-  // How clean the campuses are, from supervisors' walks (0255). Supervisors and above: the server decides.
+  // How clean the campuses are, from supervisors' walks (0270). Supervisors and above: the server decides.
   async Cleanliness() { await cleanlinessScreen(); },
 
   async Parts() {

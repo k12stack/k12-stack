@@ -1,4 +1,4 @@
-// Cleanliness inspections (0255): the Maintenance screen that answers "how clean are my schools". A supervisor walks a
+// Cleanliness inspections (0270): the Maintenance screen that answers "how clean are my schools". A supervisor walks a
 // campus and gives each area one of five levels, 1 the cleanest. The server decides who may read and record
 // (cleanliness_scorecard, cleanliness_walks, record_cleanliness_inspection); this words its answers and draws them.
 // The five levels are APPA's custodial appearance levels; the targets follow the federal Planning Guide for
