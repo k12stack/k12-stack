@@ -154,7 +154,7 @@ export default {
       "id": "work_orders",
       "name": "Work Order Stack",
       "tag": "Maintenance",
-      "blurb": "Work orders with response deadlines and escalation, assets and preventive maintenance, inspections, parts and campus health with FCI.",
+      "blurb": "Work orders with response deadlines and escalation, assets and preventive maintenance, inspections, cleanliness levels by campus, parts and campus health with FCI.",
       "group": "operations",
       "status": "live",
       "sort": 1,
@@ -165,6 +165,7 @@ export default {
         "Assets and PM",
         "Inspections",
         "Campus health",
+        "Cleanliness",
         "Parts"
       ],
       "menus": {
@@ -174,6 +175,7 @@ export default {
           "Assets and PM",
           "Inspections",
           "Campus health",
+          "Cleanliness",
           "Parts",
           "Signatures",
           "Settings",
@@ -200,7 +202,8 @@ export default {
       ],
       "mounts": [],
       "seeds": [
-        "demo.sql"
+        "demo.sql",
+        "demo_cleanliness.sql"
       ],
       "demoRoles": [
         "Director of Maintenance",

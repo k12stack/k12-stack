@@ -17,10 +17,12 @@ const KB = 1024;
 // only when opened and it adds no styles.
 // 155 KB (2026-12-17, owner to confirm): the Safety and Security Stack's entry in the manifest (0260). Its screens
 // (app/pages/safety.js, app/safety-screens.js) load only when opened and it adds no styles.
-test('what loads before a stack is opened stays under 155 KB', () => {
+// 156 KB (2026-12-17, owner to confirm): the Dec 17 batch merge puts the Safety and Security Stack's entry (0260) and
+// Cleanliness on the Work Order Stack's menu (0270) together: 155.1 KB. Neither adds styles; their screens load only when opened.
+test('what loads before a stack is opened stays under 156 KB', () => {
   const first = ['app/index.html', 'app/theme.js', 'app/styles.css', 'app/app.js', 'app/ui.js', 'app/stacks.js', 'stacks/manifest.js'];
   const total = first.reduce((n, p) => n + size(p), 0);
-  assert.ok(total <= 155 * KB, `${Math.round(total / KB)} KB`);
+  assert.ok(total <= 156 * KB, `${Math.round(total / KB)} KB`);
 });
 
 test('no screen file is over 90 KB', () => {

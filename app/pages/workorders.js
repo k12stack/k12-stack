@@ -1,6 +1,7 @@
-// Work Order Stack: work orders with response deadlines, assets and PM, inspections, parts, campus health and FCI.
+// Work Order Stack: work orders with response deadlines, assets and PM, inspections, cleanliness, parts, campus health and FCI.
 import { main, esc, money, num, day, when, ago, sel, act, bind, pill, status, bar, table, kpis, head, card, tabs,
          records, peopleNames, formDialog, openDialog, formData, $ } from '../ui.js';
+import { cleanlinessScreen } from '../facilities-cleanliness.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Emergency'];
 const STATUSES = ['Open', 'Dispatched', 'In progress', 'On hold', 'Completed'];
@@ -166,6 +167,9 @@ const pages = {
         { h: 'PM overdue', k: 'pm_overdue', num: true }, { h: 'FCI', num: true, html: h => h.fci == null ? '' : `${(h.fci * 100).toFixed(1)}% ${h.fci > 0.1 ? pill('Poor', 'bad') : h.fci > 0.05 ? pill('Fair', 'warn') : pill('Good', 'ok')}` }]) +
       `<p class="muted small">FCI bands follow common practice: under 5% good, 5–10% fair, over 10% poor.</p>`;
   },
+
+  // How clean the campuses are, from supervisors' walks (0270). Supervisors and above: the server decides.
+  async Cleanliness() { await cleanlinessScreen(); },
 
   async Parts() {
     const [inv, used, R] = await Promise.all([sel('inventory', '*'), sel('work_order_parts', '*', q => q.order('issued_at', { ascending: false }).limit(50)), records(['item', 'location'])]);
