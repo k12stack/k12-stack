@@ -887,8 +887,8 @@ await page.evaluate(() => document.querySelector('#dlg').close());
 await page.goto(base + '/#/business_office/contracts'); await settled();
 ok(await page.locator('#coop').count() === 1, 'Contracts can be recorded as cooperative contracts (BF-14)');
 await page.goto(base + '/#/business_office/cards-and-travel'); await settled();
-ok(await page.locator('#imp').count() === 1 && await page.locator('#trip').count() === 1 && /mileage not set a mile/.test(await page.locator('main').innerText()),
-   'Cards and travel imports statements, requests travel, and says the district has not set its rates (BF-15)');
+ok(await page.locator('#imp').count() === 1 && await page.locator('#trip').count() === 1 && /mileage (not set|\$\d[\d.,]*) a mile/.test(await page.locator('main').innerText()),
+   'Cards and travel imports statements, requests travel, and shows the district\'s mileage rate or that it is not set (BF-15)');
 await page.goto(base + '/#/business_office/receivables'); await settled();
 ok(await page.locator('#bill').count() === 1 && /Over 90 days/.test(await page.locator('main').innerText()), 'Receivables bills outside parties and shows them by age (BF-22)');
 await page.goto(base + '/#/business_office/activity-funds'); await settled();
