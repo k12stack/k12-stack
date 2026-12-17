@@ -163,6 +163,22 @@ actor Backend: ServerTransport {
         }
     }
 
+    /// Read one stored document (federal documentation, a pay application), as the signed-in person. The bucket's own
+    /// rule keeps it inside the person's district.
+    func downloadDocument(path: String) async throws -> Data {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        guard let made = requests.downloadDocument(path: path, accessToken: token) else { throw ServerError.unreadable }
+        do {
+            return try await Self.send(made, on: network)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.downloadDocument(path: path, accessToken: fresh) else { throw ServerError.unreadable }
+            return try await Self.send(again, on: network)
+        }
+    }
+
     /// The demo district's people, once each (demo_people). Empty where the server is a district's own and has no demo.
     func demoPeople() async -> [DemoPerson] {
         guard let reply = try? await call(.demo_people, .object([:])) else { return [] }

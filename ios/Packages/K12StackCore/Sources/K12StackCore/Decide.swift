@@ -161,6 +161,64 @@ public struct Decision: Sendable, Equatable {
                 Option(choice: .hold, label: "Hold", effect: "Leaves it on your list. Nothing is built.", call: nil),
             ]
             note = "Nothing to decline here: the invoices are already approved."
+        case ("planning.approve", _):
+            // A campus or district improvement plan submitted for approval (Planning 0214). pf_decide_plan checks again
+            // that this person may, that they didn't submit it, and that nothing the plan needs is missing.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the plan. Its content is sealed, and whoever submitted it is told.",
+                       call: .pf_decide_plan),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to whoever submitted it.", call: nil),
+                Option(choice: .decline, label: "Return",
+                       effect: "Sends it back with your reason, so whoever submitted it can change it and submit it again.",
+                       needsReason: true, call: .pf_decide_plan),
+            ]
+            note = "Planning has no hold step for a plan, so Hold only keeps it on your list."
+        case ("planning.action", _):
+            // An action step of a plan's strategy, assigned to this person (Planning 0214).
+            options = [
+                Option(choice: .approve, label: "Mark it done",
+                       effect: "Marks the step done, with your note on how it went if you add one. The plan shows it.",
+                       call: .pf_complete_action),
+                Option(choice: .hold, label: "Not yet", effect: "Leaves it on your list. Nothing changes on the plan.", call: nil),
+            ]
+            note = "To change or drop the step, ask whoever leads the plan."
+        case ("federal_programs.review", _):
+            // Documentation a campus submitted for a federal requirement (Federal Programs 0221). fp_review checks again
+            // that this person reviews it and that they didn't submit it.
+            options = [
+                Option(choice: .approve, label: "Accept",
+                       effect: "Accepts the documentation. The requirement is met, and whoever submitted it is told.",
+                       call: .fp_review),
+                Option(choice: .hold, label: "Under review",
+                       effect: "Marks it under review, so whoever submitted it sees that you have it.",
+                       call: .fp_review),
+                Option(choice: .decline, label: "Return",
+                       effect: "Sends it back with what is missing, so the campus can file it and submit it again.",
+                       needsReason: true, call: .fp_review),
+            ]
+        case ("governance.owned", "directive"):
+            // A Board directive this person owns (Governance 0167). save_directive checks again that this person may
+            // close it; Board Services closes it otherwise.
+            options = [
+                Option(choice: .approve, label: "Mark it done",
+                       effect: "Closes the directive as done, with your note on how it was completed.",
+                       needsReason: true, call: .save_directive),
+                Option(choice: .hold, label: "Hold", effect: "Keeps it open on your list. Nothing changes.", call: nil),
+                Option(choice: .decline, label: "Drop it",
+                       effect: "Closes the directive as dropped, with your reason.",
+                       needsReason: true, call: .save_directive),
+            ]
+        case ("governance.owned", "priority"):
+            options = [
+                Option(choice: .approve, label: "Mark it done",
+                       effect: "Marks the priority done, with your note.",
+                       needsReason: true, call: .save_priority),
+                Option(choice: .hold, label: "Keep it going", effect: "Keeps it active on your list. Nothing changes.", call: nil),
+                Option(choice: .decline, label: "Drop it",
+                       effect: "Marks the priority dropped, with your reason.",
+                       needsReason: true, call: .save_priority),
+            ]
         default:
             return nil
         }
@@ -233,6 +291,21 @@ public struct Decision: Sendable, Equatable {
             var args: [String: JSONValue] = ["p_report": id, "p_approve": .bool(option.choice == .approve)]
             if !reason.isEmpty { args["p_note"] = .string(reason) }
             return .object(args)
+        case .pf_decide_plan:
+            var args: [String: JSONValue] = ["p_id": id, "p_approve": .bool(option.choice == .approve)]
+            if !reason.isEmpty { args["p_reason"] = .string(reason) }
+            return .object(args)
+        case .pf_complete_action:
+            var args: [String: JSONValue] = ["p_id": id]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
+        case .fp_review:
+            let accept: JSONValue = option.choice == .approve ? .bool(true) : option.choice == .decline ? .bool(false) : .null
+            var args: [String: JSONValue] = ["p_requirement": id, "p_accept": accept]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
+        case .save_directive, .save_priority:
+            return .object(["p_id": id, "p_fields": GovernanceItem.fields(option, reason: reason)])
         default:
             return nil
         }
@@ -241,6 +314,15 @@ public struct Decision: Sendable, Equatable {
     /// Said once the choice is done.
     public static func done(_ option: Option) -> String {
         switch (option.choice, option.call) {
+        case (.approve, .some(.pf_decide_plan)): return "Approved. The plan is sealed, and whoever submitted it is told."
+        case (.decline, .some(.pf_decide_plan)): return "Returned with your reason. Whoever submitted it is told."
+        case (.approve, .some(.pf_complete_action)): return "Marked done. The plan shows it."
+        case (.approve, .some(.fp_review)): return "Accepted. Whoever submitted it is told."
+        case (.hold, .some(.fp_review)): return "Marked under review. Whoever submitted it sees that you have it."
+        case (.decline, .some(.fp_review)): return "Returned with what is missing. The campus is told."
+        case (.approve, .some(.save_directive)), (.approve, .some(.save_priority)): return "Marked done, with your note."
+        case (.decline, .some(.save_directive)), (.decline, .some(.save_priority)): return "Dropped, with your reason."
+        case (.hold, nil) where option.label == "Not yet": return "Not yet. It stays on your list."
         case (.approve, .some(.certify_pay_app)): return "Certified. It goes to the construction director next."
         case (.approve, .some(.approve_pay_app)): return "Approved. Accounts Payable pays it next."
         case (.approve, .some(.enter_inbox_invoice)): return "Entered. Whoever sent it is told where it stands."
