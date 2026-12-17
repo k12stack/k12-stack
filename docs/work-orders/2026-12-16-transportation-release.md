@@ -9,7 +9,7 @@ script, playing the district's Director of Transportation (decision T8), and the
 Sign in on the demo's sign-in page as **Director of Transportation** (Lena Okafor, made up). Each step says what to
 look for. None of these screens has run in a browser yet, so this is also their first run.
 
-1. **Overview.** One run has more riders than seats, one route has no driver, and riders wait for a reason they ride.
+1. **Overview.** Two runs have more riders than seats, one route has no driver, and riders wait for a reason they ride.
    Each opens the screen where it is fixed.
 2. **What the rules ask.** Every Texas and federal source with the day it was read; the ones that could not be read
    say NOT READ, and their items say Pause and confirm. Nothing says the district meets a rule.

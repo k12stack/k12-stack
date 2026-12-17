@@ -6,7 +6,7 @@
 -- (0240), and one made-up hazardous area with the made-up board policy it rests on. No distance here was measured on
 -- a real road: each is a number a person is said to have read off this map, and most still wait to be confirmed,
 -- because that is what a district would see in its first week.
--- One run has more riders than its bus has seats, one rider waits for a person to look, and one route has no driver.
+-- Route 3's two runs (morning and afternoon) have more riders than its bus has seats, one rider waits for a person to look, and one route has no driver.
 do $seed$
 declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
@@ -43,7 +43,7 @@ begin
   update authority_rules set department = 'transportation' where org_id = t and action like 'transportation.%' and role_min is not null;
 
   insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
-    ('transportation_director', 'Transportation Stack', 'Open the overview: one run has more riders than seats, one route has no driver, and riders wait for you to confirm why they ride.', dir, 120, 'transportation', 'Director of Transportation', true),
+    ('transportation_director', 'Transportation Stack', 'Open the overview: two runs have more riders than seats, one route has no driver, and riders wait for you to confirm why they ride.', dir, 120, 'transportation', 'Director of Transportation', true),
     ('transportation_specialist', 'Transportation Stack', 'Open Riders and assign a rider to a run. Then open that rider''s home and stop: it asks for a reason and keeps it.', spec, 121, 'transportation', 'Routing Specialist', false)
   on conflict (key) do nothing;
 
@@ -454,3 +454,53 @@ begin
   insert into tr_report_dates (report, due_on, basis, remind_days, confirmed_by, sample)
     values ('Operations Report', d0 + 14, 'Sample data: a made-up due date for the demo, not one the State set.', 30, spec, true);
 end $seed$;
+
+-- A sandbox moves every date forward by the whole weeks since the district was seeded (0185). This file was first loaded
+-- on a later day than the district was seeded, and every row here is dated from the day it was loaded, so in a new
+-- sandbox "moved last week" read as next week. Date the rows from the seeding instead, by whole weeks so each keeps its
+-- weekday: every Transportation table, and the dates this file wrote for its own made-up people (their credentials,
+-- background checks and Hana's absence). The depots are the first rows this file writes, so their date says when it was
+-- loaded; once they are moved there is nothing left to do, and loading the file again moves nothing.
+do $backdate$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  ours uuid[] := array['e2000000-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-000000000002',
+                       'e2000000-0000-0000-0000-000000000011', 'e2000000-0000-0000-0000-000000000012',
+                       'e2000000-0000-0000-0000-000000000013', 'e2000000-0000-0000-0000-000000000014',
+                       'e2000000-0000-0000-0000-000000000015']::uuid[];
+  lag interval; c record; a record; sets text; keycol text;
+begin
+  select make_interval(days => (floor((min(d.created_at)::date - o.seeded_at::date) / 7.0) * 7)::int) into lag
+    from tr_depots d join organizations o on o.id = d.org_id where d.org_id = t group by o.seeded_at;
+  if lag is null or lag <= interval '0' then return; end if;
+  perform set_config('k12.org', t::text, true);
+  perform set_config('k12.cloning', 'on', true);          -- as a sandbox copy does: no versions, keeps or posted subs
+  for c in select k.oid::regclass as tbl, k.relname from pg_class k join pg_namespace s on s.oid = k.relnamespace
+            where s.nspname = 'public' and k.relkind = 'r'
+              and (k.relname like 'tr\_%' or k.relname in ('people', 'employee_credentials', 'background_checks', 'absences'))
+              and exists (select 1 from pg_attribute x where x.attrelid = k.oid and x.attname = 'org_id' and not x.attisdropped) loop
+    sets := '';
+    for a in select x.attname, format_type(x.atttypid, x.atttypmod) as typ from pg_attribute x
+              where x.attrelid = c.tbl and x.attnum > 0 and not x.attisdropped and x.attgenerated = ''
+                and format_type(x.atttypid, x.atttypmod) in ('timestamp with time zone', 'date', 'tstzrange') order by x.attnum loop
+      sets := sets || case when sets = '' then '' else ', ' end || format('%I = ', a.attname) || case
+        -- a column that must be the first of a month moves by whole months, as the sandbox copy moves it (0180)
+        when a.typ = 'date' and exists (select 1 from pg_constraint k where k.conrelid = c.tbl and k.contype = 'c'
+                 and pg_get_constraintdef(k.oid) ~* ('EXTRACT\(day FROM ' || a.attname || '\) = \(?1\M'))
+          then format('(%I - make_interval(months => %s))::date', a.attname, round(extract(epoch from lag) / 86400 / 30.4375)::int)
+        when a.typ = 'date' then format('(%I - %L::interval)::date', a.attname, lag)
+        when a.typ = 'tstzrange'
+          then format('tstzrange(lower(%I) - %L::interval, upper(%I) - %L::interval, ''[)'')', a.attname, lag, a.attname, lag)
+        else format('%I - %L::interval', a.attname, lag) end;
+    end loop;
+    continue when sets = '';
+    keycol := case c.relname when 'people' then 'id' when 'employee_credentials' then 'person' when 'background_checks' then 'person'
+                             when 'absences' then 'person' end;
+    if keycol is null then
+      execute format('update %s set %s where org_id = $1', c.tbl, sets) using t;
+    else
+      execute format('update %s set %s where org_id = $1 and %I = any ($2)', c.tbl, sets, keycol) using t, ours;
+    end if;
+  end loop;
+  perform set_config('k12.cloning', '', true);
+end $backdate$;

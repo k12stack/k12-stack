@@ -331,6 +331,9 @@ select t_ok((select count(*) from sr_cards) = 70 and not exists (select 1 from s
             and not exists (select 1 from sr_cards where card::text ~ '-9[67]\.[0-9]{2,}'),
   'Every demo rider''s check card has an estimate that agrees with the distance on record, the seven hazardous-area riders live inside the sample area, and no card carries a point');
 select set_config('request.jwt.claims', sr_claim('transportation_director'), true);
+select t_ok((tr_overview() ->> 'runs_over')::int = 2
+            and (select description from demo_personas where key = 'transportation_director') ilike '%two runs have more riders than seats%',
+  'The director''s login hint counts the runs with more riders than seats the way the overview does');
 select t_ok((tr_confirm_eligibility((select rider::uuid from sr_cards where card #>> '{record,category}' = 'Hazardous area' order by rider limit 1)) ->> 'allowed')::boolean,
   'The director confirms a sample hazardous-area rider: a measured distance under two miles, an area in a confirmed policy, recorded by someone else');
 select set_config('request.jwt.claims', sr_claim('supt_transportation'), true);

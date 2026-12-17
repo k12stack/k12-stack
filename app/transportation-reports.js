@@ -18,7 +18,15 @@ const CHECK = 'Worked out from the records. Check before using.';
 export const statePill = s => s === 'Confirmed' || s === 'Filed' ? pill(s, 'ok') : s === 'Worked out' ? pill(s)
   : s === 'Suggested' ? pill('Suggested, check', 'warn') : pill(s || 'Pause and confirm', 'warn');
 const looksHtml = l => (l || []).length ? `<ul class="small">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<span class="muted small">Nothing to look at</span>';
-const ruleHtml = r => r ? `<p class="muted small"><b>${esc(r.citation || '')}${r.cite ? ', ' + esc(r.cite) : ''}.</b> ${esc(r.asks || '')}${r.confirm ? ' <i>Confirm first: ' + esc(r.confirm) + '</i>' : ''}</p>` : '';
+// The source's own name for a rule often already names its section ("Tex. Transp. Code 545.2535 and 545.426"); the
+// section is added only when the name does not already hold it, so no rule reads "545.426, 545.426".
+export const citeText = r => {
+  const c = r?.citation || '', s = r?.cite || '';
+  if (!s) return c;
+  const held = new RegExp(`(^|[^\\d.])${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\d])`).test(c);
+  return held ? c : c ? `${c}, ${s}` : s;
+};
+const ruleHtml = r => r ? `<p class="muted small"><b>${esc(citeText(r))}.</b> ${esc(r.asks || '')}${r.confirm ? ' <i>Confirm first: ' + esc(r.confirm) + '</i>' : ''}</p>` : '';
 const sample = x => x?.sample ? ' ' + pill('Sample data', 'warn') : '';
 const blank = v => v === '' || v == null ? null : v;
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
