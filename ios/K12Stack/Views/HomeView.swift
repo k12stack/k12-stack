@@ -104,6 +104,7 @@ struct HomeView: View {
                 case .scan: ScanView()
                 case let .campuses(key): CampusesView(focus: key)
                 case .staffMap: StaffMapView()
+                case let .decide(item): ToDoView(itemID: item.id, fallback: item)
                 }
             }
         }
@@ -315,7 +316,9 @@ struct HomeView: View {
         case let .answer(reply, title):
             VStack(alignment: .leading, spacing: 6) {
                 AnswerCard(reply: reply, title: title)
-                if let link = model.webLink(reply.link) {
+                if !reply.steps.isEmpty {
+                    GuidedStepsView(steps: reply.steps)
+                } else if let link = model.webLink(reply.link) {
                     Button("Open in K12 Stack") { openURL(link) }
                         .font(.footnote)
                 }

@@ -45,6 +45,9 @@ enum Route: Hashable {
     case campuses(String?)
     /// A supervisor's map of their own staff who chose to share their location (2026-12-16).
     case staffMap
+    /// A step of a guided answer that is the person's own, on the decision card (Capital 0249). The item comes with
+    /// the answer, so the card opens even before the list has loaded it.
+    case decide(WorkItem)
 }
 
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
@@ -662,6 +665,17 @@ final class AppModel {
         do {
             let reply = try await backend.call(call, args)
             return reply["allowed"]?.bool == false ? (reply["reason"]?.string ?? "K12 Stack did not allow that.") : nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Asks whoever owns a step of a guided answer to take it (nudge_step, Capital 0249). The ask goes on their
+    /// K12 Stack list and their phone, never by email. Returns the stack's own sentence about who was asked.
+    func nudge(_ step: GuidedStep) async -> String {
+        guard let args = step.nudgeArgs else { return "There is no one to ask about this step." }
+        do {
+            return GuidedStep.nudged(try await backend.call(.nudge_step, args))
         } catch {
             return Assistant.message(error)
         }

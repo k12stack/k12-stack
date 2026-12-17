@@ -58,6 +58,9 @@ const MAY_CALL = [
   'work_order_photo_path', 'add_work_order_photo', 'work_order_photos',
   // "Your technician is on site" (0236): the technician's own switch; arriving sends only the work order's number
   'arrival_notices', 'set_arrival_notices', 'work_order_arrived',
+  // Construction pay applications (0010, 0249): certifying, approving or returning one on the decision card, and
+  // asking whoever owns a step. Each checks again who may; the ask stays inside K12 Stack.
+  'certify_pay_app', 'approve_pay_app', 'return_pay_app', 'nudge_step',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
@@ -491,4 +494,20 @@ test('the Apple Watch holds no sign-in, reaches no server, and approves only on 
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
   assert.ok(/LocalSettings\.watchApprovals = false/.test(body), 'signing out turns watch approvals off');
+});
+
+test('a guided answer shows who is on first, and a nudge is confirmed and stays inside K12 Stack', () => {
+  const steps = code(read('ios/K12Stack/Views/GuidedSteps.swift'));
+  assert.ok(!/Backend|ServerCall|URLSession/.test(steps), 'the steps view reaches the server only through the model');
+  assert.ok(/confirmationDialog/.test(steps) && /Button\("Nudge"\) \{ Task \{ await nudge\(step\) \} \}/.test(steps),
+    'a nudge is sent only after the person confirms it');
+  assert.ok(/NavigationLink\(value: Route\.decide\(item\)\)/.test(steps), 'the person\'s own step opens the decision card');
+  const replies = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Replies.swift'));
+  assert.ok(/No email is sent\./.test(replies), 'the confirmation says no email is sent');
+  assert.ok(/\.object\(\["p_source": \.string\(nudge\.source\), "p_ref": \.string\(nudge\.ref\)\]\)/.test(replies),
+    'a nudge carries only which step, never any words');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(/func nudge\(_ step: GuidedStep\)[\s\S]*?backend\.call\(\.nudge_step, args\)/.test(model), 'one call asks the owner');
+  const migration = read('supabase/migrations/0249_guided_pay_apps.sql');
+  assert.ok(/'capital\.pay_app_nudge'[\s\S]*?'\{inapp\}'/.test(migration), 'the nudge topic sends no email by default');
 });

@@ -648,6 +648,7 @@
   "net_ups_list(p_q text, p_site uuid, p_verdict text)",
   "note_item_outcome(p_item uuid, p_outcome text, p_note text)",
   "notice_tracker(p_campus_key text)",
+  "nudge_step(p_source text, p_ref text)",
   "oauth_state_put(p_provider text, p_state text, p_verifier_enc text, p_return_to text)",
   "offer_supplemental_agreement(p_teacher_email text, p_scope text[], p_description text, p_starts date, p_ends date, p_courses text[], p_extra_duties text, p_compensation text)",
   "office_staff()",
