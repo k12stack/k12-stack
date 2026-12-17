@@ -14,6 +14,7 @@ struct ReleaseView: View {
     @State private var outcome: UploadResult?
 
     @State private var released = false
+    @State private var reminderSet = false
 
     var body: some View {
         List {
@@ -45,12 +46,31 @@ struct ReleaseView: View {
                     } icon: {
                         Image(systemName: "clock")
                     }
+                    if until > Date() {
+                        LabeledContent("Time left") {
+                            Text(timerInterval: Date()...until, countsDown: true)
+                                .monospacedDigit()
+                        }
+                    }
                 } else {
                     Label("This phone was just added and can't release yet.", systemImage: "clock")
                 }
+                if let at = PaymentRelease.reminderDate(until: until) {
+                    if reminderSet {
+                        Label("I'll remind you on this phone when it can release.", systemImage: "bell.badge")
+                            .foregroundStyle(Color.secondary)
+                    } else {
+                        Button {
+                            Task { await remind(at) }
+                        } label: {
+                            Label("Remind me when it can", systemImage: "bell")
+                        }
+                    }
+                }
             } footer: {
-                Text("A newly added phone waits before it can release, in case someone else added it. Until then, release the run on the website.")
+                Text("A newly added phone waits before it can release, in case someone else added it. This screen opens the release when the wait ends. The website can still release it sooner.")
             }
+            .task(id: until) { await recheck(until) }
             website
         case let .ready(challenge):
             facts(challenge.facts)
@@ -156,6 +176,19 @@ struct ReleaseView: View {
 
     private func load() async {
         state = await model.releaseState(run)
+    }
+
+    /// Looks again on its own once the wait ends, so the release opens here without the website.
+    private func recheck(_ until: Date?) async {
+        guard let wait = PaymentRelease.recheckAfter(until: until) else { return }
+        try? await Task.sleep(for: .seconds(wait))
+        guard !Task.isCancelled, !released else { return }
+        await load()
+    }
+
+    /// A reminder on this phone only, saying what kind of thing it is and nothing about the run or its amount.
+    private func remind(_ at: Date) async {
+        reminderSet = await ReleaseReminder.schedule(run: run, at: at)
     }
 
     private func addPhone() async {

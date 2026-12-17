@@ -84,4 +84,24 @@ final class ReleaseTests: XCTestCase {
         XCTAssertNil(status.phone("k-3"))
         XCTAssertNil(status.phone(nil))
     }
+
+    // MARK: A newly added phone's wait, on the phone (2026-12-17)
+
+    func testTheReminderIsSetForTheEndOfTheWait() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let later = now.addingTimeInterval(6 * 3600)
+        XCTAssertEqual(PaymentRelease.reminderDate(until: later, now: now), later)
+        XCTAssertNil(PaymentRelease.reminderDate(until: now.addingTimeInterval(30), now: now))
+        XCTAssertNil(PaymentRelease.reminderDate(until: now.addingTimeInterval(-60), now: now))
+        XCTAssertNil(PaymentRelease.reminderDate(until: nil, now: now))
+        XCTAssertEqual(PaymentRelease.reminderID(run: "RUN-7"), "k12.release.RUN-7")
+    }
+
+    func testTheScreenLooksAgainWhenTheWaitEnds() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(PaymentRelease.recheckAfter(until: now.addingTimeInterval(120), now: now), 125)
+        XCTAssertEqual(PaymentRelease.recheckAfter(until: now.addingTimeInterval(20 * 3600), now: now), 3600)
+        XCTAssertEqual(PaymentRelease.recheckAfter(until: now.addingTimeInterval(-600), now: now), 5)
+        XCTAssertNil(PaymentRelease.recheckAfter(until: nil, now: now))
+    }
 }

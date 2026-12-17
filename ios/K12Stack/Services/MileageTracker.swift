@@ -366,6 +366,15 @@ extension MileageTracker: UNUserNotificationCenterDelegate {
             }
             return
         }
+        if content.threadIdentifier == ReleaseReminder.thread {
+            guard response.actionIdentifier != UNNotificationDismissActionIdentifier,
+                  let link = ReleaseReminder.link(content.userInfo) else { return }
+            await MainActor.run {
+                OpeningGate.cameForSomething = true
+                ReleaseReminder.open(link)
+            }
+            return
+        }
         let day = content.userInfo["day"] as? String
         await MainActor.run {
             // Opened from a notification: the brand opening gives way at once.

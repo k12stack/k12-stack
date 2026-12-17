@@ -377,12 +377,16 @@ struct HomeView: View {
             Label(text, systemImage: "exclamationmark.triangle.fill")
         case let .answer(reply, title):
             VStack(alignment: .leading, spacing: 6) {
-                AnswerCard(reply: reply, title: title)
+                AnswerCard(reply: reply, title: title, opens: true)
                 if !reply.steps.isEmpty {
                     GuidedStepsView(steps: reply.steps)
-                } else if let link = model.webLink(reply.link) {
-                    Button("Open in K12 Stack") { openURL(link) }
-                        .font(.footnote)
+                } else if let place = AnswerPlace.button(for: reply) {
+                    // The answer's records on the phone's own screen. An answer with no such screen is whole on its
+                    // card, so nothing here sends the person to the website (2026-12-16).
+                    NavigationLink(value: Route.answer(place)) {
+                        Label(place.label, systemImage: "arrow.forward.circle")
+                    }
+                    .font(.footnote)
                 }
             }
         case let .measures(found):

@@ -26,6 +26,7 @@ struct K12StackApp: App {
                 .environment(model)
                 .task {
                     ApprovalNotifier.onReview = { [model] item in model.review(item) }
+                    ReleaseReminder.onOpen = { [model] link in model.open(link) }
                     // Back in signal: what was saved offline goes out, and the lists are read fresh.
                     Connectivity.shared.onBackOnline = { [model] in
                         guard model.phase == .ready else { return }
