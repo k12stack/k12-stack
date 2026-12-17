@@ -1,0 +1,209 @@
+-- Demo district: the Safety and Security Stack (synthetic; never run in a real district). Phases 1 to 3 (0260 to 0263):
+-- the calendar of duties, the door registers, weekly door inspections, deficiencies and drills.
+-- Everything here is sample data and is marked so: sample = true on every campus profile, calendar item, door,
+-- inspection, deficiency, drill, follow-up and exercise. The screens show a "Sample data" label.
+-- Run after demo.sql and demo_campus.sql. Every date is counted from the day this runs.
+-- No door here exists. No drill here was held. No note names a student, and no real campus is described.
+-- What a person opening it sees: Riverbend's inspection for this week is still due and one repair waits for its
+-- re-check; Lakeview has a week with no inspection and no reason; Founders found a door that does not latch this week.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  dir uuid := 'e3000000-0000-0000-0000-000000000001';
+  spec uuid := 'e3000000-0000-0000-0000-000000000002';
+  maya uuid := 'd1000000-0000-0000-0000-000000000001'; marcus uuid := 'd1000000-0000-0000-0000-000000000002'; renee uuid := 'd1000000-0000-0000-0000-000000000003';
+  ap uuid := 'd2000000-0000-0000-0000-000000000001'; office uuid := 'd2000000-0000-0000-0000-000000000003';
+  tech uuid := 'd0000000-0000-0000-0000-000000000009';
+  rbe uuid; lms uuid; fhs uuid; d0 date := current_date; wk date := date_trunc('week', current_date)::date;
+  c record; d record; i int; n int; insp uuid; def uuid; def2 uuid; dr uuid; door_ uuid; who uuid; day_ date; bad uuid; wo text;
+begin
+  perform set_config('k12.org', t::text, true);
+  insert into org_units (id, name, kind, reports_to, org_id) values ('safety', 'Safety and Security', 'department', 'coo', t) on conflict do nothing;
+  insert into department_stacks (department_id, stack_id, org_id) values ('safety', 'safety', t) on conflict do nothing;
+  insert into org_stacks (org_id, stack_id) values (t, 'safety') on conflict do nothing;
+  insert into people (id, full_name, title, level, email, demo, org_id) values
+    (dir, 'Nadia Brooks', 'Director of Safety and Security', 3, 'nadia.brooks@demo.example', true, t),
+    (spec, 'Eli Navarro', 'Safety Specialist', 2, 'eli.navarro@demo.example', true, t)
+  on conflict (id) do nothing;
+  update org_units set head_person = dir where org_id = t and id = 'safety' and head_person is null;
+  insert into role_assignments (person_id, department_id, role, org_id) values
+    (dir, 'safety', 'Director', t), (spec, 'safety', 'Specialist', t)
+  on conflict (person_id, department_id) do nothing;
+  update authority_rules set department = 'safety' where org_id = t and action like 'safety.%' and role_min is not null;
+
+  insert into demo_personas (key, label, description, person, sort, stack, role_label, is_default) values
+    ('safety_director', 'Safety and Security Stack', 'Open Today: what each campus owes this week, with the rule behind it. One campus has a week with no door inspection, and one repair waits for its re-check.', dir, 130, 'safety', 'Director of Safety and Security', true),
+    ('safety_principal', 'Safety and Security Stack', 'Open Today as a principal: this week''s door inspection is due, a fixed door waits for you to check it, and a drill is planned. You see your campus only.', maya, 131, 'safety', 'Principal, Riverbend Elementary', false),
+    ('safety_specialist', 'Safety and Security Stack', 'Open Doors, pick a campus and record a weekly inspection. A door that fails becomes a repair, and the repair closes only after a re-check.', spec, 132, 'safety', 'Safety Specialist', false)
+  on conflict (key) do nothing;
+
+  if exists (select 1 from ss_doors where org_id = t) then return; end if;   -- run once
+
+  select location into rbe from org_units where org_id = t and id = 'campus_rbe';
+  select location into lms from org_units where org_id = t and id = 'campus_lms';
+  select location into fhs from org_units where org_id = t and id = 'campus_fhs';
+  if rbe is null or lms is null or fhs is null then return; end if;
+  if not exists (select 1 from people where id = renee) then renee := marcus; end if;
+  if not exists (select 1 from people where id = ap) then ap := maya; end if;
+  if not exists (select 1 from people where id = office) then office := ap; end if;
+  if not exists (select 1 from people where id = tech) then tech := spec; end if;
+
+  -- ---------------------------------------------------------------- campus profiles, then the calendar they shape
+  insert into ss_campus_profile (campus, in_use, near_rail, polling_place, fire_drills_per_semester, fire_authority, note, updated_by, updated_at, sample, created_by) values
+    (rbe, true, false, true, null, null, 'Sample data', dir, now() - interval '60 days', true, dir),
+    (lms, true, true, false, 3, 'Sample County Fire Marshal (made up)', 'Sample data. The made-up track runs behind the practice field.', dir, now() - interval '60 days', true, dir),
+    (fhs, true, null, true, null, null, 'Sample data. Nobody has answered the railroad question yet.', dir, now() - interval '60 days', true, dir);
+  perform _ss_build_calendar(d0);
+  update ss_calendar_items set sample = true, created_by = dir where org_id = t;
+
+  -- ---------------------------------------------------------------- door registers
+  insert into ss_doors (campus, number, kind, location, numbered_outside, numbered_inside, primary_entrance, note, sample, created_by)
+  select x.campus, x.number, x.kind, x.location, x.outside, x.inside, x.main, x.note, true, dir
+    from (values
+      (rbe, '1', 'Exterior', 'Front entrance, by the office', true, true, true, null),
+      (rbe, '2', 'Exterior', 'Bus loop, east side', true, true, false, null),
+      (rbe, '3', 'Exterior', 'Cafeteria, to the loading dock', true, true, false, null),
+      (rbe, '4', 'Exterior', 'Gym, to the playground', true, true, false, null),
+      (rbe, '5', 'Exterior classroom', 'Kindergarten wing, room 104', true, true, false, null),
+      (rbe, '6', 'Exterior classroom', 'Kindergarten wing, room 106', true, true, false, null),
+      (rbe, 'P1', 'Portable', 'Portable building 1, behind the gym', true, false, false, 'The inside number is on order (sample data)'),
+      (rbe, '110', 'Interior classroom', 'Room 110, second grade hall', null, true, false, null),
+      (lms, '1', 'Exterior', 'Front entrance', true, true, true, null),
+      (lms, '2', 'Exterior', 'Band hall, to the parking lot', true, true, false, null),
+      (lms, '3', 'Exterior', 'Gym lobby', true, true, false, null),
+      (lms, '4', 'Exterior', 'Cafeteria, to the courtyard', false, true, false, 'No number outside yet (sample data)'),
+      (lms, '5', 'Exterior', 'Science wing, north stair', true, true, false, null),
+      (lms, '6', 'Exterior', 'Field house', null, null, false, 'Nobody has checked the numbers on this door (sample data)'),
+      (fhs, '1', 'Exterior', 'Main entrance, by the front office', true, true, true, null),
+      (fhs, '2', 'Exterior', 'Student parking entrance', true, true, false, null),
+      (fhs, '3', 'Exterior', 'Fine arts wing', true, true, false, null),
+      (fhs, '4', 'Exterior', 'Career and technical wing, to the shop yard', true, true, false, null),
+      (fhs, '5', 'Exterior', 'Gym, north side', true, true, false, null),
+      (fhs, '6', 'Exterior', 'Gym, south side', true, true, false, null),
+      (fhs, '7', 'Exterior', 'Cafeteria, to the service drive', true, true, false, null),
+      (fhs, '8', 'Exterior', 'Library courtyard', true, true, false, null),
+      (fhs, 'P1', 'Portable', 'Portable building 1, west lot', true, true, false, null)
+    ) as x (campus, number, kind, location, outside, inside, main, note);
+
+  -- who each campus names to walk the weekly inspection
+  insert into ss_campus_inspectors (campus, person, named_by, named_at, sample) values
+    (rbe, ap, maya, now() - interval '70 days', true), (rbe, office, maya, now() - interval '70 days', true);
+
+  -- ---------------------------------------------------------------- weekly inspections: eight weeks back
+  -- Riverbend: every week but this one, which is still due. Lakeview: one week with a reason and one with none.
+  -- Founders: one walked after school, which does not count, and this week's found a door that does not latch.
+  for c in select * from (values (rbe, ap), (lms, spec), (fhs, spec)) as x (campus, by_) loop
+    for i in 0 .. 8 loop
+      day_ := wk - i * 7 + 1;                                   -- the Tuesday of that week
+      continue when day_ > d0;
+      continue when c.campus = rbe and i = 0;
+      continue when c.campus = lms and i in (0, 3, 5);
+      select count(*) into n from ss_doors x where x.campus = c.campus and _ss_sweep_door(x);
+      insert into ss_inspections (campus, kind, day, week_start, during_school_hours, inspector, checked, failed, note, sample, created_by, created_at)
+        values (c.campus, 'Weekly exterior doors', day_, wk - i * 7, not (c.campus = fhs and i = 2), c.by_, n, 0,
+                case when c.campus = fhs and i = 2 then 'Walked at 5:10 PM, after dismissal (sample data)' end, true, c.by_, day_ + time '15:30')
+        returning id into insp;
+      insert into ss_inspection_results (inspection, door, ok) select insp, x.id, true from ss_doors x where x.campus = c.campus and _ss_sweep_door(x);
+    end loop;
+  end loop;
+  insert into ss_week_notes (campus, week_start, reason, noted_by, noted_at, sample)
+    values (lms, wk - 21, 'Campus closed all week (sample data)', marcus, (wk - 14)::timestamptz + interval '9 hours', true);
+
+  -- Founders, this week: door 4 does not latch. The report asks Maintenance for the repair.
+  select id into insp from ss_inspections where campus = fhs and week_start = wk and kind = 'Weekly exterior doors';
+  select id into door_ from ss_doors where campus = fhs and number = '4';
+  if insp is not null then
+    def := _ss_open_deficiency(fhs, door_, null, 'Weekly inspection', insp, 'Does not latch', 'Swings shut and bounces back open. Sample data.', 'Career and technical wing, to the shop yard');
+    update ss_deficiencies set sample = true, reported_by = spec, reported_at = (wk + 1) + time '15:30' where id = def;
+    update ss_inspection_results set ok = false, problem = 'Does not latch', note = 'Bounces back open', deficiency = def where inspection = insp and door = door_;
+    update ss_inspections set failed = 1 where id = insp;
+  end if;
+
+  -- Riverbend, nine days ago: staff reported a broken lock. Maintenance fixed it three days ago. It waits for a re-check
+  -- by someone other than the person who fixed it.
+  select id into door_ from ss_doors where campus = rbe and number = '3';
+  def := _ss_open_deficiency(rbe, door_, null, 'Staff report', null, 'Lock or hardware broken', 'The key turns but the bolt does not move. Sample data.', 'Cafeteria, to the loading dock');
+  select work_order into wo from ss_deficiencies where id = def;
+  update ss_deficiencies set sample = true, reported_by = office, reported_at = now() - interval '9 days', status = 'Fixed, awaiting re-check',
+         fixed_by = tech, fixed_at = now() - interval '3 days', fix_note = 'Replaced the lock cylinder (sample data)' where id = def;
+  insert into ss_deficiency_steps (deficiency, at, person, step, note) values (def, now() - interval '3 days', tech, 'Fixed', 'Replaced the lock cylinder (sample data)');
+  update ss_deficiency_steps set at = now() - interval '9 days', person = office where deficiency = def and step in ('Reported', 'Repair opened');
+  if wo is not null then update work_orders set status = 'Completed', completed_at = now() - interval '3 days', assigned_to = tech, created_at = now() - interval '9 days' where org_id = t and id = wo; end if;
+
+  -- Riverbend, five weeks ago: a door that did not close. Fixed, re-checked by the assistant principal, closed.
+  select id into door_ from ss_doors where campus = rbe and number = '2';
+  select id into insp from ss_inspections where campus = rbe and week_start = wk - 35;
+  def := _ss_open_deficiency(rbe, door_, null, 'Weekly inspection', insp, 'Does not close', 'The closer arm is loose. Sample data.', 'Bus loop, east side');
+  select work_order into wo from ss_deficiencies where id = def;
+  update ss_deficiencies set sample = true, reported_by = ap, reported_at = (wk - 34) + time '15:30', status = 'Closed',
+         fixed_by = tech, fixed_at = (wk - 31) + time '10:00', fix_note = 'Tightened and adjusted the closer (sample data)',
+         rechecked_by = ap, rechecked_at = (wk - 30) + time '08:15', recheck_note = 'Closes and latches by itself (sample data)' where id = def;
+  insert into ss_deficiency_steps (deficiency, at, person, step, note) values
+    (def, (wk - 31) + time '10:00', tech, 'Fixed', 'Tightened and adjusted the closer (sample data)'),
+    (def, (wk - 30) + time '08:15', ap, 'Re-checked: works', 'Closes and latches by itself (sample data)');
+  update ss_deficiency_steps set at = (wk - 34) + time '15:30', person = ap where deficiency = def and step in ('Reported', 'Repair opened');
+  if insp is not null then
+    update ss_inspection_results set ok = false, problem = 'Does not close', deficiency = def where inspection = insp and door = door_;
+    update ss_inspections set failed = 1 where id = insp;
+  end if;
+  if wo is not null then update work_orders set status = 'Completed', completed_at = (wk - 31) + time '10:00', assigned_to = tech, created_at = (wk - 34) + time '15:30' where org_id = t and id = wo; end if;
+
+  -- Lakeview, yesterday: a door propped open. A practice to correct, so no repair is asked for.
+  select id into door_ from ss_doors where campus = lms and number = '2';
+  def := _ss_open_deficiency(lms, door_, null, 'Staff report', null, 'Propped open', 'Held open with a chair during a delivery. Sample data.', 'Band hall, to the parking lot');
+  update ss_deficiencies set sample = true, reported_by = marcus, reported_at = now() - interval '1 day' where id = def;
+  update ss_deficiency_steps set at = now() - interval '1 day', person = marcus where deficiency = def;
+
+  -- ---------------------------------------------------------------- drills
+  -- Held this semester, each closing its place on the calendar.
+  for d in select * from (values
+      (rbe, 'Fire', 75, time '09:40', 4, true, 412, maya, 'Building cleared and counted in four minutes. Sample data.'),
+      (rbe, 'Fire', 33, time '13:15', 5, false, 398, maya, 'Unannounced. One class used the wrong exit. Sample data.'),
+      (rbe, 'Lockdown', 47, time '10:05', 12, true, 405, ap, 'All rooms locked and lights off. Sample data.'),
+      (rbe, 'Evacuation', 20, time '09:10', 18, true, 401, maya, 'Walked to the rally point at the far field. Sample data.'),
+      (lms, 'Fire', 68, time '10:20', 5, true, 655, marcus, 'Sample data.'),
+      (lms, 'Fire', 40, time '14:00', 6, false, 640, marcus, 'Sample data.'),
+      (lms, 'Secure', 54, time '11:30', 10, true, 650, marcus, 'Outside doors locked; classes went on. Sample data.'),
+      (fhs, 'Fire', 61, time '09:55', 7, true, 1180, renee, 'Sample data.'),
+      (fhs, 'Lockdown', 26, time '10:45', 15, true, 1165, renee, 'Sample data.')
+    ) as x (campus, kind, ago, at_, mins, told, ppl, by_, notes) loop
+    day_ := d0 - d.ago;
+    if extract(isodow from day_) > 5 then day_ := day_ - 2; end if;
+    insert into ss_drills (campus, kind, status, planned_on, day, started_at, minutes, announced, participants, led_by, notes, accommodations_reviewed, accommodations_count,
+                           logged_by, logged_at, sample, created_by, created_at)
+      values (d.campus, d.kind, 'Held', day_, day_, d.at_, d.mins, d.told, d.ppl, d.by_, d.notes, true, case d.campus when rbe then 6 when lms then 9 else 14 end,
+              d.by_, day_ + time '16:00', true, d.by_, (day_ - 14) + time '09:00')
+      returning id into dr;
+    perform _ss_tick('drill.' || lower(d.kind), d.campus, day_, 'Drill', dr,
+              format('%s drill held %s, %s minutes, %s taking part.', d.kind, to_char(day_, 'FMMonth FMDD, YYYY'), d.mins, d.ppl));
+    update ss_calendar_items set done_by = d.by_ where source_kind = 'Drill' and source_id = dr;
+    if d.campus = rbe and d.kind = 'Evacuation' then bad := dr; end if;
+    if d.campus = rbe and d.kind = 'Fire' and not d.told then
+      insert into ss_drill_reviews (drill, kind, issue, done_on, done_by, done_note, sample, created_by)
+        values (dr, 'Training', 'One class left by the wrong exit', day_ + 6, maya, 'Walked the route with the class and posted the map by the door (sample data)', true, maya);
+    end if;
+  end loop;
+  -- What the evacuation drill found: one thing to practise, and one thing in the building, sent on as a report.
+  if bad is not null then
+    insert into ss_drill_reviews (drill, kind, issue, sample, created_by) values (bad, 'Communication', 'The office radio could not reach the far field', true, maya);
+    def2 := _ss_open_deficiency(rbe, null, 'Gym speaker', 'Drill', null, 'Does not work', 'The announcement did not sound in the gym. Sample data.', 'Gym');
+    update ss_deficiencies set sample = true, reported_by = maya, reported_at = (select day + time '16:00' from ss_drills where id = bad) where id = def2;
+    update ss_deficiency_steps set at = (select day + time '16:00' from ss_drills where id = bad), person = maya where deficiency = def2;
+    insert into ss_drill_reviews (drill, kind, issue, deficiency, sample, created_by) values (bad, 'Building', 'The announcement did not sound in the gym', def2, true, maya);
+  end if;
+  -- Planned
+  day_ := d0 + 5; if extract(isodow from day_) > 5 then day_ := day_ + 2; end if;
+  insert into ss_drills (campus, kind, status, planned_on, led_by, sample, created_by) values
+    (rbe, 'Secure', 'Planned', day_, ap, true, maya),
+    (lms, 'Lockdown', 'Planned', day_ + 1 - case when extract(isodow from day_ + 1) > 5 then 3 else 0 end, marcus, true, marcus);
+  insert into ss_drills (campus, kind, status, planned_on, led_by, cancelled_reason, sample, created_by)
+    values (fhs, 'Evacuation', 'Cancelled', d0 - 10, renee, 'Storm warning that morning (sample data)', true, renee);
+
+  -- An active threat exercise is optional. Founders plans one: the notice went out, and the rest is not recorded yet.
+  insert into ss_exercises (campus, planned_on, notice_sent_on, notice_how, opt_in, announced, note, updated_by, updated_at, sample, created_by)
+    values (fhs, d0 + 24, d0 - 3, 'Letter home and a staff message (sample data)', true, true, 'With the made-up Sample County Sheriff''s Office. Sample data.', dir, now() - interval '3 days', true, dir);
+
+  -- ---------------------------------------------------------------- the district's own duties
+  update ss_calendar_items i set status = 'Done', done_on = d0 - 30, done_by = dir, evidence = 'Committee minutes, fall meeting (sample data: no such meeting was held)'
+   where i.org_id = t and i.campus is null and i.requirement = 'committee.meets' and i.status = 'Open' and d0 - 30 between i.starts_on and i.due_on;
+end $seed$;

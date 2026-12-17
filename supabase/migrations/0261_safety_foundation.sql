@@ -353,12 +353,11 @@ end $$;
 -- ------------------------------------------------------------------ the calendar
 -- Builds the year's dated duties from what was read: one item for each time a rule asks, for each campus in use or
 -- once for the district. Running it again adds what is missing and changes nothing that is there.
-create or replace function ss_build_calendar(p_day date default null) returns jsonb
+create or replace function _ss_build_calendar(p_day date) returns int
 language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('safety.calendar.manage', 'safety'); d date := coalesce(p_day, _ss_today()); ys date; yl text;
+declare d date := coalesce(p_day, _ss_today()); ys date; yl text;
         r ss_requirements; c record; p record; n int; i int; added int := 0; one int; cy record; dept_head uuid;
 begin
-  if not (a ->> 'allowed')::boolean then return a; end if;
   ys := _ss_year_start(d); yl := _ss_year_label(ys);
   select head_person into dept_head from org_units where id = 'safety';
   for r in select * from ss_requirements where cadence is not null and cadence <> 'Each week' order by sort loop
@@ -387,7 +386,15 @@ begin
       end if;
     end loop;
   end loop;
-  return a || jsonb_build_object('added', added, 'year', yl);
+  return added;
+end $$;
+revoke all on function _ss_build_calendar(date) from public, anon, authenticated;
+create or replace function ss_build_calendar(p_day date default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a jsonb := authorize('safety.calendar.manage', 'safety'); d date := coalesce(p_day, _ss_today());
+begin
+  if not (a ->> 'allowed')::boolean then return a; end if;
+  return a || jsonb_build_object('added', _ss_build_calendar(d), 'year', _ss_year_label(_ss_year_start(d)));
 end $$;
 
 -- One item, as a screen shows it. Never says a duty is met: it says Open, Overdue, Due soon, Done or Not applicable.
@@ -616,5 +623,12 @@ begin
         'calendar', _ss_today_calendar(u.location)) || _ss_today_more(u.location) order by _ss_campus_name(u.location))
       from org_units u where u.kind = 'campus' and u.location = any (mine) and (p_campus is null or u.location = p_campus)), '[]'));
 end $$;
+
+-- Whether this district holds the made-up sample data, so every screen can say so.
+create or replace function ss_sample() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from ss_campus_profile where sample)
+      or exists (select 1 from ss_calendar_items where sample)
+$$;
 
 select _hand_functions_to_app();

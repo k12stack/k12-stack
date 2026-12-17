@@ -268,7 +268,7 @@ begin
   what := coalesce(_ss_door_label(d.door), d.item, 'A door or lock');
   select c into cat from settings s, jsonb_array_elements_text(s.value) c where s.key = 'wo_categories' and c = 'Security' limit 1;
   perform _open_work_order(
-    format('%s: %s, %s', _ss_campus_name(d.campus), lower(what), lower(d.problem)),
+    format('%s: %s, %s', _ss_campus_name(d.campus), what, lower(d.problem)),
     concat_ws(' ', format('Reported by Safety and Security on %s (%s).', to_char(d.reported_at, 'FMMonth FMDD'), lower(d.source)),
       case when d.detail is not null then rtrim(d.detail, '.') || '.' end, case when d.where_text is not null then 'Where: ' || rtrim(d.where_text, '.') || '.' end,
       case when d.attempt > 1 then format('This is repair %s: the last one did not pass its re-check.', d.attempt) end,
