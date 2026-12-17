@@ -40,7 +40,19 @@ one to what proves it was done. Merge 1 is phases 1 to 3; merge 2 is phases 4 to
   turns it on, opens only to the person named for the campus, logs each read, and has no offline copy (S5). Nothing
   here sends an alert or a message: a notice goes out by the district's own means and is recorded here.
 
-Phase 9 (evidence reports and the public verification sheet) comes in the last merge.
+- **Phase 9, evidence (0269).** The binder index: each line says what a paper is, the day on it and where it is kept
+  (or the paper itself, filed once in Documents), against the duty it answers, by the seven topics. It never copies a
+  paper's text. Nine reports are built from the records when opened: the vulnerability assessment binder for a
+  campus, the intruder audit response packet, the three-year audit workbook, the annual requirements certification,
+  the board safety report (counts by campus only), the committee packet, the public verification sheet, the safety
+  allotment report (uses and the certification; the amounts stay in Finance) and the drill log. Each says what is on
+  file, what is missing and what is due, never that the district meets the law. A confidential report carries the
+  district's stamp (C3) and a watermark naming who made it and when. No report reads the threat process log. The
+  public verification sheet answers the nine items of TEC 37.108(c-2) from the records and holds no door, finding or
+  name. A principal makes the binder and the drill log for their own campus; the superintendent's reads are logged.
+
+Not built, from the design's phase 9: native phone screens, offline door inspection and Siri. The screens work in
+the phone's browser.
 
 ## Rules
 
