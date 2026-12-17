@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-245 functions:
+237 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -29,7 +29,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_journal_template_line`
 - `add_meter_site`
 - `add_opening_balance_line`
-- `add_pay_adjustment`
 - `add_to_deposit`
 - `add_work_order_photo`
 - `ai_district_key_remove`
@@ -41,7 +40,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `approve_destruction`
 - `approve_legal_change`
 - `approve_message_version`
-- `approve_pay_adjustment`
 - `arrival_notices`
 - `asset_by_code`
 - `assign_legal_review`
@@ -98,7 +96,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `end_supplemental_agreement`
 - `enroll_in_school`
 - `enroll_student`
-- `enter_election_for`
 - `er_staff`
 - `execute_destruction`
 - `extend_hold_scope`
@@ -158,12 +155,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `open_age18_reviews`
 - `parent_permissions`
 - `payroll_manager`
-- `payroll_period_totals`
 - `payroll_staff`
 - `pir_postmark_received`
 - `place_hold`
 - `place_student`
 - `portal_view`
+- `practice_district`
 - `project_room`
 - `propose_bill_fields`
 - `propose_legal_change`
@@ -181,11 +178,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `record_notice_ok`
 - `record_notice_pass`
 - `record_training`
-- `record_withholding_order`
 - `recurring_not_posted`
 - `refund_effect`
 - `register_construction_contract`
-- `reissue_paycheck`
 - `reject_legal_change`
 - `release_hold`
 - `remittance_for`
@@ -207,7 +202,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_course`
 - `save_history_summary`
 - `save_local_report_rule`
-- `save_person_deduction`
 - `save_record`
 - `save_schedule_of_values`
 - `save_session`
@@ -224,7 +218,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_primary_caregiver`
 - `set_role_limit`
 - `set_stack_enabled`
-- `set_trs_membership`
 - `share_location_with_supervisors`
 - `share_my_location`
 - `sign_payroll_cutover`
@@ -247,7 +240,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ups_eval`
 - `vendor_12mo`
 - `verify_guardian`
-- `void_paycheck`
 - `wo_response_hours`
 - `work_order_arrived`
 - `work_order_card`

@@ -794,6 +794,7 @@ begin
     ('post_investment_interest(p_id text, p_amount numeric, p_on date, p_revenue_key text)'),
     ('post_journal_entry(p_entry text)'),
     ('post_opening_balance(p_fund text)'),
+    ('practice_district()'),
     ('prepare_budget_amendment(p_fiscal_year integer, p_kind text, p_reason text, p_needs_board boolean, p_lines jsonb)'),
     ('prepare_investment_report(p_start date, p_end date)'),
     ('preview_audience(p_kind text, p_ref text)'),

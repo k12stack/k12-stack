@@ -175,9 +175,10 @@ Work that is worth doing and is not in the current work order. One line each. No
 - MG-02 follow-on: compare the old system's budget report by line once a sample is supplied; today the old trial balance template carries an optional budget per account.
 
 ## Payroll
-- PY-05, PY-06: load `tax_tables` and `trs_rates` by migration from P-01 and P-03, with P-01's worked examples as tests to the cent. Until then every run says Pause and confirm.
+- PY-05, PY-06: load `tax_tables` and `trs_rates` by migration from P-01 and P-03, with P-01's worked examples as tests to the cent. Until then every run in a real district says Pause and confirm. The same migration deletes the demo's practice rows (`sample`, 0254) for each year it loads, so a demo never mixes the two.
 - PY-03: set each earnings and deduction code's taxable and TRS flags from P-01 and P-03.
-- PY-07: deduct withholding orders by their limits and priority, needs P-06. Today they are recorded and block the run.
+- PY-07: deduct withholding orders by their limits and priority, needs P-06. Today they are recorded and block the run, and no function ends an order, so in a demo an order recorded with no end date blocks every later run that pays that person until the sandbox is reset.
+- PY-11 screens: load and compare the old system's register, sign the cut-over and turn releases on. The functions exist (`compare_pay_run`, `sign_payroll_cutover`); the chief over Payroll has no screen for them yet.
 - PY-08: direct deposit file, needs the bank's layout (V-19). Today every paycheck is a numbered check.
 - PY-10: TRS monthly report, the quarterly federal worksheet, W-2 data and file, the state wage report as reporting collections, needs P-03, P-04, P-05. Today a totals worksheet only.
 - PY-11: an import layout for another payroll system's register, only from a real sample (P-07).

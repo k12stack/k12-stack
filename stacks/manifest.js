@@ -592,7 +592,10 @@ export default {
         "Finance chief",
         "Purchasing Manager",
         "Buyer",
-        "Campus requester"
+        "Campus requester",
+        "Payroll Manager",
+        "Payroll Specialist",
+        "Director of Payroll"
       ],
       "tryThis": "As the AP Clerk, try to approve an invoice. Separation of duties stops you."
     },

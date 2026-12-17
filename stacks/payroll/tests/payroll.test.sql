@@ -108,8 +108,42 @@ select set_config('request.jwt.claim.sub', :'PAM', false);
 select t_ok(not t_allowed(approve_pay_run(:'run1')) and (approve_pay_run(:'run1') ->> 'reason') like '%Pause and confirm%',
             'It cannot be approved while anything says Pause and confirm');
 
--- ===== Test fixtures stand in for P-01 and P-03 =====
+-- ===== A demo's practice rates never reach a real district (0254) =====
 reset role;
+insert into tax_tables (tax_year, kind, frequency, rows, source_id, source_ref, verified, sample) values
+  (2026, 'federal_withholding', 'monthly', '[{"over": 0, "base": 0, "rate": 0.10}]', 'DEMO', 'made-up practice figures, not law', null, true),
+  (2026, 'fica', 'any', '{"ss_rate": 0.05, "ss_wage_base": 1000000, "medicare_rate": 0.01}', 'DEMO', 'made-up practice figures, not law', null, true);
+insert into trs_rates (school_year, member_rate, employer_rate, source_id, source_ref, verified, sample) values ('2026-27', 0.08, 0.02, 'DEMO', 'made-up practice figures, not law', null, true);
+do $$ begin
+  begin
+    insert into trs_rates (school_year, member_rate, employer_rate, source_id, source_ref, verified) values ('2030-31', 0.08, 0.02, 'P-03', 'no date', null);
+    raise exception 'FAIL - a real rate was saved with no verified date';
+  exception when check_violation then raise notice 'ok - A real rate needs its verified date; only a practice row goes without';
+  end;
+end $$;
+update pay_runs set status = 'Draft' where id = :'run1';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'PAT', false);
+select t_ok(not practice_district() and (select count(*) from tax_tables) = 0 and (select count(*) from trs_rates) = 0
+            and not (payroll_overview() ->> 'tax_loaded')::boolean and not (payroll_overview() ->> 'trs_loaded')::boolean
+            and calc_federal_withholding(5000, 2026, 'monthly') is null,
+            'A real district reads no practice rate, on a screen or in a calculation');
+select t_ok(t_allowed(draft_pay_run('MONTHLY', date '2026-09-30')), 'The drafter builds the run again');
+select t_ok((select count(*) from pay_run_exceptions where run = :'run1' and kind in ('tax_unverified', 'fica_unverified', 'trs_unverified') and blocking) = 3
+            and not exists (select 1 from pay_run_lines where run = :'run1' and kind in ('tax', 'employer')),
+            'Its run still says Pause and confirm, and no tax or TRS line is figured from a practice rate');
+reset role;
+update organizations set kind = 'demo' where id = current_org();
+set role authenticated;
+select t_ok(practice_district() and (select count(*) from tax_tables where sample) = 2 and (select count(*) from trs_rates where sample) = 1,
+            'The same rows are read where the district is a demo');
+reset role;
+update organizations set kind = 'district' where id = current_org();
+delete from tax_tables where sample;
+delete from trs_rates where sample;
+update pay_runs set status = 'Submitted' where id = :'run1';
+
+-- ===== Test fixtures stand in for P-01 and P-03 =====
 insert into tax_tables (tax_year, kind, frequency, rows, source_id, source_ref, verified) values
   (2026, 'federal_withholding', 'monthly', '[{"over": 0, "base": 0, "rate": 0.10}]', 'TEST', 'fixture, not law', current_date),
   (2026, 'fica', 'any', '{"ss_rate": 0.06, "ss_wage_base": 1000000, "medicare_rate": 0.01}', 'TEST', 'fixture, not law', current_date);

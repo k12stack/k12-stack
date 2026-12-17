@@ -702,6 +702,60 @@ await page.goto(base + '/#/governance/calendar'); await settled();
      'Governance: fourteen verified requirements, each linked to its source');
   ok(await page.locator('main .pill:text-is("Needs legal review")').count() >= 12 && /three-business-day/.test(t), 'Governance: unread requirements say they need legal review; the calendar carries the district\'s obligations'); }
 
+// Payroll: each of the Payroll Manager's steps has a screen, and a practice district says its rates are not law.
+// The rows are made up here in the shape the server sends (stacks/payroll/tests/payroll_demo.test.sql walks the server).
+await page.evaluate(async () => { const T = await (await fetch('/app/tests/snapshot.json')).json(); const pp = T.payroll_people;
+  window.__extra = { tax_tables: [{ tax_year: 2026, sample: true }],
+    pay_adjustments: [{ id: 'adj-1', person: pp[0].person, amount: 150, note: 'Stipend missed on the last check', entered_by: pp[1].person, approved_by: null, status: 'Pending', paid_run: null }],
+    paychecks: [{ id: 'PC-1001', run: 'PR-101', person: pp[0].person, gross: 5000, net: 4100, number: 20001, pay_date: '2026-12-31', status: 'Issued', void_reason: null, reissued_as: null },
+                { id: 'PC-1002', run: 'PR-101', person: pp[1].person, gross: 4000, net: 3300, number: 20002, pay_date: '2026-12-31', status: 'Voided', void_reason: 'Wrong address', reissued_as: null }] }; });
+await page.goto(base + '/#/business_office/payroll'); await settled();
+{ const t = await page.innerText('main');
+  ok(/Practice figures/.test(t) && /They are not law, and a real district never sees them/.test(t) && !/Loaded/.test(t), 'Payroll: a practice district says its tax and TRS rates are made-up samples, never "Loaded"');
+  ok(/One-time adjustments/.test(t) && await page.locator('main [data-approve]').count() === 1, 'Payroll: an adjustment waiting for approval has its Approve button');
+  await page.click('main [data-approve]'); await settled();
+  ok((await calls('approve_pay_adjustment')).at(-1)?.params.p_id === 'adj-1', 'Payroll: approving sends that adjustment');
+  await page.click('#adj'); await page.fill('#dlg [name=amount]', '75.50'); await page.fill('#dlg [name=note]', 'Uniform allowance'); await page.click('#dlg button.primary'); await settled();
+  const a = (await calls('add_pay_adjustment')).at(-1)?.params;
+  ok(a?.p_amount === 75.5 && a.p_note === 'Uniform allowance' && !!a.p_person, 'Payroll: an adjustment is entered for a person, with its amount and reason'); }
+await page.goto(base + '/#/business_office/pay-runs'); await settled();
+{ ok(/Paychecks/.test(await page.innerText('main')) && await page.locator('main [data-void]').count() === 1 && await page.locator('main [data-reissue]').count() === 1,
+     'Pay runs: an issued paycheck can be voided, and a voided one reissued');
+  await page.click('main [data-void]');
+  ok(/MONEY/.test(await page.innerText('#dlg')) && /Not whoever released it/.test(await page.innerText('#dlg')), 'Pay runs: the void dialog says it moves money and who may not do it');
+  await page.fill('#dlg [name=reason]', 'Printed with the wrong address'); await page.click('#dlg button.primary'); await settled();
+  const v = (await calls('void_paycheck')).at(-1)?.params;
+  ok(v?.p_paycheck === 'PC-1001' && v.p_reason === 'Printed with the wrong address', 'Pay runs: a void sends the paycheck and its reason');
+  await page.click('main [data-reissue]'); await page.click('#dlg button.primary');
+  await page.waitForFunction(() => /Pay run PR-101/.test(document.querySelector('#dlg')?.innerText || ''));
+  ok((await calls('reissue_paycheck')).at(-1)?.params.p_paycheck === 'PC-1002', 'Pay runs: a reissue drafts a run for that paycheck and opens it');
+  await page.click('#dlgcancel');
+  await page.click('#totals'); await page.click('#dlg button.primary');
+  await page.waitForFunction(() => /Totals worksheet only/.test(document.querySelector('#dlg')?.innerText || ''));
+  ok(/Taxes and TRS withheld/.test(await page.innerText('#dlg')) && /UNVERIFIED/.test(await page.innerText('#dlg')), 'Pay runs: period totals show as a worksheet that says no report file is produced');
+  await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/business_office/payroll-setup'); await settled();
+{ await page.click('main [data-person]');
+  ok(await page.locator('#dlg .choices [data-opt]').count() === 5 && /Pay rates, hours and unpaid days come from HR/.test(await page.innerText('#dlg')), 'Payroll setup: one person opens with Payroll\'s five choices, and says pay is HR\'s to set');
+  await page.click('#dlg [data-opt="0"]'); await settled();
+  ok((await calls('set_trs_membership')).at(-1)?.params.p_member === true, 'Payroll setup: TRS membership is recorded');
+  await page.click('main [data-person]'); await page.click('#dlg [data-opt="2"]');
+  await page.fill('#dlg [name=percent]', '2.5'); await page.click('#dlg button.primary'); await settled();
+  const d = (await calls('save_person_deduction')).at(-1)?.params;
+  ok(d?.p_code === 'DENTAL' && d.p_amount === null && d.p_percent === 0.025 && !!d.p_starts, 'Payroll setup: a deduction is a fixed amount or a percent, sent as one of them');
+  await page.click('main [data-person]'); await page.click('#dlg [data-opt="3"]');
+  await page.fill('#dlg [name=bank]', 'Demo Community Bank'); await page.fill('#dlg [name=last4]', '0042'); await page.click('#dlg button.primary'); await settled();
+  const e = (await calls('enter_election_for')).at(-1)?.params;
+  ok(e?.p_kind === 'deposit' && e.p_data.last4 === '0042' && Object.keys(e.p_data).length === 2, 'Payroll setup: a deposit election keeps the bank\'s name and four digits, nothing more');
+  await page.click('main [data-person]'); await page.click('#dlg [data-opt="4"]');
+  ok(/UNVERIFIED — LEGAL REVIEW REQUIRED/.test(await page.innerText('#dlg')), 'Payroll setup: a withholding order says its rules are not supplied');
+  await page.click('#dlgcancel'); }
+if (SHOTS) { await page.goto(base + '/#/business_office/payroll'); await settled(); await shot('payroll');
+  await page.goto(base + '/#/business_office/pay-runs'); await settled(); await shot('pay-runs');
+  await page.goto(base + '/#/business_office/payroll-setup'); await settled(); await shot('payroll-setup');
+  await page.click('main [data-person]'); await page.screenshot({ path: join(SHOTS, 'payroll-person.png') }); await page.click('#dlgcancel'); }
+await page.evaluate(() => { window.__extra = undefined; });
+
 // Business Office: enter an invoice through the dialog
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 ok((await page.locator('main tbody tr').count()) > 0, 'Accounts payable lists the demo invoices waiting for action');
