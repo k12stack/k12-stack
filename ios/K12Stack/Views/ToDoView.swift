@@ -82,6 +82,12 @@ struct ToDoView: View {
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                         }
+                        if let review, !review.files.isEmpty {
+                            RecordFilesSection(files: review.files, header: "Open before you decide")
+                        }
+                        if let next = review?.next {
+                            WhoIsNextSection(next: next)
+                        }
                     } else {
                         Section {
                             WorkItemRow(item: item)
@@ -179,6 +185,22 @@ struct ToDoView: View {
                 }
             } footer: {
                 Text("See the invoice beside its order, what each way pays, and resolve it or put it on hold.")
+            }
+        case let .planningReview(objective, window):
+            Section {
+                NavigationLink(value: Route.planningReview(objective, window)) {
+                    Label("Write the review", systemImage: "chart.line.uptrend.xyaxis")
+                }
+            } footer: {
+                Text("See where the objective stands against its target, say where implementation stands, and file it.")
+            }
+        case let .federalEvidence(id):
+            Section {
+                NavigationLink(value: Route.federalEvidence(id)) {
+                    Label("File the documentation", systemImage: "tray.and.arrow.up")
+                }
+            } footer: {
+                Text("Scan or choose the file, or reuse one you filed, then submit it for review.")
             }
         case .web:
             if let link = model.webLink(item.link) {

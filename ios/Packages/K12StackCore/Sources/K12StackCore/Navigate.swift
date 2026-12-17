@@ -190,6 +190,10 @@ public struct ToDoReview: Sendable, Equatable {
     public var card: CheckCard?
     /// The stack's own pick, when it gives one: "approve", "hold" or "decline".
     public var recommend: String?
+    /// Files filed with the record, to open before deciding (federal documentation, 0255).
+    public var files: [RecordFile] = []
+    /// Who is on first once it is decided, in the stack's own words.
+    public var next: WhoIsNext?
 
     public init(json: JSONValue, title: String) {
         allowed = json["allowed"]?.bool ?? false
@@ -199,6 +203,8 @@ public struct ToDoReview: Sendable, Equatable {
             return
         }
         recommend = review["rec"]?["recommend"]?.string
+        files = RecordFile.list(review["files"])
+        next = WhoIsNext(json: review["next"])
         let lines: [CheckLine] = (review["facts"]?.array ?? []).compactMap { pair in
             guard let items = pair.array, items.count >= 2, let label = items[0].text else { return nil }
             return CheckLine(label: label, value: items[1].text ?? "")
@@ -229,6 +235,10 @@ public struct ToDoReview: Sendable, Equatable {
         case coding(String)
         /// Resolve an invoice that failed the three-way match or looks like a duplicate (Finance 0254, 0003).
         case invoiceException(String)
+        /// Write or file one objective's review in a review window (Planning 0215, 0255).
+        case planningReview(objective: String, window: String)
+        /// File documentation for a federal requirement and submit it for review (Federal Programs 0221, 0255).
+        case federalEvidence(String)
         case web
     }
 
@@ -260,6 +270,12 @@ public struct ToDoReview: Sendable, Equatable {
         case "finance.payment_release":
             // "Release:RUN-1124", from the to-do list or the guided contractor pay step.
             return PaymentRelease.run(fromKey: item.key).map(Action.release) ?? .web
+        case "planning.review":
+            // "<objective>:<window>", a review the person writes.
+            return PlanningReviewForm.ids(fromKey: item.key).map { Action.planningReview(objective: $0.objective, window: $0.window) } ?? .web
+        case "federal_programs.evidence":
+            // The requirement's id.
+            return UUID(uuidString: item.key) == nil ? .web : .federalEvidence(item.key)
         case "transportation.inspections":
             // "tr-inspection:<bus>:<day>:Pre-trip", today's inspection the driver still owes.
             return Inspection.fromKey(item.key).map { Action.inspection(vehicle: $0.vehicle, kind: $0.kind) } ?? .web

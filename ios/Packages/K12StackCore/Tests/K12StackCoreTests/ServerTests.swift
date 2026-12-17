@@ -92,6 +92,7 @@ final class ServerTests: XCTestCase {
             "tr_my_bus", "tr_submit_inspection", "tr_decide_trip",
             "my_it_tickets", "it_ticket_card", "update_it_ticket", "start_it_timer", "stop_it_timer", "log_it_time", "use_it_supply",
             "requisition_coding_card", "code_requisition", "invoice_exception_card", "resolve_invoice", "decide_budget_transfer", "post_journal_entry", "create_payment_run",
+            "pf_decide_plan", "pf_complete_action", "planning_review_form", "pf_save_review", "fp_review", "federal_requirement_card", "fp_attach_upload", "fp_attach_evidence", "fp_submit", "save_directive", "save_priority",
         ])
     }
 

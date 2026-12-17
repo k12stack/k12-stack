@@ -114,6 +114,19 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case decide_budget_transfer
     case post_journal_entry
     case create_payment_run
+    // Planning, federal programs and governance on the phone (0255): the cards read through definer functions, and
+    // each stack's own function for each to-do (Planning 0214-0215, Federal Programs 0221, Governance 0167).
+    case pf_decide_plan
+    case pf_complete_action
+    case planning_review_form
+    case pf_save_review
+    case fp_review
+    case federal_requirement_card
+    case fp_attach_upload
+    case fp_attach_evidence
+    case fp_submit
+    case save_directive
+    case save_priority
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -399,6 +412,15 @@ public struct ServerRequests: Sendable, Equatable {
         made.setValue("true", forHTTPHeaderField: "x-upsert")
         made.httpBody = data
         made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// Read one stored document, as the signed-in person. The bucket's own rule keeps it inside the person's district.
+    /// Nil if the path is not one.
+    public func downloadDocument(path: String, accessToken: String) -> URLRequest? {
+        guard Self.isDocumentPath(path) else { return nil }
+        var made = request("GET", endpoint("/storage/v1/object/authenticated/\(Self.documentBucket)/\(path)"), accessToken: accessToken)
+        made.setValue("*/*", forHTTPHeaderField: "Accept")
         return made
     }
 

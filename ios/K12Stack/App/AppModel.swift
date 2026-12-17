@@ -64,6 +64,9 @@ enum Route: Hashable {
     /// Business and Finance (0254): coding a requisition, and resolving an invoice exception.
     case coding(String)
     case invoiceException(String)
+    /// Planning and federal programs (0255): an objective's review, and filing federal documentation.
+    case planningReview(String, String)
+    case federalEvidence(String)
 }
 
 /// Where the Face ID release screen stands (Finance 0251).
@@ -768,6 +771,12 @@ final class AppModel {
             InvoiceForm.uploadArgs(vendorKey: vendorKey, invoiceNo: invoiceNo, invoiceDate: invoiceDate, amount: amount, tax: tax,
                                    po: po, document: $0)
         }
+    }
+
+    /// A file sent from the phone as documentation for a federal requirement (0255). fp_attach_upload checks the file
+    /// arrived and that this person may file it.
+    func attachFederalEvidence(requirement: String, title: String, document: PickedDocument) async -> UploadResult {
+        await upload(document, .fp_attach_upload) { FederalRequirement.uploadArgs(requirement, document: $0, title: title) }
     }
 
     func quoteForm(vendor: String?, amount: Decimal?) async -> QuoteForm {

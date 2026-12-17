@@ -21,7 +21,10 @@ public enum ApprovalAlerts {
 
     /// Finance's other asks (a budget transfer, a journal entry, building a payment run) are decided on the card, not
     /// from a notification, so a lock-screen Approve never moves budget or posts to the books.
+    /// Approving a plan, accepting federal documentation and closing a Board directive are read first, so they are
+    /// never approved from the lock screen either.
     static func notifies(_ item: WorkItem) -> Bool {
+        if ["planning.approve", "planning.action", "federal_programs.review", "governance.owned"].contains(item.source) { return false }
         guard item.source == "finance.needs_me" else { return true }
         return ["Approve a requisition", "Approve an invoice", "Second approval"].contains(Decision.kind(item))
     }

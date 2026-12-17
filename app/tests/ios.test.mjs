@@ -77,6 +77,10 @@ const MAY_CALL = [
   'my_it_tickets', 'it_ticket_card', 'update_it_ticket', 'start_it_timer', 'stop_it_timer', 'log_it_time', 'use_it_supply',
   // Business and Finance on the phone (0254)
   'requisition_coding_card', 'code_requisition', 'invoice_exception_card', 'resolve_invoice', 'decide_budget_transfer', 'post_journal_entry', 'create_payment_run',
+  // Planning, federal programs and governance on the phone (0255): deciding a plan, finishing an action step, writing
+  // an objective's review, reviewing and filing federal documentation, and closing a Board directive or priority.
+  // Each is the stack's own function, which checks again who may.
+  'pf_decide_plan', 'pf_complete_action', 'planning_review_form', 'pf_save_review', 'fp_review', 'federal_requirement_card', 'fp_attach_upload', 'fp_attach_evidence', 'fp_submit', 'save_directive', 'save_priority',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
