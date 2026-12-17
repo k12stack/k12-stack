@@ -4,7 +4,7 @@
 //   POST /elevate-assist/transcribe  (signed in, the visit's observer) {file}
 //        -> always "type it instead": recordings are not sent to any model (0203, policy R7).
 // The model is the district's own server, the district's own key, or the person's own key where the district has turned
-// personal keys on (../_shared/ai.js, 0231). The service key is used only to read that key (ai_key_for_call) for the
+// personal keys on (../_shared/ai.js, 0254). The service key is used only to read that key (ai_key_for_call) for the
 // district and person ai_route named. What goes out is screened first (../_shared/outbound.js).
 // Everything else runs as the signed-in person: the database decides who may ask, whether a model may be used (the
 // district's setting, then Core's ai_check), what text it may see (names taken out, 0203), and what is kept.

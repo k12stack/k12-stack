@@ -1,5 +1,5 @@
 // node --test supabase/functions/_shared/ai.test.mjs
-// Which model a call may use (policy R1, R2, R5; 0231), with a pretend database. No model is called.
+// Which model a call may use (policy R1, R2, R5; 0254), with a pretend database. No model is called.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { route, modelFor, NO_KEY } from './ai.js';

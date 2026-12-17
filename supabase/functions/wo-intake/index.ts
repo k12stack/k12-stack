@@ -3,7 +3,7 @@
 // - Acts as the signed-in person: their token is passed through, so the database checks them.
 // - Only creates a draft (save_wo_draft). The person confirms in the app (confirm_wo_draft).
 // - The model is the district's own server or the district's own key (../_shared/ai.js, policy R1, R2, R5). The service
-//   key is used only to read that key for the district ai_route named (ai_key_for_call, 0231). On the shared hosted
+//   key is used only to read that key for the district ai_route named (ai_key_for_call, 0254). On the shared hosted
 //   server a district with no key of its own gets a blank draft to fill in by hand (K12-SEC-034).
 // - Whatever is sent to an outside provider is screened first: personal details are taken out (../_shared/outbound.js, R7).
 //

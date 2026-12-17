@@ -16,8 +16,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { encrypt, decrypt } from '../canva/canva.js';
 import { kickAllowed } from '../_shared/kick.js';
 import { pull, safeError, dbData } from './zonar.js';
+import { gated } from '../_shared/outbound.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
+// The district's own GPS system: a read of data it already keeps there, through the outbound gate (policy R7). No
+// district data is sent; the request carries only the account and its read-only sign-in.
+const zonarFetch = gated({ purpose: 'district_system', allowPrivate: env('K12_DISTRICT_SERVER') === 'true' });
 const origin = env('ALLOWED_ORIGIN');
 const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' };
@@ -41,7 +45,7 @@ Deno.serve(async (req) => {
         const t = dbData(await service.rpc('oauth_tokens_get', { p_org: d.org, p_person: d.owner, p_provider: 'zonar' }), 'Reading the saved sign-in');
         if (!t?.allowed) throw new Error('The Zonar connection has no saved sign-in. A Manager enters it again.');
         [user, pass] = JSON.parse(await decrypt(t.access_enc, env('TOKEN_ENCRYPTION_KEY')));
-        const rows = await pull(fetch, d, user, pass);
+        const rows = await pull(zonarFetch, d, user, pass);
         const rec = dbData(await service.rpc('tr_record_positions', { p_org: d.org, p_source: 'zonar', p_rows: rows }), 'Saving the readings');
         dbData(await service.rpc('tr_gps_pulled', { p_org: d.org, p_provider: 'zonar', p_error: null, p_positions: rec?.taken ?? 0 }), 'Noting the read');
         out.push({ org: d.org, taken: rec?.taken ?? 0, unknown: rec?.unknown ?? 0, refused: rec?.refused ?? 0 });

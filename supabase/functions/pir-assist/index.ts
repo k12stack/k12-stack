@@ -3,7 +3,7 @@
 //        -> a suggested reading of the request, or a first look at its found items, saved as drafts.
 // Everything runs as the signed-in person: the database decides who may ask, whether a model may be used
 // (ai_check), what text it may see, and what is kept of its answer. The service key is used for one thing only: reading
-// the key of the district ai_route named (ai_key_for_call, 0231), so the browser never sees it.
+// the key of the district ai_route named (ai_key_for_call, 0254), so the browser never sees it.
 // The model is the district's own server or its own key (../_shared/ai.js); every call is screened (../_shared/outbound.js).
 // With no model, or when policy says no, keyword rules in the database make the suggestion instead.
 // Deploy with verify_jwt = false. Secrets: SUPABASE_SERVICE_ROLE_KEY, ALLOWED_ORIGIN; K12_DISTRICT_SERVER on a district's own server.

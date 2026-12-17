@@ -7,8 +7,8 @@
 //
 // Two questions, answered on the server before anything is sent:
 //   1. Where is it going? destination(url, internal) answers 'internal' (the model server the district declared it runs
-//      itself, ai_internal_servers, 0231), 'external' (a provider on the allow-list below), or refuses. The list is kept
-//      in code, not in a setting, and the database keeps the same list for saved addresses (_ai_host_ok, 0231); a test
+//      itself, ai_internal_servers, 0254), 'external' (a provider on the allow-list below), or refuses. The list is kept
+//      in code, not in a setting, and the database keeps the same list for saved addresses (_ai_host_ok, 0254); a test
 //      fails if the two differ.
 //   2. What is in it? screen() looks at the data, not the prompt. Only personally identifiable information (PII) is
 //      stopped (founder, 2026-12-15: "Only PII should be blocked."; work orders carry none and are not blocked as a
@@ -21,7 +21,7 @@
 //
 // Names are caught three ways (founder, 2026-12-15: "Fix names first"):
 //   1. the district's own people: the database finds which phrases in the text are the name of a student, staff member,
-//      guardian, registration contact, board member, reference or signer of THIS district (ai_names_in_text, 0231,
+//      guardian, registration contact, board member, reference or signer of THIS district (ai_names_in_text, 0254,
 //      service key only, one district's names only) and screen() replaces them, in any case or spacing;
 //   2. a common first name followed by a capitalized word ("Maria Lopez", "Jamal W."), unless the next word is a
 //      building, school or place word ("Travis High", "Lincoln Elementary", "Austin Hall");

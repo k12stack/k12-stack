@@ -118,7 +118,7 @@ reset role;
 update settings set value = '"policy"' where key = 'pir_ai_flagged_items';
 set role authenticated;
 select t_ok((pir_assist_input(:'r2', 'item', 'District', 'local-1', true) ->> 'held_back')::int = 1,
-            'Even when the district lets its AI policy decide, flagged material waits until the district declares its own model server (0231)');
+            'Even when the district lets its AI policy decide, flagged material waits until the district declares its own model server (0254)');
 reset role;
 insert into ai_internal_servers (url, model, api, declared_by) values ('http://10.0.0.5:11434', 'local-1', 'ollama', :'DIR');
 set role authenticated;

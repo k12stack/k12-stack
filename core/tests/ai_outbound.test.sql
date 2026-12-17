@@ -1,4 +1,4 @@
--- The outbound gate's database half (0231): the provider list, the district's own model server, which key a server
+-- The outbound gate's database half (0254): the provider list, the district's own model server, which key a server
 -- function may read, and what the screen leaves in the district's AI log.
 -- Run: core/tests/run.sh core/tests/ai_outbound.test.sql
 \set SAM  '00000000-0000-0000-0000-000000000002'
@@ -7,7 +7,7 @@
 \set A    'a0000000-0000-0000-0000-000000000001'
 \set B    'b0000000-0000-0000-0000-00000000000b'
 \set BEN  'b0000000-0000-0000-0000-0000000000b2'
-select set_config('k12.sis_key', 'test-key-test-key-test-key-test-key-0231', false) is not null as ok \gset
+select set_config('k12.sis_key', 'test-key-test-key-test-key-test-key-0254', false) is not null as ok \gset
 
 -- ===== The provider list (R3), the same as outbound.js =====
 select t_ok(_ai_host_ok('https://api.anthropic.com/v1/messages') and _ai_host_ok('https://api.openai.com/v1') and _ai_host_ok('https://my-district.openai.azure.com/openai/v1'),
@@ -106,10 +106,10 @@ select set_config('k12.org', '', false);
 
 -- ===== Names of the district's own people (R7, "Fix names first") =====
 select set_config('k12.org', :'A', false);
-insert into students (local_id, first_name, last_name, birth_date) values ('A-0231-1', 'Zinnia', 'Quillfeather', '2012-03-04');
+insert into students (local_id, first_name, last_name, birth_date) values ('A-0254-1', 'Zinnia', 'Quillfeather', '2012-03-04');
 insert into guardians (full_name, email) values ('Odalys Marisol Feverwick', 'odalys.f@example.test');
 select set_config('k12.org', :'B', false);
-insert into students (local_id, first_name, last_name, birth_date) values ('B-0231-1', 'Thaddeus', 'Ormsby', '2011-05-06');
+insert into students (local_id, first_name, last_name, birth_date) values ('B-0254-1', 'Thaddeus', 'Ormsby', '2011-05-06');
 select set_config('k12.org', '', false);
 \set TXT 'ZINNIA QUILLFEATHER asked; Quillfeather, Zinnia was out. Odalys Feverwick called. Ben Byrd and Thaddeus Ormsby too. Travis High chiller.'
 set role service_role;

@@ -19,7 +19,7 @@ Work that is worth doing and is not in the current work order. One line each. No
   - Add Tex. Bus. & Com. Code ch. 322 and 15 U.S.C. 7001 to the legal baseline by GOVERNANCE.md (15 U.S.C. § 7001 is on the known-gaps list until then; the inventory does not read Bus. & Com. Code citations yet).
 - Owner decision: deploy `wo-intake`, `lti`, `mcp` and `canva` with their secrets, or leave them off; if off, their screens should say "Not connected in this demo" instead of failing.
 
-- Outbound gate (0231) follow-ons, one line each, not built:
+- Outbound gate (0254) follow-ons, one line each, not built:
   - Settings screen for a district's own model server (ai_internal_server_save/status/remove exist; no screen calls them yet).
   - Catch a first or last name on its own, and names of people outside the district with uncommon first names (today: the district's own people, common first names with a surname, and a title or "student" before a name).
   - Work order help chat on the district's own model server (today it reaches only OpenAI or Anthropic).

@@ -9,8 +9,8 @@ import { PROVIDER_HOSTS, PROVIDER_HOST_SUFFIXES, destination, screen, scrub, scr
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-test('the provider list in code is the same list the database checks saved addresses against (0231)', () => {
-  const sql = readFileSync(join(here, '..', '..', 'migrations', '0231_ai_outbound_screen.sql'), 'utf8');
+test('the provider list in code is the same list the database checks saved addresses against (0254)', () => {
+  const sql = readFileSync(join(here, '..', '..', 'migrations', '0254_ai_outbound_screen.sql'), 'utf8');
   const list = name => [...new RegExp(`function ${name}\\(\\)[\\s\\S]*?array\\[([^\\]]*)\\]`).exec(sql)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.deepEqual(list('_ai_provider_hosts'), PROVIDER_HOSTS);
   assert.deepEqual(list('_ai_provider_host_suffixes'), PROVIDER_HOST_SUFFIXES);
