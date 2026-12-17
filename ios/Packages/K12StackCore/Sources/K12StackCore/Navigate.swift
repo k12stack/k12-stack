@@ -239,6 +239,10 @@ public struct ToDoReview: Sendable, Equatable {
         case planningReview(objective: String, window: String)
         /// File documentation for a federal requirement and submit it for review (Federal Programs 0221, 0255).
         case federalEvidence(String)
+        /// Transportation puts buses and drivers on a requested trip (Transportation 0245).
+        case tripSchedule(String)
+        /// A bus incident a campus files in Student Records (Transportation 0246).
+        case busIncident(String)
         case web
     }
 
@@ -279,6 +283,13 @@ public struct ToDoReview: Sendable, Equatable {
         case "transportation.inspections":
             // "tr-inspection:<bus>:<day>:Pre-trip", today's inspection the driver still owes.
             return Inspection.fromKey(item.key).map { Action.inspection(vehicle: $0.vehicle, kind: $0.kind) } ?? .web
+        case "transportation.trips":
+            // "tr-trip:TRIP-4:schedule". Approving is decided on the card itself.
+            guard FieldTrip.step(fromKey: item.key) == "schedule", let trip = FieldTrip.id(fromKey: item.key) else { return .web }
+            return .tripSchedule(trip)
+        case "transportation.incidents":
+            // "tr-incident:<incident>:<campus>", a bus incident the campus files in Student Records.
+            return BusIncident.id(fromKey: item.key).map(Action.busIncident) ?? .web
         default: return .web
         }
     }

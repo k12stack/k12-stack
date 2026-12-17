@@ -114,6 +114,16 @@ struct GuidedStepsView: View {
                             Text("File it")
                         }
                         .buttonStyle(.borderedProminent)
+                    case let .tripSchedule(id):
+                        NavigationLink(value: Route.tripSchedule(id)) {
+                            Text("Seat it")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    case let .busIncident(id):
+                        NavigationLink(value: Route.busIncident(id)) {
+                            Text("Open it")
+                        }
+                        .buttonStyle(.borderedProminent)
                     default:
                         NavigationLink(value: Route.decide(item)) {
                             Text("Decide")

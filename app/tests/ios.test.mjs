@@ -72,6 +72,7 @@ const MAY_CALL = [
   // Transportation (0244, 0245): a driver's bus and checklist today, recording an inspection, and approving or
   // denying a trip on the decision card. Each checks again who may.
   'tr_my_bus', 'tr_submit_inspection', 'tr_decide_trip',
+  'tr_trip', 'tr_assign_trip', 'tr_incident', 'tr_file_referral', 'tr_close_incident',
   // IT tickets (0253, 0025): my tickets and one ticket's card, then the Technology Stack's own functions for status,
   // note, priority and assignment, the timer, logged minutes and supplies. Each checks again who may.
   'my_it_tickets', 'it_ticket_card', 'update_it_ticket', 'start_it_timer', 'stop_it_timer', 'log_it_time', 'use_it_supply',
