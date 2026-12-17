@@ -15,7 +15,7 @@ Module `payroll` in the Business and Finance Stack, department **Payroll** (0142
 - Tax tables, TRS rates and withholding-order limits come only from supplied source files (P-01 to P-07). Without
   them the screen says "Pause and confirm" and the run cannot be approved.
 - **Practice figures are not law.** A demo or sandbox district carries made-up tax and TRS rows marked `sample`
-  (0255), so a run can be walked from draft to release. A real district never reads them, and every screen that shows
+  (0257), so a run can be walked from draft to release. A real district never reads them, and every screen that shows
   a number figured from them says so.
 
 ## Data (0149; design note `docs/design/payroll.md`)

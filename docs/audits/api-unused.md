@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-237 functions:
+256 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -96,13 +96,16 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `end_supplemental_agreement`
 - `enroll_in_school`
 - `enroll_student`
+- `enter_inbox_invoice`
 - `er_staff`
 - `execute_destruction`
 - `extend_hold_scope`
 - `family_contacts`
+- `federal_requirement_card`
 - `finance_staff`
 - `fiscal_year_start`
 - `fmla_eligibility`
+- `fp_attach_upload`
 - `fp_close_grant`
 - `governance_transcription_gate`
 - `hiring_access`
@@ -116,8 +119,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `import_open_invoice`
 - `import_open_po`
 - `import_pay_stub`
+- `invoice_exception_card`
+- `invoice_upload_form`
 - `is_investment_officer`
 - `is_school_day`
+- `it_ticket_card`
 - `leave_balance`
 - `legal_change_missing_roles`
 - `legal_compliance_summary`
@@ -142,6 +148,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_campuses`
 - `my_family_messages`
 - `my_guardian_profile`
+- `my_it_tickets`
 - `my_location_sharing`
 - `my_mileage`
 - `my_pay_stubs`
@@ -150,15 +157,18 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_training`
 - `my_work_orders`
 - `nearby_it_tickets`
+- `nudge_step`
 - `office_staff`
 - `on_task`
 - `open_age18_reviews`
 - `parent_permissions`
+- `pay_app_form`
 - `payroll_manager`
 - `payroll_staff`
 - `pir_postmark_received`
 - `place_hold`
 - `place_student`
+- `planning_review_form`
 - `portal_view`
 - `practice_district`
 - `project_room`
@@ -167,6 +177,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `public_districts`
 - `publish`
 - `purchase_thresholds_for`
+- `quote_upload_form`
 - `reads_all`
 - `receipt_account_check`
 - `receivable_balance`
@@ -181,19 +192,25 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `recurring_not_posted`
 - `refund_effect`
 - `register_construction_contract`
+- `register_release_key`
 - `reject_legal_change`
+- `release_challenge`
 - `release_hold`
+- `release_key_status`
 - `remittance_for`
+- `remove_release_key`
 - `remove_solicitation_evaluator`
 - `report_card`
 - `report_device_record`
 - `reports_to_me`
 - `request_destruction`
+- `requisition_coding_card`
 - `resolve_age18_review`
 - `resolve_sync_conflict`
 - `restrict_contact`
 - `retainage_held`
 - `retire_curriculum_item`
+- `return_inbox_invoice`
 - `review_court_order`
 - `rollback_legal_change`
 - `save_alert_template`
@@ -233,10 +250,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `start_onboarding`
 - `student_campus_scope`
 - `student_schedule`
+- `submit_pay_app_upload`
 - `tr_driver_check`
 - `tr_scenario_place_rider`
 - `unsubmit_work`
 - `upload_court_order`
+- `upload_invoice`
 - `ups_eval`
 - `vendor_12mo`
 - `verify_guardian`

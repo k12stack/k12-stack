@@ -1,11 +1,12 @@
 import Foundation
 
-/// The short animated opening the app shows when it starts, and when it stays out of the way.
+/// The short animated opening the app shows each time it opens, and when it stays out of the way.
 ///
-/// It is decoration, so it never holds anything up: the app loads underneath it, a tap goes straight through it,
-/// and it gives way at once when the person came in for something (a link, a notification, a shortcut).
+/// It covers the app while it loads, but it never holds anything up: the app loads underneath it, a tap goes
+/// straight through it, and it gives way at once when the person came in for something (a link, a notification,
+/// a shortcut).
 public enum OpeningStyle: String, Sendable, Equatable {
-    /// The full opening, about a second and a half.
+    /// The full opening, about two and a half seconds.
     case animated
     /// Reduce Motion is on: the finished picture for a moment, then a quick fade, with nothing moving.
     case still
@@ -14,30 +15,66 @@ public enum OpeningStyle: String, Sendable, Equatable {
 }
 
 public enum OpeningPlan {
-    /// A relaunch within this long of the last opening is quick, so it is skipped.
-    public static let quietSpell: TimeInterval = 15 * 60
+    /// How much slower than its first version the opening plays. 1.5 makes the full opening 2.4 seconds.
+    /// This one number sets the length: every beat below scales with it.
+    public static let pace: Double = 1.5
 
-    /// How long each style lasts, in seconds, before the app is fully showing.
-    public static func length(_ style: OpeningStyle) -> TimeInterval {
+    /// Coming back to the app within this long of leaving it is a quick switch, so the opening does not play.
+    public static let quickSwitch: TimeInterval = 10
+
+    /// The longest the finished picture waits for the app to finish loading before it fades anyway.
+    public static let longestWait: TimeInterval = 2
+
+    /// When the opening starts to fade, in seconds, if the app is ready by then.
+    public static func fadeStarts(_ style: OpeningStyle) -> TimeInterval {
         switch style {
-        case .animated: 1.6
-        case .still: 0.7
+        case .animated: 1.15 * pace
+        case .still: 0.45 * pace
         case .skipped: 0
         }
     }
 
-    /// Which opening to show on this launch.
+    /// How long the fade itself takes.
+    public static func fadeLength(_ style: OpeningStyle) -> TimeInterval {
+        switch style {
+        case .animated: 0.45 * pace
+        case .still: 0.25 * pace
+        case .skipped: 0
+        }
+    }
+
+    /// How long each style lasts, in seconds, when the app is ready before the fade.
+    public static func length(_ style: OpeningStyle) -> TimeInterval {
+        fadeStarts(style) + fadeLength(style)
+    }
+
+    /// When the fade starts, given when the app finished loading (seconds after the opening began; nil while it
+    /// is still loading). The finished picture waits for the app, but never longer than `longestWait`.
+    public static func fadeStarts(_ style: OpeningStyle, readyAt: TimeInterval?) -> TimeInterval {
+        let earliest = fadeStarts(style)
+        guard style != .skipped else { return 0 }
+        return min(earliest + longestWait, max(earliest, readyAt ?? .infinity))
+    }
+
+    /// When the opening is fully gone, given when the app finished loading.
+    public static func ends(_ style: OpeningStyle, readyAt: TimeInterval?) -> TimeInterval {
+        style == .skipped ? 0 : fadeStarts(style, readyAt: readyAt) + fadeLength(style)
+    }
+
+    /// Which opening to show when the app starts.
     /// - Parameters:
-    ///   - lastShown: when an opening last played on this phone, if ever.
-    ///   - now: the time of this launch.
     ///   - reduceMotion: the person's Reduce Motion setting.
     ///   - cameForSomething: the app was opened from a link, a notification or a shortcut.
-    public static func style(lastShown: Date?, now: Date, reduceMotion: Bool, cameForSomething: Bool) -> OpeningStyle {
+    public static func style(reduceMotion: Bool, cameForSomething: Bool) -> OpeningStyle {
         if cameForSomething { return .skipped }
-        if let lastShown, now.timeIntervalSince(lastShown) >= 0, now.timeIntervalSince(lastShown) < quietSpell {
-            return .skipped
-        }
         return reduceMotion ? .still : .animated
+    }
+
+    /// Which opening to show when the person comes back to the app after it was in the background.
+    /// - Parameter away: how long the app was in the background.
+    public static func styleOnReturn(away: TimeInterval, reduceMotion: Bool, cameForSomething: Bool) -> OpeningStyle {
+        if away >= 0, away < quickSwitch { return .skipped }
+        return style(reduceMotion: reduceMotion, cameForSomething: cameForSomething)
     }
 }
 
@@ -55,25 +92,30 @@ public struct OpeningBeats: Sendable, Equatable {
     /// The turn of the stack, in degrees, settling to face the person.
     public var turn: Double
 
-    public static func at(_ seconds: TimeInterval, style: OpeningStyle) -> OpeningBeats {
+    /// The picture `seconds` after the opening began.
+    /// - Parameter readyAt: when the app finished loading, in seconds after the opening began; nil while it is
+    ///   still loading. Until then the finished picture stays up (see `OpeningPlan.fadeStarts(_:readyAt:)`).
+    public static func at(_ seconds: TimeInterval, style: OpeningStyle, readyAt: TimeInterval? = 0) -> OpeningBeats {
+        let fade = ease(progress(seconds, from: OpeningPlan.fadeStarts(style, readyAt: readyAt),
+                                 to: OpeningPlan.fadeStarts(style, readyAt: readyAt) + OpeningPlan.fadeLength(style)))
         switch style {
         case .skipped:
             return OpeningBeats(panes: [1, 1, 1], traces: 1, name: 1, dissolve: 1, turn: 0)
         case .still:
-            // Nothing moves: the finished picture, then a plain fade over the last quarter second.
-            let fade = ease(progress(seconds, from: OpeningPlan.length(.still) - 0.25, to: OpeningPlan.length(.still)))
+            // Nothing moves: the finished picture, then a plain fade.
             return OpeningBeats(panes: [1, 1, 1], traces: 1, name: 1, dissolve: fade, turn: 0)
         case .animated:
-            // The bottom pane lands first, so the stack builds upward: 0.00 to 0.55 seconds.
+            // The beats below are written for the first, quicker version; `pace` stretches them evenly.
+            let t = seconds / OpeningPlan.pace
+            // The bottom pane lands first, so the stack builds upward.
             let panes = (0..<3).map { index -> Double in
                 let start = Double(2 - index) * 0.12
-                return settle(progress(seconds, from: start, to: start + 0.42))
+                return settle(progress(t, from: start, to: start + 0.42))
             }
-            let traces = ease(progress(seconds, from: 0.30, to: 0.95))
-            let name = ease(progress(seconds, from: 0.55, to: 1.00))
-            let dissolve = ease(progress(seconds, from: 1.15, to: OpeningPlan.length(.animated)))
-            let turn = -24 * (1 - ease(progress(seconds, from: 0, to: 1.05)))
-            return OpeningBeats(panes: panes, traces: traces, name: name, dissolve: dissolve, turn: turn)
+            let traces = ease(progress(t, from: 0.30, to: 0.95))
+            let name = ease(progress(t, from: 0.55, to: 1.00))
+            let turn = -24 * (1 - ease(progress(t, from: 0, to: 1.05)))
+            return OpeningBeats(panes: panes, traces: traces, name: name, dissolve: fade, turn: turn)
         }
     }
 

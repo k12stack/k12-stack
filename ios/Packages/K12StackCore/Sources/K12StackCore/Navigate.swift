@@ -190,6 +190,10 @@ public struct ToDoReview: Sendable, Equatable {
     public var card: CheckCard?
     /// The stack's own pick, when it gives one: "approve", "hold" or "decline".
     public var recommend: String?
+    /// Files filed with the record, to open before deciding (federal documentation, 0255).
+    public var files: [RecordFile] = []
+    /// Who is on first once it is decided, in the stack's own words.
+    public var next: WhoIsNext?
 
     public init(json: JSONValue, title: String) {
         allowed = json["allowed"]?.bool ?? false
@@ -199,6 +203,8 @@ public struct ToDoReview: Sendable, Equatable {
             return
         }
         recommend = review["rec"]?["recommend"]?.string
+        files = RecordFile.list(review["files"])
+        next = WhoIsNext(json: review["next"])
         let lines: [CheckLine] = (review["facts"]?.array ?? []).compactMap { pair in
             guard let items = pair.array, items.count >= 2, let label = items[0].text else { return nil }
             return CheckLine(label: label, value: items[1].text ?? "")
@@ -217,6 +223,29 @@ public struct ToDoReview: Sendable, Equatable {
         case workOrder(String)
         /// Approve or deny a leave request with the HR stack's own functions.
         case leave(String)
+        /// Upload and enter the contract's next pay application (Capital 0250).
+        case payApp(String)
+        /// Release a payment run with Face ID (Finance 0251).
+        case release(String)
+        /// A driver's pre-trip or post-trip inspection of a bus (Transportation 0244).
+        case inspection(vehicle: String, kind: Inspection.Kind)
+        /// Open the IT ticket screen (Technology 0253): timer, supplies, a note, resolving or assigning it.
+        case ticket(String)
+        /// Choose the account for a requisition no coding rule covers (Finance 0254, 0123).
+        case coding(String)
+        /// Resolve an invoice that failed the three-way match or looks like a duplicate (Finance 0254, 0003).
+        case invoiceException(String)
+        /// Write or file one objective's review in a review window (Planning 0215, 0255).
+        case planningReview(objective: String, window: String)
+        /// File documentation for a federal requirement and submit it for review (Federal Programs 0221, 0255).
+        case federalEvidence(String)
+        /// Transportation puts buses and drivers on a requested trip (Transportation 0245).
+        case tripSchedule(String)
+        /// A bus incident a campus files in Student Records (Transportation 0246).
+        case busIncident(String)
+        /// An appraisal step (Elevate 0191): the employee's own appraisal, one the person appraises, a visit's
+        /// feedback to share, or a conference to record.
+        case elevate(ElevateStep)
         case web
     }
 
@@ -224,6 +253,49 @@ public struct ToDoReview: Sendable, Equatable {
         switch item.source {
         case "facilities.assign", "facilities.mine": return .workOrder(item.key)
         case "people.absences": return .leave(item.key)
+        case "technology.tickets":
+            // The key is the ticket's id ("IT-1843").
+            return item.key.isEmpty ? .web : .ticket(item.key)
+        case "capital.pay_app_entry":
+            // "Enter:CC-100", the guided step that is the person's own.
+            let cc = Decision.record(item)
+            return cc.hasPrefix("CC-") ? .payApp(cc) : .web
+        case "capital.pay_apps":
+            // "Nudge:CC-100:enter", someone asked this person to enter the pay application.
+            let parts = item.key.split(separator: ":")
+            if parts.count == 3, parts[0] == "Nudge", parts[2] == "enter", parts[1].hasPrefix("CC-") { return .payApp(String(parts[1])) }
+            return .web
+        case "finance.needs_me":
+            // "Kind:id". Approvals, budget transfers, journal entries and building a run are decided on the card itself.
+            let id = Decision.record(item)
+            switch Decision.kind(item) {
+            case "Code a requisition": return id.isEmpty ? .web : .coding(id)
+            case "Resolve an exception": return id.isEmpty ? .web : .invoiceException(id)
+            case "Release a payment run": return id.isEmpty ? .web : .release(id)
+            default: return .web
+            }
+        case "finance.payment_release":
+            // "Release:RUN-1124", from the to-do list or the guided contractor pay step.
+            return PaymentRelease.run(fromKey: item.key).map(Action.release) ?? .web
+        case "planning.review":
+            // "<objective>:<window>", a review the person writes.
+            return PlanningReviewForm.ids(fromKey: item.key).map { Action.planningReview(objective: $0.objective, window: $0.window) } ?? .web
+        case "federal_programs.evidence":
+            // The requirement's id.
+            return UUID(uuidString: item.key) == nil ? .web : .federalEvidence(item.key)
+        case "transportation.inspections":
+            // "tr-inspection:<bus>:<day>:Pre-trip", today's inspection the driver still owes.
+            return Inspection.fromKey(item.key).map { Action.inspection(vehicle: $0.vehicle, kind: $0.kind) } ?? .web
+        case "transportation.trips":
+            // "tr-trip:TRIP-4:schedule". Approving is decided on the card itself.
+            guard FieldTrip.step(fromKey: item.key) == "schedule", let trip = FieldTrip.id(fromKey: item.key) else { return .web }
+            return .tripSchedule(trip)
+        case "transportation.incidents":
+            // "tr-incident:<incident>:<campus>", a bus incident the campus files in Student Records.
+            return BusIncident.id(fromKey: item.key).map(Action.busIncident) ?? .web
+        case "elevate.appraisal":
+            // "step:<what>", "acknowledge:<evaluation>", "<evaluation>:<what>", "<visit>:feedback", "<conference>:conference".
+            return ElevateStep.from(key: item.key).map(Action.elevate) ?? .web
         default: return .web
         }
     }

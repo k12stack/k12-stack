@@ -108,7 +108,7 @@ select set_config('request.jwt.claim.sub', :'PAM', false);
 select t_ok(not t_allowed(approve_pay_run(:'run1')) and (approve_pay_run(:'run1') ->> 'reason') like '%Pause and confirm%',
             'It cannot be approved while anything says Pause and confirm');
 
--- ===== A demo's practice rates never reach a real district (0255) =====
+-- ===== A demo's practice rates never reach a real district (0257) =====
 reset role;
 insert into tax_tables (tax_year, kind, frequency, rows, source_id, source_ref, verified, sample) values
   (2026, 'federal_withholding', 'monthly', '[{"over": 0, "base": 0, "rate": 0.10}]', 'DEMO', 'made-up practice figures, not law', null, true),
