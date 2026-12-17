@@ -19,6 +19,14 @@ Assets are Core records with `asset_details`: location, cost, acquired, useful l
 `inspection_templates` (from MWOS, with the rule behind each): fire extinguisher (30 days, NFPA 10), AED (30, TEC 38.017), exit and emergency lighting (30, NFPA 101), playground (7), HVAC filter (90), roof and gutters (180).
 Managers register `inspection_points` (each extinguisher, AED, playground). Staff record results; every pass/fail item must be answered. Any failure opens follow-up work (High for life safety) that traces back to the inspection. `inspections_due` shows Never inspected, Overdue, Due this week or Current.
 
+## Cleanliness inspections
+A second kind of inspection, beside the pass or fail checklists (0255, `docs/work-orders/2026-12-16-cleanliness-inspections.md`). A Maintenance manager or above walks a campus and gives each area one of five levels, 1 the cleanest: APPA's custodial appearance levels, which the federal school facilities guide (NCES 2003-347) applies to schools. `cleanliness_inspections` is the walk; `cleanliness_ratings` is a level per area, each kept with the target of that day.
+- `record_cleanliness_inspection` records a walk (once per client key). An area at the follow-up level or worse opens one Custodial work order that traces back to the walk.
+- `cleanliness_scorecard` is the Cleanliness screen: the district, each campus worst first with the months before, each area, and who is due. `cleanliness_walks` is the inspections behind any number.
+- Levels, their meanings, areas with targets, the follow-up level (4) and the days between walks (30) are settings in the Facilities category.
+- Rules `facilities.cleanliness.view` and `.inspect` (Manager and above; the chief; the superintendent reads). Both tables are closed to the browser; only the functions answer.
+- Campuses due a walk are to-dos (`my_work`), two measures are offered for Home, and the answer `facilities.cleanliness` speaks the levels to those who may read them. Campus health does not count cleanliness.
+
 ## Campus health and FCI
 `campus_health` per location:
 - **Health** (MWOS weights): baseline condition (default 75) − 10 per open emergency − 4 per high − 1.5 per medium − 6 per failing inspection point − 3 per overdue PM − 5 per response breach, from 0 to 100. Every factor is its own column for click-through.
@@ -41,6 +49,7 @@ The sweep saves a daily snapshot to `campus_health_history` for trend lines.
 | `facilities.work_order.completed` | The work is done |
 | `facilities.part.issued` | A part is used on a work order |
 | `facilities.inspection.passed` / `facilities.inspection.failed` | An inspection is recorded |
+| `facilities.cleanliness.inspected` | A cleanliness inspection is recorded (the campus, its average level, how many areas met target) |
 
 | Listens for | Purpose |
 |---|---|
@@ -50,4 +59,4 @@ The sweep saves a daily snapshot to `campus_health_history` for trend lines.
 Screens (technician home, supervisor zone analytics, dispatch map, offline queue, push alerts for emergencies) come with the chief workspace in step 5. AI troubleshooting chat and asset spec lookup come with the Core assistant. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.
 
 ## Client and tests
-`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`; intake: `supabase/functions/wo-intake/*.test.mjs`.
+`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`, `cleanliness.test.sql`, `cleanliness_demo.test.sql` (on the demo district); the Cleanliness screen: `app/tests/facilities-cleanliness.test.mjs`; intake: `supabase/functions/wo-intake/*.test.mjs`.
