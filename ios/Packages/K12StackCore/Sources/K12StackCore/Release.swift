@@ -149,6 +149,22 @@ public enum PaymentRelease {
         return .object(args)
     }
 
+    /// The reminder that a newly added phone may now release (2026-12-17): one per run, set for the moment the wait
+    /// ends. Nil when the wait has no end yet or ends within the minute, where the screen itself shows it.
+    public static func reminderDate(until: Date?, now: Date = Date()) -> Date? {
+        guard let until, until > now.addingTimeInterval(60) else { return nil }
+        return until
+    }
+
+    public static func reminderID(run: String) -> String { "k12.release.\(run)" }
+
+    /// How long the release screen waits before it looks again on its own: until the wait ends, and at most an hour
+    /// at a time, so a phone left open still notices.
+    public static func recheckAfter(until: Date?, now: Date = Date()) -> TimeInterval? {
+        guard let until else { return nil }
+        return min(max(until.timeIntervalSince(now) + 5, 5), 3600)
+    }
+
     public static func challengeArgs(run: String, key: String) -> JSONValue {
         .object(["p_run": .string(run), "p_key": .string(key)])
     }

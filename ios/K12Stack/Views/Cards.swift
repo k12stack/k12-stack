@@ -58,6 +58,14 @@ struct CardFrame<Content: View>: View {
 struct AnswerCard: View {
     let reply: AnswerReply
     let title: String
+    /// In the app's own conversation, a row that names one work order or ticket opens it on the phone, and every row
+    /// can be shown. Siri's card has no screens to open, so it shows the first twelve.
+    var opens: Bool = false
+    @State private var showAll = false
+
+    private var shown: [AnswerRow] {
+        opens && showAll ? reply.rows : Array(reply.rows.prefix(12))
+    }
 
     var body: some View {
         CardFrame(title: title) {
@@ -65,32 +73,65 @@ struct AnswerCard: View {
                 Text(reply.say)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(Array(reply.rows.prefix(12).enumerated()), id: \.offset) { index, row in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: Tone.symbol(row.tone))
-                        .foregroundStyle(Tone.color(row.tone))
-                        .accessibilityLabel(Tone.word(row.tone))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.label)
-                        if !row.detail.isEmpty {
-                            Text(row.detail)
+            ForEach(Array(shown.enumerated()), id: \.offset) { index, row in
+                if opens, let place = AnswerPlace.row(row) {
+                    NavigationLink(value: Route.answer(place)) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            line(row)
+                            Image(systemName: "chevron.forward")
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.tertiary)
                         }
+                        .contentShape(Rectangle())
                     }
-                    Spacer(minLength: 8)
-                    Text(row.value)
-                        .fontWeight(.semibold)
-                        .multilineTextAlignment(.trailing)
+                    .buttonStyle(.plain)
+                    .stripe(index)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint(Text(place.label))
+                } else {
+                    line(row)
+                        .stripe(index)
+                        .accessibilityElement(children: .combine)
                 }
-                .stripe(index)
-                .accessibilityElement(children: .combine)
             }
             if reply.rows.count > 12 {
-                Text("\(reply.rows.count - 12) more in K12 Stack")
+                if opens {
+                    Button {
+                        withAnimation { showAll.toggle() }
+                    } label: {
+                        if showAll {
+                            Text("Show fewer")
+                        } else {
+                            Text("Show all \(reply.rows.count)")
+                        }
+                    }
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                } else {
+                    Text("\(reply.rows.count - 12) more in the K12 Stack app")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
+        }
+    }
+
+    private func line(_ row: AnswerRow) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: Tone.symbol(row.tone))
+                .foregroundStyle(Tone.color(row.tone))
+                .accessibilityLabel(Tone.word(row.tone))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.label)
+                if !row.detail.isEmpty {
+                    Text(row.detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            Text(row.value)
+                .fontWeight(.semibold)
+                .multilineTextAlignment(.trailing)
         }
     }
 }

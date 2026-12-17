@@ -77,6 +77,17 @@ enum Route: Hashable {
     case visitFeedback(String)
     case elevateConference(WorkItem)
 
+    /// Where an Ask or Siri answer opens on the phone.
+    static func answer(_ place: AnswerPlace) -> Route {
+        switch place {
+        case .tickets: return .tickets
+        case .workOrders: return .workOrders
+        case .waiting: return .waiting
+        case let .workOrder(id): return .workOrder(id)
+        case let .ticket(id): return .ticket(id)
+        }
+    }
+
     static func elevate(_ step: ElevateStep, item: WorkItem) -> Route {
         switch step {
         case let .mine(id): return .myAppraisal(id)
@@ -1148,6 +1159,7 @@ final class AppModel {
         case let .workOrder(id): path = [.workOrders, .workOrder(id)]
         case .scan: path = [.scan]
         case let .campus(key): path = [.campuses(key)]
+        case let .release(run): path = [.release(run)]
         }
     }
 
