@@ -4261,5 +4261,76 @@
     "example": "07:05; 07:12"
    }
   ]
+ },
+ {
+  "kind": "safety_doors",
+  "title": "Door register",
+  "who": "Safety and Security (Specialist and above)",
+  "description": "Each campus's numbered doors. A row whose campus and number are already on file replaces that door's details. Leave a yes-or-no column blank when the answer is not known: blank means not answered. The register is security confidential: keep the file as you would keep the register.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "text",
+    "help": "The campus's location key.",
+    "example": "RBE"
+   },
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The number on the door.",
+    "example": "14"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "text",
+    "help": "Exterior, Exterior classroom, Portable, Interior classroom or Other. Blank means Exterior.",
+    "example": "Exterior"
+   },
+   {
+    "name": "location",
+    "required": false,
+    "type": "text",
+    "help": "Where the door is, for someone walking the building.",
+    "example": "North stair, by the gym"
+   },
+   {
+    "name": "numbered_outside",
+    "required": false,
+    "type": "boolean",
+    "help": "Is the number posted on the outside?",
+    "example": "yes"
+   },
+   {
+    "name": "numbered_inside",
+    "required": false,
+    "type": "boolean",
+    "help": "Is the number posted on the inside?",
+    "example": "yes"
+   },
+   {
+    "name": "primary_entrance",
+    "required": false,
+    "type": "boolean",
+    "help": "Is this a main entrance?",
+    "example": "no"
+   },
+   {
+    "name": "in_use",
+    "required": false,
+    "type": "boolean",
+    "help": "Blank means yes.",
+    "example": "yes"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Anything the inspector should know.",
+    "example": "Card reader on the left"
+   }
+  ]
  }
 ]

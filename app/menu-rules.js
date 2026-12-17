@@ -48,6 +48,7 @@ export default {
     brief: ['Overview', 'Budget', 'Financial statements', 'Grants', 'Board report'],
   },
   transportation: { needs: { Import: ST, Settings: MG }, brief: ['Overview', 'Riders', 'Stops and routes', 'Map', 'Fleet'], notice: student(['Riders']) },
+  safety: { needs: { People: ST, Setup: ST, Import: ST, Settings: MG }, brief: ['Today', 'Calendar', 'Doors', 'Drills'] },
   planning_funding: { brief: ['Overview', 'Plans', 'Progress', 'Compliance'] },
   hr: { brief: ['Overview', 'People', 'Positions', 'Hiring'] },
   campus: { brief: ['My day', 'Absences', 'Staff'] },

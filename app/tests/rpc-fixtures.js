@@ -26,6 +26,7 @@ import { SIS } from './sis-fixtures.js';
 import { ENERGY } from './energy-fixtures.js';
 import { PLANNING } from './planning-fixtures.js';
 import { TRANSPORTATION } from './transportation-fixtures.js';
+import { SAFETY } from './safety-fixtures.js';
 import { GOVERNANCE } from './governance-fixtures.js';
 import { PUBLIC_INFORMATION } from './public-information-fixtures.js';
 import { ELEVATE } from './elevate-fixtures.js';
@@ -35,6 +36,7 @@ export const RPC = {
   ...ENERGY,
   ...PLANNING,
   ...TRANSPORTATION,
+  ...SAFETY,
   ...GOVERNANCE,
   ...PUBLIC_INFORMATION,
   ...ELEVATE,

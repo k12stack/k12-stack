@@ -470,6 +470,81 @@ export default {
       "tryThis": "As the Routing Specialist, assign a rider on Riders, then open their home and stop: it asks why. All of it is sample data."
     },
     {
+      "id": "safety",
+      "name": "Safety and Security Stack",
+      "tag": "School safety duties",
+      "blurb": "What Texas asks of school safety, on one calendar: weekly door inspections, each problem followed to repair and re-check, drills, plans, committee, audits, officers, equipment, threat teams, events, incidents and evidence. Each duty cites its source.",
+      "group": "operations",
+      "status": "live",
+      "sort": 6,
+      "defaultChief": "coo",
+      "inCatalog": true,
+      "modules": [
+        "Calendar",
+        "Doors",
+        "Drills",
+        "Plans",
+        "Committee",
+        "Audits and findings",
+        "People",
+        "Equipment",
+        "Threat teams",
+        "Events",
+        "Incidents",
+        "Evidence",
+        "Report a problem",
+        "What the rules ask"
+      ],
+      "menus": {
+        "default": [
+          "Today",
+          "Calendar",
+          "Doors",
+          "Drills",
+          "Plans",
+          "Committee",
+          "Audits and findings",
+          "People",
+          "Equipment",
+          "Threat teams",
+          "Events",
+          "Incidents",
+          "Evidence",
+          "Report a problem",
+          "What the rules ask",
+          "Setup",
+          "Import",
+          "Settings"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [
+        "safety_doors"
+      ],
+      "settingsCategories": [
+        "Safety and Security"
+      ],
+      "folders": [
+        "stacks/safety"
+      ],
+      "dbModules": [
+        "safety"
+      ],
+      "pages": [
+        "app/pages/safety.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_safety.sql"
+      ],
+      "demoRoles": [
+        "Director of Safety and Security",
+        "Principal, Riverbend Elementary",
+        "Safety Specialist"
+      ],
+      "tryThis": "As the Director of Safety and Security, open Doors at Founders High. The door that does not latch opened a work order in Maintenance and closes only after someone else re-checks it. All of it is sample data."
+    },
+    {
       "id": "business_office",
       "name": "Business and Finance Stack",
       "tag": "Purchasing and finance",
