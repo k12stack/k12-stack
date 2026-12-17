@@ -1,4 +1,4 @@
-// Which model a call may use, and the screen in front of it (policy R1 to R7, migration 0254). Shared by every service
+// Which model a call may use, and the screen in front of it (policy R1 to R7, migration 0271). Shared by every service
 // that sends district data to a model: pir-assist, elevate-assist, wo-intake, wo-help.
 //   rpc(name, args)        runs as the signed-in person: the database says who they are and which district (ai_route)
 //   serviceRpc(name, args) runs with the service key; used only for ai_key_for_call, for the district ai_route named
@@ -55,7 +55,7 @@ export const noter = (rpc, feature, who) => s => {
   Promise.resolve(rpc('ai_outbound_note', logEntry(feature, who(), s))).catch(() => null);
 };
 
-// Which phrases in a text are the names of this district's own people (ai_names_in_text, 0254, service key only). The
+// Which phrases in a text are the names of this district's own people (ai_names_in_text, 0271, service key only). The
 // district comes from ai_route, never the request, so only that district's names are ever looked at (R2). It returns only
 // phrases that were already in the text. A failure gives null, and the screen then refuses the call.
 export const namesIn = (serviceRpc, org) => async text => {

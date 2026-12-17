@@ -1,6 +1,7 @@
 import Foundation
 import K12StackCore
 import Observation
+import UIKit
 
 /// Who the server says is holding the phone. Read from whoami every time. Never decided here.
 struct Me: Equatable, Sendable {
@@ -45,10 +46,79 @@ enum Route: Hashable {
     case campuses(String?)
     /// A supervisor's map of their own staff who chose to share their location (2026-12-16).
     case staffMap
+    /// A step of a guided answer that is the person's own, on the decision card (Capital 0249). The item comes with
+    /// the answer, so the card opens even before the list has loaded it.
+    case decide(WorkItem)
+    /// Send a pay application, an invoice or a quote from the phone (Capital 0250).
+    case upload
+    case payApp(String)
+    case invoiceUpload
+    case quoteUpload
+    /// Release a payment run with Face ID (Finance 0251).
+    case release(String)
+    /// A driver's pre-trip or post-trip inspection (Transportation 0244). Nil: today's bus and whichever is next.
+    case inspection(String?, Inspection.Kind?)
+    /// IT tickets (Technology 0253): my list, and one ticket worked from start to resolved.
+    case tickets
+    case ticket(String)
+    /// Business and Finance (0254): coding a requisition, and resolving an invoice exception.
+    case coding(String)
+    case invoiceException(String)
+    /// Planning and federal programs (0255): an objective's review, and filing federal documentation.
+    case planningReview(String, String)
+    case federalEvidence(String)
+    /// Transportation (0245, 0246): seating a trip, and a bus incident to file or close.
+    case tripSchedule(String)
+    case busIncident(String)
+    /// Elevate (0191): the employee's own appraisal, an appraisal the person appraises, a visit's feedback, and a
+    /// scheduled conference (opened from its to-do, which says who and when).
+    case myAppraisal(String?)
+    case appraisal(String)
+    case visitFeedback(String)
+    case elevateConference(WorkItem)
+
+    /// Where an Ask or Siri answer opens on the phone.
+    static func answer(_ place: AnswerPlace) -> Route {
+        switch place {
+        case .tickets: return .tickets
+        case .workOrders: return .workOrders
+        case .waiting: return .waiting
+        case let .workOrder(id): return .workOrder(id)
+        case let .ticket(id): return .ticket(id)
+        }
+    }
+
+    static func elevate(_ step: ElevateStep, item: WorkItem) -> Route {
+        switch step {
+        case let .mine(id): return .myAppraisal(id)
+        case let .appraisal(id): return .appraisal(id)
+        case let .visit(id): return .visitFeedback(id)
+        case .conference: return .elevateConference(item)
+        }
+    }
+}
+
+/// Where the Face ID release screen stands (Finance 0251).
+enum ReleaseState: Equatable {
+    /// Releasing payment runs is not the person's.
+    case notAllowed(String)
+    /// This phone has no release key yet; a new one waits this many hours.
+    case setUp(waitHours: Int)
+    /// This phone's key is new and can release from then.
+    case waiting(until: Date?)
+    /// The district checked the run and gave a challenge to sign.
+    case ready(ReleaseChallenge)
+    /// The district said no, and why; with the run's facts when it has them.
+    case stopped(String, ReleaseFacts?)
 }
 
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
 /// from the server, as the signed-in person, and is asked for again each time.
+/// What stopped an upload, in words for the person.
+enum UploadProblem: Error {
+    case said(String)
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -83,6 +153,8 @@ final class AppModel {
     private(set) var campuses: [Choice] = []
     /// The person's work orders, when the Work Orders stack is on for them.
     private(set) var workOrders: WorkOrderList?
+    /// The person's IT tickets (Technology 0253), when the Technology department is theirs.
+    private(set) var itTickets: ITTicketList?
     /// Set while the phone has no signal and the app shows what the server sent last (Offline.swift).
     private(set) var offlineWords: String?
     /// Work order changes made offline, waiting for a signal.
@@ -350,6 +422,7 @@ final class AppModel {
             await loadArrivalNotices()
         }
         await loadWorkOrders()
+        await loadITTickets()
         await loadSharing()
         showDueMileage()
     }
@@ -516,6 +589,25 @@ final class AppModel {
         }
     }
 
+    // MARK: IT tickets (Technology 0253)
+
+    func loadITTickets() async {
+        do {
+            let list = ITTicketList(json: try await backend.call(.my_it_tickets, .object([:])))
+            itTickets = list.allowed ? list : nil
+        } catch {
+            // Offline or not set up: keep what was shown.
+        }
+    }
+
+    func itTicketCard(_ id: String) async -> ITTicketCard {
+        do {
+            return ITTicketCard(json: try await backend.call(.it_ticket_card, ITTicketArgs.card(id)))
+        } catch {
+            return ITTicketCard(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
     func workOrderCard(_ id: String) async -> WorkOrderCard {
         do {
             let reply = try await backend.call(.work_order_card, WorkOrderArgs.card(id))
@@ -633,6 +725,245 @@ final class AppModel {
         }
     }
 
+    // MARK: Uploads
+
+    /// Stores a picked document in the district's private document bucket, as the person, and says which file it
+    /// is (its SHA-256 and kind). Documents need a signal: they do not wait on the phone.
+    func storeDocument(_ document: PickedDocument) async throws -> UploadedDocument {
+        guard !document.isTooLarge else { throw UploadProblem.said(String(localized: "That file is too large to send. Send a smaller copy.")) }
+        guard let uploaded = document.uploaded else { throw UploadProblem.said(String(localized: "That kind of file can't be sent.")) }
+        let reply = try await backend.call(.document_upload_path, uploaded.pathArgs)
+        guard let path = reply.string, ServerRequests.isDocumentPath(path) else {
+            throw UploadProblem.said(String(localized: "K12 Stack did not give a place for the file. You may not be able to send documents."))
+        }
+        try await backend.uploadDocument(document.data, path: path)
+        return uploaded
+    }
+
+    /// Runs one upload step: store the file first, when there is one, then the stack's own function with it.
+    private func upload(_ document: PickedDocument?, _ call: ServerCall, _ args: (UploadedDocument?) -> JSONValue) async -> UploadResult {
+        do {
+            var stored: UploadedDocument?
+            if let document { stored = try await storeDocument(document) }
+            let result = UploadResult(json: try await backend.call(call, args(stored)))
+            if result.allowed { await reload() }
+            return result
+        } catch UploadProblem.said(let words) {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(words)]))
+        } catch where Outbox.isOffline(error) {
+            return UploadResult(json: .object(["allowed": .bool(false),
+                                               "reason": .string(String(localized: "Sending a document needs a signal. Try again when you're back online."))]))
+        } catch {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// The contracts the person follows in Time to pay contractors, with the step each is on. Those whose step is
+    /// the person's own entering of the pay application come first.
+    func contractsToBill() async -> (steps: [GuidedStep], problem: String?) {
+        do {
+            let reply = try await backend.call(.answer_step, .object(["p_key": .string("capital.contractor_pay"), "p_op": .string("answer"),
+                                                                      "p_args": .object(["facts": .object([:])])]))
+            if reply["allowed"]?.bool == false {
+                return ([], reply["reason"]?.string ?? String(localized: "Time to pay contractors is not open to you."))
+            }
+            let steps = AnswerReply(json: reply["answer"] ?? .null).steps.filter { $0.ref.hasPrefix("CC-") }
+            return (steps.sorted { ($0.decide?.source == "capital.pay_app_entry" ? 0 : 1) < ($1.decide?.source == "capital.pay_app_entry" ? 0 : 1) }, nil)
+        } catch {
+            return ([], Assistant.message(error))
+        }
+    }
+
+    func payAppForm(_ cc: String) async -> PayAppForm {
+        do {
+            return PayAppForm(json: try await backend.call(.pay_app_form, PayAppForm.args(cc)))
+        } catch {
+            return PayAppForm(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    func submitPayApp(cc: String, periodTo: String, lines: JSONValue, document: PickedDocument?) async -> UploadResult {
+        await upload(document, .submit_pay_app_upload) { PayAppMath.submitArgs(cc: cc, periodTo: periodTo, lines: lines, document: $0) }
+    }
+
+    func invoiceForm(_ args: JSONValue) async -> InvoiceForm {
+        do {
+            return InvoiceForm(json: try await backend.call(.invoice_upload_form, args))
+        } catch {
+            return InvoiceForm(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    func uploadInvoice(vendorKey: String, invoiceNo: String, invoiceDate: String, amount: Decimal, tax: Decimal, po: String?,
+                       document: PickedDocument?) async -> UploadResult {
+        await upload(document, .upload_invoice) {
+            InvoiceForm.uploadArgs(vendorKey: vendorKey, invoiceNo: invoiceNo, invoiceDate: invoiceDate, amount: amount, tax: tax,
+                                   po: po, document: $0)
+        }
+    }
+
+    /// A file sent from the phone as documentation for a federal requirement (0255). fp_attach_upload checks the file
+    /// arrived and that this person may file it.
+    func attachFederalEvidence(requirement: String, title: String, document: PickedDocument) async -> UploadResult {
+        await upload(document, .fp_attach_upload) { FederalRequirement.uploadArgs(requirement, document: $0, title: title) }
+    }
+
+    func quoteForm(vendor: String?, amount: Decimal?) async -> QuoteForm {
+        do {
+            return QuoteForm(json: try await backend.call(.quote_upload_form, QuoteForm.args(vendor: vendor, amount: amount)))
+        } catch {
+            return QuoteForm(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// Stores the quote, then opens the requisition in the conversation with what the quote says already filled
+    /// in. The assistant asks for whatever is still missing and shows the stack's checks before anything is sent.
+    func startRequisition(title: String?, amount: Decimal?, vendorKey: String?, quote: PickedDocument?) async -> String? {
+        var stored: UploadedDocument?
+        if let quote {
+            do {
+                stored = try await storeDocument(quote)
+            } catch UploadProblem.said(let words) {
+                return words
+            } catch where Outbox.isOffline(error) {
+                return String(localized: "Sending a document needs a signal. Try again when you're back online.")
+            } catch {
+                return Assistant.message(error)
+            }
+        }
+        if pending != nil { clearPending() }
+        path = []
+        busy = true
+        defer { busy = false }
+        entries.append(Entry(body: .said(String(localized: "Start a requisition from this quote"))))
+        let facts = QuoteForm.requisitionFacts(title: title, amount: amount, vendorKey: vendorKey, quote: stored)
+        take(await assistant.open(.process, key: QuoteForm.process, said: "", facts: facts), afterSend: false)
+        return nil
+    }
+
+    // MARK: Bus inspections (Transportation 0244)
+
+    /// Today's bus for the driver, with the district's checklist.
+    func myBus() async -> MyBus {
+        do {
+            return MyBus(json: try await backend.call(.tr_my_bus, .object([:])))
+        } catch {
+            return MyBus(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    /// Records the inspection. The district checks every answer again; a failed critical item takes the bus out of
+    /// service there, and Work Order opens the repair. Needs a signal: the bus may not be safe to drive.
+    func submitInspection(_ inspection: Inspection, bus: String) async -> UploadResult {
+        guard let args = inspection.args else {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(inspection.problem ?? "")]))
+        }
+        do {
+            let reply = try await backend.call(.tr_submit_inspection, args)
+            guard reply["allowed"]?.bool != false else { return UploadResult(json: reply) }
+            await reload()
+            return UploadResult(json: .object(["allowed": .bool(true), "id": reply["id"] ?? .null,
+                                               "say": .string(Inspection.said(reply, bus: bus, kind: inspection.kind))]))
+        } catch where Outbox.isOffline(error) {
+            return UploadResult(json: .object(["allowed": .bool(false),
+                                               "reason": .string(String(localized: "An inspection needs a signal, so the Transportation office sees it before the bus leaves. Try again when you're back online, or call the office."))]))
+        } catch {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
+        }
+    }
+
+    // MARK: Releasing a payment run with Face ID (Finance 0251)
+
+    /// Whether this phone can release the run now, and the district's check of it when it can.
+    func releaseState(_ run: String) async -> ReleaseState {
+        do {
+            let status = ReleaseKeyStatus(json: try await backend.call(.release_key_status, .object([:])))
+            guard status.mayRelease else {
+                return .notAllowed(String(localized: "Releasing payment runs is not yours in K12 Stack."))
+            }
+            let signer = ReleaseSigner()
+            guard let phone = status.phone(signer.keyID) else {
+                // The district no longer has this phone's key (removed on another phone, or never added).
+                if signer.keyID != nil { signer.forget() }
+                return .setUp(waitHours: status.waitHours)
+            }
+            guard phone.ready else { return .waiting(until: phone.usableFrom) }
+            return try await releaseChallenge(run, key: phone.id)
+        } catch {
+            return .notAllowed(Assistant.message(error))
+        }
+    }
+
+    private func releaseChallenge(_ run: String, key: String) async throws -> ReleaseState {
+        let reply = try await backend.call(.release_challenge, PaymentRelease.challengeArgs(run: run, key: key))
+        if let made = ReleaseChallenge(json: reply, run: run) { return .ready(made) }
+        if reply["set_up"]?.bool == true {
+            ReleaseSigner().forget()
+            return .setUp(waitHours: 24)
+        }
+        return .stopped(reply["reason"]?.string ?? String(localized: "K12 Stack did not offer this release."), ReleaseFacts(json: reply["facts"]))
+    }
+
+    /// Makes this phone's release key and gives the district its public half. The person is told a phone was added.
+    func addReleasePhone() async -> UploadResult {
+        let signer = ReleaseSigner()
+        do {
+            let key = try signer.makeKey()
+            guard let args = PaymentRelease.registerArgs(publicKey: ReleaseSigner.publicKey(of: key), device: UIDevice.current.name,
+                                                         replaces: signer.keyID) else { throw ReleaseSigner.Problem.failed }
+            let result = UploadResult(json: try await backend.call(.register_release_key, args))
+            if result.allowed, let id = result.id { signer.keep(key, id: id) }
+            return result
+        } catch {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(releaseWords(error))]))
+        }
+    }
+
+    /// Asks for Face ID, signs the district's challenge and sends it to the payment-release service, which checks it
+    /// and releases as the person. If the two minutes ran out while the person read, a fresh challenge is used only
+    /// when it shows exactly what they read.
+    func release(_ shown: ReleaseChallenge) async -> UploadResult {
+        let signer = ReleaseSigner()
+        do {
+            var challenge = shown
+            if shown.isExpired(at: Date().addingTimeInterval(15)) {
+                guard let key = signer.keyID else { throw ReleaseSigner.Problem.notSetUp }
+                let again = try await releaseChallenge(shown.facts.run, key: key)
+                guard case let .ready(fresh) = again, fresh.facts == shown.facts else {
+                    throw UploadProblem.said(String(localized: "The run changed while you were looking at it. Nothing was released. Look at it again."))
+                }
+                challenge = fresh
+            }
+            let signature = try await signer.sign(challenge.message, reason: challenge.faceIDReason)
+            guard let body = PaymentRelease.body(challenge: challenge.id, signature: signature) else { throw ReleaseSigner.Problem.failed }
+            let result = UploadResult(json: try await backend.call(.paymentRelease, body))
+            if result.allowed { await reload() }
+            return result
+        } catch {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(releaseWords(error))]))
+        }
+    }
+
+    private func releaseWords(_ error: Error) -> String {
+        if let problem = error as? ReleaseSigner.Problem {
+            switch problem {
+            case .noSecureEnclave:
+                return String(localized: "This phone can't hold a release key, or Face ID isn't set up on it. Release the run on the website.")
+            case .noFaceID:
+                return String(localized: "Face ID did not confirm it was you. Nothing was released.")
+            case .cancelled:
+                return String(localized: "Nothing was released.")
+            case .notSetUp:
+                ReleaseSigner().forget()
+                return String(localized: "Face ID changed on this phone since it was added, so add the phone again. Nothing was released.")
+            case .failed:
+                return String(localized: "The phone could not make or use its release key. Nothing was released.")
+            }
+        }
+        if case let .said(words)? = error as? UploadProblem { return words }
+        return Outbox.isOffline(error) ? String(localized: "Releasing a payment needs a signal. Nothing was released.") : Assistant.message(error)
+    }
+
     /// Sets or clears a campus's address. Returns what stopped it, or nil when it was done.
     func setCampusAddress(key: String, address: String) async -> String? {
         let stopped = await keyChange(.set_campus_address, CampusList.saveArgs(key: key, address: address))
@@ -662,6 +993,17 @@ final class AppModel {
         do {
             let reply = try await backend.call(call, args)
             return reply["allowed"]?.bool == false ? (reply["reason"]?.string ?? "K12 Stack did not allow that.") : nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Asks whoever owns a step of a guided answer to take it (nudge_step, Capital 0249). The ask goes on their
+    /// K12 Stack list and their phone, never by email. Returns the stack's own sentence about who was asked.
+    func nudge(_ step: GuidedStep) async -> String {
+        guard let args = step.nudgeArgs else { return "There is no one to ask about this step." }
+        do {
+            return GuidedStep.nudged(try await backend.call(.nudge_step, args))
         } catch {
             return Assistant.message(error)
         }
@@ -817,6 +1159,7 @@ final class AppModel {
         case let .workOrder(id): path = [.workOrders, .workOrder(id)]
         case .scan: path = [.scan]
         case let .campus(key): path = [.campuses(key)]
+        case let .release(run): path = [.release(run)]
         }
     }
 

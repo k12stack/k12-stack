@@ -9,7 +9,7 @@
 // Personal details are taken out of every word that leaves by the shared filter (../_shared/outbound.js), in help.js's
 // outbound(), and help.js's send() is the one place a request goes out, through the outbound gate.
 // A person's own key is read the same way as the district's: ai_route says whether the district allows personal keys
-// and whether this person saved one, and only then is it read with the service key (ai_key_for_call, 0254). The browser
+// and whether this person saved one, and only then is it read with the service key (ai_key_for_call, 0271). The browser
 // can no longer read saved keys (ai_my_key is revoked from signed-in people, K12-SEC-032).
 // Deploy with verify_jwt = false (it checks the session itself, like elevate-assist). Secrets: SUPABASE_URL,
 // SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY (set by Supabase); ALLOWED_ORIGIN.

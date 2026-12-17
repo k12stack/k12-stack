@@ -93,6 +93,8 @@ public enum AppLink: Sendable, Equatable {
     case scan
     /// A campus, from Spotlight: the campus list with that campus first.
     case campus(String)
+    /// A payment run's release screen, from the reminder that a newly added phone may now release (2026-12-17).
+    case release(String)
 
     public init?(_ url: URL) {
         guard url.scheme?.lowercased() == ServerRequests.callbackScheme, let host = url.host?.lowercased() else { return nil }
@@ -107,6 +109,9 @@ public enum AppLink: Sendable, Equatable {
         case ("campus", 1):
             guard let key = Self.plainID(parts[0]) else { return nil }
             self = .campus(key)
+        case ("release", 1):
+            guard let run = Self.plainID(parts[0]) else { return nil }
+            self = .release(run)
         default: return nil
         }
     }
@@ -119,6 +124,7 @@ public enum AppLink: Sendable, Equatable {
         case .scan: return URL(string: "\(scheme)://scan")!
         case let .workOrder(id): return URL(string: "\(scheme)://work-order/\(id)")!
         case let .campus(key): return URL(string: "\(scheme)://campus/\(key)")!
+        case let .release(run): return URL(string: "\(scheme)://release/\(run)")!
         }
     }
 

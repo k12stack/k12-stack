@@ -2,28 +2,41 @@ import SwiftUI
 import UIKit
 import K12StackCore
 
-/// The short opening when the app starts: three glass panes drop into a stack (the K12 Stack mark), circuit
+/// The short opening each time the app opens: three glass panes drop into a stack (the K12 Stack mark), circuit
 /// traces light up out of it, the name comes in, and the whole picture dissolves into the app's own backdrop.
 ///
 /// It never holds anything up. The app loads underneath it, a tap goes straight through to the screen below,
 /// VoiceOver never sees it, and it gives way at once when the person came in for something (a link, a
-/// notification or a shortcut). Reduce Motion shows the finished picture with a plain fade. A relaunch soon
-/// after the last opening skips it (`OpeningPlan`). Everything is drawn in code with the brand's own colors,
+/// notification or a shortcut). While the app is still loading, the finished picture waits for it, for two
+/// seconds at most. Reduce Motion shows the finished picture with a plain fade. Coming back from a quick switch
+/// to another app skips it (`OpeningPlan`). Everything is drawn in code with the brand's own colors,
 /// so there are no images, fonts or licenses to carry.
 struct OpeningView: View {
     let style: OpeningStyle
+    /// When it began. A time still to come holds the first frame (the plain backdrop) until then.
     let started: Date
+    /// The app has finished loading, so the finished picture may fade.
+    var ready: Bool = true
     var onFinish: () -> Void
 
     @Environment(\.colorScheme) private var scheme
+    /// When the app finished loading, in seconds after the opening began.
+    @State private var readyAt: TimeInterval?
 
     var body: some View {
         TimelineView(.animation) { timeline in
-            scene(OpeningBeats.at(timeline.date.timeIntervalSince(started), style: style))
+            scene(OpeningBeats.at(timeline.date.timeIntervalSince(started), style: style, readyAt: readyAt))
         }
-        .task {
-            try? await Task.sleep(for: .seconds(OpeningPlan.length(style)))
-            onFinish()
+        .onChange(of: ready, initial: true) { _, isReady in
+            if isReady, readyAt == nil { readyAt = max(0, Date.now.timeIntervalSince(started)) }
+        }
+        .task(id: readyAt) {
+            // Wait for the end, which moves earlier once the app is ready.
+            let end = started.addingTimeInterval(OpeningPlan.ends(style, readyAt: readyAt))
+            let wait = end.timeIntervalSinceNow
+            guard wait < 3600 else { return }
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            if !Task.isCancelled { onFinish() }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -55,25 +68,21 @@ struct OpeningView: View {
     }
 }
 
-/// Decides, once per launch, whether the opening plays, and remembers when it last did.
+/// Decides whether the opening plays when the app starts or comes back.
 @MainActor
 enum OpeningGate {
     /// Set when the app was opened for something (a notification or a link), before the first screen is up.
+    /// Cleared each time the app goes to the background.
     static var cameForSomething = false
 
-    static func styleForThisLaunch(now: Date = .now) -> OpeningStyle {
-        let last = LocalSettings.openingLastShown
-        #if DEBUG
-        // For the build machine's preview recording: always play it.
-        let forced = ProcessInfo.processInfo.arguments.contains("-K12ShowOpening")
-        #else
-        let forced = false
-        #endif
-        let style = OpeningPlan.style(lastShown: forced ? nil : last, now: now,
-                                      reduceMotion: UIAccessibility.isReduceMotionEnabled,
-                                      cameForSomething: cameForSomething)
-        if style != .skipped { LocalSettings.openingLastShown = now }
-        return style
+    private static var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
+
+    static func styleForThisLaunch() -> OpeningStyle {
+        OpeningPlan.style(reduceMotion: reduceMotion, cameForSomething: cameForSomething)
+    }
+
+    static func styleOnReturn(away: TimeInterval) -> OpeningStyle {
+        OpeningPlan.styleOnReturn(away: away, reduceMotion: reduceMotion, cameForSomething: cameForSomething)
     }
 }
 

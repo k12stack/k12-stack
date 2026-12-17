@@ -28,7 +28,9 @@ select d as d1 from generate_series(_tr_today() - 13, _tr_today() - 7, interval 
 create function t_ask(p_key text, p_facts jsonb default '{}') returns jsonb language sql as $$
   select answer_step(p_key, 'answer', jsonb_build_object('facts', p_facts)) -> 'answer' $$;
 create function t_keys() returns text[] language sql as $$
-  select coalesce(array_agg(x ->> 'key' order by x ->> 'key'), '{}') from jsonb_array_elements(my_answers() -> 'items') x where x ->> 'key' like 'transportation.%' $$;
+  select coalesce(array_agg(x ->> 'key' order by x ->> 'key'), '{}') from jsonb_array_elements(my_answers() -> 'items') x where x ->> 'key' like 'transportation.%'
+     and x ->> 'key' <> 'transportation.my_trips' $$;
+-- "Where my trips stand" (0252) is about a person's own trips, so anyone on staff is offered it; see trips_app_demo.
 
 -- ------------------------------------------------------------------ the answers are there, and only read
 select t_ok((select count(*) from core_providers where kind = 'answer' and module = 'transportation'

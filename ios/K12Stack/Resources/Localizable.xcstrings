@@ -1,6 +1,96 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Time left": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo restante"
+          }
+        }
+      }
+    },
+    "I'll remind you on this phone when it can release.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te avisaré en este teléfono cuando pueda liberar."
+          }
+        }
+      }
+    },
+    "Remind me when it can": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avísame cuando pueda"
+          }
+        }
+      }
+    },
+    "A newly added phone waits before it can release, in case someone else added it. This screen opens the release when the wait ends. The website can still release it sooner.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un teléfono recién agregado espera antes de poder liberar, por si otra persona lo agregó. Esta pantalla abre la liberación cuando termina la espera. El sitio web aún puede liberarla antes."
+          }
+        }
+      }
+    },
+    "Payment run": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrida de pagos"
+          }
+        }
+      }
+    },
+    "This phone can release payment runs now. Open K12 Stack to release.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este teléfono ya puede liberar corridas de pagos. Abre K12 Stack para liberar."
+          }
+        }
+      }
+    },
+    "%lld more in the K12 Stack app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld más en la app de K12 Stack"
+          }
+        }
+      }
+    },
+    "Show all %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar los %lld"
+          }
+        }
+      }
+    },
+    "Show fewer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar menos"
+          }
+        }
+      }
+    },
     "%@\n\nAccept this only if your district gave you the link. You will be signed out of the server you use now.": {
       "localizations": {
         "es": {
@@ -2889,6 +2979,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ está cerrada. Buen trabajo."
+          }
+        }
+      }
+    },
+    "Things you can ask": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que puedes preguntar"
+          }
+        }
+      }
+    },
+    "Tap one to ask it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca una para preguntarla."
           }
         }
       }

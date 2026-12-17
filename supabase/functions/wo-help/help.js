@@ -3,7 +3,7 @@
 // nothing else: the two addresses below are the only places this service sends anything, and send() below is the
 // only place it sends from, through the shared outbound gate (../_shared/outbound.js, policy R7). Everything sent goes
 // through the shared personal-information filter first (outbound()), and the district's AI log records how many
-// details of each kind were taken out, never the text (ai_outbound_note, 0254).
+// details of each kind were taken out, never the text (ai_outbound_note, 0271).
 // rpc(name, args) runs as the signed-in person; serviceRpc(name, args) runs with the service key and is used only to
 // read the district's key (wo_help_key) after the database said yes for this person and this work order.
 export const ALLOWED = {
@@ -127,7 +127,7 @@ export async function help(rpc, serviceRpc, mine, body, fetchFn, filter = scrub)
     if (!k?.key || k.model !== c.model || k.provider !== c.provider) return { status: 502, out: { error: 'The district\'s key could not be read. Ask whoever set it up to save it again.' } };
     key = k.key;
   }
-  // The district's own people's names in what would go out (ai_names_in_text, 0254): read with the service key for the
+  // The district's own people's names in what would go out (ai_names_in_text, 0271): read with the service key for the
   // district the database named, never the request's. If the check can't run, nothing is sent.
   const names = await serviceRpc('ai_names_in_text', { p_org: gate.org, p_text: textOf({ input: gate.input, turns: chat.turns.map(t => t.text) }) }).catch(() => null);
   if (!Array.isArray(names)) return { status: 503, out: { error: 'Names could not be checked just now, so nothing was sent. Try again.' } };

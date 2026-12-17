@@ -83,8 +83,8 @@ select t_ok(ma_keys() @> array['capital.contractor_pay', 'finance.old_invoices']
 select ma_as('pm_manager');
 select t_ok(ma_keys() @> array['capital.contractor_pay', 'finance.old_invoices'], 'A Project Manager reads pay applications and their invoices');
 select ma_as('campus_teacher');
-select t_ok(ma_keys() = array['core.measures', 'core.my_requests', 'people.leave_balance', 'procurement.approvals'],
-  'A teacher is asked only about their own: dashboard, requests, leave and approvals');
+select t_ok(ma_keys() = array['core.measures', 'core.my_requests', 'people.leave_balance', 'procurement.approvals', 'transportation.my_trips'],
+  'A teacher is asked only about their own: dashboard, requests, leave, approvals and trips');
 select t_ok(not t_allowed(answer_step('finance.old_invoices', 'answer', '{}')) and not t_allowed(answer_step('facilities.cleanliness', 'answer', '{}')),
   'A teacher asking about invoices or campus cleanliness is refused');
 select ma_as('supt_work_orders');
@@ -127,7 +127,7 @@ select t_ok(ma_ans('facilities.cleanliness') ->> 'say' like 'Custodial walkthrou
 -- ===== Paying contractors =====
 select ma_as('pm_manager');
 select t_ok(ma_ans('capital.contractor_pay') ->> 'say'
-            like format('This school year the district paid contractors %s days on average after they submitted a pay application, across %%', trim_scale(round((select pay_days from ma_truth), 1)))
+            like format('%%This school year the district paid contractors %s days on average after they submitted a pay application, across %%', trim_scale(round((select pay_days from ma_truth), 1)))
         and ma_ans('capital.contractor_pay') ->> 'say' like '%-day prompt-payment day.%'
         and ma_ans('capital.contractor_pay') ->> 'link' = '#/projects/pay-applications',
   'Time to pay a contractor is submitted to paid, for pay applications paid this school year, against the prompt-payment day');

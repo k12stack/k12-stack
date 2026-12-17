@@ -317,6 +317,8 @@ public struct Assistant: Sendable {
             if let status = reply["status"]?.string, !status.isEmpty { sentence += ", \(status.lowercased())" }
             sentence += "."
             if let note = reply["note"]?.string, !note.isEmpty { sentence += " " + CheckCard.closed(note) }
+            // Who is next, where the stack says (a requisition built from a quote, Capital 0250).
+            if let next = reply["next"]?.string, !next.isEmpty { sentence += " " + CheckCard.closed(next) }
             return .sent(SentResult(sent: true, sentence: sentence, app: pending.offer.app))
         } catch {
             // The app cannot tell whether it arrived, so it says so and does not try again by itself.

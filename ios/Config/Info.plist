@@ -71,6 +71,8 @@
 	<string>$(K12_SERVER_URL)</string>
 	<key>K12WebURL</key>
 	<string>$(K12_WEB_URL)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Confirm it's you before releasing a payment run. Face ID stays on this iPhone; K12 Stack only learns that this phone's release key signed.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Scan an equipment tag, read a maker's plate or a printed invoice, or take a photo of equipment to ask for help on a work order. Nothing the camera sees is saved to your library.</string>
 	<key>NSMicrophoneUsageDescription</key>

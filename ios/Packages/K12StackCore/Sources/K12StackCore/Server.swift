@@ -65,6 +65,90 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case arrival_notices
     case set_arrival_notices
     case work_order_arrived
+    // Guided contractor pay (Capital 0010, 0249): certifying, approving or returning a pay application on the
+    // decision card, and asking whoever owns a step that isn't the person's own. The ask stays inside K12 Stack.
+    case certify_pay_app
+    case approve_pay_app
+    case return_pay_app
+    case nudge_step
+    // Uploads from the phone (Core 0125, Capital 0250): where a document goes in the district's private bucket; a pay
+    // application with its file; an invoice matched to its purchase order (Accounts Payable enters it, from its own
+    // inbox when someone else sent it); and a quote's vendor before the requisition opens with the quote on it.
+    case document_upload_path
+    case pay_app_form
+    case submit_pay_app_upload
+    case invoice_upload_form
+    case upload_invoice
+    case enter_inbox_invoice
+    case return_inbox_invoice
+    case quote_upload_form
+    // Releasing a payment run with Face ID (Finance 0251): whether this person may release and which of their phones
+    // can, adding or removing this phone's Secure Enclave key, and the challenge the phone signs. The release itself
+    // goes through the district's payment-release service (EdgeFunction), never straight to release_payment_run.
+    case release_key_status
+    case register_release_key
+    case remove_release_key
+    case release_challenge
+    // Transportation on the phone (Transportation 0244, 0245, 0252): a driver's bus today with the district's
+    // checklist, recording its pre-trip or post-trip inspection, and approving or denying a trip on the decision card.
+    // Who is next on a trip comes through answer_step, and Nudge through nudge_step.
+    case tr_my_bus
+    case tr_submit_inspection
+    case tr_decide_trip
+    // Trips and bus incidents on the phone: Transportation seats a trip, a campus files a bus incident in Student
+    // Records, the office closes it (Transportation 0245, 0246).
+    case tr_trip
+    case tr_assign_trip
+    case tr_incident
+    case tr_file_referral
+    case tr_close_incident
+    // Elevate appraisal steps on the phone (0191): reading an appraisal, a visit and the employee's own list, and
+    // Elevate's own functions for goals, conferences, a visit's feedback, ratings, the summative, the employee's
+    // answer, a second appraisal and acknowledging. Each checks again who may and holds the Texas rules.
+    case elevate_my
+    case elevate_evaluation
+    case elevate_observation
+    case elevate_goal_save
+    case elevate_conference_save
+    case elevate_observation_save
+    case elevate_observation_share
+    case elevate_rate
+    case elevate_summative_share
+    case elevate_respond
+    case elevate_second_request
+    case elevate_acknowledge
+    // IT tickets on the phone (Technology 0253): my tickets and one ticket's card, read through definer functions, and
+    // the Technology Stack's own functions for working it (0025): status, note, priority and assignment, the timer,
+    // logged minutes, and supplies from stock.
+    case my_it_tickets
+    case it_ticket_card
+    case update_it_ticket
+    case start_it_timer
+    case stop_it_timer
+    case log_it_time
+    case use_it_supply
+    // Business and Finance on the phone (0254): the cards for coding a requisition and resolving an invoice exception,
+    // read through definer functions, and Finance's own functions for each finance to-do (0003, 0086, 0091, 0123).
+    case requisition_coding_card
+    case code_requisition
+    case invoice_exception_card
+    case resolve_invoice
+    case decide_budget_transfer
+    case post_journal_entry
+    case create_payment_run
+    // Planning, federal programs and governance on the phone (0255): the cards read through definer functions, and
+    // each stack's own function for each to-do (Planning 0214-0215, Federal Programs 0221, Governance 0167).
+    case pf_decide_plan
+    case pf_complete_action
+    case planning_review_form
+    case pf_save_review
+    case fp_review
+    case federal_requirement_card
+    case fp_attach_upload
+    case fp_attach_evidence
+    case fp_submit
+    case save_directive
+    case save_priority
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -322,6 +406,43 @@ public struct ServerRequests: Sendable, Equatable {
         guard Self.isPhotoPath(path) else { return nil }
         var made = request("GET", photoURL(path, authenticated: true), accessToken: accessToken)
         made.setValue("image/*", forHTTPHeaderField: "Accept")
+        return made
+    }
+
+    // MARK: Documents
+
+    /// The bucket for a district's documents (Core 0125): pay applications, invoices and quotes sent from the phone.
+    public static let documentBucket = "district-documents"
+
+    /// A storage path document_upload_path gave: "<org>/<sha256>.<pdf|png|jpg|jpeg|heic|webp>", nothing else.
+    public static func isDocumentPath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil else { return false }
+        let file = parts[1].split(separator: ".", omittingEmptySubsequences: false)
+        guard file.count == 2, file[0].count == 64, file[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
+              UploadedDocument.extensions.contains(String(file[1])) else { return false }
+        return true
+    }
+
+    /// Store one document at the path document_upload_path gave, as the signed-in person. The bucket's own rule
+    /// keeps it inside the person's district. Nil if the path is not one.
+    public func uploadDocument(_ data: Data, path: String, accessToken: String) -> URLRequest? {
+        guard Self.isDocumentPath(path), let ext = path.split(separator: ".").last else { return nil }
+        var made = request("POST", endpoint("/storage/v1/object/\(Self.documentBucket)/\(path)"), accessToken: accessToken)
+        made.setValue(UploadedDocument.mimeType(String(ext)), forHTTPHeaderField: "Content-Type")
+        // The same file again is the same document: say so rather than fail.
+        made.setValue("true", forHTTPHeaderField: "x-upsert")
+        made.httpBody = data
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// Read one stored document, as the signed-in person. The bucket's own rule keeps it inside the person's district.
+    /// Nil if the path is not one.
+    public func downloadDocument(path: String, accessToken: String) -> URLRequest? {
+        guard Self.isDocumentPath(path) else { return nil }
+        var made = request("GET", endpoint("/storage/v1/object/authenticated/\(Self.documentBucket)/\(path)"), accessToken: accessToken)
+        made.setValue("*/*", forHTTPHeaderField: "Accept")
         return made
     }
 

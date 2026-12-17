@@ -454,3 +454,117 @@ begin
   insert into tr_report_dates (report, due_on, basis, remind_days, confirmed_by, sample)
     values ('Operations Report', d0 + 14, 'Sample data: a made-up due date for the demo, not one the State set.', 30, spec, true);
 end $seed$;
+
+-- ---------------------------------------------------------------- the phone (0252): more to show
+-- Enough for the iPhone app's three Transportation pieces to have something on every screen, all of it made up:
+--   * Inspections: each driver's pre-trip and post-trip on the school days of the last two weeks, all passed but bus
+--     103's failed pre-trip above, one with a note. Today's are left undone, so Ruth's pre-trip still waits on her list.
+--   * Trips at every step, from all three campuses: waiting on Transportation (one leaves in two school days), waiting
+--     on each principal, approved with two buses, denied with its reason, and one that went and was recorded.
+-- Nothing names a rider: trips carry counts only. Sample data, all of it.
+do $seed$
+declare
+  t uuid := 'a0000000-0000-0000-0000-000000000001';
+  dir uuid := 'e2000000-0000-0000-0000-000000000001';
+  d1 uuid := 'e2000000-0000-0000-0000-000000000011';
+  d3 uuid := 'e2000000-0000-0000-0000-000000000013';
+  maya uuid := 'd1000000-0000-0000-0000-000000000001';
+  marcus uuid := 'd1000000-0000-0000-0000-000000000002';
+  renee uuid := 'd1000000-0000-0000-0000-000000000003';
+  carmen uuid := 'd2000000-0000-0000-0000-000000000001';
+  lena_o uuid := 'd1000000-0000-0000-0000-000000000005';
+  tyrell uuid := 'd1000000-0000-0000-0000-000000000010';
+  priya uuid := 'd1000000-0000-0000-0000-000000000009';
+  hannah uuid := 'd1000000-0000-0000-0000-000000000012';
+  david uuid := 'd1000000-0000-0000-0000-000000000013';
+  d0 date := _tr_today(); z text := _tr_tz(); y date := _tr_year_start(_tr_today());
+  rbe uuid; lms uuid; fhs uuid; acct uuid; r record; dy date; ins uuid; n int := 0; base int; id_ text;
+  past date; soon date; f1 date; f2 date; f3 date; f4 date;
+begin
+  perform set_config('k12.org', t::text, true);
+  if exists (select 1 from tr_trips where org_id = t and purpose = 'Varsity volleyball away game') then return; end if;   -- run once
+  if not exists (select 1 from tr_inspection_items where org_id = t) then return; end if;
+  select location into rbe from org_units where org_id = t and id = 'campus_rbe';
+  select location into lms from org_units where org_id = t and id = 'campus_lms';
+  select location into fhs from org_units where org_id = t and id = 'campus_fhs';
+  select id into acct from records where org_id = t and kind = 'account_code' and key = 'TRIPS';
+  if rbe is null or lms is null or fhs is null or acct is null then return; end if;
+
+  -- Inspections: the last ten school days, the driver's own bus, before and after the runs.
+  for r in select rt.id route, rt.vehicle, dr.id driver, dr.person, v.number from tr_routes rt
+             join tr_drivers dr on dr.id = rt.driver join tr_vehicles v on v.id = rt.vehicle
+            where rt.org_id = t and v.status = 'In service' loop
+    select coalesce(min(odometer), 40000) into base from tr_vehicle_readings where vehicle = r.vehicle and day = y;
+    for dy in select g::date from generate_series(d0 - 16, d0 - 1, interval '1 day') g where is_school_day(g::date, rbe) loop
+      continue when r.number = '103' and dy = d0 - 3;   -- its failed pre-trip is above
+      insert into tr_inspections (vehicle, kind, day, driver, route, odometer, result, note, submitted_by, submitted_at, sample)
+        values (r.vehicle, 'Pre-trip', dy, r.driver, r.route, base + 60 * (dy - y), 'Passed',
+                case when r.number = '102' and dy = (select max(g::date) from generate_series(d0 - 9, d0 - 5, interval '1 day') g where is_school_day(g::date, rbe))
+                     then 'Mirror bracket was loose; tightened before the run (sample data)' end,
+                r.person, dy + time '06:05' + (n % 7) * interval '1 minute', true) returning id into ins;
+      insert into tr_inspection_answers (inspection, item, label, critical, ok, note)
+        select ins, i.id, i.label, i.critical, true, null from tr_inspection_items i where i.org_id = t and i.kind = 'Pre-trip' and i.active;
+      insert into tr_inspections (vehicle, kind, day, driver, route, odometer, result, submitted_by, submitted_at, sample)
+        values (r.vehicle, 'Post-trip', dy, r.driver, r.route, base + 60 * (dy - y) + 58, 'Passed', r.person, dy + time '16:20' + (n % 5) * interval '1 minute', true)
+        returning id into ins;
+      insert into tr_inspection_answers (inspection, item, label, critical, ok, note)
+        select ins, i.id, i.label, i.critical, true, null from tr_inspection_items i where i.org_id = t and i.kind = 'Post-trip' and i.active;
+      n := n + 1;
+    end loop;
+  end loop;
+
+  -- School days to hang trips on.
+  select max(g::date) into past from generate_series(d0 - 30, d0 - 7, interval '1 day') g where is_school_day(g::date, rbe);
+  select min(g::date) into soon from generate_series(d0 + 2, d0 + 9, interval '1 day') g where is_school_day(g::date, fhs);
+  select min(g::date) into f1 from generate_series(d0 + 12, d0 + 45, interval '1 day') g where is_school_day(g::date, lms);
+  select min(g::date) into f2 from generate_series(f1 + 2, d0 + 55, interval '1 day') g where is_school_day(g::date, fhs);
+  select min(g::date) into f3 from generate_series(f2 + 2, d0 + 65, interval '1 day') g where is_school_day(g::date, rbe);
+  select min(g::date) into f4 from generate_series(f3 + 3, d0 + 75, interval '1 day') g where is_school_day(g::date, lms);
+  if past is null or soon is null or f4 is null then return; end if;
+
+  -- Founders: a game in two school days with no bus yet, so Transportation sees it first.
+  insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample) values
+    (fhs, 'Extracurricular', 'Varsity volleyball away game', 'Northgate High gym (made up)', (soon + time '15:45') at time zone z, (soon + time '21:30') at time zone z,
+     14, 3, 34, acct, hannah, now() - interval '2 days', true);
+
+  -- Lakeview: the band has a bus and waits on its principal.
+  insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample) values
+    (lms, 'Extracurricular', 'Band at the regional winter festival', 'Regional performing arts hall (made up)', (f1 + time '09:15') at time zone z, (f1 + time '14:15') at time zone z,
+     48, 4, 46, acct, priya, now() - interval '4 days', true) returning id into id_;
+  insert into tr_trip_vehicles (trip, vehicle, driver, students, adults, assigned_by)
+    select id_, v.id, (select id from tr_drivers where person = d3), 48, 4, dir from tr_vehicles v where v.org_id = t and v.number = '102';
+
+  -- Riverbend: the assistant principal's trip has a bus and waits on Maya too.
+  insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample) values
+    (rbe, 'Field trip', 'Grade 5 visit to the county history center', 'County history center (made up)', (f3 + time '09:00') at time zone z, (f3 + time '13:00') at time zone z,
+     40, 5, 28, acct, carmen, now() - interval '2 days', true) returning id into id_;
+  insert into tr_trip_vehicles (trip, vehicle, driver, students, adults, assigned_by)
+    select id_, v.id, (select id from tr_drivers where person = d1), 40, 5, dir from tr_vehicles v where v.org_id = t and v.number = '101';
+
+  -- Founders: approved, on two buses.
+  insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample) values
+    (fhs, 'Field trip', 'U.S. History classes at the state history museum', 'State history museum (made up)', (f2 + time '09:00') at time zone z, (f2 + time '14:30') at time zone z,
+     80, 8, 96, acct, david, now() - interval '9 days', true) returning id into id_;
+  insert into tr_trip_vehicles (trip, vehicle, driver, students, adults, assigned_by)
+    select id_, v.id, (select id from tr_drivers where person = case v.number when '104' then d1 else d3 end), 40, 4, dir
+      from tr_vehicles v where v.org_id = t and v.number in ('104', '102');
+  update tr_trips set status = 'Approved', decided_by = renee, decided_at = now() - interval '6 days', estimate = (_tr_trip_estimate(id_) ->> 'amount')::numeric where id = id_;
+
+  -- Lakeview: denied, with the principal's reason.
+  insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample,
+                        status, decided_by, decided_at, decision_note) values
+    (lms, 'Extracurricular', 'PE elective trip to the climbing gym', 'Climbing gym (made up)', (f4 + time '12:30') at time zone z, (f4 + time '15:30') at time zone z,
+     30, 2, 18, acct, tyrell, now() - interval '5 days', true,
+     'Denied', marcus, now() - interval '3 days', 'Two adults are too few for 30 students at a climbing gym. Please ask again with four.');
+
+  -- Riverbend: a pumpkin farm visit that went last month, with what it took.
+  insert into tr_trips (campus, kind, purpose, destination, leaves_at, returns_at, students, adults, miles, account, requested_by, requested_at, sample) values
+    (rbe, 'Field trip', 'Kindergarten visit to the pumpkin farm', 'Pumpkin farm (made up)', (past + time '09:00') at time zone z, (past + time '12:00') at time zone z,
+     36, 6, 30, acct, lena_o, (past - 20) + time '10:00', true) returning id into id_;
+  insert into tr_trip_vehicles (trip, vehicle, driver, students, adults, assigned_by, assigned_at)
+    select id_, v.id, (select id from tr_drivers where person = d1), 36, 6, dir, (past - 15) + time '10:00' from tr_vehicles v where v.org_id = t and v.number = '104';
+  update tr_trips set status = 'Completed', decided_by = maya, decided_at = (past - 12) + time '14:00', estimate = (_tr_trip_estimate(id_) ->> 'amount')::numeric,
+                      actual_miles = 31.5, actual_hours = 3.5, actual_cost = round(31.5 * 2.85 + 3.5 * 24.50, 2),
+                      completed_by = dir, completed_at = (past + 1) + time '09:00', completion_note = 'Went as planned (sample data)'
+   where id = id_;
+end $seed$;

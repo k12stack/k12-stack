@@ -1,4 +1,4 @@
--- 0254: the outbound gate for AI calls (security records: ai-security-policy.md, rules R1 to R7; vulnerability register
+-- 0271: the outbound gate for AI calls (security records: ai-security-policy.md, rules R1 to R7; vulnerability register
 -- K12-SEC-032, -033, -034). Founder, 2026-12-15: "make sure that confidential data doesn't leave the app via API. Data
 -- that leaves needs to be screened and not leave to an external server. An internal API can be used if that is what the
 -- district decides to build. Each district should bring their own API key for now."; "Only PII should be blocked.";
