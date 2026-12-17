@@ -202,6 +202,22 @@ struct ToDoView: View {
             } footer: {
                 Text("Scan or choose the file, or reuse one you filed, then submit it for review.")
             }
+        case let .tripSchedule(id):
+            Section {
+                NavigationLink(value: Route.tripSchedule(id)) {
+                    Label("Put a bus on it", systemImage: "bus.fill")
+                }
+            } footer: {
+                Text("Pick the buses and drivers and see what the district's checks say before the trip goes to its approver.")
+            }
+        case let .busIncident(id):
+            Section {
+                NavigationLink(value: Route.busIncident(id)) {
+                    Label("Open the incident", systemImage: "exclamationmark.bubble")
+                }
+            } footer: {
+                Text("Read what happened, pick the behavior and file it in Student Records.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {
@@ -211,7 +227,12 @@ struct ToDoView: View {
                         Label("Finish in K12 Stack", systemImage: "safari")
                     }
                 } footer: {
-                    Text("This kind of decision is not on the phone yet.")
+                    if item.source == "transportation.reports" {
+                        // The district keeps this one on the website: it is filed in the State's own system.
+                        Text("A state report is filed in the State's own system, so it stays on the website. The worksheet is there, and you mark it filed when it's in.")
+                    } else {
+                        Text("This kind of decision is not on the phone yet.")
+                    }
                 }
             }
         }

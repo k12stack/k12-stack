@@ -125,6 +125,8 @@ struct HomeView: View {
                 case let .invoiceException(id): InvoiceExceptionView(id: id)
                 case let .planningReview(objective, window): PlanningReviewView(objective: objective, window: window)
                 case let .federalEvidence(id): FederalEvidenceView(id: id)
+                case let .tripSchedule(id): TripScheduleView(id: id)
+                case let .busIncident(id): BusIncidentView(id: id)
                 }
             }
         }

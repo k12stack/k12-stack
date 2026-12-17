@@ -95,6 +95,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case tr_my_bus
     case tr_submit_inspection
     case tr_decide_trip
+    // Trips and bus incidents on the phone: Transportation seats a trip, a campus files a bus incident in Student
+    // Records, the office closes it (Transportation 0245, 0246).
+    case tr_trip
+    case tr_assign_trip
+    case tr_incident
+    case tr_file_referral
+    case tr_close_incident
     // IT tickets on the phone (Technology 0253): my tickets and one ticket's card, read through definer functions, and
     // the Technology Stack's own functions for working it (0025): status, note, priority and assignment, the timer,
     // logged minutes, and supplies from stock.

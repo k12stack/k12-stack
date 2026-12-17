@@ -67,6 +67,9 @@ enum Route: Hashable {
     /// Planning and federal programs (0255): an objective's review, and filing federal documentation.
     case planningReview(String, String)
     case federalEvidence(String)
+    /// Transportation (0245, 0246): seating a trip, and a bus incident to file or close.
+    case tripSchedule(String)
+    case busIncident(String)
 }
 
 /// Where the Face ID release screen stands (Finance 0251).

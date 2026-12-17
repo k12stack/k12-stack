@@ -90,6 +90,7 @@ final class ServerTests: XCTestCase {
             "invoice_upload_form", "upload_invoice", "enter_inbox_invoice", "return_inbox_invoice", "quote_upload_form",
             "release_key_status", "register_release_key", "remove_release_key", "release_challenge",
             "tr_my_bus", "tr_submit_inspection", "tr_decide_trip",
+            "tr_trip", "tr_assign_trip", "tr_incident", "tr_file_referral", "tr_close_incident",
             "my_it_tickets", "it_ticket_card", "update_it_ticket", "start_it_timer", "stop_it_timer", "log_it_time", "use_it_supply",
             "requisition_coding_card", "code_requisition", "invoice_exception_card", "resolve_invoice", "decide_budget_transfer", "post_journal_entry", "create_payment_run",
             "pf_decide_plan", "pf_complete_action", "planning_review_form", "pf_save_review", "fp_review", "federal_requirement_card", "fp_attach_upload", "fp_attach_evidence", "fp_submit", "save_directive", "save_priority",
