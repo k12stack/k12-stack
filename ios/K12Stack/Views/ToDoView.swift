@@ -218,6 +218,14 @@ struct ToDoView: View {
             } footer: {
                 Text("Read what happened, pick the behavior and file it in Student Records.")
             }
+        case let .elevate(step):
+            Section {
+                NavigationLink(value: Route.elevate(step, item: item)) {
+                    Label(Self.elevateLabel(step), systemImage: "person.text.rectangle")
+                }
+            } footer: {
+                Text("Each step runs under Elevate's own rules, with the dates they set and who acts next.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {
@@ -262,4 +270,14 @@ struct ToDoView: View {
             withAnimation { done = Decision.done(option) }
         }
     }
+
+    private static func elevateLabel(_ step: ElevateStep) -> LocalizedStringKey {
+        switch step {
+        case .mine: return "Open my appraisal"
+        case .appraisal: return "Open the appraisal"
+        case .visit: return "Finish and share the feedback"
+        case .conference: return "Record the conference"
+        }
+    }
+
 }

@@ -70,6 +70,21 @@ enum Route: Hashable {
     /// Transportation (0245, 0246): seating a trip, and a bus incident to file or close.
     case tripSchedule(String)
     case busIncident(String)
+    /// Elevate (0191): the employee's own appraisal, an appraisal the person appraises, a visit's feedback, and a
+    /// scheduled conference (opened from its to-do, which says who and when).
+    case myAppraisal(String?)
+    case appraisal(String)
+    case visitFeedback(String)
+    case elevateConference(WorkItem)
+
+    static func elevate(_ step: ElevateStep, item: WorkItem) -> Route {
+        switch step {
+        case let .mine(id): return .myAppraisal(id)
+        case let .appraisal(id): return .appraisal(id)
+        case let .visit(id): return .visitFeedback(id)
+        case .conference: return .elevateConference(item)
+        }
+    }
 }
 
 /// Where the Face ID release screen stands (Finance 0251).

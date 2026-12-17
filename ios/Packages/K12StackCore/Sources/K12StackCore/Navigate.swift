@@ -243,6 +243,9 @@ public struct ToDoReview: Sendable, Equatable {
         case tripSchedule(String)
         /// A bus incident a campus files in Student Records (Transportation 0246).
         case busIncident(String)
+        /// An appraisal step (Elevate 0191): the employee's own appraisal, one the person appraises, a visit's
+        /// feedback to share, or a conference to record.
+        case elevate(ElevateStep)
         case web
     }
 
@@ -290,6 +293,9 @@ public struct ToDoReview: Sendable, Equatable {
         case "transportation.incidents":
             // "tr-incident:<incident>:<campus>", a bus incident the campus files in Student Records.
             return BusIncident.id(fromKey: item.key).map(Action.busIncident) ?? .web
+        case "elevate.appraisal":
+            // "step:<what>", "acknowledge:<evaluation>", "<evaluation>:<what>", "<visit>:feedback", "<conference>:conference".
+            return ElevateStep.from(key: item.key).map(Action.elevate) ?? .web
         default: return .web
         }
     }

@@ -127,6 +127,10 @@ struct HomeView: View {
                 case let .federalEvidence(id): FederalEvidenceView(id: id)
                 case let .tripSchedule(id): TripScheduleView(id: id)
                 case let .busIncident(id): BusIncidentView(id: id)
+                case let .myAppraisal(id): AppraisalView(id: id, mine: true)
+                case let .appraisal(id): AppraisalView(id: id, mine: false)
+                case let .visitFeedback(id): VisitFeedbackView(id: id)
+                case let .elevateConference(item): ConferenceView(item: item)
                 }
             }
         }

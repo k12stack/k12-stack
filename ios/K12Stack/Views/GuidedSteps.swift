@@ -124,6 +124,11 @@ struct GuidedStepsView: View {
                             Text("Open it")
                         }
                         .buttonStyle(.borderedProminent)
+                    case let .elevate(place):
+                        NavigationLink(value: Route.elevate(place, item: item)) {
+                            Text("Open it")
+                        }
+                        .buttonStyle(.borderedProminent)
                     default:
                         NavigationLink(value: Route.decide(item)) {
                             Text("Decide")

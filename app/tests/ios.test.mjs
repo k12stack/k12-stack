@@ -73,6 +73,9 @@ const MAY_CALL = [
   // denying a trip on the decision card. Each checks again who may.
   'tr_my_bus', 'tr_submit_inspection', 'tr_decide_trip',
   'tr_trip', 'tr_assign_trip', 'tr_incident', 'tr_file_referral', 'tr_close_incident',
+  // Elevate appraisal steps (0191): an appraisal, a visit and my own, then Elevate's functions for goals, conferences,
+  // feedback, ratings, the summative, an answer, a second appraisal and acknowledging. Each checks again who may.
+  'elevate_my', 'elevate_evaluation', 'elevate_observation', 'elevate_goal_save', 'elevate_conference_save', 'elevate_observation_save', 'elevate_observation_share', 'elevate_rate', 'elevate_summative_share', 'elevate_respond', 'elevate_second_request', 'elevate_acknowledge',
   // IT tickets (0253, 0025): my tickets and one ticket's card, then the Technology Stack's own functions for status,
   // note, priority and assignment, the timer, logged minutes and supplies. Each checks again who may.
   'my_it_tickets', 'it_ticket_card', 'update_it_ticket', 'start_it_timer', 'stop_it_timer', 'log_it_time', 'use_it_supply',

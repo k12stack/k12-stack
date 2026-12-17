@@ -102,6 +102,21 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case tr_incident
     case tr_file_referral
     case tr_close_incident
+    // Elevate appraisal steps on the phone (0191): reading an appraisal, a visit and the employee's own list, and
+    // Elevate's own functions for goals, conferences, a visit's feedback, ratings, the summative, the employee's
+    // answer, a second appraisal and acknowledging. Each checks again who may and holds the Texas rules.
+    case elevate_my
+    case elevate_evaluation
+    case elevate_observation
+    case elevate_goal_save
+    case elevate_conference_save
+    case elevate_observation_save
+    case elevate_observation_share
+    case elevate_rate
+    case elevate_summative_share
+    case elevate_respond
+    case elevate_second_request
+    case elevate_acknowledge
     // IT tickets on the phone (Technology 0253): my tickets and one ticket's card, read through definer functions, and
     // the Technology Stack's own functions for working it (0025): status, note, priority and assignment, the timer,
     // logged minutes, and supplies from stock.
