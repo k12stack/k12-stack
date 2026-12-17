@@ -31,7 +31,7 @@ one to what proves it was done. Merge 1 is phases 1 to 3; merge 2 is phases 4 to
   the Texas School Safety Center or an education service center, and the board's action. The process log holds days
   and outcome categories only: no student, no narrative, no case content (the case is in Sentinel, S2). It opens to a
   person named by grant for the campus and to the superintendent, who reads; to anyone else it says only that it opens
-  by name, not whether an entry exists. A step still open `safety_threat_step_days` after the entry opened shows late.
+  by name, not whether an entry exists. A step still open `safety_bta_step_days` after the entry opened shows late.
 - **Phase 8, events, incidents and reunification (0268).** Extracurricular events with the security and medical plan
   above 250 expected, the incident commander, equipment, and one uniformed officer for each 1,000 expected; an
   incident log in one line, with the reports each kind calls for (a firearm, bomb or terroristic threat: law
@@ -117,7 +117,7 @@ Category "Safety and Security": the school year and semester days, `safety_inspe
 (`safety_threat_log_access`, `safety_threat_log_record_class`, `safety_site_plan_storage`, `safety_police_records`,
 `safety_public_request_route`, `safety_drill_accommodations`, `safety_notice_templates_approved`,
 `safety_retention_action`), `safety_committee_notice`, `safety_finding_days` (60) and `safety_equipment_test_days`
-(90, the district's practice, not a number in the rules), `safety_threat_step_days` (5, the district's practice), with `safety_counsel_confirmed` recording when counsel has answered. Until then each
+(90, the district's practice, not a number in the rules), `safety_bta_step_days` (5, the district's practice), with `safety_counsel_confirmed` recording when counsel has answered. Until then each
 screen that rests on one says it is not confirmed.
 
 ## Tests

@@ -30,7 +30,7 @@ update authority_rules set department = 'safety' where action like 'safety.%' an
    and exists (select 1 from org_units u where u.org_id = authority_rules.org_id and u.id = 'safety');
 
 insert into settings (org_id, key, value, basis, category, label, description, value_type, owner, min_value, max_value)
-select o.id, 'safety_threat_step_days', '5', 'The district''s own practice. Educ. Code 37.115 says what must happen, not in how many days, except that a serious risk is reported to the superintendent at once.',
+select o.id, 'safety_bta_step_days', '5', 'The district''s own practice. Educ. Code 37.115 says what must happen, not in how many days, except that a serious risk is reported to the superintendent at once.',
   'Safety and Security', 'Days before a threat assessment step shows as late', 'How many days after an entry is opened a required step may stay open before it shows as late on the team''s Today.',
   'number', 'department:safety', 1, 30 from organizations o
 on conflict (org_id, key) do nothing;
@@ -136,7 +136,7 @@ create or replace function _ss_threat_steps(b ss_bta_log) returns jsonb language
     'state', case when not s.needed then 'Not needed'
                   when coalesce(s.late_when, false) then 'Late'
                   when s.done_on is not null then 'Done'
-                  when b.closed_on is null and b.opened_on + coalesce(setting_num('safety_threat_step_days'), 5)::int < _ss_today() then 'Late'
+                  when b.closed_on is null and b.opened_on + coalesce(setting_num('safety_bta_step_days'), 5)::int < _ss_today() then 'Late'
                   else 'Open' end) order by s.n)
     from s
 $$;
@@ -335,7 +335,7 @@ begin
   perform _ss_threat_read(p_campus);
   return jsonb_build_object('today', _ss_today(), 'campus', p_campus, 'campus_name', _ss_campus_name(p_campus), 'show', coalesce(p_show, 'Open'),
     'can_record', _ss_has_grant('Threat process log', p_campus),
-    'step_days', coalesce(setting_num('safety_threat_step_days'), 5)::int,
+    'step_days', coalesce(setting_num('safety_bta_step_days'), 5)::int,
     'says', 'The case is in Sentinel. This log holds the days each required step happened, and nothing about the student or the threat.',
     'counsel', case when _ss_counsel_ok('C1') then null else 'Counsel has not confirmed how this log is treated (question C1). It is kept as an education record and nothing is deleted.' end,
     'rules', jsonb_build_array(_ss_rule('threat.parent'), _ss_rule('threat.serious'), _ss_rule('threat.staff'), _ss_rule('threat.sped'), _ss_rule('threat.sentinel'), _ss_rule('threat.record')),
