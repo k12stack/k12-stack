@@ -5,6 +5,10 @@
 import { main, esc, day, rpc, act, head, bind, openDialog, closeDialog, formDialog, toast, peopleNames } from '../ui.js';
 import * as S from '../safety-screens.js';
 import * as R from '../safety-records.js';
+import * as X from '../safety-response.js';
+
+// Today's campus cards also carry the threat team, process log, events and incidents lines (phases 7 and 8).
+if (!S.todayExtra.includes(X.todayLines)) S.todayExtra.push(X.todayLines);
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const blank = v => v === '' || v == null ? null : v;
@@ -14,6 +18,7 @@ const opt = list => list.map(([value, label]) => ({ value, label }));
 // Kept while a screen redraws after a save.
 let campus = null, doorTab = 'Inspections', reportShow = 'Open', calShow = 'Open', calCampus = '', setupTab = 'Campuses';
 let planTab = 'Plans', auditTab = 'Findings', findShow = 'Open', equipCampus = '';
+let teamTab = 'Teams', teamCampus = '', logShow = 'Open', eventShow = 'Coming', eventCampus = '', incTab = 'Incidents', incShow = 'Open', incCampus = '';
 
 // The campuses this person may open, in the order Today lists them, and whether the district holds the sample data.
 async function context() {
@@ -215,6 +220,26 @@ const equipDialog = (e, campuses, i = {}, at = null) => formDialog(i.id ? `Chang
   { name: 'test_days', label: 'Test every so many days', type: 'number', min: 1, value: i.test_days, help: `Left empty, the district's ${e.test_days || 90} days.` },
   { name: 'status', label: 'State', type: 'select', options: ['In service', 'Out of service', 'Removed'], value: i.status || 'In service' }], 'Save', f =>
   act('ss_save_equipment', { p_id: i.id || null, p_campus: i.id ? null : f.campus, p_fields: Object.fromEntries(Object.entries(f).filter(([k]) => k !== 'campus').map(([k, v]) => [k, blank(v)])) }, 'Saved'));
+
+
+// ------------------------------------------------------------------------------------------------ Reunification roster
+// The roster opens in a dialog for the one person named for the campus. Every opening is logged by the server.
+async function rosterDialog(id) {
+  const r = await soft(rpc('ss_reunification', { p_id: id }), null);
+  openDialog(r ? `Reunification at ${r.site || ''}` : 'Reunification', X.rosterHtml(r), d => {
+    const rows = Object.fromEntries((r?.roster || []).map(s => [s.student, s]));
+    d.querySelectorAll('[data-release]').forEach(b => b.addEventListener('click', () => { const s = rows[b.dataset.release] || {};
+      formDialog(`Release ${s.name || 'the student'}`, [
+        { name: 'adult', label: 'Released to', type: 'select', options: [...(s.pickup_adults || []), 'Someone else'], blank: 'Choose', required: true },
+        { name: 'other', label: 'If someone else, their name', full: true },
+        { name: 'id_checked', label: 'Photo identification checked', type: 'select', options: YES_NO, blank: 'Choose', required: true },
+        { name: 'reason', label: 'Why someone not on the pickup list', type: 'textarea', full: true, help: 'Needed only for someone not listed.' }], 'Release', async f => {
+        const to = f.adult === 'Someone else' ? f.other : f.adult;
+        try { await rpc('ss_release_student', { p_id: id, p_student: s.student, p_released_to: to, p_id_checked: f.id_checked === 'Yes', p_reason: blank(f.reason) });
+          toast('Released', 'ok'); rosterDialog(id); } catch (err) { toast(err.message, 'bad'); }
+      }); }));
+  });
+}
 
 const pages = {
   async Today() {
@@ -435,6 +460,175 @@ const pages = {
       { name: 'note', label: 'Note', type: 'textarea', full: true, help: 'Needed when it does not work.' }], 'Record the test', f =>
       act('ss_test_equipment', { p_id: el.dataset.test, p_on: f.on, p_passed: f.passed === 'Yes', p_note: blank(f.note) },
         r => f.passed === 'Yes' ? 'Recorded' : 'Recorded. A report is open, and a repair opens in Maintenance.')));
+  },
+
+  async 'Threat teams'() {
+    const { campuses, sample } = await context();
+    if (!campuses.some(c => c.campus === teamCampus)) teamCampus = campuses[0]?.campus || '';
+    let body = '', after = () => {};
+    if (teamTab === 'Process log') {
+      const x = teamCampus ? await soft(rpc('ss_threat_log', { p_campus: teamCampus, p_show: logShow }), null) : null;
+      body = X.threatLogHtml(x, { campuses, campus: teamCampus, show: logShow });
+      const by = Object.fromEntries((x?.entries || []).map(e => [e.id, e]));
+      after = () => {
+        bind('#sscampus', 'change', (e, el) => { teamCampus = el.value; pages['Threat teams'](); });
+        bind('[data-show]', 'click', (e, el) => { logShow = el.dataset.show; pages['Threat teams'](); });
+        bind('#ssbtaopen', 'click', () => formDialog('Open an entry', [
+          { name: 'on', label: 'Opened on', type: 'date', value: today(x), required: true },
+          { name: 'ref', label: 'Sentinel case number', help: 'The case itself stays in Sentinel. Never a student\'s name here.' }], 'Open it', f =>
+          act('ss_open_threat_entry', { p_campus: teamCampus, p_opened_on: f.on, p_sentinel_ref: blank(f.ref) }, 'Entry opened'),
+          'The log holds days and outcome categories only: no student, no narrative.'));
+        bind('[data-bta]', 'click', (e, el) => { const [id, step] = el.dataset.bta.split('|'), s = (by[id]?.steps || []).find(v => v.step === step) || {};
+          formDialog(s.label || 'Record a step', [{ name: 'on', label: 'Done on', type: 'date', value: s.done_on || today(x), required: true }], 'Save', f =>
+            act('ss_threat_step', { p_id: id, p_step: step, p_value: f.on }, 'Step recorded')); });
+        bind('[data-btaset]', 'click', (e, el) => { const b = by[el.dataset.btaset] || {};
+          formDialog('Outcome and answers', [
+            { name: 'special_education', label: 'The student receives special education services', type: 'select', options: TRI, blank: 'Not answered' },
+            { name: 'threat_to_campus', label: 'The threat was to a campus', type: 'select', options: TRI, blank: 'Not answered' },
+            { name: 'outcome', label: 'Outcome', type: 'select', options: ['Not a serious risk', 'Serious risk'], blank: 'Not decided', value: b.outcome || '' },
+            { name: 'sentinel_ref', label: 'Sentinel case number', value: b.sentinel_ref || '' }], 'Save', async f => {
+            try {
+              for (const k of ['special_education', 'threat_to_campus', 'outcome', 'sentinel_ref']) if (f[k]) await rpc('ss_threat_step', { p_id: b.id, p_step: k, p_value: f[k] });
+              closeDialog(); toast('Saved', 'ok'); pages['Threat teams']();
+            } catch (err) { toast(err.message, 'bad'); }
+          }, 'A serious risk is reported to the superintendent at once. Record that day on the step.'); });
+        bind('[data-btaclose]', 'click', (e, el) => formDialog('Close the entry', [
+          { name: 'on', label: 'Closed on', type: 'date', value: today(x), required: true }], 'Close it', f =>
+          act('ss_close_threat_entry', { p_id: el.dataset.btaclose, p_closed_on: f.on }, 'Entry closed')));
+      };
+    } else {
+      const x = await soft(rpc('ss_teams', { p_campus: null }), null);
+      body = X.teamsHtml(x);
+      const members = Object.fromEntries((x?.teams || []).flatMap(t => (t.members || []).map(m => [m.id, { ...m, campus: t.campus }])));
+      const teams = Object.fromEntries((x?.teams || []).map(t => [t.campus, t]));
+      const memberDialog = async (campusId, m = {}) => formDialog(m.id ? `Change: ${m.name}` : `Add a member: ${teams[campusId]?.campus_name || ''}`, [
+        ...(m.id ? [] : [{ name: 'person', label: 'Person', type: 'select', options: await people(), blank: 'Choose', required: true }]),
+        { name: 'role', label: 'Part on the team', type: 'select', options: x.roles || [], value: m.role || '', blank: 'Choose', required: true },
+        { name: 'designation', label: 'Serves as', type: 'select', options: x.designations || [], value: m.designation || 'District employee' },
+        { name: 'trained_on', label: 'Training finished on', type: 'date', value: m.trained_on || '' },
+        { name: 'trained_by', label: 'Training given by', type: 'select', options: x.trainers || [], blank: 'Not trained yet', value: m.trained_by || '' },
+        { name: 'joined_on', label: 'Joined on', type: 'date', value: m.joined_on || today(x) }], 'Save', f =>
+        act('ss_save_team_member', { p_id: m.id || null, p_campus: campusId, p_fields: f }, 'Member saved'),
+        'Serving on the team does not open the process log. The Director names who may open it on Setup.');
+      after = () => {
+        bind('[data-addmember]', 'click', (e, el) => memberDialog(el.dataset.addmember));
+        bind('[data-member]', 'click', (e, el) => { const m = members[el.dataset.member]; memberDialog(m.campus, m); });
+        bind('[data-leave]', 'click', (e, el) => formDialog('Left the team', [
+          { name: 'on', label: 'Left on', type: 'date', value: today(x), required: true }], 'Save', f =>
+          act('ss_end_team_member', { p_id: el.dataset.leave, p_left_on: f.on }, 'Recorded. Any grant to the log stays until the Director ends it.')));
+        bind('[data-team]', 'click', (e, el) => { const t = teams[el.dataset.team] || {};
+          formDialog(`Board action: ${t.campus_name || ''}`, [
+            { name: 'board_action_on', label: 'Day the board established the team', type: 'date', value: t.board_action_on || '' },
+            { name: 'kept_at', label: 'Where the board item is kept', value: t.kept_at || '', full: true }], 'Save', f =>
+            act('ss_save_team', { p_campus: el.dataset.team, p_fields: f }, 'Saved')); });
+      };
+    }
+    main().innerHTML = X.threatHtml({ tab: teamTab, body, sample });
+    bind('[data-tab]', 'click', (e, el) => { teamTab = el.dataset.tab; pages['Threat teams'](); });
+    after();
+  },
+
+  async Events() {
+    const { campuses, sample } = await context();
+    const x = await soft(rpc('ss_events', { p_campus: blank(eventCampus), p_show: eventShow }), null);
+    main().innerHTML = X.eventsHtml(x, { campuses, campus: eventCampus, show: eventShow, sample });
+    bind('#sscampus', 'change', (e, el) => { eventCampus = el.value; pages.Events(); });
+    bind('[data-show]', 'click', (e, el) => { eventShow = el.dataset.show; pages.Events(); });
+    if (!x) return;
+    const by = Object.fromEntries((x.events || []).map(e => [e.id, e]));
+    const eventDialog = async (v = {}) => formDialog(v.id ? `Change: ${v.title}` : 'Plan an event', [
+      ...(v.id ? [] : [{ name: 'campus', label: 'Campus', type: 'select', options: campuses.map(c => ({ value: c.campus, label: c.name })), value: eventCampus || campus || '', required: true }]),
+      { name: 'title', label: 'Event', value: v.title || '', required: true },
+      { name: 'event_on', label: 'Day', type: 'date', value: v.event_on || '', required: true },
+      { name: 'venue', label: 'Where', value: v.venue || '' },
+      { name: 'expected', label: 'People expected', type: 'number', min: 0, value: v.expected ?? '', required: true },
+      { name: 'plan_kept_at', label: 'Where the security and medical plan is kept', value: v.plan_kept_at || '', full: true, help: 'Needed above 250 people expected.' },
+      { name: 'commander', label: 'Incident commander', type: 'select', options: await people(), blank: 'Not named yet', value: v.commander || '' },
+      { name: 'equipment_ready', label: 'Safety equipment checked', type: 'select', options: YES_NO, value: v.equipment_ready ? 'Yes' : 'No' },
+      { name: 'officers', label: 'Uniformed officers scheduled', type: 'number', min: 0, value: v.officers ?? 0 },
+      { name: 'status', label: 'State', type: 'select', options: ['Planned', 'Held', 'Cancelled'], value: v.status || 'Planned' },
+      { name: 'attended', label: 'People who came', type: 'number', min: 0, value: v.attended ?? '', help: 'Once it is held.' },
+      { name: 'note', label: 'Note', type: 'textarea', full: true, value: v.note || '' }], 'Save', f =>
+      act('ss_save_event', { p_id: v.id || null, p_campus: v.campus || f.campus, p_fields: f },
+        r => (r.problems || []).length ? `Saved. Still to do: ${r.problems.join(' ')}` : 'Saved. Nothing more is needed for this event.'));
+    bind('#ssaddevent', 'click', () => eventDialog());
+    bind('[data-event]', 'click', (e, el) => eventDialog(by[el.dataset.event]));
+  },
+
+  async Incidents() {
+    const { campuses, sample } = await context();
+    let body = '', after = () => {};
+    if (incTab === 'Notice templates') {
+      const t = await soft(rpc('ss_notice_templates'), null);
+      body = X.templatesHtml(t);
+      const by = Object.fromEntries((t?.templates || []).map(v => [v.kind, v]));
+      after = () => bind('[data-template]', 'click', (e, el) => { const v = by[el.dataset.template] || {};
+        formDialog(`Template: ${v.kind}`, [
+          { name: 'title', label: 'Title', value: v.title || '', required: true, full: true },
+          { name: 'body', label: 'Text', type: 'textarea', value: v.body || '', required: true, full: true, help: '{campus}, {day} and {what} are filled in from the incident.' }], 'Save', f =>
+          act('ss_save_notice_template', { p_kind: v.kind, p_title: f.title, p_body: f.body }, 'Template saved'),
+          'Counsel reviews these before the district relies on them. Nothing is sent from here.'); });
+    } else {
+      const x = await soft(rpc('ss_incidents', { p_campus: blank(incCampus), p_show: incTab === 'Reunification' ? 'All' : incShow }), null);
+      const incidents = Object.fromEntries((x?.incidents || []).map(i => [i.id, i]));
+      const notices = Object.fromEntries((x?.incidents || []).flatMap(i => (i.notices || []).map(n => [n.id, n])));
+      const startDialog = (campusId, incident = null) => formDialog(incident ? 'Start reunification' : 'Start a practice reunification', [
+        ...(campusId ? [] : [{ name: 'campus', label: 'Campus', type: 'select', options: campuses.map(c => ({ value: c.campus, label: c.name })), required: true }]),
+        { name: 'site', label: 'Reunification site', required: true, full: true }], 'Start it', f =>
+        act('ss_start_reunification', { p_campus: campusId || f.campus, p_site: f.site, p_incident: incident }, 'Started. The person named for the campus can open the roster.'),
+        'The roster shows only to the person the district named for this campus. No offline copy is made.');
+      if (incTab === 'Reunification') {
+        body = X.reunificationsHtml(x);
+        after = () => {
+          bind('#sspractice', 'click', () => startDialog(null));
+          bind('[data-endreunify]', 'click', (e, el) => act('ss_end_reunification', { p_id: el.dataset.endreunify, p_ended_at: null }, 'Reunification ended'));
+          bind('[data-roster]', 'click', (e, el) => rosterDialog(el.dataset.roster));
+        };
+      } else {
+        body = X.incidentsListHtml(x, { campuses, campus: incCampus, show: incShow });
+        after = () => {
+          bind('#sscampus', 'change', (e, el) => { incCampus = el.value; pages.Incidents(); });
+          bind('[data-show]', 'click', (e, el) => { incShow = el.dataset.show; pages.Incidents(); });
+          bind('#sslogincident', 'click', async () => { const ev = await soft(rpc('ss_events', { p_campus: null, p_show: 'All' }), null);
+            formDialog('Log an incident', [
+              { name: 'campus', label: 'Campus', type: 'select', options: campuses.map(c => ({ value: c.campus, label: c.name })), value: incCampus || campus || '', required: true },
+              { name: 'at', label: 'When', type: 'datetime-local', required: true },
+              { name: 'kind', label: 'What kind', type: 'select', options: x.kinds || [], blank: 'Choose', required: true },
+              { name: 'what', label: 'What happened, in a line', type: 'textarea', required: true, full: true, help: 'Never a student\'s name. 300 characters at most.' },
+              { name: 'event', label: 'At an event', type: 'select', options: (ev?.events || []).map(e => ({ value: e.id, label: `${e.title}, ${day(e.event_on)}` })), blank: 'Not at an event' }], 'Log it', f =>
+              act('ss_log_incident', { p_campus: f.campus, p_occurred_at: new Date(f.at).toISOString(), p_kind: f.kind, p_what: f.what, p_event_plan: blank(f.event) },
+                r => (r.required || []).length ? `Logged. Required: ${r.required.join(', ')}.` : 'Logged.'),
+              'This records what happened. It sends no alert and no message.'); });
+          bind('[data-addnotice]', 'click', (e, el) => formDialog('Add a report or notice', [
+            { name: 'kind', label: 'Kind', type: 'select', options: x.notice_kinds || [], blank: 'Choose', required: true },
+            { name: 'note', label: 'Note', type: 'textarea', full: true }], 'Add it', f =>
+            act('ss_add_notice', { p_incident: el.dataset.addnotice, p_kind: f.kind, p_note: blank(f.note) },
+              ['Parent notice', 'Staff notice'].includes(f.kind) ? 'Added, with a draft from the template.' : 'Added')));
+          bind('[data-draft]', 'click', (e, el) => { const n = notices[el.dataset.draft] || {};
+            formDialog(`Draft: ${n.kind}`, [
+              { name: 'title', label: 'Title', value: n.title || '', required: true, full: true },
+              { name: 'body', label: 'Text', type: 'textarea', value: n.body || '', required: true, full: true }], 'Save the draft', f =>
+              act('ss_edit_notice', { p_id: n.id, p_title: f.title, p_body: f.body }, 'Draft saved. Nothing was sent.'),
+              esc(n.counsel || 'Send it through the district\'s own messaging, then record it sent here.')); });
+          bind('[data-notice]', 'click', (e, el) => { const n = notices[el.dataset.notice] || {};
+            formDialog(`Record: ${n.kind}`, [
+              { name: 'at', label: 'When', type: 'datetime-local', required: true },
+              { name: 'how', label: 'How', required: true, full: true, help: 'Such as "Called the police non-emergency line" or "District messaging system".' }], 'Record it', f =>
+              act('ss_mark_notice_done', { p_id: n.id, p_done_at: new Date(f.at).toISOString(), p_how: f.how }, 'Recorded')); });
+          bind('[data-afteraction]', 'click', (e, el) => formDialog('After-action review', [
+            { name: 'after_action_on', label: 'Held on', type: 'date', value: today(x), required: true },
+            { name: 'after_action_kept_at', label: 'Where the review is kept', required: true, full: true }], 'Save', f =>
+            act('ss_update_incident', { p_id: el.dataset.afteraction, p_fields: f }, 'Review recorded')));
+          bind('[data-reunify]', 'click', (e, el) => startDialog(incidents[el.dataset.reunify]?.campus, el.dataset.reunify));
+          bind('[data-closeinc]', 'click', (e, el) => formDialog('Close the incident', [
+            { name: 'closed_on', label: 'Closed on', type: 'date', value: today(x), required: true }], 'Close it', f =>
+            act('ss_update_incident', { p_id: el.dataset.closeinc, p_fields: f }, 'Incident closed')));
+        };
+      }
+    }
+    main().innerHTML = X.incidentsHtml({ tab: incTab, body, sample });
+    bind('[data-tab]', 'click', (e, el) => { incTab = el.dataset.tab; pages.Incidents(); });
+    after();
   },
 
   async 'Report a problem'() {

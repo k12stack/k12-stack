@@ -111,9 +111,10 @@ create unique index ss_reunification_rows_one on ss_reunification_rows (reunific
 create index on ss_event_plans (campus, event_on); create index on ss_incidents (campus, occurred_at); create index on ss_notices (incident);
 revoke select on ss_event_plans, ss_incidents, ss_notice_templates, ss_notices, ss_reunifications, ss_reunification_rows from authenticated;
 
--- The starting templates. Plain, short and marked for counsel's review; a district rewrites them.
-insert into ss_notice_templates (org_id, kind, title, body)
-select o.id, t.kind, t.title, t.body from organizations o, (values
+-- The starting templates. Plain, short and marked for counsel's review; a district rewrites them. They are kept here rather than
+-- copied into each district, so a district made after this migration has them too; a district's own row replaces one.
+create or replace function _ss_default_template(p_kind text) returns ss_notice_templates language sql stable set search_path = public as $$
+  select null::uuid, t.kind, t.title, t.body, null::uuid, null::timestamptz, null::uuid from (values
   ('Parent notice', 'Safety update from {campus}',
    'Dear families,' || chr(10) || chr(10) || 'On {day}, {campus} responded to a safety matter: {what}. Students and staff followed the school''s safety procedures. '
    || 'Everyone is accounted for and the school day continues as planned unless you hear otherwise from us.' || chr(10) || chr(10)
@@ -121,7 +122,12 @@ select o.id, t.kind, t.title, t.body from organizations o, (values
   ('Staff notice', 'Safety update for {campus} staff',
    'Team,' || chr(10) || chr(10) || 'On {day}, {campus} responded to a safety matter: {what}. Please follow your campus administrator''s directions. '
    || 'Do not share details with families or the media; the district will send the family notice.')) t(kind, title, body)
-on conflict do nothing;
+  where t.kind = p_kind
+$$;
+-- The district's template for a kind, or the starting one.
+create or replace function _ss_template(p_kind text) returns ss_notice_templates language sql stable security definer set search_path = public as $$
+  select coalesce((select t from ss_notice_templates t where t.kind = p_kind), _ss_default_template(p_kind))
+$$;
 
 -- Student Records' share for reunification: names and the adults allowed to pick each student up, for one campus.
 -- Off until the district turns it on in Student Records. No program, health or disability detail.
@@ -283,7 +289,7 @@ begin
   if p_kind <> 'Other' and exists (select 1 from ss_notices n where n.incident = p_incident and n.kind = p_kind and n.done_at is null) then
     return refuse('safety.incident.record', 'That one is already on the list and not yet done.'); end if;
   if p_kind in ('Parent notice', 'Staff notice') then
-    select * into t from ss_notice_templates where kind = p_kind;
+    t := _ss_template(p_kind);
   end if;
   insert into ss_notices (incident, kind, title, body, note, created_by)
     values (p_incident, p_kind, _ss_fill(t.title, i), _ss_fill(t.body, i), nullif(trim(p_note), ''), current_person_id()) returning id into id_;
@@ -292,7 +298,7 @@ begin
             'audience', case p_kind when 'Parent notice' then 'Parents' else 'Staff' end), null);
     update ss_notices set event = ev where id = id_;
   end if;
-  return jsonb_build_object('allowed', true, 'id', id_, 'drafted', t.id is not null);
+  return jsonb_build_object('allowed', true, 'id', id_, 'drafted', t.body is not null);
 end $$;
 
 -- Edits a notice's draft before it goes.
@@ -395,8 +401,8 @@ begin
   return jsonb_build_object('can_edit', _ss_can('safety.notice.templates'),
     'approved', coalesce((_setting('safety_notice_templates_approved') #>> '{}')::boolean, false),
     'says', 'Use {campus}, {day} and {what}; they are filled in when a notice is drafted. Counsel reviews these (question C8).',
-    'templates', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'kind', t.kind, 'title', t.title, 'body', t.body, 'updated_by', _ss_person(t.updated_by), 'updated_at', t.updated_at)
-       order by t.kind) from ss_notice_templates t), '[]'));
+    'templates', (select jsonb_agg(jsonb_build_object('id', t.id, 'kind', t.kind, 'title', t.title, 'body', t.body, 'updated_by', _ss_person(t.updated_by), 'updated_at', t.updated_at)
+       order by t.kind) from unnest(array['Parent notice', 'Staff notice']) k, lateral _ss_template(k) t));
 end $$;
 create or replace function ss_save_notice_template(p_kind text, p_title text, p_body text) returns jsonb
 language plpgsql security definer set search_path = public as $$

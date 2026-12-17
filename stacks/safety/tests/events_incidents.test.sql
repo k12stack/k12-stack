@@ -131,6 +131,13 @@ select t_ok(not t_allowed(ss_save_notice_template('Parent notice', 'Safety updat
 select t_ok(t_allowed(ss_save_notice_template('Parent notice', 'Safety update from {campus}', 'On {day}, {campus} responded to a {what}. Everyone is safe.'))
             and ss_notice_templates() #>> '{templates,0,title}' = 'Safety update from {campus}',
             'The manager rewrites the parent template');
+reset role;
+delete from ss_notice_templates where kind = 'Staff notice';
+set role authenticated;
+:as
+select t_ok(jsonb_array_length(ss_notice_templates() -> 'templates') = 2
+            and (select t ->> 'body' like '%{campus}%' and t ->> 'updated_at' is null from jsonb_array_elements(ss_notice_templates() -> 'templates') t where t ->> 'kind' = 'Staff notice'),
+            'A district with no template of its own uses the starting one, so a new district has both');
 \set WHO :SUPT
 :as
 select t_ok(jsonb_array_length(ss_incidents(null, 'All') -> 'incidents') = 1 and jsonb_array_length(ss_events(null, 'All') -> 'events') = 2,

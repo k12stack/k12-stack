@@ -9,7 +9,8 @@ import * as R from '../safety-records.js';
 import { SAFETY as F } from './safety-fixtures.js';
 import MANIFEST from '../../stacks/manifest.js';
 
-const src = readFileSync(new URL('../safety-screens.js', import.meta.url), 'utf8') + readFileSync(new URL('../safety-records.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../safety-screens.js', import.meta.url), 'utf8') + readFileSync(new URL('../safety-records.js', import.meta.url), 'utf8')
+  + readFileSync(new URL('../safety-response.js', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../pages/safety.js', import.meta.url), 'utf8');
 const campuses = F.ss_today.campuses.map(c => ({ campus: c.campus, name: c.name }));
 const campus = F.campus || campuses[0].campus;

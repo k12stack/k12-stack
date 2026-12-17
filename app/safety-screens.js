@@ -50,6 +50,8 @@ const itemRows = (items, withCampus) => table(items || [], [
   { h: 'State', html: i => statePill(i.state) },
   { h: 'Owner', v: i => i.owner_name || 'Nobody yet' }], { empty: 'Nothing open.', search: false });
 
+// Later phases add their own lines to a campus card (app/safety-response.js); each takes the campus and returns lines.
+export const todayExtra = [];
 const campusCard = c => {
   const d = c.doors || {}, dr = c.drills || {}, cal = c.calendar || {}, w = d.week;
   const lines = [
@@ -59,7 +61,7 @@ const campusCard = c => {
     Number(d.open_reports || 0) ? `${count(d.open_reports, 'report', 'reports')} open${Number(d.to_recheck || 0) ? `, ${num(d.to_recheck)} fixed and waiting for a re-check${Number(d.recheck_late || 0) ? ` (${num(d.recheck_late)} late)` : ''}` : ''}.` : 'No open reports.',
     dr.next ? `<b>Next drill:</b> ${esc(dr.next.kind || '')} on ${esc(day(dr.next.day))}${dr.next.led_by ? ', led by ' + esc(dr.next.led_by) : ''}.` : 'No drill is planned.',
     Number(dr.to_log || 0) ? `${count(dr.to_log, 'planned drill has', 'planned drills have')} passed its day and is not logged.` : '',
-    Number(dr.followups || 0) ? `${count(dr.followups, 'drill follow-up', 'drill follow-ups')} open.` : ''].filter(Boolean);
+    Number(dr.followups || 0) ? `${count(dr.followups, 'drill follow-up', 'drill follow-ups')} open.` : '', ...todayExtra.flatMap(f => f(c))].filter(Boolean);
   return card(c.name || 'Campus', `<p class="muted small">Principal: ${esc(c.principal || 'Not named')} · ${count(d.doors, 'exterior door', 'exterior doors')} on the register · ${
     num(cal.overdue || 0)} overdue, ${num(cal.due_soon || 0)} due soon, ${num(cal.done || 0)} done this year</p>${lines.map(l => `<p>${l}</p>`).join('')}${itemRows(cal.next, false)}`);
 };
