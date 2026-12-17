@@ -69,6 +69,9 @@ const MAY_CALL = [
   // Releasing a payment run with Face ID (0251): the person's phones, adding or removing one, and a two-minute
   // challenge. The release itself goes through the payment-release service, which checks the signature first.
   'release_key_status', 'register_release_key', 'remove_release_key', 'release_challenge',
+  // Transportation (0244, 0245): a driver's bus and checklist today, recording an inspection, and approving or
+  // denying a trip on the decision card. Each checks again who may.
+  'tr_my_bus', 'tr_submit_inspection', 'tr_decide_trip',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.

@@ -89,6 +89,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case register_release_key
     case remove_release_key
     case release_challenge
+    // Transportation on the phone (Transportation 0244, 0245, 0252): a driver's bus today with the district's
+    // checklist, recording its pre-trip or post-trip inspection, and approving or denying a trip on the decision card.
+    // Who is next on a trip comes through answer_step, and Nudge through nudge_step.
+    case tr_my_bus
+    case tr_submit_inspection
+    case tr_decide_trip
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

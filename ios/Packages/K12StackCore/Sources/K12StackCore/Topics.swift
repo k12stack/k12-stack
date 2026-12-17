@@ -17,6 +17,8 @@ public enum AskTopic: String, CaseIterable, Sendable {
     case myRequests
     case stock
     case budgetAccount
+    case bus
+    case myTrips
 
     /// The answers behind the topic, in the order they are said.
     public var keys: [String] {
@@ -32,6 +34,8 @@ public enum AskTopic: String, CaseIterable, Sendable {
         case .myRequests: ["core.my_requests"]
         case .stock: ["procurement.stock"]
         case .budgetAccount: ["finance.account"]
+        case .bus: ["transportation.bus"]
+        case .myTrips: ["transportation.my_trips"]
         }
     }
 
@@ -49,6 +53,8 @@ public enum AskTopic: String, CaseIterable, Sendable {
         case .myRequests: "Where do my requests stand"
         case .stock: "Am I low on any stock"
         case .budgetAccount: "Is there money in this account"
+        case .bus: "Where is bus"
+        case .myTrips: "Where do my trips stand"
         }
     }
 
@@ -65,6 +71,8 @@ public enum AskTopic: String, CaseIterable, Sendable {
             "Work order numbers are for the maintenance and technology teams. You can ask where your own requests stand."
         case .contractorPay, .oldInvoices:
             "Invoices and contractor payments are for the business office and construction teams."
+        case .bus:
+            "Bus questions are for the Transportation office and campus leaders."
         default:
             "That is not something you can ask from here."
         }

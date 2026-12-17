@@ -116,6 +116,19 @@ public struct Decision: Sendable, Equatable {
                        effect: "Sends it back to the employee with your reason, so they can fix it and send it again.",
                        needsReason: true, call: .decide_expense_report),
             ]
+        case ("transportation.trips", "tr-trip") where FieldTrip.step(fromKey: item.key) == "approve":
+            // A field or extracurricular trip waiting on its approver (Transportation 0245). tr_decide_trip checks
+            // again that this person may decide it, that they didn't ask for it, and that nothing on its check card
+            // stops it. Approving records the trip's estimated cost, and the trip goes to Transportation to schedule.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the trip and records its estimated cost. Transportation then schedules the bus and driver.",
+                       call: .tr_decide_trip),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to whoever asked.", call: nil),
+                Option(choice: .decline, label: "Deny", effect: "Denies the trip. Whoever asked sees your reason with it.",
+                       needsReason: true, call: .tr_decide_trip),
+            ]
+            note = "Transportation has no hold step for a trip, so Hold only keeps it on your list."
         default:
             return nil
         }
@@ -171,6 +184,11 @@ public struct Decision: Sendable, Equatable {
             return .object(["p_id": id])
         case .return_inbox_invoice:
             return .object(["p_id": id, "p_reason": .string(reason)])
+        case .tr_decide_trip:
+            guard let trip = FieldTrip.id(fromKey: item.key) else { return nil }
+            var args: [String: JSONValue] = ["p_id": .string(trip), "p_approve": .bool(option.choice == .approve)]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
         case .decide_expense_report:
             var args: [String: JSONValue] = ["p_report": id, "p_approve": .bool(option.choice == .approve)]
             if !reason.isEmpty { args["p_note"] = .string(reason) }
@@ -186,6 +204,8 @@ public struct Decision: Sendable, Equatable {
         case (.approve, .some(.certify_pay_app)): return "Certified. It goes to the construction director next."
         case (.approve, .some(.approve_pay_app)): return "Approved. Accounts Payable pays it next."
         case (.approve, .some(.enter_inbox_invoice)): return "Entered. Whoever sent it is told where it stands."
+        case (.approve, .some(.tr_decide_trip)): return "Approved. It goes to Transportation to schedule."
+        case (.decline, .some(.tr_decide_trip)): return "Denied, with your reason. Whoever asked sees it."
         case (.approve, _): return "Approved."
         case (.decline, .some(.return_pay_app)): return "Sent back to the project manager with your reason."
         case (.decline, .some(.return_inbox_invoice)): return "Sent back to whoever sent it, with your reason."

@@ -83,8 +83,8 @@ select t_ok(ma_keys() @> array['capital.contractor_pay', 'finance.old_invoices']
 select ma_as('pm_manager');
 select t_ok(ma_keys() @> array['capital.contractor_pay', 'finance.old_invoices'], 'A Project Manager reads pay applications and their invoices');
 select ma_as('campus_teacher');
-select t_ok(ma_keys() = array['core.measures', 'core.my_requests', 'people.leave_balance', 'procurement.approvals'],
-  'A teacher is asked only about their own: dashboard, requests, leave and approvals');
+select t_ok(ma_keys() = array['core.measures', 'core.my_requests', 'people.leave_balance', 'procurement.approvals', 'transportation.my_trips'],
+  'A teacher is asked only about their own: dashboard, requests, leave, approvals and trips');
 select t_ok(not t_allowed(answer_step('finance.old_invoices', 'answer', '{}')) and not t_allowed(answer_step('facilities.cleanliness', 'answer', '{}')),
   'A teacher asking about invoices or campus cleanliness is refused');
 select ma_as('supt_work_orders');

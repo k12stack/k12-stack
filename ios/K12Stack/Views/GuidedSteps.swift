@@ -84,6 +84,11 @@ struct GuidedStepsView: View {
                             Text("Release")
                         }
                         .buttonStyle(.borderedProminent)
+                    case let .inspection(vehicle, kind):
+                        NavigationLink(value: Route.inspection(vehicle, kind)) {
+                            Text("Start it")
+                        }
+                        .buttonStyle(.borderedProminent)
                     default:
                         NavigationLink(value: Route.decide(item)) {
                             Text("Decide")

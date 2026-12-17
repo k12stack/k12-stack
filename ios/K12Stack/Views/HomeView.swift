@@ -117,6 +117,7 @@ struct HomeView: View {
                 case .invoiceUpload: InvoiceUploadView()
                 case .quoteUpload: QuoteUploadView()
                 case let .release(run): ReleaseView(run: run)
+                case let .inspection(vehicle, kind): BusInspectionView(vehicle: vehicle, kind: kind)
                 }
             }
         }
