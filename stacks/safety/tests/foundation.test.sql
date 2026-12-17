@@ -37,6 +37,10 @@ select t_ok(ss_today() is null and ss_calendar() is null, 'A campus secretary op
 \set WHO :STUD
 :as
 select t_ok(ss_today() is null and ss_calendar() is null, 'A director of another department opens nothing: these records are need-to-know');
+\set WHO '00000000-0000-0000-0000-000000000009'
+:as
+select t_ok(ss_today() is null and ss_calendar() is null and ss_campuses() is null and ss_rules() is null and ss_counsel() is null and ss_grants() is null,
+            'A trustee opens nothing in Safety and Security');
 \set WHO :PRIN
 :as
 select t_ok(jsonb_array_length(ss_today() -> 'campuses') = 1 and (ss_today() #>> '{campuses,0,name}') = 'Riverbend Elementary' and not (ss_today() ->> 'whole_district')::boolean,

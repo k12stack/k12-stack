@@ -470,6 +470,63 @@ export default {
       "tryThis": "As the Routing Specialist, assign a rider on Riders, then open their home and stop: it asks why. All of it is sample data."
     },
     {
+      "id": "safety",
+      "name": "Safety and Security Stack",
+      "tag": "School safety duties",
+      "blurb": "What Texas asks of school safety, on one calendar: numbered doors and the weekly inspection, each problem followed to its repair and re-check, and drills. Every duty shows its source and the day it was read.",
+      "group": "operations",
+      "status": "live",
+      "sort": 6,
+      "defaultChief": "coo",
+      "inCatalog": true,
+      "modules": [
+        "Calendar",
+        "Doors",
+        "Drills",
+        "Report a problem",
+        "What the rules ask"
+      ],
+      "menus": {
+        "default": [
+          "Today",
+          "Calendar",
+          "Doors",
+          "Drills",
+          "Report a problem",
+          "What the rules ask",
+          "Setup",
+          "Import",
+          "Settings"
+        ]
+      },
+      "menuNeeds": {},
+      "importKinds": [
+        "safety_doors"
+      ],
+      "settingsCategories": [
+        "Safety and Security"
+      ],
+      "folders": [
+        "stacks/safety"
+      ],
+      "dbModules": [
+        "safety"
+      ],
+      "pages": [
+        "app/pages/safety.js"
+      ],
+      "mounts": [],
+      "seeds": [
+        "demo_safety.sql"
+      ],
+      "demoRoles": [
+        "Director of Safety and Security",
+        "Principal, Riverbend Elementary",
+        "Safety Specialist"
+      ],
+      "tryThis": "As the Director of Safety and Security, open Doors at Founders High and look at the door that does not latch: it opened a work order in Maintenance, and it closes only after someone else checks it again. All of it is sample data."
+    },
+    {
       "id": "business_office",
       "name": "Business and Finance Stack",
       "tag": "Purchasing and finance",

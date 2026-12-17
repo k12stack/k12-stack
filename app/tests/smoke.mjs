@@ -72,7 +72,7 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
 await page.goto(base + '/');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
-ok(liveN === 17, `The first page shows the Core Stack and sixteen live stacks (saw ${liveN})`);
+ok(liveN === 18, `The first page shows the Core Stack and seventeen live stacks (saw ${liveN})`);
 ok(soonN === 1 && await page.locator('.stack.soon[disabled]').count() === soonN, `Coming-soon stacks show but do not open (saw ${soonN})`);
 ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .stack.core').count() === 1,
    'The launcher shows Core as Layer 1 and the operations stacks as Layer 2');
@@ -99,7 +99,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const start = (await calls('start_demo')).at(-1);
   ok(start?.params.p_persona && (await page.locator('#role option').count()) >= 1, `${stack}: opens as its default role, with a role switcher`);
   ok(await page.locator('#nav a').count() === menu.length, `${stack}: menu has ${menu.length} screens`);
-  const H1 = { transportation: 'Transportation overview', planning_funding: 'Planning and funding overview', elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
+  const H1 = { transportation: 'Transportation overview', safety: 'Safety and Security today', planning_funding: 'Planning and funding overview', elevate: /^Elevate/, core: 'Core overview', business_office: 'Business and Finance overview', work_orders: 'Maintenance overview', facility_rentals: 'Facility rentals overview', projects: 'Bond program', hr: 'Human resources overview', technology: 'Technology overview', campus: /^Good (morning|afternoon|evening), Demo$/, learning: 'My classes', student_records: 'Students', communications: 'Communications', energy: 'Energy command center', governance: 'Governance command center', public_information: 'Public information requests' };
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
@@ -1327,9 +1327,9 @@ ok(await page.locator('.signin-box [data-provider=azure][disabled]').count() ===
 await page.evaluate(() => { window.__signedIn = true; });
 await page.evaluate(() => { location.hash = '#/start?x'; });
 await page.waitForSelector('#wizard');
-ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 16 && await page.locator('#wizard input[name=stack][disabled]').count() === 0,
-   'Signed in, the wizard offers the sixteen live stacks, and none is coming soon');
-ok(await page.locator('#wizard .pick').count() === 16, 'The wizard lists every stack in the catalog');
+ok(await page.locator('#wizard input[name=stack]:not([disabled])').count() === 17 && await page.locator('#wizard input[name=stack][disabled]').count() === 0,
+   'Signed in, the wizard offers the seventeen live stacks, and none is coming soon');
+ok(await page.locator('#wizard .pick').count() === 17, 'The wizard lists every stack in the catalog');
 await page.fill('#wizard input[name=name]', 'Smalltown ISD');
 await page.check('#wizard input[name=stack][value=business_office]');
 await page.check('#wizard input[name=terms]');

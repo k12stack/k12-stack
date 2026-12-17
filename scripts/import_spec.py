@@ -771,4 +771,17 @@ KINDS = [
     col("tier", False, "text", "The tier's name, as it is on the Stops and routes screen.", "Tier 1"),
     col("stops", True, "text", "Stop names in order, separated by semicolons.", "Elm and 3rd; Oak Park gate"),
     col("times", False, "text", "The time at each stop, in the same order, as 24-hour HH:MM separated by semicolons.", "07:05; 07:12")]},
+ # Safety and Security Stack, phase 2 (0262). The register is security confidential: keep the file as you would keep the register.
+ {"kind": "safety_doors", "title": "Door register", "who": "Safety and Security (Specialist and above)",
+  "description": "Each campus's numbered doors. A row whose campus and number are already on file replaces that door's details. Leave a yes-or-no column blank when the answer is not known: blank means not answered. The register is security confidential: keep the file as you would keep the register.",
+  "columns": [
+    col("campus", True, "text", "The campus's location key.", "RBE"),
+    col("number", True, "text", "The number on the door.", "14"),
+    col("kind", False, "text", "Exterior, Exterior classroom, Portable, Interior classroom or Other. Blank means Exterior.", "Exterior"),
+    col("location", False, "text", "Where the door is, for someone walking the building.", "North stair, by the gym"),
+    col("numbered_outside", False, "boolean", "Is the number posted on the outside?", "yes"),
+    col("numbered_inside", False, "boolean", "Is the number posted on the inside?", "yes"),
+    col("primary_entrance", False, "boolean", "Is this a main entrance?", "no"),
+    col("in_use", False, "boolean", "Blank means yes.", "yes"),
+    col("note", False, "text", "Anything the inspector should know.", "Card reader on the left")]},
 ]

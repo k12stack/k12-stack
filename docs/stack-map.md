@@ -26,6 +26,7 @@ Every department and every database module belongs to one stack. The office show
 | Project Management Stack | Live | `stacks/capital` | `capital` | COO |
 | Energy Management Stack | Live | `stacks/energy` | `energy` | COO |
 | Transportation Stack | Live | `stacks/transportation` | `transportation` | COO |
+| Safety and Security Stack | Live | `stacks/safety` | `safety` | COO |
 | Business and Finance Stack | Live | `stacks/procurement`, `stacks/finance`, `stacks/payroll` | `procurement`, `finance`, `payroll` | CFO |
 | Planning and Funding Stack | Live | `stacks/planning` | `planning`, `federal_programs` | CFO |
 | Human Resource Stack | Live | `stacks/people` | `people` | CHRO |
