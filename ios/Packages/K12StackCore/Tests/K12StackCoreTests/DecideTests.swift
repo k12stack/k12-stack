@@ -118,7 +118,7 @@ final class DecideTests: XCTestCase {
         XCTAssertNil(Decision.make(for: item("finance.needs_me", "Code a requisition:REQ-1"), tone: "ok", recommend: nil))
         XCTAssertEqual(ToDoReview.action(for: item("finance.needs_me", "Code a requisition:REQ-1")), .coding("REQ-1"))
         XCTAssertNil(Decision.make(for: item("facilities.assign", "WO-1"), tone: "ok", recommend: nil))
-        XCTAssertNil(Decision.make(for: item("planning.approve", "P-1"), tone: "ok", recommend: nil))
+        XCTAssertNil(Decision.make(for: item("transportation.reports", "tr-report:R-1"), tone: "ok", recommend: nil))
     }
 
     func testTheReviewCarriesTheStacksPick() {

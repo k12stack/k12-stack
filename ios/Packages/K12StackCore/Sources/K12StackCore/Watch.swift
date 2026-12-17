@@ -95,9 +95,10 @@ public enum WatchDesk {
     /// A spoken close note is cut to this many characters.
     public static let noteMost = 1000
 
-    /// The to-dos the phone can decide, in the words a notification would use. Only when approvals are on.
+    /// The to-dos the phone can decide, in the words a notification would use. Only when approvals are on, and only
+    /// what the lock screen may approve: a plan or federal documentation is read first, on the phone.
     public static func approvals(from work: [WorkItem]) -> [WatchApproval] {
-        work.filter { Decision.make(for: $0, tone: nil, recommend: nil)?.option(.approve) != nil }
+        work.filter { ApprovalAlerts.notifies($0) && Decision.make(for: $0, tone: nil, recommend: nil)?.option(.approve) != nil }
             .prefix(most)
             .map { item in
                 let words = ApprovalAlerts.words(for: item)
