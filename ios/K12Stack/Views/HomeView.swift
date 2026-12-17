@@ -21,6 +21,7 @@ struct HomeView: View {
                         offline
                         sharingNote
                         workOrders
+                        tickets
                         waiting
                         ForEach(model.entries) { entry in
                             row(entry)
@@ -118,6 +119,8 @@ struct HomeView: View {
                 case .quoteUpload: QuoteUploadView()
                 case let .release(run): ReleaseView(run: run)
                 case let .inspection(vehicle, kind): BusInspectionView(vehicle: vehicle, kind: kind)
+                case .tickets: ITTicketsView()
+                case let .ticket(id): ITTicketView(id: id)
                 }
             }
         }
@@ -240,6 +243,42 @@ struct HomeView: View {
                 }
                 NavigationLink(value: Route.workOrders) {
                     Text("All work orders")
+                        .font(.footnote)
+                }
+                .padding(.horizontal, 4)
+            }
+        }
+    }
+
+    /// The person's IT tickets, when the Technology department is theirs: the next one and the way to all of them.
+    @ViewBuilder private var tickets: some View {
+        if let list = model.itTickets, !list.open.isEmpty || (list.mayAssign && !list.waiting.isEmpty) {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeading(list.open.isEmpty ? "IT tickets" : "Your IT tickets: \(list.open.count) open")
+                if let next = list.next {
+                    NavigationLink(value: Route.ticket(next.id)) {
+                        HStack {
+                            ITTicketRow(ticket: next)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .pane()
+                }
+                if list.mayAssign, !list.waiting.isEmpty {
+                    Text(list.waiting.count == 1 ? "1 new ticket needs someone." : "\(list.waiting.count) new tickets need someone.")
+                        .font(.footnote)
+                        .padding(.horizontal, 4)
+                }
+                NavigationLink(value: Route.tickets) {
+                    Text("All IT tickets")
                         .font(.footnote)
                 }
                 .padding(.horizontal, 4)

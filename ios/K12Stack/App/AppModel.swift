@@ -58,6 +58,9 @@ enum Route: Hashable {
     case release(String)
     /// A driver's pre-trip or post-trip inspection (Transportation 0244). Nil: today's bus and whichever is next.
     case inspection(String?, Inspection.Kind?)
+    /// IT tickets (Technology 0253): my list, and one ticket worked from start to resolved.
+    case tickets
+    case ticket(String)
 }
 
 /// Where the Face ID release screen stands (Finance 0251).
@@ -115,6 +118,8 @@ final class AppModel {
     private(set) var campuses: [Choice] = []
     /// The person's work orders, when the Work Orders stack is on for them.
     private(set) var workOrders: WorkOrderList?
+    /// The person's IT tickets (Technology 0253), when the Technology department is theirs.
+    private(set) var itTickets: ITTicketList?
     /// Set while the phone has no signal and the app shows what the server sent last (Offline.swift).
     private(set) var offlineWords: String?
     /// Work order changes made offline, waiting for a signal.
@@ -382,6 +387,7 @@ final class AppModel {
             await loadArrivalNotices()
         }
         await loadWorkOrders()
+        await loadITTickets()
         await loadSharing()
         showDueMileage()
     }
@@ -545,6 +551,25 @@ final class AppModel {
         if !campusesIndexed {
             campusesIndexed = true
             await SpotlightIndex.update(campuses: await campuses())
+        }
+    }
+
+    // MARK: IT tickets (Technology 0253)
+
+    func loadITTickets() async {
+        do {
+            let list = ITTicketList(json: try await backend.call(.my_it_tickets, .object([:])))
+            itTickets = list.allowed ? list : nil
+        } catch {
+            // Offline or not set up: keep what was shown.
+        }
+    }
+
+    func itTicketCard(_ id: String) async -> ITTicketCard {
+        do {
+            return ITTicketCard(json: try await backend.call(.it_ticket_card, ITTicketArgs.card(id)))
+        } catch {
+            return ITTicketCard(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
         }
     }
 

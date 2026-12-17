@@ -90,6 +90,7 @@ final class ServerTests: XCTestCase {
             "invoice_upload_form", "upload_invoice", "enter_inbox_invoice", "return_inbox_invoice", "quote_upload_form",
             "release_key_status", "register_release_key", "remove_release_key", "release_challenge",
             "tr_my_bus", "tr_submit_inspection", "tr_decide_trip",
+            "my_it_tickets", "it_ticket_card", "update_it_ticket", "start_it_timer", "stop_it_timer", "log_it_time", "use_it_supply",
         ])
     }
 

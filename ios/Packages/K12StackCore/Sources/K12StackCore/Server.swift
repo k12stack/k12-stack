@@ -95,6 +95,16 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case tr_my_bus
     case tr_submit_inspection
     case tr_decide_trip
+    // IT tickets on the phone (Technology 0253): my tickets and one ticket's card, read through definer functions, and
+    // the Technology Stack's own functions for working it (0025): status, note, priority and assignment, the timer,
+    // logged minutes, and supplies from stock.
+    case my_it_tickets
+    case it_ticket_card
+    case update_it_ticket
+    case start_it_timer
+    case stop_it_timer
+    case log_it_time
+    case use_it_supply
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
