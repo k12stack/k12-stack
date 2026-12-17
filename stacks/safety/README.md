@@ -4,7 +4,7 @@ The Safety and Security Stack (`safety`; module `safety`; department Safety and 
 `docs/work-orders/2026-12-17-safety.md`; design `docs/design/safety.md`; sources `docs/knowledge-base/safety/`.
 
 It keeps the dated school-safety duties Texas puts on a district and its campuses on one calendar, and follows each
-one to what proves it was done. Merge 1 is phases 1 to 3; merge 2 is phases 4 to 6.
+one to what proves it was done. Merge 1 is phases 1 to 3; merge 2 is phases 4 to 6; merge 3 is phases 7 and 8.
 
 - **Phase 1, the rules (0260).** What Texas law, the commissioner's rules and agency guidance ask, read, with the day
   and the way each source was read. Universal data: `ss_sources`, `ss_requirements`, `ss_retention`.
@@ -27,8 +27,20 @@ one to what proves it was done. Merge 1 is phases 1 to 3; merge 2 is phases 4 to
   information officer, marshal regulations and sheriff meetings; the equipment register with silent panic alerts
   against classrooms, each item's test, and a failed test opened as a report and a repair.
 
-Phases 7 to 9 (threat assessment process log, events, incidents and the reunification roster, evidence reports and
-the public verification sheet) come in later merges.
+- **Phase 7, threat assessment teams (0267).** Each campus's team, its members, their part and their training from
+  the Texas School Safety Center or an education service center, and the board's action. The process log holds days
+  and outcome categories only: no student, no narrative, no case content (the case is in Sentinel, S2). It opens to a
+  person named by grant for the campus and to the superintendent, who reads; to anyone else it says only that it opens
+  by name, not whether an entry exists. A step still open `safety_threat_step_days` after the entry opened shows late.
+- **Phase 8, events, incidents and reunification (0268).** Extracurricular events with the security and medical plan
+  above 250 expected, the incident commander, equipment, and one uniformed officer for each 1,000 expected; an
+  incident log in one line, with the reports each kind calls for (a firearm, bomb or terroristic threat: law
+  enforcement and the Sentinel event report), parent and staff notices drafted from templates counsel reviews (C8),
+  and the after-action review; reunification with a roster from Student Records' share, which is off until the district
+  turns it on, opens only to the person named for the campus, logs each read, and has no offline copy (S5). Nothing
+  here sends an alert or a message: a notice goes out by the district's own means and is recorded here.
+
+Phase 9 (evidence reports and the public verification sheet) comes in the last merge.
 
 ## Rules
 
@@ -79,6 +91,12 @@ the public verification sheet) come in later merges.
 | `ss_training_counts` | Staff in scope and trained, as of a day (counts only) |
 | `ss_people_log` | Public information officer, marshal regulations, sheriff meetings |
 | `ss_equipment`, `ss_equipment_tests` | The equipment register and each test |
+| `ss_teams`, `ss_team_members` | Each campus's threat assessment team, its members and their training |
+| `ss_bta_log` | The process log: days and outcome categories, no student and no narrative (restricted) |
+| `ss_event_plans` | Extracurricular events, their plan, commander, equipment and officers |
+| `ss_incidents`, `ss_notices` | An incident in one line, and each report or notice it calls for, with drafts |
+| `ss_notice_templates` | The district's parent and staff notice templates (the starting ones are in `_ss_default_template`) |
+| `ss_reunifications`, `ss_reunification_rows` | Reunifications and who each student was released to (restricted) |
 
 ## Events
 
@@ -90,6 +108,7 @@ the public verification sheet) come in later merges.
 | `safety.meeting.scheduled` | `ss_save_meeting` (ids and the day) | No handler yet |
 | `safety.finding.board_item_due` | A state finding (ids and the due day) | `governance_on_safety_finding` proposes a board information item |
 | `safety.exception.renewal_due` | A good cause exception with no board renewal | `governance_on_safety_exception` proposes a board approval item |
+| `safety.incident.notice_due` | `ss_add_notice` for a parent or staff notice (ids and the audience) | No handler yet; Communications may take it later |
 
 ## Settings
 
@@ -98,7 +117,7 @@ Category "Safety and Security": the school year and semester days, `safety_inspe
 (`safety_threat_log_access`, `safety_threat_log_record_class`, `safety_site_plan_storage`, `safety_police_records`,
 `safety_public_request_route`, `safety_drill_accommodations`, `safety_notice_templates_approved`,
 `safety_retention_action`), `safety_committee_notice`, `safety_finding_days` (60) and `safety_equipment_test_days`
-(90, the district's practice, not a number in the rules), with `safety_counsel_confirmed` recording when counsel has answered. Until then each
+(90, the district's practice, not a number in the rules), `safety_threat_step_days` (5, the district's practice), with `safety_counsel_confirmed` recording when counsel has answered. Until then each
 screen that rests on one says it is not confirmed.
 
 ## Tests
@@ -117,6 +136,12 @@ screen that rests on one says it is not confirmed.
   closes only with proof and every step recorded; a principal sees only their campus.
 - `people_equipment.test.sql`: coverage and the exception's board item; training as a count; a failed equipment
   test opens a report and a repair.
+- `threat_teams.test.sql`: the log holds no student or narrative column; without a grant the log is closed and says
+  nothing of what it holds; the superintendent reads it after the student-record notice and each read is logged; late
+  steps; a trustee sees nothing.
+- `events_incidents.test.sql`: officers for each 1,000; a bomb threat's two reports; notices drafted from templates
+  with counsel's line and published as ids only; reunification closed until the share is on and the person is named;
+  release to someone off the pickup list needs a reason; every read logged.
 
 `app/tests/safety-screens.test.mjs` renders every screen from answers recorded as demo logins
 (`node scripts/safety-fixtures.mjs k12_demo`).

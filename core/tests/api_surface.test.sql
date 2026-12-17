@@ -5,7 +5,6 @@ declare added text; removed text;
 begin
   create temp table _want (sig text) on commit drop;
   insert into _want values
-    ('_demo_pay_stubs(t uuid)'),
     ('current_org()'),
     ('public_board(p_district text)'),
     ('public_bond_dashboard(p_org text)'),
@@ -44,7 +43,6 @@ begin
   create temp table _want (sig text) on commit drop;
   insert into _want values
     ('_campus_learning(p_class uuid, p_cap text)'),
-    ('_demo_pay_stubs(t uuid)'),
     ('_enrolled(p_class uuid, p_student uuid)'),
     ('_er_step_name(p_step integer)'),
     ('_i_can(p_cap text)'),
