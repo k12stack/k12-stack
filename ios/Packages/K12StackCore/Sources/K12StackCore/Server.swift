@@ -82,6 +82,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case enter_inbox_invoice
     case return_inbox_invoice
     case quote_upload_form
+    // Releasing a payment run with Face ID (Finance 0251): whether this person may release and which of their phones
+    // can, adding or removing this phone's Secure Enclave key, and the challenge the phone signs. The release itself
+    // goes through the district's payment-release service (EdgeFunction), never straight to release_payment_run.
+    case release_key_status
+    case register_release_key
+    case remove_release_key
+    case release_challenge
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

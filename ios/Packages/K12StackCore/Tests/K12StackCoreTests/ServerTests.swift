@@ -88,6 +88,7 @@ final class ServerTests: XCTestCase {
             "certify_pay_app", "approve_pay_app", "return_pay_app", "nudge_step",
             "document_upload_path", "pay_app_form", "submit_pay_app_upload",
             "invoice_upload_form", "upload_invoice", "enter_inbox_invoice", "return_inbox_invoice", "quote_upload_form",
+            "release_key_status", "register_release_key", "remove_release_key", "release_challenge",
         ])
     }
 

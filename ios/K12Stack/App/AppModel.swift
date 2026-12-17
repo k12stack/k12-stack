@@ -1,6 +1,7 @@
 import Foundation
 import K12StackCore
 import Observation
+import UIKit
 
 /// Who the server says is holding the phone. Read from whoami every time. Never decided here.
 struct Me: Equatable, Sendable {
@@ -53,6 +54,22 @@ enum Route: Hashable {
     case payApp(String)
     case invoiceUpload
     case quoteUpload
+    /// Release a payment run with Face ID (Finance 0251).
+    case release(String)
+}
+
+/// Where the Face ID release screen stands (Finance 0251).
+enum ReleaseState: Equatable {
+    /// Releasing payment runs is not the person's.
+    case notAllowed(String)
+    /// This phone has no release key yet; a new one waits this many hours.
+    case setUp(waitHours: Int)
+    /// This phone's key is new and can release from then.
+    case waiting(until: Date?)
+    /// The district checked the run and gave a challenge to sign.
+    case ready(ReleaseChallenge)
+    /// The district said no, and why; with the run's facts when it has them.
+    case stopped(String, ReleaseFacts?)
 }
 
 /// The app's state. It holds no rule about who may see or send what: every list, answer and request comes
@@ -754,6 +771,98 @@ final class AppModel {
         let facts = QuoteForm.requisitionFacts(title: title, amount: amount, vendorKey: vendorKey, quote: stored)
         take(await assistant.open(.process, key: QuoteForm.process, said: "", facts: facts), afterSend: false)
         return nil
+    }
+
+    // MARK: Releasing a payment run with Face ID (Finance 0251)
+
+    /// Whether this phone can release the run now, and the district's check of it when it can.
+    func releaseState(_ run: String) async -> ReleaseState {
+        do {
+            let status = ReleaseKeyStatus(json: try await backend.call(.release_key_status, .object([:])))
+            guard status.mayRelease else {
+                return .notAllowed(String(localized: "Releasing payment runs is not yours in K12 Stack."))
+            }
+            let signer = ReleaseSigner()
+            guard let phone = status.phone(signer.keyID) else {
+                // The district no longer has this phone's key (removed on another phone, or never added).
+                if signer.keyID != nil { signer.forget() }
+                return .setUp(waitHours: status.waitHours)
+            }
+            guard phone.ready else { return .waiting(until: phone.usableFrom) }
+            return try await releaseChallenge(run, key: phone.id)
+        } catch {
+            return .notAllowed(Assistant.message(error))
+        }
+    }
+
+    private func releaseChallenge(_ run: String, key: String) async throws -> ReleaseState {
+        let reply = try await backend.call(.release_challenge, PaymentRelease.challengeArgs(run: run, key: key))
+        if let made = ReleaseChallenge(json: reply, run: run) { return .ready(made) }
+        if reply["set_up"]?.bool == true {
+            ReleaseSigner().forget()
+            return .setUp(waitHours: 24)
+        }
+        return .stopped(reply["reason"]?.string ?? String(localized: "K12 Stack did not offer this release."), ReleaseFacts(json: reply["facts"]))
+    }
+
+    /// Makes this phone's release key and gives the district its public half. The person is told a phone was added.
+    func addReleasePhone() async -> UploadResult {
+        let signer = ReleaseSigner()
+        do {
+            let key = try signer.makeKey()
+            guard let args = PaymentRelease.registerArgs(publicKey: ReleaseSigner.publicKey(of: key), device: UIDevice.current.name,
+                                                         replaces: signer.keyID) else { throw ReleaseSigner.Problem.failed }
+            let result = UploadResult(json: try await backend.call(.register_release_key, args))
+            if result.allowed, let id = result.id { signer.keep(key, id: id) }
+            return result
+        } catch {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(releaseWords(error))]))
+        }
+    }
+
+    /// Asks for Face ID, signs the district's challenge and sends it to the payment-release service, which checks it
+    /// and releases as the person. If the two minutes ran out while the person read, a fresh challenge is used only
+    /// when it shows exactly what they read.
+    func release(_ shown: ReleaseChallenge) async -> UploadResult {
+        let signer = ReleaseSigner()
+        do {
+            var challenge = shown
+            if shown.isExpired(at: Date().addingTimeInterval(15)) {
+                guard let key = signer.keyID else { throw ReleaseSigner.Problem.notSetUp }
+                let again = try await releaseChallenge(shown.facts.run, key: key)
+                guard case let .ready(fresh) = again, fresh.facts == shown.facts else {
+                    throw UploadProblem.said(String(localized: "The run changed while you were looking at it. Nothing was released. Look at it again."))
+                }
+                challenge = fresh
+            }
+            let signature = try await signer.sign(challenge.message, reason: challenge.faceIDReason)
+            guard let body = PaymentRelease.body(challenge: challenge.id, signature: signature) else { throw ReleaseSigner.Problem.failed }
+            let result = UploadResult(json: try await backend.call(.paymentRelease, body))
+            if result.allowed { await reload() }
+            return result
+        } catch {
+            return UploadResult(json: .object(["allowed": .bool(false), "reason": .string(releaseWords(error))]))
+        }
+    }
+
+    private func releaseWords(_ error: Error) -> String {
+        if let problem = error as? ReleaseSigner.Problem {
+            switch problem {
+            case .noSecureEnclave:
+                return String(localized: "This phone can't hold a release key, or Face ID isn't set up on it. Release the run on the website.")
+            case .noFaceID:
+                return String(localized: "Face ID did not confirm it was you. Nothing was released.")
+            case .cancelled:
+                return String(localized: "Nothing was released.")
+            case .notSetUp:
+                ReleaseSigner().forget()
+                return String(localized: "Face ID changed on this phone since it was added, so add the phone again. Nothing was released.")
+            case .failed:
+                return String(localized: "The phone could not make or use its release key. Nothing was released.")
+            }
+        }
+        if case let .said(words)? = error as? UploadProblem { return words }
+        return Outbox.isOffline(error) ? String(localized: "Releasing a payment needs a signal. Nothing was released.") : Assistant.message(error)
     }
 
     /// Sets or clears a campus's address. Returns what stopped it, or nil when it was done.

@@ -219,6 +219,8 @@ public struct ToDoReview: Sendable, Equatable {
         case leave(String)
         /// Upload and enter the contract's next pay application (Capital 0250).
         case payApp(String)
+        /// Release a payment run with Face ID (Finance 0251).
+        case release(String)
         case web
     }
 
@@ -235,6 +237,9 @@ public struct ToDoReview: Sendable, Equatable {
             let parts = item.key.split(separator: ":")
             if parts.count == 3, parts[0] == "Nudge", parts[2] == "enter", parts[1].hasPrefix("CC-") { return .payApp(String(parts[1])) }
             return .web
+        case "finance.payment_release":
+            // "Release:RUN-1124", from the to-do list or the guided contractor pay step.
+            return PaymentRelease.run(fromKey: item.key).map(Action.release) ?? .web
         default: return .web
         }
     }
