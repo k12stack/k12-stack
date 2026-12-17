@@ -5,10 +5,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as S from '../safety-screens.js';
+import * as R from '../safety-records.js';
 import { SAFETY as F } from './safety-fixtures.js';
 import MANIFEST from '../../stacks/manifest.js';
 
-const src = readFileSync(new URL('../safety-screens.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../safety-screens.js', import.meta.url), 'utf8') + readFileSync(new URL('../safety-records.js', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../pages/safety.js', import.meta.url), 'utf8');
 const campuses = F.ss_today.campuses.map(c => ({ campus: c.campus, name: c.name }));
 const campus = F.campus || campuses[0].campus;
@@ -31,6 +32,17 @@ const SCREENS = {
   'Setup, campuses': () => S.setupHtml({ body: S.campusesHtml(F.ss_campuses) }),
   'Setup, counsel questions': () => S.setupHtml({ tab: 'Counsel questions', body: S.counselHtml(F.ss_counsel) }),
   'Setup, named access': () => S.setupHtml({ tab: 'Named access', body: S.grantsHtml(F.ss_grants) }),
+  Plans: () => R.plansHtml({ x: F.ss_plans, body: R.plansListHtml(F.ss_plans), sample: true }),
+  'Plans, as a principal': () => R.plansHtml({ x: F['ss_plans@safety_principal'], body: R.plansListHtml(F['ss_plans@safety_principal']) }),
+  'Plans, site plans': () => R.plansHtml({ x: F.ss_plans, tab: 'Site plans', campuses, campus: F.ss_site_plans.campus, body: R.siteHtml(F.ss_site_plans) }),
+  'Plans, Center review': () => R.plansHtml({ x: F.ss_plans, tab: 'Center review', body: R.requestsHtml(F.ss_plans) }),
+  Committee: () => R.committeeHtml(F.ss_committee, { sample: true }),
+  'Audits and findings': () => R.auditsHtml({ a: F.ss_audits, body: R.findingsHtml(F.ss_findings, { show: 'All' }), sample: true }),
+  'Audits and findings, as a principal': () => R.auditsHtml({ body: R.findingsHtml(F['ss_findings@safety_principal']) }),
+  'Audits and findings, audits': () => R.auditsHtml({ a: F.ss_audits, tab: 'Audits', body: R.auditListHtml(F.ss_audits) }),
+  'Audits and findings, certification': () => R.auditsHtml({ a: F.ss_audits, tab: 'Certification', body: R.certHtml(F.ss_audits) }),
+  People: () => R.peopleHtml(F.ss_people, { sample: true }),
+  Equipment: () => R.equipmentHtml(F.ss_equipment, { campuses, sample: true }),
 };
 
 for (const [name, render] of Object.entries(SCREENS)) test(`${name} renders the recorded answer with nothing missing`, () => clean(name, render()));
@@ -125,4 +137,56 @@ test('the page reads only server functions and binds every button the screens dr
 test('the page has a screen for every menu entry', () => {
   const st = MANIFEST.stacks.find(s => s.id === 'safety');
   for (const v of st.menus.default) if (!['Import', 'Settings'].includes(v)) assert.ok(page.includes(/^[A-Za-z]+$/.test(v) ? `async ${v}()` : `async '${v}'()`), v);
+});
+
+test('a plan shows each topic the rules name as covered, not covered or not answered', () => {
+  const d = F.ss_plans.plans.find(p => p.kind === 'District plan'), h = R.plansListHtml(F.ss_plans);
+  for (const t of F.ss_plans.covers) assert.ok(h.includes(t.label.slice(0, 20).replace(/'/g, '&#39;')), t.label);
+  assert.match(h, /not recorded as covered/);
+  assert.equal(d.covers.extracurricular, false, 'the demo district plan leaves one topic uncovered');
+  assert.ok(F.ss_plans.campuses_without_plan.length >= 1);
+  assert.match(h, /Campuses with no plan/);
+});
+
+test('a principal sees only their campus plan and no request from the Center', () => {
+  const p = F['ss_plans@safety_principal'];
+  assert.ok(p.plans.every(x => x.kind === 'Campus plan'), 'no district plan or restricted annex');
+  assert.match(R.requestsHtml(p), /kept by Safety and Security staff/);
+});
+
+test('the site plan says which agencies have not had a copy and when the door register changed', () => {
+  const h = R.siteHtml(F.ss_site_plans), cur = F.ss_site_plans.plans.find(p => p.current);
+  for (const a of cur.not_sent) assert.ok(h.includes(a), a);
+  assert.match(h, /Not yet sent to/);
+});
+
+test('the committee shows empty seats the rule names and a term with no meeting', () => {
+  const h = R.committeeHtml(F.ss_committee);
+  assert.ok(F.ss_committee.vacant.includes('Special education administrator'));
+  assert.match(h, /Special education administrator/);
+  assert.match(h, /Closed/);
+  assert.deepEqual(R.committeeHtml(null).includes('not yours to see'), true);
+});
+
+test('a state finding shows its open steps and how many days are left', () => {
+  const h = R.findingsHtml({ ...F.ss_findings, show: 'Open' });
+  const open = F.ss_findings.findings.find(f => f.status === 'Open' && f.state_finding);
+  assert.ok(open, 'the demo has an open state finding');
+  for (const s of open.open_steps) assert.ok(h.includes(s), s);
+  assert.match(h, /days left|Late/);
+  assert.match(R.findingsHtml({ can: { work: false }, findings: [open] }), /^(?![\s\S]*data-closefinding)/);
+});
+
+test('staff training is a count and a share, never a list of names', () => {
+  const h = R.peopleHtml(F.ss_people), t = F.ss_people.training;
+  assert.match(h, new RegExp(`${t.trained} of ${t.in_scope} staff`));
+  assert.ok(!('people' in t) && !('names' in t), 'the server sends no names');
+  assert.match(h, /Board renewal due/);
+});
+
+test('a failed test shows on the equipment list, and every campus says how many alerts it has for its classrooms', () => {
+  const h = R.equipmentHtml(F.ss_equipment, { campuses });
+  assert.match(h, /Failed its last test/);
+  for (const c of F.ss_equipment.campuses) assert.ok(h.includes(c.name.replace(/&/g, '&amp;')), c.name);
+  assert.match(h, /district's practice, not a number in the rules/);
 });

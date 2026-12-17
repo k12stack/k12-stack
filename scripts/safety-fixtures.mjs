@@ -7,6 +7,8 @@ import { writeFileSync } from 'node:fs';
 const db = process.argv[2]; if (!db) { console.error('database name'); process.exit(1); }
 // The campus the per-campus screens open on: the first one the director's Today lists, as the page does.
 const CAMPUS = "(ss_today() -> 'campuses' -> 0 ->> 'campus')::uuid";
+// The campus whose site plan the demo records (Riverbend Elementary), so the site plan screen has one to show.
+const RBE = "(select c ->> 'campus' from jsonb_array_elements(ss_today() -> 'campuses') c where c ->> 'name' like 'Riverbend%')::uuid";
 // [key the mock answers to, demo login, call]
 const CALLS = [
   ['ss_today', 'safety_director', 'ss_today()'],
@@ -26,13 +28,13 @@ const CALLS = [
   ['ss_exercises', 'safety_director', 'ss_exercises(null)'],
   ['ss_plans', 'safety_director', 'ss_plans(null)'],
   ['ss_plans@safety_principal', 'safety_principal', 'ss_plans(null)'],
-  ['ss_site_plans', 'safety_director', `ss_site_plans(${CAMPUS})`],
+  ['ss_site_plans', 'safety_director', `ss_site_plans(${RBE})`],
   ['ss_committee', 'safety_director', 'ss_committee()'],
   ['ss_audits', 'safety_director', 'ss_audits()'],
   ['ss_findings', 'safety_director', "ss_findings(null, 'All')"],
   ['ss_findings@safety_principal', 'safety_principal', "ss_findings(null, 'Open')"],
   ['ss_people', 'safety_director', 'ss_people()'],
-  ['ss_equipment', 'safety_director', `ss_equipment(${CAMPUS})`],
+  ['ss_equipment', 'safety_director', 'ss_equipment(null)'],
 ];
 const U = 'ef000000-0000-0000-0000-000000000013';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

@@ -4,6 +4,7 @@
 // Design: docs/design/safety.md. Nothing here names a student, and no screen says the district meets the law.
 import { main, esc, day, rpc, act, head, bind, openDialog, closeDialog, formDialog, toast, peopleNames } from '../ui.js';
 import * as S from '../safety-screens.js';
+import * as R from '../safety-records.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const blank = v => v === '' || v == null ? null : v;
@@ -12,6 +13,7 @@ const yn = v => v === true ? 'Yes' : v === false ? 'No' : '';
 const opt = list => list.map(([value, label]) => ({ value, label }));
 // Kept while a screen redraws after a save.
 let campus = null, doorTab = 'Inspections', reportShow = 'Open', calShow = 'Open', calCampus = '', setupTab = 'Campuses';
+let planTab = 'Plans', auditTab = 'Findings', findShow = 'Open', equipCampus = '';
 
 // The campuses this person may open, in the order Today lists them, and whether the district holds the sample data.
 async function context() {
@@ -88,6 +90,131 @@ const exerciseDialog = (e = {}) => formDialog(e.id ? `Exercise at ${e.campus_nam
   { name: 'note', label: 'Note', type: 'textarea', full: true, value: e.note }], 'Save', f =>
   act('ss_save_exercise', { p_id: e.id || null, p_campus: e.campus || campus, p_fields: f }, 'Exercise saved'),
   'Nothing is sent to parents from here. The notice\'s wording waits for the district\'s counsel to approve it.');
+
+
+// ------------------------------------------------------------------------------------------------ Plans, committee, audits, people, equipment (0264 to 0266)
+const TRI = opt([['Yes', 'Yes'], ['No', 'No']]);
+const triField = (name, label, v) => ({ name, label, type: 'select', options: TRI, blank: 'Not answered', value: yn(v) });
+const today = x => x?.today || new Date().toISOString().slice(0, 10);
+function planDialogFor(x, campuses, p = {}, parent = null) {
+  const kind = p.kind || (parent ? 'Annex' : x.can?.district ? 'District plan' : 'Campus plan');
+  const kinds = parent || p.kind === 'Annex' ? ['Annex'] : x.can?.district ? ['District plan', 'Campus plan'] : ['Campus plan'];
+  formDialog(p.id ? `Change: ${p.title || p.kind}` : parent ? `Add an annex to ${parent.title}` : 'Add a plan', [
+    { name: 'kind', label: 'Kind', type: 'select', options: kinds, value: kind, required: true },
+    ...(kind === 'Annex' ? [] : [{ name: 'campus', label: 'Campus', type: 'select', options: opt(campuses.map(c => [c.campus, c.name])), blank: 'The district', value: p.campus || '', help: 'A campus plan names its campus. The district plan names none.' }]),
+    { name: 'title', label: 'Title', value: p.title, required: true, full: true },
+    { name: 'version', label: 'Version', value: p.version },
+    { name: 'status', label: 'State', type: 'select', options: ['Draft', 'Adopted', 'Replaced'], value: p.status || 'Draft', required: true },
+    { name: 'adopted_on', label: 'Adopted on', type: 'date', value: p.adopted_on },
+    { name: 'adopted_by', label: 'Adopted by', value: p.adopted_by, help: 'A body or a title, such as "Board, regular meeting".' },
+    { name: 'held_at', label: 'Where the signed copy is kept', value: p.held_at, full: true, help: 'A place, never a link.' },
+    ...(kind === 'Annex' && x.can?.restricted ? [triField('restricted', 'Restricted (only people the district named may open it)', p.restricted)] : []),
+    ...(kind === 'Annex' ? [] : (x.covers || []).map(t => triField('c_' + t.key, `Covers: ${t.label}`, p.covers?.[t.key]))),
+    { name: 'note', label: 'Note', type: 'textarea', full: true, value: p.note }], 'Save', f => {
+      const covers = Object.fromEntries((x.covers || []).filter(t => ('c_' + t.key) in f).map(t => [t.key, f['c_' + t.key] || null]));
+      return act('ss_save_plan', { p_id: p.id || null, p_campus: blank(f.campus) || parent?.campus || null, p_fields: { kind: f.kind, parent: parent?.id || p.parent || null, title: f.title,
+        version: blank(f.version), status: f.status, adopted_on: blank(f.adopted_on), adopted_by: blank(f.adopted_by), held_at: blank(f.held_at), restricted: f.restricted || 'No', covers, note: blank(f.note) } }, 'Plan saved');
+    }, 'The plan itself stays in its signed copy. This record keeps its version, adoption, yearly review and what it covers.');
+}
+const requestDialog = (x, r = {}) => formDialog(r.id ? 'Change the request' : 'Record a request from the Center', [
+  { name: 'received_on', label: 'Day the request came', type: 'date', value: r.received_on || today(x), required: true },
+  { name: 'sent_on', label: 'Day the plan was sent', type: 'date', value: r.sent_on },
+  { name: 'findings_on', label: 'Day the Center sent what it found', type: 'date', value: r.findings_on },
+  { name: 'findings', label: 'How many findings', type: 'number', min: 0, value: r.findings },
+  { name: 'fixed_on', label: 'Day they were corrected', type: 'date', value: r.fixed_on },
+  { name: 'note', label: 'Note', type: 'textarea', full: true, value: r.note }], 'Save', f =>
+  act('ss_save_plan_request', { p_id: r.id || null, p_fields: { ...f, findings: blank(f.findings) } }, 'Saved'));
+const sitePlanDialog = (s, p = {}) => formDialog(p.id ? 'Change the site plan' : 'Record the site plan', [
+  { name: 'drawn_on', label: 'Drawn or last corrected on', type: 'date', value: p.drawn_on || today(s), required: true },
+  { name: 'version', label: 'Version', value: p.version },
+  triField('true_north', 'Oriented to true north', p.true_north), triField('door_numbers', 'Door numbers shown', p.door_numbers),
+  triField('in_main_office', 'A copy in the main office', p.in_main_office),
+  ...(s.storage ? [{ name: 'file_ref', label: 'File name', value: p.file_ref, help: 'The name of the file the district keeps. Never a link.' }] : []),
+  { name: 'note', label: 'Note', type: 'textarea', full: true, value: p.note }], 'Save', f =>
+  act('ss_save_site_plan', { p_id: p.id || null, p_campus: campus, p_fields: f }, 'Site plan saved'), 'A new plan replaces the one before it.');
+const shareDialog = (s, id) => formDialog('Record a copy sent', [
+  { name: 'agency', label: 'Kind of agency', type: 'select', options: s.agencies || [], required: true },
+  { name: 'agency_name', label: 'Agency', full: true },
+  { name: 'sent_on', label: 'Sent on', type: 'date', value: today(s), required: true },
+  { name: 'walkthrough_offered_on', label: 'Walk-through offered on', type: 'date' },
+  { name: 'walkthrough_on', label: 'Walk-through held on', type: 'date' },
+  { name: 'note', label: 'Note', type: 'textarea', full: true }], 'Save', f => act('ss_share_site_plan', { p_site_plan: id, p_fields: f }, 'Recorded'));
+const spaceDialog = (s, v = {}) => formDialog(v.id ? `Change: ${v.space}` : 'Add a space', [
+  { name: 'space', label: 'Space', value: v.space, required: true, full: true, help: 'For example "New wing, rooms 300 to 320".' },
+  { name: 'kind', label: 'It is', type: 'select', options: ['New', 'Acquired', 'Substantially renovated'], value: v.kind, required: true },
+  { name: 'occupancy_on', label: 'Day students first use it', type: 'date', value: v.occupancy_on, required: true },
+  { name: 'reviewed_on', label: 'Security review on', type: 'date', value: v.reviewed_on },
+  { name: 'reviewed_by', label: 'Reviewed by', value: v.reviewed_by, help: 'A title or a firm, never a link.' },
+  { name: 'certified_on', label: 'Certified to the agency on', type: 'date', value: v.certified_on },
+  { name: 'note', label: 'Note', type: 'textarea', full: true, value: v.note }], 'Save', f => act('ss_save_space_review', { p_id: v.id || null, p_campus: campus, p_fields: f }, 'Saved'));
+// A meeting's agenda, one item to a line. "Closed: title | ground" marks an item heard in closed session.
+const agenda = text => String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+  const m = l.match(/^closed:\s*(.*?)\s*\|\s*(.*)$/i);
+  return m ? { title: m[1], session: 'Closed', closed_basis: m[2] } : { title: l.replace(/^open:\s*/i, ''), session: 'Open' };
+});
+const agendaText = items => (items || []).map(i => i.session === 'Closed' ? `Closed: ${i.title} | ${i.closed_basis || ''}` : i.title).join('\n');
+function seatsDialog(c) {
+  const rows = [...(c.seats || []), ...(c.vacant || []).map(seat => ({ seat, holder: '' })), { seat: '', holder: '' }, { seat: '', holder: '' }];
+  formDialog('Change the seats', rows.flatMap((r, i) => [
+    { name: `s${i}`, label: 'Seat', type: 'select', options: c.seat_kinds || [], blank: 'No seat', value: r.seat },
+    { name: `h${i}`, label: 'Held by', value: r.holder, help: i === 0 ? 'A name or a title. Clear it to end the seat.' : '' }]), 'Save', f =>
+    act('ss_set_committee', { p_seats: rows.map((r, i) => ({ seat: f[`s${i}`], holder: (f[`h${i}`] || '').trim(), person: r.person || null }))
+      .filter(r => r.seat && r.holder) }, 'Seats saved'), 'A seat left out ends today.');
+}
+const meetingDialog = (c, m = {}) => formDialog(m.id ? 'Change the meeting' : 'Schedule a meeting', [
+  { name: 'meets_on', label: 'Day', type: 'date', value: m.meets_on, required: true },
+  { name: 'notice_posted_on', label: 'Notice posted on', type: 'date', value: m.notice_posted_on },
+  { name: 'items', label: 'Agenda, one item to a line', type: 'textarea', full: true, value: agendaText(m.items),
+    help: 'Write "Closed: title | ground" for an item heard in closed session. Closed items stay out of the public packet.' },
+  { name: 'note', label: 'Note', type: 'textarea', full: true, value: m.note }], 'Save', f =>
+  act('ss_save_meeting', { p_id: m.id || null, p_fields: { meets_on: f.meets_on, notice_posted_on: blank(f.notice_posted_on), note: blank(f.note), items: agenda(f.items) } }, 'Meeting saved'),
+  c.notice_counsel || '');
+const closeMeetingDialog = (c, m) => formDialog(`What happened on ${day(m.meets_on)}`, [
+  { name: 'held', label: 'Held', type: 'select', options: opt([['Yes', 'It was held'], ['No', 'It was cancelled']]), required: true, blank: 'Choose' },
+  { name: 'on', label: 'Day', type: 'date', value: m.meets_on, required: true },
+  ...(m.items || []).map(i => ({ name: 'o_' + i.id, label: `Outcome: ${i.title}`, full: true })),
+  { name: 'note', label: 'Note', type: 'textarea', full: true }], 'Save', f =>
+  act('ss_close_meeting', { p_id: m.id, p_held: f.held === 'Yes', p_on: f.on, p_note: blank(f.note),
+    p_outcomes: (m.items || []).map(i => ({ item: i.id, outcome: f['o_' + i.id] || '' })) }, 'Recorded'));
+const auditDialog = (a, campuses, x = {}) => formDialog(x.id ? 'Change the audit' : 'Record an audit', [
+  { name: 'kind', label: 'Kind', type: 'select', options: a.kinds || [], value: x.kind, required: true },
+  { name: 'title', label: 'Title', value: x.title, full: true },
+  { name: 'campus', label: 'Campus', type: 'select', options: opt(campuses.map(c => [c.campus, c.name])), blank: 'The district', value: x.campus || '' },
+  ...[['notice_on', 'Notice came'], ['started_on', 'Started'], ['finished_on', 'Finished'], ['report_on', 'Report came'], ['board_reported_on', 'Reported to the board'],
+    ['center_reported_on', 'Reported to the Center']].map(([name, label]) => ({ name, label, type: 'date', value: x[name] })),
+  { name: 'kept_at', label: 'Where the report is kept', value: x.kept_at, full: true, help: 'A place, never the report\'s text or a link.' },
+  { name: 'note', label: 'Note', type: 'textarea', full: true, value: x.note }], 'Save', f =>
+  act('ss_save_audit', { p_id: x.id || null, p_fields: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, blank(v)])) }, 'Audit saved'));
+const findingDialog = (a, campuses, list, audit) => formDialog('Add a finding', [
+  { name: 'campus', label: 'Campus', type: 'select', options: opt(campuses.map(c => [c.campus, c.name])), blank: 'The district', value: audit.campus || '' },
+  { name: 'area', label: 'Area', type: 'select', options: a.areas || [], required: true },
+  { name: 'summary', label: 'What was found', type: 'textarea', full: true, required: true, help: 'One or two lines. Never a person\'s name.' },
+  { name: 'found_on', label: 'Found on', type: 'date', value: audit.report_on || today(a), required: true },
+  { name: 'due_on', label: 'Due', type: 'date', help: `Left empty, a state finding is due ${a.finding_days || 60} days after it was found.` },
+  { name: 'owner', label: 'Owner', type: 'select', options: list, blank: 'The campus principal' }], 'Add it', f =>
+  act('ss_add_finding', { p_audit: audit.id, p_fields: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, blank(v)])) },
+    'Finding added. A state finding goes on a board agenda.'));
+const STEPS = opt([['board_item', 'Put on a board agenda'], ['doors_fixed', 'Door defects fixed'], ['staff_trained', 'Staff trained'], ['plan_sent', 'Improvement plan sent to the agency'],
+  ['committee_reviewed', 'Reviewed at a committee meeting']]);
+const coverageDialog = (p, c) => formDialog(`Officers at ${c.name}, ${p.year}`, [
+  { name: 'how', label: 'How the campus is covered', type: 'select', options: ['Armed officer present', 'Good cause exception'], value: c.how, required: true },
+  { name: 'officer_kind', label: 'Kind of officer', type: 'select', options: ['District police officer', 'School resource officer', 'Contracted peace officer', 'School marshal', 'Mixed'], blank: 'None', value: c.officer_kind },
+  { name: 'officers', label: 'How many officers', type: 'number', min: 0, value: c.officers, help: 'A count, never names.' },
+  { name: 'alternative_standard', label: 'The board\'s alternative standard', type: 'textarea', full: true, value: c.alternative_standard, help: 'For a good cause exception: in a line, or where it is kept.' },
+  { name: 'board_claimed_on', label: 'Board claimed the exception on', type: 'date', value: c.board_claimed_on },
+  { name: 'note', label: 'Note', type: 'textarea', full: true, value: c.note }], 'Save', f =>
+  act('ss_save_coverage', { p_campus: c.campus, p_year: p.year, p_fields: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, blank(v)])) }, 'Saved'));
+const equipDialog = (e, campuses, i = {}, at = null) => formDialog(i.id ? `Change: ${i.label || i.kind}` : 'Add equipment', [
+  ...(i.id ? [] : [{ name: 'campus', label: 'Campus', type: 'select', options: opt(campuses.map(c => [c.campus, c.name])), value: at || campus, required: true }]),
+  { name: 'kind', label: 'Kind', type: 'select', options: e.kinds || [], value: i.kind, required: true },
+  { name: 'label', label: 'Name', value: i.label },
+  { name: 'location', label: 'Where it is', value: i.location, full: true },
+  { name: 'tag', label: 'Asset tag', value: i.tag },
+  { name: 'installed_on', label: 'Installed on', type: 'date', value: i.installed_on },
+  { name: 'expires_on', label: 'Expires on', type: 'date', value: i.expires_on },
+  { name: 'test_days', label: 'Test every so many days', type: 'number', min: 1, value: i.test_days, help: `Left empty, the district's ${e.test_days || 90} days.` },
+  { name: 'status', label: 'State', type: 'select', options: ['In service', 'Out of service', 'Removed'], value: i.status || 'In service' }], 'Save', f =>
+  act('ss_save_equipment', { p_id: i.id || null, p_campus: i.id ? null : f.campus, p_fields: Object.fromEntries(Object.entries(f).filter(([k]) => k !== 'campus').map(([k, v]) => [k, blank(v)])) }, 'Saved'));
 
 const pages = {
   async Today() {
@@ -181,6 +308,133 @@ const pages = {
     bind('[data-follow]', 'click', (e, el) => reason('Close the follow-up', 'ss_close_followup', n => ({ p_id: el.dataset.follow, p_note: n }), 'Follow-up closed', 'What was done'));
     bind('#ssexercise', 'click', () => exerciseDialog());
     bind('[data-exercise]', 'click', (e, el) => exerciseDialog(exs[el.dataset.exercise]));
+  },
+
+  async Plans() {
+    const { campuses, sample } = await context();
+    const x = await soft(rpc('ss_plans', { p_campus: null }), null);
+    let body = '', after = () => {};
+    if (planTab === 'Site plans') {
+      const s = campus ? await soft(rpc('ss_site_plans', { p_campus: campus }), null) : null;
+      body = campus ? R.siteHtml(s) : '<div class="empty">You have no campus to open here.</div>';
+      const spaces = Object.fromEntries((s?.spaces || []).map(v => [v.id, v])), plans = Object.fromEntries((s?.plans || []).map(p => [p.id, p]));
+      after = () => { pickCampus(pages.Plans); bind('#ssaddsite', 'click', () => sitePlanDialog(s)); bind('[data-site]', 'click', (e, el) => sitePlanDialog(s, plans[el.dataset.site]));
+        bind('[data-share]', 'click', (e, el) => shareDialog(s, el.dataset.share)); bind('#ssaddspace', 'click', () => spaceDialog(s)); bind('[data-space]', 'click', (e, el) => spaceDialog(s, spaces[el.dataset.space])); };
+    } else if (planTab === 'Center review') {
+      body = R.requestsHtml(x);
+      const reqs = Object.fromEntries((x?.requests || []).map(r => [r.id, r]));
+      after = () => { bind('#ssaddrequest', 'click', () => requestDialog(x)); bind('[data-request]', 'click', (e, el) => requestDialog(x, reqs[el.dataset.request])); };
+    } else {
+      body = R.plansListHtml(x);
+      const all = Object.fromEntries((x?.plans || []).flatMap(p => [p, ...(p.annexes || [])]).map(p => [p.id, p]));
+      after = () => { bind('#ssaddplan', 'click', () => planDialogFor(x, campuses));
+        bind('[data-plan]', 'click', (e, el) => planDialogFor(x, campuses, all[el.dataset.plan]));
+        bind('[data-annex]', 'click', (e, el) => planDialogFor(x, campuses, {}, all[el.dataset.annex]));
+        bind('[data-review]', 'click', (e, el) => formDialog('Record a review', [
+          { name: 'on', label: 'Reviewed on', type: 'date', value: today(x), required: true },
+          { name: 'changes', label: 'What changed', type: 'textarea', full: true, required: true, help: 'Or write "No changes".' }], 'Save', f =>
+          act('ss_review_plan', { p_plan: el.dataset.review, p_reviewed_on: f.on, p_changes: f.changes }, 'Review recorded'))); };
+    }
+    main().innerHTML = R.plansHtml({ x, tab: planTab, body, campuses, campus, sample });
+    bind('[data-tab]', 'click', (e, el) => { planTab = el.dataset.tab; pages.Plans(); });
+    after();
+  },
+
+  async Committee() {
+    const { sample } = await context();
+    const c = await soft(rpc('ss_committee'), null);
+    main().innerHTML = R.committeeHtml(c, { sample });
+    if (!c) return;
+    const ms = Object.fromEntries((c.meetings || []).map(m => [m.id, m]));
+    bind('#ssseats', 'click', () => seatsDialog(c));
+    bind('#ssmeeting', 'click', () => meetingDialog(c));
+    bind('[data-meeting]', 'click', (e, el) => meetingDialog(c, ms[el.dataset.meeting]));
+    bind('[data-close]', 'click', (e, el) => closeMeetingDialog(c, ms[el.dataset.close]));
+    bind('[data-minutes]', 'click', (e, el) => formDialog('Minutes approved', [{ name: 'on', label: 'Approved on', type: 'date', value: today(c), required: true }], 'Save', f =>
+      act('ss_approve_minutes', { p_id: el.dataset.minutes, p_on: f.on }, 'Recorded')));
+  },
+
+  async 'Audits and findings'() {
+    const { campuses, sample } = await context();
+    const a = await soft(rpc('ss_audits'), null);
+    if (!a) auditTab = 'Findings';
+    let body = '', after = () => {};
+    if (auditTab === 'Audits') {
+      body = R.auditListHtml(a);
+      const by = Object.fromEntries((a?.audits || []).map(x => [x.id, x])), list = await people();
+      after = () => { bind('#ssaddaudit', 'click', () => auditDialog(a, campuses)); bind('[data-audit]', 'click', (e, el) => auditDialog(a, campuses, by[el.dataset.audit]));
+        bind('[data-finding]', 'click', (e, el) => findingDialog(a, campuses, list, by[el.dataset.finding])); };
+    } else if (auditTab === 'Certification') {
+      body = R.certHtml(a);
+      after = () => bind('#sscertify', 'click', () => formDialog('Record the yearly certification', [
+        { name: 'on', label: 'Certified on', type: 'date', value: today(a), required: true },
+        { name: 'by', label: 'Certified by', required: true, help: 'A title, such as "Superintendent".' },
+        { name: 'allotment', label: 'The school safety allotment was used as the law allows', type: 'select', options: TRI, blank: 'Choose', required: true },
+        { name: 'kept_at', label: 'Where the signed copy is kept', full: true },
+        { name: 'note', label: 'Note', type: 'textarea', full: true }], 'Save', f =>
+        act('ss_certify', { p_on: f.on, p_certified_by: f.by, p_allotment: f.allotment === 'Yes', p_kept_at: blank(f.kept_at), p_note: blank(f.note) }, 'Certification recorded'),
+        'Record what was signed. The stack does not sign or file anything.'));
+    } else {
+      const x = await soft(rpc('ss_findings', { p_campus: null, p_show: findShow }), null), list = x?.can?.work ? await people() : [];
+      body = R.findingsHtml(x, { show: findShow });
+      after = () => {
+        bind('[data-show]', 'click', (e, el) => { findShow = el.dataset.show; pages['Audits and findings'](); });
+        bind('[data-step]', 'click', (e, el) => formDialog('Record a step', [
+          { name: 'step', label: 'Step', type: 'select', options: STEPS, required: true, blank: 'Choose' },
+          { name: 'on', label: 'Done on', type: 'date', value: today(x), required: true }], 'Save', f =>
+          act('ss_finding_step', { p_id: el.dataset.step, p_step: f.step, p_on: f.on }, 'Step recorded')));
+        bind('[data-action]', 'click', (e, el) => formDialog('Add a corrective action', [
+          { name: 'what', label: 'What will be done', type: 'textarea', full: true, required: true },
+          { name: 'owner', label: 'Owner', type: 'select', options: list, blank: 'Nobody yet' },
+          { name: 'due_on', label: 'Due', type: 'date' }], 'Add it', f =>
+          act('ss_save_action', { p_id: null, p_finding: el.dataset.action, p_what: f.what, p_owner: blank(f.owner), p_due_on: blank(f.due_on) }, 'Action added')));
+        bind('[data-finish]', 'click', (e, el) => reason('Mark the action done', 'ss_finish_action', n => ({ p_id: el.dataset.finish, p_on: today(x), p_note: n }), 'Done', 'What was done'));
+        bind('[data-closefinding]', 'click', (e, el) => reason('Close the finding', 'ss_close_finding', n => ({ p_id: el.dataset.closefinding, p_proof: n }),
+          'Finding closed', 'What proves it is corrected', 'Close it'));
+      };
+    }
+    main().innerHTML = R.auditsHtml({ a, tab: auditTab, body, sample });
+    bind('[data-tab]', 'click', (e, el) => { auditTab = el.dataset.tab; pages['Audits and findings'](); });
+    after();
+  },
+
+  async People() {
+    const { sample } = await context();
+    const p = await soft(rpc('ss_people'), null);
+    main().innerHTML = R.peopleHtml(p, { sample });
+    if (!p) return;
+    const by = Object.fromEntries((p.coverage || []).map(c => [c.campus, c]));
+    bind('[data-coverage]', 'click', (e, el) => coverageDialog(p, by[el.dataset.coverage]));
+    bind('#sstraining', 'click', () => formDialog('Record a training count', [
+      { name: 'as_of', label: 'As of', type: 'date', value: today(p), required: true },
+      { name: 'in_scope', label: 'Staff in scope', type: 'number', min: 0, required: true },
+      { name: 'trained', label: 'Of them, trained', type: 'number', min: 0, required: true },
+      { name: 'kept_at', label: 'Where the list of names is kept', full: true, help: 'The names stay in the training system. This keeps only the count.' }], 'Save', f =>
+      act('ss_save_training_count', { p_as_of: f.as_of, p_in_scope: Number(f.in_scope), p_trained: Number(f.trained), p_kept_at: blank(f.kept_at) }, 'Count recorded')));
+    bind('#sslogpeople', 'click', async () => { const list = await people(); formDialog('Record an appointment or meeting', [
+      { name: 'kind', label: 'What happened', type: 'select', options: ['Public information officer appointed', 'Public information officer certified', 'Public information officer continuing education',
+        'Marshal regulations adopted', 'Sheriff meeting attended'], required: true },
+      { name: 'on', label: 'On', type: 'date', value: today(p), required: true },
+      { name: 'person', label: 'Who', type: 'select', options: list, blank: 'Nobody named' },
+      { name: 'note', label: 'Note', type: 'textarea', full: true }], 'Save', f =>
+      act('ss_log_people', { p_kind: f.kind, p_on: f.on, p_person: blank(f.person), p_note: blank(f.note) }, 'Recorded')); });
+  },
+
+  async Equipment() {
+    const { campuses, sample } = await context();
+    const e = await soft(rpc('ss_equipment', { p_campus: blank(equipCampus) }), null);
+    main().innerHTML = R.equipmentHtml(e, { campuses, campus: equipCampus, sample });
+    bind('#sscampus', 'change', (ev, el) => { equipCampus = el.value; pages.Equipment(); });
+    if (!e) return;
+    const items = Object.fromEntries((e.campuses || []).flatMap(c => c.items || []).map(i => [i.id, i]));
+    bind('#ssaddequip', 'click', () => equipDialog(e, campuses.filter(c => (e.campuses || []).some(x => x.campus === c.campus && x.can?.manage)), {}, equipCampus || null));
+    bind('[data-equip]', 'click', (ev, el) => equipDialog(e, campuses, items[el.dataset.equip]));
+    bind('[data-test]', 'click', (ev, el) => formDialog(`Test: ${items[el.dataset.test]?.label || items[el.dataset.test]?.kind}`, [
+      { name: 'on', label: 'Tested on', type: 'date', value: today(e), required: true },
+      { name: 'passed', label: 'Result', type: 'select', options: opt([['Yes', 'It works'], ['No', 'It does not work']]), blank: 'Choose', required: true },
+      { name: 'note', label: 'Note', type: 'textarea', full: true, help: 'Needed when it does not work.' }], 'Record the test', f =>
+      act('ss_test_equipment', { p_id: el.dataset.test, p_on: f.on, p_passed: f.passed === 'Yes', p_note: blank(f.note) },
+        r => f.passed === 'Yes' ? 'Recorded' : 'Recorded. A report is open, and a repair opens in Maintenance.')));
   },
 
   async 'Report a problem'() {

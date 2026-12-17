@@ -5021,8 +5021,47 @@ export const SAFETY = {
   "can": {
    "manage": true
   },
-  "name": "Founders High (demo)",
-  "plans": [],
+  "name": "Riverbend Elementary (demo)",
+  "plans": [
+   {
+    "id": "1bf1631d-667c-453e-8b2e-1ebb9a6a6f33",
+    "note": "Sample data",
+    "shares": [
+     {
+      "id": "ad30de00-4853-46ae-a1dd-846ced4f382c",
+      "note": null,
+      "agency": "9-1-1 district",
+      "sent_on": "2026-09-13",
+      "agency_name": "Sample County 9-1-1 (made up)",
+      "walkthrough_on": null,
+      "walkthrough_offered_on": "2026-09-13"
+     },
+     {
+      "id": "147744b1-aace-4a40-b1d0-602fbdf8317c",
+      "note": null,
+      "agency": "Law enforcement",
+      "sent_on": "2026-09-13",
+      "agency_name": "Sample County Sheriff's Office (made up)",
+      "walkthrough_on": null,
+      "walkthrough_offered_on": "2026-09-13"
+     }
+    ],
+    "current": true,
+    "version": "A",
+    "drawn_on": "2026-09-08",
+    "file_ref": null,
+    "not_sent": [
+     "Department of Public Safety",
+     "Fire department"
+    ],
+    "true_north": true,
+    "replaced_on": null,
+    "door_numbers": true,
+    "in_main_office": true,
+    "doors_on_register": 8,
+    "doors_changed_since": 8
+   }
+  ],
   "rules": [
    {
     "url": "https://tea.texas.gov/laws-and-rules/commissioner-rules-tac/coe-adopted/26-08-103-1215.pdf",
@@ -5053,21 +5092,8 @@ export const SAFETY = {
    "counsel": "Counsel has not confirmed which records may be withheld (question C3). This is the default."
   },
   "today": "2026-12-17",
-  "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
-  "spaces": [
-   {
-    "id": "aeab200d-eb37-4a29-b11b-b886a8e0227c",
-    "kind": "New",
-    "note": "Sample data: no such wing exists",
-    "space": "Science wing addition",
-    "state": "Review due",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "certified_on": null,
-    "occupancy_on": "2027-01-26",
-    "needs_certification": true
-   }
-  ],
+  "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+  "spaces": [],
   "storage": true,
   "agencies": [
    "9-1-1 district",
@@ -5826,6 +5852,162 @@ export const SAFETY = {
     "classrooms": 1,
     "panic_alerts": 0,
     "has_breaching_tool": true,
+    "has_ballistic_shield": false
+   },
+   {
+    "can": {
+     "test": true,
+     "manage": true
+    },
+    "name": "Lakeview Middle (demo)",
+    "items": [
+     {
+      "id": "077fba4b-7749-4977-bae7-0afc01420cd0",
+      "tag": null,
+      "kind": "Ballistic shield",
+      "label": null,
+      "state": "Never tested",
+      "status": "In service",
+      "location": "Front office, locked cabinet",
+      "last_test": null,
+      "test_days": null,
+      "expires_on": null,
+      "installed_on": "2026-09-08"
+     },
+     {
+      "id": "69fa97f7-c6e2-4936-a21a-ef11ebaa101f",
+      "tag": null,
+      "kind": "Breaching tool",
+      "label": null,
+      "state": "Never tested",
+      "status": "In service",
+      "location": "Front office, locked cabinet",
+      "last_test": null,
+      "test_days": null,
+      "expires_on": null,
+      "installed_on": "2026-09-08"
+     },
+     {
+      "id": "79865ce4-75ab-4447-980c-e4e80f78168d",
+      "tag": "PA-210",
+      "kind": "Silent panic alert",
+      "label": null,
+      "state": "Ready",
+      "status": "In service",
+      "location": "Room 210",
+      "last_test": {
+       "by": "Eli Navarro",
+       "on": "2026-12-03",
+       "note": "Signal reached dispatch (sample)",
+       "passed": true,
+       "deficiency": null
+      },
+      "test_days": null,
+      "expires_on": null,
+      "installed_on": "2026-06-20"
+     }
+    ],
+    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "classrooms": 0,
+    "panic_alerts": 1,
+    "has_breaching_tool": true,
+    "has_ballistic_shield": true
+   },
+   {
+    "can": {
+     "test": true,
+     "manage": true
+    },
+    "name": "Riverbend Elementary (demo)",
+    "items": [
+     {
+      "id": "b9f4b936-9311-4280-a5f5-518b5176b5d8",
+      "tag": "AED-1",
+      "kind": "AED",
+      "label": null,
+      "state": "Never tested",
+      "status": "In service",
+      "location": "Front office",
+      "last_test": null,
+      "test_days": null,
+      "expires_on": "2027-01-06",
+      "installed_on": "2025-11-12"
+     },
+     {
+      "id": "db6ce784-b0c6-4215-94c6-5dea0f785903",
+      "tag": null,
+      "kind": "Bleeding control station",
+      "label": null,
+      "state": "Never tested",
+      "status": "In service",
+      "location": "Gym",
+      "last_test": null,
+      "test_days": null,
+      "expires_on": null,
+      "installed_on": "2026-02-20"
+     },
+     {
+      "id": "06046eb0-f74a-4067-836d-fb417b0b9c1a",
+      "tag": "R-1",
+      "kind": "Radio",
+      "label": null,
+      "state": "Failed its last test",
+      "status": "In service",
+      "location": "Front office",
+      "last_test": {
+       "by": "Eli Navarro",
+       "on": "2026-12-14",
+       "note": "Could not reach the far field (sample)",
+       "passed": false,
+       "deficiency": "b86afeb4-7684-4a00-bc6e-3b7037899d9d"
+      },
+      "test_days": null,
+      "expires_on": null,
+      "installed_on": "2026-02-20"
+     },
+     {
+      "id": "bb1bb70b-4e97-42bb-9036-ac547f99c103",
+      "tag": "PA-101",
+      "kind": "Silent panic alert",
+      "label": null,
+      "state": "Ready",
+      "status": "In service",
+      "location": "Room 101",
+      "last_test": {
+       "by": "Eli Navarro",
+       "on": "2026-12-03",
+       "note": "Signal reached dispatch (sample)",
+       "passed": true,
+       "deficiency": null
+      },
+      "test_days": null,
+      "expires_on": null,
+      "installed_on": "2026-05-31"
+     },
+     {
+      "id": "e9586638-2c2c-47d9-97e7-1c9a9c11c986",
+      "tag": "PA-102",
+      "kind": "Silent panic alert",
+      "label": null,
+      "state": "Ready",
+      "status": "In service",
+      "location": "Room 102",
+      "last_test": {
+       "by": "Eli Navarro",
+       "on": "2026-12-03",
+       "note": "Signal reached dispatch (sample)",
+       "passed": true,
+       "deficiency": null
+      },
+      "test_days": null,
+      "expires_on": null,
+      "installed_on": "2026-05-31"
+     }
+    ],
+    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "classrooms": 4,
+    "panic_alerts": 2,
+    "has_breaching_tool": false,
     "has_ballistic_shield": false
    }
   ],
