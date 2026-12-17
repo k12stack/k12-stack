@@ -225,6 +225,10 @@ public struct ToDoReview: Sendable, Equatable {
         case inspection(vehicle: String, kind: Inspection.Kind)
         /// Open the IT ticket screen (Technology 0253): timer, supplies, a note, resolving or assigning it.
         case ticket(String)
+        /// Choose the account for a requisition no coding rule covers (Finance 0254, 0123).
+        case coding(String)
+        /// Resolve an invoice that failed the three-way match or looks like a duplicate (Finance 0254, 0003).
+        case invoiceException(String)
         case web
     }
 
@@ -244,6 +248,15 @@ public struct ToDoReview: Sendable, Equatable {
             let parts = item.key.split(separator: ":")
             if parts.count == 3, parts[0] == "Nudge", parts[2] == "enter", parts[1].hasPrefix("CC-") { return .payApp(String(parts[1])) }
             return .web
+        case "finance.needs_me":
+            // "Kind:id". Approvals, budget transfers, journal entries and building a run are decided on the card itself.
+            let id = Decision.record(item)
+            switch Decision.kind(item) {
+            case "Code a requisition": return id.isEmpty ? .web : .coding(id)
+            case "Resolve an exception": return id.isEmpty ? .web : .invoiceException(id)
+            case "Release a payment run": return id.isEmpty ? .web : .release(id)
+            default: return .web
+            }
         case "finance.payment_release":
             // "Release:RUN-1124", from the to-do list or the guided contractor pay step.
             return PaymentRelease.run(fromKey: item.key).map(Action.release) ?? .web

@@ -121,6 +121,8 @@ struct HomeView: View {
                 case let .inspection(vehicle, kind): BusInspectionView(vehicle: vehicle, kind: kind)
                 case .tickets: ITTicketsView()
                 case let .ticket(id): ITTicketView(id: id)
+                case let .coding(id): RequisitionCodingView(id: id)
+                case let .invoiceException(id): InvoiceExceptionView(id: id)
                 }
             }
         }

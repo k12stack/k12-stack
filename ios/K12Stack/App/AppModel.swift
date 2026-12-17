@@ -61,6 +61,9 @@ enum Route: Hashable {
     /// IT tickets (Technology 0253): my list, and one ticket worked from start to resolved.
     case tickets
     case ticket(String)
+    /// Business and Finance (0254): coding a requisition, and resolving an invoice exception.
+    case coding(String)
+    case invoiceException(String)
 }
 
 /// Where the Face ID release screen stands (Finance 0251).

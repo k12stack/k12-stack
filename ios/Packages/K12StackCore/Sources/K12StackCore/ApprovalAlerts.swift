@@ -16,7 +16,14 @@ public enum ApprovalAlerts {
 
     /// The to-dos to tell the person about: ones the phone can decide that they have not been told about.
     public static func fresh(in work: [WorkItem], seen: Set<String>) -> [WorkItem] {
-        work.filter { !seen.contains($0.id) && Decision.make(for: $0, tone: nil, recommend: nil)?.option(.approve) != nil }
+        work.filter { !seen.contains($0.id) && notifies($0) && Decision.make(for: $0, tone: nil, recommend: nil)?.option(.approve) != nil }
+    }
+
+    /// Finance's other asks (a budget transfer, a journal entry, building a payment run) are decided on the card, not
+    /// from a notification, so a lock-screen Approve never moves budget or posts to the books.
+    static func notifies(_ item: WorkItem) -> Bool {
+        guard item.source == "finance.needs_me" else { return true }
+        return ["Approve a requisition", "Approve an invoice", "Second approval"].contains(Decision.kind(item))
     }
 
     /// What the notification says: the kind of ask only.
@@ -50,6 +57,7 @@ public enum ApprovalAlerts {
     /// own review of it. Only a clear pass approves: the stack recommends approval, or every check it ran passed.
     public static func outcome(item: WorkItem?, review: ToDoReview?) -> Outcome {
         guard let item else { return .review("It's no longer waiting on you.") }
+        guard notifies(item) else { return .review("Open K12 Stack to review it.") }
         guard let review, review.allowed, let card = review.card else { return .review("Open K12 Stack to review it.") }
         let checksPass = card.tone == "ok" && !card.reasons.isEmpty && card.reasons.allSatisfy { $0.ok == true }
         let recommended = review.recommend == "approve" || (review.recommend == nil && checksPass)
