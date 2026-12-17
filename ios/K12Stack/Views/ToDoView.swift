@@ -164,6 +164,22 @@ struct ToDoView: View {
             } footer: {
                 Text("See who's on it, start the timer, take supplies, add a note and resolve it, all on the phone.")
             }
+        case let .coding(id):
+            Section {
+                NavigationLink(value: Route.coding(id)) {
+                    Label("Choose the account", systemImage: "list.bullet.rectangle")
+                }
+            } footer: {
+                Text("See what the contract, procurement and budget checks say for each account before you code it.")
+            }
+        case let .invoiceException(id):
+            Section {
+                NavigationLink(value: Route.invoiceException(id)) {
+                    Label("Resolve \(id)", systemImage: "doc.text.magnifyingglass")
+                }
+            } footer: {
+                Text("See the invoice beside its order, what each way pays, and resolve it or put it on hold.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {

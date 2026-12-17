@@ -129,6 +129,38 @@ public struct Decision: Sendable, Equatable {
                        needsReason: true, call: .tr_decide_trip),
             ]
             note = "Transportation has no hold step for a trip, so Hold only keeps it on your list."
+        case ("finance.needs_me", "Decide a budget transfer"):
+            // Moving budget from one account to another (Finance 0086). decide_budget_transfer checks again that this
+            // person may, within their limit, and that it isn't their own request, and that the money is still there.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Moves the budget. Finance checks again that the account it comes from still has it.",
+                       call: .decide_budget_transfer),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to the requester.", call: nil),
+                Option(choice: .decline, label: "Deny", effect: "Denies the transfer. The requester sees your reason.",
+                       needsReason: true, call: .decide_budget_transfer),
+            ]
+            note = "Finance has no hold step for a budget transfer, so Hold only keeps it on your list."
+        case ("finance.needs_me", "Post a journal entry"):
+            // A draft entry someone else wrote (Finance 0091). post_journal_entry checks again that it balances, that its
+            // month is open, and that this person didn't write it.
+            options = [
+                Option(choice: .approve, label: "Post it",
+                       effect: "Posts the entry to the books. Finance checks again that it balances and that its month is open.",
+                       call: .post_journal_entry),
+                Option(choice: .hold, label: "Hold", effect: "Leaves the draft waiting on your list. Nothing is posted.", call: nil),
+            ]
+            note = "Finance has no step to send a draft entry back. If it is wrong, tell whoever wrote it."
+        case ("finance.needs_me", "Pay before it is late"):
+            // Approved invoices near their prompt-payment day (Finance 0003). create_payment_run gathers every invoice
+            // that is ready to pay into one draft run; releasing it is a separate step, with Face ID.
+            options = [
+                Option(choice: .approve, label: "Build the run",
+                       effect: "Builds a draft payment run of every invoice ready to pay. Nothing is paid until someone releases it with Face ID.",
+                       call: .create_payment_run),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it on your list. Nothing is built.", call: nil),
+            ]
+            note = "Nothing to decline here: the invoices are already approved."
         default:
             return nil
         }
@@ -189,6 +221,14 @@ public struct Decision: Sendable, Equatable {
             var args: [String: JSONValue] = ["p_id": .string(trip), "p_approve": .bool(option.choice == .approve)]
             if !reason.isEmpty { args["p_note"] = .string(reason) }
             return .object(args)
+        case .decide_budget_transfer:
+            var args: [String: JSONValue] = ["p_id": id, "p_approve": .bool(option.choice == .approve)]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
+        case .post_journal_entry:
+            return .object(["p_entry": id])
+        case .create_payment_run:
+            return .object([:])
         case .decide_expense_report:
             var args: [String: JSONValue] = ["p_report": id, "p_approve": .bool(option.choice == .approve)]
             if !reason.isEmpty { args["p_note"] = .string(reason) }
@@ -206,6 +246,8 @@ public struct Decision: Sendable, Equatable {
         case (.approve, .some(.enter_inbox_invoice)): return "Entered. Whoever sent it is told where it stands."
         case (.approve, .some(.tr_decide_trip)): return "Approved. It goes to Transportation to schedule."
         case (.decline, .some(.tr_decide_trip)): return "Denied, with your reason. Whoever asked sees it."
+        case (.approve, .some(.post_journal_entry)): return "Posted to the books."
+        case (.approve, .some(.create_payment_run)): return "Built a draft payment run. It waits for someone to release it with Face ID."
         case (.approve, _): return "Approved."
         case (.decline, .some(.return_pay_app)): return "Sent back to the project manager with your reason."
         case (.decline, .some(.return_inbox_invoice)): return "Sent back to whoever sent it, with your reason."

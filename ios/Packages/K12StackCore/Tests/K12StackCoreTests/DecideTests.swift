@@ -114,7 +114,9 @@ final class DecideTests: XCTestCase {
     }
 
     func testOtherToDosAreNotDecidedOnThePhone() {
+        // Coding a requisition has its own screen (0254): an account has to be chosen first.
         XCTAssertNil(Decision.make(for: item("finance.needs_me", "Code a requisition:REQ-1"), tone: "ok", recommend: nil))
+        XCTAssertEqual(ToDoReview.action(for: item("finance.needs_me", "Code a requisition:REQ-1")), .coding("REQ-1"))
         XCTAssertNil(Decision.make(for: item("facilities.assign", "WO-1"), tone: "ok", recommend: nil))
         XCTAssertNil(Decision.make(for: item("planning.approve", "P-1"), tone: "ok", recommend: nil))
     }

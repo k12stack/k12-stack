@@ -94,6 +94,16 @@ struct GuidedStepsView: View {
                             Text("Open it")
                         }
                         .buttonStyle(.borderedProminent)
+                    case let .coding(id):
+                        NavigationLink(value: Route.coding(id)) {
+                            Text("Open it")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    case let .invoiceException(id):
+                        NavigationLink(value: Route.invoiceException(id)) {
+                            Text("Open it")
+                        }
+                        .buttonStyle(.borderedProminent)
                     default:
                         NavigationLink(value: Route.decide(item)) {
                             Text("Decide")

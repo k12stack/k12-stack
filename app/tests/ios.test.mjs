@@ -75,6 +75,8 @@ const MAY_CALL = [
   // IT tickets (0253, 0025): my tickets and one ticket's card, then the Technology Stack's own functions for status,
   // note, priority and assignment, the timer, logged minutes and supplies. Each checks again who may.
   'my_it_tickets', 'it_ticket_card', 'update_it_ticket', 'start_it_timer', 'stop_it_timer', 'log_it_time', 'use_it_supply',
+  // Business and Finance on the phone (0254)
+  'requisition_coding_card', 'code_requisition', 'invoice_exception_card', 'resolve_invoice', 'decide_budget_transfer', 'post_journal_entry', 'create_payment_run',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.

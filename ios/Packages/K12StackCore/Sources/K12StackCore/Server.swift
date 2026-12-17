@@ -105,6 +105,15 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case stop_it_timer
     case log_it_time
     case use_it_supply
+    // Business and Finance on the phone (0254): the cards for coding a requisition and resolving an invoice exception,
+    // read through definer functions, and Finance's own functions for each finance to-do (0003, 0086, 0091, 0123).
+    case requisition_coding_card
+    case code_requisition
+    case invoice_exception_card
+    case resolve_invoice
+    case decide_budget_transfer
+    case post_journal_entry
+    case create_payment_run
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
