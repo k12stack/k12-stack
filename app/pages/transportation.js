@@ -22,7 +22,7 @@ const sampleNote = 'These buses, stops, runs and points are made up for the demo
 const NOT_YOURS = 'Your role does not include the Transportation office screens.';
 const READING = 'This is what was read at the source, shown beside the record. It is a reading aid, not a finding, and no attorney has reviewed it.';
 const blank = v => v === '' || v == null ? null : v;
-const rule = r => r ? `<p class="muted small"><b>${esc(r.citation || '')}${r.cite ? ', ' + esc(r.cite) : ''}.</b> ${esc(r.asks || '')}${r.confirm ? ' <i>Confirm first: ' + esc(r.confirm) + '</i>' : ''}</p>` : '';
+const rule = r => r ? `<p class="muted small"><b>${esc(R.citeText(r))}.</b> ${esc(r.asks || '')}${r.confirm ? ' <i>Confirm first: ' + esc(r.confirm) + '</i>' : ''}</p>` : '';
 const point = x => x.lat == null ? '<span class="muted">No point yet</span>' : `${esc(x.lat)}, ${esc(x.lng)}`;
 const belts = v => v === true ? pill('Yes', 'ok') : v === false ? pill('No') : pill('Not recorded', 'warn');
 const options = (list, label = x => x.name) => list.map(x => ({ value: x.id, label: label(x) }));
@@ -45,7 +45,7 @@ let mapTab = 'Map';       // Map: the map of stops and runs, or the live buses (
 const elig = r => { const e = r.eligibility;
   if (!e) return '<span class="muted">Not assessed</span>';
   return `${pill(e.category)} ${pill(e.state, e.state === 'Confirmed' ? 'ok' : 'warn')}
-    <div class="muted small">${e.distance != null ? `${esc(e.distance)} miles, ${esc(String(e.measured_how).toLowerCase())}. ` : ''}${e.cite ? `As read: ${esc(e.citation || '')}, ${esc(e.cite)}. ` : ''}${
+    <div class="muted small">${e.distance != null ? `${esc(e.distance)} miles, ${esc(String(e.measured_how).toLowerCase())}. ` : ''}${e.cite ? `As read: ${esc(R.citeText(e))}. ` : ''}${
       e.state === 'Confirmed' ? `Confirmed by ${esc(e.confirmed_by || '')}.` : 'A Manager or above confirms it.'}</div>`; };
 const runCell = (r, k, can) => { const a = r[k];
   return a ? `${esc(a.run)}${can ? ` <a href="#" data-end="${a.assignment}" class="small">end</a>` : ''}` : '<span class="muted">None</span>'; };
@@ -690,7 +690,7 @@ const pages = {
   async 'What the rules ask'() {
     const o = await soft(rpc('tr_rules_overview'), null);
     if (!o) { main().innerHTML = head('What the rules ask', NOT_YOURS); return; }
-    const list = t => (o.requirements || []).filter(r => r.topic === t).map(r => ({ ...r, where: `${r.citation}, ${r.cite}` }));
+    const list = t => (o.requirements || []).filter(r => r.topic === t).map(r => ({ ...r, where: R.citeText(r) }));
     main().innerHTML = head('What the rules ask', 'What Texas and federal sources ask of student transportation, as read at the source, with the ones that could not be read marked.') +
       `<p class="muted">This is a reading aid, not a finding. It never says the district meets a rule or that a rider counts for funding. No attorney has reviewed these readings and they are not legal advice. Pause and confirm with your board policy and counsel.</p>` +
       (o.not_read ? card('Not read', `<p>${pill(o.not_read + ' not read', 'warn')} ${num(o.not_read)} of ${num((o.sources || []).length)} sources could not be read at the source by this build. Each says NOT READ below. Nothing in the system rests on them.</p>`) : '') +
