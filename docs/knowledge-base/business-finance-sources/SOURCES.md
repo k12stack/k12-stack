@@ -24,9 +24,9 @@ One row per document. Status is `not supplied` or the date the file was added to
 | V-21 | Tex. Educ. Code § 39.084 text; Comptroller Transparency Stars criteria | BF-33 | not supplied |
 | DEE | The district's DEE(LOCAL) | BF-15 | not supplied |
 | MG | A real export file from each system a district is leaving | MG-01 | not supplied |
-| P-01 | IRS Publication 15 and 15-T for the tax year, and Form W-4 | PY-02, PY-05 | not supplied |
+| P-01 | IRS Publication 15 and 15-T for the tax year, and Form W-4 | PY-02, PY-05 | 2026-12-17 |
 | P-02 | The district's compensation plan, benefit plans and rates (a synthetic version for the demo) | PY-03 | not supplied |
-| P-03 | TRS employer reporting record layouts and the year's contribution rate table | PY-03, PY-06, PY-10 | not supplied |
+| P-03 | TRS employer reporting record layouts and the year's contribution rate table | PY-03, PY-06, PY-10 | 2026-12-17 |
 | P-04 | IRS Form 941 and instructions; SSA's W-2 electronic filing specification (EFW2) | PY-10 | not supplied |
 | P-05 | Texas Workforce Commission employer wage report format | PY-10 | not supplied |
 | P-06 | Tex. Fam. Code ch. 158 and the state income withholding order form; 15 U.S.C. 1673; IRS Publication 1494 | PY-07 | not supplied |

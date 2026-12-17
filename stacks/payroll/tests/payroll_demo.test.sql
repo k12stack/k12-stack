@@ -2,8 +2,8 @@
 -- in a private sandbox, switching between the three logins, because no one approves their own work.
 -- Run: core/tests/run.sh stacks/payroll/tests/payroll_demo.test.sql
 --
--- The rates the demo loads are MADE-UP PRACTICE FIGURES (migration 0257), not law. What is tested here is that the
--- steps work and that each rule about who may take them holds, never that a tax amount is right.
+-- The demo runs on the official rates migration 0257 loads for every district. The amounts themselves are tested in
+-- payroll.test.sql; what is tested here is that the steps work and that each rule about who may take them holds.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_hiring.sql
 \i supabase/seed/demo_comms.sql
@@ -18,15 +18,15 @@ select set_config('k12.org', :'TPL', false);
 select t_ok((select count(*) from demo_personas where stack = 'business_office' and key in ('pay_manager', 'pay_specialist', 'pay_director') and not is_default) = 3
             and (select count(*) from demo_personas where stack = 'business_office' and is_default) = 1,
             'Business and Finance has the three payroll logins, and still opens as one role');
-select t_ok((select count(*) from tax_tables where not sample) = 0 and (select count(*) from trs_rates where not sample) = 0
-            and (select bool_and(source_id = 'DEMO' and verified is null) from tax_tables)
-            and (select bool_and(source_id = 'DEMO' and verified is null) from trs_rates),
-            'Every rate the demo loads is a marked practice row with no source and no verified date');
+select t_ok(not exists (select 1 from tax_tables t left join payroll_rate_sources s on s.id = t.source_id where s.status is distinct from 'published')
+            and not exists (select 1 from trs_rates t left join payroll_rate_sources s on s.id = t.source_id where s.status is distinct from 'published'),
+            'The demo reads the same official rates as any district, each with its published source');
 select id as tpl_run from pay_runs where pay_group = 'MONTHLY' order by drafted_at, id limit 1 \gset
 select t_ok((select status from pay_runs where id = :'tpl_run') = 'Submitted' and not exists (select 1 from pay_run_exceptions where run = :'tpl_run' and blocking),
             'The Specialist''s monthly run is submitted with nothing blocking it');
-select t_ok(not exists (select 1 from pay_run_lines where run = :'tpl_run' and code in ('FIT', 'MED', 'TRS', 'TRS_ER') and explanation not like '%DEMO%'),
-            'Every line figured from a practice rate says so');
+select t_ok(not exists (select 1 from pay_run_lines where run = :'tpl_run' and code in ('FIT', 'MED', 'TRS', 'TRS_ER')
+                        and explanation not like '%IRS-%' and explanation not like '%TRS-%'),
+            'Every tax and TRS line names the publication it came from');
 select t_ok((select count(*) from pay_adjustments where status = 'Pending') = 1, 'One adjustment waits for the Manager');
 select set_config('k12.org', '', false);
 -- Loading the demo again changes nothing
@@ -45,8 +45,8 @@ select start_demo('pay_manager') as s \gset
 select t_ok((:'s'::jsonb ->> 'allowed')::boolean and current_org() <> :'TPL' and current_person_id() = (select id from people where full_name = 'Riley Chen'),
             'The Payroll Manager login opens a private sandbox as Riley Chen');
 select t_ok(payroll_staff() and payroll_manager() and (whoami() ->> 'stack') = 'business_office', 'She is a Manager in Payroll, in Business and Finance');
-select t_ok(practice_district() and (select count(*) from tax_tables where sample) > 0 and (payroll_overview() ->> 'tax_loaded')::boolean
-            and (payroll_overview() ->> 'trs_loaded')::boolean, 'A sandbox reads the practice rates');
+select t_ok((select count(*) from payroll_rate_sources) >= 10 and (payroll_overview() ->> 'tax_loaded')::boolean
+            and (payroll_overview() ->> 'trs_loaded')::boolean, 'A sandbox reads the official rates and their sources');
 -- A sandbox is a copy with its own run numbers
 select id as run1 from pay_runs where pay_group = 'MONTHLY' order by drafted_at, id limit 1 \gset
 select t_ok((select status from pay_runs where id = :'run1') = 'Submitted', 'Her sandbox has the submitted run');
@@ -110,7 +110,7 @@ select t_ok(t_allowed(record_withholding_order(:'hourly1', 'Child support', 100,
 select start_demo('pay_specialist');
 select draft_pay_run('HOURLY', (current_date + 28)) ->> 'id' as run4 \gset
 select t_ok(exists (select 1 from pay_run_exceptions where run = :'run4' and kind = 'order_on_file' and blocking and person = :'hourly1'),
-            'Even with practice rates, a run that pays someone with an order on file says Pause and confirm');
+            'A run that pays someone with an order on file still says Pause and confirm');
 select t_ok(exists (select 1 from pay_run_lines where run = :'run4' and person = :'hourly1' and code = 'ADJ'), 'The approved adjustment is in the next run drafted');
 
 -- ===== The shared demo district is untouched =====

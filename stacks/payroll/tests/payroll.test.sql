@@ -1,8 +1,8 @@
 -- Wave 1, PY-01 to PY-11 (0149): payroll learns from HR's events, drafts, approves, releases, posts and files stubs.
 -- Run: core/tests/run.sh stacks/payroll/tests/payroll.test.sql
 --
--- The tax and TRS rows loaded part-way through are TEST FIXTURES with round numbers, not law. No real rate is in
--- this file or in the migration (P-01 and P-03 are not supplied).
+-- The tax and TRS rates are the official ones migration 0257 loads (IRS Pub 15-T and Pub 15, SSA, TRS of Texas), each
+-- with its source in payroll_rate_sources. The expected amounts here were worked by hand from those publications.
 \set CORA '00000000-0000-0000-0000-000000000003'
 \set TOM  '00000000-0000-0000-0000-000000000011'
 \set PAM  '00000000-0000-0000-0000-0000000000e1'
@@ -91,63 +91,77 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', :'PAT', false);
 select t_ok(not t_allowed(enter_election_for(:'PAT', 'deposit', '2026-09-01', '{"bank_name": "Mine", "account": "1111"}')), 'Payroll staff never enter their own');
 
--- ===== PY-04 the draft, with nothing from the source files loaded =====
+-- ===== PY-04 the draft, before the district has answered its questions =====
 select draft_pay_run('MONTHLY', '2026-09-30') ->> 'id' as run1 \gset
 select t_ok((select gross from pay_runs where id = :'run1') = 5760, 'Gross: Eva 5,000 less a 100 dock; Eli 40 hours at 20 and 2 at 30 (not the held week)');
 select t_ok(exists (select 1 from pay_run_exceptions where run = :'run1' and kind = 'hours_held'), 'The held week is listed for review');
 select t_ok((select count(*) from pay_run_lines where run = :'run1' and explanation = '') = 0, 'Every line explains itself');
-select t_ok(exists (select 1 from pay_run_exceptions where run = :'run1' and kind = 'tax_unverified' and blocking and message like '%Pause and confirm%'),
-            'Federal withholding: Pause and confirm');
-select t_ok(exists (select 1 from pay_run_exceptions where run = :'run1' and kind = 'trs_unverified' and blocking), 'TRS: Pause and confirm');
+select t_ok(not exists (select 1 from pay_run_exceptions where run = :'run1' and kind in ('tax_unverified', 'trs_unverified')),
+            'The official federal and TRS rates are loaded, so neither is missing');
 select t_ok(exists (select 1 from pay_run_exceptions where run = :'run1' and kind = 'fica_unverified' and blocking), 'Social Security: the district has not said');
 select t_ok(exists (select 1 from pay_run_exceptions where run = :'run1' and kind = 'code_unset' and message like 'Code REG%'), 'An unset code is named');
 select t_ok((draft_pay_run('MONTHLY', '2026-09-30') ->> 'id') = :'run1' and (select gross from pay_runs where id = :'run1') = 5760,
             'Drafting again rebuilds the same run to the same answer');
 select t_ok(t_allowed(submit_pay_run(:'run1')), 'The drafter submits it');
 select set_config('request.jwt.claim.sub', :'PAM', false);
-select t_ok(not t_allowed(approve_pay_run(:'run1')) and (approve_pay_run(:'run1') ->> 'reason') like '%Pause and confirm%',
-            'It cannot be approved while anything says Pause and confirm');
+select t_ok(not t_allowed(approve_pay_run(:'run1')), 'It cannot be approved while anything blocks it');
 
--- ===== A demo's practice rates never reach a real district (0257) =====
+-- ===== The official rates 0257 loads, each tied to its publisher =====
 reset role;
-insert into tax_tables (tax_year, kind, frequency, rows, source_id, source_ref, verified, sample) values
-  (2026, 'federal_withholding', 'monthly', '[{"over": 0, "base": 0, "rate": 0.10}]', 'DEMO', 'made-up practice figures, not law', null, true),
-  (2026, 'fica', 'any', '{"ss_rate": 0.05, "ss_wage_base": 1000000, "medicare_rate": 0.01}', 'DEMO', 'made-up practice figures, not law', null, true);
-insert into trs_rates (school_year, member_rate, employer_rate, source_id, source_ref, verified, sample) values ('2026-27', 0.08, 0.02, 'DEMO', 'made-up practice figures, not law', null, true);
+select t_ok((select count(*) from payroll_rate_sources where status = 'published') >= 9
+            and not exists (select 1 from payroll_rate_sources where status = 'published'
+                            and (url is null or confirmed_by is null or effective_from is null or checked is null)),
+            'Every published rate names its publisher, document, address, dates, second source and the day it was checked');
+select t_ok(not exists (select 1 from tax_tables t left join payroll_rate_sources s on s.id = t.source_id where s.status is distinct from 'published')
+            and not exists (select 1 from trs_rates t left join payroll_rate_sources s on s.id = t.source_id where s.status is distinct from 'published'),
+            'Every tax and TRS row points to a published source');
+select t_ok((select count(*) from tax_tables where kind = 'federal_withholding') = 12, 'Pub 15-T annual tables: 3 filing statuses, standard and Step 2 checkbox, 2026 and 2027');
+select t_ok(not exists (
+  select 1 from tax_tables t,
+         lateral (select r, lag(r) over (order by o) as p from jsonb_array_elements(t.rows) with ordinality x(r, o)) y
+   where t.kind = 'federal_withholding' and y.p is not null
+     and ((y.r ->> 'over')::numeric <= (y.p ->> 'over')::numeric
+          or abs((y.p ->> 'base')::numeric + (y.p ->> 'rate')::numeric * ((y.r ->> 'over')::numeric - (y.p ->> 'over')::numeric) - (y.r ->> 'base')::numeric) > 1)),
+  'Each bracket starts where the one before it ends, within a dollar (a typing check on the copied tables)');
+select t_ok((select (rows ->> 'ss_wage_base')::numeric from tax_tables where kind = 'fica' and tax_year = 2026) = 184500
+            and (select (rows ->> 'ss_wage_base')::numeric from tax_tables where kind = 'fica' and tax_year = 2027) = 192300,
+            'Social Security wage base: 184,500 for 2026 and 192,300 for 2027');
+select t_ok((select member_rate = 0.0825 and employer_rate = 0.02 and member_care_rate = 0.0065 and employer_care_rate = 0.0075
+               from trs_rates where school_year = '2026-27'), 'TRS 2026-27: member 8.25%, district 2%, TRS-Care 0.65% and 0.75%');
+select t_ok(exists (select 1 from payroll_rate_sources where kind = 'trs' and covers = '2027-28' and status = 'not_published')
+            and not exists (select 1 from trs_rates where school_year = '2027-28')
+            and _payroll_rate_gap('trs', '2027-28') like '%has not published it yet%',
+            'TRS 2027-28 is marked not published, has no rate, and says so');
+select t_ok(exists (select 1 from payroll_rate_sources where kind = 'state_income_tax' and status = 'published'), 'Texas has no personal income tax, with its source');
 do $$ begin
   begin
-    insert into trs_rates (school_year, member_rate, employer_rate, source_id, source_ref, verified) values ('2030-31', 0.08, 0.02, 'P-03', 'no date', null);
-    raise exception 'FAIL - a real rate was saved with no verified date';
-  exception when check_violation then raise notice 'ok - A real rate needs its verified date; only a practice row goes without';
+    insert into payroll_rate_sources (id, kind, covers, status, publisher, document, url, checked) values ('X-TEST', 'trs', '2030-31', 'published', 'x', 'x', 'https://example.org', current_date);
+    raise exception 'FAIL - a published rate was saved with no effective date or second source';
+  exception when check_violation then raise notice 'ok - A published rate needs its effective date and second source';
   end;
 end $$;
-update pay_runs set status = 'Draft' where id = :'run1';
+select t_ok((calc_federal_withholding(4495.75, 2026, 'monthly', '{"filing_status": "single"}') ->> 'amount')::numeric = 357.82,
+            'Single, monthly, 4,495.75: (53,949 - 8,600) in the 19,900 row = 1,240 + 12% = 4,293.88 a year, 357.82 a month');
+select t_ok((calc_federal_withholding(3000, 2026, 'biweekly', '{"filing_status": "married_jointly", "step3_amount": 2200}') ->> 'amount')::numeric = 107.69,
+            'Married jointly, biweekly, 3,000, 2,200 of credits: 5,000 a year less 2,200, over 26 = 107.69');
+select t_ok((calc_federal_withholding(3000, 2026, 'biweekly', '{"form_year": 2018, "filing_status": "married", "allowances": 2}') ->> 'amount')::numeric = 212.15,
+            'A 2019 W-4, married, 2 allowances: 4,300 each, married-jointly table = 212.15');
+select t_ok((calc_federal_withholding(3000, 2026, 'biweekly', '{"filing_status": "single", "step2_checkbox": true}') ->> 'schedule') = 'checkbox',
+            'The Step 2 box uses the checkbox table');
+select t_ok((calc_federal_withholding(3000, 2026, 'biweekly', '{"filing_status": "married"}') ? 'error'), 'A W-4 it cannot read says so');
+select t_ok(calc_federal_withholding(3000, 2029, 'biweekly', null) is null, 'A year with no tables gives nothing, never a guess');
+select t_ok((calc_fica(1000, 184000, 2026, true) ->> 'ss')::numeric = 31.00 and (calc_fica(1000, 184000, 2026, true) ->> 'medicare')::numeric = 14.50,
+            'Social Security stops at the 184,500 wage base: 6.2% of the last 500');
+select t_ok((calc_fica(1000, 199500, 2026, false) ->> 'addl')::numeric = 4.50 and (calc_fica(1000, 199500, 2026, false) ->> 'ss')::numeric = 0,
+            'Additional Medicare: 0.9% of wages past 200,000; no Social Security where the district does not take part');
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'PAT', false);
-select t_ok(not practice_district() and (select count(*) from tax_tables) = 0 and (select count(*) from trs_rates) = 0
-            and not (payroll_overview() ->> 'tax_loaded')::boolean and not (payroll_overview() ->> 'trs_loaded')::boolean
-            and calc_federal_withholding(5000, 2026, 'monthly') is null,
-            'A real district reads no practice rate, on a screen or in a calculation');
-select t_ok(t_allowed(draft_pay_run('MONTHLY', date '2026-09-30')), 'The drafter builds the run again');
-select t_ok((select count(*) from pay_run_exceptions where run = :'run1' and kind in ('tax_unverified', 'fica_unverified', 'trs_unverified') and blocking) = 3
-            and not exists (select 1 from pay_run_lines where run = :'run1' and kind in ('tax', 'employer')),
-            'Its run still says Pause and confirm, and no tax or TRS line is figured from a practice rate');
+select t_ok((payroll_overview() ->> 'tax_loaded')::boolean and (payroll_overview() ->> 'trs_loaded')::boolean
+            and (select count(*) from payroll_rate_sources) >= 10,
+            'Payroll staff read the rates and their sources (these fail once the loaded years run out, on purpose)');
 reset role;
-update organizations set kind = 'demo' where id = current_org();
-set role authenticated;
-select t_ok(practice_district() and (select count(*) from tax_tables where sample) = 2 and (select count(*) from trs_rates where sample) = 1,
-            'The same rows are read where the district is a demo');
-reset role;
-update organizations set kind = 'district' where id = current_org();
-delete from tax_tables where sample;
-delete from trs_rates where sample;
-update pay_runs set status = 'Submitted' where id = :'run1';
 
--- ===== Test fixtures stand in for P-01 and P-03 =====
-insert into tax_tables (tax_year, kind, frequency, rows, source_id, source_ref, verified) values
-  (2026, 'federal_withholding', 'monthly', '[{"over": 0, "base": 0, "rate": 0.10}]', 'TEST', 'fixture, not law', current_date),
-  (2026, 'fica', 'any', '{"ss_rate": 0.06, "ss_wage_base": 1000000, "medicare_rate": 0.01}', 'TEST', 'fixture, not law', current_date);
-insert into trs_rates (school_year, member_rate, employer_rate, source_id, source_ref, verified) values ('2026-27', 0.08, 0.02, 'TEST', 'fixture, not law', current_date);
+-- ===== With the official rates, the codes answered and TRS membership recorded =====
 update earning_codes set federal_taxable = true, trs_creditable = true;
 update settings set value = '"not_participating"' where key = 'payroll_social_security';
 update pay_runs set status = 'Draft' where id = :'run1';
@@ -156,13 +170,26 @@ select set_config('request.jwt.claim.sub', :'PAT', false);
 select t_ok(t_allowed(set_trs_membership(:'E1', true)) and t_allowed(set_trs_membership(:'E2', true)), 'Payroll records TRS membership');
 select draft_pay_run('MONTHLY', '2026-09-30') ->> 'id' as again \gset
 select t_ok(:'again' = :'run1', 'Same run');
-select t_ok(not exists (select 1 from pay_run_exceptions where run = :'run1' and blocking), 'With the tables loaded, nothing blocks');
-select t_ok((select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'FIT') = 490.00, 'Federal: 10% of 4,900 from the loaded table');
-select t_ok((select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'MED') = 49.00, 'Medicare at the loaded rate');
-select t_ok(not exists (select 1 from pay_run_lines where run = :'run1' and code = 'SS'), 'No Social Security when the district does not take part');
-select t_ok((select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'TRS') = 392.00
-        and (select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'TRS_ER') = 98.00, 'TRS member and district shares');
-select t_ok((select net from pay_runs where id = :'run1') = 5760 - (490 + 49 + 392) - (86 + 8.60 + 68.80), 'Net is gross less taxes and TRS');
+select t_ok(not exists (select 1 from pay_run_exceptions where run = :'run1' and blocking), 'Nothing blocks');
+select t_ok(exists (select 1 from pay_run_exceptions where run = :'run1' and kind = 'no_w4' and not blocking and person = :'E2'),
+            'Eli has no W-4: withheld as single with no entries, and listed for review');
+select t_ok(exists (select 1 from pay_run_exceptions where run = :'run1' and kind = 'trs_not_figured' and not blocking), 'What TRS is not figured here is listed');
+select t_ok((select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'TRS') = 404.25
+        and (select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'TRS_CARE') = 31.85
+        and (select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'TRS_ER') = 98.00
+        and (select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'TRS_CARE_ER') = 36.75,
+            'Eva''s TRS: 8.25% and 0.65% of 4,900; the district 2% and 0.75%');
+select t_ok((select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'FIT') = 357.82,
+            'Federal withholding on 4,900 less her pre-tax TRS (4,495.75), from Pub 15-T 2026');
+select t_ok((select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'MED') = 71.05
+        and (select amount from pay_run_lines where run = :'run1' and person = :'E1' and code = 'MED_ER') = 71.05,
+            'Medicare 1.45% on the full 4,900: TRS does not lower it');
+select t_ok(coalesce((select amount from pay_run_lines where run = :'run1' and person = :'E2' and code = 'FIT'), 0) = 0,
+            'Eli''s 860 is under the 8,600 a year that is never withheld on');
+select t_ok(not exists (select 1 from pay_run_lines where run = :'run1' and code in ('SS', 'SS_ER')), 'No Social Security when the district does not take part');
+select t_ok((select count(*) from pay_run_lines where run = :'run1' and kind in ('tax', 'employer') and explanation not like '%(%') = 0,
+            'Every tax and TRS line names its source');
+select t_ok((select net from pay_runs where id = :'run1') = 5760 - (357.82 + 71.05 + 404.25 + 31.85) - (12.47 + 70.95 + 5.59), 'Net is gross less taxes and TRS');
 select t_ok(t_allowed(submit_pay_run(:'run1')), 'Submitted');
 select t_ok(not t_allowed(approve_pay_run(:'run1')), 'The drafter cannot approve it');
 select set_config('request.jwt.claim.sub', :'PAM', false);
@@ -201,8 +228,8 @@ select t_ok((select count(*) from paychecks where run = :'run1') = 2 and (select
 reset role;
 select t_ok((select status from journal_entries where id = (select entry from pay_runs where id = :'run1')) = 'Posted', 'Finance posted one entry');
 select t_ok(journal_unbalanced((select entry from pay_runs where id = :'run1')) is null, 'and it balances');
-select t_ok((select sum(debit) from journal_lines where entry = (select entry from pay_runs where id = :'run1')) = 5760 + (98 + 17.20) + (49 + 8.60),
-            'Pay and the district''s TRS and Medicare shares are the expense');
+select t_ok((select sum(debit) from journal_lines where entry = (select entry from pay_runs where id = :'run1')) = 5760 + (98 + 17.20) + (36.75 + 6.45) + (71.05 + 12.47),
+            'Pay and the district''s TRS, TRS-Care and Medicare shares are the expense');
 select t_ok((select sum(credit) from journal_lines where entry = (select entry from pay_runs where id = :'run1') and account = control_account('cash', '199'))
             = (select net from pay_runs where id = :'run1'), 'Net pay comes out of cash');
 select t_ok((select count(*) from payroll_liabilities where run = :'run1') > 0, 'What was withheld is owed');

@@ -20,7 +20,7 @@ reads an HR table; the test checks the function bodies. A district that turns Pa
 | DOCK | Approved unpaid absences and suspensions, at HR's daily rate |
 | ADJ | One-time adjustments, entered by one person and approved by another |
 | Deductions | `person_deductions`, stopped at the yearly limit (counting year-to-date brought over from the old system) |
-| FIT, SS, MED, TRS | Only from `tax_tables` and `trs_rates`. **Both are empty.** |
+| FIT, SS, MED, TRS, TRS_CARE | Only from `tax_tables` and `trs_rates`, the official rates 0257 loads, each tied to a row of `payroll_rate_sources` |
 
 Blocking exceptions (the run cannot be approved): federal tables not loaded, FICA tables not loaded or the district has
 not said whether it takes part in Social Security, TRS rates not loaded, a code whose tax or TRS meaning is unset, an
@@ -39,13 +39,26 @@ order on file, no rate, no account, negative net. Review exceptions: new this ru
 Release outside a demo organization refuses until `payroll_release_enabled` is on, and that can only be turned on after
 a parallel run with zero differences is signed (`compare_pay_run`, `sign_payroll_cutover`).
 
-## Practice figures (0257)
-`tax_tables` and `trs_rates` have a `sample` column. A real row has `verified` set and `sample` false; a practice row
-is the reverse, and a check on each table allows nothing else. The read policy shows a practice row only where
-`practice_district()` is true (the signed-in organization is a demo or a sandbox), and the build functions read the
-tables as the app role, so a real district's run never sees one and still says Pause and confirm. The demo seed loads
-the practice rows with source `DEMO` and the reference "made-up practice figures, not law"; that text is on every line
-figured from them, and the screens add a Practice figures notice. No migration loads a rate.
+## Official rates and their sources (0257)
+There are no practice rates. Migration 0257 loads the official rates for every district alike, and each rate row's
+`source_id` points to a row of `payroll_rate_sources`: publisher, document and edition, address, where in it, effective
+dates, the second official page it was confirmed on, the day it was checked, the next check and who checks (the
+Director of Payroll). A row marked `not_published` (TRS 2027-28 today) blocks a run in that period with a message that
+says so. The Payroll screen shows the table under "Where the rates come from".
+
+- **Federal income tax:** Publication 15-T (2026 and 2027), Worksheet 1A, the Annual Percentage Method tables
+  (`calc_federal_withholding(wage, year, frequency, W-4)`). A 2020-or-later W-4 and a 2019-or-earlier one are both
+  read; no W-4 is Single with no entries (a review line, not a block). An unreadable W-4 blocks.
+- **Social Security and Medicare:** Publication 15 and SSA's wage base (`calc_fica`). Social Security only where the
+  district takes part, capped at the year's base with year-to-date counted from released runs and opening balances.
+  Medicare always (SSA: mandatory for anyone hired after March 1986), with Additional Medicare over $200,000.
+- **TRS:** member 8.25% (pre-tax for income tax, not for Medicare), TRS-Care 0.65% (after tax), and the district's
+  2% and 0.75%. Not figured, and listed on every run: the statutory minimum, a new member's first 90 days, federal and
+  private grant pay, retiree surcharges.
+- **Texas:** no state income tax (Texas.gov; Texas Legislative Council).
+- **TEA** sets none of these.
+
+How to update them each year: `docs/knowledge-base/business-finance-sources/payroll-rates-update.md`.
 
 ## Money and records
 - Release issues numbered checks (`payment_numbers`), publishes `payroll.run.released`, and Finance posts one entry:
@@ -55,7 +68,7 @@ figured from them, and the screens add a Practice figures notice. No migration l
 - A void reverses the paycheck's lines, marks the stub void, closes its liabilities, and puts its hours, docks and
   adjustments back to waiting. `reissue_paycheck` drafts an off-cycle run for that person alone.
 - No full Social Security, bank or routing number is stored anywhere. A W-4 arriving by event is stripped of any
-  identifier; a paper W-4 is refused ("Pause and confirm") until P-01 is supplied.
+  identifier; a paper W-4 is still refused ("Pause and confirm"): entering one by hand is a later change.
 - Pay runs, lines, paychecks, liabilities, elections and orders carry the legal hold guard. Their retention period is
   not set here. UNVERIFIED — LEGAL REVIEW REQUIRED.
 

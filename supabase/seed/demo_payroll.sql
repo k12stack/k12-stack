@@ -4,17 +4,18 @@
 -- Shows: Payroll catching up from HR's events (who is paid, at what check amount, from which account), two pay groups,
 -- a deduction code, a deposit election, and a monthly run the Specialist drafted and submitted, waiting for the Payroll
 -- Manager to approve and release it.
--- The IRS and TRS tables (P-01, P-03) are still not supplied. So that the Manager's steps can be tried, the demo loads
--- made-up practice rates (migration 0257): marked as samples, source 'DEMO', not law, and read only by a demo or a
--- sandbox. A real district reads none of them and still says "Pause and confirm". The hourly group is left with one
--- thing to fix (nobody has said whether its people are TRS members), so a draft there still shows a run that is blocked.
+-- Tax and TRS rates are not seeded here: migration 0257 loads the official ones for every district alike (IRS Pub 15-T
+-- and Pub 15, SSA, TRS of Texas), each with its source in payroll_rate_sources. What the demo answers for itself is the
+-- district's own setup: what each code counts toward, that it does not take part in Social Security, and that the
+-- salaried group's people are TRS members. The hourly group is left with one thing to fix (nobody has said whether its
+-- people are TRS members), so a draft there still shows a run that is blocked.
 do $seed$
 declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
   dir uuid := 'db000000-0000-0000-0000-000000000001';
   mgr uuid := 'db000000-0000-0000-0000-000000000002';
   spec uuid := 'db000000-0000-0000-0000-000000000003';
-  r text; someone uuid; y int;
+  r text; someone uuid;
 begin
   perform set_config('k12.org', t::text, true);
   insert into org_units (id, name, kind, reports_to, org_id)
@@ -63,39 +64,17 @@ begin
     insert into pay_runs (pay_group, pay_date, drafted_by, org_id) values ('MONTHLY', (date_trunc('month', current_date) + interval '1 month - 1 day')::date, spec, t);
   end if;
 
-  -- ---------------------------------------------------------------- practice rates and a run waiting for the Manager
-  -- Everything from here runs on every load and changes only what is still unset, so a demo loaded before the
-  -- practice rates existed gets them too.
-  --
-  -- MADE-UP PRACTICE FIGURES. NOT LAW. They are round numbers chosen so a run can be walked, and they are not taken
-  -- from IRS Publication 15-T, Publication 15 or any TRS table. Marked `sample`, source 'DEMO', no verified date.
-  -- Federal withholding here is nothing up to a floor, then 10 percent, then 15 percent, the same for every filing
-  -- status. A real row for the same year is never replaced.
-  for y in extract(year from current_date)::int - 1 .. extract(year from current_date)::int + 1 loop
-    insert into tax_tables (tax_year, kind, frequency, filing_status, rows, source_id, source_ref, verified, sample) values
-      (y, 'federal_withholding', 'monthly', 'any',
-       '[{"over": 0, "base": 0, "rate": 0}, {"over": 1000, "base": 0, "rate": 0.10}, {"over": 4000, "base": 300, "rate": 0.15}]',
-       'DEMO', 'made-up practice figures, not law', null, true),
-      (y, 'federal_withholding', 'biweekly', 'any',
-       '[{"over": 0, "base": 0, "rate": 0}, {"over": 500, "base": 0, "rate": 0.10}, {"over": 2000, "base": 150, "rate": 0.15}]',
-       'DEMO', 'made-up practice figures, not law', null, true),
-      (y, 'fica', 'any', 'any', '{"ss_rate": 0.05, "ss_wage_base": 1000000, "medicare_rate": 0.01}',
-       'DEMO', 'made-up practice figures, not law', null, true)
-    on conflict do nothing;
-    insert into trs_rates (school_year, member_rate, employer_rate, source_id, source_ref, verified, sample) values
-      ((y - 1) || '-' || right(y::text, 2), 0.08, 0.02, 'DEMO', 'made-up practice figures, not law', null, true),
-      (y || '-' || right((y + 1)::text, 2), 0.08, 0.02, 'DEMO', 'made-up practice figures, not law', null, true)
-    on conflict do nothing;
-  end loop;
-  -- What each code counts toward, and whether the district takes part in Social Security: practice answers for the
-  -- demo district only. A real district's stay unset until P-01 and P-03 are supplied (PY-03).
+  -- ---------------------------------------------------------------- the district's answers and a run waiting for the Manager
+  -- Everything from here runs on every load and changes only what is still unset.
+  -- What each code counts toward, and whether the district takes part in Social Security: the demo district's own
+  -- answers. A real district answers these for itself (PY-03); they are its setup, not published rates.
   update earning_codes set federal_taxable = coalesce(federal_taxable, true), trs_creditable = coalesce(trs_creditable, true) where org_id = t;
   update deduction_codes set reduces_federal = coalesce(reduces_federal, false), reduces_trs = coalesce(reduces_trs, false) where org_id = t;
   update settings set value = '"not_participating"' where org_id = t and key = 'payroll_social_security' and value = '"unknown"';
   -- The salaried group's people are marked TRS members. The hourly group's are left unknown on purpose.
   update payroll_people set trs_eligible = true where org_id = t and pay_group = 'MONTHLY' and trs_eligible is null;
 
-  -- The Specialist's monthly draft is built again on the practice rates and submitted, so the Manager has a run to
+  -- The Specialist's monthly draft is built again on the official rates and submitted, so the Manager has a run to
   -- approve and release. Only that first run, and only while nothing blocks it.
   select id into r from pay_runs where org_id = t and pay_group = 'MONTHLY' and drafted_by = spec order by drafted_at, id limit 1;
   if r is not null and (select status from pay_runs where id = r) = 'Draft' then

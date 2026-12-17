@@ -14,6 +14,10 @@ someone has read it in a file here.
    `UNVERIFIED — LEGAL REVIEW REQUIRED` in the code comment, on the screen and in the pull request. Never fill the
    gap from memory.
 
+The payroll rates (P-01 and P-03) are the one exception to rule 1. On 2026-12-17 the owner asked that the tax and
+TRS rates be read from their publishers' own sites, since they are public. Each was read there and confirmed on a
+second official page; `P-01/SOURCE.md`, `P-03/SOURCE.md` and `payroll-rates-update.md` say how, and when to check again.
+
 `stacks/tests/source-pack.test.mjs` holds the build to this: a source marked verified after 2026-12-01 must name a
 file that exists under `docs/knowledge-base/`.
 

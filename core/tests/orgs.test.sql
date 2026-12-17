@@ -154,8 +154,8 @@ select t_ok(not exists (
                            -- Code: the notification topics stacks raise (0146). A district's wording is behind the wall.
                            'notification_topics',
                            -- Universal data: the IRS withholding and FICA tables and the TRS rates, the same for every
-                           -- district, loaded only by migration from P-01 and P-03 (0149). Empty until those are supplied.
-                           'tax_tables', 'trs_rates',
+                           -- district, loaded only by migration from the official publishers, with their sources (0149, 0257).
+                           'tax_tables', 'trs_rates', 'payroll_rate_sources',
                            -- Code: which domains the sync engine can sync and which provider imports each (0150).
                            'sync_domains',
                            -- Universal data: what the State publishes for educator appraisal (the names of each

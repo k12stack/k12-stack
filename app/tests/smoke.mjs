@@ -702,16 +702,24 @@ await page.goto(base + '/#/governance/calendar'); await settled();
      'Governance: fourteen verified requirements, each linked to its source');
   ok(await page.locator('main .pill:text-is("Needs legal review")').count() >= 12 && /three-business-day/.test(t), 'Governance: unread requirements say they need legal review; the calendar carries the district\'s obligations'); }
 
-// Payroll: each of the Payroll Manager's steps has a screen, and a practice district says its rates are not law.
+// Payroll: each of the Payroll Manager's steps has a screen, and the screen names where each tax and TRS rate comes from.
 // The rows are made up here in the shape the server sends (stacks/payroll/tests/payroll_demo.test.sql walks the server).
 await page.evaluate(async () => { const T = await (await fetch('/app/tests/snapshot.json')).json(); const pp = T.payroll_people;
-  window.__extra = { tax_tables: [{ tax_year: 2026, sample: true }],
+  window.__extra = { payroll_rate_sources: [
+      { id: 'IRS-15T-2026', kind: 'federal_withholding', covers: '2026', status: 'published', publisher: 'Internal Revenue Service', document: 'Publication 15-T (2026)',
+        edition: null, url: 'https://www.irs.gov/pub/irs-prior/p15t--2026.pdf', where_in: 'Worksheet 1A', effective_from: '2026-01-01', effective_to: '2026-12-31',
+        confirmed_by: 'IR-2025-103', checked: '2026-12-17', next_check: null, checker: 'Director of Payroll', note: null },
+      { id: 'TRS-2027-28', kind: 'trs', covers: '2027-28', status: 'not_published', publisher: 'Teacher Retirement System of Texas', document: 'Contribution rates',
+        edition: null, url: 'https://www.trs.texas.gov/employers/contribution-resources/rates', where_in: null, effective_from: null, effective_to: null,
+        confirmed_by: null, checked: '2026-12-17', next_check: '2027-07-01', checker: 'Director of Payroll', note: null }],
     pay_adjustments: [{ id: 'adj-1', person: pp[0].person, amount: 150, note: 'Stipend missed on the last check', entered_by: pp[1].person, approved_by: null, status: 'Pending', paid_run: null }],
     paychecks: [{ id: 'PC-1001', run: 'PR-101', person: pp[0].person, gross: 5000, net: 4100, number: 20001, pay_date: '2026-12-31', status: 'Issued', void_reason: null, reissued_as: null },
                 { id: 'PC-1002', run: 'PR-101', person: pp[1].person, gross: 4000, net: 3300, number: 20002, pay_date: '2026-12-31', status: 'Voided', void_reason: 'Wrong address', reissued_as: null }] }; });
 await page.goto(base + '/#/business_office/payroll'); await settled();
 { const t = await page.innerText('main');
-  ok(/Practice figures/.test(t) && /They are not law, and a real district never sees them/.test(t) && !/Loaded/.test(t), 'Payroll: a practice district says its tax and TRS rates are made-up samples, never "Loaded"');
+  ok(/Where the rates come from/.test(t) && /Internal Revenue Service/.test(t) && await page.locator('main a[href="https://www.irs.gov/pub/irs-prior/p15t--2026.pdf"]').count() === 1
+     && /Not published yet/.test(t) && /Loaded/.test(t) && !/Practice figures/.test(t),
+     'Payroll: each rate names its publisher and document, links to it, and a year not yet published says so');
   ok(/One-time adjustments/.test(t) && await page.locator('main [data-approve]').count() === 1, 'Payroll: an adjustment waiting for approval has its Approve button');
   await page.click('main [data-approve]'); await settled();
   ok((await calls('approve_pay_adjustment')).at(-1)?.params.p_id === 'adj-1', 'Payroll: approving sends that adjustment');

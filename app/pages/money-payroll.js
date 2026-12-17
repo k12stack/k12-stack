@@ -1,9 +1,9 @@
 // Payroll (Wave 1, PY-01 to PY-11). HR sets pay and never pays; Payroll pays and never sets. Everything Payroll knows
 // about a person came from HR's events, and every line of a run says where its number came from.
-// Federal taxes, TRS and withholding orders wait for their source files (P-01, P-03, P-06): until then a run shows
-// "Pause and confirm" and cannot be approved. Releasing real money is off outside a demo (decision 0003, G1).
-// A demo or sandbox carries made-up practice rates (migration 0257) so approve, release, void and reissue can be tried;
-// every screen that shows a number figured from them says they are practice figures and not law.
+// Federal taxes and TRS are figured from the official rates migration 0257 loads (IRS Pub 15-T and Pub 15, SSA, TRS of
+// Texas), the same for every district; each rate's publisher, document, dates and last check are in payroll_rate_sources
+// and shown here. Withholding orders still wait for P-06 and show "Pause and confirm". Releasing real money is off
+// outside a demo (decision 0003, G1).
 import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, openDialog, toast, peopleNames, money } from '../ui.js';
 
 const toastBad = m => { toast(m, 'bad'); return null; };
@@ -11,22 +11,23 @@ const toastBad = m => { toast(m, 'bad'); return null; };
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/business_office/${v}">${n}</a>`;
 const $ = n => money(n, true);
-const PRACTICE = 'Practice figures. The tax and TRS rates in this practice district are made-up samples, so a pay run can be walked from draft to release. They are not law, and a real district never sees them.';
-// True only where a made-up practice row can be read: a demo or a sandbox (the server hides them from a real district).
-const practice = async () => (await soft(sel('tax_tables', 'tax_year', q => q.eq('sample', true).limit(1)), [])).length > 0;
-const SOURCES = [
-  { kind: 'Source not yet supplied', cite: 'P-01: IRS Publication 15-T and 15, federal withholding, Social Security and Medicare', verified: null,
-    text: 'Federal taxes are figured only from a loaded table. UNVERIFIED — LEGAL REVIEW REQUIRED.' },
-  { kind: 'Source not yet supplied', cite: 'P-03: TRS rates and the TRS reporting layout', verified: null,
-    text: 'TRS contributions are figured only from a loaded rate. UNVERIFIED — LEGAL REVIEW REQUIRED.' }];
+const RATES = 'id,kind,covers,status,publisher,document,edition,url,where_in,effective_from,effective_to,confirmed_by,checked,next_check,checker,note';
+const rateSources = () => soft(sel('payroll_rate_sources', RATES, q => q.order('kind').order('covers')), []);
+const KIND = { federal_withholding: 'Federal income tax withholding', fica: 'Social Security and Medicare', additional_medicare: 'Additional Medicare',
+  medicare_coverage: 'Medicare for staff hired before April 1986', trs: 'TRS contributions', state_income_tax: 'Texas state income tax' };
+// A source as a line of "What this decision rests on": who publishes it, where, and when it was last checked.
+const basisOf = s => ({ kind: 'Official source', cite: `${s.publisher}, ${s.document}${s.edition ? ` (${s.edition})` : ''}`, verified: day(s.checked),
+  text: s.where_in || KIND[s.kind] || '', note: s.confirmed_by ? `Confirmed against ${s.confirmed_by}.` : '' });
+const link = s => s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.document)}</a>` : esc(s.document);
 
 async function openRun(id) {
-  const [runs, lines, ex, P] = await Promise.all([
+  const [runs, lines, ex, P, src] = await Promise.all([
     soft(sel('pay_runs', 'id,pay_group,pay_date,status,gross,net,drafted_by,approved_by,released_by,entry', q => q.eq('id', id)), []),
     soft(sel('pay_run_lines', 'person,kind,code,amount,hours,rate,explanation', q => q.eq('run', id)), []),
-    soft(sel('pay_run_exceptions', 'person,kind,blocking,message', q => q.eq('run', id)), []), soft(peopleNames(), {})]);
+    soft(sel('pay_run_exceptions', 'person,kind,blocking,message', q => q.eq('run', id)), []), soft(peopleNames(), {}), rateSources()]);
   const r = runs[0]; if (!r) return;
-  const sample = lines.some(l => /\bDEMO\b/.test(l.explanation || ''));
+  // The sources this run's tax and TRS lines name, as each line's explanation cites them
+  const used = src.filter(s => s.status === 'published' && lines.some(l => (l.explanation || '').includes(s.id)));
   const blocking = ex.filter(e => e.blocking);
   const opts = r.status === 'Draft' ? [{ label: 'Rebuild the draft', what: 'Builds it again from what HR has sent since. Same inputs, same answer.', run: () => act('draft_pay_run', { p_group: r.pay_group, p_pay_date: r.pay_date }, 'Rebuilt') },
                                        { label: 'Submit', primary: !blocking.length, what: 'Sends it to a Manager in Payroll. You can\'t approve your own run.', run: () => act('submit_pay_run', { p_run: id }, 'Submitted') }]
@@ -37,9 +38,9 @@ async function openRun(id) {
             ['Drafted by', esc(P[r.drafted_by] || '')], ['Approved by', esc(P[r.approved_by] || '')], ['Journal entry', esc(r.entry || '')]],
     rec: blocking.length ? { verdict: 'Pause and confirm', tone: 'warn', summary: blocking.map(e => e.message).filter((m, i, a) => a.indexOf(m) === i).slice(0, 4).join(' ') }
        : { verdict: 'Ready for the next step', tone: 'ok', summary: 'Nothing blocks this run. Check the people listed for review.' },
-    basis: blocking.some(e => /tax|fica|trs/.test(e.kind)) ? SOURCES : [], options: opts });
+    basis: used.map(basisOf), options: opts });
   document.querySelector('#dlg dl.facts')?.insertAdjacentHTML('afterend',
-    `${sample ? `<p class="muted">${pill('Practice figures', 'warn')} ${esc(PRACTICE)}</p>` : ''}<h3 class="dh">Exceptions</h3>${table(ex, [{ h: 'Person', v: e => P[e.person] || 'The whole run' }, { h: '', html: e => e.blocking ? pill('Blocks', 'bad') : pill('Review') }, { h: 'What', k: 'message' }], { search: false, empty: 'None.' })}
+    `<h3 class="dh">Exceptions</h3>${table(ex, [{ h: 'Person', v: e => P[e.person] || 'The whole run' }, { h: '', html: e => e.blocking ? pill('Blocks', 'bad') : pill('Review') }, { h: 'What', k: 'message' }], { search: false, empty: 'None.' })}
      <h3 class="dh">Lines</h3>${table(lines, [{ h: 'Person', v: l => P[l.person] || '' }, { h: 'Code', k: 'code' }, { h: 'Kind', k: 'kind' },
        { h: 'Amount', num: true, v: l => $(l.amount) }, { h: 'Where it came from', k: 'explanation' }], { search: true })}`);
 }
@@ -48,23 +49,29 @@ const pages = {
   async 'Payroll'() {
     const o = await soft(rpc('payroll_overview'), null);
     if (!o) { main().innerHTML = head('Payroll', 'Payroll staff and the chief over Payroll see this.'); return; }
-    const [adj, sample, P] = await Promise.all([soft(sel('pay_adjustments', 'id,person,amount,note,entered_by,approved_by,status,paid_run'), []), practice(), soft(peopleNames(), {})]);
-    const loaded = ok => ok ? (sample ? pill('Practice figures', 'warn') : pill('Loaded', 'ok')) : pill('Pause and confirm', 'warn');
+    const [adj, src, P] = await Promise.all([soft(sel('pay_adjustments', 'id,person,amount,note,entered_by,approved_by,status,paid_run'), []), rateSources(), soft(peopleNames(), {})]);
+    const loaded = ok => ok ? pill('Loaded', 'ok') : pill('Pause and confirm', 'warn');
     const order = { Pending: 0, Approved: 1, Paid: 2 };
     main().innerHTML = head('Payroll', 'Pays what HR approved: check amounts, hours and unpaid days arrive as HR\'s events, each with its trace. Payroll never sets pay, and HR never pays.',
       '<button class="primary" id="draft">Draft a pay run</button> <button id="adj">Add an adjustment</button>') +
-      (sample ? `<p class="muted">${pill('Practice figures', 'warn')} ${esc(PRACTICE)}</p>` : '') +
       kpis([{ label: 'People paid', value: go('payroll-setup', +o.people || 0) },
             { label: 'Not in a pay group', value: go('payroll-setup', +o.no_group || 0), tone: +o.no_group ? 'warn' : 'ok' },
             { label: 'Open runs', value: go('pay-runs', +o.runs_open || 0) },
             { label: 'Blocking exceptions', value: go('pay-runs', +o.blocking || 0), tone: +o.blocking ? 'warn' : 'ok' }]) +
       card('Before money moves', `<ul class="plain">
-        <li>${loaded(o.tax_loaded)} Federal withholding, Social Security and Medicare tables (P-01).</li>
-        <li>${loaded(o.trs_loaded)} TRS rates (P-03).</li>
+        <li>${loaded(o.tax_loaded)} Federal withholding, Social Security and Medicare for this year (IRS Publications 15-T and 15).</li>
+        <li>${loaded(o.trs_loaded)} TRS rates for this school year (TRS of Texas).</li>
         <li>${o.social_security === 'unknown' ? pill('Not set', 'warn') : pill('Set', 'ok')} Whether the district takes part in Social Security (a CFO setting).</li>
         <li>${o.cutover?.signed_at ? pill('Signed', 'ok') + ' on run ' + esc(o.cutover.run) : pill('Not signed', 'warn')} The cut-over: a parallel run with no differences from the old system.</li>
         <li>${o.demo ? pill('Demo', '') + ' Releases run here on synthetic data only.' : o.release_enabled ? pill('On', 'ok') + ' Real releases are on.' : pill('Off', 'warn') + ' Real releases are off (decision 0003). The chief over Payroll turns them on after the cut-over.'}</li>
         <li>Direct deposit waits for the bank's file layout (V-19): every paycheck is a numbered check. Withholding orders are recorded, not deducted (P-06).</li></ul>`) +
+      card('Where the rates come from', table(src, [{ h: 'Rate', v: s => `${KIND[s.kind] || s.kind}, ${s.covers}` },
+        { h: 'Source', html: s => `${esc(s.publisher)}: ${link(s)}` },
+        { h: 'In effect', v: s => s.status === 'published' ? `${day(s.effective_from)}${s.effective_to ? ` to ${day(s.effective_to)}` : ' on'}` : '' },
+        { h: 'Status', html: s => s.status === 'published' ? pill('Published', 'ok') : pill('Not published yet', 'warn') },
+        { h: 'Checked', v: s => day(s.checked) }, { h: 'Next check', v: s => s.next_check ? `${day(s.next_check)}, ${s.checker}` : '' }],
+        { search: false, empty: 'No rate sources are loaded.' }) +
+        '<p class="muted small">The same official rates for every district, loaded by migration and never typed in here. Texas Education Agency sets none of them. Updating them each year: docs/knowledge-base/business-finance-sources/payroll-rates-update.md.</p>') +
       card('One-time adjustments', table([...adj].sort((a, b) => order[a.status] - order[b.status]), [{ h: 'Person', v: a => P[a.person] || '' }, { h: 'Amount', num: true, v: a => $(a.amount) }, { h: 'Why', k: 'note' },
         { h: 'Entered by', v: a => P[a.entered_by] || '' }, { h: 'Status', html: a => status(a.status) + (a.paid_run ? ` in ${esc(a.paid_run)}` : '') },
         { h: '', html: a => a.status === 'Pending' ? `<button class="sm" data-approve="${esc(a.id)}">Approve</button>` : esc(P[a.approved_by] ? `Approved by ${P[a.approved_by]}` : '') }],
