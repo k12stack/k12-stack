@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { statePill, perText, dueText, routeFields, routeFrom, countFields, waiverFields, passFields, passFrom, milesFields, vehicleFields,
-  dateFields, filedFields, eligText, countsHtml, rpcsFor, keptHtml, SERVICES, CATEGORIES, REPORTS, TABS } from '../transportation-reports.js';
+  dateFields, filedFields, eligText, countsHtml, rpcsFor, keptHtml, citeText, SERVICES, CATEGORIES, REPORTS, TABS } from '../transportation-reports.js';
 import MANIFEST from '../../stacks/manifest.js';
 
 const src = readFileSync(new URL('../transportation-reports.js', import.meta.url), 'utf8');
@@ -18,6 +18,16 @@ test('how sure a figure is reads as the server says it, and a suggestion asks to
   assert.match(statePill('Pause and confirm'), /pill warn.*Pause and confirm/);
   assert.match(statePill(undefined), /Pause and confirm/);
   assert.doesNotMatch(statePill('Worked out'), /ok/);
+});
+
+test('a rule names its section once, even when the source already names it', () => {
+  assert.equal(citeText({ citation: 'Tex. Transp. Code 545.2535 and 545.426', cite: '545.426' }), 'Tex. Transp. Code 545.2535 and 545.426');
+  assert.equal(citeText({ citation: 'Tex. Educ. Code ch. 34', cite: '34.002' }), 'Tex. Educ. Code ch. 34, 34.002');
+  assert.equal(citeText({ citation: 'Tex. Transp. Code 545.4261', cite: '545.426' }), 'Tex. Transp. Code 545.4261, 545.426');
+  assert.equal(citeText({ citation: 'Tex. Educ. Code 34.002' }), 'Tex. Educ. Code 34.002');
+  assert.equal(citeText({ cite: '34.002' }), '34.002');
+  assert.equal(citeText(null), '');
+  for (const f of [src, page]) assert.doesNotMatch(f, /citation[^`]*\$\{[^}]*cite\b[^}]*\}/, 'every rule line goes through citeText');
 });
 
 test('a cost per mile or rider is a figure, or says there is none yet', () => {
