@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
     @State private var draft = ""
+    @State private var askInfo = false
     @FocusState private var typing: Bool
 
     private let end = "end"
@@ -20,10 +21,8 @@ struct HomeView: View {
                         offline
                         sharingNote
                         workOrders
+                        tickets
                         waiting
-                        if model.entries.isEmpty, model.pending == nil {
-                            starters
-                        }
                         ForEach(model.entries) { entry in
                             row(entry)
                         }
@@ -59,6 +58,13 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        model.path.append(.upload)
+                    } label: {
+                        Label("Send a document", systemImage: "doc.badge.plus")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
                         model.path.append(.scan)
                     } label: {
                         Label("Scan", systemImage: "viewfinder")
@@ -78,6 +84,12 @@ struct HomeView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { askBar }
+            .sheet(isPresented: $askInfo) {
+                AskInfoSheet(offers: model.offers) { offer in
+                    askInfo = false
+                    Task { await model.open(offer) }
+                }
+            }
             .sheet(isPresented: $model.settingsOpen) {
                 SettingsView()
                     .environment(model)
@@ -100,6 +112,25 @@ struct HomeView: View {
                 case .scan: ScanView()
                 case let .campuses(key): CampusesView(focus: key)
                 case .staffMap: StaffMapView()
+                case let .decide(item): ToDoView(itemID: item.id, fallback: item)
+                case .upload: UploadView()
+                case let .payApp(cc): PayAppUploadView(cc: cc)
+                case .invoiceUpload: InvoiceUploadView()
+                case .quoteUpload: QuoteUploadView()
+                case let .release(run): ReleaseView(run: run)
+                case let .inspection(vehicle, kind): BusInspectionView(vehicle: vehicle, kind: kind)
+                case .tickets: ITTicketsView()
+                case let .ticket(id): ITTicketView(id: id)
+                case let .coding(id): RequisitionCodingView(id: id)
+                case let .invoiceException(id): InvoiceExceptionView(id: id)
+                case let .planningReview(objective, window): PlanningReviewView(objective: objective, window: window)
+                case let .federalEvidence(id): FederalEvidenceView(id: id)
+                case let .tripSchedule(id): TripScheduleView(id: id)
+                case let .busIncident(id): BusIncidentView(id: id)
+                case let .myAppraisal(id): AppraisalView(id: id, mine: true)
+                case let .appraisal(id): AppraisalView(id: id, mine: false)
+                case let .visitFeedback(id): VisitFeedbackView(id: id)
+                case let .elevateConference(item): ConferenceView(item: item)
                 }
             }
         }
@@ -229,6 +260,42 @@ struct HomeView: View {
         }
     }
 
+    /// The person's IT tickets, when the Technology department is theirs: the next one and the way to all of them.
+    @ViewBuilder private var tickets: some View {
+        if let list = model.itTickets, !list.open.isEmpty || (list.mayAssign && !list.waiting.isEmpty) {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeading(list.open.isEmpty ? "IT tickets" : "Your IT tickets: \(list.open.count) open")
+                if let next = list.next {
+                    NavigationLink(value: Route.ticket(next.id)) {
+                        HStack {
+                            ITTicketRow(ticket: next)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .pane()
+                }
+                if list.mayAssign, !list.waiting.isEmpty {
+                    Text(list.waiting.count == 1 ? "1 new ticket needs someone." : "\(list.waiting.count) new tickets need someone.")
+                        .font(.footnote)
+                        .padding(.horizontal, 4)
+                }
+                NavigationLink(value: Route.tickets) {
+                    Text("All IT tickets")
+                        .font(.footnote)
+                }
+                .padding(.horizontal, 4)
+            }
+        }
+    }
+
     /// What is waiting on the person, each thing on its own pane.
     @ViewBuilder private var waiting: some View {
         let miles = model.mileage.due()
@@ -294,25 +361,6 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private var starters: some View {
-        if !model.offers.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("You can ask")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(model.offers) { offer in
-                    Button(offer.title) {
-                        Task { await model.open(offer) }
-                    }
-                    .buttonStyle(.glass)
-                }
-                Text("With the app closed, say \"Hey Siri, ask K12 Stack\" and then what you need.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
     @ViewBuilder private func row(_ entry: Entry) -> some View {
         switch entry.body {
         case let .said(text):
@@ -329,10 +377,16 @@ struct HomeView: View {
             Label(text, systemImage: "exclamationmark.triangle.fill")
         case let .answer(reply, title):
             VStack(alignment: .leading, spacing: 6) {
-                AnswerCard(reply: reply, title: title)
-                if let link = model.webLink(reply.link) {
-                    Button("Open in K12 Stack") { openURL(link) }
-                        .font(.footnote)
+                AnswerCard(reply: reply, title: title, opens: true)
+                if !reply.steps.isEmpty {
+                    GuidedStepsView(steps: reply.steps)
+                } else if let place = AnswerPlace.button(for: reply) {
+                    // The answer's records on the phone's own screen. An answer with no such screen is whole on its
+                    // card, so nothing here sends the person to the website (2026-12-16).
+                    NavigationLink(value: Route.answer(place)) {
+                        Label(place.label, systemImage: "arrow.forward.circle")
+                    }
+                    .font(.footnote)
                 }
             }
         case let .measures(found):
@@ -394,6 +448,17 @@ struct HomeView: View {
 
     private var askBar: some View {
         HStack(alignment: .bottom, spacing: 8) {
+            // What the person can ask, and the Siri phrase, behind one button rather than a list on the screen.
+            if !model.offers.isEmpty {
+                Button {
+                    askInfo = true
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.title2)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel("Things you can ask")
+            }
             TextField(model.question == nil ? "Ask, or say what you need" : "Your answer", text: $draft, axis: .vertical)
                 .lineLimit(1...4)
                 .textFieldStyle(.plain)
@@ -432,5 +497,42 @@ struct SectionHeading: View {
             .font(.headline)
             .padding(.horizontal, 4)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The things the person can ask, each a button that asks it, and how to ask Siri with the app closed.
+private struct AskInfoSheet: View {
+    let offers: [Offer]
+    let ask: (Offer) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Tap one to ask it.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    ForEach(offers) { offer in
+                        Button(offer.title) { ask(offer) }
+                            .buttonStyle(.glass)
+                    }
+                    Text("With the app closed, say \"Hey Siri, ask K12 Stack\" and then what you need.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 8)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+            }
+            .navigationTitle("You can ask")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

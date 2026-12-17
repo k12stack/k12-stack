@@ -70,6 +70,40 @@ public struct Decision: Sendable, Equatable {
                 Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing changes on the invoice.", call: nil),
             ]
             note = "Accounts Payable has no decline step for an invoice. To dispute one, resolve it in K12 Stack."
+        case ("capital.pay_apps", "Certify"):
+            // A construction manager certifying that the work billed is in place (Capital 0010). The stack checks
+            // again that this person may, and that they did not enter it.
+            options = [
+                Option(choice: .approve, label: "Certify",
+                       effect: "Certifies the pay application. It goes to the construction director to approve.",
+                       call: .certify_pay_app),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to anyone.", call: nil),
+                Option(choice: .decline, label: "Return",
+                       effect: "Sends it back to the project manager with your reason, to fix with the contractor and enter again.",
+                       needsReason: true, call: .return_pay_app),
+            ]
+        case ("capital.pay_apps", "Approve"):
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the pay application. It becomes an invoice for Accounts Payable to pay.",
+                       call: .approve_pay_app),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to anyone.", call: nil),
+                Option(choice: .decline, label: "Return",
+                       effect: "Sends it back to the project manager with your reason, to fix with the contractor and enter again.",
+                       needsReason: true, call: .return_pay_app),
+            ]
+        case ("finance.invoice_inbox", "Enter"):
+            // An invoice someone outside Accounts Payable sent from their phone (Capital 0250). enter_inbox_invoice
+            // runs Finance's own enter_invoice as this person, so the match and duplicate checks run there.
+            options = [
+                Option(choice: .approve, label: "Enter",
+                       effect: "Enters the invoice against its purchase order. Finance's match to the order and to what was received runs first.",
+                       call: .enter_inbox_invoice),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to anyone.", call: nil),
+                Option(choice: .decline, label: "Send back",
+                       effect: "Sends it back to whoever sent it, with your reason. Nothing is entered.",
+                       needsReason: true, call: .return_inbox_invoice),
+            ]
         case ("finance.expense_reports", _):
             // A staff member's month of mileage (or other travel) that reached their supervisor (Core 0232). Finance's
             // decide_expense_report checks again that this person may approve it.
@@ -81,6 +115,109 @@ public struct Decision: Sendable, Equatable {
                 Option(choice: .decline, label: "Return",
                        effect: "Sends it back to the employee with your reason, so they can fix it and send it again.",
                        needsReason: true, call: .decide_expense_report),
+            ]
+        case ("transportation.trips", "tr-trip") where FieldTrip.step(fromKey: item.key) == "approve":
+            // A field or extracurricular trip waiting on its approver (Transportation 0245). tr_decide_trip checks
+            // again that this person may decide it, that they didn't ask for it, and that nothing on its check card
+            // stops it. Approving records the trip's estimated cost, and the trip goes to Transportation to schedule.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the trip and records its estimated cost. Transportation then schedules the bus and driver.",
+                       call: .tr_decide_trip),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to whoever asked.", call: nil),
+                Option(choice: .decline, label: "Deny", effect: "Denies the trip. Whoever asked sees your reason with it.",
+                       needsReason: true, call: .tr_decide_trip),
+            ]
+            note = "Transportation has no hold step for a trip, so Hold only keeps it on your list."
+        case ("finance.needs_me", "Decide a budget transfer"):
+            // Moving budget from one account to another (Finance 0086). decide_budget_transfer checks again that this
+            // person may, within their limit, and that it isn't their own request, and that the money is still there.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Moves the budget. Finance checks again that the account it comes from still has it.",
+                       call: .decide_budget_transfer),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to the requester.", call: nil),
+                Option(choice: .decline, label: "Deny", effect: "Denies the transfer. The requester sees your reason.",
+                       needsReason: true, call: .decide_budget_transfer),
+            ]
+            note = "Finance has no hold step for a budget transfer, so Hold only keeps it on your list."
+        case ("finance.needs_me", "Post a journal entry"):
+            // A draft entry someone else wrote (Finance 0091). post_journal_entry checks again that it balances, that its
+            // month is open, and that this person didn't write it.
+            options = [
+                Option(choice: .approve, label: "Post it",
+                       effect: "Posts the entry to the books. Finance checks again that it balances and that its month is open.",
+                       call: .post_journal_entry),
+                Option(choice: .hold, label: "Hold", effect: "Leaves the draft waiting on your list. Nothing is posted.", call: nil),
+            ]
+            note = "Finance has no step to send a draft entry back. If it is wrong, tell whoever wrote it."
+        case ("finance.needs_me", "Pay before it is late"):
+            // Approved invoices near their prompt-payment day (Finance 0003). create_payment_run gathers every invoice
+            // that is ready to pay into one draft run; releasing it is a separate step, with Face ID.
+            options = [
+                Option(choice: .approve, label: "Build the run",
+                       effect: "Builds a draft payment run of every invoice ready to pay. Nothing is paid until someone releases it with Face ID.",
+                       call: .create_payment_run),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it on your list. Nothing is built.", call: nil),
+            ]
+            note = "Nothing to decline here: the invoices are already approved."
+        case ("planning.approve", _):
+            // A campus or district improvement plan submitted for approval (Planning 0214). pf_decide_plan checks again
+            // that this person may, that they didn't submit it, and that nothing the plan needs is missing.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the plan. Its content is sealed, and whoever submitted it is told.",
+                       call: .pf_decide_plan),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to whoever submitted it.", call: nil),
+                Option(choice: .decline, label: "Return",
+                       effect: "Sends it back with your reason, so whoever submitted it can change it and submit it again.",
+                       needsReason: true, call: .pf_decide_plan),
+            ]
+            note = "Planning has no hold step for a plan, so Hold only keeps it on your list."
+        case ("planning.action", _):
+            // An action step of a plan's strategy, assigned to this person (Planning 0214).
+            options = [
+                Option(choice: .approve, label: "Mark it done",
+                       effect: "Marks the step done, with your note on how it went if you add one. The plan shows it.",
+                       call: .pf_complete_action),
+                Option(choice: .hold, label: "Not yet", effect: "Leaves it on your list. Nothing changes on the plan.", call: nil),
+            ]
+            note = "To change or drop the step, ask whoever leads the plan."
+        case ("federal_programs.review", _):
+            // Documentation a campus submitted for a federal requirement (Federal Programs 0221). fp_review checks again
+            // that this person reviews it and that they didn't submit it.
+            options = [
+                Option(choice: .approve, label: "Accept",
+                       effect: "Accepts the documentation. The requirement is met, and whoever submitted it is told.",
+                       call: .fp_review),
+                Option(choice: .hold, label: "Under review",
+                       effect: "Marks it under review, so whoever submitted it sees that you have it.",
+                       call: .fp_review),
+                Option(choice: .decline, label: "Return",
+                       effect: "Sends it back with what is missing, so the campus can file it and submit it again.",
+                       needsReason: true, call: .fp_review),
+            ]
+        case ("governance.owned", "directive"):
+            // A Board directive this person owns (Governance 0167). save_directive checks again that this person may
+            // close it; Board Services closes it otherwise.
+            options = [
+                Option(choice: .approve, label: "Mark it done",
+                       effect: "Closes the directive as done, with your note on how it was completed.",
+                       needsReason: true, call: .save_directive),
+                Option(choice: .hold, label: "Hold", effect: "Keeps it open on your list. Nothing changes.", call: nil),
+                Option(choice: .decline, label: "Drop it",
+                       effect: "Closes the directive as dropped, with your reason.",
+                       needsReason: true, call: .save_directive),
+            ]
+        case ("governance.owned", "priority"):
+            options = [
+                Option(choice: .approve, label: "Mark it done",
+                       effect: "Marks the priority done, with your note.",
+                       needsReason: true, call: .save_priority),
+                Option(choice: .hold, label: "Keep it going", effect: "Keeps it active on your list. Nothing changes.", call: nil),
+                Option(choice: .decline, label: "Drop it",
+                       effect: "Marks the priority dropped, with your reason.",
+                       needsReason: true, call: .save_priority),
             ]
         default:
             return nil
@@ -129,10 +266,46 @@ public struct Decision: Sendable, Equatable {
             return .object(["p_req": id, "p_decision": .string(option.choice == .hold ? "Returned" : "Denied"), "p_reason": .string(reason)])
         case .approve_invoice:
             return .object(["p_invoice": id])
+        case .certify_pay_app, .approve_pay_app:
+            return .object(["p_id": id])
+        case .return_pay_app:
+            return .object(["p_id": id, "p_reason": .string(reason)])
+        case .enter_inbox_invoice:
+            return .object(["p_id": id])
+        case .return_inbox_invoice:
+            return .object(["p_id": id, "p_reason": .string(reason)])
+        case .tr_decide_trip:
+            guard let trip = FieldTrip.id(fromKey: item.key) else { return nil }
+            var args: [String: JSONValue] = ["p_id": .string(trip), "p_approve": .bool(option.choice == .approve)]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
+        case .decide_budget_transfer:
+            var args: [String: JSONValue] = ["p_id": id, "p_approve": .bool(option.choice == .approve)]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
+        case .post_journal_entry:
+            return .object(["p_entry": id])
+        case .create_payment_run:
+            return .object([:])
         case .decide_expense_report:
             var args: [String: JSONValue] = ["p_report": id, "p_approve": .bool(option.choice == .approve)]
             if !reason.isEmpty { args["p_note"] = .string(reason) }
             return .object(args)
+        case .pf_decide_plan:
+            var args: [String: JSONValue] = ["p_id": id, "p_approve": .bool(option.choice == .approve)]
+            if !reason.isEmpty { args["p_reason"] = .string(reason) }
+            return .object(args)
+        case .pf_complete_action:
+            var args: [String: JSONValue] = ["p_id": id]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
+        case .fp_review:
+            let accept: JSONValue = option.choice == .approve ? .bool(true) : option.choice == .decline ? .bool(false) : .null
+            var args: [String: JSONValue] = ["p_requirement": id, "p_accept": accept]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
+        case .save_directive, .save_priority:
+            return .object(["p_id": id, "p_fields": GovernanceItem.fields(option, reason: reason)])
         default:
             return nil
         }
@@ -141,7 +314,25 @@ public struct Decision: Sendable, Equatable {
     /// Said once the choice is done.
     public static func done(_ option: Option) -> String {
         switch (option.choice, option.call) {
+        case (.approve, .some(.pf_decide_plan)): return "Approved. The plan is sealed, and whoever submitted it is told."
+        case (.decline, .some(.pf_decide_plan)): return "Returned with your reason. Whoever submitted it is told."
+        case (.approve, .some(.pf_complete_action)): return "Marked done. The plan shows it."
+        case (.approve, .some(.fp_review)): return "Accepted. Whoever submitted it is told."
+        case (.hold, .some(.fp_review)): return "Marked under review. Whoever submitted it sees that you have it."
+        case (.decline, .some(.fp_review)): return "Returned with what is missing. The campus is told."
+        case (.approve, .some(.save_directive)), (.approve, .some(.save_priority)): return "Marked done, with your note."
+        case (.decline, .some(.save_directive)), (.decline, .some(.save_priority)): return "Dropped, with your reason."
+        case (.hold, nil) where option.label == "Not yet": return "Not yet. It stays on your list."
+        case (.approve, .some(.certify_pay_app)): return "Certified. It goes to the construction director next."
+        case (.approve, .some(.approve_pay_app)): return "Approved. Accounts Payable pays it next."
+        case (.approve, .some(.enter_inbox_invoice)): return "Entered. Whoever sent it is told where it stands."
+        case (.approve, .some(.tr_decide_trip)): return "Approved. It goes to Transportation to schedule."
+        case (.decline, .some(.tr_decide_trip)): return "Denied, with your reason. Whoever asked sees it."
+        case (.approve, .some(.post_journal_entry)): return "Posted to the books."
+        case (.approve, .some(.create_payment_run)): return "Built a draft payment run. It waits for someone to release it with Face ID."
         case (.approve, _): return "Approved."
+        case (.decline, .some(.return_pay_app)): return "Sent back to the project manager with your reason."
+        case (.decline, .some(.return_inbox_invoice)): return "Sent back to whoever sent it, with your reason."
         case (.hold, nil): return "Held. It stays on your list."
         case (.hold, _): return "Sent back to the requester with your reason."
         case (.decline, _):

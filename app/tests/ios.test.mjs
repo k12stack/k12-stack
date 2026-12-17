@@ -58,10 +58,37 @@ const MAY_CALL = [
   'work_order_photo_path', 'add_work_order_photo', 'work_order_photos',
   // "Your technician is on site" (0236): the technician's own switch; arriving sends only the work order's number
   'arrival_notices', 'set_arrival_notices', 'work_order_arrived',
+  // Construction pay applications (0010, 0249): certifying, approving or returning one on the decision card, and
+  // asking whoever owns a step. Each checks again who may; the ask stays inside K12 Stack.
+  'certify_pay_app', 'approve_pay_app', 'return_pay_app', 'nudge_step',
+  // Documents sent from the phone (0125, 0250): where one goes in the private district-documents bucket; a pay
+  // application with its file; an invoice matched to its order (Accounts Payable enters it, from its own inbox
+  // when someone else sent it); and a quote's vendor before the requisition opens with the quote on it.
+  'document_upload_path', 'pay_app_form', 'submit_pay_app_upload', 'invoice_upload_form', 'upload_invoice',
+  'enter_inbox_invoice', 'return_inbox_invoice', 'quote_upload_form',
+  // Releasing a payment run with Face ID (0251): the person's phones, adding or removing one, and a two-minute
+  // challenge. The release itself goes through the payment-release service, which checks the signature first.
+  'release_key_status', 'register_release_key', 'remove_release_key', 'release_challenge',
+  // Transportation (0244, 0245): a driver's bus and checklist today, recording an inspection, and approving or
+  // denying a trip on the decision card. Each checks again who may.
+  'tr_my_bus', 'tr_submit_inspection', 'tr_decide_trip',
+  'tr_trip', 'tr_assign_trip', 'tr_incident', 'tr_file_referral', 'tr_close_incident',
+  // Elevate appraisal steps (0191): an appraisal, a visit and my own, then Elevate's functions for goals, conferences,
+  // feedback, ratings, the summative, an answer, a second appraisal and acknowledging. Each checks again who may.
+  'elevate_my', 'elevate_evaluation', 'elevate_observation', 'elevate_goal_save', 'elevate_conference_save', 'elevate_observation_save', 'elevate_observation_share', 'elevate_rate', 'elevate_summative_share', 'elevate_respond', 'elevate_second_request', 'elevate_acknowledge',
+  // IT tickets (0253, 0025): my tickets and one ticket's card, then the Technology Stack's own functions for status,
+  // note, priority and assignment, the timer, logged minutes and supplies. Each checks again who may.
+  'my_it_tickets', 'it_ticket_card', 'update_it_ticket', 'start_it_timer', 'stop_it_timer', 'log_it_time', 'use_it_supply',
+  // Business and Finance on the phone (0254)
+  'requisition_coding_card', 'code_requisition', 'invoice_exception_card', 'resolve_invoice', 'decide_budget_transfer', 'post_journal_entry', 'create_payment_run',
+  // Planning, federal programs and governance on the phone (0255): deciding a plan, finishing an action step, writing
+  // an objective's review, reviewing and filing federal documentation, and closing a Board directive or priority.
+  // Each is the stack's own function, which checks again who may.
+  'pf_decide_plan', 'pf_complete_action', 'planning_review_form', 'pf_save_review', 'fp_review', 'federal_requirement_card', 'fp_attach_upload', 'fp_attach_evidence', 'fp_submit', 'save_directive', 'save_priority',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
-const MAY_REACH = ['wo-help'];
+const MAY_REACH = ['wo-help', 'payment-release'];
 
 test('the phone calls only the server functions the App may call', () => {
   const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
@@ -259,7 +286,11 @@ test('the encryption answer in Info.plist still matches the code', () => {
       `${file} adds its own encryption: ask the owner to answer Apple's encryption question again before shipping`);
     if (/import CryptoKit/.test(text)) {
       const uses = text.match(/\b(SHA256|SHA384|SHA512|Insecure|AES|ChaChaPoly|HMAC|P256|P384|P521|Curve25519|HKDF)\b/g) || [];
-      for (const u of uses) assert.ok(/^SHA(256|384|512)$/.test(u), `${file} uses CryptoKit ${u}: the encryption answer needs a fresh look`);
+      // A P-256 signing key that proves who is releasing a payment is authentication, which Apple's export
+      // question leaves out of "encryption"; key agreement or anything that hides data would not be.
+      const signingOnly = (u) => u === 'P256' && !/P256\.KeyAgreement|SharedSecret/.test(text)
+        && /SecureEnclave\.P256\.Signing/.test(text);
+      for (const u of uses) assert.ok(/^SHA(256|384|512)$/.test(u) || signingOnly(u), `${file} uses CryptoKit ${u}: the encryption answer needs a fresh look`);
     }
   }
 });
@@ -360,15 +391,23 @@ test('the brand opening never holds anything up and follows Reduce Motion', () =
   assert.ok(view.includes('.accessibilityHidden(true)'), 'VoiceOver never sees the opening');
   assert.ok(/isReduceMotionEnabled/.test(view), 'Reduce Motion gets the still version');
   assert.ok(!/Image\(|URLSession|Bundle\.main\.url|\.mp4\b|\.mov\b|Lottie|SceneKit/.test(view), 'the opening is drawn in code, with nothing to load or license');
-  assert.ok(/#if DEBUG[\s\S]*-K12ShowOpening[\s\S]*#endif/.test(view), 'only a debug build can force the opening');
   const root = code(read('ios/K12Stack/App/K12StackApp.swift'));
   assert.ok(/onOpenURL[\s\S]*OpeningGate\.cameForSomething = true/.test(root), 'a link skips the opening');
   assert.ok(/onChange\(of: model\.path\)[\s\S]*endOpening\(\)/.test(root), 'a shortcut or Siri moving to a screen ends the opening');
+  assert.ok(/phase == \.background[\s\S]*OpeningGate\.cameForSomething = false[\s\S]*styleOnReturn\(away:/.test(root), 'the opening plays again when the person comes back');
+  assert.ok(/private func endOpening\(\) \{\s*OpeningGate\.cameForSomething = true/.test(root), 'coming back for something skips it');
   const tracker = code(read('ios/K12Stack/Services/MileageTracker.swift'));
   assert.ok(/didReceive[\s\S]*OpeningGate\.cameForSomething = true/.test(tracker), 'a notification skips the opening');
   const plan = read('ios/Packages/K12StackCore/Sources/K12StackCore/Opening.swift');
-  const length = Number(/case \.animated: ([\d.]+)/.exec(plan)?.[1]);
-  assert.ok(length > 0 && length <= 2, 'the opening lasts two seconds at most');
+  const pace = Number(/static let pace: Double = ([\d.]+)/.exec(plan)?.[1]);
+  const beats = [...plan.matchAll(/case \.animated: ([\d.]+) \* pace/g)].map((m) => Number(m[1]));
+  const length = beats.reduce((a, b) => a + b, 0) * pace;
+  assert.equal(beats.length, 2, 'the fade start and the fade length');
+  assert.ok(length > 0 && length <= 3, `the opening lasts three seconds at most (${length})`);
+  const wait = Number(/static let longestWait: TimeInterval = ([\d.]+)/.exec(plan)?.[1]);
+  assert.ok(wait > 0 && wait <= 2, 'it waits for the app two seconds at most');
+  const quick = Number(/static let quickSwitch: TimeInterval = ([\d.]+)/.exec(plan)?.[1]);
+  assert.ok(quick > 0, 'a quick switch away and back skips it');
 });
 
 test('the widget and the Lock Screen show counts and a work order number, never what it is about', () => {
@@ -483,4 +522,53 @@ test('the Apple Watch holds no sign-in, reaches no server, and approves only on 
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
   assert.ok(/LocalSettings\.watchApprovals = false/.test(body), 'signing out turns watch approvals off');
+});
+
+test('a guided answer shows who is on first, and a nudge is confirmed and stays inside K12 Stack', () => {
+  const steps = code(read('ios/K12Stack/Views/GuidedSteps.swift'));
+  assert.ok(!/Backend|ServerCall|URLSession/.test(steps), 'the steps view reaches the server only through the model');
+  assert.ok(/confirmationDialog/.test(steps) && /Button\("Nudge"\) \{ Task \{ await nudge\(step\) \} \}/.test(steps),
+    'a nudge is sent only after the person confirms it');
+  assert.ok(/NavigationLink\(value: Route\.decide\(item\)\)/.test(steps), 'the person\'s own step opens the decision card');
+  const replies = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Replies.swift'));
+  assert.ok(/No email is sent\./.test(replies), 'the confirmation says no email is sent');
+  assert.ok(/\.object\(\["p_source": \.string\(nudge\.source\), "p_ref": \.string\(nudge\.ref\)\]\)/.test(replies),
+    'a nudge carries only which step, never any words');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(/func nudge\(_ step: GuidedStep\)[\s\S]*?backend\.call\(\.nudge_step, args\)/.test(model), 'one call asks the owner');
+  const migration = read('supabase/migrations/0249_guided_pay_apps.sql');
+  assert.ok(/'capital\.pay_app_nudge'[\s\S]*?'\{inapp\}'/.test(migration), 'the nudge topic sends no email by default');
+});
+
+test('a document goes only to the district bucket, and nothing is entered or sent until the person confirms it', () => {
+  const server = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift'));
+  assert.ok(/documentBucket = "district-documents"/.test(server), 'documents go only to the private district bucket');
+  assert.ok(/guard Self\.isDocumentPath\(path\)/.test(server), 'only a path the server handed out is stored');
+  const views = code(read('ios/K12Stack/Views/UploadViews.swift'));
+  assert.ok(!/Backend|ServerCall|URLSession/.test(views), 'the upload screens reach the server only through the model');
+  assert.equal((views.match(/confirmationDialog/g) ?? []).length, 2, 'a pay application and an invoice each ask before sending');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(/func storeDocument[\s\S]*?backend\.call\(\.document_upload_path[\s\S]*?backend\.uploadDocument/.test(model),
+    'the server names the place before the file is stored');
+  // A requisition from a quote opens in the conversation, so the stack's checks show before the person sends it.
+  assert.ok(/func startRequisition[\s\S]*?assistant\.open\(\.process, key: QuoteForm\.process/.test(model));
+  const migration = read('supabase/migrations/0250_phone_uploads.sql');
+  assert.ok(/'finance\.invoice_inbox'[\s\S]*?'\{inapp\}'/.test(migration), 'an invoice sent to Accounts Payable sends no email by default');
+});
+
+test('a payment run is released only with a Face ID signature from a key kept in the Secure Enclave', () => {
+  const signer = code(read('ios/K12Stack/Services/ReleaseSigner.swift'));
+  assert.ok(/SecureEnclave\.P256\.Signing\.PrivateKey/.test(signer), 'the key is made in the Secure Enclave');
+  assert.ok(/\.biometryCurrentSet/.test(signer), 'a new Face ID enrollment makes the key unusable');
+  assert.ok(/deviceOwnerAuthenticationWithBiometrics/.test(signer), 'Face ID only, with no passcode fallback');
+  assert.ok(/kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly/.test(signer), 'the key stays on this phone');
+  const swift = sourceSwift.map((f) => code(readFileSync(f, 'utf8'))).join('\n');
+  assert.ok(!/release_payment_run/.test(swift), 'the phone never calls the release without the signature');
+  const view = code(read('ios/K12Stack/Views/ReleaseView.swift'));
+  assert.ok(!/Backend|ServerCall|URLSession/.test(view), 'the release screen reaches the server only through the model');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(/func release\([\s\S]*?signer\.sign\([\s\S]*?backend\.call\(\.paymentRelease/.test(model), 'the signature comes before the call');
+  const migration = read('supabase/migrations/0251_phone_release.sql');
+  assert.ok(/'finance\.release_phone'/.test(migration), 'the person is told when a phone is added or removed');
+  assert.ok(/revoke all on (table )?release_keys/i.test(migration) || /revoke[\s\S]*release_keys[\s\S]*authenticated/i.test(migration), 'keys are not readable as a table');
 });

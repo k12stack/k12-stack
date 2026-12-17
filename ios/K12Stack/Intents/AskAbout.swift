@@ -19,6 +19,8 @@ enum TopicChoice: String, AppEnum {
     case myRequests
     case stock
     case budgetAccount
+    case bus
+    case myTrips
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Question"
 
@@ -63,6 +65,12 @@ enum TopicChoice: String, AppEnum {
         .budgetAccount: DisplayRepresentation(
             title: "Money in a budget account",
             synonyms: ["is there money in my account", "is there money in this account", "my budget account"]),
+        .bus: DisplayRepresentation(
+            title: "Where a bus is",
+            synonyms: ["where is the bus", "where's my bus", "is the bus late", "is the bus running late"]),
+        .myTrips: DisplayRepresentation(
+            title: "Where my trips stand",
+            synonyms: ["where do my trips stand", "my field trips", "is my trip approved", "who has my trip"]),
     ]
 
     var topic: AskTopic {
@@ -74,7 +82,7 @@ enum TopicChoice: String, AppEnum {
 /// maintenance hears maintenance, technology hears technology, and someone who reads both hears both.
 struct AskAboutIntent: AppIntent {
     static let title: LocalizedStringResource = "Ask K12 Stack a question"
-    static let description = IntentDescription("Hear one of K12 Stack's answers: approvals, work orders, time to resolve, cleanliness, your KPIs, contractor pay, old invoices, leave, your requests, stock or a budget account.")
+    static let description = IntentDescription("Hear one of K12 Stack's answers: approvals, work orders, time to resolve, cleanliness, your KPIs, contractor pay, old invoices, leave, your requests, stock, a budget account, a bus or your trips.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Question", requestValueDialog: "What would you like to know?")
