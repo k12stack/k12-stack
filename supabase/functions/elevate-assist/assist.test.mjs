@@ -60,27 +60,18 @@ test('the prompts fence the notes, forbid ratings and never ask about a student'
   }
 });
 
-test('a person\'s own key makes the provider, says so, and is asked for as their own', async () => {
-  const { personalEnv } = await import('./assist.js');
-  assert.equal(personalEnv(null, () => ''), null);
-  const env = personalEnv({ provider: 'anthropic', model: 'claude-test', key: 'sk-ant-xyz' }, k => (k === 'ALLOWED_ORIGIN' ? 'https://x' : 'deploy'));
-  assert.deepEqual(['LLM_PROVIDER', 'LLM_MODEL', 'LLM_VENDOR', 'ANTHROPIC_API_KEY', 'ALLOWED_ORIGIN'].map(env), ['anthropic', 'claude-test', 'Anthropic (own key)', 'sk-ant-xyz', 'https://x']);
+test('a person\'s own key is asked for as their own', async () => {
   const rpc = fakeDb({ allowed: true, use: 'rules' });
   await suggest(rpc, { ...model('[]'), own: true }, 'o', 'Dimensions');
   assert.equal(rpc.calls[0][1].p_personal, true);
 });
 
-test('transcribing: only with an OpenAI-shaped key of one\'s own, and saved marked with its model', async () => {
+test('voice notes are never sent to a model, whatever the database says', async () => {
   const { transcribe } = await import('./assist.js');
-  const calls = []; const rpc = async (n, a) => { calls.push([n, a]); return n === 'elevate_transcribe_input' ? { allowed: true, path: 'org/v/h.webm', mime: 'audio/webm', name: 'Voice note' } : { allowed: true }; };
-  const none = await transcribe(rpc, async () => new Blob(['x']), { provider: 'anthropic', key: 'k' }, 'f1');
-  assert.equal(none.transcribed, false); assert.match(none.why, /OpenAI key/);
-  let sent;
-  const fetchFn = async (url, init) => { sent = [url, init.headers.Authorization, init.body.get('model')]; return { ok: true, json: async () => ({ text: ' Pairs compared results. ' }) }; };
-  const out = await transcribe(rpc, async () => new Blob(['x'], { type: 'audio/webm' }), { provider: 'openai', key: 'sk-1', model: 'gpt' }, 'f1', fetchFn);
-  assert.deepEqual(sent, ['https://api.openai.com/v1/audio/transcriptions', 'Bearer sk-1', 'whisper-1']);
-  assert.equal(out.transcribed, true);
-  assert.deepEqual(calls.at(-1), ['elevate_visit_file_transcript', { p_id: 'f1', p_text: 'Pairs compared results.', p_by: 'model', p_model: 'whisper-1' }]);
-  const refused = await transcribe(async () => ({ allowed: false, reason: 'no' }), async () => null, { provider: 'openai', key: 'k' }, 'f1');
+  const refused = await transcribe(async () => ({ allowed: false, reason: 'no' }), 'f1');
   assert.equal(refused.allowed, false);
+  const calls = [];
+  const out = await transcribe(async (n, a) => { calls.push(n); return { allowed: true, path: 'org/v/h.webm' }; }, 'f1');
+  assert.equal(out.transcribed, false);
+  assert.deepEqual(calls, ['elevate_transcribe_input']);
 });

@@ -1,7 +1,9 @@
 // Help on a work order: a short chat that walks a technician through troubleshooting, with a photo if they add one.
 // The model is ChatGPT (OpenAI) or Claude (Anthropic), through the district's own key or the person's own key, and
 // nothing else: the two addresses below are the only places this service sends anything, and send() below is the
-// only place it sends from. Everything sent goes through the personal-information filter first (outbound()).
+// only place it sends from, through the shared outbound gate (../_shared/outbound.js, policy R7). Everything sent goes
+// through the shared personal-information filter first (outbound()), and the district's AI log records how many
+// details of each kind were taken out, never the text (ai_outbound_note, 0271).
 // rpc(name, args) runs as the signed-in person; serviceRpc(name, args) runs with the service key and is used only to
 // read the district's key (wo_help_key) after the database said yes for this person and this work order.
 export const ALLOWED = {
@@ -9,6 +11,7 @@ export const ALLOWED = {
   openai: 'https://api.openai.com/v1/chat/completions',
 };
 import { scrub } from './pii.js';
+import { outboundFetch, logEntry, textOf } from '../_shared/outbound.js';
 
 const VENDOR = { anthropic: 'Anthropic', openai: 'OpenAI' };
 export const LIMITS = { turns: 12, text: 2000, image: 3_000_000, tokens: 900 };
@@ -62,21 +65,31 @@ export function conversation(messages, image) {
 // one, so the phone asks people not to photograph students or anything with a name on it.
 export function outbound(input, chat, filter = scrub) {
   let count = 0;
+  const removed = {};
   const clean = (value) => {
-    if (typeof value === 'string') { const r = filter(value); count += r.count; return r.text; }
+    if (typeof value === 'string') {
+      const r = filter(value); count += r.count;
+      for (const [k, n] of Object.entries(r.removed ?? (r.count ? { filtered: r.count } : {}))) removed[k] = (removed[k] ?? 0) + n;
+      return r.text;
+    }
     if (Array.isArray(value)) return value.map(clean);
     if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clean(v)]));
     return value;
   };
   const facts = clean(input ?? {});
   const turns = chat.turns.map(t => ({ role: t.role, text: clean(t.text) }));
-  return { input: facts, chat: { turns, photo: chat.photo }, count };
+  return { input: facts, chat: { turns, photo: chat.photo }, count, removed };
 }
 
-// The one place this service sends anything, and only to the two allowed addresses.
-export async function send(req, fetchFn = fetch) {
+// What the filter did, in the shape the outbound gate checks: text that has been through it, going to an outside provider.
+export const screened = out => ({ allowed: true, destination: 'external', removed: out.removed ?? {}, refused: [] });
+
+// The one place this service sends anything, and only to the two allowed addresses, through the outbound gate.
+// fetchFn is for tests; the gate refuses anything that hasn't been through the filter.
+export async function send(req, s, fetchFn) {
   if (!Object.values(ALLOWED).includes(req.url)) throw new Error('Not an allowed address.');
-  return fetchFn(req.url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...req.headers }, body: JSON.stringify(req.body), signal: AbortSignal.timeout(60000) });
+  return outboundFetch(req.url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...req.headers }, body: JSON.stringify(req.body), signal: AbortSignal.timeout(60000) },
+    { purpose: 'ai', screened: s, fetchFn });
 }
 
 export function request(provider, model, key, sys, chat) {
@@ -99,7 +112,7 @@ export function answerText(provider, json) {
   return String(json?.choices?.[0]?.message?.content ?? '').trim();
 }
 
-export async function help(rpc, serviceRpc, mine, body, fetchFn = fetch, filter = scrub) {
+export async function help(rpc, serviceRpc, mine, body, fetchFn, filter = scrub) {
   const id = String(body?.work_order ?? '').trim();
   const chat = conversation(body?.messages, body?.image);
   if (!id || !chat) return { status: 400, out: { error: 'Which work order, and what is the question?' } };
@@ -114,10 +127,16 @@ export async function help(rpc, serviceRpc, mine, body, fetchFn = fetch, filter 
     if (!k?.key || k.model !== c.model || k.provider !== c.provider) return { status: 502, out: { error: 'The district\'s key could not be read. Ask whoever set it up to save it again.' } };
     key = k.key;
   }
-  const out = outbound(gate.input, chat, filter);
+  // The district's own people's names in what would go out (ai_names_in_text, 0271): read with the service key for the
+  // district the database named, never the request's. If the check can't run, nothing is sent.
+  const names = await serviceRpc('ai_names_in_text', { p_org: gate.org, p_text: textOf({ input: gate.input, turns: chat.turns.map(t => t.text) }) }).catch(() => null);
+  if (!Array.isArray(names)) return { status: 503, out: { error: 'Names could not be checked just now, so nothing was sent. Try again.' } };
+  const out = outbound(gate.input, chat, t => filter(t, { names }));
   const req = request(c.provider, c.model, key, system(out.input, body?.language === 'es' ? 'es' : 'en'), out.chat);
   if (!Object.values(ALLOWED).includes(req.url)) return { status: 500, out: { error: 'Not an allowed address.' } };
-  const r = await send(req, fetchFn);
+  const s = screened(out);
+  Promise.resolve(rpc('ai_outbound_note', logEntry('wo-help', { vendor: c.vendor, model: c.model, host: new URL(req.url).host }, s))).catch(() => null);
+  const r = await send(req, s, fetchFn);
   if (!r.ok) {
     const why = r.status === 401 || r.status === 403 ? 'The key was not accepted.' : r.status === 429 ? 'The model is busy or the key is out of credit.' : `The model answered ${r.status}.`;
     return { status: 502, out: { error: why } };

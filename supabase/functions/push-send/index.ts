@@ -7,6 +7,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { kickAllowed } from "../_shared/kick.js";
 import { send } from "../_shared/webpush.js";
+import { gated, screenDelivery } from "../_shared/outbound.js";
 
 const PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
 const PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
@@ -40,8 +41,10 @@ Deno.serve(async (req: Request) => {
     const later = new Date(Date.now() + 2 ** (m.attempts + 1) * 60_000).toISOString();
     try {
       // What the phone shows: the stack and the ask. It opens the App, where the words are.
-      const r = await send(m.sub, JSON.stringify({ title: m.title, body: m.body, tag: m.topic, url: "/me" }),
-        { publicKey: PUBLIC, privateKey: PRIVATE, subject: SUBJECT });
+      // R7: personal identifiers are filtered out of every notification before it leaves
+      const s = screenDelivery({ title: m.title ?? "", body: m.body ?? "" });
+      const r = await send(m.sub, JSON.stringify({ title: s.value.title, body: s.value.body, tag: m.topic, url: "/me" }),
+        { publicKey: PUBLIC, privateKey: PRIVATE, subject: SUBJECT }, gated({ purpose: "delivery", screened: s }));
       if (r.ok) {
         sent++;
         await db.from("push_outbox").update({ status: "Sent", error: null, sent_at: new Date().toISOString() }).eq("id", m.id);

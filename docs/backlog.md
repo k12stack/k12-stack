@@ -19,6 +19,12 @@ Work that is worth doing and is not in the current work order. One line each. No
   - Add Tex. Bus. & Com. Code ch. 322 and 15 U.S.C. 7001 to the legal baseline by GOVERNANCE.md (15 U.S.C. § 7001 is on the known-gaps list until then; the inventory does not read Bus. & Com. Code citations yet).
 - Owner decision: deploy `wo-intake`, `lti`, `mcp` and `canva` with their secrets, or leave them off; if off, their screens should say "Not connected in this demo" instead of failing.
 
+- Outbound gate (0271) follow-ons, one line each, not built:
+  - Settings screen for a district's own model server (ai_internal_server_save/status/remove exist; no screen calls them yet).
+  - Catch a first or last name on its own, and names of people outside the district with uncommon first names (today: the district's own people, common first names with a surname, and a title or "student" before a name).
+  - Work order help chat on the district's own model server (today it reaches only OpenAI or Anthropic).
+  - Run the AGCM site's model calls through the same gate when it moves into this repository.
+
 ## Business and Finance
 - Records: a default retention series per kind of finance record (bank statements and reconciliations GR1025-28, receipts GR1025-27a, journals GR1025-30c and 30d, payables GR1025-26a), attested by the district's records management officer, so `classify_record` does not have to be run one record at a time. The series texts are in the baseline since 0115.
 - Year-end accrual: show accrued orders as the old year's spending on the Budget screen too. Today the budget subledger records the expense when the invoice is approved; budget to actual, which reads the journal, is already right.

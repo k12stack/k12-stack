@@ -5,6 +5,7 @@
 // with code 21610, which turns texts off for that sub here too.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { kickAllowed } from "../_shared/kick.js";
+import { outboundFetch, screenDelivery } from "../_shared/outbound.js";
 
 const SID = Deno.env.get("TWILIO_ACCOUNT_SID") ?? "";
 const TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN") ?? "";
@@ -27,13 +28,15 @@ function e164(raw: string): string | null {
 }
 
 async function sendOne(to: string, body: string) {
-  const form = new URLSearchParams({ To: to, Body: body });
+  // R7: personal identifiers (SSNs, birth dates, ID numbers) are filtered out of every text before it leaves
+  const s = screenDelivery(body);
+  const form = new URLSearchParams({ To: to, Body: s.value });
   if (FROM.startsWith("MG")) form.set("MessagingServiceSid", FROM); else form.set("From", FROM);
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${SID}/Messages.json`, {
+  const res = await outboundFetch(`https://api.twilio.com/2010-04-01/Accounts/${SID}/Messages.json`, {
     method: "POST",
     headers: { Authorization: "Basic " + btoa(`${SID}:${TOKEN}`), "Content-Type": "application/x-www-form-urlencoded" },
     body: form,
-  });
+  }, { purpose: "delivery", screened: s });
   const out = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, id: out?.sid as string | undefined, code: out?.code as number | undefined, error: out?.message as string | undefined };
 }

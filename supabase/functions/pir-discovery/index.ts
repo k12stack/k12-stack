@@ -18,6 +18,10 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { encrypt, decrypt } from '../canva/canva.js';
 import { GRAPH, tokenRequest, runPlan, checkTenant } from './graph.js';
 import { simulatorFetch } from './simulator.js';
+import { outboundFetch, gated } from '../_shared/outbound.js';
+
+// The district's own Microsoft 365 tenant: searches for where a record is, in data the district already keeps there.
+const tenant = gated({ purpose: 'district_system' });
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const origin = env('ALLOWED_ORIGIN');
@@ -36,9 +40,9 @@ async function reach(c: any) {
   if (!t?.allowed) throw new Error('This connector has no credentials yet. The System Architect enters them on the Connectors screen.');
   const secret = await decrypt(t.access_enc, env('TOKEN_ENCRYPTION_KEY'));
   const { url, init } = tokenRequest(c.config.tenant_id, c.config.client_id, secret);
-  const r = await fetch(url, init);
+  const r = await outboundFetch(url, init, { purpose: 'credentials' });
   if (!r.ok) throw new Error(`The tenant's sign-in answered ${r.status}.`);
-  return { fetchFn: fetch, token: (await r.json()).access_token as string, region: c.config?.region };
+  return { fetchFn: tenant, token: (await r.json()).access_token as string, region: c.config?.region };
 }
 
 Deno.serve(async (req) => {

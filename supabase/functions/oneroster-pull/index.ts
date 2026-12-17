@@ -15,8 +15,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { encrypt, decrypt } from '../canva/canva.js';
 import { kickAllowed } from '../_shared/kick.js';
 import { tokenRequest, pullOneRoster, pullEdFi, mapRows } from './roster.js';
+import { outboundFetch, gated } from '../_shared/outbound.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
+
+// The district's own SIS or Ed-Fi server: only reads leave here, and nothing from K12 Stack's records is sent.
+const district = gated({ purpose: 'district_system', allowPrivate: env('K12_DISTRICT_SERVER') === 'true' });
 const origin = env('ALLOWED_ORIGIN');
 const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' };
@@ -34,15 +38,15 @@ async function connectionToken(org: string, domain: string) {
   const tokenUrl = c.token_url || (c.connector === 'ed_fi' ? `${c.base_url.replace(/\/+$/, '')}/oauth/token` : '');
   if (!tokenUrl) throw new Error('This connection has no token address.');
   const { url, init } = tokenRequest(tokenUrl, id, secret);
-  const r = await fetch(url, init);
+  const r = await outboundFetch(url, init, { purpose: 'credentials', allowPrivate: env('K12_DISTRICT_SERVER') === 'true' });
   if (!r.ok) throw new Error(`The token request answered ${r.status}.`);
   return { conn: c, token: (await r.json()).access_token as string };
 }
 
 async function pullFor(org: string, domain: string) {
   const { conn, token } = await connectionToken(org, domain);
-  if (domain === 'rosters') return { conn, files: await pullOneRoster(fetch, conn.base_url, token) };
-  const rows = await pullEdFi(fetch, conn.base_url, token, conn.resource || domain);
+  if (domain === 'rosters') return { conn, files: await pullOneRoster(district, conn.base_url, token) };
+  const rows = await pullEdFi(district, conn.base_url, token, conn.resource || domain);
   const { data: maps } = await service.from('sync_mappings').select('local_field,remote_field').eq('org_id', org).eq('domain', domain).eq('connector', conn.connector);
   return { conn, rows: mapRows(rows, maps ?? []) };
 }

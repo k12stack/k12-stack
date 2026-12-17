@@ -45,7 +45,8 @@ export function endpointOk(endpoint) {
 }
 
 /** Send one message. Returns { ok, status, gone }: gone means the browser dropped the subscription. */
-export async function send(sub, text, keys, fetcher = fetch) {
+export async function send(sub, text, keys, fetcher) {
+  if (typeof fetcher !== 'function') throw new Error('send() needs the outbound gate: pass gated({ purpose: \'delivery\', screened }).');
   if (!endpointOk(sub.endpoint)) return { ok: false, status: 0, gone: true, error: 'Not a push service address.' };
   const res = await fetcher(sub.endpoint, { method: 'POST', body: await encrypt(text, sub.p256dh, sub.auth),
     headers: { Authorization: await vapid(sub.endpoint, keys), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'normal' } });

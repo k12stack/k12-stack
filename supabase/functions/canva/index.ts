@@ -10,6 +10,7 @@
 //   SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { pkce, randomString, authorizeUrl, encrypt, decrypt, tokenRequest, createDesignRequest, designLink, safeReturn } from './canva.js';
+import { outboundFetch, screen } from '../_shared/outbound.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const origin = env('ALLOWED_ORIGIN');
@@ -26,7 +27,7 @@ async function accessToken(org: string, person: string) {
   if (data.expires_at && Date.parse(data.expires_at) > Date.now() + 60_000) return decrypt(data.access_enc, key);
   if (!data.refresh_enc) return null;
   const { url, init } = tokenRequest({ clientId: env('CANVA_CLIENT_ID'), clientSecret: env('CANVA_CLIENT_SECRET'), refreshToken: await decrypt(data.refresh_enc, key) });
-  const r = await fetch(url, init);
+  const r = await outboundFetch(url, init, { purpose: 'credentials' });
   if (!r.ok) return null;
   const t = await r.json();
   // Canva's refresh tokens are single use: store the new one before using the access token
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
       const key = env('TOKEN_ENCRYPTION_KEY');
       const { url: tu, init } = tokenRequest({ clientId: env('CANVA_CLIENT_ID'), clientSecret: env('CANVA_CLIENT_SECRET'), redirectUri: env('CANVA_REDIRECT_URI'),
         code: url.searchParams.get('code')!, verifier: await decrypt(s.verifier_enc, key) });
-      const r = await fetch(tu, init);
+      const r = await outboundFetch(tu, init, { purpose: 'credentials' });
       if (!r.ok) return back('failed');
       const t = await r.json();
       await service.rpc('oauth_tokens_put', { p_org: s.org, p_person: s.person, p_provider: 'canva', p_access_enc: await encrypt(t.access_token, key),
@@ -78,8 +79,10 @@ Deno.serve(async (req) => {
       const { item, title, type } = await req.json();
       const token = await accessToken(me.org, me.person);
       if (!token) return reply(409, { error: 'Connect Canva first.', connect: true });
-      const { url: du, init } = createDesignRequest({ token, title, type: type ?? 'presentation' });
-      const r = await fetch(du, init);
+      // R7: the design's title is the only district text sent to Canva; personal information is filtered out first
+      const s = screen({ destination: 'external', value: String(title ?? '') });
+      const { url: du, init } = createDesignRequest({ token, title: s.value, type: type ?? 'presentation' });
+      const r = await outboundFetch(du, init, { purpose: 'service', screened: s });
       if (!r.ok) return reply(502, { error: 'Canva didn\'t create the design.' });
       const link = designLink(await r.json());
       const { data, error } = await sb.rpc('attach_cloud_file', { p_target: 'library_item', p_id: item, p_provider: 'canva', p_file: link });

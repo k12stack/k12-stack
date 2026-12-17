@@ -20,6 +20,7 @@ import { P12Signer } from 'npm:@signpdf/signer-p12@3.3.0';
 import { SignPdf } from 'npm:@signpdf/signpdf@3.3.0';
 import { Buffer } from 'node:buffer';
 import { kickAllowed } from '../_shared/kick.js';
+import { outboundFetch } from '../_shared/outbound.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const origin = env('ALLOWED_ORIGIN') || '*';
@@ -35,7 +36,7 @@ async function bytesOf(path: string): Promise<Uint8Array> {
   if (path.startsWith('sample:')) {
     const name = path.slice(7);
     if (!/^[a-z0-9-]+\.pdf$/.test(name)) throw new Error('Unknown demo paper');
-    const r = await fetch(`${APP}/app/samples/${name}`);
+    const r = await outboundFetch(`${APP}/app/samples/${name}`, {}, { purpose: 'own_app', app: APP });
     if (!r.ok) throw new Error(`Demo paper not found (${r.status})`);
     return new Uint8Array(await r.arrayBuffer());
   }
