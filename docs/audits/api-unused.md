@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-246 functions:
+253 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -99,6 +99,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `enroll_in_school`
 - `enroll_student`
 - `enter_election_for`
+- `enter_inbox_invoice`
 - `er_staff`
 - `execute_destruction`
 - `extend_hold_scope`
@@ -119,6 +120,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `import_open_invoice`
 - `import_open_po`
 - `import_pay_stub`
+- `invoice_upload_form`
 - `is_investment_officer`
 - `is_school_day`
 - `leave_balance`
@@ -158,6 +160,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `on_task`
 - `open_age18_reviews`
 - `parent_permissions`
+- `pay_app_form`
 - `payroll_manager`
 - `payroll_period_totals`
 - `payroll_staff`
@@ -171,6 +174,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `public_districts`
 - `publish`
 - `purchase_thresholds_for`
+- `quote_upload_form`
 - `reads_all`
 - `receipt_account_check`
 - `receivable_balance`
@@ -200,6 +204,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `restrict_contact`
 - `retainage_held`
 - `retire_curriculum_item`
+- `return_inbox_invoice`
 - `review_court_order`
 - `rollback_legal_change`
 - `save_alert_template`
@@ -241,10 +246,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `start_onboarding`
 - `student_campus_scope`
 - `student_schedule`
+- `submit_pay_app_upload`
 - `tr_driver_check`
 - `tr_scenario_place_rider`
 - `unsubmit_work`
 - `upload_court_order`
+- `upload_invoice`
 - `ups_eval`
 - `vendor_12mo`
 - `verify_guardian`

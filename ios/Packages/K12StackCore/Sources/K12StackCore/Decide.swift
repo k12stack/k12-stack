@@ -92,6 +92,18 @@ public struct Decision: Sendable, Equatable {
                        effect: "Sends it back to the project manager with your reason, to fix with the contractor and enter again.",
                        needsReason: true, call: .return_pay_app),
             ]
+        case ("finance.invoice_inbox", "Enter"):
+            // An invoice someone outside Accounts Payable sent from their phone (Capital 0250). enter_inbox_invoice
+            // runs Finance's own enter_invoice as this person, so the match and duplicate checks run there.
+            options = [
+                Option(choice: .approve, label: "Enter",
+                       effect: "Enters the invoice against its purchase order. Finance's match to the order and to what was received runs first.",
+                       call: .enter_inbox_invoice),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to anyone.", call: nil),
+                Option(choice: .decline, label: "Send back",
+                       effect: "Sends it back to whoever sent it, with your reason. Nothing is entered.",
+                       needsReason: true, call: .return_inbox_invoice),
+            ]
         case ("finance.expense_reports", _):
             // A staff member's month of mileage (or other travel) that reached their supervisor (Core 0232). Finance's
             // decide_expense_report checks again that this person may approve it.
@@ -155,6 +167,10 @@ public struct Decision: Sendable, Equatable {
             return .object(["p_id": id])
         case .return_pay_app:
             return .object(["p_id": id, "p_reason": .string(reason)])
+        case .enter_inbox_invoice:
+            return .object(["p_id": id])
+        case .return_inbox_invoice:
+            return .object(["p_id": id, "p_reason": .string(reason)])
         case .decide_expense_report:
             var args: [String: JSONValue] = ["p_report": id, "p_approve": .bool(option.choice == .approve)]
             if !reason.isEmpty { args["p_note"] = .string(reason) }
@@ -169,8 +185,10 @@ public struct Decision: Sendable, Equatable {
         switch (option.choice, option.call) {
         case (.approve, .some(.certify_pay_app)): return "Certified. It goes to the construction director next."
         case (.approve, .some(.approve_pay_app)): return "Approved. Accounts Payable pays it next."
+        case (.approve, .some(.enter_inbox_invoice)): return "Entered. Whoever sent it is told where it stands."
         case (.approve, _): return "Approved."
         case (.decline, .some(.return_pay_app)): return "Sent back to the project manager with your reason."
+        case (.decline, .some(.return_inbox_invoice)): return "Sent back to whoever sent it, with your reason."
         case (.hold, nil): return "Held. It stays on your list."
         case (.hold, _): return "Sent back to the requester with your reason."
         case (.decline, _):

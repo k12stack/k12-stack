@@ -217,6 +217,8 @@ public struct ToDoReview: Sendable, Equatable {
         case workOrder(String)
         /// Approve or deny a leave request with the HR stack's own functions.
         case leave(String)
+        /// Upload and enter the contract's next pay application (Capital 0250).
+        case payApp(String)
         case web
     }
 
@@ -224,6 +226,15 @@ public struct ToDoReview: Sendable, Equatable {
         switch item.source {
         case "facilities.assign", "facilities.mine": return .workOrder(item.key)
         case "people.absences": return .leave(item.key)
+        case "capital.pay_app_entry":
+            // "Enter:CC-100", the guided step that is the person's own.
+            let cc = Decision.record(item)
+            return cc.hasPrefix("CC-") ? .payApp(cc) : .web
+        case "capital.pay_apps":
+            // "Nudge:CC-100:enter", someone asked this person to enter the pay application.
+            let parts = item.key.split(separator: ":")
+            if parts.count == 3, parts[0] == "Nudge", parts[2] == "enter", parts[1].hasPrefix("CC-") { return .payApp(String(parts[1])) }
+            return .web
         default: return .web
         }
     }

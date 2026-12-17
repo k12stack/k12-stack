@@ -71,6 +71,17 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case approve_pay_app
     case return_pay_app
     case nudge_step
+    // Uploads from the phone (Core 0125, Capital 0250): where a document goes in the district's private bucket; a pay
+    // application with its file; an invoice matched to its purchase order (Accounts Payable enters it, from its own
+    // inbox when someone else sent it); and a quote's vendor before the requisition opens with the quote on it.
+    case document_upload_path
+    case pay_app_form
+    case submit_pay_app_upload
+    case invoice_upload_form
+    case upload_invoice
+    case enter_inbox_invoice
+    case return_inbox_invoice
+    case quote_upload_form
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -328,6 +339,34 @@ public struct ServerRequests: Sendable, Equatable {
         guard Self.isPhotoPath(path) else { return nil }
         var made = request("GET", photoURL(path, authenticated: true), accessToken: accessToken)
         made.setValue("image/*", forHTTPHeaderField: "Accept")
+        return made
+    }
+
+    // MARK: Documents
+
+    /// The bucket for a district's documents (Core 0125): pay applications, invoices and quotes sent from the phone.
+    public static let documentBucket = "district-documents"
+
+    /// A storage path document_upload_path gave: "<org>/<sha256>.<pdf|png|jpg|jpeg|heic|webp>", nothing else.
+    public static func isDocumentPath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil else { return false }
+        let file = parts[1].split(separator: ".", omittingEmptySubsequences: false)
+        guard file.count == 2, file[0].count == 64, file[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
+              UploadedDocument.extensions.contains(String(file[1])) else { return false }
+        return true
+    }
+
+    /// Store one document at the path document_upload_path gave, as the signed-in person. The bucket's own rule
+    /// keeps it inside the person's district. Nil if the path is not one.
+    public func uploadDocument(_ data: Data, path: String, accessToken: String) -> URLRequest? {
+        guard Self.isDocumentPath(path), let ext = path.split(separator: ".").last else { return nil }
+        var made = request("POST", endpoint("/storage/v1/object/\(Self.documentBucket)/\(path)"), accessToken: accessToken)
+        made.setValue(UploadedDocument.mimeType(String(ext)), forHTTPHeaderField: "Content-Type")
+        // The same file again is the same document: say so rather than fail.
+        made.setValue("true", forHTTPHeaderField: "x-upsert")
+        made.httpBody = data
+        made.timeoutInterval = Self.functionTimeout
         return made
     }
 

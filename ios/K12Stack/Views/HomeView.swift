@@ -57,6 +57,13 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        model.path.append(.upload)
+                    } label: {
+                        Label("Send a document", systemImage: "doc.badge.plus")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
                         model.path.append(.scan)
                     } label: {
                         Label("Scan", systemImage: "viewfinder")
@@ -105,6 +112,10 @@ struct HomeView: View {
                 case let .campuses(key): CampusesView(focus: key)
                 case .staffMap: StaffMapView()
                 case let .decide(item): ToDoView(itemID: item.id, fallback: item)
+                case .upload: UploadView()
+                case let .payApp(cc): PayAppUploadView(cc: cc)
+                case .invoiceUpload: InvoiceUploadView()
+                case .quoteUpload: QuoteUploadView()
                 }
             }
         }

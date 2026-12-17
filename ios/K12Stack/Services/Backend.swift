@@ -132,6 +132,22 @@ actor Backend: ServerTransport {
         }
     }
 
+    /// Store one document (a pay application, an invoice or a quote) in the district's private document bucket
+    /// (Core 0125), as the signed-in person.
+    func uploadDocument(_ data: Data, path: String) async throws {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        guard let made = requests.uploadDocument(data, path: path, accessToken: token) else { throw ServerError.unreadable }
+        do {
+            _ = try await Self.send(made, on: slowNetwork)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.uploadDocument(data, path: path, accessToken: fresh) else { throw ServerError.unreadable }
+            _ = try await Self.send(again, on: slowNetwork)
+        }
+    }
+
     /// Read one stored work order photo, as the signed-in person.
     func downloadPhoto(path: String) async throws -> Data {
         let requests = try endpoints()
