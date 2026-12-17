@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as S from '../safety-screens.js';
 import * as R from '../safety-records.js';
+import * as X from '../safety-response.js';
 import { SAFETY as F } from './safety-fixtures.js';
 import MANIFEST from '../../stacks/manifest.js';
 
@@ -44,6 +45,13 @@ const SCREENS = {
   'Audits and findings, certification': () => R.auditsHtml({ a: F.ss_audits, tab: 'Certification', body: R.certHtml(F.ss_audits) }),
   People: () => R.peopleHtml(F.ss_people, { sample: true }),
   Equipment: () => R.equipmentHtml(F.ss_equipment, { campuses, sample: true }),
+  'Threat teams': () => X.threatHtml({ body: X.teamsHtml(F.ss_teams), sample: true }),
+  'Threat teams, process log without a grant': () => X.threatHtml({ tab: 'Process log', body: X.threatLogHtml(F.ss_threat_log, { campuses, campus }) + X.teamsHtml(F.ss_teams) }),
+  'Threat teams, process log': () => X.threatHtml({ tab: 'Process log', body: X.threatLogHtml(F['ss_threat_log@safety_principal'], { show: 'All' }) }),
+  Events: () => X.eventsHtml(F.ss_events, { campuses, show: 'All', sample: true }),
+  Incidents: () => X.incidentsHtml({ body: X.incidentsListHtml(F.ss_incidents, { campuses, show: 'All' }), sample: true }),
+  'Incidents, reunification': () => X.incidentsHtml({ tab: 'Reunification', body: X.reunificationsHtml(F.ss_incidents) }),
+  'Incidents, notice templates': () => X.incidentsHtml({ tab: 'Notice templates', body: X.templatesHtml(F.ss_notice_templates) }),
 };
 
 for (const [name, render] of Object.entries(SCREENS)) test(`${name} renders the recorded answer with nothing missing`, () => clean(name, render()));
@@ -190,4 +198,63 @@ test('a failed test shows on the equipment list, and every campus says how many 
   assert.match(h, /Failed its last test/);
   for (const c of F.ss_equipment.campuses) assert.ok(h.includes(c.name.replace(/&/g, '&amp;')), c.name);
   assert.match(h, /district's practice, not a number in the rules/);
+});
+
+test('without a grant the process log says only that it opens by name: no count, no entry, not that one exists', () => {
+  assert.equal(F.ss_threat_log, null, 'the director without a grant gets nothing from the server');
+  const h = text(X.threatLogHtml(null, { campuses, campus }));
+  assert.match(h, /opens only to the campus team members the district named/);
+  assert.doesNotMatch(h, /entr(y|ies)|Opened|open step|Sentinel/i);
+  for (const c of F.ss_today.campuses) assert.ok(!('threat' in c), `${c.name}: Today carries no log count for the director`);
+});
+
+test('the process log holds days and categories only, never a student or what was said', () => {
+  const x = F['ss_threat_log@safety_principal'];
+  assert.ok(x.entries.length >= 2, 'the demo has an open and a closed entry');
+  const keys = new Set(x.entries.flatMap(e => Object.keys(e)));
+  for (const k of keys) assert.doesNotMatch(k, /student|^name$|narrative|^what|detail|^note/i, k);
+  const h = X.threatLogHtml(x, { show: 'All' });
+  assert.match(h, /data-bta=/); assert.match(h, /Not a serious risk/);
+  assert.match(text(h), /reported to the superintendent at once/);
+});
+
+test('a team shows who is not trained, and only the director sees who holds a log grant', () => {
+  const h = X.teamsHtml(F.ss_teams);
+  assert.match(h, /Not trained/);
+  assert.match(h, /Campuses with no team/);
+  const noGrant = { ...F.ss_teams, teams: F.ss_teams.teams.map(t => ({ ...t, members: (t.members || []).map(({ holds_grant, ...m }) => m) })) };
+  assert.doesNotMatch(X.teamsHtml(noGrant), /Log grant/);
+});
+
+test('an event says what it lacks: the plan above 250, the commander, and an officer for each 1,000', () => {
+  const h = text(X.eventsHtml(F.ss_events, { show: 'All' }));
+  assert.match(h, /2 of 4/);
+  assert.match(h, /No written security and medical plan/);
+  assert.match(h, /Needs work/);
+});
+
+test('a bomb threat lists its two reports, and a parent notice is a draft until someone records it sent', () => {
+  const i = F.ss_incidents.incidents.find(v => v.kind === 'Bomb threat');
+  assert.equal(i.state, 'Reports due');
+  const h = X.incidentsListHtml(F.ss_incidents, { show: 'All' });
+  assert.match(h, /Law enforcement report/); assert.match(h, /Sentinel event report/);
+  assert.match(h, /data-draft=/); assert.match(h, /data-afteraction=/);
+  assert.match(text(h), /not an alerting tool|Not yet approved/);
+  const n = i.notices.find(v => v.kind === 'Parent notice');
+  assert.ok(n.counsel && /C8/.test(n.counsel), 'the draft carries counsel\'s question until the template is approved');
+});
+
+test('the reunification roster stays closed until Student Records turns the share on, and then only for the person named', () => {
+  const r = F['ss_reunification@safety_principal'];
+  assert.equal(r.roster, null);
+  assert.match(X.rosterHtml(r), /not turned on|closed/);
+  assert.match(X.rosterHtml({ ...r, roster: [{ student: 's1', name: 'Sample Student', grade: 3, pickup_adults: ['Sample Parent'] }], can_release: true }), /data-release="s1"/);
+  assert.match(X.rosterHtml(null), /not yours to open/);
+});
+
+test('Today carries the team, the log and the events for the person who may see them', () => {
+  const c = F['ss_today@safety_principal'].campuses[0], lines = X.todayLines(c).join(' ');
+  assert.match(lines, /Threat team:/); assert.match(lines, /Process log:/); assert.match(lines, /Next event:/);
+  assert.match(S.todayHtml(F['ss_today@safety_principal']), /Process log:/);
+  assert.doesNotMatch(S.todayHtml(F.ss_today), /Process log:/);
 });

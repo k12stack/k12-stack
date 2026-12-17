@@ -22,9 +22,9 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | 19 TAC § 61.1031 | `supabase/migrations/0260_safety_rules.sql:124` |
 | 19 TAC § 103.1209 | `supabase/migrations/0260_safety_rules.sql:118`, `supabase/migrations/0261_safety_foundation.sql:45` |
 | 19 TAC § 103.1211 | `supabase/migrations/0260_safety_rules.sql:126` |
-| 19 TAC § 103.1213 | `supabase/migrations/0260_safety_rules.sql:117`, `supabase/migrations/0260_safety_rules.sql:130` |
+| 19 TAC § 103.1213 | `supabase/migrations/0260_safety_rules.sql:117`, `supabase/migrations/0260_safety_rules.sql:130`, `supabase/migrations/0267_safety_threat_teams.sql:6` |
 | 19 TAC § 103.1215 | `supabase/migrations/0260_safety_rules.sql:122`, `supabase/migrations/0260_safety_rules.sql:241`, `supabase/migrations/0260_safety_rules.sql:350` and 2 more |
-| 19 TAC § 103.1217 | `supabase/migrations/0260_safety_rules.sql:138`, `supabase/migrations/0260_safety_rules.sql:269`, `supabase/migrations/0260_safety_rules.sql:271` |
+| 19 TAC § 103.1217 | `supabase/migrations/0260_safety_rules.sql:138`, `supabase/migrations/0260_safety_rules.sql:269`, `supabase/migrations/0260_safety_rules.sql:271` and 2 more |
 | 19 TAC § 103.1219 | `supabase/migrations/0260_safety_rules.sql:141`, `supabase/migrations/0260_safety_rules.sql:307` |
 | 19 TAC § 109.51 | `app/pages/money-ledger.js:231`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |
 | 19 TAC § 109.52 | `app/sources.js:47`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:52` |
@@ -106,7 +106,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 34.0021 | `supabase/migrations/0246_transportation_special.sql:542` |
 | Educ. Code § 37.108 | `supabase/migrations/0260_safety_rules.sql:81`, `supabase/migrations/0261_safety_foundation.sql:55`, `supabase/migrations/0264_safety_plans.sql:157` |
 | Educ. Code § 37.109 | `supabase/migrations/0260_safety_rules.sql:85`, `supabase/migrations/0261_safety_foundation.sql:51`, `supabase/migrations/0264_safety_plans.sql:185` |
-| Educ. Code § 37.115 | `supabase/migrations/0260_safety_rules.sql:89`, `supabase/migrations/0260_safety_rules.sql:348`, `supabase/migrations/0261_safety_foundation.sql:61` and 1 more |
+| Educ. Code § 37.115 | `supabase/migrations/0260_safety_rules.sql:89`, `supabase/migrations/0260_safety_rules.sql:348`, `supabase/migrations/0261_safety_foundation.sql:61` and 3 more |
 | Educ. Code § 37.117 | `supabase/migrations/0260_safety_rules.sql:101`, `supabase/migrations/0260_safety_rules.sql:245` |
 | Educ. Code § 37.0812 | `supabase/migrations/0062_staff_subs_tables.sql:27` |
 | Educ. Code § 37.0814 | `supabase/migrations/0260_safety_rules.sql:109`, `supabase/migrations/0260_safety_rules.sql:311`, `supabase/migrations/0260_safety_rules.sql:313` |

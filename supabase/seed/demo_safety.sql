@@ -1,5 +1,6 @@
 -- Demo district: the Safety and Security Stack (synthetic; never run in a real district). Phases 1 to 3 (0260 to 0263):
--- the calendar of duties, the door registers, weekly door inspections, deficiencies and drills.
+-- the calendar of duties, the door registers, weekly door inspections, deficiencies and drills; later phases add plans, the committee,
+-- audits, people, equipment, threat teams with their process log, events, incidents and a practice reunification.
 -- Everything here is sample data and is marked so: sample = true on every campus profile, calendar item, door,
 -- inspection, deficiency, drill, follow-up and exercise. The screens show a "Sample data" label.
 -- Run after demo.sql and demo_campus.sql. Every date is counted from the day this runs.
@@ -206,6 +207,45 @@ begin
   -- ---------------------------------------------------------------- the district's own duties
   update ss_calendar_items i set status = 'Done', done_on = d0 - 30, done_by = dir, evidence = 'Committee minutes, fall meeting (sample data: no such meeting was held)'
    where i.org_id = t and i.campus is null and i.requirement = 'committee.meets' and i.status = 'Open' and d0 - 30 between i.starts_on and i.due_on;
+  -- ---------------------------------------------------------------- threat teams and the process log (0267)
+  -- Riverbend's team is trained but one member; Lakeview has a chair; Founders has no team yet. Maya holds the grant to
+  -- Riverbend's process log and reunification roster. The log entries are days and categories only: no student, no narrative.
+  insert into ss_teams (campus, board_action_on, kept_at, note, sample, created_by) values
+    (rbe, d0 - 200, 'Board minutes, last August (sample)', 'Sample data', true, dir),
+    (lms, d0 - 200, 'Board minutes, last August (sample)', 'Sample data', true, dir);
+  insert into ss_team_members (team, person, role, designation, trained_on, trained_by, joined_on, sample, created_by)
+  select tm.id, v.person, v.role, 'District employee', v.trained_on, v.trained_by, d0 - 200, true, dir
+    from (values (rbe, maya, 'Chair', d0 - 150, 'Texas School Safety Center'), (rbe, ap, 'Administrator', d0 - 150, 'Texas School Safety Center'),
+                 (rbe, office, 'Other', null::date, null::text), (lms, marcus, 'Chair', d0 - 120, 'Education service center')) v(campus, person, role, trained_on, trained_by)
+    join ss_teams tm on tm.campus = v.campus and tm.org_id = t
+  on conflict do nothing;
+  insert into ss_grants (person, kind, campus, reason, granted_by, ends_on, sample) values
+    (maya, 'Threat process log', rbe, 'Chairs the campus threat assessment team (sample)', dir, d0 + 200, true),
+    (maya, 'Reunification roster', rbe, 'Leads reunification for the campus (sample)', dir, d0 + 200, true);
+  insert into ss_bta_log (campus, opened_on, sentinel_ref, parent_notified_on, assessed_on, special_education, threat_to_campus, outcome, outcome_on,
+                          findings_shared_on, sentinel_on, closed_on, sample, created_by) values
+    (rbe, d0 - 40, 'SAMPLE-1001', d0 - 40, d0 - 38, false, false, 'Not a serious risk', d0 - 38, d0 - 37, d0 - 37, d0 - 30, true, maya),
+    (rbe, d0 - 9, 'SAMPLE-1002', d0 - 9, null, null, null, null, null, null, null, null, true, maya);
+
+  -- ---------------------------------------------------------------- events, incidents and reunification (0268)
+  -- Founders' homecoming game is two officers short; Riverbend's festival has no plan yet; Lakeview's concert was held.
+  insert into ss_event_plans (campus, title, event_on, venue, expected, plan_kept_at, equipment_ready, officers, commander, status, attended, note, sample, created_by) values
+    (fhs, 'Homecoming football game (sample)', d0 + 10, 'District stadium (sample)', 3200, 'Safety office, event binder (sample)', true, 2, dir, 'Planned', null, 'Sample data', true, dir),
+    (rbe, 'Fall festival (sample)', d0 + 5, 'Riverbend field', 400, null, false, 0, maya, 'Planned', null, 'Sample data', true, dir),
+    (lms, 'Winter band concert (sample)', d0 - 20, 'Lakeview cafeteria', 220, 'Front office (sample)', true, 0, marcus, 'Held', 180, 'Sample data', true, dir);
+  insert into ss_incidents (campus, occurred_at, kind, what, sample, created_by)
+    values (lms, now() - interval '2 days', 'Bomb threat', 'Phoned threat to the front office; building evacuated and searched; nothing found (sample)', true, marcus)
+    returning id into def2;
+  insert into ss_notices (incident, kind, required, done_at, done_by, how, sample, created_by) values
+    (def2, 'Law enforcement report', true, now() - interval '2 days' + interval '10 minutes', marcus, 'Called the police non-emergency line (sample)', true, marcus),
+    (def2, 'Sentinel event report', true, null, null, null, true, marcus);
+  insert into ss_notices (incident, kind, title, body, sample, created_by)
+  select inc.id, 'Parent notice', _ss_fill(tp.title, inc), _ss_fill(tp.body, inc), true, marcus from ss_incidents inc, _ss_template('Parent notice') tp where inc.id = def2;
+  insert into ss_incidents (campus, occurred_at, kind, what, after_action_on, after_action_kept_at, closed_on, sample, created_by)
+    values (rbe, now() - interval '30 days', 'Severe weather', 'Tornado warning; students sheltered in the interior halls for 40 minutes (sample)',
+            d0 - 25, 'Safety office (sample)', d0 - 24, true, maya);
+  insert into ss_reunifications (campus, site, lead, started_at, ended_at, sample, created_by)
+    values (rbe, 'Church parking lot across the street (sample)', maya, now() - interval '45 days', now() - interval '45 days' + interval '2 hours', true, dir);
 end $seed$;
 
 -- Phases 4 to 6 (0264 to 0266): plans, site plans, the committee, audits and findings, campus coverage, training counts and

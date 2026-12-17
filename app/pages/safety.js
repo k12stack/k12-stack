@@ -7,9 +7,6 @@ import * as S from '../safety-screens.js';
 import * as R from '../safety-records.js';
 import * as X from '../safety-response.js';
 
-// Today's campus cards also carry the threat team, process log, events and incidents lines (phases 7 and 8).
-if (!S.todayExtra.includes(X.todayLines)) S.todayExtra.push(X.todayLines);
-
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const blank = v => v === '' || v == null ? null : v;
 const YES_NO = ['Yes', 'No'];

@@ -12,6 +12,11 @@ export const SAFETY = {
   "campuses": [
    {
     "name": "Founders High (demo)",
+    "team": {
+     "members": 0,
+     "has_team": false,
+     "untrained": 0
+    },
     "doors": {
      "week": {
       "by": "Eli Navarro",
@@ -24,7 +29,7 @@ export const SAFETY = {
       "entered": "2026-12-15",
       "noted_by": null,
       "noted_on": null,
-      "inspection": "a9f9648f-8618-41d1-9220-890eca9e3687"
+      "inspection": "42ef13a7-455d-49cf-bb0a-8b4a97bf8738"
      },
      "doors": 9,
      "to_recheck": 0,
@@ -38,7 +43,7 @@ export const SAFETY = {
      "campus_plan": null,
      "spaces_open": 1
     },
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "drills": {
      "next": null,
      "to_log": 0,
@@ -46,11 +51,38 @@ export const SAFETY = {
      "due_soon": 1,
      "followups": 0
     },
+    "events": {
+     "next": {
+      "id": "4444f0f9-4a30-4c33-8239-45f3edb0763f",
+      "note": "Sample data",
+      "state": "Needs work",
+      "title": "Homecoming football game (sample)",
+      "venue": "District stadium (sample)",
+      "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
+      "status": "Planned",
+      "attended": null,
+      "event_on": "2026-12-27",
+      "expected": 3200,
+      "officers": 2,
+      "problems": [
+       "2 of 4 uniformed officers assigned"
+      ],
+      "commander": "e3000000-0000-0000-0000-000000000001",
+      "campus_name": "Founders High (demo)",
+      "plan_needed": true,
+      "plan_kept_at": "Safety office, event binder (sample)",
+      "commander_name": "Nadia Brooks",
+      "equipment_ready": true,
+      "officers_needed": 4
+     },
+     "coming": 1,
+     "need_work": 1
+    },
     "calendar": {
      "done": 2,
      "next": [
       {
-       "id": "70cd75dc-a915-4e5c-aaf2-7995c7799f7f",
+       "id": "b09907d0-29ba-4876-9719-ea8c89336d23",
        "seq": 2,
        "note": null,
        "rule": {
@@ -68,7 +100,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Due soon",
        "title": "Fire drill (2 of 2)",
-       "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+       "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
        "due_on": "2026-12-31",
        "period": "Fall",
        "status": "Open",
@@ -82,7 +114,7 @@ export const SAFETY = {
        "requirement": "drill.fire"
       },
       {
-       "id": "50c9250e-b536-463e-ba7a-f93a1a0be83c",
+       "id": "21880ad6-f84b-4b40-8943-bab97f0562f1",
        "seq": 1,
        "note": null,
        "rule": {
@@ -100,7 +132,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Maintenance checks",
-       "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+       "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
        "due_on": "2027-01-31",
        "period": "First half",
        "status": "Open",
@@ -114,7 +146,7 @@ export const SAFETY = {
        "requirement": "door.maintenance"
       },
       {
-       "id": "854de5a0-4c32-4f61-9df7-fa50113635c1",
+       "id": "3a7d3d05-2fe4-4807-a008-415b99ab2900",
        "seq": 1,
        "note": null,
        "rule": {
@@ -132,7 +164,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Drill accommodations",
-       "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+       "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -146,7 +178,7 @@ export const SAFETY = {
        "requirement": "drill.accommodations"
       },
       {
-       "id": "9e3ea4d9-b907-43ff-9ae3-f8ac5a69f04b",
+       "id": "7d21cfc3-f41c-402c-9c82-905ace983b71",
        "seq": 1,
        "note": null,
        "rule": {
@@ -164,7 +196,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Evacuation drill",
-       "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+       "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -178,7 +210,7 @@ export const SAFETY = {
        "requirement": "drill.evacuation"
       },
       {
-       "id": "48e2558c-6ebd-4167-a9f7-b91f5ca22b34",
+       "id": "c0f1e7b8-4e75-4647-9e8a-41b2d74a3d09",
        "seq": 1,
        "note": null,
        "rule": {
@@ -196,7 +228,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Secure drill",
-       "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+       "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -210,7 +242,7 @@ export const SAFETY = {
        "requirement": "drill.secure"
       },
       {
-       "id": "e398e83a-68b6-4b48-8a96-6a72c77ee8b2",
+       "id": "0996307e-b052-4042-8fab-c2993226b579",
        "seq": 1,
        "note": null,
        "rule": {
@@ -228,7 +260,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000003",
        "state": "Open",
        "title": "Shelter drill",
-       "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+       "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -256,10 +288,20 @@ export const SAFETY = {
      "tests_due": 2,
      "needs_attention": 0
     },
+    "incidents": {
+     "open": 0,
+     "reunifying": false,
+     "reports_due": 0
+    },
     "principal": "Renee Castillo (synthetic)"
    },
    {
     "name": "Lakeview Middle (demo)",
+    "team": {
+     "members": 1,
+     "has_team": true,
+     "untrained": 0
+    },
     "doors": {
      "week": {
       "by": null,
@@ -294,10 +336,10 @@ export const SAFETY = {
      },
      "spaces_open": 0
     },
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "drills": {
      "next": {
-      "id": "35c6369c-6ce8-4b78-8f2a-09e6a47f7946",
+      "id": "9524cbfd-74d0-4655-9386-0ead46aead96",
       "day": "2026-12-23",
       "kind": "Lockdown",
       "led_by": "Marcus Webb (synthetic)"
@@ -307,11 +349,16 @@ export const SAFETY = {
      "due_soon": 2,
      "followups": 0
     },
+    "events": {
+     "next": null,
+     "coming": 0,
+     "need_work": 0
+    },
     "calendar": {
      "done": 3,
      "next": [
       {
-       "id": "2850d688-cdf0-4f77-82e9-0234ba518182",
+       "id": "80e951ee-19d7-409f-a0e3-b1ed9f89a4d2",
        "seq": 3,
        "note": null,
        "rule": {
@@ -329,7 +376,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Due soon",
        "title": "Fire drill (3 of 3)",
-       "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+       "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
        "due_on": "2026-12-31",
        "period": "Fall",
        "status": "Open",
@@ -343,7 +390,7 @@ export const SAFETY = {
        "requirement": "drill.fire"
       },
       {
-       "id": "d67e78b8-b1b5-4f84-abdd-f1ecbd3cba7a",
+       "id": "f6c73cd4-08a9-4385-b726-23172fb3a4ae",
        "seq": 1,
        "note": null,
        "rule": {
@@ -361,7 +408,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Due soon",
        "title": "Lockdown drill",
-       "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+       "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
        "due_on": "2026-12-31",
        "period": "Fall",
        "status": "Open",
@@ -375,7 +422,7 @@ export const SAFETY = {
        "requirement": "drill.lockdown"
       },
       {
-       "id": "278aeab8-36cd-4b44-9f3a-c8f4027d0359",
+       "id": "38b95595-a99f-4584-ada6-fb6450c10f98",
        "seq": 1,
        "note": null,
        "rule": {
@@ -393,7 +440,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Open",
        "title": "Maintenance checks",
-       "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+       "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
        "due_on": "2027-01-31",
        "period": "First half",
        "status": "Open",
@@ -407,7 +454,7 @@ export const SAFETY = {
        "requirement": "door.maintenance"
       },
       {
-       "id": "3097e39a-6ddd-440b-85e5-243f7deb48e5",
+       "id": "f62e6c43-7dfe-4f61-b94b-42bbe072d933",
        "seq": 1,
        "note": null,
        "rule": {
@@ -425,7 +472,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Open",
        "title": "Drill accommodations",
-       "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+       "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -439,7 +486,7 @@ export const SAFETY = {
        "requirement": "drill.accommodations"
       },
       {
-       "id": "aef96c9a-9b4c-4f00-80cd-b1fb6c018cfb",
+       "id": "f18b5936-299b-4153-bb13-c2fcaf55e8aa",
        "seq": 1,
        "note": null,
        "rule": {
@@ -457,7 +504,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Open",
        "title": "Evacuation drill",
-       "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+       "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -471,7 +518,7 @@ export const SAFETY = {
        "requirement": "drill.evacuation"
       },
       {
-       "id": "7717f3a8-5ca8-4cd1-a47d-aef43153cd65",
+       "id": "4b5f7b9b-97e9-4ffc-be8d-6b7d0cde8eb2",
        "seq": 1,
        "note": null,
        "rule": {
@@ -489,7 +536,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000002",
        "state": "Open",
        "title": "Shelter drill",
-       "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+       "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -517,10 +564,20 @@ export const SAFETY = {
      "tests_due": 2,
      "needs_attention": 0
     },
+    "incidents": {
+     "open": 1,
+     "reunifying": false,
+     "reports_due": 2
+    },
     "principal": "Marcus Webb (synthetic)"
    },
    {
     "name": "Riverbend Elementary (demo)",
+    "team": {
+     "members": 3,
+     "has_team": true,
+     "untrained": 1
+    },
     "doors": {
      "week": {
       "by": null,
@@ -555,10 +612,10 @@ export const SAFETY = {
      },
      "spaces_open": 0
     },
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "drills": {
      "next": {
-      "id": "86b4fb96-7f12-4465-a218-a43a39ad6474",
+      "id": "7c2fa34e-0f25-400f-b405-4fd4c05de74e",
       "day": "2026-12-22",
       "kind": "Secure",
       "led_by": "Carmen Ruiz (synthetic)"
@@ -568,11 +625,39 @@ export const SAFETY = {
      "due_soon": 0,
      "followups": 1
     },
+    "events": {
+     "next": {
+      "id": "fda3a0d3-68a9-4cd0-91a1-c67d4d4c71b0",
+      "note": "Sample data",
+      "state": "Needs work",
+      "title": "Fall festival (sample)",
+      "venue": "Riverbend field",
+      "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+      "status": "Planned",
+      "attended": null,
+      "event_on": "2026-12-22",
+      "expected": 400,
+      "officers": 0,
+      "problems": [
+       "No written security and medical plan",
+       "Emergency equipment not confirmed"
+      ],
+      "commander": "d1000000-0000-0000-0000-000000000001",
+      "campus_name": "Riverbend Elementary (demo)",
+      "plan_needed": true,
+      "plan_kept_at": null,
+      "commander_name": "Maya Ellison (synthetic)",
+      "equipment_ready": false,
+      "officers_needed": 0
+     },
+     "coming": 1,
+     "need_work": 1
+    },
     "calendar": {
      "done": 4,
      "next": [
       {
-       "id": "751efebb-24a5-4b74-9b18-47fa0b1a52ca",
+       "id": "5eba9a67-ff9d-4f93-bdb0-e8e59e997800",
        "seq": 1,
        "note": null,
        "rule": {
@@ -590,7 +675,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Maintenance checks",
-       "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+       "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
        "due_on": "2027-01-31",
        "period": "First half",
        "status": "Open",
@@ -604,7 +689,7 @@ export const SAFETY = {
        "requirement": "door.maintenance"
       },
       {
-       "id": "813fcd68-0a60-4c51-b663-13ad1fd0237c",
+       "id": "d701beac-cdfe-4b3d-9e7a-ef0d0a61d8e3",
        "seq": 1,
        "note": null,
        "rule": {
@@ -622,7 +707,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Drill accommodations",
-       "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+       "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -636,7 +721,7 @@ export const SAFETY = {
        "requirement": "drill.accommodations"
       },
       {
-       "id": "c9a453bd-2dff-45c7-a5f7-f8a805c84043",
+       "id": "11c6a278-632c-4288-81ef-33386b5d41cc",
        "seq": 1,
        "note": null,
        "rule": {
@@ -654,7 +739,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Secure drill",
-       "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+       "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -668,7 +753,7 @@ export const SAFETY = {
        "requirement": "drill.secure"
       },
       {
-       "id": "1f9aabae-74a8-4157-87d3-453daa4eef72",
+       "id": "123aacdb-fc40-4837-9c06-aad975d94d93",
        "seq": 1,
        "note": null,
        "rule": {
@@ -686,7 +771,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Shelter drill",
-       "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+       "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -714,6 +799,11 @@ export const SAFETY = {
      "tests_due": 2,
      "needs_attention": 1
     },
+    "incidents": {
+     "open": 0,
+     "reunifying": false,
+     "reports_due": 0
+    },
     "principal": "Maya Ellison (synthetic)"
    }
   ],
@@ -721,7 +811,7 @@ export const SAFETY = {
    "done": 1,
    "next": [
     {
-     "id": "89caeebd-ca51-49c3-87d2-ceb003299c28",
+     "id": "1b9da68a-8c22-4e72-9662-250da11f78ea",
      "seq": 1,
      "note": null,
      "rule": {
@@ -753,7 +843,7 @@ export const SAFETY = {
      "requirement": "people.exception"
     },
     {
-     "id": "95a96cdf-1cde-4f2e-b2e1-9753770fa51e",
+     "id": "a9862d94-4b5d-4eb3-bc05-2ebf61b6fedc",
      "seq": 1,
      "note": null,
      "rule": {
@@ -785,7 +875,7 @@ export const SAFETY = {
      "requirement": "sentinel.upkeep"
     },
     {
-     "id": "6ad3b4a4-ec8e-42f6-8496-db6127a4f318",
+     "id": "a737a9af-4ef1-4d92-8e43-dad92f149bfd",
      "seq": 1,
      "note": null,
      "rule": {
@@ -817,7 +907,7 @@ export const SAFETY = {
      "requirement": "plan.review"
     },
     {
-     "id": "aeb84f8f-d40f-43c2-8c33-b88b2320ea82",
+     "id": "e4aea5dc-207e-4c6b-a2f4-7366f436f5f9",
      "seq": 1,
      "note": null,
      "rule": {
@@ -849,7 +939,7 @@ export const SAFETY = {
      "requirement": "cert.annual"
     },
     {
-     "id": "9b3fddd2-9eca-4891-b1a9-ff98884e0a3b",
+     "id": "b0e18414-6c45-4a5d-8559-d8211aa78cbf",
      "seq": 1,
      "note": null,
      "rule": {
@@ -901,6 +991,10 @@ export const SAFETY = {
     },
     "requests_open": 0
    },
+   "teams": {
+    "untrained": 1,
+    "without_team": 1
+   },
    "people": {
     "renewals_due": 1,
     "training_share": 48,
@@ -929,6 +1023,11 @@ export const SAFETY = {
   "campuses": [
    {
     "name": "Riverbend Elementary (demo)",
+    "team": {
+     "members": 3,
+     "has_team": true,
+     "untrained": 1
+    },
     "doors": {
      "week": {
       "by": null,
@@ -963,10 +1062,10 @@ export const SAFETY = {
      },
      "spaces_open": 0
     },
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "drills": {
      "next": {
-      "id": "86b4fb96-7f12-4465-a218-a43a39ad6474",
+      "id": "7c2fa34e-0f25-400f-b405-4fd4c05de74e",
       "day": "2026-12-22",
       "kind": "Secure",
       "led_by": "Carmen Ruiz (synthetic)"
@@ -976,11 +1075,43 @@ export const SAFETY = {
      "due_soon": 0,
      "followups": 1
     },
+    "events": {
+     "next": {
+      "id": "fda3a0d3-68a9-4cd0-91a1-c67d4d4c71b0",
+      "note": "Sample data",
+      "state": "Needs work",
+      "title": "Fall festival (sample)",
+      "venue": "Riverbend field",
+      "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+      "status": "Planned",
+      "attended": null,
+      "event_on": "2026-12-22",
+      "expected": 400,
+      "officers": 0,
+      "problems": [
+       "No written security and medical plan",
+       "Emergency equipment not confirmed"
+      ],
+      "commander": "d1000000-0000-0000-0000-000000000001",
+      "campus_name": "Riverbend Elementary (demo)",
+      "plan_needed": true,
+      "plan_kept_at": null,
+      "commander_name": "Maya Ellison (synthetic)",
+      "equipment_ready": false,
+      "officers_needed": 0
+     },
+     "coming": 1,
+     "need_work": 1
+    },
+    "threat": {
+     "late": 1,
+     "open": 1
+    },
     "calendar": {
      "done": 4,
      "next": [
       {
-       "id": "751efebb-24a5-4b74-9b18-47fa0b1a52ca",
+       "id": "5eba9a67-ff9d-4f93-bdb0-e8e59e997800",
        "seq": 1,
        "note": null,
        "rule": {
@@ -998,7 +1129,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Maintenance checks",
-       "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+       "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
        "due_on": "2027-01-31",
        "period": "First half",
        "status": "Open",
@@ -1012,7 +1143,7 @@ export const SAFETY = {
        "requirement": "door.maintenance"
       },
       {
-       "id": "813fcd68-0a60-4c51-b663-13ad1fd0237c",
+       "id": "d701beac-cdfe-4b3d-9e7a-ef0d0a61d8e3",
        "seq": 1,
        "note": null,
        "rule": {
@@ -1030,7 +1161,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Drill accommodations",
-       "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+       "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -1044,7 +1175,7 @@ export const SAFETY = {
        "requirement": "drill.accommodations"
       },
       {
-       "id": "c9a453bd-2dff-45c7-a5f7-f8a805c84043",
+       "id": "11c6a278-632c-4288-81ef-33386b5d41cc",
        "seq": 1,
        "note": null,
        "rule": {
@@ -1062,7 +1193,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Secure drill",
-       "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+       "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -1076,7 +1207,7 @@ export const SAFETY = {
        "requirement": "drill.secure"
       },
       {
-       "id": "1f9aabae-74a8-4157-87d3-453daa4eef72",
+       "id": "123aacdb-fc40-4837-9c06-aad975d94d93",
        "seq": 1,
        "note": null,
        "rule": {
@@ -1094,7 +1225,7 @@ export const SAFETY = {
        "owner": "d1000000-0000-0000-0000-000000000001",
        "state": "Open",
        "title": "Shelter drill",
-       "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+       "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
        "due_on": "2027-07-31",
        "period": "Year",
        "status": "Open",
@@ -1122,6 +1253,11 @@ export const SAFETY = {
      "tests_due": 2,
      "needs_attention": 1
     },
+    "incidents": {
+     "open": 0,
+     "reunifying": false,
+     "reports_due": 0
+    },
     "principal": "Maya Ellison (synthetic)"
    }
   ],
@@ -1137,7 +1273,7 @@ export const SAFETY = {
   "year": "2026-27",
   "items": [
    {
-    "id": "70cd75dc-a915-4e5c-aaf2-7995c7799f7f",
+    "id": "b09907d0-29ba-4876-9719-ea8c89336d23",
     "seq": 2,
     "note": null,
     "rule": {
@@ -1155,7 +1291,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Due soon",
     "title": "Fire drill (2 of 2)",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2026-12-31",
     "period": "Fall",
     "status": "Open",
@@ -1169,7 +1305,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "2850d688-cdf0-4f77-82e9-0234ba518182",
+    "id": "80e951ee-19d7-409f-a0e3-b1ed9f89a4d2",
     "seq": 3,
     "note": null,
     "rule": {
@@ -1187,7 +1323,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Due soon",
     "title": "Fire drill (3 of 3)",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2026-12-31",
     "period": "Fall",
     "status": "Open",
@@ -1201,7 +1337,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "d67e78b8-b1b5-4f84-abdd-f1ecbd3cba7a",
+    "id": "f6c73cd4-08a9-4385-b726-23172fb3a4ae",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1219,7 +1355,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Due soon",
     "title": "Lockdown drill",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2026-12-31",
     "period": "Fall",
     "status": "Open",
@@ -1233,7 +1369,7 @@ export const SAFETY = {
     "requirement": "drill.lockdown"
    },
    {
-    "id": "50c9250e-b536-463e-ba7a-f93a1a0be83c",
+    "id": "21880ad6-f84b-4b40-8943-bab97f0562f1",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1251,7 +1387,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Maintenance checks",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2027-01-31",
     "period": "First half",
     "status": "Open",
@@ -1265,7 +1401,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "278aeab8-36cd-4b44-9f3a-c8f4027d0359",
+    "id": "38b95595-a99f-4584-ada6-fb6450c10f98",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1283,7 +1419,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Open",
     "title": "Maintenance checks",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-01-31",
     "period": "First half",
     "status": "Open",
@@ -1297,7 +1433,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "751efebb-24a5-4b74-9b18-47fa0b1a52ca",
+    "id": "5eba9a67-ff9d-4f93-bdb0-e8e59e997800",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1315,7 +1451,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Open",
     "title": "Maintenance checks",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "due_on": "2027-01-31",
     "period": "First half",
     "status": "Open",
@@ -1329,7 +1465,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "f03ddcdd-cfac-4d7f-bcfa-52584e8b1ffe",
+    "id": "223e4424-715a-4f7d-b4bf-374b6af20951",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1361,7 +1497,7 @@ export const SAFETY = {
     "requirement": "committee.meets"
    },
    {
-    "id": "5196b04a-bdd5-4c73-8f46-1542a500ce43",
+    "id": "071bf4fc-0b47-4627-9102-879438189e9f",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1379,7 +1515,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Not yet open",
     "title": "Fire drill (1 of 2)",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1393,7 +1529,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "580fa2b1-aeae-40f9-a23c-0675aa8c8f56",
+    "id": "feb40304-a7d2-44d7-8493-b78af5ef2a5f",
     "seq": 2,
     "note": null,
     "rule": {
@@ -1411,7 +1547,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Not yet open",
     "title": "Fire drill (2 of 2)",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1425,7 +1561,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "6b399f68-e40f-4101-a70b-7b32bf500449",
+    "id": "b730d370-c172-4eb5-b330-420606ff21cb",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1443,7 +1579,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Not yet open",
     "title": "Lockdown drill",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1457,7 +1593,7 @@ export const SAFETY = {
     "requirement": "drill.lockdown"
    },
    {
-    "id": "2b98f2fb-c789-4b1d-b5de-a95225181ed0",
+    "id": "d574b173-fbe2-48a1-ad8f-9e4266c60ec2",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1475,7 +1611,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Fire drill (1 of 3)",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1489,7 +1625,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "36b070c8-aa2f-4e37-bd8e-0e87ab51ab7e",
+    "id": "608c3465-c672-4f63-a07f-269a7d7d5be3",
     "seq": 2,
     "note": null,
     "rule": {
@@ -1507,7 +1643,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Fire drill (2 of 3)",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1521,7 +1657,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "80d81604-de8d-49a2-834b-f4f2672fa865",
+    "id": "0a0749cb-6c1c-4dc6-a62f-91307de49001",
     "seq": 3,
     "note": null,
     "rule": {
@@ -1539,7 +1675,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Fire drill (3 of 3)",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1553,7 +1689,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "ad7dda1b-8757-41a4-ae48-d34b7197b0df",
+    "id": "71a34800-39cd-4890-b36f-b34f907ac10c",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1571,7 +1707,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Lockdown drill",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1585,7 +1721,7 @@ export const SAFETY = {
     "requirement": "drill.lockdown"
    },
    {
-    "id": "ec25c2e5-2d5a-429b-a95c-30050eb309ac",
+    "id": "15fa1e4f-e3c3-43c8-93c8-3dffd34896ab",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1603,7 +1739,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Not yet open",
     "title": "Fire drill (1 of 2)",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1617,7 +1753,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "501f7ac5-e572-419d-be3c-3d411e62fd3b",
+    "id": "bc3d3ca8-cb57-4f17-b79f-4d7d03950a41",
     "seq": 2,
     "note": null,
     "rule": {
@@ -1635,7 +1771,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Not yet open",
     "title": "Fire drill (2 of 2)",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1649,7 +1785,7 @@ export const SAFETY = {
     "requirement": "drill.fire"
    },
    {
-    "id": "54bda798-3332-47f5-81ae-e3ee40c03686",
+    "id": "bf12ba6a-e53f-47d2-9885-68692fa46808",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1667,7 +1803,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Not yet open",
     "title": "Lockdown drill",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "due_on": "2027-05-31",
     "period": "Spring",
     "status": "Open",
@@ -1681,7 +1817,7 @@ export const SAFETY = {
     "requirement": "drill.lockdown"
    },
    {
-    "id": "89caeebd-ca51-49c3-87d2-ceb003299c28",
+    "id": "1b9da68a-8c22-4e72-9662-250da11f78ea",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1713,7 +1849,7 @@ export const SAFETY = {
     "requirement": "people.exception"
    },
    {
-    "id": "95a96cdf-1cde-4f2e-b2e1-9753770fa51e",
+    "id": "a9862d94-4b5d-4eb3-bc05-2ebf61b6fedc",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1745,7 +1881,7 @@ export const SAFETY = {
     "requirement": "sentinel.upkeep"
    },
    {
-    "id": "6ad3b4a4-ec8e-42f6-8496-db6127a4f318",
+    "id": "a737a9af-4ef1-4d92-8e43-dad92f149bfd",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1777,7 +1913,7 @@ export const SAFETY = {
     "requirement": "plan.review"
    },
    {
-    "id": "ba33fd5d-855b-4a52-b597-9a13c5338922",
+    "id": "1ee9ebfe-9684-4baf-a275-a92131efa903",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1809,7 +1945,7 @@ export const SAFETY = {
     "requirement": "committee.meets"
    },
    {
-    "id": "aeb84f8f-d40f-43c2-8c33-b88b2320ea82",
+    "id": "e4aea5dc-207e-4c6b-a2f4-7366f436f5f9",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1841,7 +1977,7 @@ export const SAFETY = {
     "requirement": "cert.annual"
    },
    {
-    "id": "854de5a0-4c32-4f61-9df7-fa50113635c1",
+    "id": "3a7d3d05-2fe4-4807-a008-415b99ab2900",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1859,7 +1995,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Drill accommodations",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -1873,7 +2009,7 @@ export const SAFETY = {
     "requirement": "drill.accommodations"
    },
    {
-    "id": "9e3ea4d9-b907-43ff-9ae3-f8ac5a69f04b",
+    "id": "7d21cfc3-f41c-402c-9c82-905ace983b71",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1891,7 +2027,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Evacuation drill",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -1905,7 +2041,7 @@ export const SAFETY = {
     "requirement": "drill.evacuation"
    },
    {
-    "id": "47153268-fdf5-4a32-aadd-50352c60796d",
+    "id": "8130243f-6db5-4449-b1a4-d1e0e9c84322",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1923,7 +2059,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Not yet open",
     "title": "Maintenance checks",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2027-07-31",
     "period": "Second half",
     "status": "Open",
@@ -1937,7 +2073,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "48e2558c-6ebd-4167-a9f7-b91f5ca22b34",
+    "id": "c0f1e7b8-4e75-4647-9e8a-41b2d74a3d09",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1955,7 +2091,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Secure drill",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -1969,7 +2105,7 @@ export const SAFETY = {
     "requirement": "drill.secure"
    },
    {
-    "id": "e398e83a-68b6-4b48-8a96-6a72c77ee8b2",
+    "id": "0996307e-b052-4042-8fab-c2993226b579",
     "seq": 1,
     "note": null,
     "rule": {
@@ -1987,7 +2123,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000003",
     "state": "Open",
     "title": "Shelter drill",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2001,7 +2137,7 @@ export const SAFETY = {
     "requirement": "drill.shelter"
    },
    {
-    "id": "3097e39a-6ddd-440b-85e5-243f7deb48e5",
+    "id": "f62e6c43-7dfe-4f61-b94b-42bbe072d933",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2019,7 +2155,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Open",
     "title": "Drill accommodations",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2033,7 +2169,7 @@ export const SAFETY = {
     "requirement": "drill.accommodations"
    },
    {
-    "id": "aef96c9a-9b4c-4f00-80cd-b1fb6c018cfb",
+    "id": "f18b5936-299b-4153-bb13-c2fcaf55e8aa",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2051,7 +2187,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Open",
     "title": "Evacuation drill",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2065,7 +2201,7 @@ export const SAFETY = {
     "requirement": "drill.evacuation"
    },
    {
-    "id": "2d4e1ea6-6a07-4683-b27d-3af35d8d601c",
+    "id": "7d15de00-fb5e-4d33-ae3b-dc88827c043a",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2083,7 +2219,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Not yet open",
     "title": "Maintenance checks",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-07-31",
     "period": "Second half",
     "status": "Open",
@@ -2097,7 +2233,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "7717f3a8-5ca8-4cd1-a47d-aef43153cd65",
+    "id": "4b5f7b9b-97e9-4ffc-be8d-6b7d0cde8eb2",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2115,7 +2251,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000002",
     "state": "Open",
     "title": "Shelter drill",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2129,7 +2265,7 @@ export const SAFETY = {
     "requirement": "drill.shelter"
    },
    {
-    "id": "813fcd68-0a60-4c51-b663-13ad1fd0237c",
+    "id": "d701beac-cdfe-4b3d-9e7a-ef0d0a61d8e3",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2147,7 +2283,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Open",
     "title": "Drill accommodations",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2161,7 +2297,7 @@ export const SAFETY = {
     "requirement": "drill.accommodations"
    },
    {
-    "id": "08409738-15b4-48cc-88df-78fc9b6b2db3",
+    "id": "80f22e61-ba1c-4b1d-8789-e488ea3e121c",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2179,7 +2315,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Not yet open",
     "title": "Maintenance checks",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "due_on": "2027-07-31",
     "period": "Second half",
     "status": "Open",
@@ -2193,7 +2329,7 @@ export const SAFETY = {
     "requirement": "door.maintenance"
    },
    {
-    "id": "c9a453bd-2dff-45c7-a5f7-f8a805c84043",
+    "id": "11c6a278-632c-4288-81ef-33386b5d41cc",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2211,7 +2347,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Open",
     "title": "Secure drill",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2225,7 +2361,7 @@ export const SAFETY = {
     "requirement": "drill.secure"
    },
    {
-    "id": "1f9aabae-74a8-4157-87d3-453daa4eef72",
+    "id": "123aacdb-fc40-4837-9c06-aad975d94d93",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2243,7 +2379,7 @@ export const SAFETY = {
     "owner": "d1000000-0000-0000-0000-000000000001",
     "state": "Open",
     "title": "Shelter drill",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "due_on": "2027-07-31",
     "period": "Year",
     "status": "Open",
@@ -2257,7 +2393,7 @@ export const SAFETY = {
     "requirement": "drill.shelter"
    },
    {
-    "id": "9b3fddd2-9eca-4891-b1a9-ff98884e0a3b",
+    "id": "b0e18414-6c45-4a5d-8559-d8211aa78cbf",
     "seq": 1,
     "note": null,
     "rule": {
@@ -2336,7 +2472,7 @@ export const SAFETY = {
    {
     "name": "Founders High (demo)",
     "note": "Sample data. Nobody has answered the railroad question yet.",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "in_use": true,
     "near_rail": null,
     "principal": "Renee Castillo (synthetic)",
@@ -2348,7 +2484,7 @@ export const SAFETY = {
    {
     "name": "Lakeview Middle (demo)",
     "note": "Sample data. The made-up track runs behind the practice field.",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "in_use": true,
     "near_rail": true,
     "principal": "Marcus Webb (synthetic)",
@@ -2360,7 +2496,7 @@ export const SAFETY = {
    {
     "name": "Riverbend Elementary (demo)",
     "note": "Sample data",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "in_use": true,
     "near_rail": false,
     "principal": "Maya Ellison (synthetic)",
@@ -2500,7 +2636,38 @@ export const SAFETY = {
  "ss_grants": {
   "reads": [],
   "today": "2026-12-17",
-  "grants": [],
+  "grants": [
+   {
+    "id": "7d1fa0c6-b558-4eaa-a0bf-600a5c79b61b",
+    "kind": "Threat process log",
+    "state": "Active",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+    "person": "d1000000-0000-0000-0000-000000000001",
+    "reason": "Chairs the campus threat assessment team (sample)",
+    "ends_on": "2027-07-05",
+    "ended_by": null,
+    "end_reason": null,
+    "granted_by": "Nadia Brooks",
+    "granted_on": "2026-12-17",
+    "campus_name": "Riverbend Elementary (demo)",
+    "person_name": "Maya Ellison (synthetic)"
+   },
+   {
+    "id": "917d3757-98e4-4deb-8cf6-645593b68b34",
+    "kind": "Reunification roster",
+    "state": "Active",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+    "person": "d1000000-0000-0000-0000-000000000001",
+    "reason": "Leads reunification for the campus (sample)",
+    "ends_on": "2027-07-05",
+    "ended_by": null,
+    "end_reason": null,
+    "granted_by": "Nadia Brooks",
+    "granted_on": "2026-12-17",
+    "campus_name": "Riverbend Elementary (demo)",
+    "person_name": "Maya Ellison (synthetic)"
+   }
+  ],
   "can_manage": true
  },
  "ss_rules": {
@@ -3613,15 +3780,15 @@ export const SAFETY = {
   "campuses": [
    {
     "name": "Founders High (demo)",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1"
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca"
    },
    {
     "name": "Lakeview Middle (demo)",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec"
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237"
    },
    {
     "name": "Riverbend Elementary (demo)",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4"
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a"
    }
   ],
   "problems": [
@@ -3647,11 +3814,11 @@ export const SAFETY = {
    "entered": "2026-12-15",
    "noted_by": null,
    "noted_on": null,
-   "inspection": "a9f9648f-8618-41d1-9220-890eca9e3687"
+   "inspection": "42ef13a7-455d-49cf-bb0a-8b4a97bf8738"
   },
   "doors": [
    {
-    "id": "ca646524-3946-450d-9106-ccd0f4d42934",
+    "id": "4ee79403-aed0-4fe1-a7e6-90134e173689",
     "kind": "Exterior",
     "number": "1",
     "location": "Main entrance, by the front office",
@@ -3659,7 +3826,7 @@ export const SAFETY = {
     "primary_entrance": true
    },
    {
-    "id": "535586b7-3cbe-483a-af19-c8d065ce46bb",
+    "id": "babee963-cf23-4e26-bb3c-c603c38765a5",
     "kind": "Exterior",
     "number": "2",
     "location": "Student parking entrance",
@@ -3667,7 +3834,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "6abccd49-f862-481e-9412-421c6e1c72c5",
+    "id": "b06b9674-ad6e-4ec7-a789-a4fb126449de",
     "kind": "Exterior",
     "number": "3",
     "location": "Fine arts wing",
@@ -3675,7 +3842,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "ce07413c-c56a-42c6-92be-85836d65f477",
+    "id": "9bd720aa-f72a-4cbf-bd2a-db104c95fe8e",
     "kind": "Exterior",
     "number": "4",
     "location": "Career and technical wing, to the shop yard",
@@ -3683,7 +3850,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "fbdff687-b7fd-43ab-96d5-1d8f5d9320ae",
+    "id": "6e0c54ba-d8e9-4d99-be1b-922ea4583b7b",
     "kind": "Exterior",
     "number": "5",
     "location": "Gym, north side",
@@ -3691,7 +3858,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "27ec3654-6970-4197-b78c-442c8bced0f6",
+    "id": "34fb948c-e1aa-4be5-a893-daf820ebdee9",
     "kind": "Exterior",
     "number": "6",
     "location": "Gym, south side",
@@ -3699,7 +3866,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "2a368329-ed98-4dfb-9caf-7649627870d2",
+    "id": "b63068bf-ed93-4bb7-8b54-4ff68a20d884",
     "kind": "Exterior",
     "number": "7",
     "location": "Cafeteria, to the service drive",
@@ -3707,7 +3874,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "4d81e84e-55fa-4f13-92e2-35d9f7b5f654",
+    "id": "6c863c9b-71e6-4eea-99d3-2a1bc42b0eff",
     "kind": "Exterior",
     "number": "8",
     "location": "Library courtyard",
@@ -3715,7 +3882,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "b5509ef2-d642-4f4d-a6be-9aacd9a73977",
+    "id": "75983442-bc90-4905-9e86-8ea2275f9a9b",
     "kind": "Portable",
     "number": "P1",
     "location": "Portable building 1, west lot",
@@ -3753,7 +3920,7 @@ export const SAFETY = {
    "counsel": "Counsel has not confirmed which records may be withheld (question C3). This is the default."
   },
   "today": "2026-12-17",
-  "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+  "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
   "problems": [
    "Unlocked",
    "Does not latch",
@@ -3803,7 +3970,7 @@ export const SAFETY = {
     "entered": "2026-12-15",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "a9f9648f-8618-41d1-9220-890eca9e3687"
+    "inspection": "42ef13a7-455d-49cf-bb0a-8b4a97bf8738"
    },
    {
     "by": "Eli Navarro",
@@ -3816,7 +3983,7 @@ export const SAFETY = {
     "entered": "2026-12-08",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "96cb0018-dda1-4247-bb6d-6934611c35c0"
+    "inspection": "20f7fa3a-e867-43d9-8421-3708902582ba"
    },
    {
     "by": "Eli Navarro",
@@ -3829,7 +3996,7 @@ export const SAFETY = {
     "entered": "2026-12-01",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "d388c1f3-0a6f-484e-82a5-4f568bee4419"
+    "inspection": "de46c164-b66f-4f6a-9565-7d983d25788b"
    },
    {
     "by": "Eli Navarro",
@@ -3842,7 +4009,7 @@ export const SAFETY = {
     "entered": "2026-11-24",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "e7c15772-ceab-4303-ad7e-7f5b62f3ee0a"
+    "inspection": "6e0b1ecb-4fdd-407b-a1e3-509db3dc663a"
    },
    {
     "by": "Eli Navarro",
@@ -3855,7 +4022,7 @@ export const SAFETY = {
     "entered": "2026-11-17",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "54e87fdf-8342-4db1-bc02-49f2c3441b2e"
+    "inspection": "dea19b60-2d14-48ec-b2d6-31f591b6c52a"
    },
    {
     "by": "Eli Navarro",
@@ -3868,7 +4035,7 @@ export const SAFETY = {
     "entered": "2026-11-10",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "d8f7e5d4-062a-498d-ba1e-69bf6440bfda"
+    "inspection": "494577c9-d3fe-454d-b604-ae70cbcb5830"
    },
    {
     "by": "Eli Navarro",
@@ -3881,7 +4048,7 @@ export const SAFETY = {
     "entered": "2026-11-03",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "3dca4e1b-2141-43c5-99de-4e629c78d435"
+    "inspection": "0e9492c8-a5c6-4f75-90a9-563fd6aafcc8"
    },
    {
     "by": "Eli Navarro",
@@ -3894,10 +4061,10 @@ export const SAFETY = {
     "entered": "2026-10-27",
     "noted_by": null,
     "noted_on": null,
-    "inspection": "21175cc8-20b5-4d09-8a23-a023dde1027e"
+    "inspection": "c9183306-b582-4844-8b34-3f4b7566389a"
    }
   ],
-  "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+  "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
   "checks": []
  },
  "ss_doors": {
@@ -3908,7 +4075,7 @@ export const SAFETY = {
   "name": "Founders High (demo)",
   "doors": [
    {
-    "id": "ca646524-3946-450d-9106-ccd0f4d42934",
+    "id": "4ee79403-aed0-4fe1-a7e6-90134e173689",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3922,7 +4089,7 @@ export const SAFETY = {
     "primary_entrance": true
    },
    {
-    "id": "535586b7-3cbe-483a-af19-c8d065ce46bb",
+    "id": "babee963-cf23-4e26-bb3c-c603c38765a5",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3936,7 +4103,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "6abccd49-f862-481e-9412-421c6e1c72c5",
+    "id": "b06b9674-ad6e-4ec7-a789-a4fb126449de",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3950,7 +4117,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "ce07413c-c56a-42c6-92be-85836d65f477",
+    "id": "9bd720aa-f72a-4cbf-bd2a-db104c95fe8e",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3964,7 +4131,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "fbdff687-b7fd-43ab-96d5-1d8f5d9320ae",
+    "id": "6e0c54ba-d8e9-4d99-be1b-922ea4583b7b",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3978,7 +4145,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "27ec3654-6970-4197-b78c-442c8bced0f6",
+    "id": "34fb948c-e1aa-4be5-a893-daf820ebdee9",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -3992,7 +4159,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "2a368329-ed98-4dfb-9caf-7649627870d2",
+    "id": "b63068bf-ed93-4bb7-8b54-4ff68a20d884",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -4006,7 +4173,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "4d81e84e-55fa-4f13-92e2-35d9f7b5f654",
+    "id": "6c863c9b-71e6-4eea-99d3-2a1bc42b0eff",
     "kind": "Exterior",
     "note": null,
     "in_use": true,
@@ -4020,7 +4187,7 @@ export const SAFETY = {
     "primary_entrance": false
    },
    {
-    "id": "b5509ef2-d642-4f4d-a6be-9aacd9a73977",
+    "id": "75983442-bc90-4905-9e86-8ea2275f9a9b",
     "kind": "Portable",
     "note": null,
     "in_use": true,
@@ -4092,7 +4259,7 @@ export const SAFETY = {
    "label": "Security confidential",
    "counsel": "Counsel has not confirmed which records may be withheld (question C3). This is the default."
   },
-  "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+  "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
   "inspectors": []
  },
  "ss_deficiencies": {
@@ -4107,25 +4274,25 @@ export const SAFETY = {
   },
   "reports": [
    {
-    "id": "04b0df9e-9b8c-4e8e-b10d-6d63c8e792a0",
-    "door": "ce07413c-c56a-42c6-92be-85836d65f477",
+    "id": "03297064-cd75-41fd-a1ca-2f2697563f34",
+    "door": "9bd720aa-f72a-4cbf-bd2a-db104c95fe8e",
     "what": "Door 4",
     "steps": [
      {
-      "at": "2026-12-17T06:57:44.932743-06:00",
-      "by": null,
-      "note": "Weekly inspection",
-      "step": "Reported"
-     },
-     {
-      "at": "2026-12-17T06:57:44.932743-06:00",
+      "at": "2026-12-17T07:32:32.862585-06:00",
       "by": null,
       "note": "Work order WO-1066",
       "step": "Repair opened"
+     },
+     {
+      "at": "2026-12-17T07:32:32.862585-06:00",
+      "by": null,
+      "note": "Weekly inspection",
+      "step": "Reported"
      }
     ],
     "where": "Career and technical wing, to the shop yard",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "detail": "Swings shut and bounces back open. Sample data.",
     "source": "Weekly inspection",
     "status": "Repair opened",
@@ -4175,7 +4342,7 @@ export const SAFETY = {
     "asked": 1,
     "items": [
      {
-      "item": "48e2558c-6ebd-4167-a9f7-b91f5ca22b34",
+      "item": "c0f1e7b8-4e75-4647-9e8a-41b2d74a3d09",
       "state": "Open",
       "title": "Secure drill",
       "due_on": "2027-07-31",
@@ -4206,7 +4373,7 @@ export const SAFETY = {
     "asked": 2,
     "items": [
      {
-      "item": "7c1ae575-6c21-41a5-a2f0-df6770aa7b26",
+      "item": "e1a3f38d-411e-4088-af4c-70fff0894da3",
       "state": "Done",
       "title": "Lockdown drill",
       "due_on": "2026-12-31",
@@ -4218,7 +4385,7 @@ export const SAFETY = {
       "starts_on": "2026-08-01"
      },
      {
-      "item": "6b399f68-e40f-4101-a70b-7b32bf500449",
+      "item": "b730d370-c172-4eb5-b330-420606ff21cb",
       "state": "Not yet open",
       "title": "Lockdown drill",
       "due_on": "2027-05-31",
@@ -4249,7 +4416,7 @@ export const SAFETY = {
     "asked": 1,
     "items": [
      {
-      "item": "9e3ea4d9-b907-43ff-9ae3-f8ac5a69f04b",
+      "item": "7d21cfc3-f41c-402c-9c82-905ace983b71",
       "state": "Open",
       "title": "Evacuation drill",
       "due_on": "2027-07-31",
@@ -4280,7 +4447,7 @@ export const SAFETY = {
     "asked": 1,
     "items": [
      {
-      "item": "e398e83a-68b6-4b48-8a96-6a72c77ee8b2",
+      "item": "0996307e-b052-4042-8fab-c2993226b579",
       "state": "Open",
       "title": "Shelter drill",
       "due_on": "2027-07-31",
@@ -4311,7 +4478,7 @@ export const SAFETY = {
     "asked": 4,
     "items": [
      {
-      "item": "8578a1b7-250e-4f37-ad75-fcb6d5a46201",
+      "item": "4398b1a6-e8a3-47d3-92e5-126f81eec3e1",
       "state": "Done",
       "title": "Fire drill (1 of 2)",
       "due_on": "2026-12-31",
@@ -4323,7 +4490,7 @@ export const SAFETY = {
       "starts_on": "2026-08-01"
      },
      {
-      "item": "70cd75dc-a915-4e5c-aaf2-7995c7799f7f",
+      "item": "b09907d0-29ba-4876-9719-ea8c89336d23",
       "state": "Due soon",
       "title": "Fire drill (2 of 2)",
       "due_on": "2026-12-31",
@@ -4335,7 +4502,7 @@ export const SAFETY = {
       "starts_on": "2026-08-01"
      },
      {
-      "item": "5196b04a-bdd5-4c73-8f46-1542a500ce43",
+      "item": "071bf4fc-0b47-4627-9102-879438189e9f",
       "state": "Not yet open",
       "title": "Fire drill (1 of 2)",
       "due_on": "2027-05-31",
@@ -4347,7 +4514,7 @@ export const SAFETY = {
       "starts_on": "2027-01-01"
      },
      {
-      "item": "580fa2b1-aeae-40f9-a23c-0675aa8c8f56",
+      "item": "feb40304-a7d2-44d7-8493-b78af5ef2a5f",
       "state": "Not yet open",
       "title": "Fire drill (2 of 2)",
       "due_on": "2027-05-31",
@@ -4372,15 +4539,15 @@ export const SAFETY = {
    "Shelter",
    "Fire"
   ],
-  "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+  "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
   "drills": [
    {
-    "id": "62e1cb78-a4ff-4d38-a1ab-4b1ebead043f",
+    "id": "3e73ad3c-5b85-4b67-93e2-09877e37ba45",
     "day": null,
     "kind": "Evacuation",
     "late": false,
     "notes": null,
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "led_by": "d1000000-0000-0000-0000-000000000003",
     "status": "Cancelled",
     "minutes": null,
@@ -4399,12 +4566,12 @@ export const SAFETY = {
     "accommodations_reviewed": null
    },
    {
-    "id": "3215c16a-f271-4d35-b864-a0985d0228bb",
+    "id": "5d666772-662c-41aa-833f-d74a79749245",
     "day": "2026-11-19",
     "kind": "Lockdown",
     "late": false,
     "notes": "Sample data.",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "led_by": "d1000000-0000-0000-0000-000000000003",
     "status": "Held",
     "minutes": 15,
@@ -4423,12 +4590,12 @@ export const SAFETY = {
     "accommodations_reviewed": true
    },
    {
-    "id": "3065f0c1-e298-45c7-a352-cc34adbd0301",
+    "id": "25cc4b62-6749-494c-8982-c2160b716767",
     "day": "2026-10-15",
     "kind": "Fire",
     "late": false,
     "notes": "Sample data.",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "led_by": "d1000000-0000-0000-0000-000000000003",
     "status": "Held",
     "minutes": 7,
@@ -4503,10 +4670,10 @@ export const SAFETY = {
   "notices": "Counsel has not approved the notice wording (question C8). The stack sends no notice: it records the day the district sent its own.",
   "exercises": [
    {
-    "id": "886501eb-4990-4360-904b-e81ecfe7bd56",
+    "id": "3fa96d29-5ab0-4d44-aca2-60d936e80d52",
     "note": "With the made-up Sample County Sheriff's Office. Sample data.",
     "state": "Planned",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "checks": [
      {
       "ok": true,
@@ -4555,7 +4722,7 @@ export const SAFETY = {
   },
   "plans": [
    {
-    "id": "cb136b3f-f9ae-4147-9581-e32930e8602d",
+    "id": "2bd22825-4aa2-4747-a5c0-222a0516e80d",
     "can": {
      "manage": true
     },
@@ -4580,7 +4747,7 @@ export const SAFETY = {
     "status": "Adopted",
     "annexes": [
      {
-      "id": "505e80c4-860a-4e4c-ab06-873206fb4731",
+      "id": "f67aa86b-8eeb-4dbd-876c-0a8d81544a8f",
       "can": {
        "manage": true
       },
@@ -4589,7 +4756,7 @@ export const SAFETY = {
       "title": "Annex R: radio channels and call signs",
       "campus": null,
       "covers": {},
-      "parent": "cb136b3f-f9ae-4147-9581-e32930e8602d",
+      "parent": "2bd22825-4aa2-4747-a5c0-222a0516e80d",
       "status": "Draft",
       "held_at": null,
       "missing": 0,
@@ -4603,7 +4770,7 @@ export const SAFETY = {
       "reviewed_this_year": false
      },
      {
-      "id": "193f210f-eb9e-429d-aa64-342b38772ff0",
+      "id": "f6854da3-be1f-45f4-ab02-4b73d48c6894",
       "can": {
        "manage": true
       },
@@ -4612,7 +4779,7 @@ export const SAFETY = {
       "title": "Annex W: severe weather",
       "campus": null,
       "covers": {},
-      "parent": "cb136b3f-f9ae-4147-9581-e32930e8602d",
+      "parent": "2bd22825-4aa2-4747-a5c0-222a0516e80d",
       "status": "Draft",
       "held_at": null,
       "missing": 0,
@@ -4639,39 +4806,14 @@ export const SAFETY = {
     "reviewed_this_year": false
    },
    {
-    "id": "501e3e0e-3f5b-46e5-b40e-dee416ef623a",
-    "can": {
-     "manage": true
-    },
-    "kind": "Campus plan",
-    "note": null,
-    "title": "Lakeview Middle campus plan",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
-    "covers": {},
-    "parent": null,
-    "status": "Adopted",
-    "annexes": [],
-    "held_at": "Front office (sample)",
-    "missing": 9,
-    "reviews": [],
-    "version": "2026.1",
-    "adopted_by": "Principal (sample data)",
-    "adopted_on": "2026-09-23",
-    "restricted": false,
-    "campus_name": "Lakeview Middle (demo)",
-    "last_review": null,
-    "restricted_hidden": 0,
-    "reviewed_this_year": false
-   },
-   {
-    "id": "819aa39b-03fd-43aa-9397-cd8e5414e5df",
+    "id": "5a47a174-752d-4f0a-8e8c-4655e97d64f6",
     "can": {
      "manage": true
     },
     "kind": "Campus plan",
     "note": null,
     "title": "Riverbend Elementary campus plan",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "covers": {},
     "parent": null,
     "status": "Adopted",
@@ -4684,6 +4826,31 @@ export const SAFETY = {
     "adopted_on": "2026-09-18",
     "restricted": false,
     "campus_name": "Riverbend Elementary (demo)",
+    "last_review": null,
+    "restricted_hidden": 0,
+    "reviewed_this_year": false
+   },
+   {
+    "id": "7e501552-ab40-4906-acf8-24bf8a68de2d",
+    "can": {
+     "manage": true
+    },
+    "kind": "Campus plan",
+    "note": null,
+    "title": "Lakeview Middle campus plan",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
+    "covers": {},
+    "parent": null,
+    "status": "Adopted",
+    "annexes": [],
+    "held_at": "Front office (sample)",
+    "missing": 9,
+    "reviews": [],
+    "version": "2026.1",
+    "adopted_by": "Principal (sample data)",
+    "adopted_on": "2026-09-23",
+    "restricted": false,
+    "campus_name": "Lakeview Middle (demo)",
     "last_review": null,
     "restricted_hidden": 0,
     "reviewed_this_year": false
@@ -4826,7 +4993,7 @@ export const SAFETY = {
   ],
   "requests": [
    {
-    "id": "da2be7f2-a216-43cc-8b19-75590a237071",
+    "id": "610c494d-8f0c-43e5-a457-ab40b7bddcf6",
     "note": "Sample data: no such request was made",
     "state": "Sent, waiting on the Center",
     "due_on": "2026-12-27",
@@ -4854,14 +5021,14 @@ export const SAFETY = {
   },
   "plans": [
    {
-    "id": "819aa39b-03fd-43aa-9397-cd8e5414e5df",
+    "id": "5a47a174-752d-4f0a-8e8c-4655e97d64f6",
     "can": {
      "manage": true
     },
     "kind": "Campus plan",
     "note": null,
     "title": "Riverbend Elementary campus plan",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "covers": {},
     "parent": null,
     "status": "Adopted",
@@ -5024,11 +5191,11 @@ export const SAFETY = {
   "name": "Riverbend Elementary (demo)",
   "plans": [
    {
-    "id": "1bf1631d-667c-453e-8b2e-1ebb9a6a6f33",
+    "id": "a07356d7-68d6-4708-ab73-97a53568a04c",
     "note": "Sample data",
     "shares": [
      {
-      "id": "ad30de00-4853-46ae-a1dd-846ced4f382c",
+      "id": "13b73e26-445a-4c46-9897-0117030466c1",
       "note": null,
       "agency": "9-1-1 district",
       "sent_on": "2026-09-13",
@@ -5037,7 +5204,7 @@ export const SAFETY = {
       "walkthrough_offered_on": "2026-09-13"
      },
      {
-      "id": "147744b1-aace-4a40-b1d0-602fbdf8317c",
+      "id": "bf36b90e-e7cc-4f91-ba82-3884cf12fa5b",
       "note": null,
       "agency": "Law enforcement",
       "sent_on": "2026-09-13",
@@ -5092,7 +5259,7 @@ export const SAFETY = {
    "counsel": "Counsel has not confirmed which records may be withheld (question C3). This is the default."
   },
   "today": "2026-12-17",
-  "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+  "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
   "spaces": [],
   "storage": true,
   "agencies": [
@@ -5157,7 +5324,7 @@ export const SAFETY = {
   ],
   "seats": [
    {
-    "id": "f45f8764-31cd-4ca8-a078-ec8618d000d8",
+    "id": "e635ed3c-9c65-45e0-93e8-c2db8cd399e2",
     "note": null,
     "seat": "Board president",
     "holder": "Board president (sample)",
@@ -5165,7 +5332,7 @@ export const SAFETY = {
     "starts_on": "2026-02-20"
    },
    {
-    "id": "a79f4073-f858-40fb-955f-8afdccfbd42f",
+    "id": "0e75e123-624e-493d-826a-c983cd6bfe60",
     "note": null,
     "seat": "Second trustee",
     "holder": "Trustee, place 4 (sample)",
@@ -5173,7 +5340,7 @@ export const SAFETY = {
     "starts_on": "2026-02-20"
    },
    {
-    "id": "2d8fe8f1-412f-45c3-8d0b-0d95053522a7",
+    "id": "e60c6226-8aac-4dbc-82ed-d287b9438152",
     "note": null,
     "seat": "Superintendent",
     "holder": "Superintendent (sample)",
@@ -5181,7 +5348,7 @@ export const SAFETY = {
     "starts_on": "2026-02-20"
    },
    {
-    "id": "3de6bda0-6a12-42b2-bf84-f36a4eba40fe",
+    "id": "0ffcbc6b-769b-4875-b421-51b410b518b6",
     "note": null,
     "seat": "Classroom teacher",
     "holder": "Fourth grade teacher, Riverbend (sample)",
@@ -5189,7 +5356,7 @@ export const SAFETY = {
     "starts_on": "2026-02-20"
    },
    {
-    "id": "c573cffa-1d64-4570-91ce-c827c21eada4",
+    "id": "0507a7db-d5f3-44c1-8ab7-d37074fdcbc3",
     "note": null,
     "seat": "Law enforcement",
     "holder": "Sample County Sheriff's Office (made up)",
@@ -5197,7 +5364,7 @@ export const SAFETY = {
     "starts_on": "2026-02-20"
    },
    {
-    "id": "1de908da-3c55-47e3-9688-a00dfce02ebe",
+    "id": "c6785e9d-7c9d-4d37-91b1-7e8d66aa7f36",
     "note": null,
     "seat": "Emergency management",
     "holder": "Director of Safety and Security",
@@ -5205,7 +5372,7 @@ export const SAFETY = {
     "starts_on": "2026-02-20"
    },
    {
-    "id": "aa0731b6-ba2c-4dfd-be0d-da226ee9812d",
+    "id": "71374ce7-69f6-40d5-b320-bdd5db9e9135",
     "note": null,
     "seat": "Parent",
     "holder": "Parent, Lakeview Middle (sample)",
@@ -5244,7 +5411,7 @@ export const SAFETY = {
   ],
   "meetings": [
    {
-    "id": "092f5f7c-42bf-4495-b2b1-7fca5fbc6e5a",
+    "id": "9401427d-ffaf-4145-b65a-6b76a8732b7c",
     "note": "Sample data",
     "term": "Spring",
     "year": "2026-27",
@@ -5258,20 +5425,20 @@ export const SAFETY = {
     "minutes_approved_on": null
    },
    {
-    "id": "9306449a-cc05-4099-890d-dcdfcda5b3af",
+    "id": "e219a064-21c3-42a9-8b3e-d398af635f24",
     "note": "Sample data: no such meeting was held",
     "term": "Fall",
     "year": "2026-27",
     "items": [
      {
-      "id": "0220e00c-cd13-4470-9b07-a928451d1909",
+      "id": "e43c69c9-1ca4-4c21-9af0-a6e7342ef039",
       "title": "Review of the district plan",
       "outcome": "Reviewed; no changes (sample)",
       "session": "Open",
       "closed_basis": null
      },
      {
-      "id": "43e495a7-c525-4ba5-ae13-6cc09b1cbb6d",
+      "id": "f8a36dba-9b86-4ce0-a794-d68de70f8c9a",
       "title": "Results of the intruder detection audit",
       "outcome": "Corrective plan to be drafted (sample)",
       "session": "Closed",
@@ -5403,20 +5570,20 @@ export const SAFETY = {
   "today": "2026-12-17",
   "audits": [
    {
-    "id": "de353f48-444f-41dd-8138-8bf696ca6ba0",
+    "id": "f60f948e-46ef-4881-b017-cbf1a5aa13b6",
     "kind": "Intruder detection audit",
     "note": "Sample data: no audit was done",
     "state": true,
     "title": null,
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "kept_at": "Safety office (sample)",
     "findings": [
      {
-      "id": "823c4087-1586-4a01-aa9d-bf61dbd1708f",
+      "id": "cd7cfd82-7b2f-4652-9481-dca34fb032f0",
       "area": "Access control",
       "door": null,
       "late": false,
-      "audit": "de353f48-444f-41dd-8138-8bf696ca6ba0",
+      "audit": "f60f948e-46ef-4881-b017-cbf1a5aa13b6",
       "owner": "d1000000-0000-0000-0000-000000000002",
       "proof": null,
       "steps": {
@@ -5426,7 +5593,7 @@ export const SAFETY = {
        "staff_trained": "2026-12-09",
        "committee_reviewed": null
       },
-      "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+      "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
       "due_on": "2027-01-26",
       "status": "Open",
       "actions": [],
@@ -5458,7 +5625,7 @@ export const SAFETY = {
     "center_reported_on": null
    },
    {
-    "id": "5ee0cb2d-7aec-4492-b69e-1239a634044b",
+    "id": "9c5b570b-6cba-4202-b635-b8b8688f8955",
     "kind": "District safety and security audit",
     "note": "Sample data: no audit was done",
     "state": false,
@@ -5467,11 +5634,11 @@ export const SAFETY = {
     "kept_at": "Safety office (sample)",
     "findings": [
      {
-      "id": "69c54aef-3633-4284-acbd-4aa003c08520",
+      "id": "20b15e74-9815-4124-aaf7-91879d59d104",
       "area": "Training",
       "door": null,
       "late": false,
-      "audit": "5ee0cb2d-7aec-4492-b69e-1239a634044b",
+      "audit": "9c5b570b-6cba-4202-b635-b8b8688f8955",
       "owner": "e3000000-0000-0000-0000-000000000001",
       "proof": "Orientation slides updated; sign-in sheets in the safety office (sample)",
       "steps": {
@@ -5537,11 +5704,11 @@ export const SAFETY = {
   "today": "2026-12-17",
   "findings": [
    {
-    "id": "69c54aef-3633-4284-acbd-4aa003c08520",
+    "id": "20b15e74-9815-4124-aaf7-91879d59d104",
     "area": "Training",
     "door": null,
     "late": false,
-    "audit": "5ee0cb2d-7aec-4492-b69e-1239a634044b",
+    "audit": "9c5b570b-6cba-4202-b635-b8b8688f8955",
     "owner": "e3000000-0000-0000-0000-000000000001",
     "proof": "Orientation slides updated; sign-in sheets in the safety office (sample)",
     "steps": {
@@ -5570,11 +5737,11 @@ export const SAFETY = {
     "deficiency_status": null
    },
    {
-    "id": "823c4087-1586-4a01-aa9d-bf61dbd1708f",
+    "id": "cd7cfd82-7b2f-4652-9481-dca34fb032f0",
     "area": "Access control",
     "door": null,
     "late": false,
-    "audit": "de353f48-444f-41dd-8138-8bf696ca6ba0",
+    "audit": "f60f948e-46ef-4881-b017-cbf1a5aa13b6",
     "owner": "d1000000-0000-0000-0000-000000000002",
     "proof": null,
     "steps": {
@@ -5584,7 +5751,7 @@ export const SAFETY = {
      "staff_trained": "2026-12-09",
      "committee_reviewed": null
     },
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "due_on": "2027-01-26",
     "status": "Open",
     "actions": [],
@@ -5719,7 +5886,7 @@ export const SAFETY = {
     "name": "Founders High (demo)",
     "note": "Sample data",
     "state": "Board renewal due",
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "officers": 0,
     "board_item": null,
     "officer_kind": null,
@@ -5731,7 +5898,7 @@ export const SAFETY = {
     "name": "Lakeview Middle (demo)",
     "note": "Sample data",
     "state": "Officer present",
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "officers": 1,
     "board_item": null,
     "officer_kind": "District police officer",
@@ -5743,7 +5910,7 @@ export const SAFETY = {
     "name": "Riverbend Elementary (demo)",
     "note": "Sample data",
     "state": "Officer present",
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "officers": 1,
     "board_item": null,
     "officer_kind": "School resource officer",
@@ -5822,7 +5989,7 @@ export const SAFETY = {
     "name": "Founders High (demo)",
     "items": [
      {
-      "id": "a2669e4c-67b0-42b4-9623-9105cc03ec98",
+      "id": "17babfc6-9dc8-4b9e-a7c2-4f1efa294305",
       "tag": null,
       "kind": "Breaching tool",
       "label": null,
@@ -5835,7 +6002,7 @@ export const SAFETY = {
       "installed_on": "2026-09-08"
      },
      {
-      "id": "aa3b4065-89fd-4cd4-b4b7-7391a26c2629",
+      "id": "5efe88d9-9ce7-44f4-812e-3098ca2010d8",
       "tag": null,
       "kind": "Opioid antagonist",
       "label": null,
@@ -5848,7 +6015,7 @@ export const SAFETY = {
       "installed_on": "2026-10-28"
      }
     ],
-    "campus": "fe85fbf7-09eb-4e77-a72e-4f83fd7edcd1",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
     "classrooms": 1,
     "panic_alerts": 0,
     "has_breaching_tool": true,
@@ -5862,7 +6029,7 @@ export const SAFETY = {
     "name": "Lakeview Middle (demo)",
     "items": [
      {
-      "id": "077fba4b-7749-4977-bae7-0afc01420cd0",
+      "id": "fbdcd0fb-f03c-4ad4-b5b3-14130052fa3a",
       "tag": null,
       "kind": "Ballistic shield",
       "label": null,
@@ -5875,7 +6042,7 @@ export const SAFETY = {
       "installed_on": "2026-09-08"
      },
      {
-      "id": "69fa97f7-c6e2-4936-a21a-ef11ebaa101f",
+      "id": "083541f9-b713-4483-9c97-398bfbe4bbf1",
       "tag": null,
       "kind": "Breaching tool",
       "label": null,
@@ -5888,7 +6055,7 @@ export const SAFETY = {
       "installed_on": "2026-09-08"
      },
      {
-      "id": "79865ce4-75ab-4447-980c-e4e80f78168d",
+      "id": "2481fcc2-60fd-4fa5-ba86-a0efae290452",
       "tag": "PA-210",
       "kind": "Silent panic alert",
       "label": null,
@@ -5907,7 +6074,7 @@ export const SAFETY = {
       "installed_on": "2026-06-20"
      }
     ],
-    "campus": "392597a8-66c0-47e3-bbfe-943dd19ac5ec",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
     "classrooms": 0,
     "panic_alerts": 1,
     "has_breaching_tool": true,
@@ -5921,7 +6088,7 @@ export const SAFETY = {
     "name": "Riverbend Elementary (demo)",
     "items": [
      {
-      "id": "b9f4b936-9311-4280-a5f5-518b5176b5d8",
+      "id": "a280814f-e862-4f8d-8023-0dda5dc20f3b",
       "tag": "AED-1",
       "kind": "AED",
       "label": null,
@@ -5934,7 +6101,7 @@ export const SAFETY = {
       "installed_on": "2025-11-12"
      },
      {
-      "id": "db6ce784-b0c6-4215-94c6-5dea0f785903",
+      "id": "d7ae1834-ff44-4122-8bb6-295876bd721f",
       "tag": null,
       "kind": "Bleeding control station",
       "label": null,
@@ -5947,7 +6114,7 @@ export const SAFETY = {
       "installed_on": "2026-02-20"
      },
      {
-      "id": "06046eb0-f74a-4067-836d-fb417b0b9c1a",
+      "id": "20b6d6f8-b6c6-4322-90f4-e94ba32b0108",
       "tag": "R-1",
       "kind": "Radio",
       "label": null,
@@ -5959,14 +6126,14 @@ export const SAFETY = {
        "on": "2026-12-14",
        "note": "Could not reach the far field (sample)",
        "passed": false,
-       "deficiency": "b86afeb4-7684-4a00-bc6e-3b7037899d9d"
+       "deficiency": "7556c4ec-f3e4-4eb7-aa79-b3fb356b3955"
       },
       "test_days": null,
       "expires_on": null,
       "installed_on": "2026-02-20"
      },
      {
-      "id": "bb1bb70b-4e97-42bb-9036-ac547f99c103",
+      "id": "c46dc740-9b71-49ef-a0ee-443fcbd57d87",
       "tag": "PA-101",
       "kind": "Silent panic alert",
       "label": null,
@@ -5985,7 +6152,7 @@ export const SAFETY = {
       "installed_on": "2026-05-31"
      },
      {
-      "id": "e9586638-2c2c-47d9-97e7-1c9a9c11c986",
+      "id": "83de4f57-ed12-4b65-8f4e-6221527d9407",
       "tag": "PA-102",
       "kind": "Silent panic alert",
       "label": null,
@@ -6004,7 +6171,7 @@ export const SAFETY = {
       "installed_on": "2026-05-31"
      }
     ],
-    "campus": "efc3f7c6-7a9f-4658-bd38-b00bd0dde4c4",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
     "classrooms": 4,
     "panic_alerts": 2,
     "has_breaching_tool": false,
@@ -6012,5 +6179,700 @@ export const SAFETY = {
    }
   ],
   "test_days": 90
+ },
+ "ss_teams": {
+  "roles": [
+   "Chair",
+   "Administrator",
+   "Counselor",
+   "Teacher",
+   "Special education",
+   "Law enforcement",
+   "Mental health professional",
+   "Other"
+  ],
+  "rules": [
+   {
+    "url": "https://texas.public.law/statutes/tex._educ._code_section_37.115",
+    "asks": "The board sets up a threat assessment and safe and supportive school team to serve each campus. Members complete training from the Texas School Safety Center or a regional education service center.",
+    "cite": "37.115(c)",
+    "code": "threat.team",
+    "label": "A team for each campus",
+    "confirm": "Read from an unofficial copy last verified May 26, 2025. Confirm against the current text.",
+    "read_on": "2026-12-16",
+    "citation": "Educ. Code 37.115",
+    "standing": "Law"
+   },
+   {
+    "url": "https://txssc.txstate.edu/tools/tam-toolkit/requirements",
+    "asks": "When the student receives special education, the team adds a member who knows the student's disability.",
+    "cite": "TxSSC",
+    "code": "threat.sped",
+    "label": "Special education knowledge",
+    "confirm": "This is the Center's summary of the 2025 law. Confirm against the statute.",
+    "read_on": "2026-12-17",
+    "citation": "TxSSC threat assessment requirements",
+    "standing": "Guidance"
+   },
+   {
+    "url": "https://regulations.justia.com/states/texas/title-19/part-2/chapter-103/subchapter-cc/section-103-1213",
+    "asks": "Every assessment is conducted and reported in Sentinel with the State's instrument, manual and field guide. Assessments move with a student through Sentinel.",
+    "cite": "103.1213",
+    "code": "threat.sentinel",
+    "label": "Assessments are done in Sentinel",
+    "confirm": "Read from an unofficial copy. No source read says whether a district may keep its own notes outside Sentinel; this stack keeps none.",
+    "read_on": "2026-12-17",
+    "citation": "19 TAC 103.1213",
+    "standing": "Rule"
+   },
+   {
+    "url": "https://texas.public.law/statutes/tex._educ._code_section_37.115",
+    "asks": "Team materials stay in the student's school record until the student turns 24.",
+    "cite": "37.115(j-1)",
+    "code": "threat.record",
+    "label": "How long the record is kept",
+    "confirm": "Read from an unofficial copy last verified May 26, 2025. Confirm against the current text.",
+    "read_on": "2026-12-16",
+    "citation": "Educ. Code 37.115",
+    "standing": "Law"
+   }
+  ],
+  "teams": [
+   {
+    "note": null,
+    "team": null,
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
+    "kept_at": null,
+    "members": [],
+    "has_chair": false,
+    "untrained": 0,
+    "can_manage": true,
+    "campus_name": "Founders High (demo)",
+    "can_open_log": false,
+    "board_action_on": null
+   },
+   {
+    "note": "Sample data",
+    "team": "eedfe496-53b3-4120-9cad-55ba1803c949",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
+    "kept_at": "Board minutes, last August (sample)",
+    "members": [
+     {
+      "id": "dde7b66f-916d-4af8-bdd1-fb304866a6bc",
+      "name": "Marcus Webb (synthetic)",
+      "role": "Chair",
+      "person": "d1000000-0000-0000-0000-000000000002",
+      "joined_on": "2026-05-31",
+      "trained_by": "Education service center",
+      "trained_on": "2026-08-19",
+      "designation": "District employee",
+      "holds_grant": false
+     }
+    ],
+    "has_chair": true,
+    "untrained": 0,
+    "can_manage": true,
+    "campus_name": "Lakeview Middle (demo)",
+    "can_open_log": false,
+    "board_action_on": "2026-05-31"
+   },
+   {
+    "note": "Sample data",
+    "team": "d3d91880-1251-415e-9a7a-e387666f9a64",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+    "kept_at": "Board minutes, last August (sample)",
+    "members": [
+     {
+      "id": "7a996ea8-3c64-4ded-99f2-f24c75b88877",
+      "name": "Maya Ellison (synthetic)",
+      "role": "Chair",
+      "person": "d1000000-0000-0000-0000-000000000001",
+      "joined_on": "2026-05-31",
+      "trained_by": "Texas School Safety Center",
+      "trained_on": "2026-07-20",
+      "designation": "District employee",
+      "holds_grant": true
+     },
+     {
+      "id": "f943804a-ca39-45da-b4d9-7426eecbd06d",
+      "name": "Carmen Ruiz (synthetic)",
+      "role": "Administrator",
+      "person": "d2000000-0000-0000-0000-000000000001",
+      "joined_on": "2026-05-31",
+      "trained_by": "Texas School Safety Center",
+      "trained_on": "2026-07-20",
+      "designation": "District employee",
+      "holds_grant": false
+     },
+     {
+      "id": "2038e4f1-7704-41c1-961a-07441dfd2608",
+      "name": "Gloria Pham (synthetic)",
+      "role": "Other",
+      "person": "d2000000-0000-0000-0000-000000000003",
+      "joined_on": "2026-05-31",
+      "trained_by": null,
+      "trained_on": null,
+      "designation": "District employee",
+      "holds_grant": false
+     }
+    ],
+    "has_chair": true,
+    "untrained": 1,
+    "can_manage": true,
+    "campus_name": "Riverbend Elementary (demo)",
+    "can_open_log": false,
+    "board_action_on": "2026-05-31"
+   }
+  ],
+  "today": "2026-12-17",
+  "counsel": "Counsel has not confirmed how the process log is treated (question C1). The default treats it as an education record, kept as the student record is kept, and open only to the campus team by name.",
+  "trainers": [
+   "Texas School Safety Center",
+   "Education service center"
+  ],
+  "designations": [
+   "District employee",
+   "Outside member serving as a school official"
+  ],
+  "whole_district": true
+ },
+ "ss_threat_log": null,
+ "ss_threat_log@safety_principal": {
+  "says": "The case is in Sentinel. This log holds the days each required step happened, and nothing about the student or the threat.",
+  "show": "All",
+  "rules": [
+   {
+    "url": "https://texas.public.law/statutes/tex._educ._code_section_37.115",
+    "asks": "The parent is told before the assessment, invited to take part, and given the findings afterward.",
+    "cite": "37.115(f-1) and (f-2)",
+    "code": "threat.parent",
+    "label": "Telling the parent",
+    "confirm": "Read from an unofficial copy last verified May 26, 2025. Confirm against the current text.",
+    "read_on": "2026-12-16",
+    "citation": "Educ. Code 37.115",
+    "standing": "Law"
+   },
+   {
+    "url": "https://texas.public.law/statutes/tex._educ._code_section_37.115",
+    "asks": "A serious risk is reported to the superintendent at once, and the superintendent tries at once to reach the parent.",
+    "cite": "37.115(h)",
+    "code": "threat.serious",
+    "label": "A serious risk",
+    "confirm": "Read from an unofficial copy last verified May 26, 2025. Confirm against the current text.",
+    "read_on": "2026-12-16",
+    "citation": "Educ. Code 37.115",
+    "standing": "Law"
+   },
+   {
+    "url": "https://tea.texas.gov/about-tea/news-and-multimedia/correspondence/taa-letters/school-safety-89th-legislative-updates",
+    "asks": "Teaching staff who may be affected are told about a threat to the campus as soon as it is safe and practicable.",
+    "cite": "TEA, July 17, 2025",
+    "code": "threat.staff",
+    "label": "Telling teaching staff",
+    "confirm": "This is the agency's description of the 2025 law. Confirm against the statute.",
+    "read_on": "2026-12-16",
+    "citation": "TEA letter, July 17, 2025",
+    "standing": "Guidance"
+   },
+   {
+    "url": "https://txssc.txstate.edu/tools/tam-toolkit/requirements",
+    "asks": "When the student receives special education, the team adds a member who knows the student's disability.",
+    "cite": "TxSSC",
+    "code": "threat.sped",
+    "label": "Special education knowledge",
+    "confirm": "This is the Center's summary of the 2025 law. Confirm against the statute.",
+    "read_on": "2026-12-17",
+    "citation": "TxSSC threat assessment requirements",
+    "standing": "Guidance"
+   },
+   {
+    "url": "https://regulations.justia.com/states/texas/title-19/part-2/chapter-103/subchapter-cc/section-103-1213",
+    "asks": "Every assessment is conducted and reported in Sentinel with the State's instrument, manual and field guide. Assessments move with a student through Sentinel.",
+    "cite": "103.1213",
+    "code": "threat.sentinel",
+    "label": "Assessments are done in Sentinel",
+    "confirm": "Read from an unofficial copy. No source read says whether a district may keep its own notes outside Sentinel; this stack keeps none.",
+    "read_on": "2026-12-17",
+    "citation": "19 TAC 103.1213",
+    "standing": "Rule"
+   },
+   {
+    "url": "https://texas.public.law/statutes/tex._educ._code_section_37.115",
+    "asks": "Team materials stay in the student's school record until the student turns 24.",
+    "cite": "37.115(j-1)",
+    "code": "threat.record",
+    "label": "How long the record is kept",
+    "confirm": "Read from an unofficial copy last verified May 26, 2025. Confirm against the current text.",
+    "read_on": "2026-12-16",
+    "citation": "Educ. Code 37.115",
+    "standing": "Law"
+   }
+  ],
+  "today": "2026-12-17",
+  "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+  "counsel": "Counsel has not confirmed how this log is treated (question C1). It is kept as an education record and nothing is deleted.",
+  "entries": [
+   {
+    "id": "693322c8-c3be-4369-8963-c60ee1d07f17",
+    "late": 4,
+    "steps": [
+     {
+      "rule": "threat.parent",
+      "step": "parent_notified_on",
+      "label": "Parent told before the assessment",
+      "state": "Done",
+      "needed": true,
+      "done_on": "2026-12-08"
+     },
+     {
+      "rule": "threat.parent",
+      "step": "parent_invited_on",
+      "label": "Parent invited to take part",
+      "state": "Late",
+      "needed": true,
+      "done_on": null
+     },
+     {
+      "rule": "threat.sentinel",
+      "step": "assessed_on",
+      "label": "Assessment held",
+      "state": "Late",
+      "needed": true,
+      "done_on": null
+     },
+     {
+      "rule": "threat.sped",
+      "step": "sped_member_on",
+      "label": "A member who knows the student's disability joined",
+      "state": "Not needed",
+      "needed": false,
+      "done_on": null
+     },
+     {
+      "rule": "threat.parent",
+      "step": "consent_on",
+      "label": "Consent before the mental health referral",
+      "state": "Not needed",
+      "needed": false,
+      "done_on": null
+     },
+     {
+      "rule": "threat.serious",
+      "step": "superintendent_told_on",
+      "label": "Superintendent told of the serious risk",
+      "state": "Late",
+      "needed": null,
+      "done_on": null
+     },
+     {
+      "rule": "threat.staff",
+      "step": "staff_told_on",
+      "label": "Teaching staff told of the threat to the campus",
+      "state": "Not needed",
+      "needed": false,
+      "done_on": null
+     },
+     {
+      "rule": "threat.parent",
+      "step": "findings_shared_on",
+      "label": "Findings given to the parent",
+      "state": "Not needed",
+      "needed": false,
+      "done_on": null
+     },
+     {
+      "rule": "threat.sentinel",
+      "step": "sentinel_on",
+      "label": "Conducted and reported in Sentinel",
+      "state": "Late",
+      "needed": true,
+      "done_on": null
+     }
+    ],
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+    "outcome": null,
+    "closed_on": null,
+    "opened_on": "2026-12-08",
+    "open_steps": 4,
+    "outcome_on": null,
+    "campus_name": "Riverbend Elementary (demo)",
+    "referred_on": null,
+    "sentinel_ref": "SAMPLE-1002",
+    "threat_to_campus": null,
+    "special_education": null
+   },
+   {
+    "id": "efb21db8-1db0-451e-8ff6-c9242a7a22f4",
+    "late": 0,
+    "steps": [
+     {
+      "rule": "threat.parent",
+      "step": "parent_notified_on",
+      "label": "Parent told before the assessment",
+      "state": "Done",
+      "needed": true,
+      "done_on": "2026-11-07"
+     },
+     {
+      "rule": "threat.parent",
+      "step": "parent_invited_on",
+      "label": "Parent invited to take part",
+      "state": "Open",
+      "needed": true,
+      "done_on": null
+     },
+     {
+      "rule": "threat.sentinel",
+      "step": "assessed_on",
+      "label": "Assessment held",
+      "state": "Done",
+      "needed": true,
+      "done_on": "2026-11-09"
+     },
+     {
+      "rule": "threat.sped",
+      "step": "sped_member_on",
+      "label": "A member who knows the student's disability joined",
+      "state": "Not needed",
+      "needed": false,
+      "done_on": null
+     },
+     {
+      "rule": "threat.parent",
+      "step": "consent_on",
+      "label": "Consent before the mental health referral",
+      "state": "Not needed",
+      "needed": false,
+      "done_on": null
+     },
+     {
+      "rule": "threat.serious",
+      "step": "superintendent_told_on",
+      "label": "Superintendent told of the serious risk",
+      "state": "Not needed",
+      "needed": false,
+      "done_on": null
+     },
+     {
+      "rule": "threat.staff",
+      "step": "staff_told_on",
+      "label": "Teaching staff told of the threat to the campus",
+      "state": "Not needed",
+      "needed": false,
+      "done_on": null
+     },
+     {
+      "rule": "threat.parent",
+      "step": "findings_shared_on",
+      "label": "Findings given to the parent",
+      "state": "Done",
+      "needed": true,
+      "done_on": "2026-11-10"
+     },
+     {
+      "rule": "threat.sentinel",
+      "step": "sentinel_on",
+      "label": "Conducted and reported in Sentinel",
+      "state": "Done",
+      "needed": true,
+      "done_on": "2026-11-10"
+     }
+    ],
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+    "outcome": "Not a serious risk",
+    "closed_on": "2026-11-17",
+    "opened_on": "2026-11-07",
+    "open_steps": 1,
+    "outcome_on": "2026-11-09",
+    "campus_name": "Riverbend Elementary (demo)",
+    "referred_on": null,
+    "sentinel_ref": "SAMPLE-1001",
+    "threat_to_campus": false,
+    "special_education": false
+   }
+  ],
+  "step_days": 5,
+  "can_record": true,
+  "campus_name": "Riverbend Elementary (demo)"
+ },
+ "ss_events": {
+  "rule": {
+   "url": "https://tea.texas.gov/sites/default/files/taa-letters/taa-2026-09-24-school-safety-updates.pdf",
+   "asks": "From September 23, 2026: a written site security and medical plan for an event of more than 250 people, one uniformed peace officer for each 1,000 at an event of more than 1,000, emergency equipment ready and a named incident commander.",
+   "cite": "TEA, September 24, 2026 (19 TAC 103.1217)",
+   "code": "event.plan",
+   "label": "Extracurricular events",
+   "confirm": "The rule's text was not read. Recorded from the agency's letter. Confirm against 19 TAC 103.1217.",
+   "read_on": "2026-12-17",
+   "citation": "TEA letter, September 24, 2026",
+   "standing": "Guidance"
+  },
+  "show": "All",
+  "stamp": null,
+  "today": "2026-12-17",
+  "events": [
+   {
+    "id": "dc6f7518-0fd3-4529-a230-e1461df09afa",
+    "note": "Sample data",
+    "state": "Held",
+    "title": "Winter band concert (sample)",
+    "venue": "Lakeview cafeteria",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
+    "status": "Held",
+    "attended": 180,
+    "event_on": "2026-11-27",
+    "expected": 220,
+    "officers": 0,
+    "problems": [],
+    "commander": "d1000000-0000-0000-0000-000000000002",
+    "campus_name": "Lakeview Middle (demo)",
+    "plan_needed": false,
+    "plan_kept_at": "Front office (sample)",
+    "commander_name": "Marcus Webb (synthetic)",
+    "equipment_ready": true,
+    "officers_needed": 0
+   },
+   {
+    "id": "fda3a0d3-68a9-4cd0-91a1-c67d4d4c71b0",
+    "note": "Sample data",
+    "state": "Needs work",
+    "title": "Fall festival (sample)",
+    "venue": "Riverbend field",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+    "status": "Planned",
+    "attended": null,
+    "event_on": "2026-12-22",
+    "expected": 400,
+    "officers": 0,
+    "problems": [
+     "No written security and medical plan",
+     "Emergency equipment not confirmed"
+    ],
+    "commander": "d1000000-0000-0000-0000-000000000001",
+    "campus_name": "Riverbend Elementary (demo)",
+    "plan_needed": true,
+    "plan_kept_at": null,
+    "commander_name": "Maya Ellison (synthetic)",
+    "equipment_ready": false,
+    "officers_needed": 0
+   },
+   {
+    "id": "4444f0f9-4a30-4c33-8239-45f3edb0763f",
+    "note": "Sample data",
+    "state": "Needs work",
+    "title": "Homecoming football game (sample)",
+    "venue": "District stadium (sample)",
+    "campus": "5c5e8bca-0e0c-4cb6-810d-34fda64a9bca",
+    "status": "Planned",
+    "attended": null,
+    "event_on": "2026-12-27",
+    "expected": 3200,
+    "officers": 2,
+    "problems": [
+     "2 of 4 uniformed officers assigned"
+    ],
+    "commander": "e3000000-0000-0000-0000-000000000001",
+    "campus_name": "Founders High (demo)",
+    "plan_needed": true,
+    "plan_kept_at": "Safety office, event binder (sample)",
+    "commander_name": "Nadia Brooks",
+    "equipment_ready": true,
+    "officers_needed": 4
+   }
+  ],
+  "can_manage": true
+ },
+ "ss_incidents": {
+  "can": {
+   "send": true,
+   "record": true,
+   "templates": true
+  },
+  "rule": {
+   "url": "https://regulations.justia.com/states/texas/title-19/part-2/chapter-103/subchapter-cc/section-103-1213",
+   "asks": "Events such as a firearm found on campus or a bomb or terroristic threat are reported in Sentinel. That does not replace the report to local law enforcement.",
+   "cite": "103.1213(e)(3)(D)",
+   "code": "sentinel.events",
+   "label": "Emergency events",
+   "confirm": "Read from an unofficial copy. Confirm which events are listed.",
+   "read_on": "2026-12-17",
+   "citation": "19 TAC 103.1213",
+   "standing": "Rule"
+  },
+  "says": "This is not an alerting tool. Alerts and lockdown notices go through the district's panic alert system. Name no student here.",
+  "show": "All",
+  "kinds": [
+   "Firearm found",
+   "Bomb threat",
+   "Terroristic threat",
+   "Lockdown",
+   "Secure",
+   "Evacuation",
+   "Shelter",
+   "Fire",
+   "Medical emergency",
+   "Severe weather",
+   "Other"
+  ],
+  "stamp": null,
+  "today": "2026-12-17",
+  "police": "Counsel has not confirmed whether police records belong here (question C5). Records a district police department or school resource officer makes stay with that unit.",
+  "incidents": [
+   {
+    "id": "3f87816f-cd30-4c4c-b28c-e259d5d7d57e",
+    "kind": "Bomb threat",
+    "what": "Phoned threat to the front office; building evacuated and searched; nothing found (sample)",
+    "state": "Reports due",
+    "campus": "cd8b5c79-c491-4fed-bf0a-36279027e237",
+    "notices": [
+     {
+      "id": "4c0b1598-6811-49b8-912c-7ff7db8ece00",
+      "how": "Called the police non-emergency line (sample)",
+      "body": null,
+      "kind": "Law enforcement report",
+      "note": null,
+      "rule": {
+       "url": "https://regulations.justia.com/states/texas/title-19/part-2/chapter-103/subchapter-cc/section-103-1213",
+       "asks": "Events such as a firearm found on campus or a bomb or terroristic threat are reported in Sentinel. That does not replace the report to local law enforcement.",
+       "cite": "103.1213(e)(3)(D)",
+       "code": "sentinel.events",
+       "label": "Emergency events",
+       "confirm": "Read from an unofficial copy. Confirm which events are listed.",
+       "read_on": "2026-12-17",
+       "citation": "19 TAC 103.1213",
+       "standing": "Rule"
+      },
+      "title": null,
+      "counsel": null,
+      "done_at": "2026-12-15T07:42:32.862585-06:00",
+      "done_by": "Marcus Webb (synthetic)",
+      "drafted": false,
+      "required": true
+     },
+     {
+      "id": "90820994-d363-47a3-8220-e2fb91338659",
+      "how": null,
+      "body": null,
+      "kind": "Sentinel event report",
+      "note": null,
+      "rule": {
+       "url": "https://regulations.justia.com/states/texas/title-19/part-2/chapter-103/subchapter-cc/section-103-1213",
+       "asks": "Events such as a firearm found on campus or a bomb or terroristic threat are reported in Sentinel. That does not replace the report to local law enforcement.",
+       "cite": "103.1213(e)(3)(D)",
+       "code": "sentinel.events",
+       "label": "Emergency events",
+       "confirm": "Read from an unofficial copy. Confirm which events are listed.",
+       "read_on": "2026-12-17",
+       "citation": "19 TAC 103.1213",
+       "standing": "Rule"
+      },
+      "title": null,
+      "counsel": null,
+      "done_at": null,
+      "done_by": null,
+      "drafted": false,
+      "required": true
+     },
+     {
+      "id": "5626a578-ab38-4b75-8f2c-b2eeafee0b94",
+      "how": null,
+      "body": "Dear families,\n\nOn December 15, Lakeview Middle (demo) responded to a safety matter: bomb threat. Students and staff followed the school's safety procedures. Everyone is accounted for and the school day continues as planned unless you hear otherwise from us.\n\nWe will share more when we can. If you have questions, please call the front office.",
+      "kind": "Parent notice",
+      "note": null,
+      "rule": null,
+      "title": "Safety update from Lakeview Middle (demo)",
+      "counsel": "Counsel has not approved this template (question C8). Read it before it goes.",
+      "done_at": null,
+      "done_by": null,
+      "drafted": true,
+      "required": false
+     }
+    ],
+    "closed_on": null,
+    "event_plan": null,
+    "campus_name": "Lakeview Middle (demo)",
+    "event_title": null,
+    "occurred_at": "2026-12-15T07:32:32.862585-06:00",
+    "reunifications": [],
+    "after_action_on": null,
+    "after_action_kept_at": null
+   },
+   {
+    "id": "fee6fddc-d544-40d9-aef1-e9eb2731ce23",
+    "kind": "Severe weather",
+    "what": "Tornado warning; students sheltered in the interior halls for 40 minutes (sample)",
+    "state": "Closed",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+    "notices": [],
+    "closed_on": "2026-11-23",
+    "event_plan": null,
+    "campus_name": "Riverbend Elementary (demo)",
+    "event_title": null,
+    "occurred_at": "2026-11-17T07:32:32.862585-06:00",
+    "reunifications": [],
+    "after_action_on": "2026-11-22",
+    "after_action_kept_at": "Safety office (sample)"
+   }
+  ],
+  "notice_kinds": [
+   "Law enforcement report",
+   "Sentinel event report",
+   "Parent notice",
+   "Staff notice",
+   "Superintendent told",
+   "Board told",
+   "Other"
+  ],
+  "reunifications": [
+   {
+    "id": "1da5e83f-5a81-4f90-96a6-e15b0d9761b5",
+    "lead": "Maya Ellison (synthetic)",
+    "site": "Church parking lot across the street (sample)",
+    "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+    "ended_at": "2026-11-02T09:32:32.862585-06:00",
+    "incident": null,
+    "practice": true,
+    "started_at": "2026-11-02T07:32:32.862585-06:00",
+    "campus_name": "Riverbend Elementary (demo)",
+    "can_open_roster": false
+   }
+  ],
+  "templates_approved": false
+ },
+ "ss_notice_templates": {
+  "says": "Use {campus}, {day} and {what}; they are filled in when a notice is drafted. Counsel reviews these (question C8).",
+  "approved": false,
+  "can_edit": true,
+  "templates": [
+   {
+    "id": null,
+    "body": "Dear families,\n\nOn {day}, {campus} responded to a safety matter: {what}. Students and staff followed the school's safety procedures. Everyone is accounted for and the school day continues as planned unless you hear otherwise from us.\n\nWe will share more when we can. If you have questions, please call the front office.",
+    "kind": "Parent notice",
+    "title": "Safety update from {campus}",
+    "updated_at": null,
+    "updated_by": null
+   },
+   {
+    "id": null,
+    "body": "Team,\n\nOn {day}, {campus} responded to a safety matter: {what}. Please follow your campus administrator's directions. Do not share details with families or the media; the district will send the family notice.",
+    "kind": "Staff notice",
+    "title": "Safety update for {campus} staff",
+    "updated_at": null,
+    "updated_by": null
+   }
+  ]
+ },
+ "ss_reunification@safety_principal": {
+  "id": "1da5e83f-5a81-4f90-96a6-e15b0d9761b5",
+  "site": "Church parking lot across the street (sample)",
+  "campus": "8d7ad803-0355-443e-8357-1cfd28b02c9a",
+  "roster": null,
+  "ended_at": "2026-11-02T09:32:32.862585-06:00",
+  "released": 0,
+  "share_on": false,
+  "share_says": "This district has not turned on \"Reunification roster\" for the safety stack.",
+  "started_at": "2026-11-02T07:32:32.862585-06:00",
+  "campus_name": "Riverbend Elementary (demo)",
+  "can_release": false
  }
 };

@@ -35,6 +35,13 @@ const CALLS = [
   ['ss_findings@safety_principal', 'safety_principal', "ss_findings(null, 'Open')"],
   ['ss_people', 'safety_director', 'ss_people()'],
   ['ss_equipment', 'safety_director', 'ss_equipment(null)'],
+  ['ss_teams', 'safety_director', 'ss_teams(null)'],
+  ['ss_threat_log', 'safety_director', `coalesce(ss_threat_log(${RBE}, 'Open'), 'null')`],
+  ['ss_threat_log@safety_principal', 'safety_principal', `ss_threat_log(${RBE}, 'All')`],
+  ['ss_events', 'safety_director', "ss_events(null, 'All')"],
+  ['ss_incidents', 'safety_director', "ss_incidents(null, 'All')"],
+  ['ss_notice_templates', 'safety_director', 'ss_notice_templates()'],
+  ['ss_reunification@safety_principal', 'safety_principal', "ss_reunification((ss_incidents(null, 'All') #>> '{reunifications,0,id}')::uuid)"],
 ];
 const U = 'ef000000-0000-0000-0000-000000000013';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

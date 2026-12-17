@@ -7,7 +7,7 @@
 // The log shows days and outcome categories, never a student or what was said. An incident is a line naming no student.
 // A reunification roster shows only to the person named for it. Nothing here sends a message or an alert.
 import { esc, day, num, pill, table, card, kpis, head, tabs } from './ui.js';
-import { SAMPLE, ruleLine, stampLine, campusPicker } from './safety-screens.js';
+import { SAMPLE, ruleLine, stampLine, campusPicker, todayExtra } from './safety-screens.js';
 
 const count = (n, one, many) => `${num(n || 0)} ${Number(n || 0) === 1 ? one : many}`;
 const btn = (attr, id, text, cls = '') => `<button ${cls ? `class="${cls}" ` : ''}data-${attr}="${esc(id ?? '')}">${esc(text)}</button>`;
@@ -166,3 +166,5 @@ export const todayLines = c => [
   Number(c.events?.need_work || 0) ? `${count(c.events.need_work, 'event in the next 30 days needs', 'events in the next 30 days need')} work.` : '',
   Number(c.incidents?.open || 0) ? `${count(c.incidents.open, 'incident is', 'incidents are')} open${Number(c.incidents.reports_due || 0) ? `, ${num(c.incidents.reports_due)} report or notice not yet made` : ''}.` : '',
   c.incidents?.reunifying ? pill('Reunification open', 'bad') : ''].filter(Boolean);
+// Today's campus cards carry these lines once this file is loaded (the Safety and Security page loads it).
+if (!todayExtra.includes(todayLines)) todayExtra.push(todayLines);

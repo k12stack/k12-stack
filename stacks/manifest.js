@@ -473,7 +473,7 @@ export default {
       "id": "safety",
       "name": "Safety and Security Stack",
       "tag": "School safety duties",
-      "blurb": "What Texas asks of school safety, on one calendar: doors and the weekly inspection, each problem followed to its repair and re-check, drills, plans, the committee, audit findings, officers and equipment, threat assessment teams, events, incidents and reunification. Every duty shows its source.",
+      "blurb": "What Texas asks of school safety, on one calendar: doors and the weekly inspection, each problem followed to its repair and re-check, drills, plans, the committee, audits, officers, equipment, threat teams, events and incidents. Every duty shows its source.",
       "group": "operations",
       "status": "live",
       "sort": 6,
