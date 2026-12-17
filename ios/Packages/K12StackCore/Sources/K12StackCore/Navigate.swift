@@ -223,6 +223,8 @@ public struct ToDoReview: Sendable, Equatable {
         case release(String)
         /// A driver's pre-trip or post-trip inspection of a bus (Transportation 0244).
         case inspection(vehicle: String, kind: Inspection.Kind)
+        /// Open the IT ticket screen (Technology 0253): timer, supplies, a note, resolving or assigning it.
+        case ticket(String)
         case web
     }
 
@@ -230,6 +232,9 @@ public struct ToDoReview: Sendable, Equatable {
         switch item.source {
         case "facilities.assign", "facilities.mine": return .workOrder(item.key)
         case "people.absences": return .leave(item.key)
+        case "technology.tickets":
+            // The key is the ticket's id ("IT-1843").
+            return item.key.isEmpty ? .web : .ticket(item.key)
         case "capital.pay_app_entry":
             // "Enter:CC-100", the guided step that is the person's own.
             let cc = Decision.record(item)

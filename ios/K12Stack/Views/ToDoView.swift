@@ -156,6 +156,14 @@ struct ToDoView: View {
             } footer: {
                 Text("Pass or fail each item on the checklist. A failed critical item takes the bus out of service.")
             }
+        case let .ticket(id):
+            Section {
+                NavigationLink(value: Route.ticket(id)) {
+                    Label("Open \(id)", systemImage: "desktopcomputer")
+                }
+            } footer: {
+                Text("See who's on it, start the timer, take supplies, add a note and resolve it, all on the phone.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {
