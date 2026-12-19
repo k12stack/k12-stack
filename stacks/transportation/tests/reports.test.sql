@@ -114,7 +114,8 @@ select t_ok(not t_allowed(tr_save_waiver_day(:'closed', 'Missed instructional da
 select t_ok(not t_allowed(tr_save_waiver_day(:'closed', 'Snow day', 'State Waivers Unit approval, letter of March 3')), 'A waiver day is a missed instructional day or a staff development day');
 
 -- ------------------------------------------------------------------ the Route Services worksheet
-select (count(*) filter (where extract(isodow from d) < 6 and d::date <> :'closed'::date))::int as days21
+-- Today is made a school day above even on a weekend, so it counts on a Saturday or Sunday too.
+select (count(*) filter (where (extract(isodow from d) < 6 or d::date = :'today'::date) and d::date <> :'closed'::date))::int as days21
   from generate_series(:'today'::date - 20, :'today'::date, interval '1 day') d \gset
 select tr_route_services(:'YEAR') as rs \gset
 select t_ok(t_allowed(:'rs'::jsonb), 'The routing specialist opens the Route Services worksheet');
