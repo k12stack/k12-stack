@@ -365,8 +365,10 @@ create table if not exists app_screens (
   sort    int not null default 100,
   primary key (stack, screen)
 );
+alter table app_screens enable row level security;
+create policy app_screens_read on app_screens for select to authenticated using (true);
 revoke insert, update, delete on app_screens from authenticated;
-grant select on app_screens to authenticated;
+grant select on app_screens to authenticated, k12_app;
 
 create or replace function _register_app_screen(p_stack text, p_screen text, p_area text, p_title text, p_symbol text,
                                                 p_may text, p_sort int default 100) returns void
