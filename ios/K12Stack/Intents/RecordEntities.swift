@@ -94,7 +94,7 @@ enum RecordEntities {
         }
     }
 
-    static func matching(_ text: String, _ fields: [String]) -> Bool {
+    nonisolated static func matching(_ text: String, _ fields: [String]) -> Bool {
         let wanted = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !wanted.isEmpty else { return true }
         let digits = wanted.filter(\.isNumber)
