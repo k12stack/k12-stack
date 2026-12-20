@@ -241,6 +241,7 @@ export default {
           "Organizations",
           "Venues",
           "Blackouts",
+          "Game tickets",
           "Signatures",
           "Settings",
           "Import"
@@ -270,7 +271,8 @@ export default {
       ],
       "mounts": [],
       "seeds": [
-        "demo.sql"
+        "demo.sql",
+        "demo_tickets.sql"
       ],
       "demoRoles": [
         "Director of Facility Rentals",

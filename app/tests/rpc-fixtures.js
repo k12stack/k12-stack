@@ -366,3 +366,13 @@ RPC.signature_seal_certificate = { allowed: true, subject: 'Demo ISD (synthetic)
 RPC.tr_simulate_now = { allowed: true, positions: 0 };
 RPC.tr_family_bus = { allowed: true, day: '2026-12-11', rides: [{ direction: 'To school', stop: 'Sample Ridge Court', stop_lat: 30.95, stop_lng: -97.0, time: '7:26 AM', bus: '101',
   state: 'Late', minutes_late: 11, reached: null, near: { lat: 30.95, lng: -97.0, at: '2026-12-11T13:33:00Z' }, near_note: null }] };
+// Game tickets (0280), in the shape ticket_events_list and ticket_event answer (core/tests/game_tickets_demo.test.sql
+// checks those answers on the demo district).
+const game = { id: 'e1000000-0000-0000-0000-000000000001', title: 'Varsity football vs. Riverside', kind: 'Athletics', campus: 'c1', campus_name: 'Fairview High School (demo)',
+  address: '100 Main St', venue: 'Stadium, home side', starts_at: '2026-12-11T19:00:00-06:00', price: 8, capacity: 1200, status: 'Open', note: 'Clear bag rule at every gate.',
+  sample: true, issued: 5, scanned: 1 };
+RPC.ticket_events_list = { allowed: true, can_manage: true, campuses: [{ value: 'c1', label: 'Fairview High School (demo)' }], events: [game] };
+RPC.ticket_event = { allowed: true, can_manage: true, can_scan: true, event: game, tickets: [
+  { id: 't1', holder: 'Garcia family', kind: 'Comp', serial: 'ABCDEFGHJKLM', issued_at: '2026-12-11T12:00:00-06:00', scanned_at: '2026-12-11T18:40:00-06:00', voided: false, void_reason: null },
+  { id: 't2', holder: 'Booster club', kind: 'Comp', serial: 'NPQRSTUVWXYZ', issued_at: '2026-12-11T11:00:00-06:00', scanned_at: null, voided: true, void_reason: 'Plans changed' }] };
+RPC.ticket_scan = { allowed: true, admit: true, event: game.title, holder: 'Patel family', said: 'Let them in. Patel family, Varsity football vs. Riverside.' };

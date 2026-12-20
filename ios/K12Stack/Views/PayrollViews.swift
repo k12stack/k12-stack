@@ -22,6 +22,7 @@ struct AreaScreenView: View {
         case (_, "Import"): BulkImportView(stack: screen.stack)
         case (_, "Signatures"): SignaturesView()
         case ("safety", "Setup"): SafetySetupView()
+        case ("facility_rentals", "Game tickets"): GameTicketsView()
         default:
             ContentUnavailableView(screen.title, systemImage: screen.symbol,
                                    description: Text("This screen comes with the next update of the app."))
