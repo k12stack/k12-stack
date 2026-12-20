@@ -152,13 +152,13 @@ const pages = {
   // ---------- game tickets (0280): comps for a named holder, scanned once at the gate; the phone adds Apple Wallet ----------
   async 'Game tickets'() {
     let L;
-    try { L = await rpc('ticket_events_list'); }
+    try { L = await rpc('ticket_events_list') || {}; }
     catch (e) { main().innerHTML = head('Game tickets', esc(e.message)); return; }
     const kinds = ['Athletics', 'Fine arts', 'Graduation', 'Other'];
     const eventForm = (e = {}) => formDialog(e.id ? 'Change the event' : 'New event', [
       { name: 'title', label: 'Event', required: true, value: e.title || '', placeholder: 'Varsity football vs. Riverside' },
       { name: 'kind', label: 'Kind', type: 'select', options: kinds, value: e.kind || 'Athletics' },
-      { name: 'campus', label: 'Campus', type: 'select', options: L.campuses, value: e.campus || '' },
+      { name: 'campus', label: 'Campus', type: 'select', options: L.campuses || [], value: e.campus || '' },
       { name: 'venue', label: 'Where on campus', required: true, value: e.venue || '', placeholder: 'Stadium, home side' },
       { name: 'd', label: 'Date', type: 'date', required: true, value: e.starts_at ? new Date(e.starts_at).toLocaleDateString('en-CA') : '' },
       { name: 't', label: 'Starts', type: 'time', required: true, value: e.starts_at ? new Date(e.starts_at).toTimeString().slice(0, 5) : '19:00' },
@@ -170,7 +170,7 @@ const pages = {
       'Tickets here are handed out at no charge. Selling tickets waits until the district chooses its payment account.');
     main().innerHTML = head('Game tickets', 'Tickets for district events. Each one lets one person in once; the phone app adds it to Apple Wallet.',
         (L.can_manage ? '<button class="primary" id="new">New event</button> ' : '') + '<button class="ghost" id="scan">Check a code</button>') +
-      table(L.events, [{ h: 'When', v: e => when(e.starts_at) }, { h: 'Event', html: e => `<b>${esc(e.title)}</b><div class="small muted">${esc(strip(e.campus_name))} · ${esc(e.venue)}</div>` },
+      table(L.events || [], [{ h: 'When', v: e => when(e.starts_at) }, { h: 'Event', html: e => `<b>${esc(e.title)}</b><div class="small muted">${esc(strip(e.campus_name))} · ${esc(e.venue)}</div>` },
         { h: 'Price', num: true, v: e => +e.price ? money(e.price, true) : 'Free' }, { h: 'Out', num: true, v: e => `${e.issued} of ${e.capacity}` },
         { h: 'In', num: true, k: 'scanned' }, { h: 'Status', html: e => status(e.status) }, { h: '', html: e => `<button class="ghost sm" data-ev="${e.id}">Open</button>` }],
         { empty: 'No events yet.' });
@@ -180,10 +180,10 @@ const pages = {
         openDialog(r.admit ? 'Let them in' : 'Don’t let them in', `<p>${status(r.admit ? 'Approved' : 'Denied')} ${esc(r.said)}</p>`); } catch (e) { toast(e.message, 'bad'); } }));
     bind('[data-ev]', 'click', async (_, b) => {
       let E; try { E = await rpc('ticket_event', { p_id: b.dataset.ev }); } catch (e) { toast(e.message, 'bad'); return; }
-      const e = E.event;
+      const e = E.event || {};
       openDialog(e.title, `<p class="muted">${esc(when(e.starts_at))} · ${esc(strip(e.campus_name))}, ${esc(e.venue)} · ${e.issued} of ${e.capacity} out, ${e.scanned} in</p>` +
         (E.can_manage ? `<p><button class="primary sm" id="give">Hand out tickets</button> <button class="ghost sm" id="edit">Change the event</button></p>` +
-          table(E.tickets, [{ h: 'Holder', k: 'holder' }, { h: 'Code', html: t => `<code>${esc(t.serial)}</code>` }, { h: 'Kind', k: 'kind' },
+          table(E.tickets || [], [{ h: 'Holder', k: 'holder' }, { h: 'Code', html: t => `<code>${esc(t.serial)}</code>` }, { h: 'Kind', k: 'kind' },
             { h: 'Status', html: t => t.voided ? status('Voided') + `<div class="small muted">${esc(t.void_reason || '')}</div>` : t.scanned_at ? status('Completed') + ` <span class="small muted">in ${esc(when(t.scanned_at))}</span>` : status('Active') },
             { h: '', html: t => !t.voided && t.kind === 'Comp' ? `<button class="ghost sm" data-void="${t.id}">Void</button>` : '' }], { empty: 'No tickets out yet.' }) : ''),
         () => {
