@@ -2,9 +2,6 @@
 -- Safety and Security Stack, phase 5 (0265): audits and assessments, findings with their owner, deadline and proof,
 -- corrective actions, the board item a state finding asks for, and the yearly certification.
 -- Run: core/tests/run.sh stacks/safety/tests/audits.test.sql
--- The stack counts days on the district's own calendar day (_ss_today, Central time); the test's current_date must be that day
--- too, or it is a day off every evening after 6 PM Central, when the UTC date has already turned.
-set timezone = 'America/Chicago';
 \i stacks/safety/tests/safety_fixture.sql
 
 select t_ok(not exists (select 1 from pg_proc where proname ~ '^_?ss_|safety_' and pg_get_functiondef(oid) ~* '\mcompliant\M|\mcompliance\M'),

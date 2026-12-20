@@ -1,5 +1,8 @@
 -- People and settings the Safety and Security tests share: the student fixture's campuses and staff, a Safety and
 -- Security department with a director, a manager, a specialist and a clerk, and a school year that holds today.
+-- The stack counts days on the district's own calendar day (_ss_today, Central time). Every test's current_date must be that
+-- day too, or the tests are a day off every evening after 6 PM Central, when the UTC date has already turned.
+set timezone = 'America/Chicago';
 \i stacks/student/tests/sis_fixture.sql
 \set DIRS '00000000-0000-0000-0000-0000000005d1'
 \set MGR  '00000000-0000-0000-0000-0000000005d2'
