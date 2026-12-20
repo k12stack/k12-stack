@@ -129,6 +129,11 @@ struct GuidedStepsView: View {
                             Text("Open it")
                         }
                         .buttonStyle(.borderedProminent)
+                    case let .cleanliness(location):
+                        NavigationLink(value: Route.cleanlinessInspect(location)) {
+                            Text("Inspect it")
+                        }
+                        .buttonStyle(.borderedProminent)
                     default:
                         NavigationLink(value: Route.decide(item)) {
                             Text("Decide")

@@ -241,6 +241,14 @@ struct ToDoView: View {
             } footer: {
                 Text("Each step runs under Elevate's own rules, with the dates they set and who acts next.")
             }
+        case let .cleanliness(location):
+            Section {
+                NavigationLink(value: Route.cleanlinessInspect(location)) {
+                    Label("Start the inspection", systemImage: "sparkles")
+                }
+            } footer: {
+                Text("Rate each area from 1, the cleanest, to 5. Areas at the district's follow-up level go to the custodial team as a work order.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {

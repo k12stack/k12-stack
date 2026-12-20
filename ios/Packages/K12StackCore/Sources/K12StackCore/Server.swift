@@ -156,6 +156,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case payroll_run_app
     case payroll_setup_app
     case payroll_person_app
+    // Cleanliness inspections (0270), the website's own functions: the scorecard, a campus's walks, and a new walk.
+    case cleanliness_scorecard
+    case cleanliness_walks
+    case record_cleanliness_inspection
     // A department's money approval with Face ID (0273): the challenge the phone signs. The approval itself goes
     // through the district's payment-release service, which checks the signature first.
     case approval_challenge

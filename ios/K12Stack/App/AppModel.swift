@@ -81,6 +81,9 @@ enum Route: Hashable {
     /// Payroll (0272): one pay run, and one person's part of Payroll. To read: Payroll's steps are on the website.
     case payRun(String)
     case payrollPerson(String)
+    /// Cleanliness (0270): one campus's walks, and a new inspection (of a campus, or nil to choose one).
+    case cleanlinessCampus(String)
+    case cleanlinessInspect(String?)
 
     /// Where an Ask or Siri answer opens on the phone.
     static func answer(_ place: AnswerPlace) -> Route {

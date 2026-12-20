@@ -72,3 +72,15 @@ select t_ok((select count(*) from cleanliness_inspections where org_id = :'box' 
   'One walk was recorded, in the supervisor''s own sandbox; the technician''s and the superintendent''s were not');
 select t_ok(exists (select 1 from audit_log where outcome = 'Denied' and action = 'facilities.cleanliness.inspect'),
   'and the technician''s refusal is in the audit log');
+
+-- 6. On the phone (0274): Cleanliness is on the Areas list of the people who may read it, and no one else's
+set role authenticated;
+select start_demo('wo_supervisor') as s6 \gset
+select t_ok(exists (select 1 from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s
+                     where s ->> 'stack' = 'work_orders' and s ->> 'screen' = 'Cleanliness'),
+  'The Custodial Supervisor has Cleanliness on the phone');
+select start_demo('wo_tech') as s7 \gset
+select t_ok(not exists (select 1 from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s
+                         where s ->> 'screen' = 'Cleanliness'),
+  'A maintenance technician does not');
+reset role;

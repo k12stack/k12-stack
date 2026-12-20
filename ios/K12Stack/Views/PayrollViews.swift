@@ -14,6 +14,7 @@ struct AreaScreenView: View {
         case ("business_office", "Payroll"): PayrollHomeView()
         case ("business_office", "Pay runs"): PayRunsView()
         case ("business_office", "Payroll setup"): PayrollSetupView()
+        case ("work_orders", "Cleanliness"): CleanlinessView()
         default:
             ContentUnavailableView(screen.title, systemImage: screen.symbol,
                                    description: Text("This screen comes with the next update of the app."))

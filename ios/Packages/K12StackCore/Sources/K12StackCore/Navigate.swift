@@ -246,6 +246,8 @@ public struct ToDoReview: Sendable, Equatable {
         /// An appraisal step (Elevate 0191): the employee's own appraisal, one the person appraises, a visit's
         /// feedback to share, or a conference to record.
         case elevate(ElevateStep)
+        /// Walk a campus and rate each area for cleanliness (Work Order Stack 0270).
+        case cleanliness(location: String)
         case web
     }
 
@@ -253,6 +255,9 @@ public struct ToDoReview: Sendable, Equatable {
         switch item.source {
         case "facilities.assign", "facilities.mine": return .workOrder(item.key)
         case "people.absences": return .leave(item.key)
+        case "facilities.cleanliness":
+            // "cleanliness:<location>", a campus due its cleanliness inspection.
+            return Cleanliness.location(fromKey: item.key).map { Action.cleanliness(location: $0) } ?? .web
         case "technology.tickets":
             // The key is the ticket's id ("IT-1843").
             return item.key.isEmpty ? .web : .ticket(item.key)
