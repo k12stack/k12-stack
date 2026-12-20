@@ -102,12 +102,14 @@ const MAY_CALL = [
   'public_signature_submit', 'public_signature_decline',
   // The Safety and Security setup (0261, 0278).
   'ss_campuses', 'ss_save_campus_profile', 'ss_counsel', 'ss_grants', 'ss_grant', 'ss_revoke_grant', 'ss_grant_people',
+  // Game tickets as Wallet passes (0280): events, tickets at no charge, and scanning at the gate.
+  'ticket_events_list', 'ticket_event', 'ticket_event_save', 'ticket_issue', 'ticket_void', 'ticket_scan',
   // CarPlay (0279, 0246): a run's stops with counts for its driver and aide today; names only while the bus is stopped.
   'tr_my_run_stops', 'tr_run_riders',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
-const MAY_REACH = ['wo-help', 'payment-release', 'signatures'];
+const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass'];
 
 test('the phone calls only the server functions the App may call', () => {
   const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');

@@ -11,6 +11,8 @@ public enum EdgeFunction: String, CaseIterable, Sendable {
     case paymentRelease = "payment-release"
     /// The document a signer signs (0204), read by the signing link's token.
     case signatures = "signatures"
+    /// A game ticket's Apple Wallet pass (0280), built and signed by the district's service with its pass certificate.
+    case walletPass = "wallet-pass"
 }
 
 /// The language the app speaks. Notes are always kept in English on the work order, with the words the person

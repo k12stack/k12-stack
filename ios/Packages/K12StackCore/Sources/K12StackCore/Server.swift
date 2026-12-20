@@ -196,6 +196,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case ss_grant
     case ss_revoke_grant
     case ss_grant_people
+    // Game tickets as Wallet passes (0280), in the Facility Rental Stack.
+    case ticket_events_list
+    case ticket_event
+    case ticket_event_save
+    case ticket_issue
+    case ticket_void
+    case ticket_scan
     // CarPlay (0279, 0246): a run's stops in order with how many riders each has, for its driver and aide today, and
     // who rides it, which CarPlay shows only while the bus is stopped (Texas Transportation Code 545.425).
     case tr_my_run_stops
