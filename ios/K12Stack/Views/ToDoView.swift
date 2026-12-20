@@ -249,6 +249,22 @@ struct ToDoView: View {
             } footer: {
                 Text("Rate each area from 1, the cleanest, to 5. Areas at the district's follow-up level go to the custodial team as a work order.")
             }
+        case let .doorWalk(campus):
+            Section {
+                NavigationLink(value: Route.safetyDoors(campus)) {
+                    Label("Start the door walk", systemImage: "door.left.hand.closed")
+                }
+            } footer: {
+                Text("Check that each exterior door is closed, latched and locked. A door with a problem goes to repair, then a re-check.")
+            }
+        case let .recheck(id):
+            Section {
+                NavigationLink(value: Route.safetyReport(id)) {
+                    Label("Re-check it", systemImage: "lock.rotation")
+                }
+            } footer: {
+                Text("See what was wrong and what was done, then say whether it passes.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {

@@ -160,6 +160,15 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case cleanliness_scorecard
     case cleanliness_walks
     case record_cleanliness_inspection
+    // Safety and Security (0261, 0262, 0275), the stack's own functions: Today, the door walk, door and lock reports.
+    case ss_today
+    case ss_door_walk
+    case ss_record_inspection
+    case ss_deficiencies
+    case ss_mark_fixed
+    case ss_recheck_deficiency
+    case ss_report_options
+    case ss_report_deficiency
     // A department's money approval with Face ID (0273): the challenge the phone signs. The approval itself goes
     // through the district's payment-release service, which checks the signature first.
     case approval_challenge

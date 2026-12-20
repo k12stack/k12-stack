@@ -137,6 +137,9 @@ struct HomeView: View {
                 case let .payrollPerson(id): PayrollPersonView(id: id)
                 case let .cleanlinessCampus(id): CleanlinessCampusView(location: id)
                 case let .cleanlinessInspect(id): CleanlinessInspectView(location: id)
+                case let .safetyDoors(id): SafetyDoorsView(campus: id)
+                case let .safetyReports(id): SafetyReportsView(campus: id)
+                case let .safetyReport(id): SafetyReportsView(campus: nil, report: id)
                 }
             }
         }

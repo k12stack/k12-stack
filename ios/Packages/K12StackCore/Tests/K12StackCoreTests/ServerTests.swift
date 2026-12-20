@@ -97,6 +97,7 @@ final class ServerTests: XCTestCase {
             "pf_decide_plan", "pf_complete_action", "planning_review_form", "pf_save_review", "fp_review", "federal_requirement_card", "fp_attach_upload", "fp_attach_evidence", "fp_submit", "save_directive", "save_priority",
             "my_app_areas", "payroll_app", "payroll_run_app", "payroll_setup_app", "payroll_person_app", "approval_challenge",
             "cleanliness_scorecard", "cleanliness_walks", "record_cleanliness_inspection",
+            "ss_today", "ss_door_walk", "ss_record_inspection", "ss_deficiencies", "ss_mark_fixed", "ss_recheck_deficiency", "ss_report_options", "ss_report_deficiency",
         ])
     }
 

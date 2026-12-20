@@ -92,6 +92,8 @@ const MAY_CALL = [
   'approval_challenge',
   // Cleanliness inspections (0270), the Work Order Stack's own functions.
   'cleanliness_scorecard', 'cleanliness_walks', 'record_cleanliness_inspection',
+  // Safety and Security (0261, 0262, 0275), the stack's own functions.
+  'ss_today', 'ss_door_walk', 'ss_record_inspection', 'ss_deficiencies', 'ss_mark_fixed', 'ss_recheck_deficiency', 'ss_report_options', 'ss_report_deficiency',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
