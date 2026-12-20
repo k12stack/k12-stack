@@ -60,7 +60,7 @@ update release_keys set usable_from = now() - interval '1 minute' where id = :'p
 set role authenticated;
 
 -- ===== What may and may not be approved with Face ID =====
-select t_ok(approval_challenge('finance.needs_me', 'Approve an invoice:INV-1', null, :'phone'::uuid) ->> 'reason' = 'That step does not take Face ID on the phone.',
+select t_ok(approval_challenge('finance.needs_me', 'Approve an invoice:INV-1', null, :'phone'::uuid) ->> 'reason' = 'That step does not take Face ID on the phone. Open it on the website.',
             'Business and Finance''s own steps do not');
 select t_ok(not (approval_challenge('finance.needs_me', 'Approve a requisition:REQ-1011', null, :'phone'::uuid) ->> 'allowed')::boolean,
             'A requisition that is not on the person''s list cannot be approved');
