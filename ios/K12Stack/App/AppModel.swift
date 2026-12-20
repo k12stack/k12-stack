@@ -76,6 +76,11 @@ enum Route: Hashable {
     case appraisal(String)
     case visitFeedback(String)
     case elevateConference(WorkItem)
+    /// One of the website's screens the phone has natively, from the person's Areas list (0272).
+    case screen(AppArea.Screen)
+    /// Payroll (0272): one pay run, and one person's part of Payroll. To read: Payroll's steps are on the website.
+    case payRun(String)
+    case payrollPerson(String)
 
     /// Where an Ask or Siri answer opens on the phone.
     static func answer(_ place: AnswerPlace) -> Route {
@@ -213,6 +218,8 @@ final class AppModel {
     private var mileageShown: Set<String> = []
     /// What the server says about the person sharing their location with their supervisors (Core 0232).
     private(set) var sharing: LocationSharing?
+    /// The website's screens the phone has natively and this person may open, by area (0272).
+    private(set) var areas: [AppArea] = []
     /// The last position sent or taken back, and when the server said it was outside work hours. Only while the app runs.
     private var lastShared: LocationSharePolicy.Last?
     private var quietUntil: Date?
@@ -424,7 +431,14 @@ final class AppModel {
         await loadWorkOrders()
         await loadITTickets()
         await loadSharing()
+        await loadAreas()
         showDueMileage()
+    }
+
+    /// The person's Areas list. A district whose database is older than the app has none yet.
+    func loadAreas() async {
+        guard let reply = try? await backend.call(.my_app_areas, .object([:])) else { return }
+        areas = AppArea.list(reply)
     }
 
     // MARK: Sharing location with supervisors

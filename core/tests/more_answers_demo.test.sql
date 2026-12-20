@@ -56,8 +56,8 @@ select t_ok(_answer_year() is not null and (select wo_open > 0 and it_open > 0 a
   'The demo district has a school year that covers today, and open work, finished work, old invoices and paid contractors to count');
 
 -- ===== The registry =====
-select t_ok((select count(*) from core_providers where kind = 'answer' and module <> 'transportation') = 13
-        and (select array_agg(key order by key) from core_providers where kind = 'answer' and module <> 'transportation' and key <> all (array['finance.account', 'procurement.stock'])) = ma_new(),
+select t_ok((select count(*) from core_providers where kind = 'answer' and module not in ('transportation', 'payroll')) = 13
+        and (select array_agg(key order by key) from core_providers where kind = 'answer' and module not in ('transportation', 'payroll') and key <> all (array['finance.account', 'procurement.stock'])) = ma_new(),
   'Eleven answers are added to the first two');
 select t_ok(not exists (select 1 from core_providers c join pg_proc p on p.oid = c.fn
                          where c.kind = 'answer' and (p.provolatile <> 's' or not p.prosecdef or has_function_privilege('authenticated', p.oid, 'execute'))),

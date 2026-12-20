@@ -235,9 +235,9 @@ struct ToDoView: View {
                         Label("Finish in K12 Stack", systemImage: "safari")
                     }
                 } footer: {
-                    if item.source == "transportation.reports" {
-                        // The district keeps this one on the website: it is filed in the State's own system.
-                        Text("A state report is filed in the State's own system, so it stays on the website. The worksheet is there, and you mark it filed when it's in.")
+                    if let why = OnTheWebsite.reason(for: item.source) {
+                        // The district keeps these on the website on purpose (a state filing; Business and Finance).
+                        Text(LocalizedStringKey(why))
                     } else {
                         Text("This kind of decision is not on the phone yet.")
                     }
