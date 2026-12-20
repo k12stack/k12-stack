@@ -23,6 +23,7 @@ struct HomeView: View {
                         workOrders
                         tickets
                         waiting
+                        AreasSection(areas: model.areas)
                         ForEach(model.entries) { entry in
                             row(entry)
                         }
@@ -131,6 +132,9 @@ struct HomeView: View {
                 case let .appraisal(id): AppraisalView(id: id, mine: false)
                 case let .visitFeedback(id): VisitFeedbackView(id: id)
                 case let .elevateConference(item): ConferenceView(item: item)
+                case let .screen(screen): AreaScreenView(screen: screen)
+                case let .payRun(id): PayRunView(id: id)
+                case let .payrollPerson(id): PayrollPersonView(id: id)
                 }
             }
         }

@@ -214,7 +214,10 @@ select t_ok(not exists (
                            -- Code: the kinds of material review sends to a person with particular care, and the
                            -- starter words that raise each flag (0179). Not law and not exceptions. A district's
                            -- suggestions and decisions are behind the wall.
-                           'pir_review_categories', 'pir_review_cues')
+                           'pir_review_categories', 'pir_review_cues',
+                           -- Code: the website screens the phone has natively and who sees each (0272), written only by
+                           -- migrations. What a person may open is decided by each screen's own check.
+                           'app_screens')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

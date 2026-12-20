@@ -149,6 +149,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case fp_submit
     case save_directive
     case save_priority
+    // The website's screens the phone has natively and the person may open (0272), and Payroll's screens to read:
+    // Payroll, a pay run, Payroll setup and one person. Payroll's steps are taken on the website.
+    case my_app_areas
+    case payroll_app
+    case payroll_run_app
+    case payroll_setup_app
+    case payroll_person_app
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

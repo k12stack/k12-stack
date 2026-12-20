@@ -1,0 +1,564 @@
+import K12StackCore
+import SwiftUI
+
+// Payroll on the phone (Payroll 0272): the website's Payroll, Pay runs and Payroll setup screens, to read. Payroll is
+// Business and Finance, so its steps are taken on the website; the phone shows where each run stands and who is on
+// first. The server decides who sees any of it.
+
+/// One of the website's screens, opened natively from the person's Areas list.
+struct AreaScreenView: View {
+    let screen: AppArea.Screen
+
+    var body: some View {
+        switch (screen.stack, screen.screen) {
+        case ("business_office", "Payroll"): PayrollHomeView()
+        case ("business_office", "Pay runs"): PayRunsView()
+        case ("business_office", "Payroll setup"): PayrollSetupView()
+        default:
+            ContentUnavailableView(screen.title, systemImage: screen.symbol,
+                                   description: Text("This screen comes with the next update of the app."))
+        }
+    }
+}
+
+/// The places the person can open, by area.
+struct AreasSection: View {
+    let areas: [AppArea]
+
+    var body: some View {
+        if !areas.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeading("Areas")
+                ForEach(areas) { area in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(area.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        ForEach(area.screens) { screen in
+                            NavigationLink(value: Route.screen(screen)) {
+                                Label(screen.title, systemImage: screen.symbol)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .pane(radius: 16)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Says once, at the foot of a Payroll screen, where Payroll's steps are taken.
+private struct OnTheWebsiteFooter: View {
+    var body: some View {
+        Section {
+            Label(OnTheWebsite.payroll, systemImage: "lock.shield")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: Payroll
+
+struct PayrollHomeView: View {
+    @State private var home: PayrollHome?
+    @State private var problem: String?
+    @State private var allPaychecks = false
+
+    var body: some View {
+        List {
+            GlassRows {
+                if let home, home.allowed {
+                    content(home)
+                } else if let home {
+                    Section { Text(home.reason ?? "Payroll staff and the chief over Payroll see Payroll.").foregroundStyle(.secondary) }
+                } else if let problem {
+                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                } else {
+                    Section { ProgressView("Loading Payroll") }
+                }
+            }
+        }
+        .glassList()
+        .navigationTitle("Payroll")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    @ViewBuilder private func content(_ home: PayrollHome) -> some View {
+        Section {
+            LabeledContent("People paid", value: "\(home.peoplePaid)")
+            LabeledContent("Not in a pay group", value: "\(home.notInAGroup)")
+            LabeledContent("Open runs", value: "\(home.openRuns)")
+            LabeledContent("Blocking exceptions", value: "\(home.blocking)")
+        }
+        Section {
+            if home.openRunRows.isEmpty {
+                Text("No pay run is open.").foregroundStyle(.secondary)
+            }
+            ForEach(home.openRunRows) { run in
+                NavigationLink(value: Route.payRun(run.id)) {
+                    PayRunRowView(run: run)
+                }
+            }
+            NavigationLink(value: Route.screen(AppArea.Screen(stack: "business_office", screen: "Pay runs", title: "Pay runs", symbol: "list.bullet.rectangle"))) {
+                Label("Every pay run and paycheck", systemImage: "list.bullet.rectangle")
+            }
+        } header: {
+            Text("Who's on first")
+        }
+        Section {
+            ForEach(home.ready) { item in
+                Label {
+                    Text(item.text)
+                } icon: {
+                    Image(systemName: item.ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                        .foregroundStyle(item.ok ? Color.green : Color.orange)
+                }
+                .font(.subheadline)
+            }
+            Text("Direct deposit waits for the bank's file layout, so every paycheck is a numbered check. Withholding orders are recorded, not deducted.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("Before money moves")
+        }
+        Section {
+            if home.adjustments.isEmpty {
+                Text("None. An adjustment is a one-time amount added to or taken from a person's next check.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(home.adjustments) { adjustment in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(adjustment.person).fontWeight(.semibold)
+                        Spacer()
+                        Text(adjustment.amount)
+                    }
+                    if !adjustment.note.isEmpty { Text(adjustment.note).font(.subheadline) }
+                    Text(adjustmentDetail(adjustment))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text("One-time adjustments")
+        } footer: {
+            Text("Whoever entered an adjustment can't approve it, and no one approves their own.")
+        }
+        Section {
+            ForEach(home.rates) { rate in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(rate.name)
+                    Text("\(rate.publisher): \(rate.document)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Text(rate.published ? "Published · checked \(PlainDay.words(rate.checked))" : "Not published yet")
+                        .font(.footnote)
+                        .foregroundStyle(rate.published ? Color.secondary : Color.orange)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text("Where the rates come from")
+        } footer: {
+            Text("The same official rates for every district, loaded by the district's software and never typed in here.")
+        }
+        Section {
+            NavigationLink(value: Route.screen(AppArea.Screen(stack: "business_office", screen: "Payroll setup", title: "Payroll setup", symbol: "person.2.badge.gearshape"))) {
+                Label("Payroll setup", systemImage: "person.2.badge.gearshape")
+            }
+        }
+        OnTheWebsiteFooter()
+    }
+
+    private func adjustmentDetail(_ a: PayAdjustment) -> String {
+        var parts = ["Entered by \(a.enteredBy)", a.status]
+        if let by = a.approvedBy { parts.append("approved by \(by)") }
+        if let run = a.paidRun { parts.append("paid in \(run)") }
+        if a.mayApprove { parts.append("yours to approve on the website") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func load() async {
+        do {
+            home = PayrollHome(json: try await Backend.shared.call(.payroll_app, .object([:])))
+            problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}
+
+struct PayRunRowView: View {
+    let run: PayRunRow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text("\(run.id) · \(run.group)").fontWeight(.semibold)
+                Spacer()
+                Text(run.status)
+                    .font(.footnote)
+                    .foregroundStyle(run.blocking > 0 ? Color.orange : Color.secondary)
+            }
+            Text(run.detail)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if run.isOpen, !run.step.isEmpty {
+                Text(run.mine ? "Yours: \(run.step)" : "\(run.step) With \(run.who).")
+                    .font(.footnote)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: Pay runs
+
+struct PayRunsView: View {
+    @State private var home: PayrollHome?
+    @State private var problem: String?
+
+    var body: some View {
+        List {
+            GlassRows {
+                if let home, home.allowed {
+                    Section {
+                        if home.runs.isEmpty { Text("No pay runs yet.").foregroundStyle(.secondary) }
+                        ForEach(home.runs) { run in
+                            NavigationLink(value: Route.payRun(run.id)) {
+                                PayRunRowView(run: run)
+                            }
+                        }
+                    } header: {
+                        Text("Pay runs")
+                    } footer: {
+                        Text("Draft, submit, approve, release. Three people at least, and each step is checked by the district.")
+                    }
+                    Section {
+                        if home.paychecks.isEmpty {
+                            Text("None yet. Releasing a run issues its paychecks.").foregroundStyle(.secondary)
+                        }
+                        ForEach(home.paychecks) { check in
+                            PaycheckRow(check: check)
+                        }
+                    } header: {
+                        Text("Paychecks")
+                    } footer: {
+                        Text("Whoever released a paycheck can't void it. A voided paycheck is paid again by a run for that person alone.")
+                    }
+                    OnTheWebsiteFooter()
+                } else if let home {
+                    Section { Text(home.reason ?? "Payroll staff and the chief over Payroll see pay runs.").foregroundStyle(.secondary) }
+                } else if let problem {
+                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                } else {
+                    Section { ProgressView("Loading pay runs") }
+                }
+            }
+        }
+        .glassList()
+        .navigationTitle("Pay runs")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        do {
+            home = PayrollHome(json: try await Backend.shared.call(.payroll_app, .object([:])))
+            problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}
+
+struct PaycheckRow: View {
+    let check: Paycheck
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(check.person).fontWeight(.semibold)
+                Spacer()
+                Text(check.net)
+            }
+            Text("Check \(check.number) · \(PlainDay.words(check.payDate)) · \(check.run) · \(check.status)")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            if let reason = check.voidReason, !reason.isEmpty {
+                Text("Voided: \(reason)").font(.footnote)
+            }
+            if let again = check.reissuedAs {
+                Text("Reissued in \(again)").font(.footnote)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: One pay run
+
+struct PayRunView: View {
+    let id: String
+
+    @State private var card: PayRunCard?
+    @State private var problem: String?
+
+    var body: some View {
+        List {
+            GlassRows {
+                if let card, card.allowed {
+                    content(card)
+                } else if let card {
+                    Section { Text(card.reason ?? "There is no such pay run.").foregroundStyle(.secondary) }
+                } else if let problem {
+                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                } else {
+                    Section { ProgressView("Running the checks") }
+                }
+            }
+        }
+        .glassList()
+        .navigationTitle(id)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    @ViewBuilder private func content(_ card: PayRunCard) -> some View {
+        if let check = card.review.card {
+            Section {
+                CheckCardView(card: check)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+        }
+        if let next = card.next {
+            WhoIsNextSection(next: next)
+        }
+        if !card.exceptions.isEmpty {
+            Section {
+                ForEach(card.exceptions) { e in
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(e.person).fontWeight(.semibold)
+                            Text(e.message).font(.subheadline)
+                        }
+                    } icon: {
+                        Image(systemName: e.blocking ? "xmark.octagon.fill" : "eye")
+                            .foregroundStyle(e.blocking ? Color.red : Color.secondary)
+                    }
+                    .accessibilityLabel(Text(e.blocking ? "Blocks the run. \(e.person): \(e.message)" : "To review. \(e.person): \(e.message)"))
+                }
+            } header: {
+                if card.blockingCount > 0 {
+                    Text("Exceptions: \(card.blockingCount) blocking")
+                } else {
+                    Text("Exceptions to review")
+                }
+            }
+        }
+        Section {
+            ForEach(card.people) { person in
+                DisclosureGroup {
+                    ForEach(person.lines) { line in
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                Text("\(line.code) · \(PayRunCard.kindWord(line.kind))")
+                                Spacer()
+                                Text(line.amount)
+                            }
+                            if !line.explanation.isEmpty {
+                                Text(line.explanation)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                } label: {
+                    HStack {
+                        Text(person.name)
+                        Spacer()
+                        Text("Net \(person.net)")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        } header: {
+            Text("Who it pays")
+        } footer: {
+            Text("Each line says where its number came from.")
+        }
+        if !card.sources.isEmpty {
+            Section {
+                ForEach(card.sources, id: \.self) { Text($0).font(.footnote) }
+            } header: {
+                Text("What its tax and TRS lines rest on")
+            }
+        }
+        if !card.paychecks.isEmpty {
+            Section {
+                ForEach(card.paychecks) { PaycheckRow(check: $0) }
+            } header: {
+                Text("Paychecks")
+            }
+        }
+        OnTheWebsiteFooter()
+    }
+
+    private func load() async {
+        do {
+            card = PayRunCard(json: try await Backend.shared.call(.payroll_run_app, .object(["p_run": .string(id)])), run: id)
+            problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}
+
+// MARK: Payroll setup
+
+struct PayrollSetupView: View {
+    @State private var setup: PayrollSetup?
+    @State private var problem: String?
+    @State private var search = ""
+
+    var body: some View {
+        List {
+            GlassRows {
+                if let setup, setup.allowed {
+                    Section {
+                        ForEach(people(setup)) { person in
+                            NavigationLink(value: Route.payrollPerson(person.id)) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(person.name).fontWeight(.semibold)
+                                    Text([person.group ?? "No pay group", person.pay, "TRS: \(PayrollSetup.flag(person.trs))", person.status]
+                                        .filter { !$0.isEmpty }.joined(separator: " · "))
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("Who is paid")
+                    } footer: {
+                        Text("Pay rates, hours and unpaid days come from HR. Payroll never sets pay, and HR never pays.")
+                    }
+                    codes("Pay groups", setup.groups)
+                    codes("Earnings codes", setup.earnings)
+                    codes("Deduction codes", setup.deductions)
+                    OnTheWebsiteFooter()
+                } else if let setup {
+                    Section { Text(setup.reason ?? "Payroll staff and the chief over Payroll see Payroll setup.").foregroundStyle(.secondary) }
+                } else if let problem {
+                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                } else {
+                    Section { ProgressView("Loading Payroll setup") }
+                }
+            }
+        }
+        .glassList()
+        .searchable(text: $search, prompt: "Find a person")
+        .navigationTitle("Payroll setup")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func people(_ setup: PayrollSetup) -> [PayrollSetup.Person] {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        return q.isEmpty ? setup.people : setup.people.filter { $0.name.localizedCaseInsensitiveContains(q) }
+    }
+
+    @ViewBuilder private func codes(_ title: String, _ list: [PayrollSetup.Code]) -> some View {
+        Section {
+            if list.isEmpty { Text("None yet.").foregroundStyle(.secondary) }
+            ForEach(list) { code in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(code.code) · \(code.name)")
+                    if !code.detail.isEmpty {
+                        Text(code.detail).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text(title)
+        }
+    }
+
+    private func load() async {
+        do {
+            setup = PayrollSetup(json: try await Backend.shared.call(.payroll_setup_app, .object([:])))
+            problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}
+
+struct PayrollPersonView: View {
+    let id: String
+
+    @State private var person: PayrollPerson?
+    @State private var problem: String?
+
+    var body: some View {
+        List {
+            GlassRows {
+                if let person, person.allowed {
+                    Section {
+                        ForEach(Array(person.facts.enumerated()), id: \.offset) { _, fact in
+                            LabeledContent(fact.0, value: fact.1)
+                        }
+                    }
+                    Section {
+                        if person.deductions.isEmpty { Text("None").foregroundStyle(.secondary) }
+                        ForEach(person.deductions, id: \.self) { Text($0) }
+                    } header: {
+                        Text("Deductions")
+                    }
+                    if let orders = person.orders {
+                        Section {
+                            if orders.isEmpty { Text("None").foregroundStyle(.secondary) }
+                            ForEach(orders, id: \.self) { Text($0) }
+                        } header: {
+                            Text("Withholding orders")
+                        } footer: {
+                            Text("Recorded, not deducted. Only Managers in Payroll read orders.")
+                        }
+                    }
+                    OnTheWebsiteFooter()
+                } else if let person {
+                    Section { Text(person.reason ?? "That person is not paid through Payroll.").foregroundStyle(.secondary) }
+                } else if let problem {
+                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                } else {
+                    Section { ProgressView() }
+                }
+            }
+        }
+        .glassList()
+        .navigationTitle(person?.name ?? "Payroll")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+    }
+
+    private func load() async {
+        do {
+            person = PayrollPerson(json: try await Backend.shared.call(.payroll_person_app, .object(["p_person": .string(id)])))
+            problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}

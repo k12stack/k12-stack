@@ -85,6 +85,9 @@ const MAY_CALL = [
   // an objective's review, reviewing and filing federal documentation, and closing a Board directive or priority.
   // Each is the stack's own function, which checks again who may.
   'pf_decide_plan', 'pf_complete_action', 'planning_review_form', 'pf_save_review', 'fp_review', 'federal_requirement_card', 'fp_attach_upload', 'fp_attach_evidence', 'fp_submit', 'save_directive', 'save_priority',
+  // The phone's own list of the website screens it has natively (0272), and Payroll's screens, to read only: Payroll's
+  // steps are taken on the website.
+  'my_app_areas', 'payroll_app', 'payroll_run_app', 'payroll_setup_app', 'payroll_person_app',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
