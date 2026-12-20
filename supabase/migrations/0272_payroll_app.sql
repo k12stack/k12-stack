@@ -372,7 +372,8 @@ grant select on app_screens to authenticated, k12_app;
 
 create or replace function _register_app_screen(p_stack text, p_screen text, p_area text, p_title text, p_symbol text,
                                                 p_may text, p_sort int default 100) returns void
-language sql security definer set search_path = public as $$
+-- Not SECURITY DEFINER, like _register_provider: only a migration registers a screen, as the table's owner.
+language sql set search_path = public as $$
   insert into app_screens (stack, screen, area, title, symbol, may, sort)
   values (p_stack, p_screen, p_area, p_title, p_symbol, p_may::regprocedure, p_sort)
   on conflict (stack, screen) do update set area = excluded.area, title = excluded.title, symbol = excluded.symbol,
