@@ -32,4 +32,24 @@ final class SpotlightTests: XCTestCase {
         XCTAssertEqual(entries.first?.group, SpotlightEntry.campusGroup)
         XCTAssertEqual(entries.first?.id, "k12stack://campus/FHS")
     }
+
+    func testITTicketsAreFoundByNumberAndCampusOnly() {
+        let list = ITTicketList(allowed: true, mine: [
+            ITTicket(id: "IT-2210", title: "Projector for Mr. Lee", status: "In progress", requester: "Dana Cruz",
+                     campus: Campus(key: "FHS", name: "Fairview High School"), mine: true),
+            ITTicket(id: "IT-2211", title: "Done", status: "Resolved", mine: true),
+        ])
+        let entries = SpotlightEntry.entries(tickets: list)
+        XCTAssertEqual(entries.map(\.title), ["IT-2210"], "a resolved ticket leaves the index")
+        XCTAssertEqual(entries.first?.detail, "Fairview High School · In progress")
+        XCTAssertEqual(entries.first?.link, .itTicket("IT-2210"))
+        XCTAssertEqual(entries.first?.group, SpotlightEntry.ticketGroup)
+        XCTAssertEqual(entries.first?.id, "k12stack://it-ticket/IT-2210")
+        let everything = entries.flatMap { [$0.title, $0.detail] + $0.keywords }.joined(separator: " ")
+        for secret in ["Lee", "Dana", "Projector"] {
+            XCTAssertFalse(everything.contains(secret), "\(secret) must stay out of Spotlight")
+        }
+        XCTAssertEqual(AppLink(URL(string: "k12stack://it-ticket/IT-2210")!), .itTicket("IT-2210"))
+        XCTAssertNil(AppLink(URL(string: "k12stack://it-ticket/IT.2210")!))
+    }
 }
