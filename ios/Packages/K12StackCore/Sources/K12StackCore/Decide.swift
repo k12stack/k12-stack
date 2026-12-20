@@ -18,14 +18,18 @@ public struct Decision: Sendable, Equatable {
         public var needsReason: Bool
         /// The stack's own function. Nil: the choice changes nothing on the server (a hold that leaves it waiting).
         public var call: ServerCall?
+        /// A department's money approval (0273): the phone asks for Face ID and the district checks the signature
+        /// before the stack's own function runs, as the person (approval_challenge, the payment-release service).
+        public var faceID: Bool
         public var id: Choice { choice }
 
-        public init(choice: Choice, label: String, effect: String, needsReason: Bool = false, call: ServerCall?) {
+        public init(choice: Choice, label: String, effect: String, needsReason: Bool = false, call: ServerCall?, faceID: Bool = false) {
             self.choice = choice
             self.label = label
             self.effect = effect
             self.needsReason = needsReason
             self.call = call
+            self.faceID = faceID
         }
     }
 
@@ -54,29 +58,21 @@ public struct Decision: Sendable, Equatable {
         case ("finance.needs_me", "Approve a requisition"):
             options = [
                 Option(choice: .approve, label: "Approve",
-                       effect: "Issues the purchase order. Finance's contract, procurement and budget checks run again first.",
-                       call: .approve_requisition),
+                       effect: "Issues the purchase order, once Face ID confirms it's you. Finance's contract, procurement and budget checks run again first.",
+                       call: .approve_requisition, faceID: true),
                 Option(choice: .hold, label: "Hold",
                        effect: "Sends it back to the requester with your reason, so they can change it and send it again. It isn't denied.",
                        needsReason: true, call: .decide_requisition),
                 Option(choice: .decline, label: "Decline", effect: "Denies the requisition. The requester sees your reason.",
                        needsReason: true, call: .decide_requisition),
             ]
-        case ("finance.needs_me", "Approve an invoice"), ("finance.needs_me", "Second approval"):
-            options = [
-                Option(choice: .approve, label: "Approve",
-                       effect: "Approves the invoice for payment. Accounts Payable's approval rules are checked again first.",
-                       call: .approve_invoice),
-                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing changes on the invoice.", call: nil),
-            ]
-            note = "Accounts Payable has no decline step for an invoice. To dispute one, resolve it in K12 Stack."
         case ("capital.pay_apps", "Certify"):
             // A construction manager certifying that the work billed is in place (Capital 0010). The stack checks
             // again that this person may, and that they did not enter it.
             options = [
                 Option(choice: .approve, label: "Certify",
-                       effect: "Certifies the pay application. It goes to the construction director to approve.",
-                       call: .certify_pay_app),
+                       effect: "Certifies the pay application, once Face ID confirms it's you. It goes to the construction director to approve.",
+                       call: .certify_pay_app, faceID: true),
                 Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to anyone.", call: nil),
                 Option(choice: .decline, label: "Return",
                        effect: "Sends it back to the project manager with your reason, to fix with the contractor and enter again.",
@@ -85,32 +81,20 @@ public struct Decision: Sendable, Equatable {
         case ("capital.pay_apps", "Approve"):
             options = [
                 Option(choice: .approve, label: "Approve",
-                       effect: "Approves the pay application. It becomes an invoice for Accounts Payable to pay.",
-                       call: .approve_pay_app),
+                       effect: "Approves the pay application, once Face ID confirms it's you. It becomes an invoice for Accounts Payable to pay.",
+                       call: .approve_pay_app, faceID: true),
                 Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to anyone.", call: nil),
                 Option(choice: .decline, label: "Return",
                        effect: "Sends it back to the project manager with your reason, to fix with the contractor and enter again.",
                        needsReason: true, call: .return_pay_app),
-            ]
-        case ("finance.invoice_inbox", "Enter"):
-            // An invoice someone outside Accounts Payable sent from their phone (Capital 0250). enter_inbox_invoice
-            // runs Finance's own enter_invoice as this person, so the match and duplicate checks run there.
-            options = [
-                Option(choice: .approve, label: "Enter",
-                       effect: "Enters the invoice against its purchase order. Finance's match to the order and to what was received runs first.",
-                       call: .enter_inbox_invoice),
-                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to anyone.", call: nil),
-                Option(choice: .decline, label: "Send back",
-                       effect: "Sends it back to whoever sent it, with your reason. Nothing is entered.",
-                       needsReason: true, call: .return_inbox_invoice),
             ]
         case ("finance.expense_reports", _):
             // A staff member's month of mileage (or other travel) that reached their supervisor (Core 0232). Finance's
             // decide_expense_report checks again that this person may approve it.
             options = [
                 Option(choice: .approve, label: "Approve",
-                       effect: "Approves the reimbursement. It goes to Accounts Payable for the next payment run.",
-                       call: .decide_expense_report),
+                       effect: "Approves the reimbursement, once Face ID confirms it's you. It goes to Accounts Payable for the next payment run.",
+                       call: .decide_expense_report, faceID: true),
                 Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to the employee.", call: nil),
                 Option(choice: .decline, label: "Return",
                        effect: "Sends it back to the employee with your reason, so they can fix it and send it again.",
@@ -122,45 +106,13 @@ public struct Decision: Sendable, Equatable {
             // stops it. Approving records the trip's estimated cost, and the trip goes to Transportation to schedule.
             options = [
                 Option(choice: .approve, label: "Approve",
-                       effect: "Approves the trip and records its estimated cost. Transportation then schedules the bus and driver.",
-                       call: .tr_decide_trip),
+                       effect: "Approves the trip and records its estimated cost, once Face ID confirms it's you. Transportation then schedules the bus and driver.",
+                       call: .tr_decide_trip, faceID: true),
                 Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to whoever asked.", call: nil),
                 Option(choice: .decline, label: "Deny", effect: "Denies the trip. Whoever asked sees your reason with it.",
                        needsReason: true, call: .tr_decide_trip),
             ]
             note = "Transportation has no hold step for a trip, so Hold only keeps it on your list."
-        case ("finance.needs_me", "Decide a budget transfer"):
-            // Moving budget from one account to another (Finance 0086). decide_budget_transfer checks again that this
-            // person may, within their limit, and that it isn't their own request, and that the money is still there.
-            options = [
-                Option(choice: .approve, label: "Approve",
-                       effect: "Moves the budget. Finance checks again that the account it comes from still has it.",
-                       call: .decide_budget_transfer),
-                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to the requester.", call: nil),
-                Option(choice: .decline, label: "Deny", effect: "Denies the transfer. The requester sees your reason.",
-                       needsReason: true, call: .decide_budget_transfer),
-            ]
-            note = "Finance has no hold step for a budget transfer, so Hold only keeps it on your list."
-        case ("finance.needs_me", "Post a journal entry"):
-            // A draft entry someone else wrote (Finance 0091). post_journal_entry checks again that it balances, that its
-            // month is open, and that this person didn't write it.
-            options = [
-                Option(choice: .approve, label: "Post it",
-                       effect: "Posts the entry to the books. Finance checks again that it balances and that its month is open.",
-                       call: .post_journal_entry),
-                Option(choice: .hold, label: "Hold", effect: "Leaves the draft waiting on your list. Nothing is posted.", call: nil),
-            ]
-            note = "Finance has no step to send a draft entry back. If it is wrong, tell whoever wrote it."
-        case ("finance.needs_me", "Pay before it is late"):
-            // Approved invoices near their prompt-payment day (Finance 0003). create_payment_run gathers every invoice
-            // that is ready to pay into one draft run; releasing it is a separate step, with Face ID.
-            options = [
-                Option(choice: .approve, label: "Build the run",
-                       effect: "Builds a draft payment run of every invoice ready to pay. Nothing is paid until someone releases it with Face ID.",
-                       call: .create_payment_run),
-                Option(choice: .hold, label: "Hold", effect: "Leaves it on your list. Nothing is built.", call: nil),
-            ]
-            note = "Nothing to decline here: the invoices are already approved."
         case ("planning.approve", _):
             // A campus or district improvement plan submitted for approval (Planning 0214). pf_decide_plan checks again
             // that this person may, that they didn't submit it, and that nothing the plan needs is missing.

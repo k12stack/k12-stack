@@ -88,6 +88,8 @@ const MAY_CALL = [
   // The phone's own list of the website screens it has natively (0272), and Payroll's screens, to read only: Payroll's
   // steps are taken on the website.
   'my_app_areas', 'payroll_app', 'payroll_run_app', 'payroll_setup_app', 'payroll_person_app',
+  // A department's money approval with Face ID (0273): the challenge the phone signs; the service checks it.
+  'approval_challenge',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.

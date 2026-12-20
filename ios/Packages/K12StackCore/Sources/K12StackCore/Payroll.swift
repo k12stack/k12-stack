@@ -21,11 +21,18 @@ public enum OnTheWebsite {
     public static let payroll = "Payroll's steps are taken on the website, where the district keeps its tighter security for Business and Finance."
     public static let stateReport = "A state report is filed in the State's own system, so it stays on the website. The worksheet is there, and you mark it filed when it's in."
 
+    public static let businessAndFinance = "This step is Business and Finance's, so it's taken on the website, where the district keeps its tighter security for money."
+
     /// Why a to-do the phone shows is finished on the website, when the district keeps that step there on purpose.
-    public static func reason(for source: String) -> String? {
+    /// Thomas, Dec 19: "Once it hits business and finance it's got to be on the site so I can have better security
+    /// parameters." A department approving a requisition is not one: it is decided on the phone with Face ID.
+    public static func reason(for source: String, key: String = "") -> String? {
         switch source {
         case "payroll.runs", "payroll.adjustments": return payroll
         case "transportation.reports": return stateReport
+        case "finance.payment_release", "finance.invoice_inbox": return businessAndFinance
+        case "finance.needs_me":
+            return key.hasPrefix("Approve a requisition:") ? nil : businessAndFinance
         default: return nil
         }
     }

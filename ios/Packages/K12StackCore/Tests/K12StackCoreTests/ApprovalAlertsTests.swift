@@ -20,8 +20,9 @@ final class ApprovalAlertsTests: XCTestCase {
     }
 
     func testOnlyWhatThePhoneCanDecideAndHasNotShownIsNew() {
-        let fresh = ApprovalAlerts.fresh(in: [invoice, requisition, leave, other], seen: [invoice.id])
-        XCTAssertEqual(fresh.map(\.id), [requisition.id, leave.id])
+        // An invoice is Business and Finance's step, taken on the website, so the phone never offers it (0273).
+        let fresh = ApprovalAlerts.fresh(in: [invoice, requisition, leave, other], seen: [leave.id])
+        XCTAssertEqual(fresh.map(\.id), [requisition.id])
     }
 
     func testTheNotificationNamesTheKindOfAskOnly() {
@@ -32,35 +33,42 @@ final class ApprovalAlertsTests: XCTestCase {
                 XCTAssertFalse(text.contains(private_), "\(private_) must not be on the lock screen")
             }
         }
-        XCTAssertEqual(ApprovalAlerts.words(for: invoice).body, "An invoice is waiting for your approval.")
+        XCTAssertEqual(ApprovalAlerts.words(for: requisition).body, "A requisition is waiting for your approval.")
     }
 
     func testApproveGoesAheadOnlyWhenEveryCheckPasses() {
-        guard case let .approve(call, args) = ApprovalAlerts.outcome(item: invoice, review: review(recommend: "approve", tone: "ok", checks: [true, true])) else {
-            return XCTFail("a clean invoice is approved")
+        guard case let .approve(call, args) = ApprovalAlerts.outcome(item: leave, review: review(recommend: "approve", tone: "ok", checks: [true, true])) else {
+            return XCTFail("a clean leave request is approved")
         }
-        XCTAssertEqual(call, .approve_invoice)
-        XCTAssertEqual(args, .object(["p_invoice": .string("41")]))
-
-        if case .approve = ApprovalAlerts.outcome(item: invoice, review: review(recommend: nil, tone: "ok", checks: [true, true])) {} else {
-            XCTFail("all checks passed and the stack gave no pick: approve")
-        }
+        XCTAssertEqual(call, .approve_absence)
+        XCTAssertEqual(args, .object(["p_id": .string("55")]))
         if case .approve = ApprovalAlerts.outcome(item: leave, review: review(recommend: nil, tone: "ok", checks: [true])) {} else {
-            XCTFail("leave with its checks passed")
+            XCTFail("leave with its checks passed and no pick from the stack")
         }
+    }
+
+    func testADepartmentsMoneyApprovalTakesFaceIDInTheApp() {
+        XCTAssertFalse(ApprovalAlerts.approvesWithoutTheApp(requisition))
+        XCTAssertTrue(ApprovalAlerts.approvesWithoutTheApp(leave))
+        XCTAssertFalse(ApprovalAlerts.approvesWithoutTheApp(invoice))
+        guard case let .review(why) = ApprovalAlerts.outcome(item: requisition, review: review(recommend: "approve", tone: "ok", checks: [true])) else {
+            return XCTFail("a requisition is approved with Face ID in the app")
+        }
+        XCTAssertEqual(why, "Approving this takes Face ID. Open K12 Stack to approve it.")
     }
 
     func testAnythingLessIsLeftForTheApp() {
         let cases: [(WorkItem?, ToDoReview?)] = [
-            (invoice, review(recommend: nil, tone: "ok", checks: [true, nil])),      // something to look at
-            (invoice, review(recommend: nil, tone: "ok", checks: [])),               // no checks ran
-            (invoice, review(recommend: "hold", tone: "ok", checks: [true])),
+            (leave, review(recommend: nil, tone: "ok", checks: [true, nil])),        // something to look at
+            (leave, review(recommend: nil, tone: "ok", checks: [])),                 // no checks ran
+            (leave, review(recommend: "hold", tone: "ok", checks: [true])),
             (requisition, review(recommend: "decline", tone: "bad", checks: [false])),
-            (invoice, review(recommend: "approve", tone: "bad", checks: [true])),
-            (invoice, review(recommend: nil, tone: "warn", checks: [true])),
-            (invoice, nil),
+            (leave, review(recommend: "approve", tone: "bad", checks: [true])),
+            (leave, review(recommend: nil, tone: "warn", checks: [true])),
+            (leave, nil),
             (nil, review(recommend: "approve", tone: "ok", checks: [true])),         // no longer waiting
-            (invoice, ToDoReview(json: json(#"{"allowed": false, "reason": "Not yours."}"#), title: "t")),
+            (leave, ToDoReview(json: json(#"{"allowed": false, "reason": "Not yours."}"#), title: "t")),
+            (invoice, review(recommend: "approve", tone: "ok", checks: [true])),    // Business and Finance: the website
             (other, review(recommend: "approve", tone: "ok", checks: [true])),      // not decided on the phone
         ]
         for (item, review) in cases {

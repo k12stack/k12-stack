@@ -29,10 +29,11 @@ final class DecideTests: XCTestCase {
         XCTAssertEqual(Decision.args(decline, item: req, reason: "Already ordered"),
                        json(#"{"p_req": "REQ-1004", "p_decision": "Denied", "p_reason": "Already ordered"}"#))
 
-        let inv = item("finance.needs_me", "Second approval:AP-7105")
-        let invoice = try XCTUnwrap(Decision.make(for: inv, tone: "ok", recommend: "approve"))
-        let approveInvoice = try XCTUnwrap(invoice.option(.approve))
-        XCTAssertEqual(Decision.args(approveInvoice, item: inv, reason: ""), json(#"{"p_invoice": "AP-7105"}"#))
+        // A department's money approval takes Face ID (0273); returning or denying it does not.
+        XCTAssertTrue(approve.faceID)
+        XCTAssertFalse(hold.faceID || decline.faceID)
+        // An invoice's approvals are Business and Finance's, taken on the website.
+        XCTAssertNil(Decision.make(for: item("finance.needs_me", "Second approval:AP-7105"), tone: "ok", recommend: "approve"))
 
         let leave = item("people.absences", "6b1c9f1e-0000-0000-0000-000000000001")
         let absence = try XCTUnwrap(Decision.make(for: leave, tone: "warn", recommend: nil))
@@ -97,11 +98,26 @@ final class DecideTests: XCTestCase {
         XCTAssertNotNil(leave.note)
     }
 
-    func testAnInvoiceSaysThereIsNoDeclineStep() throws {
-        let invoice = try XCTUnwrap(Decision.make(for: item("finance.needs_me", "Approve an invoice:AP-1"), tone: "bad", recommend: nil))
-        XCTAssertNil(invoice.option(.decline))
-        XCTAssertEqual(invoice.recommended, .hold)
-        XCTAssertTrue(invoice.note?.contains("no decline step") ?? false)
+    func testBusinessAndFinanceStepsAreOnTheWebsite() {
+        for key in ["Approve an invoice:AP-1", "Second approval:AP-1", "Decide a budget transfer:BT-1", "Post a journal entry:JE-1",
+                    "Pay before it is late:AP-1", "Code a requisition:REQ-1", "Resolve an exception:AP-1", "Release a payment run:RUN-1"] {
+            XCTAssertNil(Decision.make(for: item("finance.needs_me", key), tone: "ok", recommend: "approve"), key)
+            XCTAssertEqual(ToDoReview.action(for: item("finance.needs_me", key)), .web, key)
+            XCTAssertEqual(OnTheWebsite.reason(for: "finance.needs_me", key: key), OnTheWebsite.businessAndFinance, key)
+        }
+        XCTAssertNil(OnTheWebsite.reason(for: "finance.needs_me", key: "Approve a requisition:REQ-1"))
+        XCTAssertEqual(ToDoReview.action(for: item("finance.payment_release", "Release:RUN-1124")), .web)
+        XCTAssertNil(Decision.make(for: item("finance.invoice_inbox", "Enter:IN-4"), tone: "ok", recommend: "approve"))
+    }
+
+    func testEachDepartmentMoneyApprovalTakesFaceID() throws {
+        let pay = try XCTUnwrap(Decision.make(for: item("capital.pay_apps", "Certify:PA-1"), tone: "ok", recommend: "approve"))
+        XCTAssertTrue(try XCTUnwrap(pay.option(.approve)).faceID)
+        XCTAssertFalse(try XCTUnwrap(pay.option(.decline)).faceID)
+        let report = try XCTUnwrap(Decision.make(for: item("finance.expense_reports", "ER-1"), tone: "ok", recommend: "approve"))
+        XCTAssertTrue(try XCTUnwrap(report.option(.approve)).faceID)
+        let leave = try XCTUnwrap(Decision.make(for: item("people.absences", "A-1"), tone: "ok", recommend: "approve"))
+        XCTAssertFalse(try XCTUnwrap(leave.option(.approve)).faceID, "leave moves no money")
     }
 
     func testTheChecksDecideWhenTheStackGivesNoPick() {
@@ -114,9 +130,6 @@ final class DecideTests: XCTestCase {
     }
 
     func testOtherToDosAreNotDecidedOnThePhone() {
-        // Coding a requisition has its own screen (0254): an account has to be chosen first.
-        XCTAssertNil(Decision.make(for: item("finance.needs_me", "Code a requisition:REQ-1"), tone: "ok", recommend: nil))
-        XCTAssertEqual(ToDoReview.action(for: item("finance.needs_me", "Code a requisition:REQ-1")), .coding("REQ-1"))
         XCTAssertNil(Decision.make(for: item("facilities.assign", "WO-1"), tone: "ok", recommend: nil))
         XCTAssertNil(Decision.make(for: item("transportation.reports", "tr-report:R-1"), tone: "ok", recommend: nil))
     }

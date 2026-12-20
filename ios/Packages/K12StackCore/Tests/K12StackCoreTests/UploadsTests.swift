@@ -135,18 +135,13 @@ final class UploadsTests: XCTestCase {
         XCTAssertEqual(Money.text(41000), "$41,000.00")
     }
 
-    func testAnInvoiceSentToAccountsPayableIsDecidedOnTheCard() throws {
+    func testAnInvoiceSentToAccountsPayableIsEnteredOnTheWebsite() {
+        // Staff send invoices from the phone; Accounts Payable enters them on the website (Thomas, Dec 19).
         let item = WorkItem(source: "finance.invoice_inbox", stack: "finance", key: "Enter:IN-4", title: "Enter Coastal invoice",
                             detail: "", due: nil, link: nil)
-        let decision = try XCTUnwrap(Decision.make(for: item, tone: "ok", recommend: "approve"))
-        XCTAssertEqual(decision.recommended, .approve)
-        let enter = try XCTUnwrap(decision.option(.approve))
-        XCTAssertEqual(Decision.args(enter, item: item, reason: ""), .object(["p_id": .string("IN-4")]))
-        let back = try XCTUnwrap(decision.option(.decline))
-        XCTAssertTrue(back.needsReason)
-        XCTAssertEqual(Decision.args(back, item: item, reason: " Wrong order "),
-                       .object(["p_id": .string("IN-4"), "p_reason": .string("Wrong order")]))
-        XCTAssertEqual(Decision.done(back), "Sent back to whoever sent it, with your reason.")
+        XCTAssertNil(Decision.make(for: item, tone: "ok", recommend: "approve"))
+        XCTAssertEqual(ToDoReview.action(for: item), .web)
+        XCTAssertEqual(OnTheWebsite.reason(for: item.source), OnTheWebsite.businessAndFinance)
     }
 
     func testEnteringAPayApplicationOpensTheUploadScreen() {

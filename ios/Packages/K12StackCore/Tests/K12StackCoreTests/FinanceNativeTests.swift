@@ -99,32 +99,15 @@ final class FinanceNativeTests: XCTestCase {
         XCTAssertEqual(card.reason, "No invoice AP-1 that you can resolve.")
     }
 
-    func testFinanceToDosOpenOnThePhone() {
-        XCTAssertEqual(ToDoReview.action(for: item("Code a requisition:REQ-1009")), .coding("REQ-1009"))
-        XCTAssertEqual(ToDoReview.action(for: item("Resolve an exception:AP-7101")), .invoiceException("AP-7101"))
-        XCTAssertEqual(ToDoReview.action(for: item("Release a payment run:RUN-1124")), .release("RUN-1124"))
-        XCTAssertEqual(ToDoReview.action(for: item("Verify bank details:V-1")), .web, "Kept on the website by the owner's choice")
-    }
-
-    func testBudgetTransfersJournalEntriesAndPaymentRunsAreDecidedOnTheCard() throws {
-        let transfer = try XCTUnwrap(Decision.make(for: item("Decide a budget transfer:BT-1"), tone: "ok", recommend: "approve"))
-        XCTAssertEqual(transfer.options.map(\.choice), [.approve, .hold, .decline])
-        let deny = try XCTUnwrap(transfer.option(.decline))
-        XCTAssertEqual(Decision.args(deny, item: item("Decide a budget transfer:BT-1"), reason: "Not this year"),
-                       json(#"{"p_id": "BT-1", "p_approve": false, "p_note": "Not this year"}"#))
-
-        let journal = try XCTUnwrap(Decision.make(for: item("Post a journal entry:JE-7"), tone: "ok", recommend: "approve"))
-        let post = try XCTUnwrap(journal.option(.approve))
-        XCTAssertEqual(Decision.args(post, item: item("Post a journal entry:JE-7"), reason: ""), json(#"{"p_entry": "JE-7"}"#))
-        XCTAssertEqual(Decision.done(post), "Posted to the books.")
-
-        let run = try XCTUnwrap(Decision.make(for: item("Pay before it is late:AP-1"), tone: "ok", recommend: "approve"))
-        XCTAssertEqual(run.option(.approve)?.call, .create_payment_run)
-    }
-
-    func testOnlyApprovalsArriveAsANotificationWithApprove() {
-        let fresh = ApprovalAlerts.fresh(in: [item("Approve an invoice:AP-1"), item("Decide a budget transfer:BT-1"),
-                                              item("Pay before it is late:AP-2"), item("Post a journal entry:JE-1")], seen: [])
-        XCTAssertEqual(fresh.map(\.key), ["Approve an invoice:AP-1"])
+    func testFinanceStepsAreTakenOnTheWebsite() {
+        // Thomas, Dec 19: "Once it hits business and finance it's got to be on the site". The cards above stay in the
+        // app for when a district chooses otherwise, but no to-do opens them.
+        for key in ["Code a requisition:REQ-1009", "Resolve an exception:AP-7101", "Release a payment run:RUN-1124", "Verify bank details:V-1",
+                    "Decide a budget transfer:BT-1", "Post a journal entry:JE-7", "Pay before it is late:AP-1"] {
+            XCTAssertEqual(ToDoReview.action(for: item(key)), .web, key)
+            XCTAssertNil(Decision.make(for: item(key), tone: "ok", recommend: "approve"), key)
+        }
+        XCTAssertEqual(ApprovalAlerts.fresh(in: [item("Approve an invoice:AP-1"), item("Decide a budget transfer:BT-1"),
+                                                 item("Pay before it is late:AP-2"), item("Post a journal entry:JE-1")], seen: []), [])
     }
 }

@@ -5,12 +5,16 @@ final class WatchTests: XCTestCase {
     private let invoice = WorkItem(source: "finance.needs_me", stack: "finance", key: "Approve an invoice:41",
                                    title: "Acme Supply invoice INV-20931", detail: "$1,190.75", due: nil, link: nil)
     private let other = WorkItem(source: "planning.approve", stack: "planning", key: "9", title: "Campus plan", detail: "", due: nil, link: nil)
+    private let leave = WorkItem(source: "people.absences", stack: "hr", key: "55", title: "Jane Doe, sick leave Dec 18", detail: "", due: nil, link: nil)
+    private let requisition = WorkItem(source: "finance.needs_me", stack: "finance", key: "Approve a requisition:7",
+                                       title: "Chromebook carts", detail: "", due: nil, link: nil)
 
     func testOnlyWhatThePhoneCanDecideGoesToTheWrist() {
-        let list = WatchDesk.approvals(from: [invoice, other])
-        XCTAssertEqual(list.map(\.id), [invoice.id])
-        XCTAssertEqual(list.first?.heading, "Finance")
-        XCTAssertEqual(list.first?.title, "Acme Supply invoice INV-20931")
+        // An invoice is Business and Finance's (the website); a requisition takes Face ID in the app (0273).
+        let list = WatchDesk.approvals(from: [invoice, requisition, other, leave])
+        XCTAssertEqual(list.map(\.id), [leave.id])
+        XCTAssertEqual(list.first?.heading, "Human Resource")
+        XCTAssertEqual(list.first?.title, "Jane Doe, sick leave Dec 18")
     }
 
     func testUrgentMeansMineOpenAndPressing() {

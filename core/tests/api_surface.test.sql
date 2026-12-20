@@ -114,6 +114,7 @@ begin
     ('apply_receipt_to_receivable(p_receivable text, p_receipt text, p_amount numeric)'),
     ('apply_roster_pull(p_run uuid)'),
     ('apply_sync(p_run uuid, p_confirm_ends boolean)'),
+    ('approval_challenge(p_source text, p_key text, p_note text, p_phone uuid)'),
     ('approve_absence(p_id uuid, p_note text)'),
     ('approve_alert_template(p_id text)'),
     ('approve_card_statement(p_statement text)'),
