@@ -84,6 +84,11 @@ enum Route: Hashable {
     /// Cleanliness (0270): one campus's walks, and a new inspection (of a campus, or nil to choose one).
     case cleanlinessCampus(String)
     case cleanlinessInspect(String?)
+    /// Safety and Security (0275): the door walk (at a campus, or nil to choose one) and the door and lock reports
+    /// (a campus's, or one report).
+    case safetyDoors(String?)
+    case safetyReports(String?)
+    case safetyReport(String)
 
     /// Where an Ask or Siri answer opens on the phone.
     static func answer(_ place: AnswerPlace) -> Route {

@@ -248,6 +248,9 @@ public struct ToDoReview: Sendable, Equatable {
         case elevate(ElevateStep)
         /// Walk a campus and rate each area for cleanliness (Work Order Stack 0270).
         case cleanliness(location: String)
+        /// This week's door walk at a campus, or a fixed door or lock to re-check (Safety 0275).
+        case doorWalk(campus: String)
+        case recheck(String)
         case web
     }
 
@@ -255,6 +258,10 @@ public struct ToDoReview: Sendable, Equatable {
         switch item.source {
         case "facilities.assign", "facilities.mine": return .workOrder(item.key)
         case "people.absences": return .leave(item.key)
+        case "safety.doors":
+            // "ss-doors:<campus>" or "ss-recheck:<report>".
+            guard let step = Safety.step(fromKey: item.key) else { return .web }
+            return step.kind == "doors" ? .doorWalk(campus: step.id) : .recheck(step.id)
         case "facilities.cleanliness":
             // "cleanliness:<location>", a campus due its cleanliness inspection.
             return Cleanliness.location(fromKey: item.key).map { Action.cleanliness(location: $0) } ?? .web

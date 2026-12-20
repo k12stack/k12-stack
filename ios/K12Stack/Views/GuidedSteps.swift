@@ -129,6 +129,16 @@ struct GuidedStepsView: View {
                             Text("Open it")
                         }
                         .buttonStyle(.borderedProminent)
+                    case let .doorWalk(campus):
+                        NavigationLink(value: Route.safetyDoors(campus)) {
+                            Text("Walk it")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    case let .recheck(id):
+                        NavigationLink(value: Route.safetyReport(id)) {
+                            Text("Re-check it")
+                        }
+                        .buttonStyle(.borderedProminent)
                     case let .cleanliness(location):
                         NavigationLink(value: Route.cleanlinessInspect(location)) {
                             Text("Inspect it")
