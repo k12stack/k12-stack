@@ -171,10 +171,14 @@ select tr_need_reveal(:'r_ava', 'Checking her note before the run') as rva \gset
 select t_ok(t_allowed(:'rva'::jsonb) and :'rva'::jsonb ->> 'note' like '%blue vest%', 'The aide opens the note with a reason');
 select t_ok(not (:'rva'::jsonb ? 'plan') and not (:'rva'::jsonb ? 'plan_date'),
             'Opening the note does not tell the aide which kind of plan the student has');
+select t_ok(t_allowed(tr_my_run_stops(:'run_a')) and jsonb_typeof(tr_my_run_stops(:'run_a') -> 'stops') = 'array'
+              and not exists (select 1 from jsonb_array_elements(tr_my_run_stops(:'run_a') -> 'stops') x where x ? 'student' or x ? 'names'),
+            'CarPlay (0279): the aide gets run A''s stops in order, with rider counts and no names');
 
 -- ------------------------------------------------------------------ incidents
 \set WHO :TCH
 :as
+select t_ok(not t_allowed(tr_my_run_stops(:'run_a')), 'Someone not on the run does not get its stops');
 select t_ok(not t_allowed(tr_report_incident(jsonb_build_object('run', :'run_a', 'kind', 'Student behavior', 'what', 'Shouting at another rider near the back',
           'at', now() - interval '1 hour', 'students', jsonb_build_array(:'AVA')))),
             'Someone not on the run and not in Transportation does not report a bus incident');

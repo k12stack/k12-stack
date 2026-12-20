@@ -31,6 +31,11 @@ final class MileageTracker: NSObject {
     private let manager = CLLocationManager()
     private let notifications = UNUserNotificationCenter.current()
     private var gpsOn = false
+    /// While CarPlay is connected: whether the vehicle is moving, for the CarPlay screens (Texas Transportation Code
+    /// 545.425). Only the speed is handed on; nothing is kept, and nothing goes to the server.
+    var onMotion: (@MainActor (MotionSample) -> Void)?
+    private var motionTask: Task<Void, Never>?
+    private var motionSession: CLServiceSession?
 
     override init() {
         state = MileageStore.load()
@@ -167,6 +172,32 @@ final class MileageTracker: NSObject {
         manager.stopUpdatingLocation()
         manager.stopMonitoringSignificantLocationChanges()
         gpsOn = false
+    }
+
+    // MARK: CarPlay
+
+    /// Starts or stops reading how fast the phone moves, while CarPlay is connected. Uses the location permission the
+    /// person already gave; without it every reading says "not known", which CarPlay treats as moving.
+    func watchMotionForCarPlay(_ on: Bool) {
+        motionTask?.cancel()
+        motionTask = nil
+        motionSession?.invalidate()
+        motionSession = nil
+        guard on else { return }
+        if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
+        motionSession = CLServiceSession(authorization: .whenInUse)
+        motionTask = Task { @MainActor [weak self] in
+            do {
+                for try await update in CLLocationUpdate.liveUpdates(.automotiveNavigation) {
+                    if Task.isCancelled { return }
+                    let speed: Double? = update.location.map { $0.speed }
+                    let sample = MotionSample(speed: speed, stationary: update.stationary, at: Date())
+                    self?.onMotion?(sample)
+                }
+            } catch {
+                self?.onMotion?(MotionSample(speed: nil, at: Date()))
+            }
+        }
     }
 
     // MARK: Home, base and the reminder

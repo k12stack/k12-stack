@@ -103,6 +103,7 @@ final class ServerTests: XCTestCase {
             "public_signature_open", "public_signature_send_code", "public_signature_prove", "public_signature_consent",
             "public_signature_submit", "public_signature_decline",
             "ss_campuses", "ss_save_campus_profile", "ss_counsel", "ss_grants", "ss_grant", "ss_revoke_grant", "ss_grant_people",
+            "tr_my_run_stops", "tr_run_riders",
         ])
     }
 
