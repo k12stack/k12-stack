@@ -1378,6 +1378,7 @@ begin
     ('tr_move_stop(p_stop uuid, p_lat numeric, p_lng numeric)'),
     ('tr_my_bus()'),
     ('tr_my_run_needs(p_run uuid)'),
+    ('tr_my_run_stops(p_run uuid)'),
     ('tr_need_reveal(p_rider uuid, p_reason text)'),
     ('tr_operations(p_year uuid)'),
     ('tr_overview()'),

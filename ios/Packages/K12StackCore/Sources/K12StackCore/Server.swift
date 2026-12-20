@@ -196,6 +196,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case ss_grant
     case ss_revoke_grant
     case ss_grant_people
+    // CarPlay (0279, 0246): a run's stops in order with how many riders each has, for its driver and aide today, and
+    // who rides it, which CarPlay shows only while the bus is stopped (Texas Transportation Code 545.425).
+    case tr_my_run_stops
+    case tr_run_riders
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
