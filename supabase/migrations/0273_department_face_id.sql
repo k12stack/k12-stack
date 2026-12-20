@@ -66,7 +66,7 @@ declare def text := pg_get_functiondef('register_release_key(text, text, uuid)':
 begin
   if position(old_check in def) = 0 then raise exception '0273: register_release_key is not the function this migration expects'; end if;
   def := replace(def, old_check, $s$if not _may_add_face_id_phone(me) then
-    return refuse('finance.payment.release', 'Only district staff can add a phone for Face ID approvals.', null);$s$);
+    return refuse('finance.payment.release', 'Only district staff can add a phone for Face ID approvals. Approve on the website instead.', null);$s$);
   def := replace(def, 'Sign in first. Then open the payment run again.', 'Sign in first. Then try again.');
   def := replace(def, 'You already have three phones that can release payments. Remove one first.', 'You already have three phones for Face ID approvals. Remove one first.');
   def := replace(def, 'This phone can now release payment runs with your Face ID.', 'This phone can now approve with your Face ID.');
@@ -94,7 +94,7 @@ create or replace function release_challenge(p_run text, p_key uuid) returns jso
 language plpgsql stable security definer set search_path = public as $$
 begin
   return jsonb_build_object('allowed', false, 'website', true,
-    'reason', 'Releasing a payment run is done on the website, where the district keeps its tighter security for Business and Finance.');
+    'reason', 'Releasing a payment run is done on the website, where the district keeps its tighter security for Business and Finance. Nothing was released.');
 end $$;
 
 -- ---------------------------------------------------------------- the challenge for a department approval
@@ -105,7 +105,7 @@ declare me uuid := current_person_id(); k release_keys; step text := _face_id_st
         body text; title text;
 begin
   if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in first. Then try again.'); end if;
-  if step is null then return jsonb_build_object('allowed', false, 'reason', 'That step does not take Face ID on the phone.'); end if;
+  if step is null then return jsonb_build_object('allowed', false, 'reason', 'That step does not take Face ID on the phone. Open it on the website.'); end if;
   select * into k from release_keys where id = p_phone and org_id = current_org();
   if not found or k.person <> me or k.removed_at is not null then
     return jsonb_build_object('allowed', false, 'reason', 'This phone is not set up for Face ID approvals. Add it again.', 'set_up', true);
