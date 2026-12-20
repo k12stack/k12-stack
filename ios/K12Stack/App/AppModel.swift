@@ -617,6 +617,7 @@ final class AppModel {
         do {
             let list = ITTicketList(json: try await backend.call(.my_it_tickets, .object([:])))
             itTickets = list.allowed ? list : nil
+            await SpotlightIndex.update(tickets: list)
         } catch {
             // Offline or not set up: keep what was shown.
         }
@@ -1215,6 +1216,7 @@ final class AppModel {
         case .scan: path = [.scan]
         case let .campus(key): path = [.campuses(key)]
         case let .release(run): path = [.release(run)]
+        case let .itTicket(id): path = [.tickets, .ticket(id)]
         }
     }
 
@@ -1360,11 +1362,36 @@ final class AppModel {
             await go(place)
         } else {
             let turn = await assistant.start(said)
-            if case .unknown = turn, let place = await AppleIntelligence.destination(for: said) {
-                // The words placed nothing. Apple Intelligence on this phone picked one of the app's places.
+            guard case .unknown = turn else { return take(turn, afterSend: false) }
+            if let found = await AppleIntelligence.answers(for: said, assistant: assistant, language: language) {
+                // The words placed nothing. Apple Intelligence on this phone looked up the person's own answers;
+                // they are shown as the server sent them, under its one lead sentence.
+                showLookedUp(found.lead, found.turns)
+            } else if let place = await AppleIntelligence.destination(for: said) {
+                // Apple Intelligence on this phone picked one of the app's places.
                 await go(place)
             } else {
                 take(turn, afterSend: false)
+            }
+        }
+    }
+
+    /// What Apple Intelligence looked up. One lookup is taken like any other turn, so a question it needs is asked;
+    /// several are shown one after another, and any that needs more is left for the person to ask by name.
+    private func showLookedUp(_ lead: String?, _ turns: [Turn]) {
+        if turns.count == 1, let only = turns.first {
+            if let lead, case .answer = only { entries.append(Entry(body: .text(lead))) }
+            return take(only, afterSend: false)
+        }
+        if let lead { entries.append(Entry(body: .text(lead))) }
+        for turn in turns {
+            switch turn {
+            case let .answer(reply, offer):
+                entries.append(Entry(body: .answer(reply, title: offer.title)))
+            case let .ask(asked, open):
+                entries.append(Entry(body: .text("\(open.offer.title): \(asked.text) Ask for it by name to answer.")))
+            default:
+                continue
             }
         }
     }

@@ -203,7 +203,8 @@ export default {
       "mounts": [],
       "seeds": [
         "demo.sql",
-        "demo_cleanliness.sql"
+        "demo_cleanliness.sql",
+        "demo_procedures.sql"
       ],
       "demoRoles": [
         "Director of Maintenance",
@@ -1262,7 +1263,8 @@ export default {
       "seeds": [
         "demo_it.sql",
         "demo_it_network.sql",
-        "demo_it_cyber.sql"
+        "demo_it_cyber.sql",
+        "demo_procedures.sql"
       ],
       "demoRoles": [
         "Director of Technology",

@@ -104,6 +104,9 @@ public enum OnDeviceAI {
         case translate
         /// A short read-out of a work order, or of what is waiting on the person.
         case summarize
+        /// Looking up the person's own answers for a question the stacks' phrases did not place, and one lead
+        /// sentence written from what came back. The answers are shown as the server sent them.
+        case ask
 
         /// The district's name for the use (ai.approved_use_cases). Everything but navigating is a draft a person
         /// reads and decides on.

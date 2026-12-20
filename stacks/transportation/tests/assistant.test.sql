@@ -87,7 +87,7 @@ select t_ok(t_keys() = '{}', 'A driver is offered none of the transportation que
 select t_ok(not t_allowed(answer_step('transportation.bus', 'answer', '{"facts":{"bus":"14"}}')), 'and asking anyway is refused');
 \set WHO :ROU
 :as
-select t_ok(t_keys() = '{transportation.bus,transportation.bus_out,transportation.stop}', 'Transportation office staff are offered all three');
+select t_ok(t_keys() = '{transportation.bus,transportation.bus_out,transportation.stop,transportation.today}', 'Transportation office staff are offered all four, with today''s drivers out and buses down (0276)');
 \set WHO :PRIN
 :as
 select t_ok(t_keys() = '{}', 'A principal is not offered them: reading the buses is the Transportation office''s and the chiefs''');

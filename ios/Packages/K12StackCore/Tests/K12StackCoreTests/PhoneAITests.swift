@@ -15,6 +15,7 @@ final class PhoneAITests: XCTestCase {
             (.tidyNote, "drafting", "draft"),
             (.translate, "drafting", "draft"),
             (.summarize, "drafting", "draft"),
+            (.ask, "drafting", "draft"),
         ]
         for (use, useCase, action) in cases {
             let args = OnDeviceAI.checkArgs(use)

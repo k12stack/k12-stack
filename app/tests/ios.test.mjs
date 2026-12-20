@@ -181,12 +181,37 @@ test('every on-device use asks the district first, and a read-out names no work 
   assert.ok(ask && /districtRefusal\(use\)/.test(ask[0]), 'the shared ask checks the district for its use');
   for (const use of ['help', 'tidyNote', 'translate', 'summarize'])
     assert.ok(new RegExp(`ask\\(\\.${use}\\b`).test(ai), `${use} goes through the shared ask`);
-  assert.ok(!/LanguageModelSession\(/.test(ai.replace(ask[0], '').replace(/static func (destination|troubleshootingIdeas)[\s\S]*?\n    \}/g, '')),
+  const answers = ai.match(/static func answers\([\s\S]*?\n    \}/);
+  assert.ok(answers && /districtRefusal\(\.ask\)/.test(answers[0]), 'looking up answers checks the district first');
+  assert.ok(!/LanguageModelSession\(/.test(ai.replace(ask[0], '').replace(/static func (destination|troubleshootingIdeas|answers)[\s\S]*?\n    \}/g, '')),
     'no other place starts the phone model without the check');
   const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/PhoneAI.swift');
   const spoken = core.match(/static func waitingSpoken[\s\S]*?\n    \}/);
   assert.ok(spoken && !/\.title|\.detail/.test(spoken[0]), 'what is read aloud for the waiting list carries counts and areas, not titles');
   assert.ok(/let spoken = PhoneSummary\.waitingSpoken/.test(ai), 'the waiting list read-out always speaks the counts');
+});
+
+test('Apple Intelligence only looks answers up, as the person, by a key they were offered', () => {
+  const ai = read('ios/K12Stack/Services/AppleIntelligence.swift');
+  const tool = ai.match(/struct LookUpAnswer: Tool \{[\s\S]*?\n\}/);
+  assert.ok(tool, 'the lookup tool is missing');
+  assert.ok(/PhoneAsk\.key\(arguments\.key, among: offers\)/.test(tool[0]), 'an unknown key is not looked up');
+  assert.ok(/assistant\.open\(\.answer,/.test(tool[0]) && !/\.process|send\(|submit/.test(tool[0]), 'the tool only reads answers');
+  assert.ok(/PhoneAsk\.toolText\(turn\)/.test(tool[0]), 'the model reads back only the screen\'s words');
+  const core = read('ios/Packages/K12StackCore/Sources/K12StackCore/PhoneAsk.swift');
+  assert.ok(/reply\.isPrivate[\s\S]{0,80}reply\.quiet/.test(core), 'a private answer gives the model no amounts');
+});
+
+test('records open in the app from Siri and Spotlight, as the person, with no requester\'s words', () => {
+  const ent = read('ios/K12Stack/Intents/RecordEntities.swift');
+  for (const name of ['OpenWorkOrderIntent', 'OpenITTicketIntent', 'OpenCampusIntent']) {
+    const body = ent.split(new RegExp(`struct ${name}: OpenIntent \\{`))[1].split(/\n\}\n/)[0];
+    assert.ok(/authenticationPolicy[^\n]*\.requiresAuthentication/.test(body), `${name} can run on a locked phone`);
+    assert.ok(/OpenURLIntent\(AppLink\./.test(body), `${name} opens only the app's own link`);
+  }
+  assert.ok(/SpotlightEntry\.entries\(orders:/.test(ent) && /SpotlightEntry\.entries\(tickets:/.test(ent) && /SpotlightEntry\.entries\(campuses:/.test(ent),
+    'entities are made from the Spotlight entries, which carry no titles or names');
+  assert.ok(!/\.title\b(?!:)/.test(ent.replace(/entry\.title/g, '')), 'no record title goes into an entity');
 });
 
 test('a campus opens Apple Maps from its own record, and only a manager changes it', () => {

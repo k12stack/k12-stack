@@ -95,6 +95,8 @@ public enum AppLink: Sendable, Equatable {
     case campus(String)
     /// A payment run's release screen, from the reminder that a newly added phone may now release (2026-12-17).
     case release(String)
+    /// An IT ticket, from Spotlight or Siri: the ticket list with that ticket open.
+    case itTicket(String)
 
     public init?(_ url: URL) {
         guard url.scheme?.lowercased() == ServerRequests.callbackScheme, let host = url.host?.lowercased() else { return nil }
@@ -112,6 +114,9 @@ public enum AppLink: Sendable, Equatable {
         case ("release", 1):
             guard let run = Self.plainID(parts[0]) else { return nil }
             self = .release(run)
+        case ("it-ticket", 1):
+            guard let id = Self.plainID(parts[0]) else { return nil }
+            self = .itTicket(id)
         default: return nil
         }
     }
@@ -125,6 +130,7 @@ public enum AppLink: Sendable, Equatable {
         case let .workOrder(id): return URL(string: "\(scheme)://work-order/\(id)")!
         case let .campus(key): return URL(string: "\(scheme)://campus/\(key)")!
         case let .release(run): return URL(string: "\(scheme)://release/\(run)")!
+        case let .itTicket(id): return URL(string: "\(scheme)://it-ticket/\(id)")!
         }
     }
 

@@ -72,6 +72,22 @@ enum AppleIntelligence {
         return Destination.fromModel(reply.content)
     }
 
+    /// A question the stacks' phrases did not place. The phone's model looks up the person's own answers, as the
+    /// person, by the keys the server offered them, then writes one lead sentence from what came back. Returns the
+    /// lead and the lookups, or nil when nothing fit or Apple Intelligence can't be used. Nothing is sent or changed.
+    static func answers(for sentence: String, assistant: Assistant, language: AppLanguage) async -> (lead: String?, turns: [Turn])? {
+        guard unavailableReason() == nil, speaks(language), await districtRefusal(.ask) == nil,
+              let offers = try? await assistant.offers(), offers.contains(where: { $0.kind == .answer })
+        else { return nil }
+        let found = FoundAnswers()
+        let tool = LookUpAnswer(assistant: assistant, said: sentence, offers: offers, found: found)
+        let session = LanguageModelSession(tools: [tool], instructions: PhoneAsk.instructions(offers, language: language))
+        guard let reply = try? await session.respond(to: sentence, options: GenerationOptions(temperature: 0.2)) else { return nil }
+        let turns = await found.turns
+        guard !turns.isEmpty else { return nil }
+        return (PhoneAsk.lead(reply.content, from: turns), turns)
+    }
+
     /// Up to five things to check first, written on this phone. Only ideas: the technician decides.
     static func troubleshootingIdeas(for order: WorkOrder) async throws -> [String] {
         if let why = unavailableReason() { throw Problem.unavailable(why) }
@@ -136,6 +152,38 @@ enum AppleIntelligence {
         else { return ReadOut(shown: spoken, spoken: spoken, onPhone: false) }
         let text = PhoneAI.plain(reply)
         return ReadOut(shown: text.isEmpty ? spoken : text, spoken: spoken, onPhone: !text.isEmpty)
+    }
+}
+
+/// The answers the phone's model looked up for one question, in the order it asked.
+actor FoundAnswers {
+    private(set) var turns: [Turn] = []
+
+    func add(_ turn: Turn) { turns.append(turn) }
+}
+
+/// The one tool the phone's model gets: look up one of the person's own answers by its key. The server answers as
+/// the person, so the model sees only what that person's screen would show.
+struct LookUpAnswer: Tool {
+    let name = "lookUpAnswer"
+    let description = "Looks up one K12 Stack answer for the person by its key from the list, and returns what their district's records say."
+    let assistant: Assistant
+    let said: String
+    let offers: [Offer]
+    let found: FoundAnswers
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "The key of one answer from the list, written exactly as it appears there")
+        var key: String
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        guard let key = PhoneAsk.key(arguments.key, among: offers) else { return PhoneAsk.unknownKey }
+        guard await found.turns.count < PhoneAsk.maxLookUps else { return PhoneAsk.enough }
+        let turn = await assistant.open(.answer, key: key, said: said)
+        await found.add(turn)
+        return PhoneAsk.toolText(turn)
     }
 }
 
