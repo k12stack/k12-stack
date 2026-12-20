@@ -217,7 +217,10 @@ select t_ok(not exists (
                            'pir_review_categories', 'pir_review_cues',
                            -- Code: the website screens the phone has natively and who sees each (0272), written only by
                            -- migrations. What a person may open is decided by each screen's own check.
-                           'app_screens')
+                           'app_screens',
+                           -- Code: each stack's settings categories, import kinds and who sees its shared screens (0278),
+                           -- copied from stacks/manifest.js and app/menu-rules.js and written only by migrations.
+                           'app_stack_settings', 'app_stack_imports', 'app_shared_screens')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

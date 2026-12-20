@@ -1,0 +1,249 @@
+import XCTest
+@testable import K12StackCore
+
+/// Signatures on the phone (Core 0204): the list, one envelope, and a signer's steps from the signing link.
+final class SignaturesTests: XCTestCase {
+    private func json(_ text: String) -> JSONValue { try! JSONValue.parse(Data(text.utf8)) }
+
+    // MARK: The list
+
+    func testTheListGroupsEachEnvelopeOnce() {
+        let listing = Signatures.Listing(json: json(#"""
+        {"allowed": true, "oversee": false, "envelopes": [
+          {"id": "e1", "title": "Vendor agreement: Acme HVAC", "status": "Sent", "my_turn": true, "mine": false,
+           "signed": 1, "signers": 2, "waiting_on": ["Thomas Lawing"], "from": "Brenda Garcia", "sent_at": "2026-12-18T14:05:12.123456+00:00", "sample": true},
+          {"id": "e2", "title": "Field trip permission", "status": "Sent", "my_turn": false, "mine": true,
+           "signed": 0, "signers": 1, "waiting_on": ["Maya Patel"], "from": "Thomas Lawing", "sent_at": "2026-12-17T10:00:00+00:00", "sample": false},
+          {"id": "e3", "title": "Offer letter", "status": "Completed", "signed": 2, "signers": 2, "waiting_on": []},
+          {"id": "e4", "title": "Roof bid", "status": "Draft", "mine": true, "signed": 0, "signers": 0, "waiting_on": []},
+          {"id": "e5", "title": "Old plan", "status": "Voided", "signed": 0, "signers": 1, "waiting_on": []},
+          {"id": "e6", "title": "Late form", "status": "Expired", "signed": 0, "signers": 1, "waiting_on": []}]}
+        """#))
+        XCTAssertTrue(listing.allowed)
+        XCTAssertFalse(listing.oversee)
+        XCTAssertEqual(listing.buckets.map(\.group), [.yourTurn, .out, .completed, .drafts, .closed])
+        XCTAssertEqual(listing.buckets.map { $0.rows.map(\.id) }, [["e1"], ["e2"], ["e3"], ["e4"], ["e5", "e6"]])
+        XCTAssertEqual(listing.count(.closed), 2)
+        let first = listing.envelopes[0]
+        XCTAssertEqual(first.signedLine, "Signed 1 of 2")
+        XCTAssertEqual(first.waitingLine, "Waiting on Thomas Lawing")
+        XCTAssertTrue(first.sample)
+        XCTAssertEqual(first.from, "Brenda Garcia")
+        XCTAssertNil(listing.envelopes[3].signedLine)
+        XCTAssertNil(listing.envelopes[3].waitingLine)
+    }
+
+    func testAnEmptyGroupIsLeftOutAndARefusalIsKept() {
+        let none = Signatures.Listing(json: json(#"{"allowed": true, "oversee": true, "envelopes": []}"#))
+        XCTAssertTrue(none.buckets.isEmpty)
+        XCTAssertTrue(none.oversee)
+        let refused = Signatures.Listing(json: json(#"{"allowed": false, "reason": "Signatures are for district staff."}"#))
+        XCTAssertFalse(refused.allowed)
+        XCTAssertEqual(refused.reason, "Signatures are for district staff.")
+        XCTAssertFalse(Signatures.Listing(json: .null).allowed)
+    }
+
+    // MARK: One envelope
+
+    private var sent: JSONValue {
+        json(#"""
+        {"allowed": true, "id": "e1", "title": "Vendor agreement", "message": "", "status": "Sent", "mine": true, "my_turn": true,
+         "from": "Brenda Garcia", "close_reason": null, "sent_at": "2026-12-18T14:05:12+00:00", "expires_at": "2027-01-17T14:05:12+00:00",
+         "completed_at": null, "file": {"name": "acme.pdf", "path": "x/acme.pdf"}, "signed": 1, "signers": 2, "sample": false,
+         "recipients": [
+           {"id": "r1", "role": "Signer", "step": 1, "name": "Kathleen Brown", "title": "Deputy Superintendent", "status": "Signed",
+            "notified_at": "2026-12-18T14:05:12+00:00", "viewed_at": "2026-12-18T15:00:00+00:00", "signed_at": "2026-12-18T15:02:00+00:00"},
+           {"id": "r2", "role": "Signer", "step": 2, "name": "Thomas Lawing", "title": "", "status": "Viewed",
+            "notified_at": "2026-12-18T15:02:00+00:00", "viewed_at": "2026-12-19T09:00:00+00:00", "signed_at": null},
+           {"id": "r3", "role": "Copy", "step": 1, "name": "Records", "status": "Waiting"}],
+         "events": [{"seq": 1}, {"seq": 2}, {"seq": 3}], "chain_ok": true}
+        """#)
+    }
+
+    func testAnEnvelopeReadsItsRecipientsFactsAndAuditTrail() {
+        let e = Signatures.Envelope(json: sent)
+        XCTAssertTrue(e.allowed)
+        XCTAssertNil(e.message)
+        XCTAssertEqual(e.fileName, "acme.pdf")
+        XCTAssertEqual(e.recipients.map(\.roleWords), ["Signer, step 1", "Signer, step 2", "Copy"])
+        XCTAssertEqual(e.recipients[0].when, "2026-12-18T15:02:00+00:00")
+        XCTAssertEqual(e.recipients[1].when, "2026-12-19T09:00:00+00:00")
+        XCTAssertNil(e.recipients[1].title)
+        XCTAssertEqual(e.auditWords, "Intact, 3 entries.")
+        XCTAssertTrue(e.canSign)
+        XCTAssertTrue(e.canRemind)
+        XCTAssertTrue(e.canVoid)
+        XCTAssertFalse(e.isOwnDraft)
+    }
+
+    func testTheButtonsFollowTheWebsite() {
+        var other = Signatures.Envelope(json: sent)
+        other.mine = false
+        other.myTurn = false
+        XCTAssertFalse(other.canSign)
+        XCTAssertFalse(other.canRemind)
+        XCTAssertTrue(other.canVoid)
+        other.status = "Completed"
+        XCTAssertFalse(other.canVoid)
+        var draft = Signatures.Envelope(json: sent)
+        draft.status = "Draft"
+        XCTAssertTrue(draft.isOwnDraft)
+        XCTAssertFalse(draft.canRemind)
+        XCTAssertFalse(Signatures.Envelope(json: json(#"{"allowed": false, "reason": "No."}"#)).allowed)
+    }
+
+    func testVoidNeedsAReasonAndRepliesAreReadPlainly() {
+        XCTAssertNil(Signatures.voidArgs(envelope: "e1", reason: "   "))
+        XCTAssertEqual(Signatures.voidArgs(envelope: "e1", reason: " Wrong price "),
+                       .object(["p_envelope": .string("e1"), "p_reason": .string("Wrong price")]))
+        XCTAssertEqual(Signatures.remindedWords(json(#"{"allowed": true, "reminded": 2}"#)), "Reminded 2 signers, each with a fresh link.")
+        XCTAssertEqual(Signatures.remindedWords(json(#"{"allowed": false, "reason": "A reminder went out less than an hour ago."}"#)),
+                       "A reminder went out less than an hour ago.")
+        XCTAssertNil(Signatures.refusal(json(#"{"allowed": true}"#)))
+        let link = Signatures.signLink(json(#"{"allowed": true, "token": "abc"}"#))
+        XCTAssertEqual(link.token, "abc")
+        XCTAssertNil(link.reason)
+        let no = Signatures.signLink(json(#"{"allowed": false, "reason": "This envelope isn't waiting on your signature."}"#))
+        XCTAssertNil(no.token)
+        XCTAssertEqual(no.reason, "This envelope isn't waiting on your signature.")
+    }
+
+    // MARK: Signing
+
+    private var signing: JSONValue {
+        json(#"""
+        {"allowed": true, "state": "sign", "district": "Fort Bend ISD", "title": "Vendor agreement", "message": "Please sign by Friday.",
+         "from": "Brenda Garcia", "me": {"name": "Thomas Lawing", "title": "COO", "role": "Signer", "consented": true},
+         "consent_text": "You agree to use electronic records.", "sealed": false,
+         "file": {"name": "acme.pdf", "pages": [], "sample": "vendor-agreement.pdf"},
+         "fields": [
+           {"id": "f4", "kind": "Signature", "page": 2, "required": true, "mine": true},
+           {"id": "f1", "kind": "Text", "page": 1, "required": true, "mine": true, "label": "Title"},
+           {"id": "f2", "kind": "Checkbox", "page": 1, "required": false, "mine": true, "label": null},
+           {"id": "f3", "kind": "Initials", "page": 1, "required": true, "mine": true},
+           {"id": "f5", "kind": "Date signed", "page": 2, "required": true, "mine": true},
+           {"id": "f6", "kind": "Name", "page": 2, "required": true, "mine": true},
+           {"id": "f7", "kind": "Signature", "page": 2, "required": true, "mine": false, "image": "data:image/png;base64,AAAA"}]}
+        """#)
+    }
+
+    func testTheSignerSeesTheirOwnFieldsInPageOrder() {
+        let v = Signatures.Opened(json: signing)
+        XCTAssertTrue(v.allowed)
+        XCTAssertEqual(v.state, "sign")
+        XCTAssertTrue(v.consented)
+        XCTAssertEqual(v.myName, "Thomas Lawing")
+        XCTAssertEqual(v.signsAs, "COO")
+        XCTAssertEqual(v.mine.map(\.id), ["f1", "f2", "f3", "f4", "f5", "f6"])
+        XCTAssertEqual(v.mine.map(\.title), ["Title", "Checkbox", "Initials", "Signature", "Date", "Name"])
+        XCTAssertTrue(v.isDemoFile)
+        XCTAssertNil(v.standing)
+    }
+
+    func testFinishWaitsForEveryMarkAndEveryRequiredField() {
+        let v = Signatures.Opened(json: signing)
+        var entries = Signatures.Entries()
+        XCTAssertNil(entries.signaturePNG, "nothing is signed for the person")
+        XCTAssertEqual(entries.remaining(v.fields).map(\.id), ["f1", "f3", "f4"])
+        XCTAssertEqual(entries.progressWords(v.fields), "3 to go")
+        XCTAssertNil(entries.submitArgs(token: "t", fields: v.fields))
+
+        entries.setText("f1", "   ")
+        XCTAssertEqual(entries.remaining(v.fields).count, 3, "spaces are not an answer")
+        entries.setText("f1", "Chief Operating Officer")
+        entries.adopt(kind: "Initials", png: "data:image/png;base64,SU5J", method: "drawn", typed: nil)
+        XCTAssertEqual(entries.method, "drawn")
+        entries.adopt(kind: "Signature", png: "data:image/png;base64,U0lH", method: "typed", typed: "Thomas Lawing")
+        XCTAssertEqual(entries.method, "typed")
+        XCTAssertEqual(entries.progressWords(v.fields), "All set. Choose Finish to sign.")
+
+        entries.setChecked("f2", true)
+        entries.setChecked("f2", false)
+        XCTAssertFalse(entries.isChecked("f2"))
+        let args = entries.submitArgs(token: "t", fields: v.fields)
+        XCTAssertEqual(args, .object([
+            "p_token": .string("t"),
+            "p_values": .object([
+                "signature_png": .string("data:image/png;base64,U0lH"),
+                "initials_png": .string("data:image/png;base64,SU5J"),
+                "method": .string("typed"),
+                "typed_name": .string("Thomas Lawing"),
+                "fields": .object(["f1": .string("Chief Operating Officer"), "f2": .string("")]),
+            ]),
+        ]))
+    }
+
+    func testADrawnSignatureSendsNoTypedNameAndTextIsClipped() {
+        var entries = Signatures.Entries()
+        entries.adopt(kind: "Signature", png: "data:image/png;base64,U0lH", method: "typed", typed: "Thomas")
+        entries.adopt(kind: "Signature", png: "data:image/png;base64,RFJX", method: "drawn", typed: "ignored")
+        XCTAssertNil(entries.typedName)
+        XCTAssertEqual(entries.method, "drawn")
+        entries.setText("f1", String(repeating: "a", count: 600))
+        XCTAssertEqual(entries.values["f1"]?.count, Signatures.textLimit)
+        let fields = [Signatures.Field(id: "s", kind: "Signature")]
+        guard case let .object(top)? = entries.submitArgs(token: "t", fields: fields),
+              case let .object(values)? = top["p_values"] else { return XCTFail("no arguments") }
+        XCTAssertEqual(values["typed_name"], .null)
+        XCTAssertEqual(values["initials_png"], .null)
+        XCTAssertEqual(values["fields"], .object([:]), "only the signer's own fields are sent")
+    }
+
+    func testProvingConsentAndDecliningNeedTheirWords() {
+        let prove = Signatures.Opened(json: json(#"""
+        {"allowed": true, "state": "prove", "needs": "Email code", "title": "Vendor agreement", "name": "Thomas Lawing",
+         "from": "Brenda Garcia", "email_hint": "t•••@fortbendisd.gov"}
+        """#))
+        XCTAssertEqual(prove.greeting, "Hello Thomas Lawing. Brenda Garcia asks you to sign this document.")
+        XCTAssertEqual(prove.proveWords, "We'll email a 6-digit code to t•••@fortbendisd.gov to confirm it's you.")
+        XCTAssertTrue(prove.takesCode)
+        XCTAssertNil(Signatures.proveArgs(token: "t", code: " "))
+        XCTAssertEqual(Signatures.proveArgs(token: "t", code: " 123456 "), .object(["p_token": .string("t"), "p_code": .string("123456")]))
+        XCTAssertEqual(Signatures.codeSentWords(json(#"{"allowed": true, "sent_to": "t•••@fortbendisd.gov"}"#)), "Code sent to t•••@fortbendisd.gov.")
+        XCTAssertNil(Signatures.declineArgs(token: "t", reason: " no "))
+        XCTAssertEqual(Signatures.declineArgs(token: "t", reason: "Wrong price"),
+                       .object(["p_token": .string("t"), "p_reason": .string("Wrong price")]))
+        XCTAssertEqual(Signatures.signedWords(json(#"{"allowed": true, "completed": true}"#)), "Signed. Everyone has signed.")
+        XCTAssertEqual(Signatures.signedWords(json(#"{"allowed": true, "completed": false}"#)), "Signed. Thank you.")
+    }
+
+    func testWhereThingsStandOnceNothingIsLeftToSign() {
+        func standing(_ state: String, sealed: Bool = false) -> String? {
+            Signatures.Opened(json: .object(["allowed": .bool(true), "state": .string(state), "sealed": .bool(sealed)])).standing
+        }
+        XCTAssertEqual(standing("signed"), "You signed. We'll email you when everyone has.")
+        XCTAssertEqual(standing("waiting"), "Someone signs before you. We'll email you when it's your turn.")
+        XCTAssertEqual(standing("copy"), "You will receive the signed copy when everyone has signed.")
+        XCTAssertEqual(standing("completed", sealed: true), "Everyone has signed. The signed copy with its certificate of completion is ready.")
+        let closed = Signatures.Opened(json: json(#"{"allowed": false, "state": "closed", "reason": "This envelope is voided."}"#))
+        XCTAssertFalse(closed.allowed)
+        XCTAssertEqual(closed.reason, "This envelope is voided.")
+    }
+
+    // MARK: Pictures and dates
+
+    func testAMarkTravelsAsAPNGDataURL() {
+        let bytes = Data([0x89, 0x50, 0x4E, 0x47])
+        let url = Signatures.pngDataURL(bytes)
+        XCTAssertEqual(url, "data:image/png;base64,iVBORw==")
+        XCTAssertEqual(Signatures.pngData(fromDataURL: url), bytes)
+        XCTAssertNil(Signatures.pngData(fromDataURL: "data:image/jpeg;base64,AAAA"))
+        XCTAssertEqual(Signatures.pixels(for: "Signature").width, 600)
+        XCTAssertEqual(Signatures.pixels(for: "Initials").width, 300)
+        XCTAssertEqual(Signatures.pixels(for: "Initials").height, 200)
+    }
+
+    func testDatesReadAsTheSigningPageShowsThem() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let date = Signatures.date("2026-12-18T14:05:12.123456+00:00")
+        XCTAssertNotNil(date)
+        if let date {
+            XCTAssertEqual(Signatures.today(date, calendar: calendar), "12/18/2026")
+            XCTAssertEqual(calendar.component(.hour, from: date), 14)
+        }
+        XCTAssertNotNil(Signatures.date("2026-12-18T14:05:12Z"))
+        XCTAssertNil(Signatures.date(nil))
+        XCTAssertNil(Signatures.when(""))
+    }
+}

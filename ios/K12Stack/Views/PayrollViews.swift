@@ -18,6 +18,10 @@ struct AreaScreenView: View {
         case ("safety", "Today"): SafetyTodayView()
         case ("safety", "Doors"): SafetyDoorsView(campus: nil)
         case ("safety", "Report a problem"): SafetyReportProblemView()
+        case (_, "Settings"): StackSettingsView(stack: screen.stack, title: screen.title)
+        case (_, "Import"): BulkImportView(stack: screen.stack)
+        case (_, "Signatures"): SignaturesView()
+        case ("safety", "Setup"): SafetySetupView()
         default:
             ContentUnavailableView(screen.title, systemImage: screen.symbol,
                                    description: Text("This screen comes with the next update of the app."))

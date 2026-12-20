@@ -172,6 +172,30 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // A department's money approval with Face ID (0273): the challenge the phone signs. The approval itself goes
     // through the district's payment-release service, which checks the signature first.
     case approval_challenge
+    // The screens every stack shares (0278): Settings, Bulk import, Signatures and the Safety setup.
+    case my_stack_settings
+    case set_setting
+    case my_import_kinds
+    case import_rows
+    case signature_envelopes
+    case signature_envelope
+    case signature_remind
+    case signature_void
+    case signature_sign_link
+    // Signing in the app: the same steps a signer's link takes on the website (0204), with the link's own token.
+    case public_signature_open
+    case public_signature_send_code
+    case public_signature_prove
+    case public_signature_consent
+    case public_signature_submit
+    case public_signature_decline
+    case ss_campuses
+    case ss_save_campus_profile
+    case ss_counsel
+    case ss_grants
+    case ss_grant
+    case ss_revoke_grant
+    case ss_grant_people
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -457,6 +481,16 @@ public struct ServerRequests: Sendable, Equatable {
         made.setValue("true", forHTTPHeaderField: "x-upsert")
         made.httpBody = data
         made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// The document a signer signs, by the signing link's token (the district's signatures service, 0204): the same
+    /// file the signer's page opens. Nothing but the token says which one.
+    public func signatureFile(token: String, accessToken: String) -> URLRequest? {
+        guard token.count <= 200, token.range(of: #"^[A-Za-z0-9_-]+$"#, options: .regularExpression) != nil else { return nil }
+        let url = endpoint("/functions/v1/\(EdgeFunction.signatures.rawValue)", query: [URLQueryItem(name: "do", value: "file"), URLQueryItem(name: "t", value: token)])
+        var made = request("GET", url, accessToken: accessToken)
+        made.setValue("application/pdf", forHTTPHeaderField: "Accept")
         return made
     }
 

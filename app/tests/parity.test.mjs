@@ -39,25 +39,25 @@ const WEB_ONLY = {
 // Not on the phone yet. Some already have their steps on the phone as to-dos (requisition approval, pay applications,
 // plan reviews, federal evidence, trips, bus incidents, appraisal steps); the screen itself is still to come.
 const NOT_YET = {
-  work_orders: ["Overview", "Assets and PM", "Inspections", "Campus health", "Parts", "Signatures", "Settings", "Import"],
-  facility_rentals: ["Overview", "Requests", "Calendar", "Payments", "Organizations", "Venues", "Blackouts", "Signatures", "Settings", "Import", "Book a venue", "My bookings"],
-  projects: ["Overview", "Projects", "Change orders", "Pay applications", "RFIs and submittals", "Board report", "Funding", "Signatures", "Settings", "Import"],
-  energy: ["Command center", "Equipment", "Accounts and meters", "Bills", "Budget and forecast", "Signatures", "Settings", "Import"],
-  transportation: ["Overview", "Riders", "Stops and routes", "Map", "Drivers", "Fleet", "Trips", "Special transportation", "Incidents", "What the rules ask", "Import", "Settings"],
-  safety: ["Calendar", "Drills", "Plans", "Committee", "Audits and findings", "People", "Equipment", "Threat teams", "Events", "Incidents", "Evidence", "What the rules ask", "Setup", "Import", "Settings"],
-  business_office: ["Overview", "Budget", "Next year's budget", "Chart of accounts", "Requisitions", "Purchase orders", "Contracts", "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger", "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants", "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation", "Switching over", "Signatures", "Settings", "Import"],
-  planning_funding: ["Overview", "Plans", "Funding", "Progress", "Reviews", "Committees", "What the law asks", "Compliance", "Grants", "Evidence", "Requirement library", "Priorities", "Settings", "Import"],
-  hr: ["Overview", "People", "Positions", "Hiring", "Credentials", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Kiosk", "Relations", "Onboarding", "My HR", "Signatures", "Settings", "Import", "Jobs", "My hiring"],
-  campus: ["My day", "My HR", "Absences", "Subs", "Staff", "Access", "Signatures", "Sub jobs", "My schedule", "My profile"],
-  learning: ["My classes", "Gradebook", "Grading alerts", "Progress notices", "Library", "Campus", "Notice tracker", "Eligibility", "TEKS coverage", "Material reviews", "Class tools", "Rosters", "Connections", "TEKS", "Courses", "Signatures", "Settings", "Import"],
-  student_records: ["Students", "Families", "Enrollment", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Data protection", "Signatures", "Settings", "Import"],
-  elevate: ["Overview", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules", "Signatures", "Settings", "Import"],
-  technology: ["Overview", "Equipment", "Supplies", "Replacement plan", "Purchasing", "Network", "Cybersecurity", "Team", "Automations", "Signatures", "Settings"],
-  governance: ["Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings", "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Calendar", "Signatures", "Settings", "Import"],
-  public_information: ["Overview", "Requests", "Discovery", "Review", "Department work", "Legal", "Connectors", "Signatures", "Settings"],
-  communications: ["Overview", "Compose", "Messages", "Alerts", "Audiences", "Signatures", "Settings", "Import"],
+  work_orders: ["Overview", "Assets and PM", "Inspections", "Campus health", "Parts"],
+  facility_rentals: ["Overview", "Requests", "Calendar", "Payments", "Organizations", "Venues", "Blackouts", "Book a venue", "My bookings"],
+  projects: ["Overview", "Projects", "Change orders", "Pay applications", "RFIs and submittals", "Board report", "Funding"],
+  energy: ["Command center", "Equipment", "Accounts and meters", "Bills", "Budget and forecast"],
+  transportation: ["Overview", "Riders", "Stops and routes", "Map", "Drivers", "Fleet", "Trips", "Special transportation", "Incidents", "What the rules ask"],
+  safety: ["Calendar", "Drills", "Plans", "Committee", "Audits and findings", "People", "Equipment", "Threat teams", "Events", "Incidents", "Evidence", "What the rules ask"],
+  business_office: ["Overview", "Budget", "Next year's budget", "Chart of accounts", "Requisitions", "Purchase orders", "Contracts", "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger", "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants", "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation", "Switching over"],
+  planning_funding: ["Overview", "Plans", "Funding", "Progress", "Reviews", "Committees", "What the law asks", "Compliance", "Grants", "Evidence", "Requirement library", "Priorities"],
+  hr: ["Overview", "People", "Positions", "Hiring", "Credentials", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Kiosk", "Relations", "Onboarding", "My HR", "Jobs", "My hiring"],
+  campus: ["My day", "My HR", "Absences", "Subs", "Staff", "Access", "Sub jobs", "My schedule", "My profile"],
+  learning: ["My classes", "Gradebook", "Grading alerts", "Progress notices", "Library", "Campus", "Notice tracker", "Eligibility", "TEKS coverage", "Material reviews", "Class tools", "Rosters", "Connections", "TEKS", "Courses"],
+  student_records: ["Students", "Families", "Enrollment", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Data protection"],
+  elevate: ["Overview", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules"],
+  technology: ["Overview", "Equipment", "Supplies", "Replacement plan", "Purchasing", "Network", "Cybersecurity", "Team", "Automations"],
+  governance: ["Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings", "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Calendar"],
+  public_information: ["Overview", "Requests", "Discovery", "Review", "Department work", "Legal", "Connectors"],
+  communications: ["Overview", "Compose", "Messages", "Alerts", "Audiences"],
 };
-const BACKLOG_MOST = 234;
+const BACKLOG_MOST = 189;
 
 const menuScreens = () => manifest.stacks.flatMap((s) =>
   [...new Set(Object.values(s.menus || {}).flat())].map((screen) => `${s.id}/${screen}`));
@@ -100,7 +100,9 @@ test('every screen registered for the phone has its view', () => {
   const views = read('ios/K12Stack/Views/PayrollViews.swift');
   for (const k of registered()) {
     const [stack, screen] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/') + 1)];
-    assert.ok(views.includes(`case (${JSON.stringify(stack)}, ${JSON.stringify(screen)}):`), `${k} is registered but AreaScreenView has no view for it`);
+    // The screens every stack shares (Settings, Import, Signatures) have one view for all stacks: case (_, "Settings").
+    assert.ok(views.includes(`case (${JSON.stringify(stack)}, ${JSON.stringify(screen)}):`) || views.includes(`case (_, ${JSON.stringify(screen)}):`),
+      `${k} is registered but AreaScreenView has no view for it`);
   }
 });
 
@@ -113,4 +115,23 @@ test('every route the NATIVE list names is a route of the app', () => {
 
 test('every screen kept on the website says why', () => {
   for (const [k, why] of Object.entries(WEB_ONLY)) assert.ok(why.length > 20, `${k} needs its reason`);
+});
+
+test('the shared screens follow each stack\'s own settings, imports and menu rules', async () => {
+  const sql = read('supabase/migrations/0278_shared_screens_app.sql');
+  const rules = (await import('../menu-rules.js')).default;
+  const shared = ['Settings', 'Import', 'Signatures', 'Setup'];
+  const q = (x) => `'${String(x).replace(/'/g, "''")}'`;
+  for (const s of manifest.stacks) {
+    for (const c of s.settingsCategories || []) assert.ok(sql.includes(`(${q(s.id)}, ${q(c)})`), `${s.id}: settings category ${c} is missing`);
+    for (const k of s.importKinds || []) assert.ok(sql.includes(`(${q(s.id)}, ${q(k)})`), `${s.id}: import kind ${k} is missing`);
+    for (const screen of (s.menus.default || []).filter((x) => shared.includes(x))) {
+      const needs = [(rules[s.id]?.needs || {})[screen], (s.menuNeeds || {})[screen]].filter(Boolean).flat();
+      assert.match(sql, new RegExp(`\\(${q(s.id)}, ${q(screen)}, '[^']+', array\\[${needs.map(q).join(', ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]::text\\[\\]`),
+        `${s.id}/${screen}: who sees it differs from the website's menu rule`);
+    }
+  }
+  const cats = [...sql.matchAll(/^  \('([a-z_]+)', '([^']+)'\)[,;]$/gm)].map((m) => `${m[1]}/${m[2]}`);
+  const known = new Set(manifest.stacks.flatMap((s) => [...(s.settingsCategories || []), ...(s.importKinds || [])].map((x) => `${s.id}/${x}`)));
+  assert.deepEqual(cats.filter((k) => !known.has(k)), [], 'A category or import kind is listed that the stack no longer has');
 });
