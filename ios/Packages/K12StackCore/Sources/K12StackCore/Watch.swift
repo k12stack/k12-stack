@@ -98,7 +98,7 @@ public enum WatchDesk {
     /// The to-dos the phone can decide, in the words a notification would use. Only when approvals are on, and only
     /// what the lock screen may approve: a plan or federal documentation is read first, on the phone.
     public static func approvals(from work: [WorkItem]) -> [WatchApproval] {
-        work.filter { ApprovalAlerts.notifies($0) && Decision.make(for: $0, tone: nil, recommend: nil)?.option(.approve) != nil }
+        work.filter { ApprovalAlerts.approvesWithoutTheApp($0) }
             .prefix(most)
             .map { item in
                 let words = ApprovalAlerts.words(for: item)

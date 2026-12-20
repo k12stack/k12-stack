@@ -156,6 +156,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case payroll_run_app
     case payroll_setup_app
     case payroll_person_app
+    // A department's money approval with Face ID (0273): the challenge the phone signs. The approval itself goes
+    // through the district's payment-release service, which checks the signature first.
+    case approval_challenge
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

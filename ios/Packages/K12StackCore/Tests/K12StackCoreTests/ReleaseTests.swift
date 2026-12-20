@@ -63,12 +63,13 @@ final class ReleaseTests: XCTestCase {
         XCTAssertNil(PaymentRelease.body(challenge: "c-1", signature: Data(repeating: 7, count: 70)), "a DER signature is not what the service checks")
     }
 
-    func testAReleaseOnTheToDoListOpensTheFaceIDScreen() {
+    func testAReleaseOnTheToDoListIsTakenOnTheWebsite() {
         func item(_ source: String, _ key: String) -> WorkItem {
             WorkItem(source: source, stack: "finance", key: key, title: "", detail: "", due: nil, link: nil)
         }
-        XCTAssertEqual(ToDoReview.action(for: item("finance.payment_release", "Release:RUN-1124")), .release("RUN-1124"))
-        XCTAssertEqual(ToDoReview.action(for: item("finance.payment_release", "Release:AP-7105")), .web)
+        // Thomas, Dec 19: "Releasing the payment should be done on the website."
+        XCTAssertEqual(ToDoReview.action(for: item("finance.payment_release", "Release:RUN-1124")), .web)
+        XCTAssertEqual(OnTheWebsite.reason(for: "finance.payment_release"), OnTheWebsite.businessAndFinance)
         XCTAssertEqual(PaymentRelease.run(fromKey: "Approve:RUN-1"), nil)
     }
 

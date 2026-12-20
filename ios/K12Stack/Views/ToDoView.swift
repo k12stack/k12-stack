@@ -61,6 +61,9 @@ struct ToDoView: View {
     @State private var loaded = false
     /// Kept once loaded, so the card stays while the list reloads after a decision.
     @State private var held: WorkItem?
+    /// This phone has no Face ID key yet: the hours a newly added phone waits (0273).
+    @State private var faceIDSetUp: Int?
+    @State private var addingPhone = false
 
     private var item: WorkItem? { model.work.first { $0.id == itemID } ?? held ?? fallback }
 
@@ -107,6 +110,18 @@ struct ToDoView: View {
                         Section {
                             Label(problem, systemImage: "exclamationmark.triangle.fill")
                                 .foregroundStyle(.orange)
+                        }
+                    }
+                    if let hours = faceIDSetUp {
+                        Section {
+                            Button {
+                                Task { await addPhone() }
+                            } label: {
+                                Label("Add this phone for Face ID approvals", systemImage: "faceid")
+                            }
+                            .disabled(addingPhone)
+                        } footer: {
+                            Text("Approving money takes Face ID on this phone. A newly added phone can approve after \(hours) hours, in case someone else added it, and you're told when a phone is added. Until then, approve it on the website.")
                         }
                     }
                     if decision(item) == nil || review?.card == nil {
@@ -235,7 +250,7 @@ struct ToDoView: View {
                         Label("Finish in K12 Stack", systemImage: "safari")
                     }
                 } footer: {
-                    if let why = OnTheWebsite.reason(for: item.source) {
+                    if let why = OnTheWebsite.reason(for: item.source, key: item.key) {
                         // The district keeps these on the website on purpose (a state filing; Business and Finance).
                         Text(LocalizedStringKey(why))
                     } else {
@@ -265,10 +280,38 @@ struct ToDoView: View {
         }
         working = true
         defer { working = false }
+        if option.faceID {
+            // A department's money approval: Face ID, checked by the district, then the stack's own approval (0273).
+            switch await model.approveWithFaceID(item, note: reason) {
+            case .done:
+                withAnimation { done = Decision.done(option) }
+            case let .setUp(hours):
+                faceIDSetUp = hours
+                problem = nil
+            case let .waiting(until):
+                problem = Self.waitWords(until)
+            case let .stopped(words):
+                problem = words
+            }
+            return
+        }
         problem = await model.act(call, args)
         if problem == nil {
             withAnimation { done = Decision.done(option) }
         }
+    }
+
+    private func addPhone() async {
+        addingPhone = true
+        defer { addingPhone = false }
+        let result = await model.addReleasePhone()
+        if result.allowed { faceIDSetUp = nil }
+        problem = result.say
+    }
+
+    private static func waitWords(_ until: Date?) -> String {
+        guard let until else { return String(localized: "This phone can't approve with Face ID yet. Until it can, approve it on the website.") }
+        return String(localized: "This phone can approve with Face ID from \(until.formatted(date: .abbreviated, time: .shortened)). Until then, approve it on the website.")
     }
 
     private static func elevateLabel(_ step: ElevateStep) -> LocalizedStringKey {

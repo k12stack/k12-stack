@@ -958,6 +958,39 @@ final class AppModel {
         }
     }
 
+    // MARK: A department's money approval with Face ID (0273)
+
+    /// Asks the district for a challenge naming this to-do, asks for Face ID, signs it and sends it to the
+    /// payment-release service, which checks the signature and then runs the stack's own approval as the person.
+    func approveWithFaceID(_ item: WorkItem, note: String) async -> FaceIDApproval {
+        let signer = ReleaseSigner()
+        do {
+            let status = ReleaseKeyStatus(json: try await backend.call(.release_key_status, .object([:])))
+            guard let phone = status.phone(signer.keyID) else {
+                if signer.keyID != nil { signer.forget() }
+                return status.mayApprove ? .setUp(waitHours: status.waitHours)
+                                         : .stopped(String(localized: "Approving with Face ID is not set up for you in K12 Stack."))
+            }
+            guard phone.ready else { return .waiting(until: phone.usableFrom) }
+            let reply = try await backend.call(.approval_challenge, ApprovalChallenge.args(item: item, note: note, phone: phone.id))
+            guard let challenge = ApprovalChallenge(json: reply, item: item) else {
+                if reply["set_up"]?.bool == true {
+                    signer.forget()
+                    return .setUp(waitHours: status.waitHours)
+                }
+                return .stopped(reply["reason"]?.string ?? String(localized: "K12 Stack did not offer this approval."))
+            }
+            let signature = try await signer.sign(challenge.message, reason: challenge.faceIDReason)
+            guard let body = PaymentRelease.body(challenge: challenge.id, signature: signature) else { throw ReleaseSigner.Problem.failed }
+            let result = UploadResult(json: try await backend.call(.paymentRelease, body))
+            guard result.allowed else { return .stopped(ApprovalChallenge.words(result.say)) }
+            await reload()
+            return .done
+        } catch {
+            return .stopped(ApprovalChallenge.words(releaseWords(error)))
+        }
+    }
+
     private func releaseWords(_ error: Error) -> String {
         if let problem = error as? ReleaseSigner.Problem {
             switch problem {

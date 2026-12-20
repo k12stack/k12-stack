@@ -20,11 +20,14 @@ public struct ReleaseKeyStatus: Sendable, Equatable {
     }
 
     public let mayRelease: Bool
+    /// Whether the person may add a phone for Face ID approvals (0273): district staff.
+    public let mayApprove: Bool
     public let waitHours: Int
     public let phones: [Phone]
 
     public init(json: JSONValue) {
         mayRelease = json["may_release"]?.bool ?? false
+        mayApprove = json["may_approve"]?.bool ?? false
         waitHours = Int(json["wait_hours"]?.number ?? 24)
         phones = (json["keys"]?.array ?? []).compactMap { row in
             guard let id = row["id"]?.string else { return nil }
@@ -181,4 +184,59 @@ public enum PaymentRelease {
         let run = String(key.dropFirst("Release:".count))
         return run.hasPrefix("RUN-") ? run : nil
     }
+}
+
+// MARK: Department approvals with Face ID (0273)
+
+// Thomas, Dec 19: "Approval from the department should be face ID." The same phone key signs a two-minute challenge
+// naming the district, the to-do's source and its key (approval_challenge); the payment-release service checks the
+// signature, and only then does the stack's own approval run, as the person. Releasing a payment run is done on the
+// website now.
+
+/// The district's challenge for one approval. The phone signs `message` after Face ID.
+public struct ApprovalChallenge: Sendable, Equatable {
+    public static let version = "k12stack-approve-v1"
+
+    public let id: String
+    public let payload: String
+    public let expiresAt: Date?
+    public let faceIDReason: String
+
+    /// Nil unless the district allowed it and the challenge names exactly this to-do.
+    public init?(json: JSONValue, item: WorkItem) {
+        guard json["allowed"]?.bool == true, let id = json["challenge"]?.string, let payload = json["payload"]?.string else { return nil }
+        let parts = payload.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 6, parts[0] == Self.version, parts[2] == item.source, parts[3] == item.key else { return nil }
+        self.id = id
+        self.payload = payload
+        expiresAt = WorkOrder.date(json["expires_at"])
+        faceIDReason = "Approve: " + (json["face_id"]?.string ?? item.title)
+    }
+
+    public var message: Data { Data(payload.utf8) }
+
+    public static func args(item: WorkItem, note: String, phone: String) -> JSONValue {
+        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .object(["p_source": .string(item.source), "p_key": .string(item.key),
+                        "p_note": note.isEmpty ? .null : .string(note), "p_phone": .string(phone)])
+    }
+
+    /// The payment-release service speaks of releasing; for an approval, nothing was approved.
+    public static func words(_ reason: String) -> String {
+        reason.replacingOccurrences(of: "Nothing was released.", with: "Nothing was approved.")
+            .replacingOccurrences(of: "Release the run on the website.", with: "Approve it on the website.")
+            .replacingOccurrences(of: "Releasing a payment needs a signal.", with: "Approving needs a signal.")
+            .replacingOccurrences(of: "The release check", with: "The Face ID check")
+            .replacingOccurrences(of: "That release check", with: "That Face ID check")
+    }
+}
+
+/// Where a Face ID approval stands on this phone.
+public enum FaceIDApproval: Sendable, Equatable {
+    case done
+    /// This phone has no Face ID key yet; a new one waits this many hours.
+    case setUp(waitHours: Int)
+    /// This phone's key is new and can approve from then.
+    case waiting(until: Date?)
+    case stopped(String)
 }

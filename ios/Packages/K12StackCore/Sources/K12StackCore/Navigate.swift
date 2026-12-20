@@ -265,18 +265,10 @@ public struct ToDoReview: Sendable, Equatable {
             let parts = item.key.split(separator: ":")
             if parts.count == 3, parts[0] == "Nudge", parts[2] == "enter", parts[1].hasPrefix("CC-") { return .payApp(String(parts[1])) }
             return .web
-        case "finance.needs_me":
-            // "Kind:id". Approvals, budget transfers, journal entries and building a run are decided on the card itself.
-            let id = Decision.record(item)
-            switch Decision.kind(item) {
-            case "Code a requisition": return id.isEmpty ? .web : .coding(id)
-            case "Resolve an exception": return id.isEmpty ? .web : .invoiceException(id)
-            case "Release a payment run": return id.isEmpty ? .web : .release(id)
-            default: return .web
-            }
-        case "finance.payment_release":
-            // "Release:RUN-1124", from the to-do list or the guided contractor pay step.
-            return PaymentRelease.run(fromKey: item.key).map(Action.release) ?? .web
+        case "finance.needs_me", "finance.payment_release", "finance.invoice_inbox":
+            // Business and Finance's own steps are taken on the website (Thomas, Dec 19). A department approving a
+            // requisition is decided on the card itself, with Face ID (0273).
+            return .web
         case "planning.review":
             // "<objective>:<window>", a review the person writes.
             return PlanningReviewForm.ids(fromKey: item.key).map { Action.planningReview(objective: $0.objective, window: $0.window) } ?? .web

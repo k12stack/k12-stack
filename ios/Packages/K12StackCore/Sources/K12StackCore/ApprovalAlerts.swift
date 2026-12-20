@@ -19,14 +19,20 @@ public enum ApprovalAlerts {
         work.filter { !seen.contains($0.id) && notifies($0) && Decision.make(for: $0, tone: nil, recommend: nil)?.option(.approve) != nil }
     }
 
-    /// Finance's other asks (a budget transfer, a journal entry, building a payment run) are decided on the card, not
-    /// from a notification, so a lock-screen Approve never moves budget or posts to the books.
+    /// Business and Finance's own steps are taken on the website (Thomas, Dec 19), so the phone never offers them.
     /// Approving a plan, accepting federal documentation and closing a Board directive are read first, so they are
     /// never approved from the lock screen either.
     static func notifies(_ item: WorkItem) -> Bool {
         if ["planning.approve", "planning.action", "federal_programs.review", "governance.owned"].contains(item.source) { return false }
         guard item.source == "finance.needs_me" else { return true }
-        return ["Approve a requisition", "Approve an invoice", "Second approval"].contains(Decision.kind(item))
+        return Decision.kind(item) == "Approve a requisition"
+    }
+
+    /// Whether Approve may be pressed without opening the app: a department's money approval takes Face ID in the app
+    /// (0273), so its notification and the watch only show it.
+    public static func approvesWithoutTheApp(_ item: WorkItem) -> Bool {
+        guard notifies(item), let option = Decision.make(for: item, tone: nil, recommend: nil)?.option(.approve) else { return false }
+        return !option.faceID
     }
 
     /// What the notification says: the kind of ask only.
@@ -36,10 +42,6 @@ public enum ApprovalAlerts {
             return ("Human Resource", "A leave request is waiting for your decision.")
         case ("finance.needs_me", "Approve a requisition"):
             return ("Finance", "A requisition is waiting for your approval.")
-        case ("finance.needs_me", "Second approval"):
-            return ("Finance", "An invoice is waiting for your second approval.")
-        case ("finance.needs_me", _):
-            return ("Finance", "An invoice is waiting for your approval.")
         default:
             return ("K12 Stack", "Something is waiting on you.")
         }
@@ -70,6 +72,7 @@ public enum ApprovalAlerts {
               let option = decision.option(.approve), !option.needsReason, let call = option.call,
               let args = Decision.args(option, item: item, reason: "")
         else { return .review("A check needs your eye. Open K12 Stack to review it.") }
+        guard !option.faceID else { return .review("Approving this takes Face ID. Open K12 Stack to approve it.") }
         return .approve(call, args)
     }
 }
