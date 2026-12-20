@@ -9,6 +9,8 @@ public enum EdgeFunction: String, CaseIterable, Sendable {
     case woHelp = "wo-help"
     /// Releasing a payment run after Face ID (0251): it checks the phone's signature, then releases as the person.
     case paymentRelease = "payment-release"
+    /// The document a signer signs (0204), read by the signing link's token.
+    case signatures = "signatures"
 }
 
 /// The language the app speaks. Notes are always kept in English on the work order, with the words the person

@@ -98,6 +98,11 @@ final class ServerTests: XCTestCase {
             "my_app_areas", "payroll_app", "payroll_run_app", "payroll_setup_app", "payroll_person_app", "approval_challenge",
             "cleanliness_scorecard", "cleanliness_walks", "record_cleanliness_inspection",
             "ss_today", "ss_door_walk", "ss_record_inspection", "ss_deficiencies", "ss_mark_fixed", "ss_recheck_deficiency", "ss_report_options", "ss_report_deficiency",
+            "my_stack_settings", "set_setting", "my_import_kinds", "import_rows",
+            "signature_envelopes", "signature_envelope", "signature_remind", "signature_void", "signature_sign_link",
+            "public_signature_open", "public_signature_send_code", "public_signature_prove", "public_signature_consent",
+            "public_signature_submit", "public_signature_decline",
+            "ss_campuses", "ss_save_campus_profile", "ss_counsel", "ss_grants", "ss_grant", "ss_revoke_grant", "ss_grant_people",
         ])
     }
 

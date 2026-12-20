@@ -179,6 +179,21 @@ actor Backend: ServerTransport {
         }
     }
 
+    /// The document a signer signs, by the signing link's token, as the signed-in person.
+    func downloadSignatureFile(token: String) async throws -> Data {
+        let requests = try endpoints()
+        let access = try await accessToken()
+        guard let made = requests.signatureFile(token: token, accessToken: access) else { throw ServerError.unreadable }
+        do {
+            return try await Self.send(made, on: network)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.signatureFile(token: token, accessToken: fresh) else { throw ServerError.unreadable }
+            return try await Self.send(again, on: network)
+        }
+    }
+
     /// The demo district's people, once each (demo_people). Empty where the server is a district's own and has no demo.
     func demoPeople() async -> [DemoPerson] {
         guard let reply = try? await call(.demo_people, .object([:])) else { return [] }
