@@ -566,9 +566,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func item(_ line: CarPlayLine, action: (@MainActor @Sendable () -> Void)? = nil) -> CPListItem {
         let detail: String? = line.detail.isEmpty ? nil : line.detail
-        let made = CPListItem(text: line.title, detail: detail)
+        let made = CPListItem(text: line.title, detailText: detail)
         if let action {
-            made.handler = { _, completion in
+            made.handler = { (_: any CPSelectableListItem, completion: @escaping () -> Void) in
                 MainActor.assumeIsolated { action() }
                 completion()
             }
