@@ -272,7 +272,8 @@ export default {
       "mounts": [],
       "seeds": [
         "demo.sql",
-        "demo_tickets.sql"
+        "demo_tickets.sql",
+        "demo_facility_rentals_screens.sql"
       ],
       "demoRoles": [
         "Director of Facility Rentals",

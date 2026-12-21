@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-269 functions:
+293 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -61,6 +61,14 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `campus_roles`
 - `campus_scope`
 - `can_read_candidate_file`
+- `capital_app_board_report`
+- `capital_app_change_orders`
+- `capital_app_funding`
+- `capital_app_overview`
+- `capital_app_pay_apps`
+- `capital_app_project`
+- `capital_app_projects`
+- `capital_app_rfis`
 - `check_investment`
 - `chief_head_over`
 - `classify_ai_interaction`
@@ -99,6 +107,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `eligible_for_disposition`
 - `employee_id_of`
 - `end_supplemental_agreement`
+- `energy_app_bill_upload`
 - `enroll_in_school`
 - `enroll_student`
 - `enter_inbox_invoice`
@@ -211,6 +220,15 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `remittance_for`
 - `remove_release_key`
 - `remove_solicitation_evaluator`
+- `rentals_app_blackouts`
+- `rentals_app_book`
+- `rentals_app_calendar`
+- `rentals_app_my_bookings`
+- `rentals_app_organizations`
+- `rentals_app_overview`
+- `rentals_app_payments`
+- `rentals_app_requests`
+- `rentals_app_venues`
 - `report_card`
 - `report_device_record`
 - `reports_to_me`
@@ -257,6 +275,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `sis_reader`
 - `solicitation_purchasing`
 - `solicitation_read`
+- `ss_app_people`
 - `ss_grant_people`
 - `staff_map`
 - `start_onboarding`
@@ -272,6 +291,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ups_eval`
 - `vendor_12mo`
 - `verify_guardian`
+- `wo_app_assets`
+- `wo_app_campus_health`
+- `wo_app_inspections`
+- `wo_app_overview`
+- `wo_app_parts`
 - `wo_response_hours`
 - `work_order_arrived`
 - `work_order_card`

@@ -376,3 +376,6 @@ RPC.ticket_event = { allowed: true, can_manage: true, can_scan: true, event: gam
   { id: 't1', holder: 'Garcia family', kind: 'Comp', serial: 'ABCDEFGHJKLM', issued_at: '2026-12-11T12:00:00-06:00', scanned_at: '2026-12-11T18:40:00-06:00', voided: false, void_reason: null },
   { id: 't2', holder: 'Booster club', kind: 'Comp', serial: 'NPQRSTUVWXYZ', issued_at: '2026-12-11T11:00:00-06:00', scanned_at: null, voided: true, void_reason: 'Plans changed' }] };
 RPC.ticket_scan = { allowed: true, admit: true, event: game.title, holder: 'Patel family', said: 'Let them in. Patel family, Varsity football vs. Riverside.' };
+// The district's AI key on Core > Integrations (0229), in the shape ai_district_key_status answers.
+RPC.ai_district_key_status = { allowed: true, has_key: true, provider: 'anthropic', model: 'claude-sample', last4: 'AbCd', set_at: '2026-12-15T10:00:00-06:00',
+  used_at: null, may_set: true, says: 'The district\'s key is stored encrypted and is never shown again. It is used only for help on a work order, under the district\'s AI policy.' };

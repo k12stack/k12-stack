@@ -39,12 +39,6 @@ const WEB_ONLY = {
 // Not on the phone yet. Some already have their steps on the phone as to-dos (requisition approval, pay applications,
 // plan reviews, federal evidence, trips, bus incidents, appraisal steps); the screen itself is still to come.
 const NOT_YET = {
-  work_orders: ["Overview", "Assets and PM", "Inspections", "Campus health", "Parts"],
-  facility_rentals: ["Overview", "Requests", "Calendar", "Payments", "Organizations", "Venues", "Blackouts", "Book a venue", "My bookings"],
-  projects: ["Overview", "Projects", "Change orders", "Pay applications", "RFIs and submittals", "Board report", "Funding"],
-  energy: ["Command center", "Equipment", "Accounts and meters", "Bills", "Budget and forecast"],
-  transportation: ["Overview", "Riders", "Stops and routes", "Map", "Drivers", "Fleet", "Trips", "Special transportation", "Incidents", "What the rules ask"],
-  safety: ["Calendar", "Drills", "Plans", "Committee", "Audits and findings", "People", "Equipment", "Threat teams", "Events", "Incidents", "Evidence", "What the rules ask"],
   business_office: ["Overview", "Budget", "Next year's budget", "Chart of accounts", "Requisitions", "Purchase orders", "Contracts", "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger", "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants", "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation", "Switching over"],
   planning_funding: ["Overview", "Plans", "Funding", "Progress", "Reviews", "Committees", "What the law asks", "Compliance", "Grants", "Evidence", "Requirement library", "Priorities"],
   hr: ["Overview", "People", "Positions", "Hiring", "Credentials", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Kiosk", "Relations", "Onboarding", "My HR", "Jobs", "My hiring"],
@@ -57,7 +51,7 @@ const NOT_YET = {
   public_information: ["Overview", "Requests", "Discovery", "Review", "Department work", "Legal", "Connectors"],
   communications: ["Overview", "Compose", "Messages", "Alerts", "Audiences"],
 };
-const BACKLOG_MOST = 189;
+const BACKLOG_MOST = 141;
 
 const menuScreens = () => manifest.stacks.flatMap((s) =>
   [...new Set(Object.values(s.menus || {}).flat())].map((screen) => `${s.id}/${screen}`));

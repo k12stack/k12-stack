@@ -207,6 +207,207 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // who rides it, which CarPlay shows only while the bus is stopped (Texas Transportation Code 545.425).
     case tr_my_run_stops
     case tr_run_riders
+    // Maintenance screens (0282)
+    case wo_app_overview
+    case wo_app_assets
+    case wo_app_inspections
+    case wo_app_campus_health
+    case wo_app_parts
+    case save_asset
+    case record_inspection
+
+    // Facility Rentals screens (0283)
+    case rentals_app_overview
+    case rentals_app_requests
+    case rentals_app_calendar
+    case rentals_app_payments
+    case rentals_app_organizations
+    case rentals_app_venues
+    case rentals_app_blackouts
+    case rentals_app_book
+    case rentals_app_my_bookings
+    case approve_reservation
+    case deny_reservation
+    case waive_rental_fee
+    case record_rental_payment
+    case verify_rental_org
+    case save_venue
+    case save_blackout
+    case rental_quote
+    case request_reservation
+    case cancel_reservation
+
+    // Projects screens (0284)
+    case capital_app_overview
+    case capital_app_projects
+    case capital_app_project
+    case capital_app_change_orders
+    case capital_app_pay_apps
+    case capital_app_rfis
+    case capital_app_board_report
+    case capital_app_funding
+    case save_capital_project
+    case save_rfi
+    case answer_rfi
+    case save_submittal
+    case review_submittal
+
+    // Energy screens (0285)
+    case energy_command_center
+    case run_energy_detectors
+    case work_energy_exception
+    case meter_profile
+    case energy_equipment_overview
+    case point_history
+    case save_equipment
+    case map_energy_point
+    case save_energy_connection
+    case revoke_energy_gateway
+    case energy_accounts_overview
+    case save_utility_provider
+    case save_energy_site
+    case save_utility_account
+    case save_meter
+    case energy_bills_overview
+    case reject_bill_intake
+    case energy_app_bill_upload
+    case energy_budget_overview
+    case save_energy_budget
+    case set_site_weather_station
+
+    // Transportation screens (0286)
+    case tr_overview
+    case tr_riders
+    case tr_sync_riders
+    case tr_eligibility_check
+    case tr_record_eligibility
+    case tr_confirm_eligibility
+    case tr_assign_rider
+    case tr_end_assignment
+    case tr_clear_review
+    case tr_rider_reveal
+    case tr_set_home_point
+    case tr_routes
+    case tr_run
+    case tr_save_route
+    case tr_save_run
+    case tr_save_stop
+    case tr_save_tier
+    case tr_set_run_stops
+    case tr_map
+    case tr_move_stop
+    case tr_undo
+    case tr_hazards
+    case tr_save_hazard_policy
+    case tr_confirm_hazard_policy
+    case tr_end_hazard_policy
+    case tr_save_hazard_area
+    case tr_retire_hazard_area
+    case tr_set_campus_point
+    case tr_live
+    case tr_drivers
+    case tr_save_driver
+    case tr_coverage
+    case tr_cover_route
+    case tr_fleet
+    case tr_save_vehicle
+    case tr_save_depot
+    case tr_save_inspection_item
+    case tr_record_reading
+    case tr_trips
+    case tr_trip_rates
+    case tr_save_trip_rate
+    case tr_request_trip
+    case tr_cancel_trip
+    case tr_complete_trip
+    case tr_special
+    case tr_drills
+    case tr_need_reveal
+    case tr_record_need
+    case tr_end_need
+    case tr_set_run_aide
+    case tr_record_drill
+    case tr_incidents
+    case tr_report_incident
+    case tr_record_collision
+    case tr_collision_report
+    case tr_rules_overview
+
+    // The district's record notice before a student record (0224)
+    case record_notice
+    case acknowledge_record_notice
+
+    // Safety and Security screens (0287)
+    case ss_calendar
+    case ss_drills
+    case ss_exercises
+    case ss_plans
+    case ss_site_plans
+    case ss_committee
+    case ss_audits
+    case ss_findings
+    case ss_people
+    case ss_equipment
+    case ss_teams
+    case ss_threat_log
+    case ss_events
+    case ss_incidents
+    case ss_notice_templates
+    case ss_reunification
+    case ss_report_list
+    case ss_report
+    case ss_public_sheet
+    case ss_evidence
+    case ss_rules
+    case ss_app_people
+    case ss_build_calendar
+    case ss_complete_item
+    case ss_set_item
+    case ss_plan_drill
+    case ss_log_drill
+    case ss_cancel_drill
+    case ss_void_drill
+    case ss_close_followup
+    case ss_save_exercise
+    case ss_review_plan
+    case ss_save_plan
+    case ss_save_plan_request
+    case ss_save_site_plan
+    case ss_share_site_plan
+    case ss_save_space_review
+    case ss_save_meeting
+    case ss_close_meeting
+    case ss_approve_minutes
+    case ss_set_committee
+    case ss_finding_step
+    case ss_save_action
+    case ss_finish_action
+    case ss_close_finding
+    case ss_save_audit
+    case ss_add_finding
+    case ss_save_coverage
+    case ss_save_training_count
+    case ss_log_people
+    case ss_test_equipment
+    case ss_save_equipment
+    case ss_save_team_member
+    case ss_end_team_member
+    case ss_save_team
+    case ss_open_threat_entry
+    case ss_threat_step
+    case ss_close_threat_entry
+    case ss_save_event
+    case ss_log_incident
+    case ss_add_notice
+    case ss_edit_notice
+    case ss_mark_notice_done
+    case ss_update_incident
+    case ss_start_reunification
+    case ss_end_reunification
+    case ss_release_student
+    case ss_save_notice_template
+    case ss_file_evidence
+    case ss_remove_evidence
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
