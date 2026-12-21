@@ -135,3 +135,9 @@ test('the shared screens follow each stack\'s own settings, imports and menu rul
   const known = new Set(manifest.stacks.flatMap((s) => [...(s.settingsCategories || []), ...(s.importKinds || [])].map((x) => `${s.id}/${x}`)));
   assert.deepEqual(cats.filter((k) => !known.has(k)), [], 'A category or import kind is listed that the stack no longer has');
 });
+
+test('who each phone screen is for follows the website menu (0281 and scripts/app-menu-screens.mjs)', async () => {
+  const { insertSql } = await import('../../scripts/app-menu-screens.mjs');
+  const mig = read('supabase/migrations/0281_app_menu_screens.sql');
+  assert.ok(mig.includes(insertSql()), 'app_menu_screens in 0281 no longer matches the website menus: run node scripts/app-menu-screens.mjs and update the migration (or a later one)');
+});
