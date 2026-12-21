@@ -1,4 +1,4 @@
--- 0288: the Human Resources stack's screens on the phone (batch 4 of the native rebuild plan, 2026-12-21).
+-- 0290: the Human Resources stack's screens on the phone (batch 4 of the native rebuild plan, 2026-12-21).
 -- The website's HR screens (app/pages/hr.js, app/pages/hiring.js) read their tables and views directly; the phone can
 -- only call server functions, so each screen that read tables gets one reader here. My HR, Jobs and Substitutes
 -- already read server functions on the website (my_hr, my_leave, my_time, my_relations, internal_jobs, hr_subs), and

@@ -1,7 +1,7 @@
 import K12StackCore
 import SwiftUI
 
-// The Employee Stack (app id `campus`) on the phone (0289): the website's My day, My HR, Absences, Subs, Staff, Access,
+// The Employee Stack (app id `campus`) on the phone (0291): the website's My day, My HR, Absences, Subs, Staff, Access,
 // Sub jobs, My schedule and My profile, rebuilt for the phone. Each reads the same server functions the website reads,
 // which return only what the person sees there. Every change is read back first and then goes through the website's
 // own function, which checks again who may. A time punch is the employee's own; nothing here sends money out or

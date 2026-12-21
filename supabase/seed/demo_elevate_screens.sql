@@ -1,5 +1,5 @@
 -- Demo district: the Teacher Incentive Allotment workspace in the Elevate Stack, for the phone's Incentive allotment
--- screen (0290). Synthetic only; never run in a real district. Run after demo_elevate.sql.
+-- screen (0292). Synthetic only; never run in a real district. Run after demo_elevate.sql.
 -- The demo's setting said the district has no local designation system, so the screen only said so. This turns the
 -- demo district's setting on and adds three made-up designation records, one at each stage: a draft the committee is
 -- still filling in, one recommended and waiting on TEA, and one TEA validated. Every name is an existing synthetic

@@ -1,7 +1,7 @@
 import K12StackCore
 import SwiftUI
 
-// The Elevate Stack's website screens on the phone (0290): Overview, Command center, Visits, Calendar, Growth plan,
+// The Elevate Stack's website screens on the phone (0292): Overview, Command center, Visits, Calendar, Growth plan,
 // Resources, Student growth, Calibration, Instruction, Frameworks, Assignments, Incentive allotment, Reports and Rules,
 // rebuilt for the phone. Each reads the same server function the website reads, which returns only what the person
 // sees there: an appraiser their own people, a teacher their own appraisal and plan, the office stages and dates. Every
@@ -21,7 +21,7 @@ private func elTone(_ tone: String) -> Color {
     }
 }
 
-/// The phone's own entry for an Elevate screen, as 0290 registers it.
+/// The phone's own entry for an Elevate screen, as 0292 registers it.
 private func elScreen(_ name: String) -> AppArea.Screen {
     let known: [String: (String, String)] = [
         "Overview": ("Elevate overview", "rectangle.3.group"), "Command center": ("Command center", "person.3.sequence"),

@@ -408,7 +408,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case ss_save_notice_template
     case ss_file_evidence
     case ss_remove_evidence
-    // Human Resources screens (0288)
+    // Human Resources screens (0290)
     case acknowledge_discipline
     case add_case_note
     case adjust_leave
@@ -478,7 +478,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case verify_credential
     case void_punch
     case withdraw_absence
-    // Employee screens (0289)
+    // Employee screens (0291)
     case campus_absences
     case campus_app_access
     case campus_app_leave_types
@@ -501,7 +501,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case sub_favorite
     case sub_save_profile
     case sub_set_days
-    // Elevate screens (0290)
+    // Elevate screens (0292)
     case elevate_appraiser_save
     case elevate_assign
     case elevate_calendar

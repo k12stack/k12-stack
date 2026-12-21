@@ -1,9 +1,9 @@
--- The Employee Stack screens on the phone (migration 0289), on the demo district: My day, My HR, Absences, Subs, Staff,
+-- The Employee Stack screens on the phone (migration 0291), on the demo district: My day, My HR, Absences, Subs, Staff,
 -- Access, Sub jobs, My schedule and My profile. Who gets each one in my_app_areas() follows the website's menu (a
 -- substitute gets the sub screens only; Subs, Staff and Access by capability); the three new readers return what the
 -- website reads from tables, refuse someone the website wouldn't show them to, and the website's own readers the phone
 -- reuses still answer only for the person's own work.
--- Run from the repo root, on a database with 0289 applied:
+-- Run from the repo root, on a database with 0291 applied:
 --   psql -X -q -t -A -o /dev/null -v ON_ERROR_STOP=1 -d $db -f core/tests/campus_screens_demo.test.sql
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_campus.sql

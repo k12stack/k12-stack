@@ -139,7 +139,7 @@ const MAY_CALL = [
   'ss_threat_step', 'ss_close_threat_entry', 'ss_save_event', 'ss_log_incident', 'ss_add_notice', 'ss_edit_notice',
   'ss_mark_notice_done', 'ss_update_incident', 'ss_start_reunification', 'ss_end_reunification', 'ss_release_student', 'ss_save_notice_template',
   'ss_file_evidence', 'ss_remove_evidence',
-  // Batch 4 screens: Human Resources, Employee and Elevate (0288-0290)
+  // Batch 4 screens: Human Resources, Employee and Elevate (0290-0292)
   'acknowledge_discipline', 'add_case_note', 'adjust_leave', 'appeal_grievance', 'approve_job_description', 'approve_timesheet',
   'assign_investigation', 'close_investigation', 'complete_onboarding_item', 'correct_punch', 'decide_accommodation', 'decide_grievance',
   'file_grievance', 'flag_misconduct_evidence', 'grant_annual_leave', 'hire_employee', 'hr_app_calendars', 'hr_app_clearances',

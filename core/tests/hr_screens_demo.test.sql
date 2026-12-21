@@ -1,8 +1,8 @@
--- The Human Resources screens on the phone (migration 0288), on the demo district. Who gets each one in
+-- The Human Resources screens on the phone (migration 0290), on the demo district. Who gets each one in
 -- my_app_areas() follows the website's menu (0281), with My HR for everyone and Jobs and My hiring for employees who
 -- are not HR staff; each reader returns rows on the demo, refuses someone the website wouldn't show the screen to,
 -- and shows no more than the website's own row security gives the same person. Pay rates are shown only.
--- Run from the repo root, on a database with 0288 applied:
+-- Run from the repo root, on a database with 0290 applied:
 --   psql -X -q -t -A -o /dev/null -v ON_ERROR_STOP=1 -d $db -f core/tests/hr_screens_demo.test.sql
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_hiring.sql

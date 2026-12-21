@@ -1,10 +1,10 @@
--- The Elevate Stack's website screens on the phone (migration 0290), on the demo district: who gets each screen in the
+-- The Elevate Stack's website screens on the phone (migration 0292), on the demo district: who gets each screen in the
 -- phone's Areas list, that every screen a person gets has a reader that answers them (the website's own elevate_
 -- function), that each role sees only its own work (a teacher their own appraisal, visits and plan; an appraiser their
 -- own people; a coach the people they coach; the office stages and counts), that no student is named, and that the
 -- changes the phone sends, in the shapes the phone builds them, go through the stack's own functions.
 -- Fixture: the demo seeds through demo_elevate.sql, and demo_elevate_screens.sql (the Incentive allotment's records).
--- Run from the repo root, on a database with 0290 and core/tests/helpers.sql:
+-- Run from the repo root, on a database with 0292 and core/tests/helpers.sql:
 --   psql -X -q -t -A -v ON_ERROR_STOP=1 -d $db -f core/tests/elevate_screens_demo.test.sql
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql

@@ -1,4 +1,4 @@
--- 0290: the Elevate Stack's website screens on the phone (batch 4 of the native rebuild, 2026-12-21).
+-- 0292: the Elevate Stack's website screens on the phone (batch 4 of the native rebuild, 2026-12-21).
 -- Overview, Command center, Visits, Calendar, Growth plan, Resources, Student growth, Calibration, Instruction,
 -- Frameworks, Assignments, Incentive allotment, Reports and Rules, each rebuilt for the phone. My appraisal was already
 -- on the phone (0191). No new reader: every screen reads the same server function the website reads (elevate_home,
