@@ -997,7 +997,6 @@ struct LearningMaterialReviewsView: View {
                 }
             }
         }
-    }
         .privacySensitive()
     }
 }
