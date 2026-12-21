@@ -15,7 +15,7 @@ declare
   maya uuid := 'd1000000-0000-0000-0000-000000000001'; marcus uuid := 'd1000000-0000-0000-0000-000000000002'; renee uuid := 'd1000000-0000-0000-0000-000000000003';
   ap uuid := 'd2000000-0000-0000-0000-000000000001'; office uuid := 'd2000000-0000-0000-0000-000000000003';
   tech uuid := 'd0000000-0000-0000-0000-000000000009';
-  rbe uuid; lms uuid; fhs uuid; d0 date := current_date; wk date := date_trunc('week', current_date)::date;
+  rbe uuid; lms uuid; fhs uuid; d0 date := _ss_today(); wk date := _ss_week(_ss_today());   -- the district's own day and week, as the stack counts them
   c record; d record; i int; n int; insp uuid; def uuid; def2 uuid; dr uuid; door_ uuid; who uuid; day_ date; bad uuid; wo text;
 begin
   perform set_config('k12.org', t::text, true);
@@ -95,7 +95,7 @@ begin
   -- Founders: one walked after school, which does not count, and this week's found a door that does not latch.
   for c in select * from (values (rbe, ap), (lms, spec), (fhs, spec)) as x (campus, by_) loop
     for i in 0 .. 8 loop
-      day_ := wk - i * 7 + 1;                                   -- the Tuesday of that week
+      day_ := least(wk - i * 7 + 1, d0);                        -- the Tuesday of that week (this week's on a Monday is today's)
       continue when day_ > d0;
       continue when c.campus = rbe and i = 0;
       continue when c.campus = lms and i in (0, 3, 5);
@@ -115,7 +115,7 @@ begin
   select id into door_ from ss_doors where campus = fhs and number = '4';
   if insp is not null then
     def := _ss_open_deficiency(fhs, door_, null, 'Weekly inspection', insp, 'Does not latch', 'Swings shut and bounces back open. Sample data.', 'Career and technical wing, to the shop yard');
-    update ss_deficiencies set sample = true, reported_by = spec, reported_at = (wk + 1) + time '15:30' where id = def;
+    update ss_deficiencies set sample = true, reported_by = spec, reported_at = (select day from ss_inspections where id = insp) + time '15:30' where id = def;
     update ss_inspection_results set ok = false, problem = 'Does not latch', note = 'Bounces back open', deficiency = def where inspection = insp and door = door_;
     update ss_inspections set failed = 1 where id = insp;
   end if;
@@ -196,7 +196,7 @@ begin
   day_ := d0 + 5; if extract(isodow from day_) > 5 then day_ := day_ + 2; end if;
   insert into ss_drills (campus, kind, status, planned_on, led_by, sample, created_by) values
     (rbe, 'Secure', 'Planned', day_, ap, true, maya),
-    (lms, 'Lockdown', 'Planned', day_ + 1 - case when extract(isodow from day_ + 1) > 5 then 3 else 0 end, marcus, true, marcus);
+    (lms, 'Lockdown', 'Planned', day_ - 1 - case when extract(isodow from day_ - 1) > 5 then 2 else 0 end, marcus, true, marcus);   -- the school day before, so Lakeview's is next whatever today is
   insert into ss_drills (campus, kind, status, planned_on, led_by, cancelled_reason, sample, created_by)
     values (fhs, 'Evacuation', 'Cancelled', d0 - 10, renee, 'Storm warning that morning (sample data)', true, renee);
 
@@ -258,7 +258,7 @@ declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
   dir uuid := 'e3000000-0000-0000-0000-000000000001'; spec uuid := 'e3000000-0000-0000-0000-000000000002';
   maya uuid := 'd1000000-0000-0000-0000-000000000001'; marcus uuid := 'd1000000-0000-0000-0000-000000000002';
-  rbe uuid; lms uuid; fhs uuid; d0 date := current_date; yr text; dp uuid; sp uuid; mt uuid; au uuid; ida uuid; eq uuid; def uuid;
+  rbe uuid; lms uuid; fhs uuid; d0 date := _ss_today(); yr text; dp uuid; sp uuid; mt uuid; au uuid; ida uuid; eq uuid; def uuid;
 begin
   perform set_config('k12.org', t::text, true);
   if exists (select 1 from ss_plans where org_id = t) then return; end if;   -- run once
@@ -361,7 +361,7 @@ declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
   dir uuid := 'e3000000-0000-0000-0000-000000000001'; spec uuid := 'e3000000-0000-0000-0000-000000000002';
   maya uuid := 'd1000000-0000-0000-0000-000000000001';
-  rbe uuid; fhs uuid; d0 date := current_date;
+  rbe uuid; fhs uuid; d0 date := _ss_today();
 begin
   perform set_config('k12.org', t::text, true);
   if exists (select 1 from ss_evidence where org_id = t) then return; end if;   -- run once
