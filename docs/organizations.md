@@ -83,6 +83,8 @@ These five carry `org_id` but have no `org_wall` policy. Each is about a person'
 - **New tables.** A new district table is copied automatically once it has `org_id` (`_org_table`). Its keys are translated through its foreign keys, so give every id column a foreign key.
 
 ## Signing up
+The sign-up screen shows only where `DISTRICT_SIGNUP=open` is set (docs/deploy.md). It is off on the public demo until K12 Stack is ready for real data; people whose organization already exists still sign in. The setting hides the screen. It doesn't change `create_organization`, which a signed-in account can still call directly.
+
 1. **Sign in.** Someone signs in with Google (Microsoft is next), opens **Start your district**, names the organization, picks stacks and accepts the Terms. `create_organization` then sets it up.
 2. **Starting setup.** The new organization gets settings, job titles, approval rules, inspection checklists and cost codes copied from the demo district. Its name is set and demo logins are off. The org chart starts with a board, a superintendent and two chiefs, plus one department for each stack.
 3. **Two hats.** The creator gets two staff records: a System Architect for Core, and a Director of each stack's department. "Acting as" switches between them.

@@ -148,6 +148,9 @@ struct SettingsView: View {
                         Text("K12 Stack is open source under the AGPL 3.0 license. This app keeps no student, staff or money records on the phone. Every answer is asked from your district's server as you.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                        if let guide = URL(string: "https://github.com/k12stack/k12-stack/wiki") {
+                            Link("Read the K12 Stack guide", destination: guide)
+                        }
                     }
                 }
             }
