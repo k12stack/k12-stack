@@ -44,6 +44,8 @@ create table org_mfa (
 select _org_table('org_mfa');
 alter table org_mfa add primary key (org_id);
 create policy org_mfa_read on org_mfa for select to authenticated using ((select auth.uid()) is not null);
+-- Everyone signed in reads it already; the superintendent's read-only seat gets its own rule, as every staff-read table does (0224).
+create policy superintendent_reads on org_mfa for select to authenticated using ((select reads_all()));
 
 -- Districts that exist today get 14 days to set it up.
 insert into org_mfa (org_id, enroll_by) select id, now() + interval '14 days' from organizations on conflict do nothing;
