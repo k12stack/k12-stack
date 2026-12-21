@@ -85,14 +85,16 @@ select op_as('fr_director');
 select t_ok(op_offered('rentals.booked') and op_offered('rentals.requests'), 'The Facility Rentals Director is offered both rental answers');
 select t_ok(op_ask('rentals.booked') ->> 'say' like 'Nothing is booked in the next 7 days. The next booking is U10 soccer indoor practice in the Main gym at Riverbend Elementary on %',
             'What''s booked: nothing in the next 7 days, and the next booking');
-select t_ok((op_ask('rentals.booked', '{"day":"January 5"}') ->> 'count')::int = 2
-            and op_ask('rentals.booked', '{"day":"January 5"}') ->> 'say' like 'There are 2 bookings on Tuesday, January 5. The first is PTA fall fundraiser dinner in the Cafeteria at Riverbend Elementary at %',
+-- The PTA dinner is seeded 16 days from the day the demo loads (supabase/seed/demo.sql), so the test asks for that day.
+select jsonb_build_object('day', to_char(current_date + 16, 'FMMonth FMDD')) as bk_ask, to_char(current_date + 16, 'FMDay, FMMonth FMDD') as bk_said \gset
+select t_ok((op_ask('rentals.booked', :'bk_ask') ->> 'count')::int = 2
+            and op_ask('rentals.booked', :'bk_ask') ->> 'say' like 'There are 2 bookings on ' || :'bk_said' || '. The first is PTA fall fundraiser dinner in the Cafeteria at Riverbend Elementary at %',
             'On a day said in words: the two bookings that day, the first named');
-select t_ok(op_ask('rentals.booked', '{"day":"January 5"}') -> 'rows' -> 0 ->> 'detail' like 'Cafeteria, Riverbend Elementary. Riverbend PTA, %',
+select t_ok(op_ask('rentals.booked', :'bk_ask') -> 'rows' -> 0 ->> 'detail' like 'Cafeteria, Riverbend Elementary. Riverbend PTA, %',
             'each row names the venue and the organization');
 select t_ok(jsonb_array_length(answer_step('rentals.booked', 'choices', '{"fact":"venue"}') -> 'answer') = 6, 'The venues are the district''s own list');
 select t_ok((op_ask('rentals.booked', jsonb_build_object('venue', (select x ->> 'value' from jsonb_array_elements(answer_step('rentals.booked', 'choices', '{"fact":"venue"}') -> 'answer') x
-                                                                    where x ->> 'label' = 'Main gym, Riverbend Elementary'), 'day', '2027-01-05')) ->> 'count')::int = 1,
+                                                                    where x ->> 'label' = 'Main gym, Riverbend Elementary'), 'day', to_char(current_date + 16, 'YYYY-MM-DD'))) ->> 'count')::int = 1,
             'At one venue on one day: only that venue''s booking');
 select t_ok(op_ask('rentals.booked', '{"day":"blue moon"}') -> 'missing' = '["day"]'::jsonb, 'Words that are not a day ask for the day again');
 select t_ok((op_ask('rentals.requests') ->> 'count')::int = 5

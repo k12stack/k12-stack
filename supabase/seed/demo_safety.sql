@@ -95,7 +95,7 @@ begin
   -- Founders: one walked after school, which does not count, and this week's found a door that does not latch.
   for c in select * from (values (rbe, ap), (lms, spec), (fhs, spec)) as x (campus, by_) loop
     for i in 0 .. 8 loop
-      day_ := wk - i * 7 + 1;                                   -- the Tuesday of that week
+      day_ := least(wk - i * 7 + 1, d0);                        -- the Tuesday of that week (this week's on a Monday is today's)
       continue when day_ > d0;
       continue when c.campus = rbe and i = 0;
       continue when c.campus = lms and i in (0, 3, 5);
@@ -115,7 +115,7 @@ begin
   select id into door_ from ss_doors where campus = fhs and number = '4';
   if insp is not null then
     def := _ss_open_deficiency(fhs, door_, null, 'Weekly inspection', insp, 'Does not latch', 'Swings shut and bounces back open. Sample data.', 'Career and technical wing, to the shop yard');
-    update ss_deficiencies set sample = true, reported_by = spec, reported_at = (wk + 1) + time '15:30' where id = def;
+    update ss_deficiencies set sample = true, reported_by = spec, reported_at = (select day from ss_inspections where id = insp) + time '15:30' where id = def;
     update ss_inspection_results set ok = false, problem = 'Does not latch', note = 'Bounces back open', deficiency = def where inspection = insp and door = door_;
     update ss_inspections set failed = 1 where id = insp;
   end if;
@@ -196,7 +196,7 @@ begin
   day_ := d0 + 5; if extract(isodow from day_) > 5 then day_ := day_ + 2; end if;
   insert into ss_drills (campus, kind, status, planned_on, led_by, sample, created_by) values
     (rbe, 'Secure', 'Planned', day_, ap, true, maya),
-    (lms, 'Lockdown', 'Planned', day_ + 1 - case when extract(isodow from day_ + 1) > 5 then 3 else 0 end, marcus, true, marcus);
+    (lms, 'Lockdown', 'Planned', day_ - 1 - case when extract(isodow from day_ - 1) > 5 then 2 else 0 end, marcus, true, marcus);   -- the school day before, so Lakeview's is next whatever today is
   insert into ss_drills (campus, kind, status, planned_on, led_by, cancelled_reason, sample, created_by)
     values (fhs, 'Evacuation', 'Cancelled', d0 - 10, renee, 'Storm warning that morning (sample data)', true, renee);
 
