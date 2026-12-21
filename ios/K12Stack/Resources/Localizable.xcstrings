@@ -3002,6 +3002,46 @@
           }
         }
       }
+    },
+    "Voice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz"
+          }
+        }
+      }
+    },
+    "My Spoken Content voice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi voz de Contenido leído"
+          }
+        }
+      }
+    },
+    "Hear it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escúchala"
+          }
+        }
+      }
+    },
+    "Apple lets apps use the voices installed on your iPhone for reading aloud, but not the Siri voice. Automatic picks the most natural one installed. My Spoken Content voice uses the voice and speed you set in Settings, Accessibility, Spoken Content.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple permite que las apps lean en voz alta con las voces instaladas en tu iPhone, pero no con la voz de Siri. Automática elige la más natural que tengas instalada. Mi voz de Contenido leído usa la voz y la velocidad que pusiste en Configuración, Accesibilidad, Contenido leído."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
