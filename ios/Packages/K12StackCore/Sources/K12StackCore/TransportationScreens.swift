@@ -697,6 +697,12 @@ public struct TRRoutesHome: Sendable, Equatable {
         public var name: String
         public var at: String?
         public var id: String { stop }
+
+        public init(stop: String, name: String, at: String?) {
+            self.stop = stop
+            self.name = name
+            self.at = at
+        }
     }
 
     public struct Run: Sendable, Equatable, Identifiable {
