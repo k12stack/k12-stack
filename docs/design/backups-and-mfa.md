@@ -80,7 +80,10 @@ new session), `DELETE /auth/v1/factors/{id}`, factors listed in `GET /auth/v1/us
 1. *The whole database* is the platform's job. On Supabase: daily backups come with the Pro plan, point-in-time recovery
    is an add-on (owner's decision; docs/security.md › Backups lists the steps and prices). On a district's own server:
    `scripts/district-server-backup.sh` dumps the whole database with `pg_dump`, seals it to the district's backup keys and
-   keeps the newest copies in a local folder (a NAS or a second disk), from cron.
+   keeps the newest copies in a local folder (a NAS or a second disk), from cron. While the hosted project stays on the
+   Free plan (founder, 2026-12-21), the nightly full copy stands in for Supabase's own backups: a GitHub Actions job
+   dumps the whole project with the Supabase CLI, seals it to the founder's keys and keeps it in a private repository
+   (docs/runbooks/restore-full-backup.md).
 2. *One district's own records*, exported by K12 Stack (this part). It is what a district on the shared hosted server
    can keep itself, and what lets a district leave with its data.
 

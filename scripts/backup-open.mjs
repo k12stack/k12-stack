@@ -6,6 +6,8 @@
 // script that loads the rows into a K12 Stack database built from the same migrations.
 // A whole-database dump sealed by scripts/district-server-backup.sh (kind pg_dump): writes DIR/<name>.dump, for
 // pg_restore.
+// The nightly full copy of the hosted database (scripts/full-backup.sh, kind full_backup): writes DIR/<name>.tar.gz;
+// unpack it and follow docs/runbooks/restore-full-backup.md.
 // The file is read into memory whole; for a dump larger than the computer's memory, open it on a bigger one.
 import { readFileSync, writeFileSync, mkdirSync, openSync, writeSync, closeSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
@@ -28,11 +30,13 @@ const parts = [];
 for await (const p of openSegments(bytes, readFileSync(keyFile, 'utf8'))) parts.push(Buffer.from(p));
 const plain = Buffer.concat(parts);
 
-if (header.kind === 'pg_dump' || header.kind === 'file') {
-  const name = join(outDir, basename(file).replace(/\.k12b$/, '') + (header.kind === 'pg_dump' ? '.dump' : '.bin'));
+const EXT = { pg_dump: '.dump', file: '.bin', full_backup: '.tar.gz' };
+if (header.kind in EXT) {
+  const name = join(outDir, basename(file).replace(/\.k12b$/, '') + EXT[header.kind]);
   writeFileSync(name, plain, { mode: 0o600, flag: 'wx' });
   console.log(`Opened (${header.kind}, sealed ${header.created}): ${name}`);
   if (header.kind === 'pg_dump') console.log('Restore with: pg_restore --dbname=<empty database> --no-owner ' + name);
+  if (header.kind === 'full_backup') console.log(`Unpack with: tar -xzf ${name} -C ${outDir}   then: node scripts/full-backup-verify.mjs ${outDir}   and follow docs/runbooks/restore-full-backup.md`);
   process.exit(0);
 }
 
