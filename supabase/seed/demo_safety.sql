@@ -15,7 +15,7 @@ declare
   maya uuid := 'd1000000-0000-0000-0000-000000000001'; marcus uuid := 'd1000000-0000-0000-0000-000000000002'; renee uuid := 'd1000000-0000-0000-0000-000000000003';
   ap uuid := 'd2000000-0000-0000-0000-000000000001'; office uuid := 'd2000000-0000-0000-0000-000000000003';
   tech uuid := 'd0000000-0000-0000-0000-000000000009';
-  rbe uuid; lms uuid; fhs uuid; d0 date := current_date; wk date := date_trunc('week', current_date)::date;
+  rbe uuid; lms uuid; fhs uuid; d0 date := _ss_today(); wk date := _ss_week(_ss_today());   -- the district's own day and week, as the stack counts them
   c record; d record; i int; n int; insp uuid; def uuid; def2 uuid; dr uuid; door_ uuid; who uuid; day_ date; bad uuid; wo text;
 begin
   perform set_config('k12.org', t::text, true);
@@ -258,7 +258,7 @@ declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
   dir uuid := 'e3000000-0000-0000-0000-000000000001'; spec uuid := 'e3000000-0000-0000-0000-000000000002';
   maya uuid := 'd1000000-0000-0000-0000-000000000001'; marcus uuid := 'd1000000-0000-0000-0000-000000000002';
-  rbe uuid; lms uuid; fhs uuid; d0 date := current_date; yr text; dp uuid; sp uuid; mt uuid; au uuid; ida uuid; eq uuid; def uuid;
+  rbe uuid; lms uuid; fhs uuid; d0 date := _ss_today(); yr text; dp uuid; sp uuid; mt uuid; au uuid; ida uuid; eq uuid; def uuid;
 begin
   perform set_config('k12.org', t::text, true);
   if exists (select 1 from ss_plans where org_id = t) then return; end if;   -- run once
@@ -361,7 +361,7 @@ declare
   t uuid := 'a0000000-0000-0000-0000-000000000001';
   dir uuid := 'e3000000-0000-0000-0000-000000000001'; spec uuid := 'e3000000-0000-0000-0000-000000000002';
   maya uuid := 'd1000000-0000-0000-0000-000000000001';
-  rbe uuid; fhs uuid; d0 date := current_date;
+  rbe uuid; fhs uuid; d0 date := _ss_today();
 begin
   perform set_config('k12.org', t::text, true);
   if exists (select 1 from ss_evidence where org_id = t) then return; end if;   -- run once
