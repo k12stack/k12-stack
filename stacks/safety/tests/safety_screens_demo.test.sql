@@ -12,7 +12,7 @@ insert into demo_sessions (auth_user_id, persona) select md5('s3' || key)::uuid,
 create function s3_as(p_persona text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', md5('s3' || p_persona)::uuid::text, false) $$;
 create function s3_screens() returns text[] language sql as $$
-  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen'), '{}')
+  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen' collate "C"), '{}')
     from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s where s ->> 'stack' = 'safety' $$;
 create function s3_len(j jsonb) returns int language sql immutable as $$ select coalesce(jsonb_array_length(j), 0) $$;
 -- Read as the test's owner: how many active staff the district has, for the people list.

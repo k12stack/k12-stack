@@ -20,7 +20,7 @@ create function fr_as(p_persona text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', md5('fr' || p_persona)::uuid::text, false) $$;
 -- The person's Facility Rentals phone screens, by their website menu names.
 create function fr_screens() returns text[] language sql as $$
-  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen'), '{}')
+  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen' collate "C"), '{}')
     from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s
    where s ->> 'stack' = 'facility_rentals' and s ->> 'screen' not in ('Settings', 'Import', 'Signatures', 'Game tickets') $$;
 -- Counts read as the test's owner, to compare with what a reader gives a person.
