@@ -20,7 +20,7 @@ create function sr9_as(p_persona text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', md5('sr9' || p_persona)::uuid::text, false) $$;
 -- The person's Student Records screens, by their website menu name, without the shared ones (0278).
 create function sr9_screens() returns text[] language sql as $$
-  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen'), '{}')
+  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen' collate "C"), '{}')
     from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s
    where s ->> 'stack' = 'student_records' and s ->> 'screen' not in ('Signatures', 'Settings', 'Import', 'Parent portal') $$;
 -- What the district holds, counted as the test's owner (nobody signed in reads these tables whole).
@@ -98,7 +98,7 @@ set role authenticated;
 
 -- ===================================================================== A principal
 select sr9_as('student_records_principal');
-select t_ok(sr9_screens() = (select array_agg(screen order by screen) from sr9_all), 'A principal gets all nine screens');
+select t_ok(sr9_screens() = (select array_agg(screen order by screen collate "C") from sr9_all), 'A principal gets all nine screens');
 select t_ok((record_notice('student') ->> 'needs_ack')::boolean, 'and the district''s record notice comes first');
 select t_ok((acknowledge_record_notice('student') ->> 'allowed')::boolean, 'which the principal acknowledges');
 select t_ok(not (record_notice('student') ->> 'needs_ack')::boolean, 'and then it stays out of the way');
@@ -180,7 +180,7 @@ select t_ok(sr9_screens() = '{}', 'The Director of Maintenance gets no Student R
 select t_ok(jsonb_array_length(student_roster()) = 0 and enrollment_overview() is null and discipline_overview() is null,
             'and the readers give them nothing');
 select sr9_as('supt_student_records');
-select t_ok(sr9_screens() = (select array_agg(screen order by screen) from sr9_all), 'The superintendent, who reads everything, gets every screen');
+select t_ok(sr9_screens() = (select array_agg(screen order by screen collate "C") from sr9_all), 'The superintendent, who reads everything, gets every screen');
 select t_ok((record_notice('student') ->> 'needs_ack')::boolean and enrollment_overview() is null,
             'but nothing opens before the record notice, as on the website');
 select set_config('request.jwt.claim.sub', '', false);
