@@ -142,14 +142,14 @@ language sql security definer set search_path = public as $$
 $$;
 
 -- The tables in a district export, and the credential columns blanked in them.
-create or replace function _backup_excluded() returns text[] language sql immutable as $$
+create or replace function _backup_excluded() returns text[] language sql immutable set search_path = public as $$
   select array['ai_district_keys', 'ai_internal_servers', 'ai_personal_keys', 'connection_oauth_states', 'connection_tokens',
                'lti_access_tokens', 'lti_launches', 'energy_gateway_enrollments', 'net_enrollments', 'tr_worker_enrollments',
                'push_subscriptions', 'release_challenges', 'release_keys', 'sig_seal_identities', 'time_pins',
                'demo_sessions', 'mfa_people', 'mfa_resets', 'backup_settings', 'backup_storage_secrets', 'backup_keys',
                'district_backups', 'backup_events']
 $$;
-create or replace function _backup_redacted() returns text[] language sql immutable as $$
+create or replace function _backup_redacted() returns text[] language sql immutable set search_path = public as $$
   select array['secret_hash', 'code_hash', 'token_hash', 'token_sha256', 'access_code_hash', 'key_hash', 'pin_hash',
                'key_cipher', 'access_enc', 'refresh_enc', 'verifier_enc', 'secret_enc']
 $$;
@@ -329,7 +329,7 @@ end $$;
 grant execute on function approve_backup_storage() to authenticated;
 
 -- A key is "k12bk1:" and the base64 of the 32-byte X25519 public key followed by the 1184-byte ML-KEM-768 public key.
-create or replace function _backup_key_bytes(p_key text) returns bytea language plpgsql immutable as $$
+create or replace function _backup_key_bytes(p_key text) returns bytea language plpgsql immutable set search_path = public as $$
 declare b bytea;
 begin
   if p_key !~ '^k12bk1:[A-Za-z0-9+/]+={0,2}$' then return null; end if;
