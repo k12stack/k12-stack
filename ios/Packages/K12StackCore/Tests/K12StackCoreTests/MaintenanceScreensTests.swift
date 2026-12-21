@@ -90,7 +90,7 @@ final class MaintenanceScreensTests: XCTestCase {
         XCTAssertNil(pump.makeModel)
         XCTAssertNil(pump.lifeWords)
         XCTAssertEqual(pump.pmWords, "No PM schedule")
-        XCTAssertTrue(pump.nextWords.hasPrefix("It has no PM schedule."))
+        XCTAssertTrue(pump.nextWords.hasPrefix("It has no PM schedule"))
         XCTAssertEqual(a.shown("PM overdue").map(\.key), ["RTU-7"])
         XCTAssertEqual(a.shown("All").count, 2)
     }
