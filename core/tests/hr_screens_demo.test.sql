@@ -15,7 +15,7 @@ create function hr8_as(p_persona text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', md5('hr8' || p_persona)::uuid::text, false) $$;
 -- The person's HR screens, by their website menu name.
 create function hr8_screens() returns text[] language sql as $$
-  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen'), '{}')
+  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen' collate "C"), '{}')
     from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s
    where s ->> 'stack' = 'hr' $$;
 -- What the district holds, counted as the test's owner (nobody signed in reads these tables whole).
