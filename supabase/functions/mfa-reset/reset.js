@@ -1,4 +1,4 @@
-// Removing a person's second-step factors after two administrators approved a reset (migration 0281).
+// Removing a person's second-step factors after two administrators approved a reset (migration 0288).
 // Plain JavaScript, so Node tests it as Deno runs it; index.ts wires it to Supabase.
 //
 //   serviceRpc(name, args)       with the service key: _mfa_resets_due, _mfa_reset_done

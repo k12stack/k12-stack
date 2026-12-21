@@ -207,7 +207,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // who rides it, which CarPlay shows only while the bus is stopped (Texas Transportation Code 545.425).
     case tr_my_run_stops
     case tr_run_riders
-    // A second sign-in step (0281): the person's own status, recording a code that checked out, turning it off before
+    // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before
     // the last app is removed, the district's rule (read only on the phone), and a reset two administrators approve.
     // The authenticator apps themselves are added and removed with the sign-in service's own MFA API.
     case mfa_status
@@ -217,7 +217,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case mfa_resets_list
     case mfa_reset_request
     case mfa_reset_decide
-    // District backups (0282): status and history to read. Run now goes through the district-backup service.
+    // District backups (0289): status and history to read. Run now goes through the district-backup service.
     // Keys, where copies go, approvals and downloads stay on the website.
     case backup_overview
 }

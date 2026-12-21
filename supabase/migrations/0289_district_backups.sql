@@ -1,4 +1,4 @@
--- 0282 District backups, with a copy the district keeps itself.
+-- 0289 District backups, with a copy the district keeps itself.
 -- Founder, 2026-12-21: "We need to work on backups and MFA. Allow for local backup setting and incorporate MFA."
 --
 -- What this adds: one district's own records, exported on a schedule or on request, encrypted so that only the district
@@ -21,7 +21,7 @@
 --
 -- Two people: a backup key and a storage destination take effect only when a second backup administrator approves
 -- them, so one person can't quietly send the district's records somewhere. A download needs a fresh second sign-in
--- step (0281). Every request, run, download, copy and deletion is in backup_events and the audit log.
+-- step (0288). Every request, run, download, copy and deletion is in backup_events and the audit log.
 --
 -- Who:
 --   see and run now:        System Architect, Superintendent, CTO (the chief over IT), Director of IT

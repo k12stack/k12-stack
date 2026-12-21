@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Open a sealed K12 Stack backup with the district's private key (migration 0282, docs/design/backups-and-mfa.md).
+// Open a sealed K12 Stack backup with the district's private key (migration 0289, docs/design/backups-and-mfa.md).
 //   node scripts/backup-open.mjs FILE.k12b PRIVATE-KEY.json [--out DIR] [--sql FILE.sql]
 // A district export: checks every segment (a changed or cut-off file is refused), then writes DIR/<table>.ndjson (one
 // row per line) and DIR/manifest.json (district, backup, schema version, rows per table). --sql also writes a psql

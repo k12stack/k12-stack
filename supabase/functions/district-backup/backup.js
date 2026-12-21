@@ -1,4 +1,4 @@
-// The work behind district backups (migration 0282, docs/design/backups-and-mfa.md). Plain JavaScript and WebCrypto,
+// The work behind district backups (migration 0289, docs/design/backups-and-mfa.md). Plain JavaScript and WebCrypto,
 // so Node tests it as Deno runs it; index.ts only wires it to Supabase.
 //
 //   serviceRpc(name, args)  with the service key: _backups_due, _backup_claim, _backup_chunk, _backup_finish,

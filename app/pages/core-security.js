@@ -1,5 +1,5 @@
-// Core › Security (the second sign-in step: the district's rules and resets for a lost phone, 0281) and
-// Core › Backups (the district's own records, sealed so only the district can open them, 0282).
+// Core › Security (the second sign-in step: the district's rules and resets for a lost phone, 0288) and
+// Core › Backups (the district's own records, sealed so only the district can open them, 0289).
 // docs/design/backups-and-mfa.md. The server decides who sees and does what; these screens show only what it allows and
 // every action is checked again on the server. Sensitive actions need a fresh code: withCode() asks for one and retries.
 import { main, esc, rpc, sel, toast, pill, table, kpis, head, card, opts, formDialog, openDialog, closeDialog, bind, when, num } from '../ui.js';

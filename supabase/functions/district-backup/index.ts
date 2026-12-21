@@ -1,4 +1,4 @@
-// Supabase Edge Function: district backups (migration 0282, docs/design/backups-and-mfa.md).
+// Supabase Edge Function: district backups (migration 0289, docs/design/backups-and-mfa.md).
 //   POST ?do=run            (the database's hourly schedule, x-k12-kick) queue what is due in every district, run what
 //                           is queued, copy to each district's own storage, delete copies past keep_count
 //   POST ?do=request        (signed in)  Run now: request_backup as the person; answers at once, runs in the background

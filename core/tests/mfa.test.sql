@@ -1,4 +1,4 @@
--- 0281 A second sign-in step, checked on the server.
+-- 0288 A second sign-in step, checked on the server.
 -- Run: core/tests/run.sh core/tests/mfa.test.sql
 \set AVA  '00000000-0000-0000-0000-000000000001'
 \set SAM  '00000000-0000-0000-0000-000000000002'
@@ -8,7 +8,7 @@
 \set TESS '00000000-0000-0000-0000-000000000013'
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 
--- The test district was made before 0281 ran, so it has a 14-day window. Start each case from a known rule.
+-- The test district was made before 0288 ran, so it has a 14-day window. Start each case from a known rule.
 select t_ok((select enroll_by from org_mfa where org_id = 'a0000000-0000-0000-0000-000000000001') > now() + interval '13 days',
             'A district that already existed gets 14 days to set it up');
 select t_ok((select require_groups from org_mfa where org_id = 'a0000000-0000-0000-0000-000000000001') = array['admin', 'finance'],

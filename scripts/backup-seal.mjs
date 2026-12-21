@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Seal a file (or standard input) to one or more district backup public keys (migration 0282).
+// Seal a file (or standard input) to one or more district backup public keys (migration 0289).
 //   node scripts/backup-seal.mjs --out FILE.k12b (--in FILE | --stdin) --key k12bk1:... [--key ...] [--key-file F]
 //        [--kind pg_dump] [--label TEXT]
 // --key-file holds one public key per line. Used by scripts/district-server-backup.sh to seal a pg_dump as it is made,

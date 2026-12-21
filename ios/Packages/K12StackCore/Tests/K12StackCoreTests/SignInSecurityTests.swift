@@ -1,7 +1,7 @@
 import XCTest
 @testable import K12StackCore
 
-/// A second sign-in step (Core 0281) and district backups (0282) as the phone reads them: check_sign_in's answer,
+/// A second sign-in step (Core 0288) and district backups (0289) as the phone reads them: check_sign_in's answer,
 /// the sign-in service's factors and new app, the person's status, the district's rule, resets, the requests sent to
 /// the sign-in service, and the backups screen.
 final class SignInSecurityTests: XCTestCase {

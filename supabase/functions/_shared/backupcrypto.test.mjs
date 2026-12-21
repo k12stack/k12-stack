@@ -1,5 +1,5 @@
 // node --test supabase/functions/_shared/backupcrypto.test.mjs
-// Sealing and opening district backups (0282) with real keys: round trip, two recipients, the wrong key, a changed byte,
+// Sealing and opening district backups (0289) with real keys: round trip, two recipients, the wrong key, a changed byte,
 // a cut-off file, and the fingerprint the database computes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

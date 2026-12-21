@@ -13,7 +13,7 @@ public enum EdgeFunction: String, CaseIterable, Sendable {
     case signatures = "signatures"
     /// A game ticket's Apple Wallet pass (0280), built and signed by the district's service with its pass certificate.
     case walletPass = "wallet-pass"
-    /// District backups (0282): Run now (`?do=request`) queues one as the person and starts it.
+    /// District backups (0289): Run now (`?do=request`) queues one as the person and starts it.
     case districtBackup = "district-backup"
 }
 

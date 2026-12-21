@@ -1,4 +1,4 @@
--- 0282 District backups: who may do what, two people for keys and destinations, and above all that one district's
+-- 0289 District backups: who may do what, two people for keys and destinations, and above all that one district's
 -- export never holds another district's rows (a release blocker if it fails).
 -- Run: core/tests/run.sh core/tests/district_backups.test.sql
 \set A    'a0000000-0000-0000-0000-000000000001'

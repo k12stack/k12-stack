@@ -55,7 +55,7 @@ export function createClient() {
       getSession: async () => ({ data: { session: { user: { id: 'anon' } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
       signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
-      // Supabase Auth's MFA API (0281): one verified authenticator app unless a test sets window.__factors.
+      // Supabase Auth's MFA API (0288): one verified authenticator app unless a test sets window.__factors.
       // The code 000000 is wrong; any other six digits check out.
       mfa: {
         listFactors: async () => {

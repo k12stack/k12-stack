@@ -1378,7 +1378,7 @@ await page.click('#dlg #nprefs'); await page.waitForSelector('#dlg #nform');
 ok(await page.locator('#dlg input[name="payroll.pay_stub"][value=inapp][disabled]').count() === 1, 'A required notification stays in the app whatever the person chooses');
 await page.keyboard.press('Escape');
 
-// The second sign-in step and district backups (0281, 0282): Core › Security, Core › Backups, a fresh code before a
+// The second sign-in step and district backups (0288, 0289): Core › Security, Core › Backups, a fresh code before a
 // sensitive step, and the person's own Sign-in security page
 await page.goto(base + '/#/core/security'); await settled();
 { const t = await page.textContent('main');
@@ -1458,7 +1458,7 @@ await page.click('.stack[data-s="work_orders"]'); await page.waitForSelector('#n
 ok((await calls('switch_hat')).at(-1)?.params.p_person === 'dir' && /Director/.test(await page.textContent('#role')), 'A stack opens with your Director hat');
 ok(/no student records/i.test(await page.textContent('.topbar')), 'The pilot reminds you not to load student records');
 
-// The second sign-in step at sign-in (0281): check_sign_in asks for a code or a set-up screen, never a sign-out
+// The second sign-in step at sign-in (0288): check_sign_in asks for a code or a set-up screen, never a sign-out
 await page.evaluate(() => { window.__calls.length = 0;
   window.__answers = { check_sign_in: { allowed: false, mfa: 'verify', reason: 'Enter the code from your authenticator app.' } }; location.hash = '#/?mfa'; });
 await page.waitForSelector('#mfacode');

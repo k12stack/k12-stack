@@ -1,4 +1,4 @@
-// The second sign-in step and backups in the web app (0281, 0282; docs/design/backups-and-mfa.md).
+// The second sign-in step and backups in the web app (0288, 0289; docs/design/backups-and-mfa.md).
 // The screens themselves are walked in app/tests/smoke.mjs; this checks the parts that decide what happens.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,7 +44,7 @@ test('check_sign_in: an mfa answer is a code or set-up screen, and only a refusa
 });
 
 test('the links in the notices open real screens', () => {
-  const sql = read('supabase/migrations/0281_mfa.sql') + read('supabase/migrations/0282_district_backups.sql');
+  const sql = read('supabase/migrations/0288_mfa.sql') + read('supabase/migrations/0289_district_backups.sql');
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const core = new Set(M.core.menus.default.map(slug));
   for (const [, link] of sql.matchAll(/'(#\/[a-z_/-]+)'\)/g)) {

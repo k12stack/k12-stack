@@ -1,4 +1,4 @@
--- 0281 A second sign-in step (multi-factor authentication) for staff, checked on the server.
+-- 0288 A second sign-in step (multi-factor authentication) for staff, checked on the server.
 -- Founder, 2026-12-21: "We need to work on backups and MFA. Allow for local backup setting and incorporate MFA."
 --
 -- How it works (Supabase Auth, https://supabase.com/docs/guides/auth/auth-mfa, read 2026-12-21):

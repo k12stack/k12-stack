@@ -1,6 +1,6 @@
 import Foundation
 
-// A second sign-in step (Core 0281, docs/design/backups-and-mfa.md): an authenticator app's six-digit code, through
+// A second sign-in step (Core 0288, docs/design/backups-and-mfa.md): an authenticator app's six-digit code, through
 // Supabase Auth's own MFA API. The server decides who must use it and refuses a session that still owes it; the
 // phone only shows the screens. Everything here reads what the server and the sign-in service sent, and builds
 // nothing the server does not check again.
@@ -51,7 +51,7 @@ public enum SignInSecurity {
     static let refusedWords = "This account cannot sign in here."
     static let soonWords = "Your role needs a second sign-in step. Set it up soon."
 
-    /// The words every refusal that wants a fresh code carries (0281, 0282). The app then asks for a code and tries once more.
+    /// The words every refusal that wants a fresh code carries (0288, 0289). The app then asks for a code and tries once more.
     public static let freshCodePhrase = "Enter a code from your authenticator app again"
 
     /// A server answer that refused only because the last code is too old.
@@ -328,7 +328,7 @@ public struct MFAResetList: Sendable, Equatable {
     }
 
     public var items: [MFAReset]
-    /// People the server offers for a new ask. 0281 answers a bare list, so this holds only the people of earlier
+    /// People the server offers for a new ask. 0288 answers a bare list, so this holds only the people of earlier
     /// resets unless the server adds "people".
     public var people: [Person]
 

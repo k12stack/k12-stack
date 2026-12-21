@@ -1,5 +1,5 @@
 // node --test supabase/functions/district-backup/backup.test.mjs
-// District backups (0282) with a pretend database and storage, and real keys: the run seals exactly the rows the
+// District backups (0289) with a pretend database and storage, and real keys: the run seals exactly the rows the
 // database gave, the file opens with the district's private key, a failure says nothing from a row, the district's
 // own copy is signed, old copies are pruned, and the person routes do only what the database allows.
 import { test } from 'node:test';

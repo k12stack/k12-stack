@@ -1,4 +1,4 @@
-// Sealing and opening district backups (migration 0282, docs/design/backups.md).
+// Sealing and opening district backups (migration 0289, docs/design/backups.md).
 // Plain JavaScript and WebCrypto, so the browser, the Edge Function (Deno) and Node (scripts, tests) run the same code.
 // app/backupcrypto.js is a copy of this file; backupcrypto.test.mjs checks they match.
 //

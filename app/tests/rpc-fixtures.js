@@ -376,7 +376,7 @@ RPC.ticket_event = { allowed: true, can_manage: true, can_scan: true, event: gam
   { id: 't1', holder: 'Garcia family', kind: 'Comp', serial: 'ABCDEFGHJKLM', issued_at: '2026-12-11T12:00:00-06:00', scanned_at: '2026-12-11T18:40:00-06:00', voided: false, void_reason: null },
   { id: 't2', holder: 'Booster club', kind: 'Comp', serial: 'NPQRSTUVWXYZ', issued_at: '2026-12-11T11:00:00-06:00', scanned_at: null, voided: true, void_reason: 'Plans changed' }] };
 RPC.ticket_scan = { allowed: true, admit: true, event: game.title, holder: 'Patel family', said: 'Let them in. Patel family, Varsity football vs. Riverside.' };
-// The second sign-in step (0281) and district backups (0282), written by hand in the shapes mfa_status, mfa_rules,
+// The second sign-in step (0288) and district backups (0289), written by hand in the shapes mfa_status, mfa_rules,
 // mfa_resets_list and backup_overview answer (core/tests/mfa.test.sql and district_backups.test.sql check the server side).
 RPC.mfa_status = { staff: true, aal: 'aal2', turned_on: true, required: true, groups: ['admin', 'all'], district_requires: ['admin', 'finance'],
   enroll_by: '2027-01-04T06:00:00Z', fresh: true, fresh_minutes: 15, can_turn_off: false, last_verified_at: '2026-12-21T15:02:00Z' };

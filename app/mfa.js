@@ -1,4 +1,4 @@
-// The second sign-in step in the web app (migration 0281, docs/design/backups-and-mfa.md). Loaded only when it is needed:
+// The second sign-in step in the web app (migration 0288, docs/design/backups-and-mfa.md). Loaded only when it is needed:
 // when check_sign_in() asks for it, on #/me/security, and by screens that ask for a fresh code.
 // The server decides everything. The session's token says aal1 or aal2 and is signed by Supabase Auth; a session that
 // owes the step is nobody on the server. These screens only follow check_sign_in() and the server's refusals.
@@ -100,7 +100,7 @@ export function askCode(why = 'For this step, enter a new code from your authent
   });
 }
 
-// The refusal that means "the code is too old for this action" (0281 _mfa_fresh).
+// The refusal that means "the code is too old for this action" (0288 _mfa_fresh).
 const NEEDS_CODE = /Enter a code from your authenticator app again/i;
 const reasonOf = e => e?.detail?.reason || e?.message || String(e || '');
 export const needsCode = e => NEEDS_CODE.test(reasonOf(e));

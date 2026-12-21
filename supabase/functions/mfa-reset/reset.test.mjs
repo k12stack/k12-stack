@@ -1,5 +1,5 @@
 // node --test supabase/functions/mfa-reset/reset.test.mjs
-// Finishing approved second-step resets (0281): only the database starts it, every factor goes, and a reset is
+// Finishing approved second-step resets (0288): only the database starts it, every factor goes, and a reset is
 // marked done only when none is left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

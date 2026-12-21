@@ -1,7 +1,7 @@
 # Backups and a second sign-in step (MFA)
 
 Founder, 2026-12-21: "We need to work on backups and MFA. Allow for local backup setting and incorporate MFA."
-Migrations 0281 (MFA) and 0282 (district backups). Security rules: docs/security.md › Second sign-in step, › Backups.
+Migrations 0288 (MFA) and 0289 (district backups). Security rules: docs/security.md › Second sign-in step, › Backups.
 
 ## What was there before (checked 2026-12-21)
 
@@ -13,7 +13,7 @@ Migrations 0281 (MFA) and 0282 (district backups). Security rules: docs/security
   0143). No second factor anywhere; Supabase Auth had 0 MFA factors (security baseline, 2026-12-14). The L6 "step-up
   sign-in" in CLAUDE.md's authority table was never built.
 
-## Part 1. A second sign-in step (0281)
+## Part 1. A second sign-in step (0288)
 
 **Factor.** An authenticator app (TOTP), through Supabase Auth's own MFA API: enroll, challenge, verify, list, unenroll
 (https://supabase.com/docs/guides/auth/auth-mfa, read 2026-12-21). TOTP is free on every Supabase plan. Supabase Auth
@@ -39,7 +39,7 @@ sees no staff member. Screens follow `check_sign_in()`:
 Superintendent, every chief; can't be turned off) and `finance` (Purchasing, Payroll, Accounts Payable and the chief
 over them). Optional: `hr`, `student_records`, `technology`, `all`. Anyone who turned it on for themselves must use it
 from then on, so a stolen Google sign-in can't skip it. Every district gets 14 days (`enroll_by`) to set it up: counted
-from 0281 for districts that exist, from the day a district is made for new ones. During the window people are asked at
+from 0288 for districts that exist, from the day a district is made for new ones. During the window people are asked at
 every sign-in and may wait. The System Architect can change groups, window and freshness (`save_mfa_rules`).
 
 **Fresh code for sensitive actions.** `_mfa_fresh()`: a code entered in the last `fresh_minutes` (default 15; `amr`
@@ -73,7 +73,7 @@ Supabase Auth's own API does the factor work (browser: `sb.auth.mfa.enroll/chall
 iPhone: `POST /auth/v1/factors`, `POST /auth/v1/factors/{id}/challenge`, `POST /auth/v1/factors/{id}/verify` (returns a
 new session), `DELETE /auth/v1/factors/{id}`, factors listed in `GET /auth/v1/user`).
 
-## Part 2. District backups with a local copy (0282)
+## Part 2. District backups with a local copy (0289)
 
 **Two kinds of backup, both needed.**
 

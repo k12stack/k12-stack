@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The whole K12 Stack database on a district's own server, dumped and sealed to the district's backup keys, kept in a
-# local folder (a second disk, a NAS mount). Migration 0282, docs/design/backups-and-mfa.md, docs/security.md › Backups.
+# local folder (a second disk, a NAS mount). Migration 0289, docs/design/backups-and-mfa.md, docs/security.md › Backups.
 #
 # The dump is sealed as it is made (pg_dump | scripts/backup-seal.mjs), so it never touches the disk unsealed. Open it
 # with: node scripts/backup-open.mjs <file>.k12b <private key>.json, then pg_restore into an empty database.

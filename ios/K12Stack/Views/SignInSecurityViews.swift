@@ -4,10 +4,10 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-// A second sign-in step on the phone (Core 0281, docs/design/backups-and-mfa.md): setting up an authenticator app,
+// A second sign-in step on the phone (Core 0288, docs/design/backups-and-mfa.md): setting up an authenticator app,
 // entering its code at sign-in, a spare app, removing one, entering a code again before a sensitive step, the district's
 // rule to read, and resets that two administrators approve. And the district's backups: status, history and Run now
-// (0282). Backup keys, where copies go, approvals and downloads stay on the website. The server decides every one of
+// (0289). Backup keys, where copies go, approvals and downloads stay on the website. The server decides every one of
 // these again; the phone only shows what it says.
 
 // MARK: - At sign-in

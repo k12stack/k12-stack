@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Make a district backup key pair offline (migration 0282, docs/design/backups-and-mfa.md).
+// Make a district backup key pair offline (migration 0289, docs/design/backups-and-mfa.md).
 //   node scripts/backup-keys.mjs [--label "IT safe, sealed envelope"] [--dir /path/to/folder]
 // Writes the private key to k12stack-backup-key-<fingerprint>.json (readable only by you) and prints the public key
 // and fingerprint. Paste the public key into Core › Backups › Add a key; a second person approves it there.

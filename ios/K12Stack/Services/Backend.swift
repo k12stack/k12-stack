@@ -130,7 +130,7 @@ actor Backend: ServerTransport {
         }
     }
 
-    // MARK: A second sign-in step (Core 0281), through the sign-in service's own MFA API
+    // MARK: A second sign-in step (Core 0288), through the sign-in service's own MFA API
 
     /// The person's authenticator apps, as the sign-in service lists them.
     func mfaFactors() async throws -> [MFAFactor] {

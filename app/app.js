@@ -86,7 +86,7 @@ async function boot() {
   const viaLink = followedLink || later.get('k12.from') === 'app'; followedLink = false; later.del('k12.from');
   try { state.me = await rpc('whoami'); } catch { state.me = {}; }
   // The district's sign-in rules (ID-02): a staff sign-in outside them is refused on the server; say why and sign out.
-  // A second sign-in step it still owes (0281, mfa) is a code or set-up screen instead, never a sign-out (app/mfa.js).
+  // A second sign-in step it still owes (0288, mfa) is a code or set-up screen instead, never a sign-out (app/mfa.js).
   if (state.me.signed_in) {
     let c; try { c = (await sb.rpc('check_sign_in')).data; } catch { /* older database */ }
     if (c?.mfa) { if (await (await import('./mfa.js')).gate(c, { logo, themeBtn, boot, signOut })) return; }

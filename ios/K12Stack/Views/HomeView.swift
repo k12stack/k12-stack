@@ -187,7 +187,7 @@ struct HomeView: View {
         }
     }
 
-    /// The district's window to set up a second sign-in step (0281): a notice the person can put away, with Set up now.
+    /// The district's window to set up a second sign-in step (0288): a notice the person can put away, with Set up now.
     @ViewBuilder private var secondStepSoon: some View {
         if let words = model.soonNotice {
             VStack(alignment: .leading, spacing: 10) {

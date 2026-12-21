@@ -1,5 +1,5 @@
 // node --test supabase/functions/_shared/s3.test.mjs
-// The SigV4 signature for a PUT to the district's own storage (0282), checked against a separate computation with
+// The SigV4 signature for a PUT to the district's own storage (0289), checked against a separate computation with
 // node:crypto for a fixed date, and the request going out only through the outbound gate.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -106,11 +106,11 @@ const MAY_CALL = [
   'ticket_events_list', 'ticket_event', 'ticket_event_save', 'ticket_issue', 'ticket_void', 'ticket_scan',
   // CarPlay (0279, 0246): a run's stops with counts for its driver and aide today; names only while the bus is stopped.
   'tr_my_run_stops', 'tr_run_riders',
-  // A second sign-in step (0281): the person's own status, recording a code that checked out, turning it off before the
+  // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.
   'mfa_status', 'mfa_verified', 'mfa_turn_off', 'mfa_rules', 'mfa_resets_list', 'mfa_reset_request', 'mfa_reset_decide',
-  // District backups (0282): status and history to read; Run now goes through the district-backup service. Keys, where
+  // District backups (0289): status and history to read; Run now goes through the district-backup service. Keys, where
   // copies go, approvals and downloads stay on the website.
   'backup_overview',
 ];
@@ -627,7 +627,7 @@ test('a payment run is released only with a Face ID signature from a key kept in
 });
 
 test('a second sign-in step is asked for on the phone, never skipped, and backups keep their keys on the website', () => {
-  // check_sign_in (0281): a code or a set-up is a screen, not a sign-out; the district's own refusal still signs out.
+  // check_sign_in (0288): a code or a set-up is a screen, not a sign-out; the district's own refusal still signs out.
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   const refresh = /func refresh\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
   assert.ok(/SignInCheck\(json: reply\)/.test(refresh), 'the sign-in check is read by SignInCheck');

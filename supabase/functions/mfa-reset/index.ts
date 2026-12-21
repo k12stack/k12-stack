@@ -1,4 +1,4 @@
-// Supabase Edge Function: finish approved second-step resets (migration 0281, docs/design/backups-and-mfa.md).
+// Supabase Edge Function: finish approved second-step resets (migration 0288, docs/design/backups-and-mfa.md).
 //   POST /mfa-reset   (the database, x-k12-kick) for each reset two administrators approved, remove the account's
 //                     factors from Supabase Auth with the admin API, then mark the reset done.
 // The database starts it when a reset is approved (_mfa_reset_kick) and every 10 minutes while one waits. Whether a

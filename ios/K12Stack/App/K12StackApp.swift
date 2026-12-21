@@ -85,7 +85,7 @@ struct RootView: View {
                 HomeView()
             }
         }
-        // A sensitive step asked for a fresh code (0281). Settings shows its own while it is open.
+        // A sensitive step asked for a fresh code (0288). Settings shows its own while it is open.
         .freshCodePrompt(active: !model.settingsOpen)
         // The language chosen in Settings, for the app's own words. Notes on work orders stay in English as well.
         .environment(\.locale, Locale(identifier: model.language.rawValue))

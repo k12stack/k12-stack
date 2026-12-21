@@ -137,7 +137,7 @@ enum UploadProblem: Error {
 final class AppModel {
     enum Phase: Equatable {
         /// secondStep: signed in, but the server still wants the code from an authenticator app, or one set up
-        /// (Core 0281). Not signed out: the screen asks for it.
+        /// (Core 0288). Not signed out: the screen asks for it.
         case loading, setup, signIn, secondStep, ready
     }
 
@@ -284,7 +284,7 @@ final class AppModel {
             secondStep = nil
             if signedIn {
                 // The district's own sign-in rules (allowed domains, a closed account) are checked by the server, and
-                // so is the second sign-in step (0281): a session that still owes it is nobody on the server.
+                // so is the second sign-in step (0288): a session that still owes it is nobody on the server.
                 if let reply = try? await backend.call(.check_sign_in, .object([:])) {
                     let check = SignInCheck(json: reply)
                     switch check {
@@ -1369,7 +1369,7 @@ final class AppModel {
         await refresh()
     }
 
-    // MARK: A second sign-in step (Core 0281)
+    // MARK: A second sign-in step (Core 0288)
 
     /// What check_sign_in said, while the person still owes the second step (phase .secondStep).
     private(set) var secondStep: SignInCheck?
@@ -1544,7 +1544,7 @@ final class AppModel {
         }
     }
 
-    // MARK: District backups (Core 0282): status, history and Run now. The rest is on the website.
+    // MARK: District backups (Core 0289): status, history and Run now. The rest is on the website.
 
     func backupOverview() async -> (overview: BackupOverview?, problem: String?) {
         do {

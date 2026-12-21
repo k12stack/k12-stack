@@ -1,4 +1,4 @@
-// Putting one file into S3-compatible storage the district owns (migration 0282, the district's own backup copy).
+// Putting one file into S3-compatible storage the district owns (migration 0289, the district's own backup copy).
 // AWS Signature Version 4 with WebCrypto, path-style addressing (https://<endpoint>/<bucket>/<key>), so it works with
 // Amazon S3, MinIO on a district server or NAS, Backblaze B2, Cloudflare R2 and Wasabi alike. The body's SHA-256 is
 // signed (x-amz-content-sha256); an unsigned payload is never sent. Plain JavaScript, so Node tests it as Deno runs it.
