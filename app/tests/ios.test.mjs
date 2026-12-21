@@ -162,10 +162,32 @@ const MAY_CALL = [
   'elevate_measure_retire', 'elevate_measure_save', 'elevate_observations', 'elevate_office', 'elevate_orientation_record', 'elevate_plan',
   'elevate_plan_close', 'elevate_plan_item_save', 'elevate_priority_link', 'elevate_priority_save', 'elevate_resource_link', 'elevate_resource_save',
   'elevate_resources', 'elevate_retention', 'elevate_rules', 'elevate_second_assign', 'elevate_tia', 'elevate_trends',
+  // Batch 5 screens: Teaching and Learning, Student Records (0293-0294)
+  'my_classes', 'my_grading_alerts', 'class_gradebook', 'campus_grading_timeliness', 'my_progress_notices', 'notice_tracker',
+  'eligibility_watch', 'curriculum_library', 'curriculum_item', 'materials_coverage', 'material_reviews', 'class_tools',
+  'my_connections', 'learning_app_teks', 'learning_app_courses', 'grade_work', 'save_assignment', 'publish_assignment',
+  'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
+  'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',
+  'respond_supplemental_agreement', 'save_curriculum_item', 'request_material_development', 'offer_supplemental_agreement', 'record_materials_certification', 'decide_material_review',
+  'complete_material_review', 'record_review_petition', 'decide_lti_scores', 'add_lti_link', 'remove_lti_link', 'lti_begin_launch',
+  'oneroster_import', 'add_plan_item', 'add_program_event', 'add_transfer_credit', 'attendance_overview', 'attendance_roll',
+  'backfill_enrollments', 'build_school_calendar', 'change_posted_grade', 'change_schedule', 'check_registration_document', 'close_incident',
+  'complete_records_request', 'confirm_sis_access', 'correct_attendance', 'decide_absence_note', 'decide_registration', 'discipline_overview',
+  'enrollment_overview', 'family_registration_status', 'finalize_plan', 'finalize_year_grades', 'grades_overview', 'incident_detail',
+  'log_restraint', 'my_accommodations', 'open_records_request', 'open_reregistration', 'open_sis_access_review', 'post_class_grades',
+  'program_case_detail', 'programs_overview', 'publish_schedule', 'record_discipline_notice', 'record_goal_progress', 'record_restraint_notice',
+  'refer_student', 'report_incident', 'restraint_detail', 'reveal_student_field', 'run_scheduler', 'save_attendance_code',
+  'save_course_request', 'save_discipline_code', 'save_enrollment_code', 'save_grading_period', 'save_graduation_requirement', 'save_plan',
+  'save_program_deadline_rule', 'save_registration_requirement', 'save_schedule_section', 'save_school_year', 'schedule_overview', 'set_case_team',
+  'set_grading_period_status', 'set_school_day', 'set_school_year_status', 'set_student_grad_plan', 'sis_protection_overview', 'start_registration',
+  'student_roster', 'student_transcript', 'submit_registration', 'take_attendance', 'transfer_student', 'withdraw_student',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
 const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass'];
+// Addresses the phone shows for a person to copy and never calls itself: Learning's Connections screen shows the
+// Claude connector's address, as the website does, for a teacher to paste into Claude.
+const SHOWN_NOT_CALLED = ['mcp'];
 
 test('the phone calls only the server functions the App may call', () => {
   const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
@@ -195,7 +217,8 @@ test('the phone reaches only the district services it may, and each one exists',
   }
   for (const file of sourceSwift) {
     const text = readFileSync(file, 'utf8');
-    const reached = [...text.matchAll(/functions\/v1\/([a-z-]+)/g)].map((m) => m[1]);
+    const reached = [...text.matchAll(/functions\/v1\/([a-z-]+)/g)].map((m) => m[1])
+      .filter((name) => !(file.endsWith('/LearningScreens.swift') && SHOWN_NOT_CALLED.includes(name)));
     assert.deepEqual(reached, [], `${file} names a service directly instead of through EdgeFunction`);
   }
 });

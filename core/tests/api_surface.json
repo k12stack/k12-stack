@@ -583,6 +583,8 @@
   "journal_is_closing(p_source text)",
   "journal_unbalanced(p_entry text)",
   "kiosk_punch(p_clock uuid, p_key text, p_employee_id text, p_pin text)",
+  "learning_app_courses()",
+  "learning_app_teks()",
   "lease_schedule(p_id text)",
   "leave_balance(p_person uuid, p_leave_type text)",
   "leave_explainer(p_id uuid)",

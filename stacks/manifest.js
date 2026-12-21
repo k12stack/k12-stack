@@ -1094,7 +1094,8 @@ export default {
       "mounts": [],
       "seeds": [
         "demo_students.sql",
-        "demo_sis.sql"
+        "demo_sis.sql",
+        "demo_learning_screens.sql"
       ],
       "demoRoles": [
         "Campus office",
