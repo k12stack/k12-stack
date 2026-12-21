@@ -13,7 +13,7 @@ create function pj_as(p_persona text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', md5('pj' || p_persona)::uuid::text, false) $$;
 -- The person's Projects screens.
 create function pj_screens() returns text[] language sql as $$
-  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen'), '{}')
+  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen' collate "C"), '{}')
     from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s
    where s ->> 'stack' = 'projects' and s ->> 'screen' not in ('Settings', 'Import', 'Signatures') $$;
 create function pj_n(p jsonb, p_key text) returns int language sql as $$ select jsonb_array_length(coalesce(p -> p_key, '[]')) $$;

@@ -30,7 +30,7 @@ create function el5_as(p_persona text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', md5('el5' || p_persona)::uuid::text, false) $$;
 -- The person's Elevate screens, by their website menu name, in alphabetical order.
 create function el5_screens() returns text[] language sql as $$
-  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen'), '{}')
+  select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen' collate "C"), '{}')
     from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s
    where s ->> 'stack' = 'elevate' and s ->> 'screen' not in ('Signatures', 'Settings', 'Import') $$;
 -- The website's reader behind each phone screen.
