@@ -36,7 +36,7 @@ Worth adding:
 3. **Supervisor analytics**: completion times, backlog by craft, technician workload.
 4. **Vendor work orders**: send work to contractors and track their response.
 5. **Model choice for AI**, including a local model (Ollama) for districts that keep everything on their own server.
-6. FBISD campus list as a ready-made location import (load it through Core › Import, not in code).
+6. A campus list as a ready-made location import (load it through Core › Import, not in code).
 
 ### From Credential-Compliance (Human Resource Stack)
 Credentials by employee with statuses (active, expiring, critical, expired), department filters, and a phone photo of the document. A good first piece of the Human Resource Stack; reminders would use the Core task and event services.
@@ -46,5 +46,5 @@ Kept active. Later, K12 Stack's board report and public dashboard could feed RRO
 
 ## Security notes found during the review
 - PMS has a Supabase key written into `src/App.jsx` as a fallback, and its database policies allow everyone (`using (true)`). The PMS Supabase project (`orerbfoltsncrficdpss`) should be paused or have its key rotated and its policies tightened. Archiving the repo doesn't change the database.
-- PMS demo users use @fbisd.edu-style addresses. K12 Stack's demo uses synthetic names and the demo.k12stack.org domain only.
+- PMS demo users use real-district-style email addresses. K12 Stack's demo uses synthetic names and the demo.k12stack.org domain only.
 - Single-file apps of 450 to 580 KB were hard to test and change. K12 Stack keeps each stack's rules in the database (tested in SQL) and each screen in its own small module.
