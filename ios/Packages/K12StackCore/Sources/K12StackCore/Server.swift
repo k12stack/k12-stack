@@ -207,6 +207,19 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // who rides it, which CarPlay shows only while the bus is stopped (Texas Transportation Code 545.425).
     case tr_my_run_stops
     case tr_run_riders
+    // A second sign-in step (0281): the person's own status, recording a code that checked out, turning it off before
+    // the last app is removed, the district's rule (read only on the phone), and a reset two administrators approve.
+    // The authenticator apps themselves are added and removed with the sign-in service's own MFA API.
+    case mfa_status
+    case mfa_verified
+    case mfa_turn_off
+    case mfa_rules
+    case mfa_resets_list
+    case mfa_reset_request
+    case mfa_reset_decide
+    // District backups (0282): status and history to read. Run now goes through the district-backup service.
+    // Keys, where copies go, approvals and downloads stay on the website.
+    case backup_overview
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -418,10 +431,17 @@ public struct ServerRequests: Sendable, Equatable {
 
     /// One of the district's own services (EdgeFunction), run as the signed-in person. It may take longer than a
     /// database function, because it may wait on a model.
-    public func function(_ function: EdgeFunction, body: JSONValue, accessToken: String) -> URLRequest {
-        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)"), accessToken: accessToken, body: body)
+    /// A service with more than one route (district-backup) takes the route as `?do=`: lower-case letters and dashes.
+    public func function(_ function: EdgeFunction, route: String? = nil, body: JSONValue, accessToken: String) -> URLRequest {
+        var query: [URLQueryItem] = []
+        if let route, Self.isRoute(route) { query.append(URLQueryItem(name: "do", value: route)) }
+        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)", query: query), accessToken: accessToken, body: body)
         made.timeoutInterval = Self.functionTimeout
         return made
+    }
+
+    static func isRoute(_ route: String) -> Bool {
+        !route.isEmpty && route.count <= 40 && route.allSatisfy { ($0.isASCII && $0.isLowercase) || $0 == "-" }
     }
 
     public static let functionTimeout: TimeInterval = 75
@@ -568,6 +588,39 @@ public struct ServerRequests: Sendable, Equatable {
     public func anonymous() -> URLRequest {
         request("POST", endpoint("/auth/v1/signup"), accessToken: nil,
                 body: .object(["data": .object([:]), "gotrue_meta_security": .object([:])]))
+    }
+
+    // MARK: A second sign-in step (the sign-in service's own MFA API, as the signed-in person)
+
+    /// The signed-in account, with its authenticator apps under "factors".
+    public func authUser(accessToken: String) -> URLRequest {
+        request("GET", endpoint("/auth/v1/user"), accessToken: accessToken)
+    }
+
+    /// Start adding an authenticator app. The answer carries the otpauth link and the secret.
+    public func mfaEnroll(name: String, accessToken: String) -> URLRequest {
+        request("POST", endpoint("/auth/v1/factors"), accessToken: accessToken,
+                body: .object(["factor_type": .string("totp"), "friendly_name": .string(name), "issuer": .string(SignInSecurity.issuer)]))
+    }
+
+    /// A challenge for one of the person's apps, answered with its code. Nil if the id is not a factor id.
+    public func mfaChallenge(factor: String, accessToken: String) -> URLRequest? {
+        guard SignInSecurity.isFactorID(factor) else { return nil }
+        return request("POST", endpoint("/auth/v1/factors/\(factor)/challenge"), accessToken: accessToken, body: .object([:]))
+    }
+
+    /// The code for a challenge. The answer is a new session, which replaces the stored one exactly as a sign-in does.
+    public func mfaVerify(factor: String, challenge: String, code: String, accessToken: String) -> URLRequest? {
+        guard SignInSecurity.isFactorID(factor), SignInSecurity.isFactorID(challenge),
+              let digits = SignInSecurity.code(code) else { return nil }
+        return request("POST", endpoint("/auth/v1/factors/\(factor)/verify"), accessToken: accessToken,
+                       body: .object(["challenge_id": .string(challenge), "code": .string(digits)]))
+    }
+
+    /// Remove one of the person's apps. Nil if the id is not a factor id.
+    public func mfaUnenroll(factor: String, accessToken: String) -> URLRequest? {
+        guard SignInSecurity.isFactorID(factor) else { return nil }
+        return request("DELETE", endpoint("/auth/v1/factors/\(factor)"), accessToken: accessToken)
     }
 
     public func signOut(accessToken: String) -> URLRequest {

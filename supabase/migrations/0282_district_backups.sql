@@ -160,6 +160,7 @@ create or replace function _backup_tables() returns text[] language sql stable s
      and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped)
      and exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.policyname = 'org_wall')
      and c.relname <> all (_backup_excluded())
+      or (n.nspname = 'public' and c.relkind = 'r' and c.relname = 'org_stacks')   -- the district's stacks; no org_wall, read by org_id
 $$;
 
 -- The newest migration file name this database ran (supabase_migrations.schema_migrations on Supabase), so a restore
@@ -511,10 +512,12 @@ begin
      where i.indrelid = ('public.' || quote_ident(tabs[t]))::regclass and i.indisprimary;
     select coalesce(array_agg(attname::text), '{}') into red from pg_attribute
      where attrelid = ('public.' || quote_ident(tabs[t]))::regclass and attname = any (_backup_redacted()) and not attisdropped;
-    sel := format('select coalesce(jsonb_agg(to_jsonb(x) - $4), ''[]''::jsonb), count(*) from (select * from public.%I where org_id = $1 order by %s offset $2 limit $3) x',
+    -- Each row goes out as JSON text, so numbers keep every digit (1495.00 stays 1495.00) through JavaScript. The alias
+    -- k12_row can't collide with a column name (sig_fields has a column x).
+    sel := format('select coalesce(jsonb_agg(((to_jsonb(k12_row.*) - $4))::text), ''[]''::jsonb), count(*) from (select * from public.%I where org_id = $1 order by %s offset $2 limit $3) k12_row',
                   tabs[t], coalesce(keys, 'ctid'));
     execute sel into rows, n using b.org_id, off, budget, red;
-    if n > 0 then out := out || jsonb_build_array(jsonb_build_object('table', tabs[t], 'rows', rows)); end if;
+    if n > 0 then out := out || jsonb_build_array(jsonb_build_object('table', tabs[t], 'rows_text', rows)); end if;
     if n = budget then off := off + n; budget := 0;
     else budget := budget - n; t := t + 1; off := 0; end if;
   end loop;

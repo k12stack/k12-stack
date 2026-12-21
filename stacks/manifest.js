@@ -98,6 +98,8 @@ export default {
         "Approval paths",
         "Settings",
         "Sign-in",
+        "Security",
+        "Backups",
         "Reporting",
         "Stacks",
         "Access",
@@ -118,6 +120,7 @@ export default {
       "app/pages/access.js",
       "app/pages/core-reporting.js",
       "app/pages/core-sync.js",
+      "app/pages/core-security.js",
       "app/pages/signatures.js"
     ],
     "mounts": [

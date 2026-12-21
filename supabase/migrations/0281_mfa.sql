@@ -389,6 +389,7 @@ begin
    where id = r.id;
   if p_approve then
     delete from mfa_people where auth_user_id = r.auth_user_id;
+    perform _mfa_reset_kick();
     perform notify(r.person_id, 'core.mfa_changed', jsonb_build_object('what', 'reset by two administrators. Set up a new authenticator app when you next sign in'));
   end if;
   perform write_audit('core.mfa.reset', 'Allowed', format('%s for %s', case when p_approve then 'approved' else 'declined' end,
@@ -425,6 +426,25 @@ begin
   return found;
 end $$;
 
+-- Ask the mfa-reset Edge Function to remove the factors now; the schedule below catches anything it missed.
+create or replace function public._mfa_reset_kick() returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform net.http_post(url := 'https://agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/mfa-reset', body := '{}'::jsonb,
+    headers := public._kick_headers(), timeout_milliseconds := 5000);
+exception when others then null;
+end $$;
+do $$ begin
+  if exists (select 1 from pg_namespace where nspname = 'cron') then
+    begin perform cron.unschedule('mfa-reset'); exception when others then null; end;
+    perform cron.schedule('mfa-reset', '*/10 * * * *', $c$
+      select net.http_post(url := 'https://agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/mfa-reset', body := '{}'::jsonb,
+        headers := public._kick_headers(), timeout_milliseconds := 10000)
+      where exists (select 1 from public.mfa_resets where status = 'approved')$c$);
+  end if;
+exception when others then raise notice 'mfa-reset schedule not set: %', sqlerrm;
+end $$;
+
 -- ------------------------------------------------------------------ notices
 insert into notification_topics (topic, module, label, required, default_channels, subject, body, link) values
   ('core.mfa_changed', 'core', 'Your second sign-in step changed', true, '{inapp,email}',
@@ -454,5 +474,5 @@ on conflict (kind) do update set title = excluded.title, description = excluded.
   who = excluded.who, columns = excluded.columns, sort = excluded.sort;
 
 select _hand_functions_to_app();
-revoke execute on function _mfa_resets_due(), _mfa_reset_done(uuid) from public, anon, authenticated;
+revoke execute on function _mfa_resets_due(), _mfa_reset_done(uuid), _mfa_reset_kick() from public, anon, authenticated;
 grant execute on function _mfa_resets_due(), _mfa_reset_done(uuid) to service_role;

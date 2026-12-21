@@ -105,6 +105,8 @@ final class ServerTests: XCTestCase {
             "ss_campuses", "ss_save_campus_profile", "ss_counsel", "ss_grants", "ss_grant", "ss_revoke_grant", "ss_grant_people",
             "ticket_events_list", "ticket_event", "ticket_event_save", "ticket_issue", "ticket_void", "ticket_scan",
             "tr_my_run_stops", "tr_run_riders",
+            "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
+            "backup_overview",
         ])
     }
 

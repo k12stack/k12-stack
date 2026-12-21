@@ -117,6 +117,72 @@ actor Backend: ServerTransport {
         }
     }
 
+    /// One route of a district service that has several (district-backup's `?do=request`), as the signed-in person.
+    func call(_ function: EdgeFunction, route: String, _ body: JSONValue) async throws -> JSONValue {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        do {
+            return try JSONValue.parse(try await Self.send(requests.function(function, route: route, body: body, accessToken: token), on: slowNetwork))
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            return try JSONValue.parse(try await Self.send(requests.function(function, route: route, body: body, accessToken: fresh), on: slowNetwork))
+        }
+    }
+
+    // MARK: A second sign-in step (Core 0281), through the sign-in service's own MFA API
+
+    /// The person's authenticator apps, as the sign-in service lists them.
+    func mfaFactors() async throws -> [MFAFactor] {
+        MFAFactor.list(fromUser: try JSONValue.parse(try await asPerson { requests, token in requests.authUser(accessToken: token) }))
+    }
+
+    /// Starts adding an authenticator app: the link and secret for the person's app. Its set-up finishes with a code.
+    func mfaEnroll(name: String) async throws -> MFAEnrollment {
+        let reply = try JSONValue.parse(try await asPerson { requests, token in requests.mfaEnroll(name: name, accessToken: token) })
+        guard let made = MFAEnrollment(json: reply) else { throw ServerError.unreadable }
+        return made
+    }
+
+    /// A challenge for one app, to be answered with its code. Returns the challenge id.
+    func mfaChallenge(factor: String) async throws -> String {
+        let reply = try JSONValue.parse(try await asPerson { requests, token in requests.mfaChallenge(factor: factor, accessToken: token) })
+        guard let id = reply["id"]?.string, SignInSecurity.isFactorID(id) else { throw ServerError.unreadable }
+        return id
+    }
+
+    /// Answers a challenge with the code. The sign-in service answers with a new session, which is kept exactly as a
+    /// sign-in's is: in the Keychain, in place of the old one.
+    func mfaVerify(factor: String, challenge: String, code: String) async throws {
+        let current = session()
+        let data = try await asPerson { requests, token in
+            requests.mfaVerify(factor: factor, challenge: challenge, code: code, accessToken: token)
+        }
+        guard var fresh = SessionTokens(tokenReply: try JSONValue.parse(data)) else { throw ServerError.unreadable }
+        if fresh.email == nil { fresh.email = current?.email }
+        keep(fresh)
+    }
+
+    /// Removes one of the person's apps.
+    func mfaUnenroll(factor: String) async throws {
+        _ = try await asPerson { requests, token in requests.mfaUnenroll(factor: factor, accessToken: token) }
+    }
+
+    /// One request to the sign-in service as the signed-in person, once more with a fresh token if it was turned away.
+    private func asPerson(_ make: (ServerRequests, String) -> URLRequest?) async throws -> Data {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        guard let made = make(requests, token) else { throw ServerError.unreadable }
+        do {
+            return try await Self.send(made, on: network)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = make(requests, fresh) else { throw ServerError.unreadable }
+            return try await Self.send(again, on: network)
+        }
+    }
+
     /// Store one photo in the district's private work order bucket (Facilities 0235), as the signed-in person.
     func uploadPhoto(_ data: Data, path: String) async throws {
         let requests = try endpoints()

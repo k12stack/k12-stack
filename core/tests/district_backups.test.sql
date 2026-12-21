@@ -124,12 +124,13 @@ begin
 end $$;
 select t_ok((select count(*) from t_export) > 1, 'The export comes in pieces');
 select t_ok(not exists (select 1 from t_export where chunk::text like '%DISTRICT-B-SECRET%'), 'District B''s rows never appear in District A''s export');
-select t_ok(not exists (select 1 from t_export, jsonb_array_elements(chunk) t, jsonb_array_elements(t -> 'rows') r
-                         where r ->> 'org_id' <> 'a0000000-0000-0000-0000-000000000001'), 'Every row carries District A''s id');
+select t_ok(not exists (select 1 from t_export, jsonb_array_elements(chunk) t, jsonb_array_elements_text(t -> 'rows_text') rt, lateral (select rt::jsonb r) x
+                         where x.r ->> 'org_id' <> 'a0000000-0000-0000-0000-000000000001'), 'Every row carries District A''s id');
 select t_ok(exists (select 1 from t_export where chunk::text like '%District A roof%'), 'District A''s own records are there');
 select t_ok(not exists (select 1 from t_export where chunk::text like '%"secret_hash"%' or chunk::text like '%"key_cipher"%'),
             'Credential columns are blanked');
 select t_ok(exists (select 1 from t_export, jsonb_array_elements(chunk) t where t ->> 'table' = 'audit_log'), 'The audit log is included');
+select t_ok(exists (select 1 from t_export, jsonb_array_elements(chunk) t where t ->> 'table' = 'org_stacks'), 'and which stacks the district has on');
 
 -- A backup id from another district can't be read with District B's id
 select set_config('k12.org', '', false);

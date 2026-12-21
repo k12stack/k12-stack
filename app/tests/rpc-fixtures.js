@@ -376,3 +376,38 @@ RPC.ticket_event = { allowed: true, can_manage: true, can_scan: true, event: gam
   { id: 't1', holder: 'Garcia family', kind: 'Comp', serial: 'ABCDEFGHJKLM', issued_at: '2026-12-11T12:00:00-06:00', scanned_at: '2026-12-11T18:40:00-06:00', voided: false, void_reason: null },
   { id: 't2', holder: 'Booster club', kind: 'Comp', serial: 'NPQRSTUVWXYZ', issued_at: '2026-12-11T11:00:00-06:00', scanned_at: null, voided: true, void_reason: 'Plans changed' }] };
 RPC.ticket_scan = { allowed: true, admit: true, event: game.title, holder: 'Patel family', said: 'Let them in. Patel family, Varsity football vs. Riverside.' };
+// The second sign-in step (0281) and district backups (0282), written by hand in the shapes mfa_status, mfa_rules,
+// mfa_resets_list and backup_overview answer (core/tests/mfa.test.sql and district_backups.test.sql check the server side).
+RPC.mfa_status = { staff: true, aal: 'aal2', turned_on: true, required: true, groups: ['admin', 'all'], district_requires: ['admin', 'finance'],
+  enroll_by: '2027-01-04T06:00:00Z', fresh: true, fresh_minutes: 15, can_turn_off: false, last_verified_at: '2026-12-21T15:02:00Z' };
+RPC.mfa_rules = { require_groups: ['admin', 'finance'], enroll_by: '2027-01-04T06:00:00Z', fresh_minutes: 15, turned_on: 3, must_but_not_on: 4, groups: [
+  { id: 'admin', label: 'Administrators', help: 'System Architect, Superintendent and every chief. Always required.', locked: true },
+  { id: 'finance', label: 'Finance', help: 'Purchasing, Payroll, Accounts Payable and the chief over them.' },
+  { id: 'hr', label: 'Human Resources', help: 'Human Resources staff and their chief.' },
+  { id: 'student_records', label: 'Student Records', help: 'Student Services staff and their chief.' },
+  { id: 'technology', label: 'Information Technology', help: 'IT staff and their chief.' },
+  { id: 'all', label: 'Everyone on staff', help: 'Every staff sign-in.' }] };
+RPC.mfa_resets_list = [
+  { id: 'r1000000-0000-0000-0000-000000000001', person: 'Dana Reyes (synthetic)', person_id: 'p1', reason: 'Phone lost on a field trip; no spare app.', checked_how: 'video_call',
+    requested_by: 'Sam Ortiz (synthetic)', requested_at: '2026-12-21T14:10:00Z', status: 'requested', decided_by: null, decided_at: null, done_at: null, mine: false, can_decide: true },
+  { id: 'r1000000-0000-0000-0000-000000000002', person: 'Lee Park (synthetic)', person_id: 'p2', reason: 'New phone; the old one was wiped before moving the app.', checked_how: 'in_person',
+    requested_by: 'Sam Ortiz (synthetic)', requested_at: '2026-12-02T16:00:00Z', status: 'done', decided_by: 'Jo Kim (synthetic)', decided_at: '2026-12-02T16:40:00Z', done_at: '2026-12-02T16:50:00Z', mine: false, can_decide: false }];
+const sha = 'a3f1c2d4e5b60718293a4b5c6d7e8f90112233445566778899aabbccddeeff00';
+RPC.backup_overview = { allowed: true, role: 'architect', can: { set_up: true, approve: true, download: true, run: true }, fresh: true,
+  settings: { schedule: 'weekly', run_hour_utc: 8, keep_count: 8, local_copy: 'storage', storage: { endpoint: 'https://nas.demo-isd.example:9000', bucket: 'k12-backups',
+    region: 'us-east-1', prefix: 'k12stack', has_secret: true, proposed_by: 'Sam Ortiz (synthetic)', approved_by: null, approved_at: null, can_approve: true } },
+  keys: [
+    { id: 'k1', label: 'IT safe, sealed envelope', fingerprint: 'A1B2-C3D4-E5F6-0718', added_by: 'Sam Ortiz (synthetic)', added_at: '2026-12-20T15:00:00Z',
+      approved_by: 'Jo Kim (synthetic)', approved_at: '2026-12-20T16:00:00Z', can_approve: false },
+    { id: 'k2', label: 'Superintendent office safe', fingerprint: '9F8E-7D6C-5B4A-3928', added_by: 'Sam Ortiz (synthetic)', added_at: '2026-12-21T14:00:00Z',
+      approved_by: null, approved_at: null, can_approve: true }],
+  ready_to_run: true,
+  backups: [
+    { id: 'b2', kind: 'on_demand', status: 'failed', requested_at: '2026-12-21T15:00:00Z', requested_by: 'Sam Ortiz (synthetic)', finished_at: '2026-12-21T15:01:00Z', tables: null, rows: null,
+      bytes: null, sha256: null, copied_at: null, copy_error: null, error: 'The storage place did not answer.', downloads: 0 },
+    { id: 'b1', kind: 'scheduled', status: 'ready', requested_at: '2026-12-20T08:17:00Z', requested_by: null, finished_at: '2026-12-20T08:21:00Z', tables: 412, rows: 186420,
+      bytes: 48213504, sha256: sha, copied_at: '2026-12-20T08:22:00Z', copy_error: null, error: null, downloads: 1 }],
+  events: [
+    { at: '2026-12-21T15:01:00Z', action: 'failed', who: null, detail: 'The storage place did not answer.' },
+    { at: '2026-12-21T14:00:00Z', action: 'key_added', who: 'Sam Ortiz (synthetic)', detail: 'Superintendent office safe 9F8E-7D6C-5B4A-3928' },
+    { at: '2026-12-20T08:22:00Z', action: 'downloaded', who: 'Jo Kim (synthetic)', detail: null }] };

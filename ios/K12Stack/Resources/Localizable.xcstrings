@@ -3002,6 +3002,686 @@
           }
         }
       }
+    },
+    "Second sign-in step": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segundo paso de inicio de sesión"
+          }
+        }
+      }
+    },
+    "6-digit code": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de 6 dígitos"
+          }
+        }
+      }
+    },
+    "Authenticator app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App de autenticación"
+          }
+        }
+      }
+    },
+    "Check the code": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar el código"
+          }
+        }
+      }
+    },
+    "Lost your phone? Use your spare app. With no spare, ask your System Architect, Superintendent, a chief or the Director of IT for a reset.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Perdiste tu teléfono? Usa tu app de reserva. Si no tienes una, pide un restablecimiento al Arquitecto del Sistema, al Superintendente, a un jefe o al Director de TI."
+          }
+        }
+      }
+    },
+    "Authenticator app added": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App de autenticación agregada"
+          }
+        }
+      }
+    },
+    "Set up an authenticator app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar una app de autenticación"
+          }
+        }
+      }
+    },
+    "Getting a code ready": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando un código"
+          }
+        }
+      }
+    },
+    "Add to Passwords on this iPhone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar a Contraseñas en este iPhone"
+          }
+        }
+      }
+    },
+    "QR code to scan with an authenticator app on another device": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código QR para escanear con una app de autenticación en otro dispositivo"
+          }
+        }
+      }
+    },
+    "Setup key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de configuración"
+          }
+        }
+      }
+    },
+    "Copied for 2 minutes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiada por 2 minutos"
+          }
+        }
+      }
+    },
+    "Copy the setup key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar la clave de configuración"
+          }
+        }
+      }
+    },
+    "1. Add K12 Stack to an authenticator app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Agrega K12 Stack a una app de autenticación"
+          }
+        }
+      }
+    },
+    "On this iPhone, Add to Passwords puts the codes in Apple's Passwords app. On another device, scan the QR code. Google Authenticator, Microsoft Authenticator and 1Password work too. Keep the setup key private: anyone with it can make your codes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este iPhone, Agregar a Contraseñas pone los códigos en la app Contraseñas de Apple. En otro dispositivo, escanea el código QR. También funcionan Google Authenticator, Microsoft Authenticator y 1Password. Mantén privada la clave de configuración: cualquiera que la tenga puede generar tus códigos."
+          }
+        }
+      }
+    },
+    "2. Enter the code it shows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Escribe el código que muestra"
+          }
+        }
+      }
+    },
+    "Your authenticator app is set up.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu app de autenticación está configurada."
+          }
+        }
+      }
+    },
+    "Add a spare app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar una app de reserva"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        }
+      }
+    },
+    "Add a spare": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar una de reserva"
+          }
+        }
+      }
+    },
+    "A spare is a second authenticator app on another device, such as an iPad or a password manager. If you lose this phone, the spare signs you in. Without one, two administrators must approve a reset.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una app de reserva es una segunda app de autenticación en otro dispositivo, como un iPad o un gestor de contraseñas. Si pierdes este teléfono, la de reserva te permite entrar. Sin ella, dos administradores deben aprobar un restablecimiento."
+          }
+        }
+      }
+    },
+    "Enter a code again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe un código de nuevo"
+          }
+        }
+      }
+    },
+    "The demo district doesn't use a second sign-in step.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El distrito de demostración no usa un segundo paso de inicio de sesión."
+          }
+        }
+      }
+    },
+    "Your district's rule": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La regla de tu distrito"
+          }
+        }
+      }
+    },
+    "Sign-in resets": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecimientos de inicio de sesión"
+          }
+        }
+      }
+    },
+    "Backups": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copias de seguridad"
+          }
+        }
+      }
+    },
+    "Sign-in security": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguridad del inicio de sesión"
+          }
+        }
+      }
+    },
+    "After you sign in, K12 Stack asks for a 6-digit code from an authenticator app. A stolen password alone can't get in. Add a spare on another device in case you lose this phone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de iniciar sesión, K12 Stack pide un código de 6 dígitos de una app de autenticación. Una contraseña robada no basta para entrar. Agrega una de reserva en otro dispositivo por si pierdes este teléfono."
+          }
+        }
+      }
+    },
+    "Who must use it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién debe usarlo"
+          }
+        }
+      }
+    },
+    "Time to set it up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plazo para configurarlo"
+          }
+        }
+      }
+    },
+    "Ask again for a code after": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir el código de nuevo después de"
+          }
+        }
+      }
+    },
+    "Turned on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado"
+          }
+        }
+      }
+    },
+    "Required but not set up yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obligatorio pero sin configurar"
+          }
+        }
+      }
+    },
+    "The System Architect changes this rule on the website. Administrators always need a second sign-in step.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Arquitecto del Sistema cambia esta regla en el sitio web. Los administradores siempre necesitan un segundo paso de inicio de sesión."
+          }
+        }
+      }
+    },
+    "Ask for a reset": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir un restablecimiento"
+          }
+        }
+      }
+    },
+    "Waiting": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En espera"
+          }
+        }
+      }
+    },
+    "Last 90 days": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 90 días"
+          }
+        }
+      }
+    },
+    "No resets in the last 90 days.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay restablecimientos en los últimos 90 días."
+          }
+        }
+      }
+    },
+    "Decline": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechazar"
+          }
+        }
+      }
+    },
+    "Confirm approve": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmar aprobación"
+          }
+        }
+      }
+    },
+    "Confirm decline": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmar rechazo"
+          }
+        }
+      }
+    },
+    "Who they are was checked": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo se verificó su identidad"
+          }
+        }
+      }
+    },
+    "Asked by": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedido por"
+          }
+        }
+      }
+    },
+    "Asked": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedido"
+          }
+        }
+      }
+    },
+    "Person": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persona"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir"
+          }
+        }
+      }
+    },
+    "No one resets their own sign-in.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie restablece su propio inicio de sesión."
+          }
+        }
+      }
+    },
+    "How you checked who they are": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo verificaste su identidad"
+          }
+        }
+      }
+    },
+    "In person": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En persona"
+          }
+        }
+      }
+    },
+    "On a video call": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En una videollamada"
+          }
+        }
+      }
+    },
+    "Called back on the number on file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devolviendo la llamada al número registrado"
+          }
+        }
+      }
+    },
+    "Why the reset is needed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por qué se necesita el restablecimiento"
+          }
+        }
+      }
+    },
+    "Check in person, on a video call, or by calling back the number on file. Never on the word of an email or a text.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica en persona, en una videollamada o devolviendo la llamada al número registrado. Nunca por lo que diga un correo o un mensaje de texto."
+          }
+        }
+      }
+    },
+    "Ask for the reset": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir el restablecimiento"
+          }
+        }
+      }
+    },
+    "A different administrator must approve it within a day. Then every authenticator app on their account is removed.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro administrador debe aprobarlo en un día. Después se quitan todas las apps de autenticación de su cuenta."
+          }
+        }
+      }
+    },
+    "Loading backups": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando copias de seguridad"
+          }
+        }
+      }
+    },
+    "Run a backup now?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Hacer una copia de seguridad ahora?"
+          }
+        }
+      }
+    },
+    "Run now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer ahora"
+          }
+        }
+      }
+    },
+    "It copies the district's records and seals the copy so only the district's backup keys can open it. Up to four can be run by hand each day.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia los registros del distrito y sella la copia para que solo las claves de respaldo del distrito puedan abrirla. Se pueden hacer hasta cuatro a mano cada día."
+          }
+        }
+      }
+    },
+    "Last backup": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última copia"
+          }
+        }
+      }
+    },
+    "Schedule": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horario"
+          }
+        }
+      }
+    },
+    "The district's copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia del distrito"
+          }
+        }
+      }
+    },
+    "On the server": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el servidor"
+          }
+        }
+      }
+    },
+    "Keys": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claves"
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial"
+          }
+        }
+      }
+    },
+    "No backups yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay copias de seguridad."
+          }
+        }
+      }
+    },
+    "Backup keys, where copies go, approvals and downloads are on the website.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las claves de respaldo, el destino de las copias, las aprobaciones y las descargas están en el sitio web."
+          }
+        }
+      }
+    },
+    "Set up now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar ahora"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1,0 +1,2 @@
+schedule,keep_count,local_copy,run_hour_utc,storage_endpoint,storage_bucket,storage_region,storage_prefix
+weekly,8,download,8,,,,k12stack
