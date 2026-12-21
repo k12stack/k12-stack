@@ -109,7 +109,7 @@ test('the model is told about safety and the work order', () => {
 test('personal details are taken out, and the work stays in', async () => {
   const { scrub } = await import('./pii.js');
   const cases = [
-    ['Call Ms. Garcia at 281-555-0142 or jgarcia@fbisd.example', ['Garcia', '555', 'jgarcia']],
+    ['Call Ms. Garcia at 281-555-0142 or jgarcia@district.example', ['Garcia', '555', 'jgarcia']],
     ['Student Juan Perez, ID 1234567, DOB 04/12/2014, lives at 1200 Oak Hollow Dr', ['Juan', 'Perez', '1234567', '2014', 'Oak Hollow']],
     ['SSN 123-45-6789 and card 4111 1111 1111 1111', ['6789', '4111']],
   ];
