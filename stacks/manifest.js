@@ -1193,7 +1193,8 @@ export default {
       ],
       "mounts": [],
       "seeds": [
-        "demo_elevate.sql"
+        "demo_elevate.sql",
+        "demo_elevate_screens.sql"
       ],
       "demoRoles": [
         "Director of Educator Effectiveness",

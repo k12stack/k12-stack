@@ -41,17 +41,14 @@ const WEB_ONLY = {
 const NOT_YET = {
   business_office: ["Overview", "Budget", "Next year's budget", "Chart of accounts", "Requisitions", "Purchase orders", "Contracts", "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger", "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants", "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation", "Switching over"],
   planning_funding: ["Overview", "Plans", "Funding", "Progress", "Reviews", "Committees", "What the law asks", "Compliance", "Grants", "Evidence", "Requirement library", "Priorities"],
-  hr: ["Overview", "People", "Positions", "Hiring", "Credentials", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Kiosk", "Relations", "Onboarding", "My HR", "Jobs", "My hiring"],
-  campus: ["My day", "My HR", "Absences", "Subs", "Staff", "Access", "Sub jobs", "My schedule", "My profile"],
   learning: ["My classes", "Gradebook", "Grading alerts", "Progress notices", "Library", "Campus", "Notice tracker", "Eligibility", "TEKS coverage", "Material reviews", "Class tools", "Rosters", "Connections", "TEKS", "Courses"],
   student_records: ["Students", "Families", "Enrollment", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Data protection"],
-  elevate: ["Overview", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules"],
   technology: ["Overview", "Equipment", "Supplies", "Replacement plan", "Purchasing", "Network", "Cybersecurity", "Team", "Automations"],
   governance: ["Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings", "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Calendar"],
   public_information: ["Overview", "Requests", "Discovery", "Review", "Department work", "Legal", "Connectors"],
   communications: ["Overview", "Compose", "Messages", "Alerts", "Audiences"],
 };
-const BACKLOG_MOST = 141;
+const BACKLOG_MOST = 101;
 
 const menuScreens = () => manifest.stacks.flatMap((s) =>
   [...new Set(Object.values(s.menus || {}).flat())].map((screen) => `${s.id}/${screen}`));

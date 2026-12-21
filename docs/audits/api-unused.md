@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-293 functions:
+308 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -31,8 +31,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_opening_balance_line`
 - `add_to_deposit`
 - `add_work_order_photo`
-- `ai_district_key_remove`
-- `ai_district_key_save`
 - `ai_internal_server_remove`
 - `ai_internal_server_save`
 - `ai_internal_server_status`
@@ -55,6 +53,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `budget_amendment_effect`
 - `calc_federal_withholding`
 - `calc_fica`
+- `campus_app_access`
+- `campus_app_leave_types`
+- `campus_app_request_options`
 - `campus_may`
 - `campus_of`
 - `campus_overview`
@@ -124,6 +125,20 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `governance_transcription_gate`
 - `hiring_access`
 - `hold_pia_records`
+- `hr_app_calendars`
+- `hr_app_clearances`
+- `hr_app_credentials`
+- `hr_app_hiring`
+- `hr_app_kiosk`
+- `hr_app_leave`
+- `hr_app_my_hiring`
+- `hr_app_onboarding`
+- `hr_app_overview`
+- `hr_app_pay_rates`
+- `hr_app_people`
+- `hr_app_positions`
+- `hr_app_relations`
+- `hr_app_time`
 - `hr_can_see`
 - `hr_pay_visible`
 - `hr_reports_to`
