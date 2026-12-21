@@ -339,6 +339,7 @@ final class AppModel {
     private func useCopy(_ copy: OfflineCopy) {
         let pending = OfflineStore.pending
         if let saved = copy.work { work = WorkItem.list(from: saved) }
+        if let saved = copy.areas { areas = AppArea.list(saved) }
         workOrders = copy.workOrderList(pending: pending)
         offlineWords = copy.offlineWords()
         waitingChanges = pending.count
@@ -428,6 +429,8 @@ final class AppModel {
             return
         } catch {}
         offlineWords = nil
+        // The Areas list doesn't wait on the rest: it is asked for now, beside the other lists, not after them.
+        let areasLoaded = Task { await loadAreas() }
         await sendWaiting()
         if let found = try? await assistant.offers() {
             offers = found
@@ -436,17 +439,25 @@ final class AppModel {
             arrivalRead = true
             await loadArrivalNotices()
         }
-        await loadWorkOrders()
-        await loadITTickets()
+        let workOrdersLoaded = Task { await loadWorkOrders() }
+        let ticketsLoaded = Task { await loadITTickets() }
         await loadSharing()
-        await loadAreas()
+        await workOrdersLoaded.value
+        await ticketsLoaded.value
+        await areasLoaded.value
         showDueMileage()
     }
 
-    /// The person's Areas list. A district whose database is older than the app has none yet.
+    /// The person's Areas list. A district whose database is older than the app has none yet. The list kept from the
+    /// last time shows at once, for the same person only, and the fresh one replaces it when it comes.
     func loadAreas() async {
+        if areas.isEmpty, let me, let copy = OfflineStore.copy, copy.name == me.name, copy.roleLabel == me.roleLabel,
+           let saved = copy.areas {
+            areas = AppArea.list(saved)
+        }
         guard let reply = try? await backend.call(.my_app_areas, .object([:])) else { return }
         areas = AppArea.list(reply)
+        keepCopy { $0.areas = reply }
     }
 
     // MARK: Sharing location with supervisors
