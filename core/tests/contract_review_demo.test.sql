@@ -109,7 +109,7 @@ select cr_as('pur_buyer');
 select t_ok(cr_todo() = array['Contract:' || :'gid'], 'It is on Purchasing''s list once');
 select t_ok(clear_contract_review(:'gid') ->> 'reason' like '% things are still open: %', 'It is not cleared while anything is open');
 select t_ok(answer_contract_finding(:'gid', 'P-INSURANCE', 'Confirmed') ->> 'reason' = 'Say what you checked and where it is.', 'Waving through a problem takes a reason');
-select t_ok(answer_contract_finding(:'gid', 'TX-PIA', 'Confirmed') ->> 'reason' = 'That check needs no answer.', 'A check that passed needs none');
+select t_ok(answer_contract_finding(:'gid', 'TX-PIA', 'Confirmed') ->> 'reason' like 'That check needs no answer.%', 'A check that passed needs none');
 select answer_contract_finding(:'gid', 'P-INSURANCE', 'Fix it', 'Ask Brightline for the 2027 certificate') as x \gset
 select t_ok((:'x'::jsonb ->> 'allowed')::boolean and (cr_f(:'gid', 'P-INSURANCE') ->> 'open')::boolean, 'Fix it keeps it open');
 select count(answer_contract_finding(:'gid', x ->> 'id', 'Confirmed', 'Checked today')) from jsonb_array_elements(contract_review(:'gid') -> 'findings') x where (x ->> 'open')::boolean;

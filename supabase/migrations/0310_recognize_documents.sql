@@ -58,7 +58,7 @@ create or replace function _doc_missing(p_doc jsonb) returns text
 language plpgsql stable security definer set search_path = public as $$
 declare sha text := lower(p_doc ->> 'sha256'); there boolean := true;
 begin
-  if p_doc is null or jsonb_typeof(p_doc) <> 'object' or coalesce(sha, '') !~ '^[0-9a-f]{64}$' then return 'Add the document first.'; end if;
+  if p_doc is null or jsonb_typeof(p_doc) <> 'object' or coalesce(sha, '') !~ '^[0-9a-f]{64}$' then return 'There is no document yet. Choose a file or take a photo.'; end if;
   if not _doc_ext_ok(p_doc ->> 'ext') then return 'That file is not one K12 Stack keeps. Use a PDF, a photo, or a Word, Excel or PowerPoint file.'; end if;
   if to_regclass('storage.objects') is not null then
     execute 'select exists (select 1 from storage.objects where bucket_id = $1 and name = $2)' into there
@@ -384,7 +384,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare t text := left(coalesce(p_text, ''), 400000); top text; k record; best text; best_n int := 0; next_n int := 0; kinds jsonb; why jsonb; f jsonb; sure text; seen timestamptz;
 begin
   if current_person_id() is null or coalesce(current_level(), -1) not between 1 and 5 then
-    return jsonb_build_object('allowed', false, 'reason', 'Only district staff can send in documents.');
+    return jsonb_build_object('allowed', false, 'reason', 'Only district staff can send in documents. Sign in with your staff account.');
   end if;
   if p_kind is not null and p_kind <> 'other' and not exists (select 1 from document_kinds where id = p_kind) then
     return jsonb_build_object('allowed', false, 'reason', 'Choose one of the kinds on the list.');
@@ -462,10 +462,10 @@ begin
   bad := _doc_missing(p_doc);
   if bad is not null then return jsonb_build_object('allowed', false, 'reason', bad); end if;
   begin amt := round((p_facts ->> 'amount')::numeric, 2); d := (p_facts ->> 'date')::date; exception when others then
-    return jsonb_build_object('allowed', false, 'reason', 'Check the amount and the date.'); end;
-  if not coalesce(amt > 0 and amt < 1000000, false) then return jsonb_build_object('allowed', false, 'reason', 'Enter what you paid.'); end if;   -- "NaN" sorts above every number
+    return jsonb_build_object('allowed', false, 'reason', 'Check the amount and the date. One of them is not a number or a day.'); end;
+  if not coalesce(amt > 0 and amt < 1000000, false) then return jsonb_build_object('allowed', false, 'reason', 'Enter what you paid. It is the total on the receipt.'); end if;   -- "NaN" sorts above every number
   if d is null or d < '2000-01-01' or d > (now() at time zone _tz())::date then return jsonb_build_object('allowed', false, 'reason', 'Enter the day on the receipt. It cannot be later than today.'); end if;
-  if m = '' then return jsonb_build_object('allowed', false, 'reason', 'Say who you paid.'); end if;
+  if m = '' then return jsonb_build_object('allowed', false, 'reason', 'Say who you paid. It is the name at the top of the receipt.'); end if;
   if nullif(trim(p_facts ->> 'purpose'), '') is null then return jsonb_build_object('allowed', false, 'reason', 'Say what it was for. Whoever approves it reads this.'); end if;
   if coalesce(p_facts ->> 'kind', 'Other') not in ('Lodging', 'Registration', 'Other') then
     return jsonb_build_object('allowed', false, 'reason', 'A receipt is lodging, registration or other. Mileage and per diem are worked out from the district''s rates.');
@@ -502,7 +502,7 @@ begin
   ln := (r ->> 'line')::int;
   doc := _uploaded_doc(p_doc, format('Receipt, %s, %s', m, to_char(d, 'YYYY-MM-DD')), 'receipt',
                        jsonb_build_array(jsonb_build_object('kind', 'expense_report', 'id', rid), jsonb_build_object('kind', 'expense_line', 'id', rid || '-' || ln)));
-  if not coalesce((doc ->> 'allowed')::boolean, false) then raise exception '%', coalesce(doc ->> 'reason', 'The receipt could not be filed.'); end if;
+  if not coalesce((doc ->> 'allowed')::boolean, false) then raise exception '%', coalesce(doc ->> 'reason', 'The receipt could not be filed. Try again.'); end if;
   if coalesce((p_facts ->> 'send')::boolean, false) then
     r := submit_expense_report(rid);
     -- The line and its receipt stay. Only the sending did not happen, and the person is told why.
@@ -523,13 +523,13 @@ declare me uuid := current_person_id(); l record; bad text; doc jsonb; was text;
 begin
   select cl.merchant, cl.amount, cl.posted_on, s.status, c.holder into l
     from card_lines cl join card_statements s on s.id = cl.statement join purchasing_cards c on c.id = s.card where cl.statement = p_statement and cl.line = p_line;
-  if not found or me is null or l.holder <> me then return refuse('finance.card.code', 'That charge is not on your card.', p_statement); end if;
+  if not found or me is null or l.holder <> me then return refuse('finance.card.code', 'That charge is not on your card. The person who holds the card adds its receipts.', p_statement); end if;
   if l.status <> 'Imported' then return jsonb_build_object('allowed', false, 'reason', format('%s is approved, so its charges no longer change. Ask Accounts Payable.', p_statement)); end if;
   bad := _doc_missing(p_doc);
   if bad is not null then return jsonb_build_object('allowed', false, 'reason', bad); end if;
   perform _doc_lock(p_doc);
   select x ->> 'id' into was from documents d, jsonb_array_elements(d.links) x where d.sha256 = lower(p_doc ->> 'sha256') and x ->> 'kind' in ('expense_report', 'card_line') limit 1;
-  if was is not null then return refuse('finance.card.code', format('This exact receipt was already used on %s.', was), was); end if;
+  if was is not null then return refuse('finance.card.code', format('This exact receipt was already used on %s. Use the receipt for this charge.', was), was); end if;
   doc := _uploaded_doc(p_doc, format('Receipt, %s, %s', l.merchant, to_char(l.posted_on, 'YYYY-MM-DD')), 'receipt', jsonb_build_array(jsonb_build_object('kind', 'card_line', 'id', p_statement || '-' || p_line)));
   if not coalesce((doc ->> 'allowed')::boolean, false) then return doc; end if;
   perform write_audit('finance.card.code', 'Allowed', format('Receipt filed on %s line %s', p_statement, p_line));
@@ -595,7 +595,7 @@ create or replace function delivery_form(p_text text default null, p_po text def
 language plpgsql stable security definer set search_path = public as $$
 declare me uuid := current_person_id(); po purchase_orders; ven text; orders jsonb; lines jsonb; extra jsonb; stop text; want text := coalesce(_po_id(p_po), _doc_po(p_text));
 begin
-  if me is null or coalesce(current_level(), -1) not between 1 and 5 then return jsonb_build_object('allowed', false, 'reason', 'Only district staff receive orders.'); end if;
+  if me is null or coalesce(current_level(), -1) not between 1 and 5 then return jsonb_build_object('allowed', false, 'reason', 'Only district staff receive orders. Sign in with your staff account.'); end if;
   select * into po from purchase_orders where id = want;
   if po.id is not null and not _po_visible(po) then po := null; end if;
   select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'vendor', v.name, 'amount', o.amount, 'what', q.title,
@@ -624,12 +624,12 @@ create or replace function record_delivery(p_po text, p_lines jsonb, p_doc jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); po purchase_orders; stop text; x jsonb; l record; q numeric; got jsonb := '[]'; has_lines boolean; whole boolean; r jsonb; doc jsonb; did text; bad text; it uuid; loc uuid; v_hand numeric; used record;
 begin
-  if me is null or coalesce(current_level(), -1) not between 1 and 5 then return refuse('procurement.goods.receive', 'Only district staff receive orders.', p_po); end if;
+  if me is null or coalesce(current_level(), -1) not between 1 and 5 then return refuse('procurement.goods.receive', 'Only district staff receive orders. Sign in with your staff account.', p_po); end if;
   if p_doc is not null then bad := _doc_missing(p_doc); if bad is not null then return jsonb_build_object('allowed', false, 'reason', bad); end if; end if;
-  if jsonb_typeof(coalesce(p_lines, '[]')) <> 'array' then return jsonb_build_object('allowed', false, 'reason', 'Count what arrived first.'); end if;
+  if jsonb_typeof(coalesce(p_lines, '[]')) <> 'array' then return jsonb_build_object('allowed', false, 'reason', 'Nothing is counted yet. Enter how many of each arrived.'); end if;
   if p_po is not null then
     select * into po from purchase_orders where id = p_po and org_id = current_org() for update;
-    if not found or not _po_visible(po) then return jsonb_build_object('allowed', false, 'reason', 'That order is not one you can see.'); end if;
+    if not found or not _po_visible(po) then return jsonb_build_object('allowed', false, 'reason', 'That order is not one you can see. Ask Purchasing for its number.'); end if;
     stop := _receive_stop(po);
     if stop is not null then return refuse('procurement.goods.receive', stop, p_po); end if;
     has_lines := exists (select 1 from requisition_lines where requisition = po.requisition);
@@ -648,12 +648,12 @@ begin
   end if;
   -- Everything is checked before anything moves.
   for x in select * from jsonb_array_elements(coalesce(p_lines, '[]')) loop
-    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,9}(\.[0-9]{1,2})?$' then return jsonb_build_object('allowed', false, 'reason', 'Each count is a number, zero or more.'); end if;
+    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,9}(\.[0-9]{1,2})?$' then return jsonb_build_object('allowed', false, 'reason', 'Each count is a number, zero or more. Fix the one that is not.'); end if;
     q := (x ->> 'qty')::numeric;
-    if x ? 'line' and coalesce(x ->> 'line', '') !~ '^[1-9][0-9]{0,17}$' then return jsonb_build_object('allowed', false, 'reason', 'One of those lines is not on this order.'); end if;
+    if x ? 'line' and coalesce(x ->> 'line', '') !~ '^[1-9][0-9]{0,17}$' then return jsonb_build_object('allowed', false, 'reason', 'One of those lines is not on this order. Open the order again and count from there.'); end if;
     if x ? 'line' then
       select rl.*, r2.name into l from requisition_lines rl join records r2 on r2.id = rl.item where rl.id = (x ->> 'line')::bigint and po.id is not null and rl.requisition = po.requisition;
-      if not found then return jsonb_build_object('allowed', false, 'reason', 'One of those lines is not on this order.'); end if;
+      if not found then return jsonb_build_object('allowed', false, 'reason', 'One of those lines is not on this order. Open the order again and count from there.'); end if;
       if q > l.qty - l.received_qty then
         return jsonb_build_object('allowed', false, 'reason', format('%s: you counted %s and the order has %s left to come. Receive %s, and ask Purchasing what to do with the rest.', l.name, _qty(q), _qty(l.qty - l.received_qty), _qty(l.qty - l.received_qty)));
       end if;
@@ -689,7 +689,7 @@ begin
   if p_doc is not null then
     doc := _uploaded_doc(p_doc, case when po.id is not null then 'Packing slip, ' || po.id else 'Packing slip, ' || did end, 'packing_slip',
       jsonb_build_array(jsonb_build_object('kind', 'delivery', 'id', did)) || case when po.id is not null then jsonb_build_array(jsonb_build_object('kind', 'purchase_order', 'id', po.id)) else '[]'::jsonb end);
-    if not coalesce((doc ->> 'allowed')::boolean, false) then raise exception '%', coalesce(doc ->> 'reason', 'The packing slip could not be filed.'); end if;
+    if not coalesce((doc ->> 'allowed')::boolean, false) then raise exception '%', coalesce(doc ->> 'reason', 'The packing slip could not be filed. Try again.'); end if;
     update po_deliveries set document = (doc ->> 'id')::uuid where id = did;
   end if;
   if whole then
@@ -714,7 +714,7 @@ select o.id, t.topic, t.subject, t.body from organizations o, notification_topic
 
 create or replace function vendor_matches(p_text text) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select case when current_person_id() is null or coalesce(current_level(), -1) not between 1 and 5 then jsonb_build_object('allowed', false, 'reason', 'Only district staff can send in documents.')
+  select case when current_person_id() is null or coalesce(current_level(), -1) not between 1 and 5 then jsonb_build_object('allowed', false, 'reason', 'Only district staff can send in documents. Sign in with your staff account.')
   else jsonb_build_object('allowed', true, 'fits', (select coalesce(jsonb_agg(jsonb_build_object('key', f.key, 'name', f.name)), '[]') from _vendor_fits(p_text) f),
     'vendors', (select coalesce(jsonb_agg(jsonb_build_object('key', key, 'name', name) order by name), '[]') from records where kind = 'vendor' and not data ? 'employee')) end
 $$;
@@ -723,7 +723,7 @@ create or replace function file_vendor_paper(p_vendor_key text, p_item text, p_e
 language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); ven records; bad text; doc jsonb; r jsonb; label text; who uuid; buys boolean;
 begin
-  if me is null or coalesce(current_level(), -1) not between 1 and 5 then return jsonb_build_object('allowed', false, 'reason', 'Only district staff can send in documents.'); end if;
+  if me is null or coalesce(current_level(), -1) not between 1 and 5 then return jsonb_build_object('allowed', false, 'reason', 'Only district staff can send in documents. Sign in with your staff account.'); end if;
   label := case p_item when 'insurance' then 'insurance certificate' when 'conflict_disclosure' then 'conflict of interest questionnaire' when 'interested_parties' then 'certificate of interested parties' end;
   if label is null then return refuse('procurement.vendor.compliance', 'K12 Stack files insurance certificates, conflict questionnaires and certificates of interested parties. A W-9 is never uploaded, because it carries a whole tax id.', p_item); end if;
   select * into ven from records where kind = 'vendor' and key = p_vendor_key;
@@ -760,7 +760,7 @@ begin
   if bad is not null then return jsonb_build_object('allowed', false, 'reason', bad); end if;
   if p_po is not null then
     select * into po from purchase_orders where id = p_po and org_id = current_org();
-    if not found or not _po_visible(po) then return jsonb_build_object('allowed', false, 'reason', 'That order is not one you can see.'); end if;
+    if not found or not _po_visible(po) then return jsonb_build_object('allowed', false, 'reason', 'That order is not one you can see. Ask Purchasing for its number.'); end if;
   end if;
   doc := _uploaded_doc(p_doc, t, p_kind, case when po.id is not null then jsonb_build_array(jsonb_build_object('kind', 'purchase_order', 'id', po.id)) else '[]'::jsonb end);
   if not coalesce((doc ->> 'allowed')::boolean, false) then return doc; end if;

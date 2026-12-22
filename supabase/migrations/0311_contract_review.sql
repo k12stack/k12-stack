@@ -748,14 +748,14 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); x contract_reviews; a jsonb; f jsonb; note text := nullif(left(trim(p_note), 1000), '');
 begin
   select * into x from contract_reviews where id = p_id and org_id = current_org() for update;
-  if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not in review.'); end if;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not in review. Open Contract review and choose it from the list.'); end if;
   a := authorize('procurement.contract.review', dept_for('purchasing'), null, x.submitters);
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if x.status <> 'In review' then return jsonb_build_object('allowed', false, 'reason', format('%s is %s, so its answers no longer change.', p_id, lower(x.status))); end if;
+  if x.status <> 'In review' then return jsonb_build_object('allowed', false, 'reason', format('%s is %s, so its answers no longer change. Send it back first if one is wrong.', p_id, lower(x.status))); end if;
   select y into f from jsonb_array_elements(_contract_marked(x)) y where y ->> 'id' = p_finding;
   if f is null then return jsonb_build_object('allowed', false, 'reason', 'That check is not part of this review any more. Open it again.'); end if;
-  if f ->> 'state' not in ('Missing', 'Problem', 'A person decides') then return jsonb_build_object('allowed', false, 'reason', 'That check needs no answer.'); end if;
-  if p_answer is null or p_answer not in ('Confirmed', 'Does not apply', 'Fix it', 'Ask counsel', 'Counsel answered') then return jsonb_build_object('allowed', false, 'reason', 'Choose an answer.'); end if;
+  if f ->> 'state' not in ('Missing', 'Problem', 'A person decides') then return jsonb_build_object('allowed', false, 'reason', 'That check needs no answer. Only a problem, something missing or a question does.'); end if;
+  if p_answer is null or p_answer not in ('Confirmed', 'Does not apply', 'Fix it', 'Ask counsel', 'Counsel answered') then return jsonb_build_object('allowed', false, 'reason', 'No answer was chosen. Choose one from the list.'); end if;
   if coalesce((f ->> 'counsel')::boolean, false) and p_answer in ('Confirmed', 'Does not apply') then
     return refuse('procurement.contract.review', 'This is a question of law, so counsel answers it. Choose Ask counsel, or Counsel answered with who answered and what they said.', p_id);
   end if;
@@ -773,14 +773,14 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); x contract_reviews; a jsonb; f jsonb; n int;
 begin
   select * into x from contract_reviews where id = p_id and org_id = current_org() for update;
-  if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not in review.'); end if;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not in review. Open Contract review and choose it from the list.'); end if;
   a := authorize('procurement.contract.review', dept_for('purchasing'), null, x.submitters);
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if x.status <> 'In review' then return jsonb_build_object('allowed', false, 'reason', format('%s is already %s.', p_id, lower(x.status))); end if;
+  if x.status <> 'In review' then return jsonb_build_object('allowed', false, 'reason', format('%s is already %s. Open it to see who has it now.', p_id, lower(x.status))); end if;
   if x.file_ext <> 'pdf' then return refuse('procurement.contract.review', 'What is signed is a PDF. Save the final copy as a PDF, replace the file here, and clear that one.', p_id); end if;
   f := _contract_marked(x); n := _contract_open(f);
   if n > 0 then
-    return refuse('procurement.contract.review', format('%s still open: %s.', initcap(left(_contract_things(n), 1)) || substr(_contract_things(n), 2) || case when n = 1 then ' is' else ' are' end,
+    return refuse('procurement.contract.review', format('%s still open: %s. Answer each one first.', initcap(left(_contract_things(n), 1)) || substr(_contract_things(n), 2) || case when n = 1 then ' is' else ' are' end,
       (select string_agg(y ->> 'name', ', ') from (select y from jsonb_array_elements(f) y where (y ->> 'open')::boolean limit 5) z)), p_id);
   end if;
   update contract_reviews set status = 'Cleared', decided_by = me, decided_at = now(), decided_note = nullif(left(trim(p_note), 1000), ''), result = f,
@@ -800,10 +800,10 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); x contract_reviews; a jsonb;
 begin
   select * into x from contract_reviews where id = p_id and org_id = current_org() for update;
-  if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not in review.'); end if;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not in review. Open Contract review and choose it from the list.'); end if;
   a := authorize('procurement.contract.review', dept_for('purchasing'), null, x.submitters);
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if x.status not in ('In review', 'Cleared') then return jsonb_build_object('allowed', false, 'reason', format('%s is already %s.', p_id, lower(x.status))); end if;
+  if x.status not in ('In review', 'Cleared') then return jsonb_build_object('allowed', false, 'reason', format('%s is already %s. Open it to see who has it now.', p_id, lower(x.status))); end if;
   if x.status = 'Cleared' and _contract_out(x.sha256) then return refuse('procurement.contract.review', 'This file is already out for signature or signed. Void that envelope in Signatures first.', p_id); end if;
   if nullif(trim(p_note), '') is null then return jsonb_build_object('allowed', false, 'reason', 'Say what needs to change. The sender reads this.'); end if;
   update contract_reviews set status = 'Sent back', decided_by = me, decided_at = now(), decided_note = left(trim(p_note), 1000),
@@ -843,19 +843,19 @@ language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('procurement.contract.rules', dept_for('purchasing')); rid uuid := nullif(p_fields ->> 'id', '')::uuid; t text[]; ph text[]; n numeric; was contract_local_rules; swap uuid;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if length(trim(coalesce(p_fields ->> 'title', ''))) not between 3 and 120 then return jsonb_build_object('allowed', false, 'reason', 'Give the rule a short name.'); end if;
-  if length(trim(coalesce(p_fields ->> 'asks', ''))) not between 3 and 600 then return jsonb_build_object('allowed', false, 'reason', 'Say what the rule asks.'); end if;
-  if length(trim(coalesce(p_fields ->> 'policy', ''))) not between 2 and 160 then return jsonb_build_object('allowed', false, 'reason', 'Say where it is written down, like CH(LOCAL) or the purchasing manual and its section.'); end if;
+  if length(trim(coalesce(p_fields ->> 'title', ''))) not between 3 and 120 then return jsonb_build_object('allowed', false, 'reason', 'Give the rule a short name. Use 3 to 120 letters.'); end if;
+  if length(trim(coalesce(p_fields ->> 'asks', ''))) not between 3 and 600 then return jsonb_build_object('allowed', false, 'reason', 'Say what the rule asks. One sentence is enough.'); end if;
+  if length(trim(coalesce(p_fields ->> 'policy', ''))) not between 2 and 160 then return jsonb_build_object('allowed', false, 'reason', 'Say where the rule is written down. A policy code like CH(LOCAL) or a section of the purchasing manual works.'); end if;
   t := array(select jsonb_array_elements_text(case when jsonb_typeof(p_fields -> 'types') = 'array' then p_fields -> 'types' else '[]' end));
-  if not t <@ _contract_types() then return jsonb_build_object('allowed', false, 'reason', 'Choose the kinds of contract from the list.'); end if;
+  if not t <@ _contract_types() then return jsonb_build_object('allowed', false, 'reason', 'One of those kinds of contract is not on the list. Choose from the list, or leave it blank for every kind.'); end if;
   ph := array(select left(trim(z), 200) from jsonb_array_elements_text(case when jsonb_typeof(p_fields -> 'phrases') = 'array' then p_fields -> 'phrases' else '[]' end) z where trim(z) <> '');
-  begin n := coalesce(nullif(p_fields ->> 'min_amount', '')::numeric, 0); exception when others then return jsonb_build_object('allowed', false, 'reason', 'The amount is a number.'); end;
-  if n < 0 or n >= 1000000000000 then return jsonb_build_object('allowed', false, 'reason', 'The amount is zero or more.'); end if;
+  begin n := coalesce(nullif(p_fields ->> 'min_amount', '')::numeric, 0); exception when others then return jsonb_build_object('allowed', false, 'reason', 'The amount is not a number. Enter dollars, or leave it blank.'); end;
+  if n < 0 or n >= 1000000000000 then return jsonb_build_object('allowed', false, 'reason', 'The amount is zero or more. Leave it blank for every amount.'); end if;
   -- The same name is the same rule, so loading the file twice does not make two.
   if rid is null then select id into rid from contract_local_rules where lower(title) = lower(trim(p_fields ->> 'title')) and status <> 'Retired' order by status = 'Not confirmed' desc limit 1; end if;
   if rid is not null then
     select * into was from contract_local_rules where id = rid and org_id = current_org() and status <> 'Retired' for update;
-    if not found then return jsonb_build_object('allowed', false, 'reason', 'That rule is not on the list.'); end if;
+    if not found then return jsonb_build_object('allowed', false, 'reason', 'That rule is not on the list. Open the rules again, because someone may have taken it out.'); end if;
     if was.status = 'Confirmed' then
       if (was.title, was.asks, was.policy, was.min_amount, was.types, was.phrases, coalesce(was.fix, '')) is not distinct from (trim(p_fields ->> 'title'), trim(p_fields ->> 'asks'), trim(p_fields ->> 'policy'), n, t, ph, coalesce(trim(p_fields ->> 'fix'), '')) then
         return a || jsonb_build_object('id', rid, 'status', 'Confirmed', 'next', 'Nothing changed, so it stays confirmed.');
@@ -879,8 +879,8 @@ language plpgsql security definer set search_path = public as $$
 declare r contract_local_rules; a jsonb;
 begin
   select * into r from contract_local_rules where id = p_id and org_id = current_org() for update;
-  if not found or r.status = 'Retired' then return jsonb_build_object('allowed', false, 'reason', 'That rule is not on the list.'); end if;
-  if p_decision is null or p_decision not in ('Confirmed', 'Retired') then return jsonb_build_object('allowed', false, 'reason', 'Confirm the rule or retire it.'); end if;
+  if not found or r.status = 'Retired' then return jsonb_build_object('allowed', false, 'reason', 'That rule is not on the list. Open the rules again, because someone may have taken it out.'); end if;
+  if p_decision is null or p_decision not in ('Confirmed', 'Retired') then return jsonb_build_object('allowed', false, 'reason', 'Choose what to do with the rule. Confirm it, or take it out.'); end if;
   a := authorize('procurement.contract.rules', dept_for('purchasing'), null, case when p_decision = 'Confirmed' then array[r.entered_by] else '{}' end);
   if not (a ->> 'allowed')::boolean then return a; end if;
   -- Taking a confirmed rule out takes two people, as putting it in did.
