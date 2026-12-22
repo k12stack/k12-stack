@@ -653,6 +653,52 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case take_attendance
     case transfer_student
     case withdraw_student
+    // Technology screens (0298)
+    case technology_app_overview
+    case technology_app_supplies
+    case technology_app_replacement
+    case technology_app_plan_lines
+    case technology_app_purchasing
+    case technology_app_team
+    case technology_app_automations
+    case equipment_search
+    case save_device
+    case request_restock
+    case adjust_it_stock
+    case create_replacement_plan
+    case adopt_replacement_plan
+    case archive_replacement_plan
+    case receive_po
+    case approve_department_requisition
+    case return_department_requisition
+    case team_locations
+    case net_overview
+    case net_search
+    case net_ups_list
+    case net_node
+    case net_ack
+    case net_open_ticket
+    case net_set_maintenance
+    case net_discovery_state
+    case net_save_discovery_config
+    case net_revoke_collector
+    case net_demo_discover
+    case net_discovered_list
+    case net_apply_discovered
+    case cyber_overview
+    case cyber_run_audit
+    case cyber_set_applies
+    case cyber_record_evidence
+    case cyber_log_incident
+    case cyber_incident_step
+    case cyber_record_training
+    case cyber_update_staff_training
+    case cyber_people_options
+    case cyber_save_settings
+    case cyber_save_app
+    case cyber_save_metric
+    case cyber_clear_prohibited
+    case cyber_audit_run
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

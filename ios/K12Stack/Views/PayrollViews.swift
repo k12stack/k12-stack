@@ -135,6 +135,15 @@ struct AreaScreenView: View {
         case ("student_records", "Discipline"): StudentRecordsDisciplineView()
         case ("student_records", "Special programs"): StudentRecordsSpecialProgramsView()
         case ("student_records", "Data protection"): StudentRecordsDataProtectionView()
+        case ("technology", "Overview"): TechnologyOverviewView()
+        case ("technology", "Equipment"): TechnologyEquipmentView()
+        case ("technology", "Supplies"): TechnologySuppliesView()
+        case ("technology", "Replacement plan"): TechnologyReplacementView()
+        case ("technology", "Purchasing"): TechnologyPurchasingView()
+        case ("technology", "Network"): TechnologyNetworkView()
+        case ("technology", "Cybersecurity"): TechnologyCyberView()
+        case ("technology", "Team"): TechnologyTeamView()
+        case ("technology", "Automations"): TechnologyAutomationsView()
         default:
             ContentUnavailableView(screen.title, systemImage: screen.symbol,
                                    description: Text("This screen comes with the next update of the app."))

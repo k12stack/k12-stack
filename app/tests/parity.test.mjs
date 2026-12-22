@@ -41,12 +41,11 @@ const WEB_ONLY = {
 const NOT_YET = {
   business_office: ["Overview", "Budget", "Next year's budget", "Chart of accounts", "Requisitions", "Purchase orders", "Contracts", "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger", "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants", "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation", "Switching over"],
   planning_funding: ["Overview", "Plans", "Funding", "Progress", "Reviews", "Committees", "What the law asks", "Compliance", "Grants", "Evidence", "Requirement library", "Priorities"],
-  technology: ["Overview", "Equipment", "Supplies", "Replacement plan", "Purchasing", "Network", "Cybersecurity", "Team", "Automations"],
   governance: ["Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings", "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Calendar"],
   public_information: ["Overview", "Requests", "Discovery", "Review", "Department work", "Legal", "Connectors"],
   communications: ["Overview", "Compose", "Messages", "Alerts", "Audiences"],
 };
-const BACKLOG_MOST = 77;
+const BACKLOG_MOST = 68;
 
 const menuScreens = () => manifest.stacks.flatMap((s) =>
   [...new Set(Object.values(s.menus || {}).flat())].map((screen) => `${s.id}/${screen}`));

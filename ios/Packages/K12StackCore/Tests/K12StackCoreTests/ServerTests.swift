@@ -176,7 +176,15 @@ final class ServerTests: XCTestCase {
             "save_course_request", "save_discipline_code", "save_enrollment_code", "save_grading_period", "save_graduation_requirement", "save_plan",
             "save_program_deadline_rule", "save_registration_requirement", "save_schedule_section", "save_school_year", "schedule_overview", "set_case_team",
             "set_grading_period_status", "set_school_day", "set_school_year_status", "set_student_grad_plan", "sis_protection_overview", "start_registration",
-            "student_roster", "student_transcript", "submit_registration", "take_attendance", "transfer_student", "withdraw_student"
+            "student_roster", "student_transcript", "submit_registration", "take_attendance", "transfer_student", "withdraw_student",
+            "technology_app_overview", "technology_app_supplies", "technology_app_replacement", "technology_app_plan_lines", "technology_app_purchasing", "technology_app_team",
+            "technology_app_automations", "equipment_search", "save_device", "request_restock", "adjust_it_stock", "create_replacement_plan",
+            "adopt_replacement_plan", "archive_replacement_plan", "receive_po", "approve_department_requisition", "return_department_requisition", "team_locations",
+            "net_overview", "net_search", "net_ups_list", "net_node", "net_ack", "net_open_ticket",
+            "net_set_maintenance", "net_discovery_state", "net_save_discovery_config", "net_revoke_collector", "net_demo_discover", "net_discovered_list",
+            "net_apply_discovered", "cyber_overview", "cyber_run_audit", "cyber_set_applies", "cyber_record_evidence", "cyber_log_incident",
+            "cyber_incident_step", "cyber_record_training", "cyber_update_staff_training", "cyber_people_options", "cyber_save_settings", "cyber_save_app",
+            "cyber_save_metric", "cyber_clear_prohibited", "cyber_audit_run"
         ])
     }
 

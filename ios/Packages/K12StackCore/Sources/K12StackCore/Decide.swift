@@ -66,6 +66,20 @@ public struct Decision: Sendable, Equatable {
                 Option(choice: .decline, label: "Decline", effect: "Denies the requisition. The requester sees your reason.",
                        needsReason: true, call: .decide_requisition),
             ]
+        case ("technology.requisitions", _):
+            // The IT Director's approval of a department purchase (Technology 0025, 0298). approve_department_requisition
+            // checks again that this person may, within their limit, and that they didn't ask for it; going against a
+            // "don't approve" needs a note. Approving moves the department's money toward Finance, so it takes Face ID.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves it for the department, once Face ID confirms it's you. Finance then checks it against contracts and procurement law before a purchase order is issued.",
+                       call: .approve_department_requisition, faceID: true),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to whoever asked.", call: nil),
+                Option(choice: .decline, label: "Return",
+                       effect: "Returns it to whoever asked, with your reason. It isn't ordered.",
+                       needsReason: true, call: .return_department_requisition),
+            ]
+            note = "The department has no hold step for a purchase, so Hold only keeps it on your list."
         case ("capital.pay_apps", "Certify"):
             // A construction manager certifying that the work billed is in place (Capital 0010). The stack checks
             // again that this person may, and that they did not enter it.
@@ -218,6 +232,12 @@ public struct Decision: Sendable, Equatable {
             return .object(["p_req": id, "p_decision": .string(option.choice == .hold ? "Returned" : "Denied"), "p_reason": .string(reason)])
         case .approve_invoice:
             return .object(["p_invoice": id])
+        case .approve_department_requisition:
+            var args: [String: JSONValue] = ["p_req": id]
+            if !reason.isEmpty { args["p_note"] = .string(reason) }
+            return .object(args)
+        case .return_department_requisition:
+            return .object(["p_req": id, "p_reason": .string(reason)])
         case .certify_pay_app, .approve_pay_app:
             return .object(["p_id": id])
         case .return_pay_app:
@@ -282,9 +302,11 @@ public struct Decision: Sendable, Equatable {
         case (.decline, .some(.tr_decide_trip)): return "Denied, with your reason. Whoever asked sees it."
         case (.approve, .some(.post_journal_entry)): return "Posted to the books."
         case (.approve, .some(.create_payment_run)): return "Built a draft payment run. It waits for someone to release it with Face ID."
+        case (.approve, .some(.approve_department_requisition)): return "Approved for the department. It goes to Finance next."
         case (.approve, _): return "Approved."
         case (.decline, .some(.return_pay_app)): return "Sent back to the project manager with your reason."
         case (.decline, .some(.return_inbox_invoice)): return "Sent back to whoever sent it, with your reason."
+        case (.decline, .some(.return_department_requisition)): return "Returned to whoever asked, with your reason."
         case (.hold, nil): return "Held. It stays on your list."
         case (.hold, _): return "Sent back to the requester with your reason."
         case (.decline, _):

@@ -2416,6 +2416,14 @@ struct CampusAccessView: View {
 struct CampusPersonAccessView: View {
     let person: CampusScreens.TeamMember
     let canManage: Bool
+    /// The stack whose access this is: the Employee Stack here, the Information Technology Stack on its Team screen.
+    let app: String
+
+    init(person: CampusScreens.TeamMember, canManage: Bool, app: String = "campus") {
+        self.person = person
+        self.canManage = canManage
+        self.app = app
+    }
 
     @State private var matrix: CampusScreens.Matrix?
     @State private var problem: String?
@@ -2567,7 +2575,7 @@ struct CampusPersonAccessView: View {
 
     private func load() async {
         do {
-            let args: JSONValue = .object(["p_person": .string(person.id), "p_app": .string("campus")])
+            let args: JSONValue = .object(["p_person": .string(person.id), "p_app": .string(app)])
             matrix = CampusScreens.Matrix(json: try await Backend.shared.call(.capability_matrix, args))
             problem = nil
         } catch {
@@ -2602,6 +2610,11 @@ struct CampusPersonAccessView: View {
 struct CampusAddToTeamForm: View {
     let team: CampusScreens.Team?
     let onAdded: @MainActor (String) -> Void
+
+    init(team: CampusScreens.Team?, onAdded: @escaping @MainActor (String) -> Void) {
+        self.team = team
+        self.onAdded = onAdded
+    }
 
     @Environment(\.dismiss) private var dismiss
     @State private var person = ""
