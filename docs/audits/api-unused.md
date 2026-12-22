@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-323 functions:
+318 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -82,6 +82,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `complete_assignment`
 - `confirm_lti_deletion`
 - `connection_check`
+- `contract_review_saved`
 - `control_account`
 - `core_admin`
 - `court_orders_due_for_review`
@@ -109,7 +110,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `eligible_for_disposition`
 - `employee_id_of`
 - `end_supplemental_agreement`
-- `energy_app_bill_upload`
 - `enroll_in_school`
 - `enroll_student`
 - `enter_inbox_invoice`
@@ -151,7 +151,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `import_open_po`
 - `import_pay_stub`
 - `invoice_exception_card`
-- `invoice_upload_form`
 - `is_investment_officer`
 - `is_school_day`
 - `it_ticket_card`
@@ -198,7 +197,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `on_task`
 - `open_age18_reviews`
 - `parent_permissions`
-- `pay_app_form`
 - `payroll_app`
 - `payroll_manager`
 - `payroll_person_app`
@@ -220,7 +218,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `public_districts`
 - `publish`
 - `purchase_thresholds_for`
-- `quote_upload_form`
 - `reads_all`
 - `receipt_account_check`
 - `receivable_balance`
@@ -304,7 +301,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `start_onboarding`
 - `student_campus_scope`
 - `student_schedule`
-- `submit_pay_app_upload`
 - `technology_app_automations`
 - `technology_app_overview`
 - `technology_app_plan_lines`
@@ -317,7 +313,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `tr_scenario_place_rider`
 - `unsubmit_work`
 - `upload_court_order`
-- `upload_invoice`
 - `ups_eval`
 - `vendor_12mo`
 - `verify_guardian`

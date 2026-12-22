@@ -11,15 +11,15 @@ create temp table _fns as
    where n.nspname = 'public' and p.prosrc ~ $$(authorize|refuse)\('(finance|procurement)\.$$;
 -- Helpers whose text is handed back as a refusal reason.
 insert into _fns select p.proname, p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
- where n.nspname = 'public' and p.proname in ('journal_unbalanced', 'reconciliation_state', 'period_closed_reason');
+ where n.nspname = 'public' and p.proname in ('journal_unbalanced', 'reconciliation_state', 'period_closed_reason', '_receive_stop', '_doc_missing', 'receipt_form');
 
 -- Every literal or format() reason, with its placeholders.
 create temp table _reasons as
   select fn, m[1] as tmpl from _fns,
          regexp_matches(src, $$(?:refuse\('(?:finance|procurement)[\w.]*',\s*|'(?:reason|error)',\s*)(?:format\()?'((?:[^']|'')*)'$$, 'g') m;
--- journal_unbalanced returns its reasons bare.
+-- These return their reasons bare.
 insert into _reasons select 'journal_unbalanced', m[1] from _fns,
-  regexp_matches(src, $$(?:return|then)\s+(?:format\()?'([A-Z](?:[^']|'')*)'$$, 'g') m where fn = 'journal_unbalanced';
+  regexp_matches(src, $$(?:return|then)\s+(?:format\()?'([A-Z](?:[^']|'')*)'$$, 'g') m where fn in ('journal_unbalanced', '_receive_stop', '_doc_missing');
 
 create function pg_temp.sentences(t text) returns int language sql immutable as $$
   select (select count(*) from regexp_matches(replace(t, '%s', 'X'), '[.!?](\s|$)', 'g'))::int
@@ -49,7 +49,7 @@ select t_ok(not exists (
 select t_ok(not exists (
   select 1 from _fns, regexp_matches(src, $$(?:refuse\('(?:finance|procurement)[\w.]*',\s*|'reason',\s*)([^,)]+)$$, 'g') m
    where trim(m[1]) !~ $$^(format\(|'|case\M|first \|\| case)$$
-     and trim(m[1]) not in ('shut', 'bad', 'c.note', 'chk ->> ''reason''', 'st ->> ''error''', 'bad ->> ''rule''', 'p_reason', 'trim(p_reason')),
+     and trim(m[1]) not in ('shut', 'bad', 'c.note', 'chk ->> ''reason''', 'st ->> ''error''', 'bad ->> ''rule''', 'p_reason', 'trim(p_reason', 'stop', 'form ->> ''duplicate''')),
   'Every reason not written in place comes from a helper this test checks');
 
 -- The helpers, run.

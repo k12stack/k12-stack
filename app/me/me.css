@@ -38,6 +38,9 @@ a.me-todo:hover { background: var(--hover); }
 .me-todo b { display: block; font-size: 16px; line-height: 22px; font-weight: 600; }
 a.me-todo b { color: var(--brand); }
 .me-todo span { display: block; font-size: 13px; line-height: 18px; color: var(--ink-secondary); }
+/* Scan a document (0310) stays in reach at the bottom of the list, above the assistant. */
+.me-scan { position: sticky; bottom: 84px; z-index: 1; margin: 12px 0; text-align: right; pointer-events: none; }
+.me-scan button { min-height: 44px; pointer-events: auto; }
 .me-bar { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--canvas); padding: 8px 16px 10px; }
 .me-bar > * { max-width: 1152px; margin-left: auto; margin-right: auto; }
 .me-ask { display: flex; gap: 8px; }

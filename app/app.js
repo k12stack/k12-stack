@@ -321,7 +321,7 @@ function renderShell(stack, menu) {
       ${me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
-        : `<span class="demo">Synthetic demo data</span>`}${me.person ? bellButton() : ''}${themeBtn}</div><main id="main"></main></div>`;
+        : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}</div><main id="main"></main></div>`;
   $('#role').addEventListener('change', async e => {
     try {
       if (hats.length) await rpc('switch_hat', { p_person: e.target.value }); else await rpc('start_demo', { p_persona: e.target.value });
@@ -332,6 +332,7 @@ function renderShell(stack, menu) {
   $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
   ntk?.wireAllScreens(state.shown, boot);
   wireBell();   // CM-01
+  $('#scandoc')?.addEventListener('click', async () => (await import('./doc-scan.js')).scanDocument({ demo: !isDistrict(me) }));   // 0310
   $('#fsearch')?.addEventListener('submit', async e => {   // UX-05
     e.preventDefault(); const q = $('#fq').value.trim(); if (!q) return;
     (await import('./finance-search.js')).financeSearch(q);

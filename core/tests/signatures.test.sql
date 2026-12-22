@@ -27,6 +27,10 @@ create policy t_read on sig_fields for select to authenticated, anon using (true
 create policy t_read on sig_events for select to authenticated, anon using (true);
 create function t_sha(p text) returns text language sql immutable as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 
+-- Contract review (0311) holds a vendor contract until Purchasing clears its file. That hold is tested in
+-- contract_review_demo.test.sql; this file is about signing, so it is off here.
+update settings set value = 'false' where key = 'contract_review_required';
+
 -- ===== A trustee can't send; staff can =====
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'TIA', false);

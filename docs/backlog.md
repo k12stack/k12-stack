@@ -34,6 +34,15 @@ Work that is worth doing and is not in the current work order. One line each. No
 - `invoice_upload_form()` (0250) picks the invoice it names as already entered with `limit 1` and no order, so when two
   share a number (one marked a possible duplicate) either may be named. Order it, the one that isn't a duplicate first.
 
+- Contract review (0311) follow-ons, one line each, not built:
+  - Read the agency rules (Texas Ethics Commission on Form 1295, TEA, Workers' Compensation), FASRG Module 5 and the federal acquisition threshold, and add what they require.
+  - Confirm with counsel or the grant office whether the Executive Order 11246 clause (2 CFR 200 Appendix II(C)) is still required, then change its row from Not confirmed.
+  - Hold a construction change order for review before signature, as a contract is held today.
+  - Use the chapter 176 and § 2252.908 readings on the vendor paperwork screen, which still says "Pause and confirm" (0117).
+  - Read the sections again after the 2027 legislative session.
+  - Decide whether a PDF sent from the general Signatures screen, with no record behind it, should say whether it is a contract.
+- Scan a document (0310) follow-ons, not built: older `.doc` and `.xls` files, and languages other than English when reading a photo on the website.
+
 ## Work Order
 
 ## Facility Rental

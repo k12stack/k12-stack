@@ -186,6 +186,8 @@ final class ServerTests: XCTestCase {
             "cyber_incident_step", "cyber_record_training", "cyber_update_staff_training", "cyber_people_options", "cyber_save_settings", "cyber_save_app",
             "cyber_save_metric", "cyber_clear_prohibited", "cyber_audit_run",
             "business_app_screen",
+            "recognize_document", "receipt_form", "submit_receipt", "attach_card_receipt", "delivery_form", "record_delivery",
+            "vendor_matches", "file_vendor_paper", "keep_document", "contract_review_form", "submit_contract_review", "contract_review",
             "governance_app_screen", "communications_app_screen", "file_document", "add_impact_obligation", "answer_trustee_question", "approve_alert_template",
             "approve_message", "attach_item_document", "build_board_packet", "cancel_message", "change_closed_record", "confirm_posting",
             "correct_segment", "decide_policy_finding", "draft_message", "draft_minutes", "edit_minutes", "file_closed_record",

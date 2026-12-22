@@ -2,7 +2,7 @@ import K12StackCore
 import SwiftUI
 
 // The Business and Finance screens on the phone (0297), to read. Thomas, Dec 21: "View only on phone". One native
-// screen draws each of the twenty-eight from the server's answer (business_app_screen), which reads as the signed-in
+// screen draws each of the twenty-nine from the server's answer (business_app_screen), which reads as the signed-in
 // person through the website's own row security. Nothing here changes anything: every finance step is taken on the
 // K12 Stack website, and each screen and record says where its next step happens and who has it. A record that waits
 // on the person's own Face ID approval (a requisition, or a mileage or expense report as supervisor) opens that to-do

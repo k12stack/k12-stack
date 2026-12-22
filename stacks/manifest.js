@@ -565,6 +565,7 @@ export default {
         "Requisitions",
         "Purchase orders",
         "Contracts",
+        "Contract review",
         "Vendors",
         "Inventory",
         "Accounts payable",
@@ -581,6 +582,7 @@ export default {
           "Requisitions",
           "Purchase orders",
           "Contracts",
+          "Contract review",
           "Procurements",
           "Vendors",
           "Inventory",
@@ -617,6 +619,7 @@ export default {
         "account_codes",
         "journal_templates",
         "vendor_compliance",
+        "contract_rules",
         "vendor_bank_details",
         "coding_rules",
         "budget_organizations",
@@ -654,6 +657,7 @@ export default {
       "pages": [
         "app/pages/money.js",
         "app/pages/money-purchasing.js",
+        "app/pages/contract-review.js",
         "app/pages/money-payables.js",
         "app/pages/money-ledger.js",
         "app/pages/money-more.js",
@@ -665,7 +669,8 @@ export default {
       "seeds": [
         "demo.sql",
         "demo_payroll.sql",
-        "demo_business_screens.sql"
+        "demo_business_screens.sql",
+        "demo_contracts.sql"
       ],
       "demoRoles": [
         "AP Manager",

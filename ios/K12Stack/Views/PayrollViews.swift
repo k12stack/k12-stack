@@ -170,6 +170,7 @@ struct AreaScreenView: View {
         case ("business_office", "Requisitions"): BusinessScreenView(screen: screen)
         case ("business_office", "Purchase orders"): BusinessScreenView(screen: screen)
         case ("business_office", "Contracts"): BusinessScreenView(screen: screen)
+        case ("business_office", "Contract review"): BusinessScreenView(screen: screen)
         case ("business_office", "Procurements"): BusinessScreenView(screen: screen)
         case ("business_office", "Vendors"): BusinessScreenView(screen: screen)
         case ("business_office", "Inventory"): BusinessScreenView(screen: screen)

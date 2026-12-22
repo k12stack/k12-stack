@@ -801,4 +801,15 @@ KINDS = [
     col("primary_entrance", False, "boolean", "Is this a main entrance?", "no"),
     col("in_use", False, "boolean", "Blank means yes.", "yes"),
     col("note", False, "text", "Anything the inspector should know.", "Card reader on the left")]},
+ # Contract review (0311): the district's own rules, beside the state and federal ones that come with K12 Stack.
+ {"kind": "contract_rules", "title": "District contract rules", "who": "Purchasing (Manager and above)",
+  "description": "What the district's own policy or purchasing manual asks of a contract, beyond state and federal law. Each loaded rule waits for someone else in Purchasing to confirm it against the adopted policy; until then a review shows it as not confirmed. A rule with the same title replaces the one on file.",
+  "columns": [
+    col("title", True, "text", "A short name for the rule.", "Badge on campus"),
+    col("asks", True, "text", "What the rule asks, in a sentence.", "Contractors wear a district badge on campus."),
+    col("policy", True, "text", "Where the district wrote it down.", "CV(LOCAL)"),
+    col("min_amount", False, "number", "The rule starts at this amount. Blank means every amount.", "0"),
+    col("types", False, "text", "Kinds of contract, separated by semicolons: Goods; Services; Professional services; Construction or repair; Technology; Interlocal agreement; Lease or rental; Other. Blank means every kind.", "Services; Construction or repair"),
+    col("phrases", False, "text", "Words the contract must contain, separated by semicolons. Blank means a person answers.", "district badge"),
+    col("fix", False, "text", "What to do when it is missing.", "Add the badge clause from the purchasing manual.")]},
 ]

@@ -156,6 +156,11 @@ select t_ok(not exists (
                            -- Universal data: the IRS withholding and FICA tables and the TRS rates, the same for every
                            -- district, loaded only by migration from the official publishers, with their sources (0149, 0257).
                            'tax_tables', 'trs_rates', 'payroll_rate_sources',
+                           -- Universal data: what an invoice, a receipt or a packing slip looks like (0310), and what
+                           -- state and federal law ask of a contract, each with its official page and the day it was
+                           -- read (0311). The same for every district, written only by migrations. A district's own
+                           -- contract rules, reviews and answers are behind the wall.
+                           'document_kinds', 'contract_rules',
                            -- Code: which domains the sync engine can sync and which provider imports each (0150).
                            'sync_domains',
                            -- Universal data: what the State publishes for educator appraisal (the names of each
