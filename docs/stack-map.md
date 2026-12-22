@@ -52,12 +52,12 @@ Stacks never call each other. One publishes an event; another subscribes and act
 | Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one |
 | Business and Finance | `procurement.po.released`, `finance.payment.released` | Project Management | Commits project POs; records project actuals |
 | Business and Finance | `procurement.stock.low` | Work Order | Shows low stock on the technician's parts list |
-| Business and Finance | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
+| Business and Finance | `procurement.contract.limit_reached` | Board and Governance | Not built yet: nothing publishes this event. A purchase request at or above the Board threshold is proposed as a Board item instead |
 | Board and Governance | `governance.item.approved` | Business and Finance | Raises the contract limit and releases the held PO |
-| Human Resource | `people.employee.terminated` | Information Technology | Removes access |
+| Human Resource | `people.employee.terminated` | Information Technology | Not built yet: accounts stay on until someone turns them off |
 | Human Resource | `people.pay_rate.approved`, `people.calendar.saved` | Business and Finance | Payroll pays the approved check amount on the calendar's pay dates (HR sets pay; Finance pays it) |
 | Human Resource | `people.employee.hired`, `people.employee.terminated`, `people.position.vacated` | Business and Finance | Adds to payroll; final check; releases the salary encumbrance |
-| Human Resource | `people.employee.hired` | Information Technology | Creates accounts |
+| Human Resource | `people.employee.hired` | Information Technology | Not built yet: accounts are set up separately |
 
 Inside the Business and Finance Stack, Purchasing and Accounts Payable also talk through events (PO released → encumber budget; goods received → three-way match; invoice matched → payment run; payment released → general ledger).
 
@@ -91,13 +91,13 @@ For each department a chief owns, the workspace shows:
 | `facilities.part.issued` | Facilities (work order) | Procurement decrements inventory; Finance posts cost to the work order and asset |
 | `procurement.stock.low` | Procurement | Procurement drafts a reorder from usage |
 | `procurement.po.drafted` | Procurement | Procurement checks the contract (vendor, price, remaining limit, end date) |
-| `procurement.contract.limit_reached` | Procurement | Procurement drafts an amendment from a 12-month forecast; Governance adds a board item; Procurement suggests an alternate contract vendor or an emergency path |
+| `procurement.contract.limit_reached` | Procurement | Procurement drafts an amendment from a 12-month forecast; Governance adds a board item (not built yet); Procurement suggests an alternate contract vendor or an emergency path |
 | `governance.item.approved` | Governance (vote) | The owning stack runs follow-through, e.g. raising the contract limit and releasing the held PO |
 | `procurement.po.released` | Procurement | Finance encumbers budget; the vendor is notified |
 | `procurement.goods.received` | Procurement | Inventory restocks; Finance enables the three-way match |
 | `finance.invoice.matched` | Finance | Finance queues payment for the next run |
 | `finance.invoice.approved` | Finance (0091, BF-02) | The general ledger posts the expenditure and the fund's accounts payable, from the posting rules |
-| `people.employee.terminated` | People | Time clock disables the badge; TRS ED90; benefits COBRA; Technology removes access |
+| `people.employee.terminated` | People | Time clock disables the badge; TRS ED90; benefits COBRA; Technology removes access (not built yet) |
 | `core.task.assigned` | Core (tasks) | The assignee's queue and alerts update (any stack creates tasks through Core) |
 | `core.task.completed` | Core (tasks) | The requesting stack closes its item, e.g. a public information response goes out |
 | `core.record.created` / `core.record.updated` | Core (records) | Stacks that hold work on that record refresh it |

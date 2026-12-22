@@ -635,7 +635,7 @@ public enum HRScreens {
                 Field("x", "FLSA", .choice([Option("Exempt"), Option("Nonexempt")]), required: true, value: "Exempt"),
              ],
              submit: "Hire",
-             confirm: "This hires the person into the position. Payroll and Technology are told.",
+             confirm: "This hires the person into the position. Payroll is told; Technology isn't.",
              steps: { v in
                  guard let person = HRScreens.answer(v, "p"), let code = HRScreens.answer(v, "c"), let starts = HRScreens.answer(v, "s") else { return nil }
                  return [Step(.hire_employee, .object([
@@ -643,23 +643,23 @@ public enum HRScreens {
                      "p_employment_type": HRScreens.opt(v, "e"), "p_pay_type": HRScreens.opt(v, "t"), "p_flsa": HRScreens.opt(v, "x"),
                  ]))]
              },
-             done: { r in HRScreens.text(r["warning"]) ?? "Hired. Payroll and Technology were told." })
+             done: { r in HRScreens.text(r["warning"]) ?? "Hired. Payroll was told. Ask Technology to set up their accounts." })
     }
 
     public static func separationForm(_ p: Position) -> Form {
         Form("Separation: \(p.holderName ?? "employee")",
-             intro: "The position becomes vacant. Payroll gets the last day for the final check; Technology removes access.",
+             intro: "The position becomes vacant. Payroll gets the last day for the final check. Their accounts stay on until Technology turns them off.",
              fields: [
                 Field("d", "Last day worked", .date, required: true),
                 Field("r", "Reason", .choice(["Resignation", "Retirement", "End of contract", "Non-renewal", "Termination", "Other"].map { Option($0) }), required: true),
              ],
              submit: "Record separation",
-             confirm: "This ends \(p.holderName ?? "the employee")'s employment in \(p.code). Payroll and Technology are told.",
+             confirm: "This ends \(p.holderName ?? "the employee")'s employment in \(p.code). Payroll is told; Technology isn't.",
              steps: { v in
                  guard let person = p.holder, let last = HRScreens.answer(v, "d") else { return nil }
                  return [Step(.terminate_employee, .object(["p_person": .string(person), "p_last_day": .string(last), "p_reason": HRScreens.opt(v, "r")]))]
              },
-             done: { _ in "Recorded. Payroll and Technology were told." })
+             done: { _ in "Recorded. Payroll was told. Ask Technology to turn off their accounts." })
     }
 
     // MARK: - Hiring

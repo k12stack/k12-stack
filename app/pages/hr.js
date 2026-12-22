@@ -186,13 +186,13 @@ const pages = {
       { name: 'e', label: 'Employment', type: 'select', options: ['Full time', 'Part time', 'Substitute', 'Temporary'] },
       { name: 't', label: 'Pay type', type: 'select', options: ['Salaried', 'Hourly'] }, { name: 'x', label: 'FLSA', type: 'select', options: ['Exempt', 'Nonexempt'] }],
       'Hire', f => act('hire_employee', { p_person: f.p, p_position_code: f.c, p_starts: f.s, p_employment_type: f.e, p_pay_type: f.t, p_flsa: f.x },
-        r => r.warning || 'Hired. Payroll and Technology were told.'),
+        r => r.warning || 'Hired. Payroll was told. Ask Technology to set up their accounts.'),
       'A cleared fingerprint check (TEC 22.0831, 22.0833) and a Do Not Hire Registry check (TEC 22A.151) must be on file. Add the person in Core › People first.'));
     bind('[data-end]', 'click', (e, b) => formDialog(`Separation: ${P.$name(b.dataset.end)}`, [
       { name: 'd', label: 'Last day worked', type: 'date', required: true },
       { name: 'r', label: 'Reason', type: 'select', options: ['Resignation', 'Retirement', 'End of contract', 'Non-renewal', 'Termination', 'Other'] }],
-      'Record separation', f => act('terminate_employee', { p_person: b.dataset.end, p_last_day: f.d, p_reason: f.r }, 'Recorded. Payroll and Technology were told.'),
-      'The position becomes vacant. Payroll gets the last day for the final check; Technology removes access.'));
+      'Record separation', f => act('terminate_employee', { p_person: b.dataset.end, p_last_day: f.d, p_reason: f.r }, 'Recorded. Payroll was told. Ask Technology to turn off their accounts.'),
+      'The position becomes vacant. Payroll gets the last day for the final check. Their accounts stay on until Technology turns them off.'));
   },
 
   async Credentials() {

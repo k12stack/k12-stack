@@ -150,8 +150,8 @@ of workweeks still divides workdays by five, which is wrong for someone who work
 | Event | Who listens |
 |---|---|
 | `people.pay_rate.approved` | Finance: pay the check amount from the first check date |
-| `people.employee.hired` | Finance: add to payroll; Technology: create accounts |
-| `people.employee.terminated` | Finance: final check; Technology: remove access |
+| `people.employee.hired` | Finance: add to payroll; Technology: create accounts (not built yet) |
+| `people.employee.terminated` | Finance: final check; Technology: remove access (not built yet) |
 | `people.calendar.saved` | Finance: load the pay dates |
 | `people.position.vacated` | Finance: release the salary encumbrance |
 | `people.credential.expiring` / `.expired` | Raised once per stage by the hourly sweep, with a task for the employee and supervisor |
