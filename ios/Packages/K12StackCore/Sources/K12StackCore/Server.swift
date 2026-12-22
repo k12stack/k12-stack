@@ -699,6 +699,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case cyber_save_metric
     case cyber_clear_prohibited
     case cyber_audit_run
+    // Business and Finance screens, to read (0297)
+    case business_app_screen
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

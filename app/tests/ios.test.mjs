@@ -190,6 +190,8 @@ const MAY_CALL = [
   'net_apply_discovered', 'cyber_overview', 'cyber_run_audit', 'cyber_set_applies', 'cyber_record_evidence', 'cyber_log_incident',
   'cyber_incident_step', 'cyber_record_training', 'cyber_update_staff_training', 'cyber_people_options', 'cyber_save_settings', 'cyber_save_app',
   'cyber_save_metric', 'cyber_clear_prohibited', 'cyber_audit_run',
+  // Batch 6 screens: Business and Finance, to read (0297)
+  'business_app_screen',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.

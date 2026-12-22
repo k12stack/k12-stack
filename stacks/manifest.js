@@ -666,7 +666,8 @@ export default {
       "mounts": [],
       "seeds": [
         "demo.sql",
-        "demo_payroll.sql"
+        "demo_payroll.sql",
+        "demo_business_screens.sql"
       ],
       "demoRoles": [
         "AP Manager",
