@@ -32,11 +32,12 @@ create function pa_as(p_persona text) returns void language sql as $$
 
 -- Two absences today, so "who is out" has someone to name: a Riverbend teacher on sick leave who needs a sub (the
 -- sub job posts itself), and someone who reports to the Director of Technology on family and medical leave, not yet
--- approved. Neither leave type may be said.
+-- approved. Neither leave type may be said. "Today" is the district's day, as the answer reads it, so the test
+-- also passes in the evening, when the server's date is already tomorrow.
 insert into absences (person, leave_type, starts, ends, workdays, calendar_days, status, needs_sub)
-  values ('d1000000-0000-0000-0000-000000000004', 'LSL', current_date, current_date, 1, 1, 'Approved', true);
+  values ('d1000000-0000-0000-0000-000000000004', 'LSL', (now() at time zone _tz())::date, (now() at time zone _tz())::date, 1, 1, 'Approved', true);
 insert into absences (person, leave_type, starts, ends, workdays, calendar_days, status, needs_sub)
-  select p.id, 'FML', current_date, current_date + 3, 1, 4, 'Requested', false
+  select p.id, 'FML', (now() at time zone _tz())::date, (now() at time zone _tz())::date + 3, 1, 4, 'Requested', false
     from people p, demo_personas d where d.key = 'it_director' and p.id = 'd0000000-0000-0000-0000-000000000016' and hr_reports_to(p.id, d.person);
 
 -- What each persona is offered, and each answer, read once through my_answers() and answer_step() as the app reads them

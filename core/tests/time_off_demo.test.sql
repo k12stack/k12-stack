@@ -192,3 +192,28 @@ select t_ok((select bool_and(status_after = 'Denied' and uses is null) from to_d
 select t_ok((select count(*) from absences where id in (select absence from to_decided) and status = 'Requested')
               = (select count(distinct absence) from to_decided),
             'Each decision was undone, so the requests still wait in the demo');
+
+-- 0296: the leave to-do works out the viewer's campus check once per call. Each login gets the same to-dos as the
+-- 0208 definition gives, row for row.
+create function to_leave_todo_0208(p_args jsonb) returns table(key text, title text, detail text, due date, link text)
+language sql stable security definer set search_path = public as $$
+  select a.id::text, 'Decide ' || p.full_name || '''s leave request',
+         t.name || ' · ' || to_char(a.starts, 'FMMon FMDD') || case when a.ends > a.starts then ' to ' || to_char(a.ends, 'FMMon FMDD') else '' end,
+         a.starts, '#/campus/absences'
+    from absences a join people p on p.id = a.person
+    join leave_types t on t.org_id = a.org_id and t.id = a.leave_type
+   where a.status = 'Requested' and a.person <> current_person_id()
+     and (hr_supervisor(a.person) = current_person_id() or campus_may('campus.absence.approve', a.person)) $$;
+create temp table to_todo_diff (persona text);
+do $$
+declare p text; a jsonb; b jsonb;
+begin
+  for p in select key from demo_personas where person is not null order by key loop
+    perform set_config('request.jwt.claim.sub', md5('to9' || p)::uuid::text, false);
+    select coalesce(jsonb_agg(x order by x.key), '[]') into a from to_leave_todo_0208('{}') x;
+    select coalesce(jsonb_agg(x order by x.key), '[]') into b from people_absence_todo('{}') x;
+    if a is distinct from b then insert into to_todo_diff values (p); end if;
+  end loop;
+end $$;
+select t_ok(not exists (select 1 from to_todo_diff), 'Every demo login gets the same leave to-dos as before 0296: '
+            || coalesce((select string_agg(persona, ', ') from to_todo_diff), 'none differ'));
