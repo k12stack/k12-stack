@@ -32,7 +32,7 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
           xcodebuild build -project Harness.xcodeproj -scheme Harness -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath "$RUNNER_TEMP/h" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
-          swiftc window.swift -o window
+          swiftc window.swift -o window; swiftc small.swift -o small
       - name: Play it
         working-directory: ios/Harness
         timeout-minutes: 5
@@ -55,7 +55,7 @@ jobs:
         run: |
           set +e
           for i in $(seq 1 9); do f=ios/Harness/phone-$i.jpg; [ -f $f ] || continue
-            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            ios/Harness/small $f small.jpg
             echo "::notice title=shot phone-$i::$(base64 -i small.jpg | tr -d '\n')"; done
       - name: Phone, the end
         if: always()
@@ -63,7 +63,7 @@ jobs:
         run: |
           set +e
           for i in $(seq 10 12); do f=ios/Harness/phone-$i.jpg; [ -f $f ] || continue
-            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            ios/Harness/small $f small.jpg
             echo "::notice title=shot phone-$i::$(base64 -i small.jpg | tr -d '\n')"; done
       - name: iPad pictures
         if: always()
@@ -71,7 +71,7 @@ jobs:
         run: |
           set +e
           for i in $(seq 4 12); do f=ios/Harness/pad-$i.jpg; [ -f $f ] || continue
-            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            ios/Harness/small $f small.jpg
             echo "::notice title=shot pad-$i::$(base64 -i small.jpg | tr -d '\n')"; done
       - name: Wide pictures
         if: always()
@@ -79,7 +79,7 @@ jobs:
         run: |
           set +e
           for i in $(seq 4 12); do f=ios/Harness/wide-$i.jpg; [ -f $f ] || continue
-            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            ios/Harness/small $f small.jpg
             echo "::notice title=shot wide-$i::$(base64 -i small.jpg | tr -d '\n')"; done
       - name: Still pictures
         if: always()
@@ -87,5 +87,5 @@ jobs:
         run: |
           set +e
           for i in $(seq 1 6); do f=ios/Harness/still-$i.jpg; [ -f $f ] || continue
-            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            ios/Harness/small $f small.jpg
             echo "::notice title=shot still-$i::$(base64 -i small.jpg | tr -d '\n')"; done
