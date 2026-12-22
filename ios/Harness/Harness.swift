@@ -17,7 +17,11 @@ struct Screen: View {
     var body: some View {
         ZStack { Backdrop(); Text(word).font(.title2.bold()) }
             .overlay {
-                switch opening {
+                if opening == .film, env["VARIANT"] == "plain" {
+                    Color.black.onTapGesture { say("skipped"); opening = .skipped; word = "Skipped by a tap" }
+                } else if opening == .film, env["VARIANT"] == "old" {
+                    OldFilmView(style: opening, started: started, ready: true) { started = .now } onSkip: { opening = .skipped; word = "Skipped by a tap" } onUnplayable: { started = .now }.id(started)
+                } else { switch opening {
                 case .film, .still:
                     OpeningFilmView(style: opening, started: started, ready: true) { say("finished"); if env["LOOP"] == nil { opening = .skipped; word = "Played out" } else { started = .now } }
                         onSkip: { say("skipped"); opening = .skipped; word = "Skipped by a tap" } onUnplayable: { say("UNPLAYABLE"); started = .now; opening = .animated }
@@ -25,7 +29,7 @@ struct Screen: View {
                 case .animated:
                     OpeningView(style: opening, started: started, ready: true) { say("drawn finished"); opening = .skipped }.id(started)
                 case .skipped: EmptyView()
-                }
+                } }
             }
             .preferredColorScheme(env["LOOK"] == "dark" ? .dark : .light)
             .task {

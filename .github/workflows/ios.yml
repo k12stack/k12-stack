@@ -39,4 +39,4 @@ jobs:
         run: |
           set +e
           xcodebuild test -project Harness.xcodeproj -scheme Harness -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath "$RUNNER_TEMP/h" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > test.log 2>&1
-          echo "::notice title=tap::exit $?; $(grep -E "error:|Test Case|TEST (SUCC|FAIL)|kipped|imed out" test.log | sort -u | head -12 | tr '\n' '|' | head -c 2500)"
+          echo "::notice title=tap::exit $?; $(grep -E "RESULT|Test Case .*(passed|failed)|TEST (SUCC|FAIL)" test.log | sort -u | head -12 | tr '\n' '|' | head -c 2500)"

@@ -9,6 +9,7 @@ targets:
     platform: iOS
     sources:
       - path: Harness.swift
+      - path: OldFilmView.swift
       - path: ../K12Stack/Views/OpeningFilmView.swift
       - path: ../K12Stack/Views/OpeningView.swift
       - path: ../K12Stack/Views/Glass.swift
