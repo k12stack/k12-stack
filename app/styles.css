@@ -56,6 +56,17 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: -.02em; font-weight: 700;
 .layerhead h2 { font-size: 28px; margin: 0; color: var(--ink); }
 .layerhead p { color: var(--ink-muted); margin: 0; max-width: 680px; }
 .stackgroup + .stackgroup { margin-top: 28px; }
+.rolegroup { margin-top: 32px; }
+.rolegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.role { text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.role[hidden], .rolegroup[hidden] { display: none; }
+.role:hover, .role:focus-visible { border-color: var(--brand); }
+.role[aria-busy] { opacity: .7; }
+.role b { font-size: 18px; font-weight: 600; } .role span { color: var(--ink-secondary); font-size: 15px; line-height: 1.5; } .role small { margin-top: auto; padding-top: 6px; color: var(--ink-muted); font-size: 13.5px; }
+.rolefind { display: block; margin-top: 24px; font-weight: 600; } .rolefind input { display: block; width: 100%; max-width: 480px; min-height: 48px; margin-top: 6px; font-size: 16px; }
+.browse { margin-top: 40px; } .browse a, .hero p a:not(.cta) { color: var(--brand); }
+.mine details a { display: block; } .mine summary { padding: 7px 10px; font-size: 15px; color: var(--ink-secondary); cursor: pointer; }
+.mine { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .grouphead { font-size: 18px; font-weight: 600; margin: 0 0 10px; color: var(--ink); }
 .stackgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
 .stack { text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
@@ -104,9 +115,9 @@ body.work #app { display: grid; grid-template-columns: 248px 1fr; min-height: 10
 .side .back:hover { color: var(--ink); }
 .stackname { font-family: var(--head); font-size: 19px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); margin: 6px 8px 4px; line-height: 1.2; }
 #nav { display: flex; flex-direction: column; gap: 1px; }
-#nav a { color: var(--ink-secondary); text-decoration: none; padding: 7px 10px; border-radius: 6px; font-size: 15px; }
-#nav a:hover { background: var(--hover); color: var(--ink); }
-#nav a.on { background: var(--brand-subtle); color: var(--brand); font-weight: 600; box-shadow: none; }
+#nav a, .mine a { color: var(--ink-secondary); text-decoration: none; padding: 7px 10px; border-radius: 6px; font-size: 15px; }
+#nav a:hover, .mine a:hover { background: var(--hover); color: var(--ink); }
+#nav a.on, .mine a.on { background: var(--brand-subtle); color: var(--brand); font-weight: 600; box-shadow: none; }
 .actas { margin-top: auto; border-top: 1px solid var(--line); padding: 12px 8px 0; display: flex; flex-direction: column; gap: 4px; }
 .actas label { color: var(--ink-muted); font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; font-family: var(--body); }
 .actas select { width: 100%; margin-top: 4px; font-size: 14px; }
@@ -251,7 +262,7 @@ body.public { background: var(--surface-subtle); }
 .lnav-r .signin { color: var(--brand); font-weight: 600; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--brand); font: inherit; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
-.hero .cta { display: inline-flex; align-items: center; margin-top: 20px; min-height: 44px; padding: 0 18px; border-radius: 6px; background: var(--brand); color: var(--on-brand); font-weight: 600; text-decoration: none; }
+.hero .cta { cursor: pointer; border: 0; font: inherit; font-weight: 600; display: inline-flex; align-items: center; margin-top: 20px; min-height: 44px; padding: 0 18px; border-radius: 6px; background: var(--brand); color: var(--on-brand); font-weight: 600; text-decoration: none; }
 .hero .cta:hover { background: var(--brand-hover); }
 .hero .cta.ghost { margin-left: 8px; background: transparent; color: var(--brand); border: 1px solid var(--line-strong); }
 .hero .cta.ghost:hover { background: var(--hover); }

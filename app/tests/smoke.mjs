@@ -68,8 +68,34 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
   }
 }
 
-// The launcher: stacks, not job titles
+// The front of the demo: its people, each once, grouped by their work (app/front.js, owner 2026-12-22)
 await page.goto(base + '/');
+await page.waitForSelector('.role');
+{
+  const { roleGroups } = await import('file://' + join(root, 'app/roles.js'));
+  const people = roleGroups(JSON.parse(await readFile(join(root, 'app/tests/snapshot.json'), 'utf8')).demo_personas).flatMap(g => g.list);
+  ok(await page.locator('.role').count() === people.length, `The first page shows each demo person once (${people.length})`);
+  ok(await page.locator('.role b:text-is("Superintendent")').count() === 1, 'The superintendent, with a login in every stack, is one choice');
+  ok(await page.locator('.stack, input[type=password]').count() === 0, 'No list of stacks and no password on the first page');
+  await shot('00-roles');
+  await page.fill('#rolefind', 'bus driver');
+  ok(await page.locator('.role:visible').count() === 1 && await page.locator('.rolegroup:visible').count() === 1, 'Find a role narrows the list to the one asked for');
+  await page.fill('#rolefind', 'zzz');
+  ok(await page.locator('.role:visible').count() === 0 && await page.locator('#norole').isVisible(), 'and says so when nothing matches');
+  await page.fill('#rolefind', '');
+  // An outside renter has no to-dos, so the renter opens on the rental screens; everyone on staff opens on the App
+  await page.click('[data-role="fr_renter"]'); await page.waitForSelector('#nav a'); await settled();
+  ok((await calls('start_demo')).at(-1)?.params.p_persona === 'fr_renter' && await page.locator('.mine').count() === 0, 'The renter opens the rental screens, with no to-do list');
+  await page.click('.side .back'); await page.waitForSelector('.role');
+  ok(/Continue as Outside renter/.test(await page.textContent('.hero')), 'Going back offers to continue as the same person');
+  await page.route('**/me', route => route.fulfill({ contentType: 'text/html', body: '<title>App</title>' }));
+  await page.click('.role[data-role="campus_principal"]'); await page.waitForURL('**/me');
+  ok(true, 'Choosing the principal opens their to-dos (/me)');
+  await page.unroute('**/me');
+}
+
+// Browse by stack (#/all)
+await page.goto(base + '/#/all');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
 ok(liveN === 18, `The first page shows the Core Stack and seventeen live stacks (saw ${liveN})`);
@@ -88,7 +114,7 @@ ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .sta
 ok(await page.locator('.stack[data-s="business_office"]').count() === 1
    && await page.locator('.stack[data-s="purchasing"]').count() === 0, 'Purchasing is inside the Business and Finance Stack');
 const text = await page.textContent('#app');
-ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'No job-title logins on the first page');
+ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'The list of stacks has no job-title logins');
 ok(await page.locator('input[type=password]').count() === 0, 'There is no password login');
 await shot('00-launcher');
 
@@ -112,8 +138,20 @@ for (const [stack, menu] of Object.entries(MENUS)) {
     await shot(`${stack}-${slug(v)}`);
   }
   await page.click('.side .back');
+  await page.waitForSelector('.role');
+  await page.click('.browse a');
   await page.waitForSelector('.stack');
 }
+
+// One person, several stacks: the menu lists every stack they use, and moving between them never changes who they are
+await page.goto(base + '/#/campus'); await page.waitForSelector('#role');
+await page.selectOption('#role', 'campus_principal'); await page.waitForFunction(() => /Maya Ellison/.test(document.querySelector('.actas')?.textContent || '')); await settled();
+{ const links = await page.locator('.mine a[href^="#/"]').evaluateAll(as => as.map(a => a.getAttribute('href')));
+  ok(links.length >= 5 && links.includes('#/safety') && await page.locator('.mine a[href="/me"]').count() === 1, `The principal's menu lists their stacks and their to-dos (${links.length})`);
+  await page.click('.mine a[href="#/safety"]'); await page.waitForFunction(() => /^#\/safety/.test(location.hash) && document.querySelector('#role')?.value === 'safety_principal');
+  ok(/Maya Ellison/.test(await page.textContent('.actas')), 'and opening another keeps the same person'); await settled(); }
+await page.goto(base + '/#/work_orders'); await page.waitForSelector('#role'); await page.selectOption('#role', 'supt_work_orders'); await page.waitForSelector('.mine details');
+ok(await page.locator('.mine details[open]').count() === 0 && await page.locator('.mine details a').count() > 10, 'The superintendent\'s areas are folded, so the menu stays short'); await settled();
 
 // Each stack's own settings (work order task 8): Business and Finance shows only its own, with the law behind them
 await page.goto(base + '/#/business_office/settings'); await settled();
@@ -1337,13 +1375,13 @@ ok(/Your private sandbox/.test(await page.textContent('.topbar')), 'The top bar 
 page.once('dialog', d => d.accept());
 await page.click('#resetbox');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reset_sandbox'));
-await page.waitForSelector('.stack');
-ok(true, 'Start over clears the sandbox and returns to the stacks');
+await page.waitForSelector('.role');
+ok(true, 'Start over clears the sandbox and returns to the roles');
 
 // Phone width: no sideways scroll on the launcher
 await page.setViewportSize({ width: 390, height: 844 });
-await page.goto(base + '/'); await page.waitForSelector('.stack');
-ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'The launcher fits a phone screen');
+await page.goto(base + '/'); await page.waitForSelector('.role');
+ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'The roles fit a phone screen');
 await shot('phone-launcher');
 await page.goto(base + '/#/work_orders/overview'); await settled();
 ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'A stack screen fits a phone screen');
@@ -1646,6 +1684,8 @@ await page.locator('[data-persona="wo_director"]').click();
 await page.waitForSelector('.me-todo');
 ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
 ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
+ok(await page.locator('.me-work a').count() === 1 && await page.locator('.me-work a').getAttribute('href') === '/#/work_orders', 'App: under the to-dos, the stacks this person works in');
+ok(await page.locator('#actas option').count() === new Set(await page.locator('#actas option').evaluateAll(o => o.map(x => x.value))).size && await page.locator('#actas option:text-is("Superintendent")').count() === 1, 'App: Working as lists each person once');
 ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
 ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me-list button').count() === 0,
    'App: nothing on the list can be ticked off or decided there');
