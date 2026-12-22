@@ -1707,6 +1707,13 @@ ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for t
 { const cards = await page.locator('.joblist .jobcard').count();
   ok(cards === 4 && await page.locator('.joblist .jobcard:has-text("Sample posting")').count() === cards && /jobs aren’t real and nobody is hiring/.test(await page.textContent('#samplejobs')),
      'and lists the demo jobs, each marked as a sample posting'); }
+// After a visitor opens the demo, the server answers with the name of their private copy. Links and lookups keep "demo"
+await page.evaluate(async () => { const { RPC } = await import('/app/tests/rpc-fixtures.js');
+  window.__answers = { ...window.__answers, district_portals: { ...RPC.district_portals, slug: 'sandbox-0123456789ab' } }; });
+await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
+await page.click('.portalcard[href="#/d/demo/jobs"]'); await page.waitForSelector('.joblist .jobcard');
+ok((await calls('public_jobs')).at(-1).params.p_district === 'demo' && await page.locator('#app a[href*="sandbox-"]').count() === 0, 'and still does for someone who has already opened the demo');
+await page.evaluate(() => { delete window.__answers.district_portals; });
 // The sample application (0330): filled in with a made-up person, with nothing to type or upload
 await page.click('.joblist .jobcard:has-text("Teacher, Grade 5")'); await page.waitForSelector('#sampleform');
 { const t = await page.textContent('#app');
