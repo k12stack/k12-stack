@@ -220,7 +220,7 @@ select t_ok(not exists (
                            'app_screens',
                            -- Code: each stack's settings categories, import kinds and who sees its shared screens (0278),
                            -- copied from stacks/manifest.js and app/menu-rules.js and written only by migrations.
-                           'app_stack_settings', 'app_stack_imports', 'app_shared_screens')
+                           'app_stack_settings', 'app_stack_imports', 'app_shared_screens', 'app_menu_screens')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

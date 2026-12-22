@@ -10,6 +10,8 @@ struct Me: Equatable, Sendable {
     var district: String
     var signedIn: Bool
     var email: String?
+    /// The person's id from whoami, so what the phone keeps for one person is never shown for another.
+    var person: String? = nil
 }
 
 /// One line of the conversation on the home screen.
@@ -89,6 +91,8 @@ enum Route: Hashable {
     case safetyDoors(String?)
     case safetyReports(String?)
     case safetyReport(String)
+    /// A document waiting on the person's signature, from their work list: read it, agree, sign with Face ID (0299).
+    case signing(WorkItem)
 
     /// Where an Ask or Siri answer opens on the phone.
     static func answer(_ place: AnswerPlace) -> Route {
@@ -136,7 +140,9 @@ enum UploadProblem: Error {
 @Observable
 final class AppModel {
     enum Phase: Equatable {
-        case loading, setup, signIn, ready
+        /// secondStep: signed in, but the server still wants the code from an authenticator app, or one set up
+        /// (Core 0288). Not signed out: the screen asks for it.
+        case loading, setup, signIn, secondStep, ready
     }
 
     private(set) var phase: Phase = .loading
@@ -186,10 +192,18 @@ final class AppModel {
     /// "Your technician is on site" is on for this person (the server's switch; nil until read).
     private(set) var arrivalNoticesOn = false
     private var arrivalRead = false
+    /// Which sign-in the lists on screen belong to. It moves on whenever the person signs out, a demo login is
+    /// picked or the person changes, so a reply that comes back for an earlier sign-in is dropped instead of being
+    /// shown, kept or announced under the next one.
+    private var signInGeneration = 0
+    /// True while the lists still belong to the sign-in that asked for them.
+    private func stillSignedIn(_ generation: Int) -> Bool { generation == signInGeneration && phase == .ready }
 
     /// Reads the technician's own switch, and starts or stops watching to match it.
     func loadArrivalNotices() async {
-        guard let reply = try? await backend.call(.arrival_notices, .object([:])), reply["allowed"]?.bool == true else { return }
+        let generation = signInGeneration
+        guard let reply = try? await backend.call(.arrival_notices, .object([:])), reply["allowed"]?.bool == true,
+              stillSignedIn(generation) else { return }
         arrivalNoticesOn = reply["on"]?.bool ?? false
         if !arrivalNoticesOn { await ArrivalWatcher.shared.stop() }
     }
@@ -259,6 +273,9 @@ final class AppModel {
     // MARK: Start
 
     func boot() async {
+        // A copy kept by a build before this one has no person on it, so the phone can't tell whose it is: it goes.
+        // Changes waiting to be sent are kept; the server checks each one as the person signed in when it is sent.
+        if let copy = OfflineStore.copy, copy.person == nil { OfflineStore.copy = nil }
         guard LocalSettings.serverAddress != nil else {
             phase = .setup
             return
@@ -279,12 +296,30 @@ final class AppModel {
         do {
             var who = try await backend.call(.whoami, .object([:]))
             let signedIn = who["signed_in"]?.bool == true
+            secondStep = nil
             if signedIn {
-                // The district's own sign-in rules (allowed domains, a closed account) are checked by the server.
-                if let check = try? await backend.call(.check_sign_in, .object([:])), check["allowed"]?.bool == false {
-                    await backend.signOut()
-                    await showSignIn(check["reason"]?.string ?? "This account cannot sign in here.")
-                    return
+                // The district's own sign-in rules (allowed domains, a closed account) are checked by the server, and
+                // so is the second sign-in step (0288): a session that still owes it is nobody on the server.
+                if let reply = try? await backend.call(.check_sign_in, .object([:])) {
+                    let check = SignInCheck(json: reply)
+                    switch check {
+                    case let .refused(why):
+                        await backend.signOut()
+                        await showSignIn(why)
+                        return
+                    case .verify, .enroll:
+                        secondStep = check
+                        note = nil
+                        phase = .secondStep
+                        return
+                    case let .soon(enrollBy, why):
+                        // The person may wait, so this is a notice they can put away, with Set up now.
+                        if soonNotice == nil, !soonDismissed { soonNotice = why }
+                        setUpBy = enrollBy
+                    case .allowed:
+                        soonNotice = nil
+                        setUpBy = nil
+                    }
                 }
             }
             let isDistrict = signedIn && who["org"]?["kind"]?.string == "district"
@@ -301,13 +336,19 @@ final class AppModel {
                 return
             }
             let session = await backend.session()
-            me = Me(
+            let found = Me(
                 name: who["person"]?["name"]?.string ?? "",
                 roleLabel: who["role_label"]?.string ?? who["person"]?["title"]?.string ?? "",
                 district: who["org"]?["name"]?.string ?? who["district"]?.string ?? "",
                 signedIn: signedIn,
-                email: who["email"]?.string ?? session?.email
+                email: who["email"]?.string ?? session?.email,
+                person: who["person"]?["id"]?.string
             )
+            // Someone else on this phone (another demo login, a switched hat): nothing of the last person's stays.
+            if me?.person != found.person || me == nil {
+                forgetPersonOnScreen()
+            }
+            me = found
             note = nil
             phase = .ready
             await reload()
@@ -327,9 +368,11 @@ final class AppModel {
 
     /// Opens the app from the copy kept on the phone when there is no signal. False when there is no copy to show.
     private func showOffline() async -> Bool {
-        guard await backend.session() != nil, let copy = OfflineStore.copy, copy.isUsable() else { return false }
+        guard await backend.session() != nil, let copy = OfflineStore.copy, copy.isUsable(), copy.person != nil,
+              me == nil || me?.person == copy.person else { return false }
         if me == nil {
-            me = Me(name: copy.name, roleLabel: copy.roleLabel, district: copy.district, signedIn: true, email: copy.email)
+            me = Me(name: copy.name, roleLabel: copy.roleLabel, district: copy.district, signedIn: true, email: copy.email,
+                    person: copy.person)
         }
         useCopy(copy)
         phase = .ready
@@ -339,6 +382,7 @@ final class AppModel {
     private func useCopy(_ copy: OfflineCopy) {
         let pending = OfflineStore.pending
         if let saved = copy.work { work = WorkItem.list(from: saved) }
+        if let saved = copy.areas { areas = AppArea.list(saved) }
         workOrders = copy.workOrderList(pending: pending)
         offlineWords = copy.offlineWords()
         waitingChanges = pending.count
@@ -346,8 +390,10 @@ final class AppModel {
 
     /// Keeps what the server just sent, so the app still opens without a signal.
     private func keepCopy(_ change: (inout OfflineCopy) -> Void) {
-        guard let me, phase == .ready else { return }
-        var copy = OfflineStore.copy ?? OfflineCopy(name: me.name, roleLabel: me.roleLabel, district: me.district, email: me.email)
+        guard let me, let person = me.person, phase == .ready else { return }
+        // A copy kept for someone else is started over, never added to.
+        var copy = OfflineStore.copy.flatMap { $0.belongs(to: person) ? $0 : nil }
+            ?? OfflineCopy(name: me.name, roleLabel: me.roleLabel, district: me.district, email: me.email, person: person)
         copy.name = me.name
         copy.roleLabel = me.roleLabel
         copy.district = me.district
@@ -389,24 +435,46 @@ final class AppModel {
         return (person["level"]?.number ?? 0) < 6
     }
 
+    /// Everything on screen that belongs to one person, cleared at once, and every reply still on its way for them
+    /// dropped when it comes. Used whenever the person signs out or someone else signs in.
+    private func forgetPersonOnScreen() {
+        signInGeneration += 1
+        work = []
+        offers = []
+        entries = []
+        workOrders = nil
+        itTickets = nil
+        areas = []
+        sharing = nil
+        path = []
+        card = nil
+        cardLead = ""
+        offlineWords = nil
+        waitingChanges = 0
+        lastActWaited = false
+        offlineProblem = nil
+        campusesIndexed = false
+        arrivalRead = false
+        arrivalNoticesOn = false
+        mileageShown = []
+        lastShared = nil
+        quietUntil = nil
+        photoCache.removeAll()
+        clearPending()
+    }
+
     private func showSignIn(_ why: String?, keepOffline: Bool = false) async {
+        forgetPersonOnScreen()
+        me = nil
+        secondStep = nil
+        soonNotice = nil
+        soonDismissed = false
+        setUpBy = nil
         await Glances.clear()
         await SpotlightIndex.clear()
-        campusesIndexed = false
         ApprovalNotifier.forgetAll()
         // Without a signal the person may still be the one signed in, with changes waiting to send.
         if !keepOffline { OfflineStore.forgetAll() }
-        photoCache.removeAll()
-        offlineWords = nil
-        waitingChanges = 0
-        me = nil
-        sharing = nil
-        entries = []
-        work = []
-        offers = []
-        workOrders = nil
-        path = []
-        clearPending()
         note = why
         let found = await backend.providers()
         serverUnreachable = found == nil
@@ -417,36 +485,58 @@ final class AppModel {
 
     /// What is waiting on the person and what they can ask, fresh from the server.
     func reload() async {
+        let generation = signInGeneration
         do {
             let reply = try await backend.call(.my_work, .object([:]))
+            // Signed out, or someone else signed in, while this was on its way: it isn't theirs to see.
+            guard stillSignedIn(generation) else { return }
             work = WorkItem.list(from: reply)
             keepCopy { $0.work = reply }
             // The person sees the list now, so nothing on it needs a notification later.
             await ApprovalNotifier.noticed(work, inBackground: false)
         } catch where Outbox.isOffline(error) {
-            if let copy = OfflineStore.copy, copy.isUsable() { useCopy(copy) } else { offlineWords = "You're offline." }
+            guard stillSignedIn(generation) else { return }
+            if let copy = OfflineStore.copy, copy.isUsable(), copy.belongs(to: me?.person) {
+                useCopy(copy)
+            } else {
+                offlineWords = "You're offline."
+            }
             return
         } catch {}
+        guard stillSignedIn(generation) else { return }
         offlineWords = nil
+        // The Areas list doesn't wait on the rest: it is asked for now, beside the other lists, not after them.
+        let areasLoaded = Task { await loadAreas() }
         await sendWaiting()
-        if let found = try? await assistant.offers() {
+        if let found = try? await assistant.offers(), stillSignedIn(generation) {
             offers = found
         }
+        guard stillSignedIn(generation) else { return }
         if !arrivalRead {
             arrivalRead = true
             await loadArrivalNotices()
         }
-        await loadWorkOrders()
-        await loadITTickets()
+        let workOrdersLoaded = Task { await loadWorkOrders() }
+        let ticketsLoaded = Task { await loadITTickets() }
         await loadSharing()
-        await loadAreas()
+        await workOrdersLoaded.value
+        await ticketsLoaded.value
+        await areasLoaded.value
+        guard stillSignedIn(generation) else { return }
         showDueMileage()
     }
 
-    /// The person's Areas list. A district whose database is older than the app has none yet.
+    /// The person's Areas list. A district whose database is older than the app has none yet. The list kept from the
+    /// last time shows at once, for the same person only, and the fresh one replaces it when it comes.
     func loadAreas() async {
-        guard let reply = try? await backend.call(.my_app_areas, .object([:])) else { return }
+        let generation = signInGeneration
+        if areas.isEmpty, let me, let copy = OfflineStore.copy, copy.belongs(to: me.person),
+           let saved = copy.areas {
+            areas = AppArea.list(saved)
+        }
+        guard let reply = try? await backend.call(.my_app_areas, .object([:])), stillSignedIn(generation) else { return }
         areas = AppArea.list(reply)
+        keepCopy { $0.areas = reply }
     }
 
     // MARK: Sharing location with supervisors
@@ -454,7 +544,8 @@ final class AppModel {
     /// Asks the server about the person's sharing. If the server says it is off (turned off on another phone, by the
     /// district, or never on), this phone stops too. It is never turned on here without the person's tap.
     func loadSharing() async {
-        guard let reply = try? await backend.call(.my_location_sharing, .object([:])) else { return }
+        let generation = signInGeneration
+        guard let reply = try? await backend.call(.my_location_sharing, .object([:])), stillSignedIn(generation) else { return }
         let found = LocationSharing(json: reply)
         sharing = found
         if mileage.sharing, !(found.allowed && found.on) {
@@ -586,21 +677,30 @@ final class AppModel {
 
     /// The person's work orders. Nil when the stack is off for them or they have no part in it.
     func loadWorkOrders() async {
+        let generation = signInGeneration
         let reply: JSONValue
         do {
             reply = try await backend.call(.my_work_orders, .object([:]))
         } catch {
-            if Outbox.isOffline(error), let copy = OfflineStore.copy, copy.isUsable() {
+            if Outbox.isOffline(error), stillSignedIn(generation), let copy = OfflineStore.copy, copy.isUsable(),
+               copy.belongs(to: me?.person) {
                 workOrders = copy.workOrderList(pending: OfflineStore.pending)
             }
             return
         }
+        guard stillSignedIn(generation) else { return }
         keepCopy { $0.workOrders = reply }
         let list = WorkOrderList(json: reply)
         workOrders = list.allowed ? list : nil
         // The Home Screen counts, the Lock Screen job and Spotlight follow what was just read.
         await Glances.update(work: work, orders: workOrders)
         await SpotlightIndex.update(orders: workOrders)
+        guard stillSignedIn(generation) else {
+            // The person changed while the widgets were being written: take what was written back down.
+            await Glances.clear()
+            await SpotlightIndex.clear()
+            return
+        }
         // Arrival notices on: watch the campuses of this technician's open work orders, and only those.
         if arrivalNoticesOn, let list = workOrders {
             await ArrivalWatcher.shared.watch(ArrivalPlan.campuses(from: list))
@@ -614,8 +714,10 @@ final class AppModel {
     // MARK: IT tickets (Technology 0253)
 
     func loadITTickets() async {
+        let generation = signInGeneration
         do {
             let list = ITTicketList(json: try await backend.call(.my_it_tickets, .object([:])))
+            guard stillSignedIn(generation) else { return }
             itTickets = list.allowed ? list : nil
             await SpotlightIndex.update(tickets: list)
         } catch {
@@ -633,8 +735,9 @@ final class AppModel {
 
     func workOrderCard(_ id: String) async -> WorkOrderCard {
         do {
+            let generation = signInGeneration
             let reply = try await backend.call(.work_order_card, WorkOrderArgs.card(id))
-            keepCopy { $0.keep(card: reply, for: id) }
+            if stillSignedIn(generation) { keepCopy { $0.keep(card: reply, for: id) } }
             return WorkOrderCard(json: reply)
         } catch {
             if Outbox.isOffline(error), let copy = OfflineStore.copy,
@@ -982,7 +1085,8 @@ final class AppModel {
             }
             guard phone.ready else { return .waiting(until: phone.usableFrom) }
             let reply = try await backend.call(.approval_challenge, ApprovalChallenge.args(item: item, note: note, phone: phone.id))
-            guard let challenge = ApprovalChallenge(json: reply, item: item) else {
+            // A signature (a timesheet, an agreement, 0299) says "Sign: ..." to Face ID, not "Approve: Sign: ...".
+            guard let challenge = ApprovalChallenge(json: reply, item: item, verb: ApprovalChallenge.verb(for: item)) else {
                 if reply["set_up"]?.bool == true {
                     signer.forget()
                     return .setUp(waitHours: status.waitHours)
@@ -997,6 +1101,41 @@ final class AppModel {
             return .done
         } catch {
             return .stopped(ApprovalChallenge.words(releaseWords(error)))
+        }
+    }
+
+    /// Signs a document that waits on the person (0299): the district checks their entries and gives a one-time
+    /// challenge, Face ID unlocks this phone's key to sign it, and the payment-release service checks that signature
+    /// before the signature is recorded, through the signing page's own steps.
+    func signWithFaceID(_ item: WorkItem, envelope: String, entries: Signatures.Entries, fields: [Signatures.Field]) async -> FaceIDApproval {
+        let signer = ReleaseSigner()
+        do {
+            let status = ReleaseKeyStatus(json: try await backend.call(.release_key_status, .object([:])))
+            guard let phone = status.phone(signer.keyID) else {
+                if signer.keyID != nil { signer.forget() }
+                return status.mayApprove ? .setUp(waitHours: status.waitHours)
+                                         : .stopped(String(localized: "Signing with Face ID is not set up for you in K12 Stack."))
+            }
+            guard phone.ready else { return .waiting(until: phone.usableFrom) }
+            guard let args = entries.challengeArgs(envelope: envelope, fields: fields, phone: phone.id) else {
+                return .stopped(String(localized: "Fill in each box first. Then sign again."))
+            }
+            let reply = try await backend.call(.signature_challenge, args)
+            guard let challenge = ApprovalChallenge(json: reply, item: item, verb: nil) else {
+                if reply["set_up"]?.bool == true {
+                    signer.forget()
+                    return .setUp(waitHours: status.waitHours)
+                }
+                return .stopped(Signatures.ToDo.words(reply["reason"]?.string ?? String(localized: "K12 Stack did not offer this signature.")))
+            }
+            let signature = try await signer.sign(challenge.message, reason: challenge.faceIDReason)
+            guard let body = PaymentRelease.body(challenge: challenge.id, signature: signature) else { throw ReleaseSigner.Problem.failed }
+            let result = UploadResult(json: try await backend.call(.paymentRelease, body))
+            guard result.allowed else { return .stopped(Signatures.ToDo.words(result.say)) }
+            await reload()
+            return .done
+        } catch {
+            return .stopped(Signatures.ToDo.words(releaseWords(error)))
         }
     }
 
@@ -1267,13 +1406,8 @@ final class AppModel {
         OfflineStore.forgetAll()
         photoCache.removeAll()
         SharedPhoto.forget()
+        forgetPersonOnScreen()
         me = nil
-        entries = []
-        work = []
-        offers = []
-        workOrders = nil
-        path = []
-        clearPending()
         phase = .setup
     }
 
@@ -1303,6 +1437,8 @@ final class AppModel {
     }
 
     func startDemo(_ person: DemoPerson) async {
+        forgetPersonOnScreen()
+        me = nil
         phase = .loading
         do {
             try await backend.signInAsVisitor()
@@ -1318,6 +1454,11 @@ final class AppModel {
     }
 
     func signOut() async {
+        let wasSignedIn = me?.signedIn == true
+        // Nothing of this person's stays on screen while signing out, and nothing still on its way is shown later.
+        forgetPersonOnScreen()
+        // Signed in but still owing the second step: there is no staff record yet, but there is a session to end.
+        let owedSecondStep = phase == .secondStep
         phase = .loading
         waitingLink = nil
         await Glances.clear()
@@ -1335,12 +1476,209 @@ final class AppModel {
         OfflineStore.forgetAll()
         photoCache.removeAll()
         SharedPhoto.forget()
-        if me?.signedIn == true {
+        me = nil
+        if wasSignedIn || owedSecondStep {
             await backend.signOut()
         } else {
             _ = try? await backend.call(.end_demo, .object([:]))
         }
         await refresh()
+    }
+
+    // MARK: A second sign-in step (Core 0288)
+
+    /// What check_sign_in said, while the person still owes the second step (phase .secondStep).
+    private(set) var secondStep: SignInCheck?
+    /// "Set it up before ..." while the district's window is open. The person may put it away for this launch.
+    private(set) var soonNotice: String?
+    private var soonDismissed = false
+    private(set) var setUpBy: Date?
+    /// Set up now: Settings opens on Sign-in security.
+    var openSecurity = false
+    /// A sensitive action asked for a fresh code: the words to show while the person enters one.
+    private(set) var codeAsk: String?
+    private var codeWaiter: CheckedContinuation<Bool, Never>?
+
+    func dismissSoonNotice() {
+        soonNotice = nil
+        soonDismissed = true
+    }
+
+    func setUpNow() {
+        soonNotice = nil
+        soonDismissed = true
+        openSecurity = true
+        settingsOpen = true
+    }
+
+    /// The person's own second step, as the server sees it. Works before the code is entered.
+    func mfaStatus() async -> MFAStatus? {
+        guard let reply = try? await backend.call(.mfa_status, .object([:])) else { return nil }
+        return MFAStatus(json: reply)
+    }
+
+    /// The person's authenticator apps, from the sign-in service.
+    func mfaFactors() async -> (factors: [MFAFactor], problem: String?) {
+        do {
+            return (try await backend.mfaFactors(), nil)
+        } catch {
+            return ([], Assistant.message(error))
+        }
+    }
+
+    /// Starts adding an authenticator app: a set-up left unfinished earlier is removed first, so it never piles up.
+    func startMFASetup() async -> (enrollment: MFAEnrollment?, problem: String?) {
+        do {
+            for unfinished in MFAFactor.unfinished(try await backend.mfaFactors()) {
+                try? await backend.mfaUnenroll(factor: unfinished.id)
+            }
+            return (try await backend.mfaEnroll(name: SignInSecurity.factorName()), nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// Checks a code for one of the person's apps (a new one or one they have), keeps the stronger session the
+    /// sign-in service hands back, and tells the server. Returns what stopped it, or nil when the code checked out.
+    func checkCode(factor: String, code: String) async -> String? {
+        guard SignInSecurity.code(code) != nil else { return String(localized: "Enter the 6-digit code from your authenticator app.") }
+        do {
+            let challenge = try await backend.mfaChallenge(factor: factor)
+            try await backend.mfaVerify(factor: factor, challenge: challenge, code: code)
+            let reply = try await backend.call(.mfa_verified, .object([:]))
+            if reply["allowed"]?.bool == false {
+                return reply["reason"]?.string ?? String(localized: "K12 Stack did not take that code.")
+            }
+            return nil
+        } catch let error as ServerError {
+            if case let .rejected(status, _, _) = error, status == 422 || status == 400 {
+                return String(localized: "That code didn't work. Check the time on your phone, then enter the newest code.")
+            }
+            return Assistant.message(error)
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// The second step is done at sign-in: open the app.
+    func finishSecondStep() async {
+        phase = .loading
+        await refresh()
+    }
+
+    /// Removes one authenticator app. Removing the last one turns the second step off first, and the server says no
+    /// when the person's role needs it. Returns what stopped it, or nil when it was removed.
+    func removeFactor(_ factor: MFAFactor, isLast: Bool) async -> String? {
+        do {
+            if isLast {
+                let reply = try await withFreshCode(String(localized: "Enter a code to turn off the second sign-in step.")) {
+                    try await self.backend.call(.mfa_turn_off, .object([:]))
+                }
+                if reply["allowed"]?.bool == false {
+                    return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+                }
+            }
+            try await backend.mfaUnenroll(factor: factor.id)
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Runs a step the server may refuse until a fresh code is entered ("Enter a code from your authenticator app
+    /// again"). Then it asks the person for a code, and tries once more. Any other answer comes back as it is.
+    func withFreshCode(_ why: String, _ step: @MainActor () async throws -> JSONValue) async throws -> JSONValue {
+        let first = try await step()
+        guard SignInSecurity.wantsFreshCode(first) else { return first }
+        guard await askForCode(why) else { return first }
+        return try await step()
+    }
+
+    /// Shows the code prompt and waits for it. True when a code checked out.
+    private func askForCode(_ why: String) async -> Bool {
+        finishCodeAsk(false)
+        return await withCheckedContinuation { waiter in
+            codeWaiter = waiter
+            codeAsk = why
+        }
+    }
+
+    /// Enter a code again from Settings, before a sensitive step asks for one. True when it checked out.
+    func enterCodeAgain() async -> Bool {
+        await askForCode(String(localized: "Enter the code from your authenticator app. Sensitive steps then won't ask again for a few minutes."))
+    }
+
+    /// The code prompt is done: true when a code checked out, false when the person put it away.
+    func finishCodeAsk(_ checked: Bool) {
+        codeAsk = nil
+        let waiter = codeWaiter
+        codeWaiter = nil
+        waiter?.resume(returning: checked)
+    }
+
+    /// The district's rule, for the people who may read it. Read only on the phone.
+    func mfaRules() async -> MFARules? {
+        guard let reply = try? await backend.call(.mfa_rules, .object([:])) else { return nil }
+        let rules = MFARules(json: reply)
+        return rules.allowed ? rules : nil
+    }
+
+    /// Resets of the last 90 days, for the people who may act on them. Empty for anyone else.
+    func mfaResets() async -> (list: MFAResetList?, problem: String?) {
+        do {
+            return (MFAResetList(json: try await backend.call(.mfa_resets_list, .object([:]))), nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// Asks for a reset of someone's second step. A second administrator approves it.
+    func askForReset(person: String, reason: String, checkedHow: String) async -> String? {
+        let args = MFAResetList.requestArgs(person: person, reason: reason, checkedHow: checkedHow)
+        do {
+            let reply = try await withFreshCode(String(localized: "Enter a code to ask for a reset.")) {
+                try await self.backend.call(.mfa_reset_request, args)
+            }
+            if reply["allowed"]?.bool == false { return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Approves or declines a reset someone else asked for.
+    func decideReset(_ reset: String, approve: Bool) async -> String? {
+        let args = MFAResetList.decideArgs(reset: reset, approve: approve)
+        do {
+            let reply = try await withFreshCode(String(localized: "Enter a code to decide this reset.")) {
+                try await self.backend.call(.mfa_reset_decide, args)
+            }
+            if reply["allowed"]?.bool == false { return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    // MARK: District backups (Core 0289): status, history and Run now. The rest is on the website.
+
+    func backupOverview() async -> (overview: BackupOverview?, problem: String?) {
+        do {
+            return (BackupOverview(json: try await backend.call(.backup_overview, .object([:]))), nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// Queues a backup now and starts it, as the person. Returns what stopped it, or nil when it is on its way.
+    func runBackupNow() async -> String? {
+        do {
+            let reply = try await backend.call(.districtBackup, route: BackupOverview.runNowRoute, .object([:]))
+            if reply["allowed"]?.bool == false { return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
     }
 
     // MARK: Asking
@@ -1361,7 +1699,7 @@ final class AppModel {
         } else if let place = Destination.match(said) {
             await go(place)
         } else {
-            let turn = await assistant.start(said)
+            let turn = await assistant.start(said, known: offers)
             guard case .unknown = turn else { return take(turn, afterSend: false) }
             if let found = await AppleIntelligence.answers(for: said, assistant: assistant, language: language) {
                 // The words placed nothing. Apple Intelligence on this phone looked up the person's own answers;

@@ -1,5 +1,6 @@
--- The screens every stack shares, on the phone (migration 0278), on the demo district: who is given Settings, Bulk
--- import and Signatures, as the website's menu rules give them, and what each one reads.
+-- The screens every stack shares, on the phone (migration 0278), on the demo district: who is given Settings and Bulk
+-- import, as the website's menu rules give them, and what each one reads. Signatures left the phone's Areas in 0299:
+-- a signature waits in the signer's own work list instead (core/tests/signature_todo_demo.test.sql).
 -- Run from the repo root, on a database with 0278 applied:
 --   psql -X -q -t -A -o /dev/null -v ON_ERROR_STOP=1 -d $db -f core/tests/shared_screens_demo.test.sql
 \i supabase/seed/demo.sql
@@ -18,14 +19,15 @@ create function sh_screens() returns text[] language sql as $$
    where s ->> 'screen' in ('Settings', 'Import', 'Signatures', 'Setup') $$;
 grant execute on function sh_as(text), sh_screens() to authenticated;
 
-select t_ok((select count(*) from app_screens where may = '_app_shared_may(text,text)'::regprocedure) = 45,
-            'Forty-five shared screens are registered: 16 Settings, 14 Bulk import, 14 Signatures and the Safety setup');
+select t_ok((select count(*) from app_screens where may = '_app_shared_may(text,text)'::regprocedure) = 31,
+            'Thirty-one shared screens are registered: 16 Settings, 14 Bulk import and the Safety setup');
+select t_ok(not exists (select 1 from app_screens where screen = 'Signatures'), 'Signatures is not a screen in any stack''s Areas (0299)');
 set role authenticated;
 
 -- ===================================================================== Maintenance
 select sh_as('wo_director');
-select t_ok(sh_screens() @> array['work_orders/Settings', 'work_orders/Import', 'work_orders/Signatures'],
-            'The Director of Maintenance gets Maintenance settings, bulk import and signatures');
+select t_ok(sh_screens() @> array['work_orders/Settings', 'work_orders/Import'] and not ('work_orders/Signatures' = any (sh_screens())),
+            'The Director of Maintenance gets Maintenance settings and bulk import, and no Signatures screen');
 select t_ok(not ('business_office/Settings' = any (sh_screens())), 'but not another stack''s settings');
 select t_ok((my_stack_settings('work_orders') ->> 'allowed')::boolean
               and jsonb_array_length(my_stack_settings('work_orders') -> 'settings') > 0
@@ -35,8 +37,8 @@ select t_ok((select array_agg(x ->> 'kind' order by x ->> 'kind') from jsonb_arr
               = array['assets', 'inspection_points', 'records'], 'and its imports are assets, inspection points and records');
 
 select sh_as('wo_tech');
-select t_ok(sh_screens() @> array['work_orders/Import', 'work_orders/Signatures'] and not ('work_orders/Settings' = any (sh_screens())),
-            'A technician gets bulk import and signatures, and not settings, which are for managers');
+select t_ok(sh_screens() @> array['work_orders/Import'] and not ('work_orders/Settings' = any (sh_screens())),
+            'A technician gets bulk import, and not settings, which are for managers');
 select t_ok(not exists (select 1 from jsonb_array_elements(my_stack_settings('work_orders') -> 'settings') x where x ->> 'why_not' is null),
             'and could change none of them anyway: each says why not');
 select t_ok((set_setting((select x ->> 'key' from jsonb_array_elements(my_stack_settings('work_orders') -> 'settings') x limit 1), '1'::jsonb) ->> 'allowed')::boolean is not true,
@@ -44,9 +46,9 @@ select t_ok((set_setting((select x ->> 'key' from jsonb_array_elements(my_stack_
 
 -- ===================================================================== A teacher
 select sh_as('campus_teacher');
-select t_ok('campus/Signatures' = any (sh_screens()), 'A teacher gets their own signatures under the Employee Stack');
+select t_ok(not ('campus/Signatures' = any (sh_screens())), 'A teacher''s signatures are in their work list, not a screen under the Employee Stack');
 select t_ok(sh_screens() @> array['learning/Settings', 'learning/Import'],
-            'and Teaching and Learning settings and import, which the website''s menu also shows everyone in that stack');
+            'They get Teaching and Learning settings and import, which the website''s menu also shows everyone in that stack');
 select t_ok(not exists (select 1 from unnest(sh_screens()) x where x like 'work_orders/%' or x like 'business_office/%' or x like 'safety/%'),
             'but nothing of Maintenance, Business and Finance or Safety');
 

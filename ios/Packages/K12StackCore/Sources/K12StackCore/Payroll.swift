@@ -33,6 +33,14 @@ public enum OnTheWebsite {
         case "finance.payment_release", "finance.invoice_inbox": return businessAndFinance
         case "finance.needs_me":
             return key.hasPrefix("Approve a requisition:") ? nil : businessAndFinance
+        case Signatures.ToDo.source:
+            // A paper that moves money is signed on the website (0299); any other is signed on the phone.
+            return key.hasPrefix("website:") ? Signatures.ToDo.website : nil
+        case Signatures.ToDo.websiteSource:
+            // Business and Finance's, Payroll's and a state report's own papers, signed on the website (0299).
+            if key.hasPrefix("payroll_cutover:") { return payroll }
+            if key.hasPrefix("state_report:") { return Signatures.ToDo.stateReport }
+            return businessAndFinance
         default: return nil
         }
     }

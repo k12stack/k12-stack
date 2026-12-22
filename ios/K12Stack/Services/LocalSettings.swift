@@ -113,6 +113,13 @@ enum LocalSettings {
     }
 
     /// Off unless the person turns it on: the Apple Watch may approve what the stack's own checks all pass.
+    /// Which voice "Read it to me" uses: the most natural one installed (the default), the person's Spoken Content
+    /// voice from iOS Settings, or one installed voice by its identifier. Kept on this phone only.
+    static var readAloudVoice: ReadAloudVoice.Choice {
+        get { ReadAloudVoice.Choice(stored: store.string(forKey: "k12.read.aloud.voice")) }
+        set { store.set(newValue == .automatic ? nil : newValue.stored, forKey: "k12.read.aloud.voice") }
+    }
+
     static var watchApprovals: Bool {
         get { store.bool(forKey: "k12.watch.approvals") }
         set { store.set(newValue, forKey: "k12.watch.approvals") }

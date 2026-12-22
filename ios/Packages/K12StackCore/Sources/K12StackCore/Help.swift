@@ -13,6 +13,16 @@ public enum EdgeFunction: String, CaseIterable, Sendable {
     case signatures = "signatures"
     /// A game ticket's Apple Wallet pass (0280), built and signed by the district's service with its pass certificate.
     case walletPass = "wallet-pass"
+    /// Public Information (0300), as on the website: running a connector's search that was asked for (pir_queue_search),
+    /// and checking that a connector answers. Each runs as the person and asks the database first. The connector's
+    /// client secret is never sent from the phone.
+    case pirDiscoveryRun = "pir-discovery/run"
+    case pirDiscoveryCheck = "pir-discovery/check"
+    /// A suggested reading of a request, or a first look at what was found: a model only where the district allows,
+    /// keyword rules otherwise. It decides nothing.
+    case pirAssistSuggest = "pir-assist/suggest"
+    /// District backups (0289): Run now (`?do=request`) queues one as the person and starts it.
+    case districtBackup = "district-backup"
 }
 
 /// The language the app speaks. Notes are always kept in English on the work order, with the words the person

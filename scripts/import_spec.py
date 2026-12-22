@@ -465,6 +465,23 @@ KINDS = [
     col("providers", True, "list: google, azure, email, classlink, clever", "Comma-separated. azure is Microsoft.", "azure, google"),
     col("email_domains", False, "list of domains", "Comma-separated, without the @. Blank = any.", "district.example"),
     col("microsoft_tenants", False, "list of tenant ids", "Comma-separated Entra tenant ids. Blank = any.", "")]},
+ {"kind": "mfa_rules", "title": "Second sign-in step", "who": "System Architect",
+  "description": "Which staff must use a second sign-in step (an authenticator app). One row. Administrators always must. Whoever imports it must have entered their own code in the last few minutes.",
+  "columns": [
+    col("required_groups", True, "list: admin, finance, hr, student_records, technology, all", "Comma-separated. admin is always included.", "admin, finance"),
+    col("set_up_by", False, "date YYYY-MM-DD", "Until this day people may wait to set it up. Blank = required now. At most 90 days ahead.", ""),
+    col("ask_again_minutes", False, "number 5 to 60", "How recent the code must be for sensitive actions such as a backup download. Default 15.", "15")]},
+ {"kind": "backup_schedule", "title": "Backup schedule", "who": "System Architect, CTO or Director of IT",
+  "description": "How often the district's records are backed up, how many copies the server keeps, and where the district's own copy goes. One row. Backup keys and a storage place's access key are added on screen, and each needs a second person to approve it.",
+  "columns": [
+    col("schedule", True, "off | daily | weekly", "Weekly runs early Sunday morning.", "weekly"),
+    col("keep_count", False, "number 1 to 60", "Copies kept on the server. Default 8.", "8"),
+    col("local_copy", False, "download | storage", "download: a backup keeper downloads each copy. storage: sent to the district's own S3-compatible storage.", "download"),
+    col("run_hour_utc", False, "number 0 to 23", "Hour of the day in UTC. 8 is 2 or 3 am Central.", "8"),
+    col("storage_endpoint", False, "https address", "For storage only, e.g. https://s3.us-east-1.amazonaws.com or the district NAS.", ""),
+    col("storage_bucket", False, "bucket name", "For storage only.", ""),
+    col("storage_region", False, "region", "For storage only. Default us-east-1.", ""),
+    col("storage_prefix", False, "folder", "For storage only. Optional folder inside the bucket.", "k12stack")]},
  {"kind": "comm_audiences", "title": "Message audiences", "who": "Communications (Specialist and above)",
   "description": "Saved audiences for district messages, so a campus or a department is picked by name. The people in each come from the stack that owns them, with parent rights applied.",
   "columns": [

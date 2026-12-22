@@ -510,8 +510,8 @@ export async function integrationsPage() {
       { h: 'Direction', v: r => r.direction === 'in' ? 'In' : 'Out' }, { h: 'Rows', num: true, v: r => r.direction === 'in' ? r.rows_in : r.rows_out },
       { h: 'Problems', num: true, v: r => r.errors || '' }, { h: '', html: r => pill(r.status, r.status === 'Done' ? 'ok' : r.status === 'Failed' ? 'bad' : 'warn') }],
       { empty: 'No syncs yet. Until a connector runs, load files from Import; every row goes through the same rules as the screens.' })) +
-    await syncPanel(s.architect);
-  wireSync();
+    await aiKeyCard() + await syncPanel(s.architect);
+  wireSync(); wireAiKey();
   bind('[data-dom]', 'click', (e, b) => {
     const dom = doms.find(x => x.id === b.dataset.dom), cur = of(dom.id) || {};
     const fits = cons.filter(c => list(c.domains).includes(dom.id));
@@ -524,6 +524,31 @@ export async function integrationsPage() {
       'Save', f => act('set_integration', { p_domain: dom.id, p_connector: f.c || null, p_mode: f.m, p_schedule: f.s, p_config: f.u ? { base_url: f.u } : {}, p_secret_name: f.k || null }, 'Saved'),
       'Only the System Architect connects outside systems. Every sync is logged here; every row goes through the same rules as the screens.');
   });
+}
+
+// ---------------------------------------------------------------- Core › Integrations: the district's AI key (0229)
+// Each district brings its own key (rule R7). The same calls as the phone's Settings: anyone on staff sees whether a key
+// is set and whose model; only a chief, the CTO, the privacy officer or the Superintendent saves or removes it. The key
+// is sent once, stored encrypted, and never shown again.
+let aiKey = null;
+async function aiKeyCard() {
+  try { aiKey = await rpc('ai_district_key_status'); } catch { aiKey = null; }
+  if (!aiKey) return '';
+  const k = aiKey, who = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI (ChatGPT)' };
+  const now = k.has_key ? `<p><b>${esc(who[k.provider] || k.provider)}</b>, model ${esc(k.model || '')}, key ending ${esc(k.last4 || '')}. Set ${esc(when(k.set_at))}${k.used_at ? `; last used ${esc(when(k.used_at))}` : ''}.</p>`
+    : '<p>No key is set, so help on a work order uses no outside model. Personal information is filtered out of anything sent, as always.</p>';
+  const btns = k.may_set ? `<p><button class="primary sm" id="aikeyset">${k.has_key ? 'Replace the key' : 'Set the key'}</button>${k.has_key ? ' <button class="ghost sm" id="aikeyrm">Remove the key</button>' : ''}</p>`
+    : '<p class="small muted">A chief, the CTO, the privacy officer or the Superintendent sets the key.</p>';
+  return card("The district's AI key", now + `<p class="small muted">${esc(k.says || '')}</p>` + btns);
+}
+function wireAiKey() {
+  bind('#aikeyset', 'click', () => formDialog("Set the district's AI key", [
+    { name: 'p', label: 'Provider', type: 'select', value: aiKey?.provider || 'anthropic', options: [{ value: 'anthropic', label: 'Anthropic (Claude)' }, { value: 'openai', label: 'OpenAI (ChatGPT)' }] },
+    { name: 'm', label: 'Model, as the provider spells it', required: true, value: aiKey?.model || '' },
+    { name: 'k', label: 'API key', type: 'password', required: true, full: true }],
+    'Save', f => act('ai_district_key_save', { p_provider: f.p, p_model: f.m, p_key: f.k }, 'Saved. The key is stored encrypted and is not shown again.'),
+    "The district's own key, from its own account with the provider. It is used only for help on a work order, under the district's AI policy."));
+  bind('#aikeyrm', 'click', () => { if (confirm("Remove the district's AI key? Help on a work order stops using an outside model until a key is set again.")) act('ai_district_key_remove', {}, 'Removed'); });
 }
 
 // ---------------------------------------------------------------- Core › Integrations: the sync engine (Wave 1, ID-04 to ID-06)

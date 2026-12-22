@@ -197,20 +197,28 @@ public enum PaymentRelease {
 public struct ApprovalChallenge: Sendable, Equatable {
     public static let version = "k12stack-approve-v1"
 
+    /// The word Face ID starts with for a to-do: none for a signature, whose title already starts "Sign:" (a timesheet,
+    /// a supplemental agreement, 0299), "Approve" for anything else.
+    public static func verb(for item: WorkItem) -> String? {
+        item.title.hasPrefix("Sign:") ? nil : "Approve"
+    }
+
     public let id: String
     public let payload: String
     public let expiresAt: Date?
     public let faceIDReason: String
 
-    /// Nil unless the district allowed it and the challenge names exactly this to-do.
-    public init?(json: JSONValue, item: WorkItem) {
+    /// Nil unless the district allowed it and the challenge names exactly this to-do. `verb` starts what Face ID
+    /// shows ("Approve: ..."); a signature's to-do already starts "Sign:", so it passes none.
+    public init?(json: JSONValue, item: WorkItem, verb: String? = "Approve") {
         guard json["allowed"]?.bool == true, let id = json["challenge"]?.string, let payload = json["payload"]?.string else { return nil }
         let parts = payload.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
         guard parts.count == 6, parts[0] == Self.version, parts[2] == item.source, parts[3] == item.key else { return nil }
         self.id = id
         self.payload = payload
         expiresAt = WorkOrder.date(json["expires_at"])
-        faceIDReason = "Approve: " + (json["face_id"]?.string ?? item.title)
+        let what = json["face_id"]?.string ?? item.title
+        faceIDReason = verb.map { "\($0): \(what)" } ?? what
     }
 
     public var message: Data { Data(payload.utf8) }

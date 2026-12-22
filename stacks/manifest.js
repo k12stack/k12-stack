@@ -98,6 +98,8 @@ export default {
         "Approval paths",
         "Settings",
         "Sign-in",
+        "Security",
+        "Backups",
         "Reporting",
         "Stacks",
         "Access",
@@ -118,6 +120,7 @@ export default {
       "app/pages/access.js",
       "app/pages/core-reporting.js",
       "app/pages/core-sync.js",
+      "app/pages/core-security.js",
       "app/pages/signatures.js"
     ],
     "mounts": [
@@ -177,7 +180,6 @@ export default {
           "Campus health",
           "Cleanliness",
           "Parts",
-          "Signatures",
           "Settings",
           "Import"
         ]
@@ -242,7 +244,6 @@ export default {
           "Venues",
           "Blackouts",
           "Game tickets",
-          "Signatures",
           "Settings",
           "Import"
         ],
@@ -272,7 +273,8 @@ export default {
       "mounts": [],
       "seeds": [
         "demo.sql",
-        "demo_tickets.sql"
+        "demo_tickets.sql",
+        "demo_facility_rentals_screens.sql"
       ],
       "demoRoles": [
         "Director of Facility Rentals",
@@ -308,7 +310,6 @@ export default {
           "RFIs and submittals",
           "Board report",
           "Funding",
-          "Signatures",
           "Settings",
           "Import"
         ]
@@ -367,7 +368,6 @@ export default {
           "Accounts and meters",
           "Bills",
           "Budget and forecast",
-          "Signatures",
           "Settings",
           "Import"
         ]
@@ -608,7 +608,6 @@ export default {
           "Bank accounts",
           "Bank reconciliation",
           "Switching over",
-          "Signatures",
           "Settings",
           "Import"
         ]
@@ -665,7 +664,8 @@ export default {
       "mounts": [],
       "seeds": [
         "demo.sql",
-        "demo_payroll.sql"
+        "demo_payroll.sql",
+        "demo_business_screens.sql"
       ],
       "demoRoles": [
         "AP Manager",
@@ -784,15 +784,13 @@ export default {
           "Relations",
           "Onboarding",
           "My HR",
-          "Signatures",
           "Settings",
           "Import"
         ],
         "employee": [
           "My HR",
           "Jobs",
-          "My hiring",
-          "Signatures"
+          "My hiring"
         ]
       },
       "menuNeeds": {
@@ -831,7 +829,8 @@ export default {
       ],
       "seeds": [
         "demo.sql",
-        "demo_hiring.sql"
+        "demo_hiring.sql",
+        "demo_time_off.sql"
       ],
       "demoRoles": [
         "Director of Human Resources",
@@ -869,8 +868,7 @@ export default {
           "Absences",
           "Subs",
           "Staff",
-          "Access",
-          "Signatures"
+          "Access"
         ],
         "sub": [
           "Sub jobs",
@@ -957,7 +955,6 @@ export default {
           "Connections",
           "TEKS",
           "Courses",
-          "Signatures",
           "Settings",
           "Import"
         ]
@@ -1045,7 +1042,6 @@ export default {
           "Discipline",
           "Special programs",
           "Data protection",
-          "Signatures",
           "Settings",
           "Import"
         ]
@@ -1093,7 +1089,8 @@ export default {
       "mounts": [],
       "seeds": [
         "demo_students.sql",
-        "demo_sis.sql"
+        "demo_sis.sql",
+        "demo_learning_screens.sql"
       ],
       "demoRoles": [
         "Campus office",
@@ -1146,7 +1143,6 @@ export default {
           "Incentive allotment",
           "Reports",
           "Rules",
-          "Signatures",
           "Settings",
           "Import"
         ]
@@ -1192,7 +1188,8 @@ export default {
       ],
       "mounts": [],
       "seeds": [
-        "demo_elevate.sql"
+        "demo_elevate.sql",
+        "demo_elevate_screens.sql"
       ],
       "demoRoles": [
         "Director of Educator Effectiveness",
@@ -1236,7 +1233,6 @@ export default {
           "Cybersecurity",
           "Team",
           "Automations",
-          "Signatures",
           "Settings"
         ]
       },
@@ -1324,7 +1320,6 @@ export default {
           "Law changes",
           "Policy audit",
           "Calendar",
-          "Signatures",
           "Settings",
           "Import"
         ]
@@ -1390,7 +1385,6 @@ export default {
           "Department work",
           "Legal",
           "Connectors",
-          "Signatures",
           "Settings"
         ]
       },
@@ -1445,7 +1439,6 @@ export default {
           "Messages",
           "Alerts",
           "Audiences",
-          "Signatures",
           "Settings",
           "Import"
         ]
