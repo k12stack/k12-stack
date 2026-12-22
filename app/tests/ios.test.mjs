@@ -99,10 +99,11 @@ const MAY_CALL = [
   'ss_today', 'ss_door_walk', 'ss_record_inspection', 'ss_deficiencies', 'ss_mark_fixed', 'ss_recheck_deficiency', 'ss_report_options', 'ss_report_deficiency',
   // The screens every stack shares (0278): Settings and Bulk import, with the website's own set_setting and import_rows.
   'my_stack_settings', 'set_setting', 'my_import_kinds', 'import_rows',
-  // Signatures (0204): the person's envelopes, and signing with the link's own token, as a signer's page does.
+  // Signatures (0204): the person's envelopes, and the signing steps with the link's own token, as a signer's page
+  // takes them, up to the signature itself, which takes Face ID checked by the district (0299).
   'signature_envelopes', 'signature_envelope', 'signature_remind', 'signature_void', 'signature_sign_link',
   'public_signature_open', 'public_signature_send_code', 'public_signature_prove', 'public_signature_consent',
-  'public_signature_submit', 'public_signature_decline',
+  'public_signature_decline', 'signature_challenge',
   // The Safety and Security setup (0261, 0278).
   'ss_campuses', 'ss_save_campus_profile', 'ss_counsel', 'ss_grants', 'ss_grant', 'ss_revoke_grant', 'ss_grant_people',
   // Game tickets as Wallet passes (0280): events, tickets at no charge, and scanning at the gate.

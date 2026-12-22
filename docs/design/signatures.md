@@ -76,6 +76,24 @@ reused). Where the screen knows the signer, it fills them in.
 Investment reports keep their in-app signing by the investment officers (Gov't Code 2256.023); a PDF version is in the
 backlog.
 
+## In the work list, signed on the phone with Face ID (0299)
+Thomas, Dec 22: "I want signatures to be imbedded in the workflow not separate and not repeated multiple times on a
+page. If a signature is needed it shows up in the task list and you can sign with face ID."
+
+- A document waiting on a staff member is a to-do in their own work list (`core.signatures`, a Core `todo` provider):
+  one per envelope where it is that person's turn, titled "Sign: <document>", due the day signing closes. The next
+  signer gets it only once everyone before them has signed. Its card (`signature_todo_review`) says who signs next.
+- On the phone the to-do opens the signing steps with the person's own link (read, agree, fill in), and the signature
+  itself takes Face ID: `signature_challenge` checks the entries and makes the one-time challenge (0273's
+  `approval_challenge`), the phone's Secure Enclave key signs it after Face ID, the payment-release service checks that
+  signature, and only then `_sig_submit` records it, the same step the signing page takes. The audit trail says
+  "on the K12 Stack app, confirmed with Face ID".
+- A paper that moves money (Payroll's, or one about an invoice, a payment or payment run, a journal entry, a budget
+  transfer or a vendor's bank details: `_sig_website_only`) shows in the list but is signed on the website.
+- The phone's Areas no longer has a Signatures screen in each stack; the website's menus keep theirs. A sender reaches
+  the envelopes they sent from "Documents you sent or signed" under Waiting on you, and from each envelope.
+- Outside signers are unchanged: they sign by the emailed link.
+
 ## Evidence
 - `sig_events` is one hash chain per envelope: each row's hash covers its number, time, event, actor, recipient,
   detail and the hash before it. A trigger sets these on insert, whoever inserts. Rows can't be updated or deleted (a

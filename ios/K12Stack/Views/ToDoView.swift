@@ -1,22 +1,29 @@
 import K12StackCore
 import SwiftUI
 
-/// Everything waiting on the person, not only the first few on the home screen.
+/// Everything waiting on the person, not only the first few on the home screen. Each card's edge says how close it is
+/// to its due date (0299): red past due, yellow due within 24 hours, green with time to do it, and none without a date.
 struct WaitingView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         List {
-            GlassRows {
-                if model.work.isEmpty {
-                    Text("Nothing is waiting on you.")
-                        .foregroundStyle(.secondary)
+            if model.work.isEmpty {
+                Text("Nothing is waiting on you.")
+                    .foregroundStyle(.secondary)
+                    .listRowBackground(RowPane())
+            }
+            // Each row on its own pane, with its due color on the edge.
+            ForEach(model.work) { item in
+                NavigationLink(value: Route.toDo(item.id)) {
+                    WorkItemRow(item: item)
                 }
-                ForEach(model.work) { item in
-                    NavigationLink(value: Route.toDo(item.id)) {
-                        WorkItemRow(item: item)
-                    }
-                }
+                .listRowBackground(RowPane(due: item.dueStatus()))
+            }
+            // Signatures wait in this list (0299). The envelopes a person sent, to remind or void, are one step away.
+            Section {
+                SignaturesListLink()
+                    .listRowBackground(RowPane())
             }
         }
         .glassList()
@@ -37,6 +44,10 @@ struct WorkItemRow: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading)
+            }
+            if let status = item.dueStatus() {
+                DueBadge(status: status, due: item.due)
+                    .padding(.top, 2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -283,6 +294,14 @@ struct ToDoView: View {
                 }
             } footer: {
                 Text(fix ? "Purchasing sent it back. Read what to change, then scan or choose the corrected copy." : LocalizedStringKey(OnTheWebsite.contractReview))
+            }
+        case .signature:
+            Section {
+                NavigationLink(value: Route.signing(item)) {
+                    Label("Read and sign with Face ID", systemImage: "signature")
+                }
+            } footer: {
+                Text("Read the document and the district's words on signing electronically, fill in your part, then sign. Face ID confirms it's you.")
             }
         case .web:
             if let link = model.webLink(item.link) {

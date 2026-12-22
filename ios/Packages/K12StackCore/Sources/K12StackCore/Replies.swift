@@ -250,15 +250,25 @@ public struct WorkItem: Sendable, Hashable, Identifiable {
     public var detail: String
     public var due: String?
     public var link: String?
+    /// When the due runs out: the end of the due day in the district's time zone (my_work's time_zone, 0299).
+    public var deadline: Date? = nil
 
     public var id: String { "\(source)|\(key)" }
 
+    /// Past due, due soon or on track, for the colored edge of the item's card; nil when it has no due date.
+    public func dueStatus(now: Date = Date()) -> DueStatus? {
+        DueStatus.of(deadline: deadline ?? DueStatus.deadline(for: due, in: .current), now: now)
+    }
+
     public static func list(from reply: JSONValue) -> [WorkItem] {
         guard reply["allowed"]?.bool != false else { return [] }
+        let zone = reply["time_zone"]?.string.flatMap { TimeZone(identifier: $0) } ?? .current
         return (reply["items"]?.array ?? []).map { item in
-            WorkItem(source: item["source"]?.string ?? "", stack: item["stack"]?.string ?? "",
-                     key: item["key"]?.text ?? "", title: item["title"]?.string ?? "",
-                     detail: item["detail"]?.string ?? "", due: item["due"]?.string, link: item["link"]?.string)
+            let due = item["due"]?.string
+            return WorkItem(source: item["source"]?.string ?? "", stack: item["stack"]?.string ?? "",
+                            key: item["key"]?.text ?? "", title: item["title"]?.string ?? "",
+                            detail: item["detail"]?.string ?? "", due: due, link: item["link"]?.string,
+                            deadline: DueStatus.deadline(for: due, in: zone))
         }
     }
 

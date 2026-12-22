@@ -44,7 +44,7 @@ select t_ok((select bool_and(may = '_app_menu_may(text,text)'::regprocedure) fro
             'and each follows the website''s menu');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'energy' and sort < 900)
               = array['Command center', 'Equipment', 'Accounts and meters', 'Bills', 'Budget and forecast'],
-            'in the website''s order, before Settings, Bulk import and Signatures');
+            'in the website''s order, before Settings and Bulk import');
 set role authenticated;
 
 -- ===================================================================== Who gets the screens

@@ -67,7 +67,7 @@ select t_ok((select count(*) from app_screens where stack = 'student_records' an
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'student_records' and sort < 900)
               = array['Students', 'Families', 'Enrollment', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
                       'Special programs', 'Data protection'],
-            'in the website''s menu order, with Signatures, Settings and Import after them');
+            'in the website''s menu order, with Settings and Import after them');
 select t_ok((select count(*) from app_menu_screens m join sr9_all a on a.screen = m.screen where m.stack = 'student_records') = 9,
             'and each has the website menu''s row, so the phone shows it to the same people');
 select t_ok(not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace

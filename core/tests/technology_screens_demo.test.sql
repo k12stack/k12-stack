@@ -52,8 +52,8 @@ select t_ok((select count(*) from app_screens a join te6_all x on x.screen = a.s
             'Nine Technology screens are registered, each shown as the website''s menu shows it');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'technology')
               = array['Overview', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations',
-                      'Settings', 'Signatures'],
-            'in the website''s menu order, in the same area as Settings and Signatures');
+                      'Settings'],
+            'in the website''s menu order, in the same area as Settings (Signatures is in the work list, 0299)');
 select t_ok((select bool_and(exists (select 1 from app_menu_screens m where m.stack = 'technology' and m.screen = x.screen)) from te6_all x),
             'and every one is on the website''s menu (0281)');
 select t_ok(not exists (select 1 from app_screens where stack = 'technology' and screen in ('Tickets', 'My work')),

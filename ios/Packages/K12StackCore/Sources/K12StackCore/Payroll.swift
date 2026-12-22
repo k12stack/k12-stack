@@ -36,6 +36,9 @@ public enum OnTheWebsite {
         case "procurement.contract_review": return contractReview
         case "finance.needs_me":
             return key.hasPrefix("Approve a requisition:") ? nil : businessAndFinance
+        case Signatures.ToDo.source:
+            // A paper that moves money is signed on the website (0299); any other is signed on the phone.
+            return key.hasPrefix("website:") ? Signatures.ToDo.website : nil
         default: return nil
         }
     }

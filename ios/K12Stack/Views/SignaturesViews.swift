@@ -4,10 +4,13 @@ import PencilKit
 import SwiftUI
 import UIKit
 
-// Signatures on the phone (Core 0204), on every stack's menu: the website's Signatures screen and a signer's signing
-// page, both native. The list and one envelope call the same functions as the website; "Sign now" asks for the
-// person's own fresh signing link and runs the signing steps with it, exactly as the signing page does. The server
-// decides who may see, sign, remind or void. Signing is the person's own act: nothing here signs or agrees for them.
+// Signatures on the phone (Core 0204). A signature waits in the signer's own work list (0299; Thomas, Dec 22: "If a
+// signature is needed it shows up in the task list and you can sign with face ID"), not on a screen of its own in
+// every stack: the to-do opens SignatureToDoView. The envelope list (SignaturesView) is reached from the work list and
+// from each envelope, so a sender can still remind or void what they sent. "Sign now" and the to-do ask for the
+// person's own fresh signing link and run the signing page's steps with it, up to the signature itself, which takes
+// Face ID checked by the district (signature_challenge, then the payment-release service). The server decides who may
+// see, sign, remind or void. Signing is the person's own act: nothing here signs or agrees for them.
 
 private func signatureTone(_ status: String) -> Color {
     switch status {
@@ -134,6 +137,7 @@ private struct SigningLink: Identifiable {
 
 private struct EnvelopeView: View {
     let id: String
+    @Environment(AppModel.self) private var model
     @State private var envelope: Signatures.Envelope?
     @State private var problem: String?
     @State private var actionProblem: String?
@@ -166,8 +170,9 @@ private struct EnvelopeView: View {
         .refreshable { await load() }
         .sheet(item: $signing, onDismiss: { Task { await load() } }) { link in
             NavigationStack {
-                SigningView(token: link.token)
+                SigningView(token: link.token, item: Signatures.ToDo.item(envelope: id, title: envelope?.title ?? "this document"))
             }
+            .environment(model)
         }
         .alert("Void this envelope?", isPresented: $askingVoid) {
             TextField("Reason (signers see it)", text: $voidReason)
@@ -401,10 +406,18 @@ private enum MarkKind: String, Identifiable {
 }
 
 /// The signing page's steps, run with the person's own signing link: prove who they are when the sender asked for it,
-/// agree to sign electronically, fill in their own fields, then Finish, or decline.
+/// agree to sign electronically, fill in their own fields, then sign with Face ID (0299), or decline.
 private struct SigningView: View {
     let token: String
+    /// The to-do this signature is: Face ID names it, and the district checks it is the person's turn.
+    let item: WorkItem
+    /// Opened from the work list, inside its own navigation, rather than as a sheet.
+    var embedded = false
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// This phone has no Face ID key yet: the hours a newly added phone waits (0273).
+    @State private var faceIDSetUp: Int?
+    @State private var addingPhone = false
     @State private var opened: Signatures.Opened?
     @State private var problem: String?
     @State private var stepProblem: String?
@@ -440,8 +453,10 @@ private struct SigningView: View {
         .navigationTitle("Sign")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Close") { dismiss() }
+            if !embedded {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
             }
         }
         .task { await load() }
@@ -481,6 +496,18 @@ private struct SigningView: View {
         }
         if let stepProblem {
             Section { Label(stepProblem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+        }
+        if let hours = faceIDSetUp {
+            Section {
+                Button {
+                    Task { await addPhone() }
+                } label: {
+                    Label("Add this phone for Face ID", systemImage: "faceid")
+                }
+                .disabled(addingPhone)
+            } footer: {
+                Text("Signing on the phone takes Face ID on this phone. A newly added phone can sign after \(hours) hours, in case someone else added it, and you're told when a phone is added. Until then, sign on the website.")
+            }
         }
         switch v.state {
         case "prove":
@@ -558,7 +585,7 @@ private struct SigningView: View {
         let mine = v.mine
         let pages = Array(Set(mine.map(\.page))).sorted()
         Section {
-            Text(entries.progressWords(v.fields)).fontWeight(.semibold)
+            Text(Signatures.faceIDProgressWords(entries, v.fields)).fontWeight(.semibold)
             Text("Fill in each box below. Your signature goes where it is asked for, and the date fills itself in.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -577,12 +604,12 @@ private struct SigningView: View {
             Button {
                 Task { await finish(v) }
             } label: {
-                if working { ProgressView() } else { Text("Finish") }
+                if working { ProgressView() } else { Label("Sign with Face ID", systemImage: "faceid") }
             }
             .buttonStyle(.borderedProminent)
-            .disabled(working || entries.submitArgs(token: token, fields: v.fields) == nil)
+            .disabled(working || entries.payload(fields: v.fields) == nil)
         } footer: {
-            Text("By choosing Finish, you sign this document electronically.")
+            Text("By choosing Sign with Face ID, you sign this document electronically. Face ID confirms it's you, and the district checks it before your signature is recorded.")
         }
         declineSection
     }
@@ -628,6 +655,13 @@ private struct SigningView: View {
                     SignatureDocumentView(token: token, title: v.fileName ?? v.title)
                 } label: {
                     Label(read, systemImage: "doc.text.magnifyingglass")
+                }
+            }
+            if embedded, let envelope = Signatures.ToDo.step(item)?.envelope {
+                NavigationLink {
+                    EnvelopeView(id: envelope)
+                } label: {
+                    Label("Who signs, and the audit trail", systemImage: "person.2.badge.gearshape")
                 }
             }
         } header: {
@@ -717,23 +751,38 @@ private struct SigningView: View {
         }
     }
 
+    /// The signature takes Face ID, checked by the district, before it is recorded (0299).
     private func finish(_ v: Signatures.Opened) async {
-        guard let args = entries.submitArgs(token: token, fields: v.fields) else { return }
+        guard entries.payload(fields: v.fields) != nil, let envelope = Signatures.ToDo.step(item)?.envelope else { return }
         working = true
         defer { working = false }
-        do {
-            let reply = try await Backend.shared.call(.public_signature_submit, args)
-            if let refused = Signatures.refusal(reply, otherwise: "K12 Stack did not take the signature.") {
-                stepProblem = refused
+        switch await model.signWithFaceID(item, envelope: envelope, entries: entries, fields: v.fields) {
+        case .done:
+            stepProblem = nil
+            faceIDSetUp = nil
+            notice = String(localized: "Signed with Face ID. Thank you.")
+            entries = Signatures.Entries()
+            await load()
+        case let .setUp(hours):
+            faceIDSetUp = hours
+            stepProblem = nil
+        case let .waiting(until):
+            if let until {
+                stepProblem = String(localized: "This phone can sign with Face ID from \(until.formatted(date: .abbreviated, time: .shortened)). Until then, sign on the website.")
             } else {
-                stepProblem = nil
-                notice = Signatures.signedWords(reply)
-                entries = Signatures.Entries()
-                await load()
+                stepProblem = String(localized: "This phone can't sign with Face ID yet. Until it can, sign on the website.")
             }
-        } catch {
-            stepProblem = Assistant.message(error)
+        case let .stopped(words):
+            stepProblem = words
         }
+    }
+
+    private func addPhone() async {
+        addingPhone = true
+        defer { addingPhone = false }
+        let result = await model.addReleasePhone()
+        if result.allowed { faceIDSetUp = nil }
+        stepProblem = Signatures.ToDo.words(result.say)
     }
 
     private func decline() async {
@@ -1006,6 +1055,67 @@ private enum SignatureArt {
         format.scale = 1
         format.opaque = false
         return UIGraphicsImageRenderer(size: size, format: format)
+    }
+}
+
+// MARK: - From the work list
+
+/// A document waiting on the person, opened from their work list (0299): the person's own fresh signing link, then
+/// the signing steps on this screen, with Face ID for the signature itself.
+struct SignatureToDoView: View {
+    let item: WorkItem
+    @State private var token: String?
+    @State private var problem: String?
+
+    var body: some View {
+        Group {
+            if let token {
+                SigningView(token: token, item: item, embedded: true)
+            } else {
+                List {
+                    GlassRows {
+                        Section {
+                            Text(item.title).font(.headline)
+                            if let problem {
+                                Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                            } else {
+                                ProgressView("Opening the document")
+                            }
+                        }
+                    }
+                }
+                .glassList()
+                .navigationTitle("Sign")
+                .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard token == nil else { return }
+        guard let step = Signatures.ToDo.step(item), step.onPhone else {
+            problem = Signatures.ToDo.website
+            return
+        }
+        do {
+            let link = Signatures.signLink(try await Backend.shared.call(.signature_sign_link, Signatures.envelopeOnly(step.envelope)))
+            token = link.token
+            problem = link.reason
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}
+
+/// Every envelope the person sent or is named on, from the work list: where a sender reminds or voids (0299).
+struct SignaturesListLink: View {
+    var body: some View {
+        NavigationLink {
+            SignaturesView()
+        } label: {
+            Label("Documents you sent or signed", systemImage: "signature")
+        }
     }
 }
 

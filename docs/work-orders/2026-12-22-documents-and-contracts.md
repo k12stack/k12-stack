@@ -6,7 +6,8 @@ Would you like to submit for reimbursement? Would you like to add this to invent
 PO? Contracts should be processed against all legal and local requirements and procurement laws. And reviewed for
 completeness and accuracy before being sent in for signature."
 
-One pull request, held, on top of the Technology phone screens (0298). Nothing merges, reaches a database or reloads the
+One pull request, held, on top of the due colors and signatures in the work list (0299), so a cleared contract is signed
+from the task list with Face ID. Nothing merges, reaches a database or reloads the
 demo without the owner's word.
 
 | The owner's ask | Where it is answered |
@@ -29,6 +30,6 @@ demo without the owner's word.
 
 The `signatures` Edge Function changes too, so it is deployed again with this release.
 
-Database: migrations 0310 and 0311. Numbers 0299 to 0309 are left free for the other open pull requests.
+Database: migrations 0310 and 0311. Numbers 0300 to 0309 are left free for the other open pull requests.
 
 Not tested on a real phone. Design: `docs/design/document-intake.md`.

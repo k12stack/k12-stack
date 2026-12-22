@@ -246,4 +246,77 @@ final class SignaturesTests: XCTestCase {
         XCTAssertNil(Signatures.date(nil))
         XCTAssertNil(Signatures.when(""))
     }
+
+    // MARK: In the work list, with Face ID (0299)
+
+    private func todo(_ key: String, title: String = "Sign: Change order 3") -> WorkItem {
+        WorkItem(source: "core.signatures", stack: "core", key: key, title: title, detail: "From Demo Project Manager", due: "2026-12-27", link: "#/signatures?e=x")
+    }
+
+    func testASignatureToDoOpensSigningOnThePhone() {
+        let id = "5a9e0000-0000-4000-8000-000000000003"
+        let step = Signatures.ToDo.step(todo("sign:\(id)"))
+        XCTAssertEqual(step, Signatures.ToDo.Step(envelope: id, onPhone: true))
+        XCTAssertEqual(ToDoReview.action(for: todo("sign:\(id)")), .signature(envelope: id))
+        XCTAssertNil(OnTheWebsite.reason(for: "core.signatures", key: "sign:\(id)"))
+        XCTAssertNil(Decision.make(for: todo("sign:\(id)"), tone: nil, recommend: nil), "signing is its own step, not Approve, Hold or Decline")
+    }
+
+    func testAPaperThatMovesMoneyIsSignedOnTheWebsite() {
+        let id = "5a9e0000-0000-4000-8000-0000000000f1"
+        XCTAssertEqual(Signatures.ToDo.step(todo("website:\(id)")), Signatures.ToDo.Step(envelope: id, onPhone: false))
+        XCTAssertEqual(ToDoReview.action(for: todo("website:\(id)")), .web)
+        XCTAssertEqual(OnTheWebsite.reason(for: "core.signatures", key: "website:\(id)"), Signatures.ToDo.website)
+    }
+
+    func testAKeyThatIsNotAnEnvelopeIsNotSigned() {
+        XCTAssertNil(Signatures.ToDo.step(todo("sign:not-an-id")))
+        XCTAssertNil(Signatures.ToDo.step(todo("approve:5a9e0000-0000-4000-8000-000000000003")))
+        XCTAssertEqual(ToDoReview.action(for: todo("sign:not-an-id")), .web)
+        let other = WorkItem(source: "finance.needs_me", stack: "finance", key: "sign:5a9e0000-0000-4000-8000-000000000003", title: "", detail: "", due: nil, link: nil)
+        XCTAssertNil(Signatures.ToDo.step(other), "only Signatures' own to-dos are signatures")
+    }
+
+    func testAnEnvelopeOpenedOnItsOwnScreenIsTheSameToDo() {
+        let item = Signatures.ToDo.item(envelope: "5a9e0000-0000-4000-8000-000000000001", title: "Vendor agreement")
+        XCTAssertEqual(item.source, "core.signatures")
+        XCTAssertEqual(item.key, "sign:5a9e0000-0000-4000-8000-000000000001")
+        XCTAssertEqual(item.title, "Sign: Vendor agreement")
+    }
+
+    func testTheSignatureGoesWithTheFaceIDChallengeNotTheLink() throws {
+        let fields = [Signatures.Field(id: "f1", kind: "Signature"), Signatures.Field(id: "f2", kind: "Text", label: "Start date"),
+                      Signatures.Field(id: "f3", kind: "Text", mine: false)]
+        var entries = Signatures.Entries()
+        XCTAssertNil(entries.challengeArgs(envelope: "e1", fields: fields, phone: "k-1"), "nothing goes until every box is filled")
+        XCTAssertEqual(Signatures.faceIDProgressWords(entries, fields), "2 to go")
+        entries.adopt(kind: "Signature", png: "data:image/png;base64,AAAA", method: "drawn", typed: nil)
+        entries.setText("f2", "January 4")
+        entries.setText("f3", "not mine")
+        XCTAssertEqual(Signatures.faceIDProgressWords(entries, fields), "All set. Choose Sign with Face ID.")
+        guard case let .object(top)? = entries.challengeArgs(envelope: "e1", fields: fields, phone: "k-1") else { return XCTFail("no arguments") }
+        XCTAssertEqual(top.keys.sorted(), ["p_envelope", "p_phone", "p_values"])
+        XCTAssertEqual(top["p_envelope"]?.string, "e1")
+        XCTAssertEqual(top["p_phone"]?.string, "k-1")
+        XCTAssertNil(top["p_token"], "the link's token does not sign")
+        XCTAssertEqual(top["p_values"]?["signature_png"]?.string, "data:image/png;base64,AAAA")
+        XCTAssertEqual(top["p_values"]?["fields"]?["f2"]?.string, "January 4")
+        XCTAssertNil(top["p_values"]?["fields"]?["f3"], "only the signer's own fields are sent")
+    }
+
+    func testFaceIDSaysWhatIsSignedAndNothingWasSigned() throws {
+        let item = todo("sign:5a9e0000-0000-4000-8000-000000000003")
+        let reply = json(#"""
+        {"allowed": true, "challenge": "c-1", "payload": "k12stack-approve-v1|org|core.signatures|sign:5a9e0000-0000-4000-8000-000000000003|n|1",
+         "expires_at": "2026-12-22T12:02:00+00:00", "face_id": "Sign: Change order 3"}
+        """#)
+        let challenge = try XCTUnwrap(ApprovalChallenge(json: reply, item: item, verb: nil))
+        XCTAssertEqual(challenge.faceIDReason, "Sign: Change order 3")
+        XCTAssertEqual(ApprovalChallenge(json: reply, item: item)?.faceIDReason, "Approve: Sign: Change order 3", "approvals keep their word")
+        XCTAssertNil(ApprovalChallenge(json: reply, item: todo("sign:5a9e0000-0000-4000-8000-000000000004"), verb: nil), "a challenge for another document is not used")
+        XCTAssertEqual(Signatures.ToDo.words("Face ID was not confirmed for this release. Nothing was released."),
+                       "Face ID was not confirmed for this release. Nothing was signed.")
+        XCTAssertEqual(Signatures.ToDo.words("This phone can approve with Face ID from Dec 23 at 9:00 AM. Until then, approve on the website."),
+                       "This phone can approve with Face ID from Dec 23 at 9:00 AM. Until then, sign on the website.")
+    }
 }

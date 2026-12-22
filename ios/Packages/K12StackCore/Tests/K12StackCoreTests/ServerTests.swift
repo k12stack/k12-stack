@@ -101,7 +101,7 @@ final class ServerTests: XCTestCase {
             "my_stack_settings", "set_setting", "my_import_kinds", "import_rows",
             "signature_envelopes", "signature_envelope", "signature_remind", "signature_void", "signature_sign_link",
             "public_signature_open", "public_signature_send_code", "public_signature_prove", "public_signature_consent",
-            "public_signature_submit", "public_signature_decline",
+            "public_signature_decline", "signature_challenge",
             "ss_campuses", "ss_save_campus_profile", "ss_counsel", "ss_grants", "ss_grant", "ss_revoke_grant", "ss_grant_people",
             "ticket_events_list", "ticket_event", "ticket_event_save", "ticket_issue", "ticket_void", "ticket_scan",
             "tr_my_run_stops", "tr_run_riders",
