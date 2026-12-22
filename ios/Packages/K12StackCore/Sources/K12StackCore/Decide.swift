@@ -185,6 +185,27 @@ public struct Decision: Sendable, Equatable {
                        effect: "Marks the priority dropped, with your reason.",
                        needsReason: true, call: .save_priority),
             ]
+        case ("people.timesheet_sign", "timesheet"):
+            // The person's own week (HR 0020, 0299). Signing is theirs alone: submit_timesheet runs as them, only after
+            // Face ID is checked by the district. Thomas, Dec 22: "If a signature is needed it shows up in the task list
+            // and you can sign with face ID."
+            options = [
+                Option(choice: .approve, label: "Sign",
+                       effect: "Signs your week, once Face ID confirms it's you, and sends it to your supervisor to approve.",
+                       call: .submit_timesheet, faceID: true),
+                Option(choice: .hold, label: "Not yet", effect: "Leaves it on your list. Nothing is sent.", call: nil),
+            ]
+        case ("learning.agreements", "agreement"):
+            // A supplemental agreement offered to the teacher (TEC 21.4045, Learning 0079, 0299). Only the teacher signs
+            // it, and may decline: declining takes no Face ID.
+            options = [
+                Option(choice: .approve, label: "Sign",
+                       effect: "Signs the agreement, once Face ID confirms it's you. Your name and how you signed are kept with it.",
+                       call: .respond_supplemental_agreement, faceID: true),
+                Option(choice: .hold, label: "Not yet", effect: "Leaves it on your list. Nothing is sent.", call: nil),
+                Option(choice: .decline, label: "Decline", effect: "Declines the agreement. Whoever offered it is told.",
+                       call: .respond_supplemental_agreement),
+            ]
         default:
             return nil
         }
@@ -278,6 +299,10 @@ public struct Decision: Sendable, Equatable {
             return .object(args)
         case .save_directive, .save_priority:
             return .object(["p_id": id, "p_fields": GovernanceItem.fields(option, reason: reason)])
+        case .submit_timesheet:
+            return .object(["p_week": id])
+        case .respond_supplemental_agreement:
+            return .object(["p_id": id, "p_accept": .bool(option.choice == .approve)])
         default:
             return nil
         }
@@ -303,6 +328,9 @@ public struct Decision: Sendable, Equatable {
         case (.approve, .some(.post_journal_entry)): return "Posted to the books."
         case (.approve, .some(.create_payment_run)): return "Built a draft payment run. It waits for someone to release it with Face ID."
         case (.approve, .some(.approve_department_requisition)): return "Approved for the department. It goes to Finance next."
+        case (.approve, .some(.submit_timesheet)): return "Signed and sent to your supervisor."
+        case (.approve, .some(.respond_supplemental_agreement)): return "Signed. The agreement is in effect."
+        case (.decline, .some(.respond_supplemental_agreement)): return "Declined. Whoever offered it is told."
         case (.approve, _): return "Approved."
         case (.decline, .some(.return_pay_app)): return "Sent back to the project manager with your reason."
         case (.decline, .some(.return_inbox_invoice)): return "Sent back to whoever sent it, with your reason."

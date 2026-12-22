@@ -9,6 +9,7 @@ import { STACK_NAMES } from '../stacks.js';
 import { mountAssistant } from './assistant.js';
 import { worker, badge, phoneRow } from './push.js';
 import { modelRow } from './gemma.js';
+import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 
 const keep = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
@@ -117,16 +118,24 @@ async function roleSide() {
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; state.edit = false; keep.set('k12.me.tab', state.tab); shell(); }));
   if (dash) await dashboard(); else toDos(w);
 }
+// Signatures wait in this list (0299): a document, your timesheet, an agreement offered to you, and the papers signed
+// on the website. Each opens its own signing page; the envelopes a person sent are one link away.
+const SIGNING = new Set(['core.signatures', 'people.timesheet_sign', 'learning.agreements', 'core.signoffs']);
 function toDos(w) {
   const items = Array.isArray(w.items) ? w.items : [];
-  const row = i => { const where = STACK_NAMES[appOf(i.link)] || (i.stack === 'core' ? 'Core' : '');
-    const body = `<b>${esc(strip(i.title))}</b><span>${esc([where, i.due ? 'Due ' + day(i.due) : ''].filter(Boolean).join(' · '))}</span>${i.detail ? `<span>${esc(strip(i.detail))}</span>` : ''}`;
-    return `<a class="me-todo" href="${i.link ? '/' + esc(i.link) : '#'}" data-source="${esc(i.source)}" data-key="${esc(i.key)}">${body}</a>`; };
+  dueStyles();
+  // Each card's left edge says how close it is to its due date: red past due, yellow due within 24 hours, green with
+  // time to do it, and the word beside it. A date alone ends at the end of that day in the district (my_work's time_zone).
+  const row = i => { const where = STACK_NAMES[appOf(i.link)] || (i.stack === 'core' ? 'Core' : ''), st = dueStatus(i.due, { timeZone: w.time_zone });
+    const body = `<b>${esc(strip(i.title))}</b><span>${esc([where, i.due ? 'Due ' + day(i.due) : ''].filter(Boolean).join(' · '))}</span>${i.detail ? `<span>${esc(strip(i.detail))}</span>` : ''}${dueWord(st, i.due)}`;
+    return `<a class="me-todo ${dueClass(st)}" href="${i.link ? '/' + esc(i.link) : '#'}" data-source="${esc(i.source)}" data-key="${esc(i.key)}">${body}</a>`; };
   $('#pane').innerHTML = `${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
     <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
     <p class="me-scan"><button type="button" class="primary" id="scandoc">Scan a document</button></p>
-    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p><div id="phone"></div><div id="model"></div>`;
+    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>
+    <p class="small"><a id="sentdocs" href="/#/signatures">Documents you sent or signed</a></p><div id="phone"></div><div id="model"></div>`;
+  $('#sentdocs')?.addEventListener('click', () => keep.set('k12.from', 'app'));
   phoneRow($('#phone')); modelRow($('#model'));
   $('#scandoc').addEventListener('click', async () => (await import('../doc-scan.js')).scanDocument({ demo: !isDistrict(state.me) }));   // 0310
   document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
@@ -143,7 +152,7 @@ async function card(i) {
   openDialog(strip(i.title), `${i.detail ? `<p class="small muted">${esc(strip(i.detail))}</p>` : ''}
     ${v?.facts?.length ? `<dl class="facts">${v.facts.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>` : ''}
     ${v?.rec ? rec(v.rec) : '<p class="small muted">This one has no checks to run. Read it, then do the work.</p>'}
-    <div class="me-cardact">${i.link ? `<a class="me-go" href="/${esc(i.link)}">Open in ${esc(where || 'its stack')}</a>` : ''}
+    <div class="me-cardact">${i.link ? `<a class="me-go" href="/${esc(i.link)}">${SIGNING.has(i.source) ? 'Open it to sign' : `Open in ${esc(where || 'its stack')}`}</a>` : ''}
       <button type="button" class="ghost" id="notnow">Not now</button></div>
     <p class="small muted">Nothing is decided here. ${i.link ? 'The decision is made on that screen, and this to-do leaves your list when it is done.' : 'It leaves your list when it is marked done where it was assigned.'}</p>`,
     d => { d.querySelector('#notnow').addEventListener('click', closeDialog);

@@ -26,11 +26,10 @@ const NATIVE = {
   'technology/My work': 'tickets',
   'transportation/My bus': 'inspection',
   'elevate/My appraisal': 'myAppraisal',
-  // Signatures are in the work list, not a screen of their own on every stack (0299). Thomas, Dec 22: "I want
-  // signatures to be imbedded in the workflow not separate and not repeated multiple times on a page. If a signature
-  // is needed it shows up in the task list and you can sign with face ID." The website keeps Signatures on its menus.
-  ...Object.fromEntries(['work_orders', 'facility_rentals', 'projects', 'energy', 'business_office', 'hr', 'campus', 'learning',
-    'student_records', 'elevate', 'technology', 'governance', 'public_information', 'communications'].map((s) => [`${s}/Signatures`, 'waiting'])),
+  // Signatures are in the work list, not a screen of their own on every stack (0299), on the phone and on the website
+  // alike. Thomas, Dec 22: "I want signatures to be imbedded in the workflow not separate and not repeated multiple
+  // times on a page. If a signature is needed it shows up in the task list and you can sign with face ID." No stack's
+  // website menu has Signatures now (the test below holds it there); the page a sender uses opens from the to-do list.
 };
 
 // Kept on the website on purpose. The phone shows where each one stands and who has it next.
@@ -105,6 +104,14 @@ test('every route the NATIVE list names is a route of the app', () => {
   for (const [k, route] of Object.entries(NATIVE)) {
     assert.match(model, new RegExp(`^\\s*case ${route}\\b`, 'm'), `${k}: the app has no route ${route}`);
   }
+});
+
+test('signatures wait in the work list: no stack\'s menu has a Signatures screen, on the website or the phone', () => {
+  assert.deepEqual(menuScreens().filter((k) => k.endsWith('/Signatures')), [], 'Signatures is back on a stack\'s website menu');
+  assert.deepEqual([...registered()].filter((k) => k.endsWith('/Signatures')), [], 'Signatures is back in a stack\'s phone Areas');
+  const me = read('app/me/me.js');
+  assert.match(me, /href="\/#\/signatures">Documents you sent or signed<\/a>/, 'the to-do list links to the documents a person sent or signed');
+  assert.match(read('app/app.js'), /want\.view === 'signatures' \? 'Signatures'/, 'and the signatures page still opens by its link');
 });
 
 test('every screen kept on the website says why', () => {

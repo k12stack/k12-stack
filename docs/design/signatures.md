@@ -90,9 +90,50 @@ page. If a signature is needed it shows up in the task list and you can sign wit
   "on the K12 Stack app, confirmed with Face ID".
 - A paper that moves money (Payroll's, or one about an invoice, a payment or payment run, a journal entry, a budget
   transfer or a vendor's bank details: `_sig_website_only`) shows in the list but is signed on the website.
-- The phone's Areas no longer has a Signatures screen in each stack; the website's menus keep theirs. A sender reaches
-  the envelopes they sent from "Documents you sent or signed" under Waiting on you, and from each envelope.
+- Neither the phone's Areas nor any stack's website menu has a Signatures screen now. A sender reaches the envelopes
+  they sent from "Documents you sent or signed" under Waiting on you (the phone) and under the to-dos (the website's
+  App, /me), and from each record's own Signatures button. The page itself is unchanged and still opens by its link
+  (`#/signatures?e=<envelope>` from the emails, `#/<stack>/signatures`). Core's own menu keeps it for the System
+  Architect (the district seal).
 - Outside signers are unchanged: they sign by the emailed link.
+
+### Every kind of signature, who signs it, and where
+| Paper | Who signs | In whose list | Signed on |
+|---|---|---|---|
+| A document sent for signature (envelope, `core.signatures`) | Each named staff signer, in order | The signer whose turn it is | Phone with Face ID, or the website (`#/signatures?e=`) |
+| An envelope from Payroll, Accounts Payable, a payment, journal entry, budget transfer or bank details | The named signer | The signer whose turn it is | Website only |
+| Your weekly timesheet (`people.timesheet_sign`, HR 0020) | The employee | The employee, for each ended week still open or sent back in the last seven weeks; due when the supervisor's approval is due | Phone with Face ID (`submit_timesheet`), or My HR on the website |
+| A supplemental agreement (`learning.agreements`, TEC 21.4045) | The teacher it is offered to | That teacher; due the day it starts | Phone with Face ID (`respond_supplemental_agreement`, Face ID stands in for the typed name), or Library on the website; declining takes no Face ID |
+| The investment report (`core.signoffs`, `investment:`) | Each investment officer on the report date | Each officer who hasn't signed | Website only (Investments) |
+| A bank reconciliation (`reconciliation:`) | Someone with `finance.bank.reconcile` who didn't release, bank or write receipts for the money on it, once every line is matched and the bank and books agree | Each such person | Website only (Bank reconciliation) |
+| The finance cut-over checklist (`switch_over:`) | The chief over finance, once freeze, final import and tie-out are done | The chief over finance; due the day its sign-off step is due | Website only (Switching over) |
+| The payroll cut-over (`payroll_cutover:`) | The chief over Payroll, on a parallel run that matches the old system's register | The chief over Payroll | Website only (Payroll, "Sign the cut-over") |
+| A part of a state report (`state_report:`) | A Manager or above in the department that feeds the part, never whoever built the run | Each such person | Website only (Core, Reporting) |
+
+The phone refuses Face ID for every website-only paper (`_face_id_step` has no step for it), and its card says who
+signs it and why it is on the website. The My time (HR, Employee) and Library (Learning) screens' Sign buttons open the
+same to-do, so the phone signs those only with Face ID.
+
+### Due colors (Thomas, Dec 22)
+"If a task is past due it should have a red hue to the edge of the glass cards. Yellow if they are due within 24 hours
+and green if they have time to do." Every to-do, work order and IT ticket with a due date carries a colored edge and a
+word: red "Past due", yellow "Due soon" (due within the next 24 hours, 24 hours exactly included), green "On track".
+A due that is only a day lasts to the end of that day in the district's time zone (`my_work` returns `time_zone`). No
+due date, no color. Finished work orders and resolved tickets are plain. On the phone: Waiting on you, the home cards,
+Work orders and IT tickets (`DueStatus`, `DueEdge`, `DueBadge`); with Increase Contrast the edge is solid and wider.
+On the website: the App's to-dos (/me), Work orders, and IT Tickets and My work (`app/due.js`); with
+`prefers-contrast: more` the edge is wider and solid. The Apple Watch shows no due dates, and widgets show counts only.
+
+### Wiki paragraph (draft, not published)
+Signatures live in your task list, on the phone and on the website. When a paper needs your signature (a document
+sent to you, your weekly timesheet, a supplemental agreement, or a sign-off), it shows up in Waiting on you as
+"Sign: ..." with its due date. On the phone you read it and sign with Face ID, which the district checks before the
+signature is recorded. Papers that move money or belong to Business and Finance, Payroll or a state report (the
+investment report, bank reconciliations, the cut-overs and state report parts) also show in your list, but are
+signed on the K12 Stack website, where the district keeps its tighter security for money. If you sent a document for
+signature, find it under "Documents you sent or signed" below your task list. Every task with a due date has a colored
+edge and a word: red "Past due", yellow "Due soon" (within 24 hours), green "On track"; a task with no due date has
+neither.
 
 ## Evidence
 - `sig_events` is one hash chain per envelope: each row's hash covers its number, time, event, actor, recipient,

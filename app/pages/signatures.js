@@ -6,7 +6,8 @@ import { sb, main, esc, rpc, sel, act, head, card, kpis, table, pill, status, bi
 import { KINDS, SIZE, COLORS, openPdf, pageSizes, renderPages, place, fieldLabel, sha256 } from '../sigkit.js';
 
 const BUCKET = 'signature-files';
-// Signatures is on every stack's menu: stay in the stack the person is working in.
+// Signatures opens by link (the to-do list, the emails, a record's Signatures button; no stack's menu has it since 0299):
+// stay in the stack the person is working in.
 const base = () => `#/${(location.hash.match(/^#\/([a-z_]+)/) || [])[1] || 'core'}/signatures`;
 const go = id => { location.hash = `${base()}${id ? `?e=${id}` : ''}`; };
 const param = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k);

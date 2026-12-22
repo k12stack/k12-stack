@@ -1237,8 +1237,11 @@ struct HRMyHRView: View {
                                       tone: HRScreens.statusTone(w.status))
                             }
                             if m.canSign(w, today: today) {
-                                Button("Sign and send") { ask(SafetyAction(HRScreens.signWeekForm(w))) }
-                                    .buttonStyle(.borderless)
+                                // Signed in the work list with Face ID, like every signature (0299).
+                                NavigationLink(value: Route.toDo(Signatures.ToDo.timesheetID(week: w.weekStart))) {
+                                    Label("Sign with Face ID", systemImage: "faceid")
+                                }
+                                .buttonStyle(.borderless)
                             }
                         }
                     }

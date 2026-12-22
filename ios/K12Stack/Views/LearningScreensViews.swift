@@ -580,7 +580,10 @@ struct LearningLibraryView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 LERow(title: a.description, detail: a.detailWords, more: a.extraDuties.map { "Extra duties: \($0)" } ?? "")
                                 HStack {
-                                    Button("Sign") { ask(SafetyAction(LearningScreens.signForm(a))) }
+                                    // Signed in the work list with Face ID, like every signature (0299).
+                                    NavigationLink(value: Route.toDo(Signatures.ToDo.agreementID(a.id))) {
+                                        Label("Sign with Face ID", systemImage: "faceid")
+                                    }
                                     Button("Decline") { ask(SafetyAction(LearningScreens.declineForm(a))) }
                                 }
                                 .buttonStyle(.borderless)

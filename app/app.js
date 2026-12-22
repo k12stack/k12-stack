@@ -143,7 +143,7 @@ async function boot() {
     state.shown = await ntk.menuFor({ stack: want.stack, menu, own: MENU_NEEDS[want.stack], rolesFn: def.menuRoles, staff: !!state.me.person, view: want.view });
     menu = state.shown.menu;
   }
-  state.view = menu.find(v => slug(v) === want.view) || menu[0];
+  state.view = menu.find(v => slug(v) === want.view) || (want.view === 'signatures' ? 'Signatures' : menu[0]); // by link: signatures wait in to-dos (0299)
   state.menu = menu;
   renderShell(want.stack, menu);
   await render();

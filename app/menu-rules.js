@@ -39,7 +39,7 @@ export default {
     brief: ['Command center', 'Bills', 'Budget and forecast'],
   },
   // Open to every requester and budget owner: Overview, Budget, Next year's budget, Requisitions, Purchase orders,
-  // Procurements, Cards and travel, Activity funds, Investments, Grants, Capital assets, Signatures.
+  // Procurements, Cards and travel, Activity funds, Investments, Grants, Capital assets.
   business_office: {
     needs: { ...each(FIN, ['Chart of accounts', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs',
       'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Receipts', 'Receivables', 'Leases',

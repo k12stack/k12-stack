@@ -1681,6 +1681,10 @@ await page.goto(base + '/#/business_office/contract-review'); await settled();
 await page.click('main .tabs button:text-is("What it checks")'); await settled();
 { const t = await page.textContent('main'); ok(/Your district's rules/.test(t) && /Texas law/.test(t) && /were not read/.test(t), 'Contract review: what it checks lists every rule and what it does not cover'); }
 
+// Signatures wait in the to-do list (0299): no stack's menu has a Signatures screen, and the page still opens by its link
+await page.goto(base + '/#/business_office/signatures'); await settled();
+ok(await page.locator('main h1').first().innerText() === 'Signatures' && await page.locator('#nav a', { hasText: 'Signatures' }).count() === 0,
+   'Signatures: no stack\'s menu has it, and its page still opens from a link');
 // ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(base + '/app/me/index.html');
@@ -1696,6 +1700,12 @@ ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.m
 ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
 { const b = await page.locator('#scandoc').boundingBox();
   ok(b && b.y + b.height <= 844 && b.height >= 44, 'App: Scan a document is in reach at the bottom of the list'); }
+// Due colors (Thomas, Dec 22): the two to-dos past their due day have the red edge and say so; the undated one is plain.
+ok(await page.locator('a.me-todo.due-past').count() === 2 && await page.locator('a.me-todo:not(.due)').count() === 1
+   && /Past due · Dec 17/.test(await page.locator('a.me-todo.due-past').first().innerText())
+   && await page.locator('a.me-todo.due-past').first().evaluate(e => getComputedStyle(e).borderLeftWidth) === '4px',
+   'App: a to-do past its due day has a red left edge and the words "Past due"; one with no due date is plain');
+ok(await page.locator('#sentdocs').getAttribute('href') === '/#/signatures', 'App: the documents a person sent or signed are one link under the to-dos');
 ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me-list button').count() === 0,
    'App: nothing on the list can be ticked off or decided there');
 { // Everything above the first to-do stays within a fifth of a phone screen, and the switch sits side by side

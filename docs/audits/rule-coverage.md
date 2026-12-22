@@ -82,7 +82,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 21.211 | `app/pages/hr.js:677`, `supabase/migrations/0022_hr_relations.sql:10`, `supabase/migrations/0022_hr_relations.sql:278` |
 | Educ. Code § 21.409 | `supabase/migrations/0019_hr_leave.sql:19`, `supabase/migrations/0019_hr_leave.sql:57` |
 | Educ. Code § 21.451 | `supabase/migrations/0062_staff_subs_tables.sql:27` |
-| Educ. Code § 21.4045 | `app/pages/learning.js:268`, `app/pages/learning.js:301`, `app/pages/learning.js:307` and 6 more |
+| Educ. Code § 21.4045 | `app/pages/learning.js:268`, `app/pages/learning.js:301`, `app/pages/learning.js:307` and 11 more |
 | Educ. Code § 22.003 | `app/pages/campus.js:310`, `app/pages/hr.js:372`, `supabase/migrations/0019_hr_leave.sql:13` and 7 more |
 | Educ. Code § 22.083 | `app/pages/hr.js:233`, `supabase/migrations/0016_hr.sql:19`, `supabase/migrations/0016_hr.sql:193` and 3 more |
 | Educ. Code § 22.0831 | `app/pages/hr.js:190`, `app/pages/hr.js:249`, `supabase/migrations/0016_hr.sql:18` and 5 more |
@@ -128,7 +128,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 44.004 | `app/sources.js:83`, `app/sources.js:88`, `supabase/migrations/0129_budget_adoption.sql:53` and 11 more |
 | Educ. Code § 44.005 | `app/sources.js:92`, `supabase/migrations/0129_budget_adoption.sql:321` |
 | Educ. Code § 44.006 | `app/pages/money.js:191`, `app/sources.js:95`, `app/sources.js:106` and 5 more |
-| Educ. Code § 44.031 | `app/pages/governance-watch.js:37`, `app/pages/it.js:327`, `app/pages/money-purchasing.js:49` and 27 more |
+| Educ. Code § 44.031 | `app/pages/governance-watch.js:37`, `app/pages/it.js:334`, `app/pages/money-purchasing.js:49` and 27 more |
 | Educ. Code § 44.034 | `supabase/migrations/0311_contract_review.sql:110` |
 | Educ. Code § 44.0041 | `app/sources.js:86`, `supabase/migrations/0129_budget_adoption.sql:146`, `supabase/migrations/0129_budget_adoption.sql:203` and 1 more |
 | Educ. Code § 44.043 | `supabase/migrations/0311_contract_review.sql:213` |

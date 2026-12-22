@@ -542,6 +542,23 @@ public enum Signatures {
 
         public static let website = "This document moves money, so it's signed on the K12 Stack website, where the district keeps its tighter security for money."
 
+        /// The other papers that wait in the work list and are signed on the website (0299): the investment report, a
+        /// bank reconciliation, the finance cut-over checklist, the payroll cut-over and a part of a state report.
+        public static let websiteSource = "core.signoffs"
+        public static let stateReport = "A state report is sealed and filed from the website, so its parts are signed there too."
+
+        /// The person's own weekly timesheet and a supplemental agreement offered to them: signed in the work list with
+        /// Face ID (0299), like a document.
+        public static let timesheetSource = "people.timesheet_sign"
+        public static let agreementSource = "learning.agreements"
+
+        /// The work list's id for the person's own week ("people.timesheet_sign|timesheet:2026-12-13"), so the My time
+        /// screens open the same Face ID card as the work list.
+        public static func timesheetID(week: String) -> String { "\(timesheetSource)|timesheet:\(week)" }
+
+        /// The work list's id for an agreement offered to the person.
+        public static func agreementID(_ id: String) -> String { "\(agreementSource)|agreement:\(id)" }
+
         /// The payment-release service speaks of releasing, and an approval of approving; for a signature, nothing was signed.
         public static func words(_ reason: String) -> String {
             ApprovalChallenge.words(reason)
