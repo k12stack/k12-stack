@@ -1439,7 +1439,7 @@ final class AppModel {
         } else if let place = Destination.match(said) {
             await go(place)
         } else {
-            let turn = await assistant.start(said)
+            let turn = await assistant.start(said, known: offers)
             guard case .unknown = turn else { return take(turn, afterSend: false) }
             if let found = await AppleIntelligence.answers(for: said, assistant: assistant, language: language) {
                 // The words placed nothing. Apple Intelligence on this phone looked up the person's own answers;

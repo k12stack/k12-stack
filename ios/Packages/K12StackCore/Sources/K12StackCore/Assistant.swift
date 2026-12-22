@@ -95,6 +95,12 @@ public struct Assistant: Sendable {
         } catch let error as ServerError where error.isMissingFunction {
             // A server from before answers were published still takes requests.
             answers = .null
+        } catch let error as ServerError {
+            // The answers didn't load (slow, or the server failed). Requests, such as a cold room, still go through:
+            // only a sign-in problem stops the whole ask.
+            if case .signedOut = error { throw error }
+            if case .notSetUp = error { throw error }
+            answers = .null
         }
         let processes = try await server.call(.my_processes, .object([:]))
         let offers = Offer.list(from: answers, kind: .answer) + Offer.list(from: processes, kind: .process)
@@ -115,12 +121,13 @@ public struct Assistant: Sendable {
 
     // MARK: A new sentence
 
-    /// Places a sentence and takes it as far as it goes without another word from the person.
-    public func start(_ text: String) async -> Turn {
+    /// Places a sentence and takes it as far as it goes without another word from the person. The offers the app
+    /// already loaded for this person are used as they are, so the ask doesn't wait to load them again.
+    public func start(_ text: String, known: [Offer] = []) async -> Turn {
         let said = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !said.isEmpty else { return .unknown("What do you need?") }
         do {
-            let found = try await catalog()
+            let found: (offers: [Offer], reason: String?) = known.isEmpty ? try await catalog() : (known, nil)
             let all = found.offers
             if all.isEmpty, let reason = found.reason { return .refused(reason) }
             let best = Understand.route(said, offers: all)

@@ -1,7 +1,7 @@
--- The phone's Areas list (migration 0295), on the demo district: my_app_areas() remembers who the person is and the
--- parts, capabilities and Elevate roles they hold for its own call only, and gives every login exactly the screens it
--- gave before. Run from the repo root, on a database with 0295 applied and core/tests/helpers.sql loaded:
---   psql -X -q -t -A -o /dev/null -v ON_ERROR_STOP=1 -d $db -f core/tests/app_areas_speed_demo.test.sql
+-- The phone's Areas list, the ask's answers and Waiting on you (migration 0295), on the demo district: my_app_areas(),
+-- my_answers() and my_work() remember who the person is and the parts, capabilities and Elevate roles they hold for
+-- their own call only, and give every login exactly what they gave before. Run from the repo root, on a database with 0295 applied and core/tests/helpers.sql loaded:
+--   psql -X -q -t -A -o /dev/null -v ON_ERROR_STOP=1 -d $db -f core/tests/faster_lists_demo.test.sql
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_hiring.sql
 \i supabase/seed/demo_campus.sql
@@ -52,10 +52,29 @@ select t_ok((select count(*) from ar_seen) >= 20 and (select count(*) from ar_se
 select t_ok(not exists (select 1 from ar_diff), 'Each demo login gets exactly the screens it got before: '
             || coalesce((select string_agg(persona, ', ') from ar_diff), 'none differ'));
 
+-- The ask's answers and Waiting on you are the same as their own bodies give with no memo, for a spread of logins.
+create temp table ar_diff2 (persona text, fn text);
+do $$
+declare p text;
+begin
+  for p in select unnest(array['wo_director', 'pay_manager', 'campus_principal', 'campus_teacher', 'hr_director',
+                               'supt_work_orders', 'campus_sub', 'elevate_teacher', 'safety_director']) loop
+    perform ar_as(p);
+    if my_answers() is distinct from _my_answers_now() then insert into ar_diff2 values (p, 'my_answers'); end if;
+    if my_work() is distinct from _my_work_now() then insert into ar_diff2 values (p, 'my_work'); end if;
+  end loop;
+end $$;
+select t_ok(not exists (select 1 from ar_diff2), 'The ask''s answers and Waiting on you are unchanged: '
+            || coalesce((select string_agg(persona || ' ' || fn, ', ') from ar_diff2), 'none differ'));
+select ar_as('wo_director');
+select my_answers() \g /dev/null
+select my_work() \g /dev/null
+select t_ok(coalesce(current_setting('k12.call_memo', true), '') = '', 'and both close their memo when they return');
+
 -- The memo is open only for the list's own call.
 select ar_as('campus_teacher');
 select my_app_areas() \g /dev/null
-select t_ok(coalesce(current_setting('k12.areas_memo', true), '') = '', 'The memo is closed when the list returns');
+select t_ok(coalesce(current_setting('k12.call_memo', true), '') = '', 'The memo is closed when the list returns');
 select t_ok(current_person_id() = _current_person_id_now() and stack_parts('hr') = _stack_parts_now('hr')
             and my_capabilities('hr') = _my_capabilities_now('hr') and elevate_roles() is not distinct from _elevate_roles_now(),
             'Outside the list, each function answers as its own body does');
@@ -73,19 +92,22 @@ declare st text; whole jsonb;
 begin
   for st in select distinct stack from app_screens loop
     whole := _stack_parts_now(st);
-    perform set_config('k12.areas_memo', gen_random_uuid()::text, true);
+    perform set_config('k12.call_memo', gen_random_uuid()::text, true);
     if stack_parts(st) <> whole or stack_parts(st) <> whole then raise exception 'FAIL - parts differ for %', st; end if;
-    perform set_config('k12.areas_memo', '', true);
+    perform set_config('k12.call_memo', '', true);
   end loop;
 end $$;
 select t_ok(true, 'For every stack, the remembered parts match the parts worked out whole');
 
 select t_ok((select bool_and(p.prosecdef and exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))
                from pg_proc p where p.pronamespace = 'public'::regnamespace
-                and p.proname in ('_areas_memo_get', '_areas_memo_put', '_current_person_id_now', '_stack_parts_now',
+                and p.proname in ('_call_memo_get', '_call_memo_put', '_current_person_id_now', '_stack_parts_now',
                                   '_stack_parts_person_now', '_stack_parts_stack_now', '_my_capabilities_now', '_elevate_roles_now',
-                                  'current_person_id', 'stack_parts', 'my_capabilities', 'elevate_roles', 'my_app_areas')),
+                                  'current_person_id', 'stack_parts', 'my_capabilities', 'elevate_roles', 'my_app_areas',
+                                  '_my_answers_now', '_my_work_now', 'my_answers', 'my_work')),
             'Every function 0295 adds or changes sets its search path');
-select t_ok(not has_function_privilege('authenticated', '_areas_memo_put(text,text)', 'execute')
-            and not has_function_privilege('authenticated', '_stack_parts_now(text)', 'execute'),
+select t_ok(not has_function_privilege('authenticated', '_call_memo_put(text,text)', 'execute')
+            and not has_function_privilege('authenticated', '_stack_parts_now(text)', 'execute')
+            and not has_function_privilege('authenticated', '_my_work_now()', 'execute')
+            and has_function_privilege('authenticated', 'my_work()', 'execute') and has_function_privilege('authenticated', 'my_answers()', 'execute'),
             'Nobody signed in can write to the memo or call the moved bodies directly');
