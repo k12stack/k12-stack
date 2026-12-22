@@ -10,7 +10,7 @@
 --      do the purchasing rules allow it, does it carry what Texas law asks (contract_rules, each read at its official
 --      source, with the citation, the link and the day it was read), what federal money adds, and what the district's own
 --      rules ask (contract_local_rules).
---   3. Every check ends one of six ways: found, missing, a problem, a person decides, does not apply (and why), or not
+--   3. Every check ends one of seven ways: found, none found (nothing of the kind to worry about), missing, a problem, a person decides, does not apply (and why), or not
 --      confirmed. A rule whose standing was not confirmed at its source, or a district rule nobody has confirmed against
 --      the adopted policy, is shown as not confirmed. It is never shown as passed.
 --   4. Purchasing answers what is open, one line at a time, with its reason. Questions of law go to counsel: Purchasing
@@ -376,6 +376,8 @@ create or replace function _contract_skips(p_applies jsonb, p_facts jsonb, p_fla
 language plpgsql stable security definer set search_path = public as $$
 declare amt numeric := coalesce((p_facts ->> 'amount')::numeric, 0); t text := p_facts ->> 'type'; vk text := coalesce(p_facts ->> 'vendor_kind', 'Not sure');
 begin
+  if coalesce((p_applies ->> 'federal')::boolean, false) and coalesce(p_facts ->> 'federal', 'Not sure') <> 'Yes' then
+    return case when p_facts ->> 'federal' = 'No' then 'No federal money pays for this contract.' else 'It depends on whether federal money pays for this contract. Answer that first.' end; end if;
   if p_applies ? 'types' and not p_applies -> 'types' ? t then return format('It is for %s.', lower((select string_agg(x, ', ') from jsonb_array_elements_text(p_applies -> 'types') x))); end if;
   if p_applies -> 'not_types' ? t then return format('It does not reach an %s.', lower(t)); end if;
   if p_applies ? 'min' and amt < (p_applies ->> 'min')::numeric then return format('It starts at %s. This contract is %s.', money_text((p_applies ->> 'min')::numeric), money_text(amt)); end if;
@@ -389,8 +391,6 @@ begin
   end if;
   if coalesce((p_applies ->> 'company')::boolean, false) and vk in ('Nonprofit', 'Government') then return 'The vendor is not a for-profit company.'; end if;
   if coalesce((p_applies ->> 'private')::boolean, false) and vk in ('Publicly held company', 'Government') then return format('It does not reach a %s.', lower(vk)); end if;
-  if coalesce((p_applies ->> 'federal')::boolean, false) and coalesce(p_facts ->> 'federal', 'Not sure') <> 'Yes' then
-    return case when p_facts ->> 'federal' = 'No' then 'No federal money pays for this contract.' else 'It depends on whether federal money pays for this contract. Answer that first.' end; end if;
   if coalesce((p_applies ->> 'students')::boolean, false) and p_facts ->> 'students' = 'No' then return 'Nobody from the vendor works around students.'; end if;
   if coalesce((p_applies ->> 'multi_year')::boolean, false) and (p_facts ->> 'ends')::date - (p_facts ->> 'starts')::date <= 366 then return 'The contract is for a year or less.'; end if;
   if p_applies ? 'mentions' and p_flat !~* (p_applies ->> 'mentions') then return 'The contract does not name that kind of professional.'; end if;
@@ -398,12 +398,12 @@ begin
 end $$;
 
 -- Every check on one contract. Each: {id, area, name, state, says, found, fix, cite, source, read_on, counsel, note}.
--- state: Found, Missing, Problem, A person decides, Does not apply, Not confirmed.
+-- state: Found, None found (nothing of the kind to worry about), Missing, Problem, A person decides, Does not apply, Not confirmed.
 create or replace function _contract_findings(p_words text, p_facts jsonb, p_pages jsonb, p_vendor uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare flat text := _contract_flat(p_words); body text; r jsonb := '[]'; k record; x text; why text; hit text; miss int; amt numeric := (p_facts ->> 'amount')::numeric; amts numeric[]; totals numeric[]; dates date[];
   s date := (p_facts ->> 'starts')::date; e date := (p_facts ->> 'ends')::date; t text := p_facts ->> 'type'; m text := p_facts ->> 'method'; ven records; dname text := coalesce(_setting('district_name') #>> '{}', '');
-  n int; n2 int; ct record; spent numeric; lim numeric := coalesce(setting_num('competitive_threshold'), 100000); vc record; q text;
+  n int; n2 int; ct record; spent numeric; lim numeric := coalesce(setting_num('competitive_threshold'), 100000); vc record; q text; filed text;
 begin
   select * into ven from records where id = p_vendor;
   body := coalesce((regexp_match(flat, '^(.*)(in witness whereof|signature page|authorized signature|executed (as of|by|on))', 'i'))[1], flat);
@@ -411,7 +411,7 @@ begin
 
   -- ---------------------------------------------------------------- is it complete?
   select count(*), min(x1[1]) into n, hit from regexp_matches(body, '(.{0,50}(?:_{4,}|\[\s*(?:insert|vendor|contractor|name|date|amount|address|x{2,}|\$|to be)[^\]]{0,40}\]|<\s*insert[^>]{0,40}>|\mTBD\M|\mto be determined\M).{0,30})', 'gi') x1;
-  r := r || jsonb_build_object('id', 'C-BLANKS', 'area', 'Is it complete?', 'name', 'Blanks', 'state', case when n > 0 then 'Problem' else 'Found' end, 'found', trim(hit),
+  r := r || jsonb_build_object('id', 'C-BLANKS', 'area', 'Is it complete?', 'name', 'Blanks', 'state', case when n > 0 then 'Problem' else 'None found' end, 'found', trim(hit),
     'says', case when n > 0 then format('%s place%s left blank or marked to be filled in.', n, case when n = 1 then ' is' else 's are' end) else 'No blanks above the signatures.' end, 'fix', 'Fill in every blank, or strike it, before anyone signs.');
   hit := _contract_near(flat, case when length(regexp_replace(dname, '\s*\(demo\)', '', 'i')) > 3 then regexp_replace(regexp_replace(dname, '\s*\(demo\)', '', 'i'), '([.*+?()\[\]{}|^$\\])', '\\\1', 'g') || '|' else '' end || 'independent school district|\misd\M');
   r := r || jsonb_build_object('id', 'C-DISTRICT', 'area', 'Is it complete?', 'name', 'The district is named', 'state', case when hit is null then 'Missing' else 'Found' end, 'found', hit,
@@ -491,7 +491,7 @@ begin
       'fix', 'Put it on the agenda. Nobody signs before the board acts.', 'cite', 'The district''s own setting, Board approval amount');
   end if;
   spent := vendor_12mo(p_vendor);
-  r := r || case
+  r := r || (case
     when t = 'Professional services' then jsonb_build_object('state', 'Does not apply', 'says', 'Professional services are outside the bidding law. How the firm was chosen is checked below.')
     when coalesce(amt, 0) < lim and coalesce(amt, 0) + spent < lim then jsonb_build_object('state', 'Does not apply', 'says', format('It starts at %s in 12 months. This contract is %s, and orders to this vendor in the last 12 months come to %s.', money_text(lim), money_text(amt), money_text(spent)))
     when m in ('Competitive bids', 'Competitive sealed proposals', 'Request for proposals', 'Interlocal contract', 'Construction method (Gov''t Code ch. 2269)', 'Reverse auction', 'Cooperative contract') then
@@ -502,7 +502,7 @@ begin
     else jsonb_build_object('state', 'A person decides', 'says', format('This contract is %s and orders to this vendor in the last 12 months come to %s. Together they reach %s.', money_text(amt), money_text(spent), money_text(lim))) end
     || jsonb_build_object('id', 'P-METHOD', 'area', 'Purchasing rules', 'name', 'How the vendor was chosen', 'fix', 'Show the method in the file, or start a procurement.',
       'note', 'The law adds up what the district buys of the same kind of thing from every vendor. K12 Stack adds up this vendor''s orders only.',
-      'cite', 'Tex. Educ. Code § 44.031', 'source', 'https://statutes.capitol.texas.gov/Docs/ED/htm/ED.44.htm', 'read_on', '2026-12-22');
+      'cite', 'Tex. Educ. Code § 44.031', 'source', 'https://statutes.capitol.texas.gov/Docs/ED/htm/ED.44.htm', 'read_on', '2026-12-22'));
   if flat ~* '\mschool bus(es)?\M' and t = 'Goods' and coalesce(amt, 0) >= 20000 then
     r := r || jsonb_build_object('id', 'P-BUSES', 'area', 'Purchasing rules', 'name', 'School buses', 'state', case when m = 'Competitive bids' then 'Found' else 'Problem' end, 'found', _contract_near(flat, 'school bus(es)?'),
       'says', 'Buses of $20,000 or more are bought by competitive bidding, a tighter rule than for other goods.', 'fix', 'Bid it, or confirm with counsel that another method is allowed.',
@@ -514,7 +514,7 @@ begin
       'cite', 'Tex. Educ. Code § 44.0331', 'source', 'https://statutes.capitol.texas.gov/Docs/ED/htm/ED.44.htm', 'read_on', '2026-12-22');
   end if;
   for vc in select k2.kind, k2.label, c.status, c.expires, c.verified_by from (values ('w9', 'W-9'), ('insurance', 'Insurance certificate')) k2(kind, label)
-              left join vendor_compliance c on c.vendor = p_vendor and c.kind = k2.kind loop
+              left join vendor_compliance c on c.vendor = p_vendor and c.kind = k2.kind where coalesce(_setting('vendor_compliance_required'), '[]') ? k2.kind loop
     q := case when vc.status is distinct from 'On file' then 'Missing' when vc.expires < (now() at time zone _tz())::date then 'Problem' when vc.expires < e then 'A person decides' else 'Found' end;
     r := r || jsonb_build_object('id', 'P-' || upper(vc.kind), 'area', 'Purchasing rules', 'name', vc.label, 'state', q,
       'says', case q when 'Missing' then 'It is not in the vendor''s file.' when 'Problem' then format('It expired %s.', to_char(vc.expires, 'FMMonth FMDD, YYYY'))
@@ -538,21 +538,24 @@ begin
     q := case when why is not null then 'Does not apply'
               when k.standing <> 'Confirmed' then 'Not confirmed'
               when k.kind = 'words' then case when miss = 0 then 'Found' when hit is not null then 'Problem' else 'Missing' end
-              when k.kind = 'avoid' then case when hit is null then 'Found' when k.id = 'TX-OTHERSTATE' and t <> 'Construction or repair' then 'A person decides' when k.area = 'Good practice' then 'A person decides' else 'Problem' end
+              when k.kind = 'avoid' then case when hit is null then 'None found' when k.id = 'TX-OTHERSTATE' and t <> 'Construction or repair' then 'A person decides' when k.area = 'Good practice' then 'A person decides' else 'Problem' end
               else 'A person decides' end;
-    vc := null;
+    filed := null;
+    if q in ('Missing', 'Problem') and k.applies ? 'students' and coalesce(p_facts ->> 'students', 'Not sure') = 'Not sure' then q := 'A person decides'; end if;
     if q = 'A person decides' and k.kind = 'paper' then
-      if k.paper is not null then select 'x' kind, 'x' label, c.status, c.expires, c.verified_by into vc from vendor_compliance c where c.vendor = p_vendor and c.kind = k.paper; end if;
+      if k.paper is not null then select c.status into filed from vendor_compliance c where c.vendor = p_vendor and c.kind = k.paper; end if;
       if k.id = 'TX-FELONY' and hit is not null then q := 'Found'; end if;
-      if k.id = 'TX-1295' then q := case when vc.status = 'On file' then 'A person decides' else 'Missing' end; end if;
-      if k.id = 'TX-CIQ' and vc.status = 'On file' then q := 'Found'; end if;
+      if k.id = 'TX-1295' then q := case when filed = 'On file' then 'A person decides' else 'Missing' end; end if;
+      if k.id = 'TX-CIQ' and filed = 'On file' then q := 'Found'; end if;
     end if;
     r := r || jsonb_strip_nulls(jsonb_build_object('id', k.id, 'area', k.area, 'name', k.name, 'state', q, 'found', hit, 'counsel', case when k.counsel then true end, 'cite', k.cite, 'source', k.source, 'read_on', k.read_on, 'note', k.note,
       'says', case when why is not null then why
                    when q = 'Problem' and k.kind = 'words' then 'Part of it is in the contract and part is not. ' || k.says
                    when k.id = 'TX-1295' and q = 'A person decides' then 'One is on file. Check that it is for this contract. ' || k.says
                    when k.id = 'TX-CIQ' and q = 'Found' then 'One is on file. ' || k.says
-                   when k.kind = 'avoid' and q = 'Found' then 'K12 Stack did not find this in the contract.'
+                   when q = 'None found' then 'K12 Stack did not find this in the contract.'
+                   when q in ('Missing', 'Problem') and k.applies ? 'strict' and coalesce(p_facts ->> 'employees', 'Not sure') = 'Not sure' then k.says || ' The sender was not sure how many employees this vendor has.'
+                   when q = 'A person decides' and k.applies ? 'students' and k.kind = 'words' then k.says || ' The sender was not sure whether anyone from the vendor works around students.'
                    else k.says end,
       'fix', case when why is null then k.fix end));
   end loop;
@@ -822,6 +825,8 @@ begin
   ph := array(select left(trim(z), 200) from jsonb_array_elements_text(case when jsonb_typeof(p_fields -> 'phrases') = 'array' then p_fields -> 'phrases' else '[]' end) z where trim(z) <> '');
   begin n := coalesce(nullif(p_fields ->> 'min_amount', '')::numeric, 0); exception when others then return jsonb_build_object('allowed', false, 'reason', 'The amount is a number.'); end;
   if n < 0 then return jsonb_build_object('allowed', false, 'reason', 'The amount is zero or more.'); end if;
+  -- The same name is the same rule, so loading the file twice does not make two.
+  if rid is null then select id into rid from contract_local_rules where lower(title) = lower(trim(p_fields ->> 'title')) and status <> 'Retired'; end if;
   if rid is null then
     insert into contract_local_rules (title, asks, policy, min_amount, types, phrases, fix, entered_by)
       values (trim(p_fields ->> 'title'), trim(p_fields ->> 'asks'), trim(p_fields ->> 'policy'), n, t, ph, nullif(trim(p_fields ->> 'fix'), ''), current_person_id()) returning id into rid;
@@ -936,6 +941,24 @@ begin
 
 $s$ || was);
 end $do$;
+
+-- ---------------------------------------------------------------- loading the district's rules in bulk
+do $$ declare d text; begin
+  d := pg_get_functiondef('_import_row'::regproc);
+  if position($x$  when 'account_codes' then$x$ in d) = 0 then raise exception '0311: _import_row is not the function this migration expects'; end if;
+  d := replace(d, $x$  when 'account_codes' then$x$, $x$  when 'contract_rules' then
+    perform _ok(save_contract_local_rule(jsonb_build_object('title', _cell(r,'title'), 'asks', _cell(r,'asks'), 'policy', _cell(r,'policy'), 'min_amount', _cell(r,'min_amount'),
+      'types', (select coalesce(jsonb_agg(trim(z)), '[]') from unnest(string_to_array(_cell(r,'types'), ';')) z where trim(z) <> ''),
+      'phrases', (select coalesce(jsonb_agg(trim(z)), '[]') from unnest(string_to_array(_cell(r,'phrases'), ';')) z where trim(z) <> ''), 'fix', _cell(r,'fix'))));
+    return 'Saved ' || _cell(r,'title') || ', to be confirmed';
+  when 'account_codes' then$x$);
+  execute d;
+end $$;
+insert into app_stack_imports (stack, kind) values ('business_office', 'contract_rules');
+insert into import_kinds (kind, title, description, who, columns, sort) values
+  ('contract_rules', 'District contract rules', 'What the district''s own policy or purchasing manual asks of a contract, beyond state and federal law. Each loaded rule waits for someone else in Purchasing to confirm it against the adopted policy; until then a review shows it as not confirmed. A rule with the same title replaces the one on file.', 'Purchasing (Manager and above)', '[{"name": "title", "required": true, "type": "text", "help": "A short name for the rule.", "example": "Badge on campus"}, {"name": "asks", "required": true, "type": "text", "help": "What the rule asks, in a sentence.", "example": "Contractors wear a district badge on campus."}, {"name": "policy", "required": true, "type": "text", "help": "Where the district wrote it down.", "example": "CV(LOCAL)"}, {"name": "min_amount", "required": false, "type": "number", "help": "The rule starts at this amount. Blank means every amount.", "example": "0"}, {"name": "types", "required": false, "type": "text", "help": "Kinds of contract, separated by semicolons: Goods; Services; Professional services; Construction or repair; Technology; Interlocal agreement; Lease or rental; Other. Blank means every kind.", "example": "Services; Construction or repair"}, {"name": "phrases", "required": false, "type": "text", "help": "Words the contract must contain, separated by semicolons. Blank means a person answers.", "example": "district badge"}, {"name": "fix", "required": false, "type": "text", "help": "What to do when it is missing.", "example": "Add the badge clause from the purchasing manual."}]'::jsonb, 86)
+on conflict (kind) do update set title = excluded.title, description = excluded.description,
+  who = excluded.who, columns = excluded.columns, sort = excluded.sort;
 
 grant execute on function contract_review_form(text, text, text), submit_contract_review(jsonb, jsonb, text, jsonb, text), contract_reviews_list(), contract_review(text), answer_contract_finding(text, text, text, text),
   clear_contract_review(text, text), send_back_contract(text, text), withdraw_contract_review(text), contract_rules_list(), save_contract_local_rule(jsonb), confirm_contract_local_rule(uuid, text) to authenticated;

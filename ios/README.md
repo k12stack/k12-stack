@@ -16,12 +16,14 @@ The design that binds this code is `docs/design/voice.md`. The work order is `do
 
 | Path | What it is |
 |---|---|
-| `Packages/K12StackCore` | Everything that needs no screen: placing a sentence, the questions, the server requests. Foundation only, with unit tests |
+| `Packages/K12StackCore` | Everything that needs no screen: placing a sentence, the questions, the server requests. Apple's own frameworks only (Foundation, and Compression to unpack Office files), with unit tests |
 | `K12Stack/Services` | The one door to the network (`Backend`), the Keychain, and the few settings kept on the phone |
 | `K12Stack/App`, `K12Stack/Views` | The app's own screen: what is waiting on you, and a place to ask |
 | `K12Stack/Intents` | The Siri shortcuts. Every one requires an unlocked phone |
 | `K12Stack/Services/MileageTracker.swift` | Mileage tracking, off until the person turns it on. The only code that reads the phone's location, and it never talks to the server: only a day's date, miles and description are sent, after the person approves the day (`docs/work-orders/2026-12-15-app-mileage.md`) |
 | `K12Stack/Views/LocationSharingView.swift`, `K12Stack/Views/StaffMapView.swift` | Sharing location with the person's supervisors, off until they turn it on, and a supervisor's map of their own staff who share (0232). The tracker hands readings to `AppModel`, which sends one only as `LocationSharePolicy` (K12StackCore) decides: never from home, work hours only, last position only |
+| `K12Stack/Services/DocumentReader.swift`, `K12Stack/Views/UploadViews.swift`, `K12Stack/Views/DocumentForms.swift` | Scan a document (0310): the camera, a photo, a PDF or a Word, Excel or PowerPoint file. The phone reads the words and covers tax ids, card and account numbers; `recognize_document` says what it looks like and what can be done with it. The file leaves the phone only when the person confirms a step, and a W-9 or a letter about bank details never does |
+| `ContractReviewView` in `DocumentForms.swift` | A contract in review (0311), to read. Anyone on staff can send one in or send a corrected copy. Purchasing answers the checks and clears it on the website |
 | `project.yml` | The XcodeGen spec. The Xcode project is generated, never committed |
 
 The app is only an interface, like the web App. It calls the same server functions as the signed-in person and

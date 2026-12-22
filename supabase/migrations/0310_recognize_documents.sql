@@ -71,7 +71,7 @@ revoke all on function _doc_missing(jsonb) from public, anon, authenticated;
 -- ---------------------------------------------------------------- what each kind of document looks like
 -- Universal: an invoice looks like an invoice in every district. Outside the wall, read-only, written only by migrations.
 -- signals: [{re, w, why, top}]. re is matched without regard to case; w is its weight (negative counts against);
--- top means it must be in the first lines of the page, where a document names itself.
+-- top means it must be in the first short lines of the page, where a document names itself.
 create table document_kinds (
   id       text primary key,
   name     text not null,
@@ -389,7 +389,7 @@ begin
   if p_kind is not null and p_kind <> 'other' and not exists (select 1 from document_kinds where id = p_kind) then
     return jsonb_build_object('allowed', false, 'reason', 'Choose one of the kinds on the list.');
   end if;
-  select string_agg(l, E'\n' order by n) into top from (select n, l from _doc_lines(t) order by n limit 10) x;
+  select string_agg(l, E'\n' order by n) into top from (select n, l from _doc_lines(t) where length(l) <= 90 and l !~ '(\S+\s+){5,}\S+\.$' order by n limit 6) x;   -- names and headings, not sentences
   top := left(coalesce(top, '') || E'\n' || coalesce(regexp_replace(p_name, '[_.-]', ' ', 'g'), ''), 1200);
   for k in
     select d.id, greatest(coalesce(sum((s ->> 'w')::int) filter (where hit), 0), 0)::int n,
@@ -486,7 +486,10 @@ begin
   if not coalesce((doc ->> 'allowed')::boolean, false) then raise exception '%', coalesce(doc ->> 'reason', 'The receipt could not be filed.'); end if;
   if coalesce((p_facts ->> 'send')::boolean, false) then
     r := submit_expense_report(rid);
-    if not coalesce((r ->> 'allowed')::boolean, false) then return r; end if;
+    -- The line and its receipt stay. Only the sending did not happen, and the person is told why.
+    if not coalesce((r ->> 'allowed')::boolean, false) then
+      return jsonb_build_object('allowed', true, 'id', rid, 'line', ln, 'status', 'Draft', 'document', doc -> 'id', 'say', format('Saved on %s, and not sent yet.', rid), 'next', r ->> 'reason');
+    end if;
     return jsonb_build_object('allowed', true, 'id', rid, 'line', ln, 'status', 'Submitted', 'document', doc -> 'id', 'total', r -> 'total',
       'say', format('Sent %s for %s.', rid, money_text((r ->> 'total')::numeric)), 'next', form ->> 'next');
   end if;

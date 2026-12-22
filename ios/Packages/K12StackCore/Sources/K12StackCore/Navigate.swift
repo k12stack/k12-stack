@@ -254,6 +254,8 @@ public struct ToDoReview: Sendable, Equatable {
         /// This week's door walk at a campus, or a fixed door or lock to re-check (Safety 0275).
         case doorWalk(campus: String)
         case recheck(String)
+        /// A contract in review: to read, or sent back to this person to fix (Procurement 0311).
+        case contract(id: String, fix: Bool)
         case web
     }
 
@@ -284,6 +286,9 @@ public struct ToDoReview: Sendable, Equatable {
             // Business and Finance's own steps are taken on the website (Thomas, Dec 19). A department approving a
             // requisition is decided on the card itself, with Face ID (0273).
             return .web
+        case "procurement.contract_review":
+            // "Contract:CR-1" or "ContractFix:CR-1".
+            return ContractReview.step(fromKey: item.key).map { Action.contract(id: $0.id, fix: $0.fix) } ?? .web
         case "planning.review":
             // "<objective>:<window>", a review the person writes.
             return PlanningReviewForm.ids(fromKey: item.key).map { Action.planningReview(objective: $0.objective, window: $0.window) } ?? .web

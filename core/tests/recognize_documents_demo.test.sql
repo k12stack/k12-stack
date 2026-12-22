@@ -54,6 +54,8 @@ select rd_as('wo_tech');
 select t_ok((select bool_and(rd(k) ->> 'kind' = w) from (values ('invoice','invoice'),('receipt','receipt'),('slip','packing_slip'),('quote','quote'),('contract','contract'),
               ('payapp','pay_app'),('insurance','insurance'),('ciq','conflict_disclosure'),('f1295','interested_parties'),('w9','w9'),('bank','bank_details'),
               ('power','utility_bill'),('statement','statement'),('po','purchase_order')) x(k, w)), 'Fourteen kinds of document are recognized by their words');
+select t_ok(recognize_document(E'SOFTWARE SUBSCRIPTION AGREEMENT\nThis Agreement is between Lone Star School Supply ("Provider") and the District, and covers the hosted service described in Exhibit B.\n2. Fees. The total contract price is $148,500.00.\n3. Payment. Customer shall pay each invoice net 60.\n4. This Agreement is governed by the laws of the State of Delaware.') ->> 'kind' = 'contract',
+  'A contract that talks about invoices is still a contract');
 select t_ok(rd('minutes') ->> 'kind' = 'other' and rd('minutes') ->> 'say' = 'K12 Stack does not recognize this one. Choose what it is.', 'A page it does not know is not guessed at');
 select t_ok(recognize_document('', 'scan.jpg') ->> 'say' like 'K12 Stack could not read words on this.%', 'A picture with no words says so');
 select t_ok(rd('invoice') -> 'fields' @> '{"po": "PO-2304", "date": "2026-12-04", "amount": 41000.00, "invoice_no": "CH-90001"}', 'It reads the number, date, amount and order off an invoice');

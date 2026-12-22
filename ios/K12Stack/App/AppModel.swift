@@ -54,6 +54,9 @@ enum Route: Hashable {
     case payApp(String)
     case invoiceUpload
     case quoteUpload
+    /// A contract in review, to read, and a corrected copy of one that was sent back (Procurement 0311).
+    case contractReview(String)
+    case contractFix(String)
     /// Release a payment run with Face ID (Finance 0251).
     case release(String)
     /// A driver's pre-trip or post-trip inspection (Transportation 0244). Nil: today's bus and whichever is next.
@@ -862,6 +865,87 @@ final class AppModel {
         let facts = QuoteForm.requisitionFacts(title: title, amount: amount, vendorKey: vendorKey, quote: stored)
         take(await assistant.open(.process, key: QuoteForm.process, said: "", facts: facts), afterSend: false)
         return nil
+    }
+
+    // MARK: Any document: what it is, and the step the person picks (0310, 0311)
+
+    /// Asks the district's server for a form or a reading. Nothing is stored or changed. A failure comes back in the
+    /// server's own shape, with what to tell the person.
+    private func ask(_ call: ServerCall, _ args: JSONValue) async -> JSONValue {
+        do {
+            return try await backend.call(call, args)
+        } catch where Outbox.isOffline(error) {
+            return .object(["allowed": .bool(false), "reason": .string(String(localized: "This needs a signal. Try again when you're back online."))])
+        } catch {
+            return .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))])
+        }
+    }
+
+    /// What a document looks like and what can be done with it. Only its words go, with tax ids and card and account
+    /// numbers covered. The file stays on the phone until the person confirms a step.
+    func recognize(_ document: PickedDocument, kind: String?) async -> RecognizedDocument {
+        RecognizedDocument(json: await ask(.recognize_document, RecognizedDocument.args(text: document.text, name: document.name,
+                                                                                       sha256: document.sha256, kind: kind)))
+    }
+
+    func receiptForm(amount: Decimal?, tax: Decimal?, date: String?) async -> ReceiptForm {
+        ReceiptForm(json: await ask(.receipt_form, ReceiptForm.args(amount: amount, tax: tax, date: date)))
+    }
+
+    /// `args` builds the call once the file is stored.
+    func submitReceipt(_ document: PickedDocument, _ args: (UploadedDocument?) -> JSONValue) async -> UploadResult {
+        await upload(document, .submit_receipt, args)
+    }
+
+    func attachCardReceipt(_ document: PickedDocument, statement: String, line: Int) async -> UploadResult {
+        await upload(document, .attach_card_receipt) { ReceiptForm.cardArgs(statement: statement, line: line, document: $0) }
+    }
+
+    func deliveryForm(text: String?, po: String?) async -> DeliveryForm {
+        DeliveryForm(json: await ask(.delivery_form, DeliveryForm.args(text: text, po: po)))
+    }
+
+    func recordDelivery(_ document: PickedDocument, po: String?, lines: JSONValue, note: String, allHere: Bool) async -> UploadResult {
+        await upload(document, .record_delivery) { DeliveryForm.recordArgs(po: po, lines: lines, note: note, allHere: allHere, document: $0) }
+    }
+
+    func vendorMatches(_ text: String) async -> VendorMatches {
+        VendorMatches(json: await ask(.vendor_matches, VendorMatches.args(text)))
+    }
+
+    func fileVendorPaper(_ document: PickedDocument, vendor: String, item: String, expires: String?) async -> UploadResult {
+        await upload(document, .file_vendor_paper) { VendorMatches.fileArgs(vendor: vendor, item: item, expires: expires, document: $0) }
+    }
+
+    func keepDocument(_ document: PickedDocument, kind: String, title: String, po: String?) async -> UploadResult {
+        await upload(document, .keep_document) { KeptDocument.args(document: $0, kind: kind, title: title, po: po) }
+    }
+
+    /// A utility bill for Energy Management's intake, the same step as Energy bills (0277). It waits there to be keyed.
+    func sendUtilityBill(_ document: PickedDocument) async -> UploadResult {
+        let sent = await upload(document, .energy_app_bill_upload) { stored in
+            stored.map { EnergyScreens.uploadArgs($0, name: document.name) } ?? .object([:])
+        }
+        guard sent.allowed else { return sent }
+        return UploadResult(json: .object(["allowed": .bool(true), "say": .string(String(localized: "The bill is in Energy bills.")),
+                                           "next": .string(String(localized: "It waits there until someone in Energy Management checks it and enters it."))]))
+    }
+
+    /// The questions about a contract, with what the page says already filled in. `replacing` is one in review or sent
+    /// back that a corrected copy takes the place of.
+    func contractForm(_ document: PickedDocument, replacing: String?) async -> ContractForm {
+        ContractForm(json: await ask(.contract_review_form, ContractForm.args(text: document.text, name: document.name, replacing: replacing)))
+    }
+
+    func submitContract(_ document: PickedDocument, facts: JSONValue, replacing: String?) async -> UploadResult {
+        await upload(document, .submit_contract_review) {
+            ContractForm.submitArgs(facts: facts, text: document.text, pages: document.pagesRead, replacing: replacing, document: $0)
+        }
+    }
+
+    /// One contract in review, to read. Answering the checks and clearing it stay on the website.
+    func contractReview(_ id: String) async -> ContractReview {
+        ContractReview(json: await ask(.contract_review, ContractReview.args(id)))
     }
 
     // MARK: Bus inspections (Transportation 0244)

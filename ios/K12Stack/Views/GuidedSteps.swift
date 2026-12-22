@@ -144,6 +144,11 @@ struct GuidedStepsView: View {
                             Text("Inspect it")
                         }
                         .buttonStyle(.borderedProminent)
+                    case let .contract(id, fix):
+                        NavigationLink(value: fix ? Route.contractFix(id) : Route.contractReview(id)) {
+                            Text(fix ? "Fix it" : "Read it")
+                        }
+                        .buttonStyle(.borderedProminent)
                     default:
                         NavigationLink(value: Route.decide(item)) {
                             Text("Decide")

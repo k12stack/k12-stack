@@ -701,6 +701,21 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case cyber_audit_run
     // Business and Finance screens, to read (0297)
     case business_app_screen
+    // Scan or send any document (0310, 0311): what it looks like and what the person can do with it, then the step they
+    // confirm: a receipt for reimbursement or for their own district card, a delivery received into stock, a paper for
+    // a vendor's file, a document kept, or a contract sent for review and read back. Each checks again who may.
+    case recognize_document
+    case receipt_form
+    case submit_receipt
+    case attach_card_receipt
+    case delivery_form
+    case record_delivery
+    case vendor_matches
+    case file_vendor_paper
+    case keep_document
+    case contract_review_form
+    case submit_contract_review
+    case contract_review
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -966,7 +981,7 @@ public struct ServerRequests: Sendable, Equatable {
     /// The bucket for a district's documents (Core 0125): pay applications, invoices and quotes sent from the phone.
     public static let documentBucket = "district-documents"
 
-    /// A storage path document_upload_path gave: "<org>/<sha256>.<pdf|png|jpg|jpeg|heic|webp>", nothing else.
+    /// A storage path document_upload_path gave: "<org>/<sha256>.<ext>" with a kind the bucket takes, nothing else.
     public static func isDocumentPath(_ path: String) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil else { return false }

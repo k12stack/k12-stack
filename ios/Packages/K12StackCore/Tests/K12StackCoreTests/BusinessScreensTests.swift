@@ -86,9 +86,10 @@ final class BusinessScreensTests: XCTestCase {
     }
 
     func testTheScreensAreTheWebsitesMenuInOrderAndTheArgumentsNameOne() {
-        XCTAssertEqual(BusinessScreens.screens.count, 28)
+        XCTAssertEqual(BusinessScreens.screens.count, 29)
         XCTAssertEqual(BusinessScreens.screens.first, "Overview")
         XCTAssertEqual(BusinessScreens.screens.last, "Switching over")
+        XCTAssertEqual(BusinessScreens.screens.firstIndex(of: "Contract review"), BusinessScreens.screens.firstIndex(of: "Contracts").map { $0 + 1 })
         XCTAssertFalse(BusinessScreens.screens.contains("Accounts payable"), "Accounts payable stays on the website")
         XCTAssertFalse(BusinessScreens.screens.contains("Payment runs"), "Payment runs stay on the website")
         XCTAssertFalse(BusinessScreens.screens.contains("Journal"), "The journal stays on the website")

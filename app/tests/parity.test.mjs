@@ -105,7 +105,8 @@ test('every screen kept on the website says why', () => {
 });
 
 test('the shared screens follow each stack\'s own settings, imports and menu rules', async () => {
-  const sql = read('supabase/migrations/0278_shared_screens_app.sql');
+  // 0278, and what later migrations add to its lists (0311: the district's contract rules).
+  const sql = read('supabase/migrations/0278_shared_screens_app.sql') + '\n' + read('supabase/migrations/0311_contract_review.sql');
   const rules = (await import('../menu-rules.js')).default;
   const shared = ['Settings', 'Import', 'Signatures', 'Setup'];
   const q = (x) => `'${String(x).replace(/'/g, "''")}'`;
@@ -125,6 +126,10 @@ test('the shared screens follow each stack\'s own settings, imports and menu rul
 
 test('who each phone screen is for follows the website menu (0281 and scripts/app-menu-screens.mjs)', async () => {
   const { insertSql } = await import('../../scripts/app-menu-screens.mjs');
-  const mig = read('supabase/migrations/0281_app_menu_screens.sql');
-  assert.ok(mig.includes(insertSql()), 'app_menu_screens in 0281 no longer matches the website menus: run node scripts/app-menu-screens.mjs and update the migration (or a later one)');
+  // The rows as the menus have them now, wherever a migration wrote them: 0281, and later ones for later screens.
+  const rows = (sql) => [...sql.matchAll(/^  \('[a-z_]+', '(?:[^']|'')+', array\[[^\]]*\]::text\[\]\)(?=[,;]$)/gm)].map((m) => m[0]).sort();
+  const dir = join(root, 'supabase', 'migrations');
+  const written = readdirSync(dir).filter((n) => n.endsWith('.sql')).map((n) => readFileSync(join(dir, n), 'utf8'))
+    .flatMap((t) => [...t.matchAll(/insert into app_menu_screens \(stack, screen, needs\) values\n([\s\S]*?\);)/g)].flatMap((m) => rows(m[1])));
+  assert.deepEqual(written.sort(), rows(insertSql()), 'app_menu_screens no longer matches the website menus: run node scripts/app-menu-screens.mjs and add what changed in a migration');
 });

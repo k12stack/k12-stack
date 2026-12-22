@@ -1,7 +1,7 @@
 // swift-tools-version:6.0
 // K12StackCore: the part of the iPhone app that needs no screen and no Apple account.
 // It understands what a person said, decides which server function answers it, and builds the requests.
-// Foundation only, so `swift test` runs it on any Mac build machine.
+// Foundation and Compression only, so `swift test` runs it on any Mac build machine.
 import PackageDescription
 
 let package = Package(

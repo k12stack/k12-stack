@@ -185,7 +185,9 @@ final class ServerTests: XCTestCase {
             "net_apply_discovered", "cyber_overview", "cyber_run_audit", "cyber_set_applies", "cyber_record_evidence", "cyber_log_incident",
             "cyber_incident_step", "cyber_record_training", "cyber_update_staff_training", "cyber_people_options", "cyber_save_settings", "cyber_save_app",
             "cyber_save_metric", "cyber_clear_prohibited", "cyber_audit_run",
-            "business_app_screen"
+            "business_app_screen",
+            "recognize_document", "receipt_form", "submit_receipt", "attach_card_receipt", "delivery_form", "record_delivery",
+            "vendor_matches", "file_vendor_paper", "keep_document", "contract_review_form", "submit_contract_review", "contract_review"
         ])
     }
 

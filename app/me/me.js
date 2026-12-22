@@ -124,9 +124,11 @@ function toDos(w) {
     return `<a class="me-todo" href="${i.link ? '/' + esc(i.link) : '#'}" data-source="${esc(i.source)}" data-key="${esc(i.key)}">${body}</a>`; };
   $('#pane').innerHTML = `${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
+    <p><button type="button" class="primary" id="scandoc">Scan a document</button></p>
     <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
     <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it.</p><div id="phone"></div><div id="model"></div>`;
   phoneRow($('#phone')); modelRow($('#model'));
+  $('#scandoc').addEventListener('click', async () => (await import('../doc-scan.js')).scanDocument({ demo: !isDistrict(state.me) }));   // 0310
   document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
     card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));
 }

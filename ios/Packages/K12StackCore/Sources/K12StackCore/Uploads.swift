@@ -1,12 +1,15 @@
 import Foundation
 
-// Uploads from the phone (Capital 0250): a pay application, an invoice or a quote, sent as a PDF, a photo or a scan.
+// Uploads from the phone (Capital 0250): a pay application, an invoice or a quote, sent as a PDF, a photo, a scan or an
+// Office file (0310).
 // The phone reads what it can off the page to fill the form; the person checks it; the stack's own function enters
 // it, so every rule runs again on the server. The phone never decides who may enter what.
 
 /// One file the phone stored in the district's document bucket, named by its SHA-256 as the server expects.
 public struct UploadedDocument: Sendable, Equatable {
-    public static let extensions: Set<String> = ["pdf", "png", "jpg", "jpeg", "heic", "webp"]
+    public static let extensions: Set<String> = ["pdf", "png", "jpg", "jpeg", "heic", "webp", "docx", "xlsx", "pptx"]
+    /// The ones that are pictures.
+    public static let pictures: Set<String> = ["png", "jpg", "jpeg", "heic", "webp"]
     /// The bucket's own limit is larger; a pay application or invoice is well under this.
     public static let mostBytes = 20 * 1024 * 1024
 
@@ -32,6 +35,9 @@ public struct UploadedDocument: Sendable, Equatable {
         case "png": return "image/png"
         case "heic": return "image/heic"
         case "webp": return "image/webp"
+        case "docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        case "xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        case "pptx": return "application/vnd.openxmlformats-officedocument.presentationml.presentation"
         default: return "image/jpeg"
         }
     }
@@ -80,8 +86,11 @@ public struct UploadResult: Sendable, Equatable {
     public let id: String?
     public let say: String
     public let next: String?
+    /// What the person has to answer before it goes through, such as "duplicate_ok" for a receipt like one already sent.
+    public let needs: String?
 
     public init(json: JSONValue) {
+        needs = json["needs"]?.string
         allowed = json["allowed"]?.bool ?? (json["id"] != nil)
         id = json["id"]?.text
         let reason = json["reason"]?.string

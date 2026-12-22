@@ -265,6 +265,25 @@ struct ToDoView: View {
             } footer: {
                 Text("See what was wrong and what was done, then say whether it passes.")
             }
+        case let .contract(id, fix):
+            Section {
+                NavigationLink(value: Route.contractReview(id)) {
+                    Label("See what was found", systemImage: "doc.text.magnifyingglass")
+                }
+                if fix {
+                    NavigationLink(value: Route.contractFix(id)) {
+                        Label("Send the corrected copy", systemImage: "doc.viewfinder")
+                    }
+                } else if let link = model.webLink(item.link) {
+                    Button {
+                        openURL(link)
+                    } label: {
+                        Label("Finish in K12 Stack", systemImage: "safari")
+                    }
+                }
+            } footer: {
+                Text(fix ? "Purchasing sent it back. Read what to change, then scan or choose the corrected copy." : LocalizedStringKey(OnTheWebsite.contractReview))
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {

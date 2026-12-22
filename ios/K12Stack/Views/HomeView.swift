@@ -19,6 +19,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
                         offline
+                        scanDocument
                         sharingNote
                         workOrders
                         tickets
@@ -61,14 +62,14 @@ struct HomeView: View {
                     Button {
                         model.path.append(.upload)
                     } label: {
-                        Label("Send a document", systemImage: "doc.badge.plus")
+                        Label("Scan a document", systemImage: "doc.viewfinder")
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         model.path.append(.scan)
                     } label: {
-                        Label("Scan", systemImage: "viewfinder")
+                        Label("Scan a tag or barcode", systemImage: "barcode.viewfinder")
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -118,6 +119,8 @@ struct HomeView: View {
                 case let .payApp(cc): PayAppUploadView(cc: cc)
                 case .invoiceUpload: InvoiceUploadView()
                 case .quoteUpload: QuoteUploadView()
+                case let .contractReview(id): ContractReviewView(id: id)
+                case let .contractFix(id): ContractFixView(id: id)
                 case let .release(run): ReleaseView(run: run)
                 case let .inspection(vehicle, kind): BusInspectionView(vehicle: vehicle, kind: kind)
                 case .tickets: ITTicketsView()
@@ -183,6 +186,39 @@ struct HomeView: View {
             Label(waiting, systemImage: "arrow.triangle.2.circlepath")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    /// One tap from the home screen to scan or send anything on paper or in a file.
+    @ViewBuilder private var scanDocument: some View {
+        if model.me != nil {
+            NavigationLink(value: Route.upload) {
+                HStack(spacing: 14) {
+                    Image(systemName: "doc.viewfinder")
+                        .font(.title)
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Scan a document")
+                            .font(.title3.weight(.semibold))
+                        Text("An invoice, receipt, packing slip or contract. K12 Stack says what to do with it.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pane()
+            .accessibilityElement(children: .combine)
         }
     }
 

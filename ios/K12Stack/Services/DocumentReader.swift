@@ -6,44 +6,92 @@ import UIKit
 import Vision
 import VisionKit
 
-/// A document picked on the phone: a PDF from Files, a photo, or pages scanned with the camera. Its text is read on
-/// the phone (PDFKit, or Vision for pictures) only to fill in the form; the file itself goes to the district as it is.
-struct PickedDocument: Equatable, Sendable {
+/// A document picked on the phone: a PDF or an Office file from Files, a photo, or pages scanned with the camera. Its
+/// text is read on the phone (PDFKit, Vision for pictures, OfficeText for Word, Excel and PowerPoint) only to fill in
+/// the form; the file itself goes to the district as it is.
+struct PickedDocument: Equatable, Hashable, Sendable {
     let data: Data
     let ext: String
     let name: String
     let text: String
     let pages: Int
+    /// Pages with no words the phone could read.
+    var unread = 0
+    /// Changes nobody accepted, and comments, still in a Word file.
+    var tracked = 0
+    var comments = 0
 
     var sha256: String { WorkOrderPhotos.hex(SHA256.hash(data: data)) }
     var uploaded: UploadedDocument? { UploadedDocument(sha256: sha256, ext: ext) }
     var isTooLarge: Bool { data.count > UploadedDocument.mostBytes }
+    var isPicture: Bool { UploadedDocument.pictures.contains(ext) }
+    var isOffice: Bool { OfficeText.extensions.contains(ext) }
+    var pagesRead: DocumentPages { DocumentPages(count: pages, unread: unread, tracked: tracked, comments: comments) }
 }
 
 enum DocumentReader {
-    /// A file chosen in Files. Only kinds the district bucket takes are read.
-    static func file(_ url: URL) async -> PickedDocument? {
+    /// The most pages of one PDF read as pictures. Past this, a page without a text layer counts as not read.
+    static let mostScannedPages = 40
+
+    /// A file chosen in Files. Only kinds the district bucket takes are read. Throws UploadProblem with what to tell
+    /// the person when the file can't be used.
+    static func file(_ url: URL) async throws -> PickedDocument {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        let ext = url.pathExtension.lowercased()
-        if ext == "pdf" {
-            guard let pdf = PDFDocument(data: data) else { return nil }
-            var text = pdf.string ?? ""
-            // A scanned PDF has no text layer: read its first pages as pictures.
-            if text.trimmingCharacters(in: .whitespacesAndNewlines).count < 20 {
-                text = await recognize(pageImages(pdf, most: 3))
-            }
-            return PickedDocument(data: data, ext: "pdf", name: url.lastPathComponent, text: text, pages: pdf.pageCount)
+        let unreadable = UploadProblem.said(String(localized: "That file could not be opened. Choose a PDF, a photo, or a Word, Excel or PowerPoint file."))
+        // The size is checked before the file is opened, so a huge one is never loaded.
+        if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > UploadedDocument.mostBytes {
+            throw UploadProblem.said(String(localized: "That file is too large to send. Send a smaller copy."))
         }
-        guard UploadedDocument.extensions.contains(ext), let image = UIImage(data: data) else { return nil }
-        return await photo(image, name: url.lastPathComponent)
+        guard let data = try? Data(contentsOf: url) else { throw unreadable }
+        let ext = url.pathExtension.lowercased()
+        let name = url.lastPathComponent
+        if ext == "pdf" {
+            guard let pdf = PDFDocument(data: data) else { throw unreadable }
+            guard !pdf.isLocked else { throw UploadProblem.said(String(localized: "That PDF has a password. Save a copy without one and choose it again.")) }
+            let read = await words(of: pdf)
+            return PickedDocument(data: data, ext: "pdf", name: name, text: read.text, pages: pdf.pageCount, unread: read.unread)
+        }
+        if OfficeText.extensions.contains(ext) {
+            do {
+                let office = try OfficeText.read(data, ext: ext)
+                return PickedDocument(data: data, ext: ext, name: name, text: office.text, pages: office.pages,
+                                      unread: office.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? office.pages : 0,
+                                      tracked: office.tracked, comments: office.comments)
+            } catch let problem as OfficeText.Problem {
+                throw UploadProblem.said(problem.words)
+            }
+        }
+        guard UploadedDocument.pictures.contains(ext), let image = UIImage(data: data), let picked = await photo(image, name: name) else { throw unreadable }
+        return picked
+    }
+
+    /// The words of a PDF, page by page. A page with no text layer is a scan, so it is read as a picture.
+    private static func words(of pdf: PDFDocument) async -> (text: String, unread: Int) {
+        var parts: [String] = []
+        var unread = 0
+        var scanned = 0
+        for index in 0..<pdf.pageCount {
+            var text = pdf.page(at: index)?.string ?? ""
+            if tooFewWords(text), scanned < mostScannedPages, let image = pageImage(pdf, index) {
+                scanned += 1
+                text = await recognize([image])
+            }
+            if tooFewWords(text) { unread += 1 }
+            parts.append(text)
+        }
+        return (parts.joined(separator: "\n"), unread)
+    }
+
+    private static func tooFewWords(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).count < 20
     }
 
     /// A photo of the page. Redrawn as a JPEG, so nothing of the original file goes along (no place, no camera).
     static func photo(_ image: UIImage, name: String = "Photo") async -> PickedDocument? {
         guard let jpeg = PhotoPrep.jpeg(from: image, longest: 3000) else { return nil }
-        return PickedDocument(data: jpeg, ext: "jpg", name: name, text: await recognize([image]), pages: 1)
+        let text = await recognize([image])
+        return PickedDocument(data: jpeg, ext: "jpg", name: name, text: text, pages: 1, unread: tooFewWords(text) ? 1 : 0)
     }
 
     /// Pages from the document camera, kept together as one PDF.
@@ -59,15 +107,18 @@ enum DocumentReader {
                                      width: size.width, height: size.height))
             }
         }
-        return PickedDocument(data: pdf, ext: "pdf", name: "Scan", text: await recognize(pages), pages: pages.count)
+        var parts: [String] = []
+        for page in pages { parts.append(await recognize([page])) }
+        return PickedDocument(data: pdf, ext: "pdf", name: "Scan", text: parts.joined(separator: "\n"), pages: pages.count,
+                              unread: parts.filter(tooFewWords).count)
     }
 
-    static func pageImages(_ pdf: PDFDocument, most: Int) -> [UIImage] {
-        (0..<min(pdf.pageCount, most)).compactMap { index in
-            guard let page = pdf.page(at: index) else { return nil }
-            let box = page.bounds(for: .mediaBox)
-            return page.thumbnail(of: CGSize(width: box.width * 2, height: box.height * 2), for: .mediaBox)
-        }
+    private static func pageImage(_ pdf: PDFDocument, _ index: Int) -> UIImage? {
+        guard let page = pdf.page(at: index) else { return nil }
+        let box = page.bounds(for: .mediaBox)
+        // A page drawn on a huge sheet is read at a size the phone can hold.
+        let scale = min(2, 2400 / max(box.width, box.height, 1))
+        return page.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .mediaBox)
     }
 
     /// The words on the pictures, top to bottom, read on the phone. Each picture goes over as JPEG bytes, which
