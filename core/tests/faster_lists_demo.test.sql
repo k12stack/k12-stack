@@ -76,7 +76,7 @@ select ar_as('campus_teacher');
 select my_app_areas() \g /dev/null
 select t_ok(coalesce(current_setting('k12.call_memo', true), '') = '', 'The memo is closed when the list returns');
 select t_ok(current_person_id() = _current_person_id_now() and stack_parts('hr') = _stack_parts_now('hr')
-            and my_capabilities('hr') = _my_capabilities_now('hr') and elevate_roles() is not distinct from _elevate_roles_now(),
+            and my_capabilities('hr') = _my_capabilities_now('hr') and elevate_roles() is not distinct from _elv_roles_now(),
             'Outside the list, each function answers as its own body does');
 
 -- A remembered answer belongs to one call and one person: another person in the same session is worked out afresh.
@@ -102,7 +102,7 @@ select t_ok(true, 'For every stack, the remembered parts match the parts worked 
 select t_ok((select bool_and(p.prosecdef and exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))
                from pg_proc p where p.pronamespace = 'public'::regnamespace
                 and p.proname in ('_call_memo_get', '_call_memo_put', '_current_person_id_now', '_stack_parts_now',
-                                  '_stack_parts_person_now', '_stack_parts_stack_now', '_my_capabilities_now', '_elevate_roles_now',
+                                  '_stack_parts_person_now', '_stack_parts_stack_now', '_my_capabilities_now', '_elv_roles_now',
                                   'current_person_id', 'stack_parts', 'my_capabilities', 'elevate_roles', 'my_app_areas',
                                   '_my_answers_now', '_my_work_now', 'my_answers', 'my_work')),
             'Every function 0295 adds or changes sets its search path');

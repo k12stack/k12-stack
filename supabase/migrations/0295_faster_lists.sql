@@ -149,7 +149,7 @@ begin
   return r;
 end $$;
 
-create or replace function _elevate_roles_now() returns jsonb
+create or replace function _elv_roles_now() returns jsonb
 language sql stable security definer set search_path = public as $$
   with me as (select current_person_id() id, _elv_today() today)
   select coalesce(to_jsonb(array_remove(array[
@@ -168,17 +168,17 @@ create or replace function elevate_roles() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare k text; v text; r jsonb;
 begin
-  if coalesce(current_setting('k12.call_memo', true), '') = '' then return _elevate_roles_now(); end if;
+  if coalesce(current_setting('k12.call_memo', true), '') = '' then return _elv_roles_now(); end if;
   k := 'elevate_' || md5(coalesce(auth.uid()::text, '-'));
   v := _call_memo_get(k);
   if v is not null then return nullif(v, '~')::jsonb; end if;
-  r := _elevate_roles_now();
+  r := _elv_roles_now();
   perform _call_memo_put(k, coalesce(r::text, '~'));
   return r;
 end $$;
 
 revoke all on function _current_person_id_now(), _stack_parts_now(text), _stack_parts_person_now(), _stack_parts_stack_now(text),
-                        _my_capabilities_now(text), _elevate_roles_now()
+                        _my_capabilities_now(text), _elv_roles_now()
   from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ the list, with its memo open for its own call
