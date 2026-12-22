@@ -434,7 +434,7 @@ create or replace function receipt_form(p_facts jsonb default '{}') returns json
 language plpgsql stable security definer set search_path = public as $$
 declare me uuid := current_person_id(); amt numeric := (p_facts ->> 'amount')::numeric; tax numeric := (p_facts ->> 'tax')::numeric; d date := (p_facts ->> 'date')::date; dup text; boss jsonb;
 begin
-  if me is null or coalesce(current_level(), -1) not between 1 and 5 then return jsonb_build_object('allowed', false, 'reason', 'Only district staff file expense reports.'); end if;
+  if me is null or coalesce(current_level(), -1) not between 1 and 5 then return jsonb_build_object('allowed', false, 'reason', 'Only district staff file expense reports. Sign in with your staff account.'); end if;
   select l.report into dup from expense_lines l join expense_reports r on r.id = l.report where r.traveler = me and l.on_date = d and l.amount = amt limit 1;
   select coalesce(jsonb_agg(distinct jsonb_build_object('name', p.full_name, 'title', p.title)), '[]') into boss
     from role_assignments a join people p on p.id = a.supervisor where a.person_id = me and assignment_active(a);
