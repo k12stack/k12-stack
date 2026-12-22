@@ -19,7 +19,7 @@ final class OpeningTests: XCTestCase {
         XCTAssertEqual(OpeningPlan.ends(.film, readyAt: nil), 6, accuracy: 0.001, "a slow load holds the last picture one second, no more")
         XCTAssertEqual(OpeningBeats.at(4.4, style: .film).dissolve, 0)
         XCTAssertEqual(OpeningBeats.at(5, style: .film).dissolve, 1)
-        XCTAssertLessThan(OpeningPlan.filmPatience, 1, "a film that can't start gives way quickly")
+        XCTAssertLessThanOrEqual(OpeningPlan.filmPatience, 1.5, "a film that can't start gives way quickly")
     }
 
     func testTheFilmShowsTheWholeNameOnEveryScreen() {

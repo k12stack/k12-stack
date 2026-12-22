@@ -10,7 +10,9 @@ import K12StackCore
 /// It never holds anything up. The app loads underneath it, a tap ends it, VoiceOver never sees it or touches it,
 /// and it gives way at once when the person came in for something. Reduce Motion, or auto-play turned off, shows
 /// its last picture for a moment instead. The film has no sound track. It ships inside the app, so nothing is
-/// downloaded; if it can't start in under a second, the opening drawn in code (`OpeningView`) plays instead.
+/// downloaded. The first play after a restart can take a moment to start, so its night shows at once and the film's
+/// five seconds count from its first picture; if it can't start at all, the opening drawn in code (`OpeningView`)
+/// plays instead.
 struct OpeningFilmView: View {
     /// `.film`, or `.still` for the last picture alone.
     let style: OpeningStyle
@@ -27,20 +29,34 @@ struct OpeningFilmView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     @State private var film = OpeningFilm()
-    /// The first picture is up, so the backdrop may give way to it.
-    @State private var showing = false
+    /// The opening has begun, so the backdrop may give way to the film's night.
+    @State private var nightFell = false
+    /// When the film's first picture came up. The opening is timed from here, so a slow start cuts nothing off.
+    @State private var firstPicture: Date?
+    /// When the app finished loading.
+    @State private var readyOn: Date?
+
+    private var zero: Date { firstPicture ?? started }
     /// When the app finished loading, in seconds after the opening began.
-    @State private var readyAt: TimeInterval?
+    private var readyAt: TimeInterval? { readyOn.map { max(0, $0.timeIntervalSince(zero)) } }
+
+    /// What the end of the opening hangs on.
+    private struct Ending: Equatable {
+        var zero: Date
+        var readyAt: TimeInterval?
+    }
 
     var body: some View {
         TimelineView(.animation) { timeline in
-            let leaving = OpeningBeats.at(timeline.date.timeIntervalSince(started), style: style, readyAt: readyAt).dissolve
+            let leaving = OpeningBeats.at(timeline.date.timeIntervalSince(zero), style: style, readyAt: readyAt).dissolve
             GeometryReader { geo in
                 ZStack {
                     Backdrop()
                     night(in: geo.size)
-                        .opacity(style == .still || showing ? 1 : 0)
+                        .opacity(style == .still || nightFell ? 1 : 0)
                 }
+                // Faded as one picture, so the film's soft edges don't show while it goes.
+                .compositingGroup()
                 // The picture grows a little as it fades into the app; the still version only fades.
                 .scaleEffect(style == .still ? 1 : 1 + 0.08 * leaving)
                 .opacity(1 - leaving)
@@ -53,20 +69,22 @@ struct OpeningFilmView: View {
         .allowsHitTesting(!voiceOver && !switchControl)
         .accessibilityHidden(true)
         .onChange(of: ready, initial: true) { _, isReady in
-            if isReady, readyAt == nil { readyAt = max(0, Date.now.timeIntervalSince(started)) }
+            if isReady, readyOn == nil { readyOn = .now }
         }
         .task {
             // Not begun yet (the app is in the background): nothing to load.
             guard style == .film, started.timeIntervalSinceNow < 1 else { return }
+            withAnimation(.easeOut(duration: 0.2)) { nightFell = true }
             if await film.start(within: OpeningPlan.filmPatience) {
-                withAnimation(.easeOut(duration: 0.25)) { showing = true }
+                let played = film.player.currentTime().seconds
+                withAnimation(.easeOut(duration: 0.15)) { firstPicture = Date.now.addingTimeInterval(-played) }
             } else if !Task.isCancelled {
                 onUnplayable()
             }
         }
-        .task(id: readyAt) {
+        .task(id: Ending(zero: zero, readyAt: readyAt)) {
             // Wait for the end, which moves earlier once the app is ready.
-            let wait = started.addingTimeInterval(OpeningPlan.ends(style, readyAt: readyAt)).timeIntervalSinceNow
+            let wait = zero.addingTimeInterval(OpeningPlan.ends(style, readyAt: readyAt)).timeIntervalSinceNow
             guard wait < 3600 else { return }
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             if !Task.isCancelled { onFinish() }
@@ -84,6 +102,7 @@ struct OpeningFilmView: View {
                     Image("OpeningStill").resizable()
                 } else {
                     FilmLayer(player: film.player)
+                        .opacity(firstPicture == nil ? 0 : 1)
                 }
             }
             .frame(width: frame.width, height: frame.height)
