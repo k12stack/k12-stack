@@ -31,6 +31,8 @@ import { GOVERNANCE } from './governance-fixtures.js';
 import { PUBLIC_INFORMATION } from './public-information-fixtures.js';
 import { ELEVATE } from './elevate-fixtures.js';
 import { FACILITIES } from './facilities-fixtures.js';
+import { DOCUMENTS } from './document-fixtures.js';
+import { TIME } from './time-fixtures.js';
 
 export const RPC = {
   ...SIS,
@@ -42,9 +44,11 @@ export const RPC = {
   ...PUBLIC_INFORMATION,
   ...ELEVATE,
   ...FACILITIES,
+  ...DOCUMENTS,
+  ...TIME,
   // Need to know (Core 0224): the walked persona holds every part a menu asks about except the
   // superintendent's reading part, so every screen stays on the menu; no record notice is waiting.
-  stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],
+  stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'supervisor', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],
   record_notice: { needs_ack: false },
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },
   // The App (app/me/): my_work() as the Director of Maintenance, shaped as 0208 answers
@@ -204,6 +208,7 @@ Object.assign(RPC, {
 });
 
 // The same My day as the principal: a leader with requests to approve and an absence pattern
+RPC['my_day@campus_custodian'] = { ...RPC.my_day, clock: true, time: RPC['my_time@hr_hourly'], roles: ['Custodian'] };
 RPC['my_day@campus_principal'] = { ...RPC.my_day, roles: ['Principal'], favorites: [], absences: [],
   caps: ['campus.staff.view', 'campus.absence.view', 'campus.absence.enter', 'campus.absence.approve', 'campus.sub.fill', 'campus.sub.contact', 'campus.team.manage'],
   person: { id: 'd1000000-0000-0000-0000-000000000001', name: 'Maya Ellison (synthetic)', title: 'Principal, Riverbend', employee_id: 'DEMO-1001' },

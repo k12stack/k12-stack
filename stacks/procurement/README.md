@@ -40,3 +40,21 @@ Dashboard numbers: `contract_left(contract)`, `vendor_12mo(vendor)`.
 - `vendor_compliance_gaps(vendor)`, `payment_run_compliance(run)`. Settings `vendor_compliance_required`,
   `vendor_compliance_holds_payment`. Import kind `vendor_compliance`.
 - The law behind each item has not been read: every legal item says "Pause and confirm".
+
+## Scan a document and Contract review (0310, 0311)
+Design: `docs/design/document-intake.md`. Sources: `docs/knowledge-base/contract-review/`.
+- `recognize_document(text, name, sha256, kind)`: what a document looks like, why, and what this person can do with it.
+  Pattern matching in the database, nothing kept, nothing sent to an AI.
+- `delivery_form`, `record_delivery`, `po_deliveries`: receive an order in whole or in part from a packing slip, and add
+  what arrived to `inventory`. The rule that an approver cannot receive their own order holds here too.
+- `submit_receipt`, `attach_card_receipt`, `file_vendor_paper`, `keep_document`: a receipt, a card receipt, a paper for a
+  vendor's file, anything else.
+- `submit_contract_review`, `answer_contract_finding`, `clear_contract_review`, `send_back_contract`: the review before a
+  signature. `procurement.contract.review` is Specialist and above in Purchasing, `procurement.contract.rules` is Manager
+  and above, and nobody clears a contract they sent in.
+- `contract_rules` (state and federal, the same for every district) and `contract_local_rules` (a district's own, import
+  kind `contract_rules`, confirmed by a second person).
+- `signature_send` refuses a contract whose exact file has not been cleared, unless the district turned off
+  `contract_review_required`.
+
+Tests: `core/tests/recognize_documents_demo.test.sql`, `core/tests/contract_review_demo.test.sql`.

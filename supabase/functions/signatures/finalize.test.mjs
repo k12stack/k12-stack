@@ -2,7 +2,7 @@
 // or have it installed; otherwise the PDF tests are skipped and only the pure helpers run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { box, winAnsi, when, buildSealedPdf, sha256Hex } from './finalize.js';
+import { box, winAnsi, when, buildSealedPdf, sameFile, sha256Hex } from './finalize.js';
 
 let PDFLib = null;
 try { PDFLib = await import(process.env.PDF_LIB || 'pdf-lib'); PDFLib = PDFLib.PDFDocument ? PDFLib : PDFLib.default; } catch { PDFLib = null; }
@@ -16,6 +16,13 @@ test('a field box is measured from the top-left in fractions and drawn from the 
 
 test('text Helvetica cannot draw becomes ? instead of failing the seal', () => {
   assert.equal(winAnsi('José “Pepe” — 李'), 'José "Pepe" - ?');
+});
+
+test('a stored file that is not the one its name says is never shown or sealed', async () => {
+  const bytes = new TextEncoder().encode('made-up pdf'), sha = await sha256Hex(bytes);
+  assert.equal(await sameFile(`org/env/${sha}.pdf`, bytes), bytes);
+  assert.equal(await sameFile(`org/env/sealed-${sha}.pdf`, bytes), bytes);
+  await assert.rejects(sameFile(`org/env/${'0'.repeat(64)}.pdf`, bytes), /not the one/);
 });
 
 test('times read in the district time zone', () => {

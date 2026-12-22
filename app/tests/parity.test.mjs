@@ -102,6 +102,10 @@ test('every route the NATIVE list names is a route of the app', () => {
   }
 });
 
+// Every migration from a number on, in order: a list one migration makes, later ones add to
+const laterMigrations = (from) => readdirSync(new URL('../../supabase/migrations/', import.meta.url)).filter((f) => f.endsWith('.sql') && f >= from).sort()
+  .map((f) => [f, read(`supabase/migrations/${f}`)]);
+
 test('signatures wait in the work list: no stack\'s menu has a Signatures screen, on the website or the phone', () => {
   assert.deepEqual(menuScreens().filter((k) => k.endsWith('/Signatures')), [], 'Signatures is back on a stack\'s website menu');
   assert.deepEqual([...registered()].filter((k) => k.endsWith('/Signatures')), [], 'Signatures is back in a stack\'s phone Areas');
@@ -115,7 +119,8 @@ test('every screen kept on the website says why', () => {
 });
 
 test('the shared screens follow each stack\'s own settings, imports and menu rules', async () => {
-  const sql = read('supabase/migrations/0278_shared_screens_app.sql');
+  // 0278, and what later migrations add to its lists
+  const sql = laterMigrations('0278').filter(([f, t]) => f.startsWith('0278') || /insert into app_stack_(settings|imports)/.test(t)).map(([, t]) => t).join('\n');
   const rules = (await import('../menu-rules.js')).default;
   const shared = ['Settings', 'Import', 'Signatures', 'Setup'];
   const q = (x) => `'${String(x).replace(/'/g, "''")}'`;
@@ -134,7 +139,15 @@ test('the shared screens follow each stack\'s own settings, imports and menu rul
 });
 
 test('who each phone screen is for follows the website menu (0281 and scripts/app-menu-screens.mjs)', async () => {
-  const { insertSql } = await import('../../scripts/app-menu-screens.mjs');
-  const mig = read('supabase/migrations/0281_app_menu_screens.sql');
-  assert.ok(mig.includes(insertSql()), 'app_menu_screens in 0281 no longer matches the website menus: run node scripts/app-menu-screens.mjs and update the migration (or a later one)');
+  const { menuScreens: rows } = await import('../../scripts/app-menu-screens.mjs');
+  const got = {};
+  for (const [, t] of laterMigrations('0281')) {
+    for (const block of t.matchAll(/insert into app_menu_screens \(stack, screen, needs\) values\n([\s\S]*?);/g)) {
+      for (const m of block[1].matchAll(/\('((?:[^']|'')+)', '((?:[^']|'')+)', array\[(.*?)\]::text\[\]\)/g)) {
+        got[`${m[1]}/${m[2]}`.replace(/''/g, "'")] = [...m[3].matchAll(/'((?:[^']|'')+)'/g)].map((x) => x[1].replace(/''/g, "'"));
+      }
+    }
+  }
+  assert.deepEqual(got, Object.fromEntries(rows().map((r) => [`${r.stack}/${r.screen}`, r.needs])),
+    'app_menu_screens no longer matches the website menus: run node scripts/app-menu-screens.mjs and add the changed rows in a new migration');
 });

@@ -1,7 +1,7 @@
 import Foundation
 
 // The Business and Finance screens on the phone, to read (0297): the website's Overview, Budget, Next year's budget,
-// Chart of accounts, Requisitions, Purchase orders, Contracts, Procurements, Vendors, Inventory, Cards and travel,
+// Chart of accounts, Requisitions, Purchase orders, Contracts, Contract review (0311), Procurements, Vendors, Inventory, Cards and travel,
 // Payments by year, General ledger, Financial statements, Year end, Receipts, Receivables, Activity funds, Investments,
 // Grants, Capital assets, Leases, Debt, Working papers, Board report, Bank accounts, Bank reconciliation and Switching
 // over. Thomas, Dec 21: "View only on phone". Every finance step stays on the website, where the district keeps its
@@ -21,7 +21,7 @@ public enum BusinessScreens {
     /// The screens, by their website menu name (stacks/manifest.js), in the website's menu order.
     public static let screens: [String] = [
         "Overview", "Budget", "Next year's budget", "Chart of accounts", "Requisitions", "Purchase orders", "Contracts",
-        "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger",
+        "Contract review", "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger",
         "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants",
         "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation",
         "Switching over",

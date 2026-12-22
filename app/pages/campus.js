@@ -6,6 +6,7 @@
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, money, day, when, bind, formDialog, openDialog, closeDialog, toast } from '../ui.js';
 import { accessPanel } from './access.js';
 import { callFunction } from '../cloud.js';
+import { clockCard, bindClock, subDays } from '../time-screens.js';
 
 const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : []);
 const strip = s => String(s || '').replace(/ \(synthetic\)/g, '');
@@ -281,7 +282,7 @@ export default {
     try { d = await rpc('my_day'); } catch (e) { main().innerHTML = head('My day') + `<div class="notice">${esc(e.message)}</div>`; return; }
     if (d.is_sub && !d.position) { location.hash = '#/campus/sub-jobs'; return; }
     const L = d.leave || {}, bal = list(L.balances), stubs = list(d.stubs), cal = d.calendar || {}, e = d.employee || {}, pay = d.pay || {};
-    const tr = list(d.training), creds = list(d.credentials), abs = list(d.absences), caps = list(d.caps), Tm = d.time || {}, wk = Tm.week || {};
+    const tr = list(d.training), creds = list(d.credentials), abs = list(d.absences), caps = list(d.caps), Tm = d.time || {};
     const trDone = tr.filter(x => x.status === 'Complete').length, trBad = tr.filter(x => x.status === 'Overdue').length;
     const credBad = creds.filter(c => ['Expired', 'Critical'].includes(c.status)).length;
     const upcoming = abs.filter(a => a.ends >= todayIso() && ['Requested', 'Approved'].includes(a.status));
@@ -297,10 +298,7 @@ export default {
         { label: 'Required training', value: tr.length ? `${trDone} of ${tr.length}` : '—', sub: trBad ? `${trBad} overdue` : tr.length ? 'done this year' : '', tone: trBad ? 'bad' : tr.length && trDone === tr.length ? 'ok' : '' },
         { label: 'Certificates', value: creds.length || '—', sub: credBad ? `${credBad} need renewal` : creds.length ? 'current' : '', tone: credBad ? 'bad' : '' }]) +
       (d.leader ? leaderPanel(d.leader, ctx?.menu) : '') +
-      (d.clock ? card('Time clock', `${kpis([{ label: wk.on_clock ? 'On the clock' : 'Off the clock', value: wk.on_clock ? 'In' : 'Out', tone: wk.on_clock ? 'ok' : '' },
-          { label: 'Hours this week', value: (+wk.hours || 0).toFixed(2), sub: +wk.overtime_hours ? `${(+wk.overtime_hours).toFixed(2)} overtime` : 'overtime after 40' }])}
-        ${list(wk.exceptions).length ? `<div class="notice">${list(wk.exceptions).map(esc).join('<br>')} Ask your supervisor to fix it.</div>` : ''}
-        <p>${Tm.web_punch !== false ? `<button class="primary big" id="punch">${wk.on_clock ? 'Clock out' : 'Clock in'}</button>` : 'Clock in at a kiosk.'} <a class="small" href="#/campus/my-hr">Timesheets</a></p>`) : '') +
+      (d.clock ? card('Time clock', clockCard(Tm) + '<p><a class="small" href="#/campus/my-hr">Timesheets, extra duty and comp time</a></p>') : '') +
       `<div class="cols">` +
       card('My absences', `${table(upcoming.length ? upcoming : abs.slice(0, 4), [{ h: 'When', html: a => `${span(a.starts, a.ends)}${a.portion !== 'Full day' ? `<div class="small">${esc(a.portion)}</div>` : ''}` },
           { h: 'Leave', v: a => a.leave || '' }, { h: '', html: a => pill(a.status, ABS_TONE[a.status]) },
@@ -321,7 +319,7 @@ export default {
         <p>${list(d.favorites).map(f => `<span class="chip">${esc(strip(f.name))} <button class="linkbtn" data-unfav="${f.id}" aria-label="Remove ${esc(strip(f.name))}">×</button></span>`).join(' ')}</p>`) : '') +
       `<p class="small muted">${lens ? `This page is set up for ${esc(lens)} staff. ` : ''}Pay, leave and training may come from the district's payroll and training systems; the source is shown where it applies.</p>`;
     bind('#leave', 'click', () => requestLeave(d)); bind('#leave2', 'click', () => requestLeave(d));
-    bind('#punch', 'click', () => act('punch', {}, r => r.message || 'Done'));
+    if (d.clock) bindClock(Tm);
     bind('[data-stub]', 'click', (ev, b) => stubDialog(stubs.find(s => s.id === b.dataset.stub)));
     bind('[data-unfav]', 'click', (ev, b) => act('sub_favorite', { p_sub: b.dataset.unfav, p_scope: 'me', p_on: false }, 'Removed from your favorites'));
     bind('#wo', 'click', () => quickWorkOrder(d));
@@ -365,8 +363,8 @@ export default {
   },
 
   async Subs() {
-    main().innerHTML = head('Sub jobs', 'Every sub job for your campus. Jobs go out by text and email the moment they post; favorites get a head start. If a job is still open close to the day, call down the list: eligible subs, with phone numbers, favorites first.') + '<div id="board"></div>';
-    await fillBoard(document.querySelector('#board'));
+    main().innerHTML = head('Sub jobs', 'Every sub job for your campus. Jobs go out by text and email the moment they post; favorites get a head start. If a job is still open close to the day, call down the list: eligible subs, with phone numbers, favorites first.') + '<div id="sdays"></div><div id="board"></div>';
+    await Promise.all([subDays(document.querySelector('#sdays')), fillBoard(document.querySelector('#board'))]);
   },
 
   async Staff() {
@@ -429,6 +427,7 @@ export async function hrSubstitutesPage() {
     '<button class="primary" id="addsub">Add a substitute</button><a class="btn ghost" href="#/hr/import">Import a roster</a>') +
     kpis([{ label: 'Active subs', value: subs.filter(s => s.status === 'Active').length }, { label: 'Fill rate, last 30 days', value: rate == null ? '—' : `${rate}%`, sub: `${fr.filled || 0} of ${fr.jobs || 0} jobs`, tone: rate == null ? '' : rate >= 90 ? 'ok' : rate >= 75 ? 'warn' : 'bad' },
       { label: 'Booked ahead', value: subs.reduce((n, s) => n + (+s.booked || 0), 0) }, { label: 'Texts on', value: subs.filter(s => s.sms_ok && s.phone).length, sub: 'of ' + subs.length }]) +
+    '<div id="sdays"></div>' +
     card('Pool', table(subs, [{ h: 'Substitute', html: s => `<b>${esc(strip(s.name))}</b><div class="small muted">${esc(s.email || '')}</div>` }, { h: 'Phone', html: s => tel(s.phone) },
       { h: 'Can take', html: s => `${esc(list(s.kinds).join(', '))}${s.certified ? '<div class="small muted">certified teacher</div>' : ''}` },
       { h: 'Cleared', v: s => s.cleared_on ? day(s.cleared_on) : 'Not on file' }, { h: 'Jobs, last 12 months', num: true, v: s => s.jobs_this_year },
@@ -447,7 +446,7 @@ export async function hrSubstitutesPage() {
     'A sub must have a cleared fingerprint check before working with students (TEC 22.0834). "Do not use" stops all offers; the reason stays with the record.');
   bind('#addsub', 'click', () => form());
   bind('[data-edit]', 'click', (e, b) => form(subs.find(s => s.id === b.dataset.edit)));
-  await fillBoard(document.querySelector('#board'), { scopeLabel: 'All campuses' });
+  await Promise.all([subDays(document.querySelector('#sdays')), fillBoard(document.querySelector('#board'), { scopeLabel: 'All campuses' })]);
 }
 
 // ---------------------------------------------------------------- the link in a sub's text or email (no sign-in)

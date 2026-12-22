@@ -352,15 +352,7 @@ final class HRScreensTests: XCTestCase {
         XCTAssertNotNil(step?.args["p_at"]?.string)
     }
 
-    func testTheKioskSendsNothingUntilEverythingIsThereAndKeepsNothing() {
-        XCTAssertNil(HRScreens.kioskArgs(clock: "k1", key: "", employeeID: "DEMO-0019", pin: "2580"))
-        XCTAssertNil(HRScreens.kioskArgs(clock: "k1", key: "KEY", employeeID: "DEMO-0019", pin: "25"))
-        XCTAssertNil(HRScreens.kioskArgs(clock: "k1", key: "KEY", employeeID: "DEMO-0019", pin: "25a0"))
-        let args = HRScreens.kioskArgs(clock: "k1", key: " KEY ", employeeID: "DEMO-0019", pin: "2580")
-        XCTAssertEqual(args?["p_key"]?.string, "KEY")
-        XCTAssertEqual(args?["p_pin"]?.string, "2580")
-        XCTAssertEqual(HRScreens.kioskSaid(json(#"{"allowed": true, "name": "Demo Aide", "message": "Clocked in at 7:29 AM."}"#)).words, "Demo Aide: Clocked in at 7:29 AM.")
-        XCTAssertFalse(HRScreens.kioskSaid(json(#"{"allowed": false, "reason": "That PIN doesn't match."}"#)).ok)
+    func testTheKioskScreenReadsItsKiosks() {
         let k = HRScreens.KioskScreen(json: json(#"{"allowed": true, "clocks": [{"id": "k1", "name": "Front office (demo)", "demo_hint": "Demo: the key is shown on the website."}]}"#))
         XCTAssertNotNil(k.clocks.first?.demoHint)
     }
@@ -475,7 +467,6 @@ final class HRScreensTests: XCTestCase {
         XCTAssertEqual(call(HRScreens.signWeekForm(m.weeks[0]), [:])?.args["p_week"]?.string, "2026-12-06")
         XCTAssertEqual(call(HRScreens.acknowledgeForm(m.cases[0]), [:])?.call, .acknowledge_discipline)
         XCTAssertEqual(call(HRScreens.withdrawMyLeaveForm(m.absences[0], name: "Local sick leave"), [:])?.call, .withdraw_absence)
-        XCTAssertEqual(call(HRScreens.punchForm(onClock: false), [:])?.call, .punch)
         XCTAssertNil(HRScreens.pinArgs("12"))
         XCTAssertEqual(HRScreens.pinArgs("2580")?["p_pin"]?.string, "2580")
     }

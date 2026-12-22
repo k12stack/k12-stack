@@ -21,6 +21,9 @@ const basisOf = s => ({ kind: 'Official source', cite: `${s.publisher}, ${s.docu
 const link = s => s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.document)}</a>` : esc(s.document);
 
 async function openRun(id) {
+  // Back to Draft before any money moves (0321): something changed, or the approver found something to fix
+  const back = { label: 'Send back to draft', what: 'Something changed, or something needs fixing. It is built, checked and approved again before any money moves.',
+    run: () => formDialog(`Send ${id} back to draft`, [{ name: 'n', label: 'What needs fixing', required: true, full: true }], 'Send back', f => act('return_pay_run', { p_run: id, p_reason: f.n }, 'Back in Draft. Build it again, then submit it.')) };
   const [runs, lines, ex, P, src] = await Promise.all([
     soft(sel('pay_runs', 'id,pay_group,pay_date,status,gross,net,drafted_by,approved_by,released_by,entry', q => q.eq('id', id)), []),
     soft(sel('pay_run_lines', 'person,kind,code,amount,hours,rate,explanation', q => q.eq('run', id)), []),
@@ -31,8 +34,8 @@ async function openRun(id) {
   const blocking = ex.filter(e => e.blocking);
   const opts = r.status === 'Draft' ? [{ label: 'Rebuild the draft', what: 'Builds it again from what HR has sent since. Same inputs, same answer.', run: () => act('draft_pay_run', { p_group: r.pay_group, p_pay_date: r.pay_date }, 'Rebuilt') },
                                        { label: 'Submit', primary: !blocking.length, what: 'Sends it to a Manager in Payroll. You can\'t approve your own run.', run: () => act('submit_pay_run', { p_run: id }, 'Submitted') }]
-    : r.status === 'Submitted' ? [{ label: 'Approve', primary: true, what: 'A second person in Payroll approves it. Every exception that says Pause and confirm must be cleared first.', run: () => act('approve_pay_run', { p_run: id }, 'Approved') }]
-    : r.status === 'Approved' ? [{ label: 'Release', primary: true, what: 'MONEY. Issues the paychecks, files the stubs and posts the entry. Not the drafter, and not whoever hired someone it pays for the first time.', run: () => act('release_pay_run', { p_run: id }, 'Released') }] : [];
+    : r.status === 'Submitted' ? [{ label: 'Approve', primary: true, what: 'A second person in Payroll approves it. Every exception that says Pause and confirm must be cleared first.', run: () => act('approve_pay_run', { p_run: id }, 'Approved') }, back]
+    : r.status === 'Approved' ? [{ label: 'Release', primary: true, what: 'MONEY. Issues the paychecks, files the stubs and posts the entry. Not the drafter, and not whoever hired someone it pays for the first time.', run: () => act('release_pay_run', { p_run: id }, 'Released') }, back] : [];
   decide(`Pay run ${r.id}`, {
     facts: [['Pay group', esc(r.pay_group)], ['Pay date', day(r.pay_date)], ['Status', status(r.status)], ['Gross', $(r.gross)], ['Net', $(r.net)],
             ['Drafted by', esc(P[r.drafted_by] || '')], ['Approved by', esc(P[r.approved_by] || '')], ['Journal entry', esc(r.entry || '')]],
@@ -41,7 +44,7 @@ async function openRun(id) {
     basis: used.map(basisOf), options: opts });
   document.querySelector('#dlg dl.facts')?.insertAdjacentHTML('afterend',
     `<h3 class="dh">Exceptions</h3>${table(ex, [{ h: 'Person', v: e => P[e.person] || 'The whole run' }, { h: '', html: e => e.blocking ? pill('Blocks', 'bad') : pill('Review') }, { h: 'What', k: 'message' }], { search: false, empty: 'None.' })}
-     <h3 class="dh">Lines</h3>${table(lines, [{ h: 'Person', v: l => P[l.person] || '' }, { h: 'Code', k: 'code' }, { h: 'Kind', k: 'kind' },
+     <h3 class="dh">Lines</h3>${table(lines, [{ h: 'Person', v: l => P[l.person] || '' }, { h: 'Code', k: 'code' }, { h: 'Kind', k: 'kind' }, { h: 'Hours', num: true, v: l => l.hours == null ? '' : `${+l.hours}${l.rate ? ` × ${$(l.rate)}` : ''}` },
        { h: 'Amount', num: true, v: l => $(l.amount) }, { h: 'Where it came from', k: 'explanation' }], { search: true })}`);
 }
 

@@ -1,0 +1,8 @@
+/* Energy's ranked exception list. Colour repeats what the words already say. Loaded when an Energy screen opens
+   (app/energy-style.js), not with the first page (first-load budget, app/tests/budget.test.mjs). */
+.exc { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.exc:first-of-type { border-top: 0; }
+.excscore { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); }
+.excscore.bad { background: var(--danger-subtle); color: var(--danger); border-color: transparent; } .excscore.warn { background: var(--warning-subtle); color: var(--warning); border-color: transparent; }
+.excbody > div { margin-bottom: 4px; } .excact { white-space: nowrap; }
+@media (max-width: 640px) { .exc { grid-template-columns: 44px 1fr; } .excact { grid-column: 2; } }

@@ -14,8 +14,15 @@ Every campus employee's day: pay, TRS service, paydays and pay stubs, leave, abs
 ## Events
 Publishes the substitute events (`student.sub.assigned`, `student.sub_job.filled` and others — the `student.` prefix is older than the split and is kept for now; see `docs/backlog.md`). Uses the Human Resource Stack's absence and leave functions.
 
+A substitute's day confirmed by the campus office or HR (`confirm_sub_day`, 0322) goes to payroll as `people.extra_pay.approved`; undoing it
+sends `people.extra_pay.reversed`.
+
+## Screens for supervisors
+My team (0323) is shown to anyone who supervises people through HR's positions, or runs someone's second job: weeks to approve, second job
+hours, extra duty, grant time records and who is on the clock. Subs lists each substitute's days to confirm for pay.
+
 ## Settings
-None registered for this stack yet. Work order task 10 checks every setting a function reads.
+`subs_pay_account`: the account that pays substitutes. Blank uses the absent person's own account.
 
 ## Tests
 `tests/employee_demo.test.sql`, on the demo district: a teacher can't approve an absence and the refusal is logged; the wall holds; the principal's campus overview answers.

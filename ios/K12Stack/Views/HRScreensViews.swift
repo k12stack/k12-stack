@@ -140,7 +140,7 @@ private struct HRExplainView: View {
     }
 }
 
-private extension View {
+extension View {
     func hrExplainSheet(_ explain: Binding<HRExplain?>) -> some View {
         sheet(item: explain) { e in
             NavigationStack { HRExplainView(explain: e) }
@@ -777,6 +777,7 @@ struct HRSubstitutesView: View {
                 Text("\(s.filled) of \(s.jobs) jobs filled.").font(.footnote).foregroundStyle(.secondary)
                 LabeledContent("Booked ahead", value: "\(s.bookedAhead)")
                 Button("Add a substitute") { ask(SafetyAction(HRScreens.subForm(nil))) }
+                TimeSubDaysLink()
             }
             Section("Pool") {
                 if s.subs.isEmpty { Text("No substitutes yet.").foregroundStyle(.secondary) }
@@ -856,7 +857,7 @@ struct HRTimeView: View {
                         NavigationLink {
                             HRTimesheetView(id: t.id)
                         } label: {
-                            HRRow(title: "\(t.name): \(t.weekWords)", detail: t.hoursWords, more: t.exceptions.joined(separator: " "),
+                            HRRow(title: "\(t.name): \(t.weekWords)", detail: t.hoursWords, more: (t.exceptions + t.flags).joined(separator: " "),
                                   tone: t.needsFix ? "bad" : (t.overtimeHours > 0 ? "warn" : ""))
                         }
                     }
@@ -896,6 +897,15 @@ private struct HRTimesheetView: View {
                         ForEach(t.exceptions, id: \.self) { Text($0).foregroundStyle(Color.red) }
                     }
                 }
+                if !t.flags.isEmpty {
+                    Section {
+                        ForEach(t.flags, id: \.self) { Text($0) }
+                    } header: {
+                        Text("To look at")
+                    } footer: {
+                        Text("Ask about it. Pay follows the punches.")
+                    }
+                }
                 if s.canEdit {
                     Section {
                         if t.status == "Approved" {
@@ -915,98 +925,6 @@ private struct HRTimesheetView: View {
             }
         }
         .hrExplainSheet($explain)
-    }
-}
-
-// MARK: - Kiosk
-
-struct HRKioskView: View {
-    @State private var screen: HRScreens.KioskScreen?
-    @State private var problem: String?
-    @State private var clock = ""
-    @State private var key = ""
-    @State private var employeeID = ""
-    @State private var pin = ""
-    @State private var said: (ok: Bool, words: String)?
-    @State private var working = false
-
-    var body: some View {
-        Form {
-            if let screen, screen.allowed {
-                if screen.clocks.isEmpty {
-                    Section { Text("Register a kiosk in Time › Time clocks first.").foregroundStyle(.secondary) }
-                } else {
-                    Section {
-                        Picker("Kiosk", selection: $clock) {
-                            ForEach(screen.clocks) { c in Text(c.name).tag(c.id) }
-                        }
-                        SecureField("Kiosk key, from HR", text: $key)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                        if let hint = screen.clocks.first(where: { $0.id == clock })?.demoHint {
-                            Text(hint).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    } footer: {
-                        Text("Put this screen on a shared device by the door. The phone keeps neither the key nor anyone's PIN.")
-                    }
-                    Section {
-                        TextField("Employee ID", text: $employeeID)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                        SecureField("PIN", text: $pin)
-                            .keyboardType(.numberPad)
-                        Button {
-                            Task { await punch() }
-                        } label: {
-                            if working { ProgressView() } else { Text("Clock in or out").font(.title3.weight(.semibold)) }
-                        }
-                        .disabled(working || HRScreens.kioskArgs(clock: clock, key: key, employeeID: employeeID, pin: pin) == nil)
-                    } footer: {
-                        Text("The kiosk knows whether you are clocking in or out.")
-                    }
-                    if let said {
-                        Section {
-                            Label(said.words, systemImage: said.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                                .font(.title3)
-                                .foregroundStyle(said.ok ? Color.green : Color.orange)
-                        }
-                    }
-                }
-            } else if let screen {
-                Section { Text(screen.reason ?? "The kiosk is set up by Human Resources. Clock in or out from My HR.").foregroundStyle(.secondary) }
-            } else if let problem {
-                Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
-            } else {
-                Section { ProgressView("Loading the kiosk") }
-            }
-        }
-        .navigationTitle("Kiosk")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
-    }
-
-    private func load() async {
-        do {
-            let s = HRScreens.KioskScreen(json: try await hrRead(.hr_app_kiosk))
-            screen = s
-            if clock.isEmpty, let first = s.clocks.first { clock = first.id }
-            problem = nil
-        } catch {
-            problem = Assistant.message(error)
-        }
-    }
-
-    private func punch() async {
-        guard let args = HRScreens.kioskArgs(clock: clock, key: key, employeeID: employeeID, pin: pin) else { return }
-        working = true
-        defer { working = false }
-        do {
-            said = HRScreens.kioskSaid(try await Backend.shared.call(.kiosk_punch, args))
-        } catch {
-            said = (false, Assistant.message(error))
-        }
-        employeeID = ""
-        pin = ""
     }
 }
 
@@ -1153,9 +1071,17 @@ struct HROnboardingView: View {
 struct HRMyHRView: View {
     @State private var explain: HRExplain?
     @State private var settingPIN = false
+    /// Counts the changes made on this screen outside its forms (a punch, a signature), so it reads itself again.
+    @State private var changes = 0
+    @State private var said: String?
+
+    private func changed(_ words: String) {
+        said = words
+        changes += 1
+    }
 
     var body: some View {
-        SafetyPage("My HR", closed: "Your HR record isn't set up yet. Ask Human Resources.", load: { () async throws -> HRScreens.MyHR? in
+        SafetyPage("My HR", key: "\(changes)", closed: "Your HR record isn't set up yet. Ask Human Resources.", load: { () async throws -> HRScreens.MyHR? in
             let hr = try await hrRead(.my_hr)
             // Leave, time and employee relations may not be set up; the website skips what isn't.
             let leave = try? await hrRead(.my_leave)
@@ -1163,7 +1089,7 @@ struct HRMyHRView: View {
             let relations = try? await hrRead(.my_relations)
             let m = HRScreens.MyHR(hr: hr, leave: leave, time: time, relations: relations)
             return m.allowed ? m : nil
-        }) { m, ask in
+        }, top: { TimeSaid(words: said) }) { m, ask in
             let today = hrToday()
             Section {
                 Text(m.headWords).font(.headline)
@@ -1213,18 +1139,11 @@ struct HRMyHRView: View {
                     Text("\(m.payDates.count) paydays on your \(m.calendarCode ?? "") calendar this year.")
                 }
             }
+            if m.tracked, let mine = m.mine {
+                TimeClockSection(clock: mine) { words in changed(words) }
+            }
             if m.tracked {
                 Section {
-                    LabeledContent(m.onClock ? "On the clock" : "Off the clock", value: m.onClock ? "In" : "Out")
-                        .foregroundStyle(m.onClock ? Color.green : Color.primary)
-                    LabeledContent("Hours this week", value: HRScreens.hours(m.weekHours))
-                    if m.weekOvertime > 0 { Text("\(HRScreens.hours(m.weekOvertime)) overtime.").font(.footnote) }
-                    ForEach(m.weekProblems, id: \.self) { Text("\($0) Ask your supervisor to fix it.").font(.footnote).foregroundStyle(Color.orange) }
-                    if m.webPunch {
-                        Button(m.onClock ? "Clock out" : "Clock in") { ask(SafetyAction(HRScreens.punchForm(onClock: m.onClock))) }
-                    } else {
-                        Text("Clock in at a kiosk.").font(.footnote).foregroundStyle(.secondary)
-                    }
                     Button(m.hasPIN ? "Change my kiosk PIN" : "Set my kiosk PIN") { settingPIN = true }
                     ForEach(m.weeks) { w in
                         VStack(alignment: .leading, spacing: 4) {
@@ -1248,6 +1167,9 @@ struct HRMyHRView: View {
                 } header: {
                     Text("My time")
                 }
+            }
+            if let mine = m.mine {
+                TimeMineSections(time: mine, person: m.me, ask: ask) { words in changed(words) }
             }
             Section {
                 ForEach(m.balances) { b in

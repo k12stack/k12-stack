@@ -137,6 +137,9 @@ reset role;
 update settings set value = '"Comp time"' where key = 'hr_time_overtime_as';
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'PRIN', false);
+select set_config('request.jwt.claim.sub', :'DIR', false);
+select t_ok(t_allowed(save_comp_agreement(:'AMY', :'lw'::date - 30, null, null, 'Signed form in the personnel file')), 'Comp time needs an agreement on file before the work, so HR records it');
+select set_config('request.jwt.claim.sub', :'PRIN', false);
 select t_ok(((approve_timesheet(:'ts')) ->> 'comp_hours')::numeric = 7.5, 'As comp time, 5 overtime hours are 7.5 hours of comp time (29 U.S.C. 207(o))');
 reset role;
 update settings set value = '"Pay"' where key = 'hr_time_overtime_as';
@@ -154,9 +157,8 @@ update settings set value = '0' where key = 'hr_time_round_minutes';
 -- ===== The weekly reminders =====
 select hr_time_sweep();
 select hr_time_sweep();
-select t_ok((select count(*) from tasks t join task_assignments a on a.task_id = t.id
-  where t.title like 'Approve 1 timesheet for the week of %' and a.assignee = :'PRIN') = 1,
-  'The supervisor gets one reminder for the week''s waiting timesheets, not one per sweep');
+select t_ok((select count(*) from notifications where topic = 'people.timesheets_waiting' and person = :'PRIN' and title like 'Timesheets to approve for the week of %: 1') = 1,
+  'The supervisor gets one notice for the week''s waiting timesheets, not one per sweep');
 select t_ok(exists (select 1 from tasks t join task_assignments a on a.task_id = t.id where t.title like '%still need approval' and a.assignee = :'DIR'),
   'When a week is still waiting after the grace days, HR is told');
 select t_ok(position('hr_time_sweep()' in pg_get_functiondef('sweep_all_organizations()'::regprocedure)) > 0, 'The hourly sweep runs the time reminders');

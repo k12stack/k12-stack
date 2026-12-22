@@ -67,68 +67,6 @@ private struct CampusAbsenceRow: View {
     }
 }
 
-/// The time clock, for staff whose time is tracked: the website's Clock in and Clock out (punch).
-private struct CampusPunchSection: View {
-    let clock: CampusScreens.TimeClock
-    let onPunched: @MainActor (String) -> Void
-
-    @State private var confirming = false
-    @State private var working = false
-    @State private var problem: String?
-
-    var body: some View {
-        Section {
-            LabeledContent(clock.onClock ? "On the clock" : "Off the clock", value: clock.onClock ? "In" : "Out")
-                .foregroundStyle(clock.onClock ? Color.green : Color.primary)
-            Text(clock.weekWords).font(.footnote).foregroundStyle(.secondary)
-            ForEach(clock.exceptions, id: \.self) { line in
-                Text(line + " Ask your supervisor to fix it.").font(.footnote).foregroundStyle(Color.orange)
-            }
-            if clock.webPunch {
-                Button {
-                    confirming = true
-                } label: {
-                    if working {
-                        ProgressView()
-                    } else {
-                        Label(clock.punchWords, systemImage: clock.onClock ? "stop.circle" : "play.circle")
-                    }
-                }
-                .disabled(working)
-            } else {
-                Text("Clock in at a kiosk.").foregroundStyle(.secondary)
-            }
-            if let problem {
-                campusProblem(problem)
-            }
-        } header: {
-            Text("Time clock")
-        }
-        .confirmationDialog(clock.punchReadBack, isPresented: $confirming, titleVisibility: .visible) {
-            Button(clock.punchWords) {
-                Task { await punch() }
-            }
-            Button("Not yet", role: .cancel) {}
-        }
-    }
-
-    private func punch() async {
-        working = true
-        defer { working = false }
-        do {
-            let result = CampusScreens.punched(try await Backend.shared.call(.punch, .object([:])))
-            if result.ok {
-                problem = nil
-                onPunched(result.words)
-            } else {
-                problem = result.words
-            }
-        } catch {
-            problem = Assistant.message(error)
-        }
-    }
-}
-
 // MARK: - My day
 
 struct CampusMyDayView: View {
@@ -290,8 +228,8 @@ struct CampusMyDayView: View {
                 Text(leader.heading)
             }
         }
-        if let clock = d.time {
-            CampusPunchSection(clock: clock) { words in
+        if let clock = d.mine {
+            TimeClockSection(clock: clock) { words in
                 note = words
                 Task { await load() }
             }
@@ -783,6 +721,7 @@ struct CampusMyHRView: View {
     @State private var settingPin = false
     @State private var confirmItem: CampusScreens.OnboardingItem?
     @State private var withdrawing: CampusScreens.LeaveRecord?
+    @State private var timeAction: SafetyAction?
 
     var body: some View {
         List {
@@ -832,6 +771,14 @@ struct CampusMyHRView: View {
                 CampusPinForm(hasPin: hr?.time?.hasPin ?? false) { words in
                     done(words)
                     settingPin = false
+                }
+            }
+        }
+        .sheet(item: $timeAction) { action in
+            NavigationStack {
+                SafetyFormView(action: action) { words in
+                    done(words)
+                    timeAction = nil
                 }
             }
         }
@@ -922,10 +869,10 @@ struct CampusMyHRView: View {
         } header: {
             Text("How my pay is figured")
         }
+        if h.time != nil, let mine = h.mine {
+            TimeClockSection(clock: mine) { words in done(words) }
+        }
         if let clock = h.time {
-            CampusPunchSection(clock: clock) { words in
-                done(words)
-            }
             Section {
                 Button {
                     settingPin = true
@@ -969,6 +916,9 @@ struct CampusMyHRView: View {
             } footer: {
                 Text("Each workweek becomes a timesheet. Overtime is hours over 40 in the workweek (29 U.S.C. 207).")
             }
+        }
+        if let mine = h.mine {
+            TimeMineSections(time: mine, person: h.personId, ask: { timeAction = $0 }) { words in done(words) }
         }
         Section {
             if h.balances.isEmpty {
@@ -1838,6 +1788,7 @@ struct CampusSubsView: View {
             if b.positions.isEmpty {
                 Text("No positions with a sub type yet. HR sets the sub type on each position.").font(.footnote).foregroundStyle(.secondary)
             }
+            TimeSubDaysLink()
         } header: {
             Text("Who's on first")
         }
