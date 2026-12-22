@@ -11,6 +11,10 @@ The Communications Stack (`communications`, coming soon until CM-06). Work order
 - Audiences come from the stack that owns the people (Core for staff, Student Records for guardians) through the Core
   provider registry (decision 0003). This stack never reads a student table.
 
+- Who may (0302): Communications' own staff change any draft and see the names in an audience; a drafter changes their
+  own message; everyone else with the draft authority drafts only to people they may send to and sees counts only.
+  Alert templates and saved audiences are Communications' own.
+
 ## Data (0147, 0148)
 `comm_messages`, `comm_message_versions` (one per language), `comm_deliveries`, `comm_audiences`, `alert_templates`.
 Guardians' language lives in Student Records (`guardians.language`).
@@ -27,4 +31,4 @@ Publishes `communications.message.sent`, `communications.delivery.failed`.
 Category `Communications`: `comm_approval_over`, `comm_alert_senders`, `comm_languages`.
 
 ## Tests
-`stacks/communications/tests/`.
+`stacks/communications/tests/`, `core/tests/message_access_demo.test.sql` (who may, 0302).

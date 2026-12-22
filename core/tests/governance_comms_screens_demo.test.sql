@@ -4,7 +4,7 @@
 -- offers is built the way the phone builds it (the same rules as GovernanceScreens.arguments in the app) and sent to
 -- the website's own function, which does what the website does for whoever may and refuses whoever may not. Sending a
 -- message or an alert counts the people first, and on the demo district a send reaches no one real.
--- Run from the repo root, on a database with 0301 applied and core/tests/helpers.sql loaded:
+-- Run from the repo root, on a database with 0301 and 0302 applied and core/tests/helpers.sql loaded:
 --   psql -X -q -t -A -v ON_ERROR_STOP=1 -d $db -f core/tests/governance_comms_screens_demo.test.sql
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql
@@ -324,13 +324,21 @@ select t_ok((select bool_and(not (gc7_screen(stack, screen) ->> 'allowed')::bool
             'The Director of Maintenance is refused every screen of both stacks, so the phone offers them none of these steps');
 select t_ok((select bool_and(gc7_refused(action, gc7_fill(action))) from gc7_steps_seen where stack = 'governance'),
             'and every Board step is refused when they send it');
--- The district's authority rules let every department director draft a message to their own staff, and count an
--- audience before they do (communications.message.draft, 0147): the website's server says yes to those three calls
--- from anyone with that authority. Sending, approving, cancelling and alerts stay refused.
+-- The district's authority rules let every department director count an audience (communications.message.draft,
+-- 0147), and since 0302 that is all they get from these screens: the count, never the names; another person's draft
+-- can't be changed, and a message is drafted only to people they may send to (their own staff), which none of these
+-- steps' answers are. Sending, approving, cancelling and alerts stay refused.
 select t_ok((select array_agg(distinct action ->> 'call' order by action ->> 'call') from gc7_steps_seen
               where stack = 'communications' and not gc7_refused(action, gc7_fill(action)))
-              = array['draft_message', 'preview_audience', 'save_message_version'],
-            'and every Communications step is refused but drafting and counting, which the district''s rules give every department director');
+              = array['preview_audience']
+              and (select bool_and(not (gc7_try(action, gc7_fill(action)) ? 'recipients')) from gc7_steps_seen
+                    where stack = 'communications' and action ->> 'call' = 'preview_audience'),
+            'and every Communications step is refused but counting the people, which gives them the count and no names');
+select t_ok((select bool_and(gc7_try(action, gc7_fill(action)) ->> 'reason' like 'Only whoever drafted this message, or the Communications department, can change it.%')
+               from gc7_steps_seen where stack = 'communications' and action ->> 'call' = 'save_message_version')
+              and (select bool_and(gc7_try(action, gc7_fill(action)) ->> 'reason' like 'You can draft a message only to people you may send it to%')
+               from gc7_steps_seen where stack = 'communications' and action ->> 'call' = 'draft_message'),
+            'Adding a language to someone else''s draft, and drafting to people they can''t send to, are refused with a plain reason (0302)');
 select gc7_as('board_secretary');
 select t_ok(gc7_one($$select count(*) from agenda_items where title = 'A test answer (demo)'$$)::int = 0
               and gc7_one($$select count(*) from comm_messages where title = 'A test answer (demo)'$$)::int = 0,

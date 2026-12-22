@@ -43,5 +43,15 @@ Work order `docs/work-orders/2026-12-03-money-and-people-loop.md`.
   policy) is not supplied: drafting with the text channel is refused with "Pause and confirm". UNVERIFIED — LEGAL
   REVIEW REQUIRED.
 - **Retention** of messages and deliveries: UNVERIFIED — LEGAL REVIEW REQUIRED. They carry the legal hold guard.
+- **Who may change a draft, and who sees names (0302, security fix).** The district's "draft a message" authority
+  (level 2 and above, any department) was the only check on drafting, adding or approving a language version, counting
+  an audience, writing an alert template and saving an audience. Since 0302:
+  Communications' own staff (a role in the department, or its chief) draft to anyone, change any message not yet sent,
+  approve a version someone else wrote, see the names in an audience, write alert templates and save audiences.
+  The drafter of a message, and anyone its workflow names (who wrote or approved one of its versions), change it; the
+  drafter may approve a version someone else wrote. Anyone else with the authority (a department director, a principal,
+  a chief) drafts only to people they may send to (the same check Send makes) and gets an audience's count, never its
+  names; the count is the same number, so the phone's send confirmation is unchanged. Sending, approving a message,
+  cancelling and sending an alert keep their own rules. Test: `core/tests/message_access_demo.test.sql`.
 - Not built: the family portal screen for `my_family_messages()` (the function is there; the portal card is a
   follow-on).
