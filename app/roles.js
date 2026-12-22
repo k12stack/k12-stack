@@ -1,8 +1,5 @@
-// The demo's front door: the people a visitor can be, grouped by the kind of work they do. Choosing one is the demo's
-// own start_demo; nothing here grants anything. A demo login (demo_personas) belongs to one stack, so a person who works
-// in several stacks has several logins. The front door shows the person once and opens every stack they work in.
-// The labels come from the database. `sees` is what that person's day looks like, in their words, not the software's.
-// app/tests/roles.test.mjs fails if a demo person is missing here or listed twice.
+// The demo's front door: its people, grouped by their work. A demo login belongs to one stack, so a person in several
+// stacks has several logins; here they show once. Labels come from the database. Checked by app/tests/roles.test.mjs.
 export const ROLES = [
   { group: 'District leadership', list: [
     ['supt_business_office', 'The whole district at a glance, and every record when you ask for it.'],
