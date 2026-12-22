@@ -26,6 +26,11 @@ const NATIVE = {
   'technology/My work': 'tickets',
   'transportation/My bus': 'inspection',
   'elevate/My appraisal': 'myAppraisal',
+  // Signatures are in the work list, not a screen of their own on every stack (0299). Thomas, Dec 22: "I want
+  // signatures to be imbedded in the workflow not separate and not repeated multiple times on a page. If a signature
+  // is needed it shows up in the task list and you can sign with face ID." The website keeps Signatures on its menus.
+  ...Object.fromEntries(['work_orders', 'facility_rentals', 'projects', 'energy', 'business_office', 'hr', 'campus', 'learning',
+    'student_records', 'elevate', 'technology', 'governance', 'public_information', 'communications'].map((s) => [`${s}/Signatures`, 'waiting'])),
 };
 
 // Kept on the website on purpose. The phone shows where each one stands and who has it next.
@@ -49,12 +54,14 @@ const BACKLOG_MOST = 40;
 const menuScreens = () => manifest.stacks.flatMap((s) =>
   [...new Set(Object.values(s.menus || {}).flat())].map((screen) => `${s.id}/${screen}`));
 
+// Registered, less any a later migration took off the phone (_unregister_app_screen, 0299), in migration order.
 const registered = () => {
   const out = new Set();
   const dir = join(root, 'supabase', 'migrations');
-  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql'))) {
-    for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/_register_app_screen\('([^']+)',\s*'((?:[^']|'')+)'/g)) {
-      out.add(`${m[1]}/${m[2].replace(/''/g, "'")}`);
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
+    for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/_(un)?register_app_screen\('([^']+)',\s*'((?:[^']|'')+)'/g)) {
+      const k = `${m[2]}/${m[3].replace(/''/g, "'")}`;
+      if (m[1]) out.delete(k); else out.add(k);
     }
   }
   return out;

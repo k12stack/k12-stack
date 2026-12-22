@@ -41,7 +41,7 @@ select t_ok((select count(*) from app_screens where stack = 'hr' and screen in (
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'hr' and sort < 900)
               = array['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Clearances', 'Calendars', 'Pay rates', 'Leave',
                       'Substitutes', 'Time', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Jobs', 'My hiring'],
-            'in the website''s menu order, with Signatures, Settings and Import after them');
+            'in the website''s menu order, with Settings and Import after them');
 select t_ok(not exists (select 1 from pg_proc where proname like 'public\_%' and pronamespace = 'public'::regnamespace
                           and (proname like '%hr\_app%' or proname like '%hr8%')),
             'No new function is a public_ one');

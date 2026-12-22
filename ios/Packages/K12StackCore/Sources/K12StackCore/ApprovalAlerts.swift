@@ -42,6 +42,9 @@ public enum ApprovalAlerts {
             return ("Human Resource", "A leave request is waiting for your decision.")
         case ("finance.needs_me", "Approve a requisition"):
             return ("Finance", "A requisition is waiting for your approval.")
+        case (Signatures.ToDo.source, _):
+            // The kind only: a document's title can name a person.
+            return ("Signatures", "A document is waiting for your signature.")
         default:
             return ("K12 Stack", "Something is waiting on you.")
         }

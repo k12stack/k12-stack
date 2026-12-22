@@ -1206,6 +1206,7 @@ begin
     ('sign_payroll_cutover(p_run text)'),
     ('sign_reconciliation(p_statement text)'),
     ('sign_report_part(p_run uuid, p_feed text)'),
+    ('signature_challenge(p_envelope uuid, p_values jsonb, p_phone uuid)'),
     ('signature_delete_draft(p_envelope uuid)'),
     ('signature_document_set(p_envelope uuid, p_fields jsonb)'),
     ('signature_envelope(p_id uuid)'),

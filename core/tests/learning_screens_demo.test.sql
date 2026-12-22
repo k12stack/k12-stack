@@ -58,8 +58,8 @@ select t_ok((select count(*) from app_screens a join le5_all x on x.screen = a.s
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'learning')
               = array['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
                       'TEKS coverage', 'Material reviews', 'Class tools', 'Rosters', 'Connections', 'TEKS', 'Courses',
-                      'Settings', 'Import', 'Signatures'],
-            'in the website''s menu order, in the same area as Settings, Import and Signatures');
+                      'Settings', 'Import'],
+            'in the website''s menu order, in the same area as Settings and Import (Signatures is in the work list, 0299)');
 select t_ok((select bool_and(exists (select 1 from app_menu_screens m where m.stack = 'learning' and m.screen = x.screen)) from le5_all x),
             'and every one is on the website''s menu (0281)');
 select t_ok(not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname like 'public\_%'

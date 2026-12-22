@@ -89,6 +89,8 @@ enum Route: Hashable {
     case safetyDoors(String?)
     case safetyReports(String?)
     case safetyReport(String)
+    /// A document waiting on the person's signature, from their work list: read it, agree, sign with Face ID (0299).
+    case signing(WorkItem)
 
     /// Where an Ask or Siri answer opens on the phone.
     static func answer(_ place: AnswerPlace) -> Route {
@@ -997,6 +999,41 @@ final class AppModel {
             return .done
         } catch {
             return .stopped(ApprovalChallenge.words(releaseWords(error)))
+        }
+    }
+
+    /// Signs a document that waits on the person (0299): the district checks their entries and gives a one-time
+    /// challenge, Face ID unlocks this phone's key to sign it, and the payment-release service checks that signature
+    /// before the signature is recorded, through the signing page's own steps.
+    func signWithFaceID(_ item: WorkItem, envelope: String, entries: Signatures.Entries, fields: [Signatures.Field]) async -> FaceIDApproval {
+        let signer = ReleaseSigner()
+        do {
+            let status = ReleaseKeyStatus(json: try await backend.call(.release_key_status, .object([:])))
+            guard let phone = status.phone(signer.keyID) else {
+                if signer.keyID != nil { signer.forget() }
+                return status.mayApprove ? .setUp(waitHours: status.waitHours)
+                                         : .stopped(String(localized: "Signing with Face ID is not set up for you in K12 Stack."))
+            }
+            guard phone.ready else { return .waiting(until: phone.usableFrom) }
+            guard let args = entries.challengeArgs(envelope: envelope, fields: fields, phone: phone.id) else {
+                return .stopped(String(localized: "Fill in each box first. Then sign again."))
+            }
+            let reply = try await backend.call(.signature_challenge, args)
+            guard let challenge = ApprovalChallenge(json: reply, item: item, verb: nil) else {
+                if reply["set_up"]?.bool == true {
+                    signer.forget()
+                    return .setUp(waitHours: status.waitHours)
+                }
+                return .stopped(Signatures.ToDo.words(reply["reason"]?.string ?? String(localized: "K12 Stack did not offer this signature.")))
+            }
+            let signature = try await signer.sign(challenge.message, reason: challenge.faceIDReason)
+            guard let body = PaymentRelease.body(challenge: challenge.id, signature: signature) else { throw ReleaseSigner.Problem.failed }
+            let result = UploadResult(json: try await backend.call(.paymentRelease, body))
+            guard result.allowed else { return .stopped(Signatures.ToDo.words(result.say)) }
+            await reload()
+            return .done
+        } catch {
+            return .stopped(Signatures.ToDo.words(releaseWords(error)))
         }
     }
 
