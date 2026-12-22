@@ -16,3 +16,13 @@ targets:
       - path: ../K12Stack/Resources/Assets.xcassets
     settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: org.k12stack.scratch.harness, TARGETED_DEVICE_FAMILY: "1,2" } }
     dependencies: [ { package: K12StackCore, product: K12StackCore } ]
+  HarnessTaps:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ { path: Taps.swift } ]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: org.k12stack.scratch.taps, TEST_TARGET_NAME: Harness, TARGETED_DEVICE_FAMILY: "1,2" } }
+    dependencies: [ { target: Harness } ]
+schemes:
+  Harness:
+    build: { targets: { Harness: all, HarnessTaps: [test] } }
+    test: { targets: [HarnessTaps] }

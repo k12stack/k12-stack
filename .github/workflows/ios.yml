@@ -33,69 +33,10 @@ jobs:
           xcodegen generate
           xcodebuild build -project Harness.xcodeproj -scheme Harness -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath "$RUNNER_TEMP/h" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
           swiftc window.swift -o window; swiftc small.swift -o small; swiftc click.swift -o click
-      - name: Play it
+      - name: Tap it
         working-directory: ios/Harness
-        timeout-minutes: 5
+        timeout-minutes: 9
         run: |
           set +e
-          bin=$(ls -d "$RUNNER_TEMP"/h/Build/Products/*/Harness.app/Contents/MacOS/Harness); all=""
-          play() { t=$1; shift; env "$@" "$bin" > $t.txt 2>&1 & pid=$!
-            for w in $(seq 60); do grep -q " start" $t.txt && break; sleep .1; done
-            id=$(./window); t0=$(awk '/ start/{print $1}' $t.txt); times=""
-            for i in $(seq 1 12); do screencapture -x -o -l "$id" -t jpg $t-$i.jpg 2>>cap.txt; [ $t$i = tap3 ] && ./click; times="$times $(perl -MTime::HiRes=time -e 'printf "%.2f", time-shift' $t0)"; sleep .33; done
-            sleep 2; kill $pid; all="$all [$t window $id; log: $(awk -v z=$t0 '{printf "%.2f %s; ", $1-z, substr($0, index($0,$2))}' $t.txt | head -c 500); shots:$times]"; }
-          play phone W=402 H=874
-          play pad W=560 H=747
-          play wide W=900 H=675 LOOK=dark
-          play still W=402 H=874 STILL=1
-          play again W=402 H=874
-          play tap W=402 H=874
-          echo "::notice title=timing::load $(sysctl -n vm.loadavg) $all $(sort -u cap.txt | head -c 300)"
-      - name: Phone pictures
-        if: always()
-        timeout-minutes: 3
-        run: |
-          set +e
-          for i in $(seq 1 9); do f=ios/Harness/phone-$i.jpg; [ -f $f ] || continue
-            ios/Harness/small $f small.jpg
-            echo "::notice title=shot phone-$i::$(base64 -i small.jpg | tr -d '\n')"; done
-      - name: Phone, the end
-        if: always()
-        timeout-minutes: 3
-        run: |
-          set +e
-          for i in $(seq 10 12); do f=ios/Harness/phone-$i.jpg; [ -f $f ] || continue
-            ios/Harness/small $f small.jpg
-            echo "::notice title=shot phone-$i::$(base64 -i small.jpg | tr -d '\n')"; done
-      - name: iPad pictures
-        if: always()
-        timeout-minutes: 3
-        run: |
-          set +e
-          for i in $(seq 4 12); do f=ios/Harness/pad-$i.jpg; [ -f $f ] || continue
-            ios/Harness/small $f small.jpg
-            echo "::notice title=shot pad-$i::$(base64 -i small.jpg | tr -d '\n')"; done
-      - name: Wide pictures
-        if: always()
-        timeout-minutes: 3
-        run: |
-          set +e
-          for i in $(seq 4 12); do f=ios/Harness/wide-$i.jpg; [ -f $f ] || continue
-            ios/Harness/small $f small.jpg
-            echo "::notice title=shot wide-$i::$(base64 -i small.jpg | tr -d '\n')"; done
-      - name: Still pictures
-        if: always()
-        timeout-minutes: 3
-        run: |
-          set +e
-          for i in $(seq 1 6); do f=ios/Harness/still-$i.jpg; [ -f $f ] || continue
-            ios/Harness/small $f small.jpg
-            echo "::notice title=shot still-$i::$(base64 -i small.jpg | tr -d '\n')"; done
-      - name: Tap pictures
-        if: always()
-        timeout-minutes: 3
-        run: |
-          set +e
-          for i in $(seq 3 8); do f=ios/Harness/tap-$i.jpg; [ -f $f ] || continue
-            ios/Harness/small $f small.jpg
-            echo "::notice title=shot tap-$i::$(base64 -i small.jpg | tr -d '\n')"; done
+          xcodebuild test -project Harness.xcodeproj -scheme Harness -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath "$RUNNER_TEMP/h" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > test.log 2>&1
+          echo "::notice title=tap::exit $?; $(grep -E "error:|Test Case|TEST (SUCC|FAIL)|kipped|imed out" test.log | sort -u | head -12 | tr '\n' '|' | head -c 2500)"

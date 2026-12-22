@@ -13,13 +13,14 @@ let size = CGSize(width: Double(env["W"] ?? "402")!, height: Double(env["H"] ?? 
 struct Screen: View {
     @State private var opening: OpeningStyle = .skipped
     @State private var started = Date.now
+    @State private var word = "The app's first screen"
     var body: some View {
-        ZStack { Backdrop(); Text("The app's first screen").font(.title2.bold()) }
+        ZStack { Backdrop(); Text(word).font(.title2.bold()) }
             .overlay {
                 switch opening {
                 case .film, .still:
-                    OpeningFilmView(style: opening, started: started, ready: true) { say("finished"); opening = .skipped }
-                        onSkip: { say("skipped"); opening = .skipped } onUnplayable: { say("UNPLAYABLE"); started = .now; opening = .animated }
+                    OpeningFilmView(style: opening, started: started, ready: true) { say("finished"); if env["LOOP"] == nil { opening = .skipped; word = "Played out" } else { started = .now } }
+                        onSkip: { say("skipped"); opening = .skipped; word = "Skipped by a tap" } onUnplayable: { say("UNPLAYABLE"); started = .now; opening = .animated }
                         .id(started)
                 case .animated:
                     OpeningView(style: opening, started: started, ready: true) { say("drawn finished"); opening = .skipped }.id(started)
