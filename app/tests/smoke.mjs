@@ -1558,6 +1558,18 @@ ok(await page.locator('main table').first().locator('tbody tr').count() === 5 &&
    'Core › Connections shows both keys for each connection and the LTI platform values');
 await page.goto(base + '/#/d/demo/jobs'); await page.waitForSelector('.joblist');
 ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for the district');
+{ const cards = await page.locator('.joblist .jobcard').count();
+  ok(cards === 4 && await page.locator('.joblist .jobcard:has-text("Sample posting")').count() === cards && /jobs aren’t real and nobody is hiring/.test(await page.textContent('#samplejobs')),
+     'and lists the demo jobs, each marked as a sample posting'); }
+// The sample application (0330): filled in with a made-up person, with nothing to type or upload
+await page.click('.joblist .jobcard:has-text("Teacher, Grade 5")'); await page.waitForSelector('#sampleform');
+{ const t = await page.textContent('#app');
+  ok(/Sample posting\./.test(t) && /This job isn’t real/.test(t) && /Sam Sample \(synthetic\)/.test(t), 'A sample job says it isn’t real and shows a made-up applicant');
+  ok(await page.locator('#sampleform input, #sampleform textarea, #sampleform select').count() === 0, 'and has nothing to type into or upload');
+  await page.click('#sampleform button[type=submit]'); await page.waitForSelector('h1:has-text("Sample application sent")');
+  const sent = (await calls('submit_application')).at(-1).params;
+  ok(sent.p_job_no === 'J-2026-0002' && sent.p_refs === null && sent.p_affidavit === null && (await calls('save_candidate_profile')).length === 0, 'Sending it sends no personal details and saves no profile');
+  await shot('sample-application'); }
 
 // Board and Governance phase 5 (0171): the Board's public page, and the trustee portal.
 await page.goto(base + '/#/d/demo/board'); await page.waitForSelector('#app details');
