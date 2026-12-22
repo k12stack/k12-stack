@@ -406,8 +406,24 @@ begin
     when 'confirm_job_hours' then confirm_job_hours(_key_id(c.approval_key), _key_id(c.approval_key, 3))
     when 'decide_extra_duty' then decide_extra_duty(_key_id(c.approval_key), true, c.approval_note)
     when 'sign_grant_time' then case when c.person is distinct from current_person_id() then jsonb_build_object('allowed', false, 'reason', 'That Face ID check was made for someone else. Nothing was signed.')
-                                     else sign_grant_time(_key_id(c.approval_key), null, 'the K12 Stack app, confirmed with Face ID') end
+                                     else _sign_grant_time(_key_id(c.approval_key), c.approval_values -> 'percents', 'the K12 Stack app, confirmed with Face ID') end
     when 'confirm_grant_time' then confirm_grant_time(_key_id(c.approval_key), true, c.approval_note)$x$);
+end $$;
+
+-- Signing on the phone with the percents corrected first: they wait with the one-time check, as a document's entries do
+create or replace function grant_time_challenge(p_id uuid, p_percents jsonb, p_phone uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare g grant_time_records; s jsonb; out jsonb;
+begin
+  select * into g from grant_time_records where id = p_id and person = current_person_id() and status = 'To sign';
+  if not found then return refuse('people.grant_time.sign', 'This record isn''t waiting for your signature.', p_id::text); end if;
+  s := _grant_time_signed(g, p_percents);
+  if s ? 'problem' then return refuse('people.grant_time.sign', s ->> 'problem', p_id::text); end if;
+  out := approval_challenge('people.grant_time_sign', 'sign:' || p_id, null, p_phone);
+  if coalesce((out ->> 'allowed')::boolean, false) then
+    update release_challenges set approval_values = jsonb_build_object('percents', p_percents) where id = (out ->> 'challenge')::uuid;
+  end if;
+  return out;
 end $$;
 
 do $$
@@ -417,10 +433,31 @@ begin
             and p.proname in ('_time_leads', '_time_team', '_time_job_row', '_time_week_row', '_grant_time_row', '_time_accounts', '_my_time_more', '_time_name', '_key_id', '_hr_approval_due') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
-  foreach f in array array['team_time_app()', 'hr_jobs_app()', 'sub_days_app()'] loop
+  foreach f in array array['team_time_app()', 'hr_jobs_app()', 'sub_days_app()', 'grant_time_challenge(uuid, jsonb, uuid)'] loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;
 end $$;
+
+-- ------------------------------------------------------------------ punches from the clocks a district already has
+do $$
+declare d text;
+begin
+  d := replace(pg_get_functiondef('_import_row'::regproc), E'\r', '');
+  if position('when ''time_punches''' in d) = 0 then
+    d := replace(d, $x$    when 'student_families' then$x$, $x$    when 'time_punches' then
+      perform _ok(import_time_punch(_cell(r,'employee_id'), _cell(r,'date')::date, _cell(r,'time')::time, _cell(r,'in_or_out'), _cell(r,'job'), _cell(r,'clock')));
+      return format('%s %s, %s at %s', _cell(r,'employee_id'), lower(_cell(r,'in_or_out')), _cell(r,'date'), _cell(r,'time'));
+    when 'student_families' then$x$);
+    if position('when ''time_punches''' in d) = 0 then raise exception '_import_row did not take time_punches'; end if;
+    execute d;
+  end if;
+end $$;
+insert into import_kinds (kind, title, description, who, columns, sort) values
+  ('time_punches', 'Punches from another time clock', 'One row per clock-in or clock-out, exported from the time clocks the district already has. A row loaded twice counts once. A week that is already approved is not changed.', 'Human Resources (Specialist and above)', '[{"name": "employee_id", "required": true, "type": "text", "help": "HR id.", "example": "E10442"}, {"name": "date", "required": true, "type": "date YYYY-MM-DD", "help": "The day on the clock, in the district''s time zone.", "example": "2026-12-14"}, {"name": "time", "required": true, "type": "time HH:MM", "help": "The time on the clock, as 24-hour time.", "example": "07:28"}, {"name": "in_or_out", "required": true, "type": "In | Out", "help": "", "example": "In"}, {"name": "job", "required": false, "type": "text", "help": "The name of an approved second job or extra duty. Blank means their regular work.", "example": ""}, {"name": "clock", "required": false, "type": "text", "help": "Which clock it came from.", "example": "Riverbend front office"}]'::jsonb, 86)
+on conflict (kind) do update set title = excluded.title, description = excluded.description, who = excluded.who, columns = excluded.columns, sort = excluded.sort;
+insert into app_stack_imports (stack, kind) values
+  ('hr', 'time_punches')
+on conflict do nothing;
 
 select _hand_functions_to_app();

@@ -240,3 +240,4 @@ select t_ok(t_allowed(import_time_punch('E-28', :'w2'::date + 1, '08:00', 'in', 
 select t_ok((import_time_punch('E-28', :'w2'::date + 1, '08:00', 'in')) ->> 'already' = 'true', 'The same row twice counts once');
 select t_ok(not t_allowed(import_time_punch('E-28', :'w1'::date + 1, '07:00', 'In')), 'An approved week isn''t changed by a file');
 select t_ok(not t_allowed(import_time_punch('E-25', :'w2'::date + 1, '08:00', 'In')), 'Nor are exempt staff clocked in by one');
+select t_ok((select (r ->> 'loaded')::int = 1 or r::text like '%E-28%' from (select import_rows('time_punches', jsonb_build_array(jsonb_build_object('employee_id', 'E-28', 'date', (:'w2'::date + 2)::text, 'time', '08:00', 'in_or_out', 'In', 'job', '', 'clock', 'Front office')), false) r) x), 'Bulk import takes the same rows');

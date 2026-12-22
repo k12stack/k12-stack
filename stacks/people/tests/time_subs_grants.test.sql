@@ -144,12 +144,12 @@ select t_ok((my_work_review('people.grant_time_sign', :'sk') -> 'review' -> 'rec
 reset role;
 select t_ok(_face_id_step('people.grant_time_sign', :'sk') = 'sign_grant_time' and _face_id_step('people.timesheets', 'approve:x') = 'approve_timesheet' and _face_id_step('people.extra_duty', 'confirm:x') is null,
   'On the phone, signing and approving take Face ID; confirming finished work is entered with its day');
-select jsonb_build_object('person', :'AIDE', 'approval_source', 'people.grant_time_sign', 'approval_key', :'sk') as rc \gset
+select jsonb_build_object('person', :'AIDE', 'approval_source', 'people.grant_time_sign', 'approval_key', :'sk', 'approval_values', jsonb_build_object('percents', '{"INST": 70, "T1": 30}'::jsonb)) as rc \gset
 select set_config('request.jwt.claim.sub', :'TEA', false);
 select t_ok(not (_approval_verified(jsonb_populate_record(null::release_challenges, :'rc')) ->> 'allowed')::boolean, 'A Face ID check made for someone else signs nothing');
 select set_config('request.jwt.claim.sub', :'AIDE', false);
 select t_ok((_approval_verified(jsonb_populate_record(null::release_challenges, :'rc')) ->> 'face_id')::boolean, 'Once the phone''s check passes, the record is signed');
-select t_ok((select signed_with from grant_time_records where 'sign:' || id = :'sk') like '%Face ID', 'and says how');
+select t_ok((select signed_with like '%Face ID' and differs and lines -> 0 ->> 'percent' = '70' from grant_time_records where 'sign:' || id = :'sk'), 'with the percents corrected on the phone, and says how');
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'PRIN', false);
 select t_ok(exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'people.grant_time_confirm') and

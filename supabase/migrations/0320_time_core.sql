@@ -16,7 +16,7 @@
 --
 -- The rules, and where each was read (2026-12-22):
 --   * Overtime is 1.5 times the regular rate for hours over 40 in the fixed workweek: 29 U.S.C. 207(a); the workweek
---     is fixed: 29 CFR 778.105. Each workweek stands alone: 29 CFR 778.104.
+--     is fixed: 29 CFR 778.105.
 --   * Two or more rates in one workweek: the regular rate is the week's straight-time pay divided by its hours (the
 --     weighted average), and the half on top is paid on the overtime hours: 29 CFR 778.115. No other method is used.
 --   * Comp time for a public agency: 1.5 hours for each overtime hour, under an agreement reached before the work, to

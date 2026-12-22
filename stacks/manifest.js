@@ -759,6 +759,7 @@ export default {
         "Pay rates",
         "Leave",
         "Time",
+        "Jobs and shifts",
         "Kiosk",
         "Relations",
         "Onboarding",
@@ -777,6 +778,7 @@ export default {
           "Leave",
           "Substitutes",
           "Time",
+          "Jobs and shifts",
           "Kiosk",
           "Relations",
           "Onboarding",
@@ -802,7 +804,8 @@ export default {
         "substitutes",
         "pay_stubs",
         "training_requirements",
-        "training_records"
+        "training_records",
+        "time_punches"
       ],
       "settingsCategories": [
         "Human Resources"
@@ -822,6 +825,11 @@ export default {
           "view": "Substitutes",
           "from": "app/pages/campus.js",
           "export": "hrSubstitutesPage"
+        },
+        {
+          "view": "Jobs and shifts",
+          "from": "app/time-screens.js",
+          "export": "hrJobsPage"
         }
       ],
       "seeds": [
@@ -852,6 +860,7 @@ export default {
         "My day",
         "My HR",
         "Absences",
+        "My team",
         "Subs",
         "Staff",
         "Access",
@@ -863,6 +872,7 @@ export default {
           "My day",
           "My HR",
           "Absences",
+          "My team",
           "Subs",
           "Staff",
           "Access"
@@ -894,6 +904,11 @@ export default {
           "view": "My HR",
           "from": "app/pages/hr.js",
           "export": "myHrPage"
+        },
+        {
+          "view": "My team",
+          "from": "app/time-screens.js",
+          "export": "teamPage"
         }
       ],
       "seeds": [

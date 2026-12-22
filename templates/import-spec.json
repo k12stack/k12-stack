@@ -4332,5 +4332,55 @@
     "example": "Card reader on the left"
    }
   ]
+ },
+ {
+  "kind": "time_punches",
+  "title": "Punches from another time clock",
+  "who": "Human Resources (Specialist and above)",
+  "description": "One row per clock-in or clock-out, exported from the time clocks the district already has. A row loaded twice counts once. A week that is already approved is not changed.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "date",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The day on the clock, in the district's time zone.",
+    "example": "2026-12-14"
+   },
+   {
+    "name": "time",
+    "required": true,
+    "type": "time HH:MM",
+    "help": "The time on the clock, as 24-hour time.",
+    "example": "07:28"
+   },
+   {
+    "name": "in_or_out",
+    "required": true,
+    "type": "In | Out",
+    "help": "",
+    "example": "In"
+   },
+   {
+    "name": "job",
+    "required": false,
+    "type": "text",
+    "help": "The name of an approved second job or extra duty. Blank means their regular work.",
+    "example": ""
+   },
+   {
+    "name": "clock",
+    "required": false,
+    "type": "text",
+    "help": "Which clock it came from.",
+    "example": "Riverbend front office"
+   }
+  ]
  }
 ]

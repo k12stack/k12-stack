@@ -784,4 +784,14 @@ KINDS = [
     col("primary_entrance", False, "boolean", "Is this a main entrance?", "no"),
     col("in_use", False, "boolean", "Blank means yes.", "yes"),
     col("note", False, "text", "Anything the inspector should know.", "Card reader on the left")]},
+ # Time and pay (0323): punches from the time clocks a district already has.
+ {"kind": "time_punches", "title": "Punches from another time clock", "who": "Human Resources (Specialist and above)",
+  "description": "One row per clock-in or clock-out, exported from the time clocks the district already has. A row loaded twice counts once. A week that is already approved is not changed.",
+  "columns": [
+    col("employee_id", True, "text", "HR id.", "E10442"),
+    col("date", True, "date YYYY-MM-DD", "The day on the clock, in the district's time zone.", "2026-12-14"),
+    col("time", True, "time HH:MM", "The time on the clock, as 24-hour time.", "07:28"),
+    col("in_or_out", True, "In | Out", "", "In"),
+    col("job", False, "text", "The name of an approved second job or extra duty. Blank means their regular work.", ""),
+    col("clock", False, "text", "Which clock it came from.", "Riverbend front office")]},
 ]

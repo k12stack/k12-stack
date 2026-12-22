@@ -446,25 +446,36 @@ begin
 end $$;
 
 -- The person signs for the work they did. The percents may be corrected first; they have to add up to 100.
-create or replace function sign_grant_time(p_id uuid, p_percents jsonb default null, p_with text default null) returns jsonb
+create or replace function _grant_time_signed(g grant_time_records, p_percents jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare new_ jsonb := g.lines; total numeric;
+begin
+  if p_percents is not null then
+    if jsonb_typeof(p_percents) <> 'object' or exists (select 1 from jsonb_each_text(p_percents) p where coalesce(p.value, '') !~ '^\d{1,3}(\.\d{1,2})?$') then
+      return jsonb_build_object('problem', 'Enter each percent as a number.'); end if;
+    select jsonb_agg(x || jsonb_build_object('percent', coalesce((p_percents ->> (x ->> 'account'))::numeric, (x ->> 'percent')::numeric)) order by o) into new_ from jsonb_array_elements(g.lines) with ordinality y(x, o);
+  end if;
+  select sum((x ->> 'percent')::numeric) into total from jsonb_array_elements(new_) x;
+  if abs(total - 100) > 0.05 then return jsonb_build_object('problem', format('The percents add up to %s. They need to add up to 100.', trim_scale(total))); end if;
+  return jsonb_build_object('lines', new_, 'differs', exists (select 1 from jsonb_array_elements(new_) x where abs((x ->> 'percent')::numeric - (x ->> 'planned_percent')::numeric) >= 0.01));
+end $$;
+
+create or replace function _sign_grant_time(p_id uuid, p_percents jsonb, p_with text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare g grant_time_records; me uuid := current_person_id(); new_ jsonb; total numeric; d boolean;
+declare g grant_time_records; me uuid := current_person_id(); s jsonb;
 begin
   select * into g from grant_time_records where id = p_id for update;
   if not found or me is null or g.person <> me then return jsonb_build_object('allowed', false, 'reason', 'This record isn''t yours to sign.'); end if;
   if g.status <> 'To sign' then return refuse('people.grant_time.sign', 'This record isn''t waiting for your signature.', p_id::text); end if;
-  if p_percents is not null then
-    if exists (select 1 from jsonb_each_text(p_percents) p where p.value !~ '^\d{1,3}(\.\d{1,2})?$') then return refuse('people.grant_time.sign', 'Enter each percent as a number.', p_id::text); end if;
-    select jsonb_agg(x || jsonb_build_object('percent', coalesce((p_percents ->> (x ->> 'account'))::numeric, (x ->> 'percent')::numeric)) order by o) into new_ from jsonb_array_elements(g.lines) with ordinality y(x, o);
-  else new_ := g.lines; end if;
-  select sum((x ->> 'percent')::numeric) into total from jsonb_array_elements(new_) x;
-  if abs(total - 100) > 0.05 then return refuse('people.grant_time.sign', format('The percents add up to %s. They need to add up to 100.', trim_scale(total)), p_id::text); end if;
-  d := exists (select 1 from jsonb_array_elements(new_) x where abs((x ->> 'percent')::numeric - (x ->> 'planned_percent')::numeric) >= 0.01);
-  update grant_time_records set lines = new_, differs = d, status = 'To confirm', signed_at = now(), signed_with = coalesce(p_with, 'K12 Stack sign-in'),
+  s := _grant_time_signed(g, p_percents);
+  if s ? 'problem' then return refuse('people.grant_time.sign', s ->> 'problem', p_id::text); end if;
+  update grant_time_records set lines = s -> 'lines', differs = (s ->> 'differs')::boolean, status = 'To confirm', signed_at = now(), signed_with = p_with,
          statement = 'This is a true record of how I spent my work time in this period.' where id = p_id;
   perform write_audit('people.grant_time.sign', 'Allowed', p_id::text);
-  return jsonb_build_object('allowed', true, 'differs', d);
+  return jsonb_build_object('allowed', true, 'differs', s -> 'differs');
 end $$;
+create or replace function sign_grant_time(p_id uuid, p_percents jsonb default null) returns jsonb
+language sql security definer set search_path = public as $$ select _sign_grant_time(p_id, p_percents, 'signed in to the K12 Stack website') $$;
 
 create or replace function confirm_grant_time(p_id uuid, p_ok boolean, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -510,7 +521,7 @@ do $$
 declare f text;
 begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-            and p.proname in ('_split_text', '_job_estimate', '_job_budget', '_job_may_decide', '_sub_may_confirm', '_sub_account', '_sub_days_waiting', '_grant_of_account', '_grant_time_lines') loop
+            and p.proname in ('_split_text', '_job_estimate', '_job_budget', '_job_may_decide', '_sub_may_confirm', '_sub_account', '_sub_days_waiting', '_grant_of_account', '_grant_time_lines', '_grant_time_signed', '_sign_grant_time') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
