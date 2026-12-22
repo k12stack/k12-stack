@@ -24,7 +24,8 @@ Module `payroll` in the Business and Finance Stack, department **Payroll** (0142
 migration: `tax_tables`, `trs_rates` and `payroll_rate_sources` (each rate's publisher, document, dates and checks).
 
 ## Events
-Listens for HR's hire, pay rate, timesheet, absence, suspension and separation events, and the Employee Stack's
+Listens for HR's hire, pay rate, timesheet, extra pay (which carries a substitute's confirmed days too), pay split, absence,
+suspension and separation events, and the Employee Stack's
 `employee.withholding.submitted` and `employee.deposit.submitted`. Publishes `payroll.run.released` (finance posts it),
 `payroll.check.voided` (finance reverses it), `payroll.stub.issued` (the Employee Stack files it) and
 `payroll.cutover.signed`.
@@ -32,7 +33,8 @@ Listens for HR's hire, pay rate, timesheet, absence, suspension and separation e
 ## Screens
 Business and Finance › Payroll, Pay runs, Payroll setup (`app/pages/money-payroll.js`).
 - Payroll: what must be true before money moves; one-time adjustments, entered and approved.
-- Pay runs: draft, submit, approve, release; paychecks, with void and reissue; totals for a period.
+- Pay runs: draft, submit, approve, release; paychecks, with void and reissue; totals for a period. A run whose hours, rates or
+  splits changed after it was built can't be approved or released: send it back to draft and build it again.
 - Payroll setup: pay groups and codes; for one person, TRS membership, deductions, the deposit election (bank name
   and last four) and a withholding order.
 No screen yet for loading and comparing the old system's register, signing the cut-over or turning releases on

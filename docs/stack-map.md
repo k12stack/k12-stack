@@ -56,6 +56,7 @@ Stacks never call each other. One publishes an event; another subscribes and act
 | Board and Governance | `governance.item.approved` | Business and Finance | Raises the contract limit and releases the held PO |
 | Human Resource | `people.employee.terminated` | Information Technology | Removes access |
 | Human Resource | `people.pay_rate.approved`, `people.calendar.saved` | Business and Finance | Payroll pays the approved check amount on the calendar's pay dates (HR sets pay; Finance pays it) |
+| Human Resource | `people.timesheet.approved`, `people.extra_pay.approved` / `.reversed`, `people.pay_split.saved` | Business and Finance | Payroll pays each job's hours, extra duty, substitutes' days and comp time payouts on their own accounts, and splits regular pay from the day HR sets |
 | Human Resource | `people.employee.hired`, `people.employee.terminated`, `people.position.vacated` | Business and Finance | Adds to payroll; final check; releases the salary encumbrance |
 | Human Resource | `people.employee.hired` | Information Technology | Creates accounts |
 
