@@ -2564,7 +2564,7 @@ public enum HRScreens {
             if ack > 0 { out.append("\(HRScreens.count(ack, "notice waits", "notices wait")) for you to acknowledge.") }
             let sign = weeks.filter { canSign($0, today: today) }.count
             if sign > 0 { out.append("\(HRScreens.count(sign, "week waits", "weeks wait")) for you to sign.") }
-            let records = (mine?.grantRecords ?? []).filter(\.toSign).count
+            let records = (self.mine?.grantRecords ?? []).filter(\.toSign).count
             if records > 0 { out.append("\(HRScreens.count(records, "time record for a grant waits", "time records for grants wait")) for you to sign.") }
             let waiting = absences.filter { $0.status == "Requested" }.count
             if waiting > 0 { out.append("\(HRScreens.count(waiting, "leave request is", "leave requests are")) with your supervisor.") }

@@ -59,6 +59,7 @@ export function createClient() {
     rpc: async (fn, params) => {
       window.__calls.push({ fn, params });
       if (window.__dropPunch && /^kiosk_/.test(fn)) return { data: null, error: { message: 'TypeError: Failed to fetch' } };
+      if (fn === 'kiosk_sync') return { data: { allowed: true, results: params.p_punches.map(p => ({ ref: p.ref, taken: true })) }, error: null };
       if (fn === 'start_demo') { const fresh = !window.__sandbox; window.__sandbox = true; persona = params.p_persona; return { data: { allowed: true, new_sandbox: fresh }, error: null }; }
       if (fn === 'reset_sandbox') { window.__sandbox = false; persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'end_demo') { persona = null; return { data: { allowed: true }, error: null }; }
