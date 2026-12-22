@@ -3,6 +3,7 @@
 Free, open-source operations software that school districts own: one sign-in, shared records, and modules ("stacks") that hand work to each other instead of creating silos. It's built for Texas districts and runs on a district's own server.
 
 - **Try the demo:** demo.k12stack.org, a synthetic district. Core and 17 live stacks (December 2026), each with demo roles to switch between. The stacks, their status and what belongs to each are in `stacks/manifest.js` and the table in `docs/stack-map.md`. The original prototype is at `prototype/index.html`.
+- **Website and news:** [k12stack.org](https://www.k12stack.org) and [K12 Stack on LinkedIn](https://www.linkedin.com/company/k12stack).
 - **Read first:** `CLAUDE.md` (the project brief), `docs/stack-map.md` (stacks, Core, events), `docs/deploy.md` (GitHub, Supabase, Vercel).
 - **Database:** `supabase/migrations/` (run in number order). Core services and tests: `core/README.md`.
 
