@@ -185,7 +185,7 @@ let engine = null;
 async function recognizer() {
   engine ||= (async () => {
     const T = (await import(V + 'tesseract.esm.min.js')).default;
-    return T.createWorker('eng', 1, { workerPath: V + 'worker.min.js', corePath: V + 'tesseract-core-simd-lstm.wasm.js', langPath: V.slice(0, -1), workerBlobURL: false });
+    return T.createWorker('eng', 1, { workerPath: V + 'worker.min.js', corePath: V + 'tesseract-core-simd-lstm.js', langPath: V.slice(0, -1), workerBlobURL: false });
   })().catch(e => { engine = null; throw e; });
   return engine;
 }

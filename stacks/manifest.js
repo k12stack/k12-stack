@@ -671,7 +671,8 @@ export default {
       "seeds": [
         "demo.sql",
         "demo_payroll.sql",
-        "demo_business_screens.sql"
+        "demo_business_screens.sql",
+        "demo_contracts.sql"
       ],
       "demoRoles": [
         "AP Manager",

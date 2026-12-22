@@ -73,16 +73,22 @@ async function one(id) {
     d => act('send_back_contract', { p_id: id, p_note: d.n }, r => r.say)));
   bind('#back', 'click', () => formDialog('Take it back', [], 'Take it back', () => act('withdraw_contract_review', { p_id: id }, 'Taken back'), 'It leaves Purchasing\'s list. The record that it was sent in stays.'));
   bind('#copy', 'click', () => scan(id));
-  bind('#file', 'click', async () => { try { const { data, error } = await sb.storage.from('district-documents').createSignedUrl(x.file.path, 120); if (error) throw error; window.open(data.signedUrl, '_blank', 'noopener'); } catch (e) { toast(e.message, 'bad'); } });
+  bind('#file', 'click', async () => { try { window.open(await fileUrl(x.file.path), '_blank', 'noopener'); } catch (e) { toast(e.message, 'bad'); } });
   bind('#sign', 'click', (e, b) => { b.disabled = true; sign(x).catch(err => { toast(err.message, 'bad'); b.disabled = false; }); });
+}
+
+/** Where to read a stored file for the next two minutes. The demo's own papers are served with the app. */
+async function fileUrl(path) {
+  if (path.startsWith('sample:')) return '/app/samples/' + path.slice(7);
+  const { data, error } = await sb.storage.from('district-documents').createSignedUrl(path, 120);
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 /** A draft envelope with the cleared file in it, byte for byte. The people who sign are named on the next screen. */
 async function sign(x) {
   const { openPdf, pageSizes, sha256 } = await import('../sigkit.js');
-  const { data, error } = await sb.storage.from('district-documents').createSignedUrl(x.file.path, 120);
-  if (error) throw error;
-  const buf = await (await fetch(data.signedUrl)).arrayBuffer(), hash = await sha256(buf);
+  const buf = await (await fetch(await fileUrl(x.file.path))).arrayBuffer(), hash = await sha256(buf);
   if (hash !== x.file.sha256) throw new Error('The stored file is not the one that was cleared. Do not send it. Tell Purchasing.');
   const e = await rpc('signature_start', { p_fields: { title: x.title, source_stack: 'procurement', source_kind: 'contract_review', source_id: x.id, source_ref: `${base}?r=${x.id}` } });
   const path = await rpc('signature_file_path', { p_envelope: e.id, p_sha256: hash });

@@ -32,6 +32,14 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Bank reconciliation: when an unmatched line repeats one already matched on the same statement, say so on its own instead of "nothing in the ledger looks like this" (the demo seeds the reason as a note).
 - ACH and positive pay files (BF-10b): wait for the district's bank file specification and a known-good sample (V-19 in the source pack). Whether any column ever holds a whole account or routing number is decided there, as its own reviewed change, with the owner.
 
+- Contract review (0311) follow-ons, one line each, not built:
+  - Read the agency rules (Texas Ethics Commission on Form 1295, TEA, Workers' Compensation), FASRG Module 5 and the federal acquisition threshold, and add what they require.
+  - Confirm with counsel or the grant office whether the Executive Order 11246 clause (2 CFR 200 Appendix II(C)) is still required, then change its row from Not confirmed.
+  - Hold a construction change order for review before signature, as a contract is held today.
+  - Use the chapter 176 and § 2252.908 readings on the vendor paperwork screen, which still says "Pause and confirm" (0117).
+  - Read the sections again after the 2027 legislative session.
+- Scan a document (0310) follow-ons, not built: older `.doc` and `.xls` files, and languages other than English when reading a photo on the website.
+
 ## Work Order
 
 ## Facility Rental

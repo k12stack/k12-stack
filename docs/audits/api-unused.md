@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-338 functions:
+312 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -34,7 +34,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ai_internal_server_remove`
 - `ai_internal_server_save`
 - `ai_internal_server_status`
-- `answer_contract_finding`
 - `answer_legal_review`
 - `answer_step`
 - `app_departments`
@@ -48,7 +47,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `assign_legal_review`
 - `assign_legal_role`
 - `assign_role`
-- `attach_card_receipt`
 - `authorize`
 - `bank_accounts_unreconciled`
 - `blanket_left`
@@ -77,18 +75,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `chief_head_over`
 - `classify_ai_interaction`
 - `classify_record`
-- `clear_contract_review`
 - `clear_my_location`
 - `co_cap_problem`
 - `compare_pay_run`
 - `complete_assignment`
-- `confirm_contract_local_rule`
 - `confirm_lti_deletion`
 - `connection_check`
-- `contract_review`
-- `contract_review_form`
-- `contract_reviews_list`
-- `contract_rules_list`
 - `control_account`
 - `core_admin`
 - `court_orders_due_for_review`
@@ -101,7 +93,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `current_school_year`
 - `current_student_id`
 - `delegate_authority`
-- `delivery_form`
 - `demo_mode`
 - `dept_head`
 - `dept_staff`
@@ -118,7 +109,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `eligible_for_disposition`
 - `employee_id_of`
 - `end_supplemental_agreement`
-- `energy_app_bill_upload`
 - `enroll_in_school`
 - `enroll_student`
 - `enter_inbox_invoice`
@@ -127,7 +117,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `extend_hold_scope`
 - `family_contacts`
 - `federal_requirement_card`
-- `file_vendor_paper`
 - `finance_staff`
 - `fiscal_year_start`
 - `fmla_eligibility`
@@ -160,11 +149,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `import_open_po`
 - `import_pay_stub`
 - `invoice_exception_card`
-- `invoice_upload_form`
 - `is_investment_officer`
 - `is_school_day`
 - `it_ticket_card`
-- `keep_document`
 - `learning_app_courses`
 - `learning_app_teks`
 - `leave_balance`
@@ -208,7 +195,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `on_task`
 - `open_age18_reviews`
 - `parent_permissions`
-- `pay_app_form`
 - `payroll_app`
 - `payroll_manager`
 - `payroll_person_app`
@@ -226,14 +212,10 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `public_districts`
 - `publish`
 - `purchase_thresholds_for`
-- `quote_upload_form`
 - `reads_all`
 - `receipt_account_check`
-- `receipt_form`
 - `receivable_balance`
-- `recognize_document`
 - `record_ai_vendor`
-- `record_delivery`
 - `record_device_transfer`
 - `record_grant_draw_received`
 - `record_holds`
@@ -277,7 +259,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_alert_template`
 - `save_class`
 - `save_comm_audience`
-- `save_contract_local_rule`
 - `save_course`
 - `save_history_summary`
 - `save_local_report_rule`
@@ -287,7 +268,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_standard`
 - `save_student`
 - `save_student_family`
-- `send_back_contract`
 - `set_arrival_notices`
 - `set_board_threshold`
 - `set_campus_address`
@@ -315,9 +295,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `start_onboarding`
 - `student_campus_scope`
 - `student_schedule`
-- `submit_contract_review`
-- `submit_pay_app_upload`
-- `submit_receipt`
 - `technology_app_automations`
 - `technology_app_overview`
 - `technology_app_plan_lines`
@@ -330,12 +307,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `tr_scenario_place_rider`
 - `unsubmit_work`
 - `upload_court_order`
-- `upload_invoice`
 - `ups_eval`
 - `vendor_12mo`
-- `vendor_matches`
 - `verify_guardian`
-- `withdraw_contract_review`
 - `wo_app_assets`
 - `wo_app_campus_health`
 - `wo_app_inspections`

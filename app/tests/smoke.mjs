@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm' };
 // The production browser policy from vercel.json, so a blocked script or inline handler fails here (task 14)
 const CSP = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8')).headers[0].headers.find(h => h.key === 'Content-Security-Policy').value;
 const csp = { 'content-security-policy': CSP };
@@ -1634,6 +1634,53 @@ await page.waitForSelector('#dlg .sigstrip a', { timeout: 5000 }).catch(() => {}
 ok(await page.locator('#dlg .sigstrip a').count() === 1 && await page.evaluate(() => window.__calls.some(c => c.fn === 'signatures_for_record' && c.params.p_stack === 'procurement' && c.params.p_kind === 'contract')),
    'Contracts: Signatures on a contract lists its envelopes, asked by stack, kind and record');
 await page.click('#dlg .x');
+// ===== Scan a document (0310) and Contract review (0311): read under the production browser policy, with the made-up
+// papers in app/samples. The answers were recorded from the demo district (document-fixtures.js). =====
+await page.selectOption('#role', { label: 'AP Manager' }).catch(() => {}); await settled();
+await page.goto(base + '/#/business_office/overview'); await settled();
+const scanned = async file => {
+  await page.evaluate(() => document.querySelector('#dlg').close());
+  await page.click('#scandoc'); await page.waitForSelector('#dlg #docfile', { state: 'attached' });
+  await page.setInputFiles('#docfile', join(root, 'app/samples', file));
+  await page.waitForSelector('#dlg .doccard', { timeout: 60000 }).catch(() => {});
+  return { sent: (await calls('recognize_document')).at(-1)?.params, card: await page.locator('#dlg').innerText() };
+};
+await page.click('#scandoc'); await page.waitForSelector('#dlg .docpick');
+ok(await page.locator('#dlg [data-sample]').count() === 6 && /Nothing is sent until you say so/.test(await page.locator('#dlg').innerText()), 'Scan a document: the demo offers six made-up papers, and says nothing is sent until you say so');
+{ const { sent, card } = await scanned('sample-invoice.pdf');
+  ok(/CH-90001/.test(sent?.p_text) && /invoice/i.test(card) && /Would you like to add this invoice to PO-2304\?/.test(card) && /Why K12 Stack thinks so/.test(card), 'Scan a document: a PDF invoice is read here, recognized, and offered to its order, with why');
+  ok(!(await calls('upload_invoice')).length && await page.locator('#dlg #dockind option').count() === 15, 'Scan a document: nothing is sent on recognition alone, and the kind can be corrected');
+  if (SHOTS) await shot('scan-invoice');
+  await page.locator('#dlg .docacts button.primary').first().click(); await page.waitForSelector('#dlgform');
+  ok(await page.inputValue('#dlgform [name=n]') === 'CH-90001' && await page.inputValue('#dlgform [name=p]') === 'PO-2304', 'Scan a document: the invoice form opens filled in, for a person to check'); }
+{ const { sent, card } = await scanned('sample-packing-slip.xlsx');
+  ok(/PO-2305|PO-/.test(sent?.p_text) && /packing slip/i.test(card), 'Scan a document: an Excel packing slip is read here and recognized');
+  await page.locator('#dlg .docacts button.primary').first().click(); await page.waitForSelector('#delform');
+  const boxes = page.locator('#delform input[type=number]:not([disabled])'); ok(await boxes.count() >= 1, 'Scan a document: a packing slip opens the count, line by line');
+  await boxes.first().fill('1'); await page.locator('#delform button.primary').click(); await page.waitForSelector('#dlg .docdone', { timeout: 5000 }).catch(() => {});
+  ok((await calls('record_delivery')).at(-1)?.params.p_lines.length >= 1 && /^[0-9a-f]{64}$/.test((await calls('record_delivery')).at(-1)?.params.p_doc.sha256), 'Scan a document: the person\'s count is what is recorded, with the slip'); }
+{ const { sent, card } = await scanned('sample-receipt.png');
+  ok(/36\.24/.test(sent?.p_text) && /hardware/i.test(sent?.p_text), 'Scan a document: a photo of a receipt is read on this device under the browser policy' + (sent ? '' : ': ' + card.slice(0, 200)));
+  ok(/Would you like to/.test(card) && /reimburse/i.test(card), 'Scan a document: a receipt offers reimbursement'); }
+{ const { sent, card } = await scanned('sample-contract-draft.docx');
+  ok(/contract|agreement/i.test(sent?.p_text) && /contract/i.test(card), 'Scan a document: a Word contract is read here and recognized'); }
+{ await scanned('sample-contract.pdf');
+  await page.locator('#dlg .docacts button.primary').first().click(); await page.waitForSelector('#dlgform [name=method]');
+  ok(/does not replace/.test(await page.locator('#dlg').innerText()), 'Contract review: the form says it does not replace counsel or Purchasing');
+  if (SHOTS) await shot('contract-form');
+  await page.evaluate(() => document.querySelector('#dlg').close()); }
+await page.goto(base + '/#/business_office/contract-review?r=CR-1'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .crf').count() >= 3 && /read /.test(t) && await page.locator('main .crf a[href^="https://"]').count() >= 1, 'Contract review: every open check shows what it found, its source and the day it was read');
+  ok(await page.locator('#clear[disabled]').count() === 1, 'Contract review: it cannot be cleared while something is open');
+  await page.locator('main [data-ans]').first().click(); await page.waitForSelector('#dlgform [name=a]');
+  await page.selectOption('#dlgform [name=a]', 'Ask counsel'); await page.locator('#dlgform button.primary').click();
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'answer_contract_finding'), null, { timeout: 5000 }).catch(() => {});
+  ok((await calls('answer_contract_finding')).at(-1)?.params.p_id === 'CR-1', 'Contract review: an answer is saved against its check'); await shot('contract-review-one'); }
+await page.goto(base + '/#/business_office/contract-review'); await settled();
+await page.click('main .tabs button:text-is("What it checks")'); await settled();
+{ const t = await page.textContent('main'); ok(/Your district's rules/.test(t) && /Texas law/.test(t) && /were not read/.test(t), 'Contract review: what it checks lists every rule and what it does not cover'); }
+
 // ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(base + '/app/me/index.html');

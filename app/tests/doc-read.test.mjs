@@ -96,6 +96,12 @@ test('the text recognizer in app/vendor is the published one, unchanged', () => 
   }
 });
 
+test('the demo contracts are the sample files, word for word', async () => {
+  const seed = readFileSync(new URL('supabase/seed/demo_contracts.sql', root), 'utf8');
+  for (const f of ['sample-contract.pdf', 'sample-contract-draft.docx']) assert.ok(seed.includes(createHash('sha256').update(bytes('app/samples/' + f)).digest('hex')), `${f} changed: rebuild supabase/seed/demo_contracts.sql`);
+  assert.ok(seed.includes((await readOffice(bytes('app/samples/sample-contract-draft.docx'))).text));
+});
+
 test('nothing here sends a document to anyone', () => {
   for (const f of ['app/doc-read.js', 'app/doc-scan.js']) {
     const s = readFileSync(new URL(f, root), 'utf8');

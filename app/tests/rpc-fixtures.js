@@ -31,6 +31,7 @@ import { GOVERNANCE } from './governance-fixtures.js';
 import { PUBLIC_INFORMATION } from './public-information-fixtures.js';
 import { ELEVATE } from './elevate-fixtures.js';
 import { FACILITIES } from './facilities-fixtures.js';
+import { DOCUMENTS } from './document-fixtures.js';
 
 export const RPC = {
   ...SIS,
@@ -42,6 +43,7 @@ export const RPC = {
   ...PUBLIC_INFORMATION,
   ...ELEVATE,
   ...FACILITIES,
+  ...DOCUMENTS,
   // Need to know (Core 0224): the walked persona holds every part a menu asks about except the
   // superintendent's reading part, so every screen stays on the menu; no record notice is waiting.
   stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],
