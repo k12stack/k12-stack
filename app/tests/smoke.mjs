@@ -1694,6 +1694,8 @@ await page.waitForSelector('.me-todo');
 ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
 ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
 ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
+{ const b = await page.locator('#scandoc').boundingBox();
+  ok(b && b.y + b.height <= 844 && b.height >= 44, 'App: Scan a document is in reach at the bottom of the list'); }
 ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me-list button').count() === 0,
    'App: nothing on the list can be ticked off or decided there');
 { // Everything above the first to-do stays within a fifth of a phone screen, and the switch sits side by side
