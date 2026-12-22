@@ -653,6 +653,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case take_attendance
     case transfer_student
     case withdraw_student
+    // Business and Finance screens, to read (0297)
+    case business_app_screen
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

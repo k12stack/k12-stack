@@ -176,7 +176,8 @@ final class ServerTests: XCTestCase {
             "save_course_request", "save_discipline_code", "save_enrollment_code", "save_grading_period", "save_graduation_requirement", "save_plan",
             "save_program_deadline_rule", "save_registration_requirement", "save_schedule_section", "save_school_year", "schedule_overview", "set_case_team",
             "set_grading_period_status", "set_school_day", "set_school_year_status", "set_student_grad_plan", "sis_protection_overview", "start_registration",
-            "student_roster", "student_transcript", "submit_registration", "take_attendance", "transfer_student", "withdraw_student"
+            "student_roster", "student_transcript", "submit_registration", "take_attendance", "transfer_student", "withdraw_student",
+            "business_app_screen"
         ])
     }
 

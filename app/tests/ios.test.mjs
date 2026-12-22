@@ -181,6 +181,8 @@ const MAY_CALL = [
   'save_program_deadline_rule', 'save_registration_requirement', 'save_schedule_section', 'save_school_year', 'schedule_overview', 'set_case_team',
   'set_grading_period_status', 'set_school_day', 'set_school_year_status', 'set_student_grad_plan', 'sis_protection_overview', 'start_registration',
   'student_roster', 'student_transcript', 'submit_registration', 'take_attendance', 'transfer_student', 'withdraw_student',
+  // Batch 6 screens: Business and Finance, to read (0297)
+  'business_app_screen',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.

@@ -17,6 +17,7 @@
 \i supabase/seed/demo_learning_screens.sql
 \i supabase/seed/demo_comms.sql
 \i supabase/seed/demo_payroll.sql
+\i supabase/seed/demo_business_screens.sql
 \i supabase/seed/demo_energy.sql
 \i supabase/seed/demo_governance.sql
 \i supabase/seed/demo_public_information.sql
