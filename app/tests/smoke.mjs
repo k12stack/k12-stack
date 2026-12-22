@@ -1378,6 +1378,58 @@ await page.click('#dlg #nprefs'); await page.waitForSelector('#dlg #nform');
 ok(await page.locator('#dlg input[name="payroll.pay_stub"][value=inapp][disabled]').count() === 1, 'A required notification stays in the app whatever the person chooses');
 await page.keyboard.press('Escape');
 
+// The second sign-in step and district backups (0288, 0289): Core › Security, Core › Backups, a fresh code before a
+// sensitive step, and the person's own Sign-in security page
+await page.goto(base + '/#/core/security'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main input[name=group][value=admin][disabled]:checked').count() === 1 && await page.locator('main input[name=group]').count() === 6,
+     'Core › Security: the district picks the groups that must use a second sign-in step, and administrators are always on');
+  ok(/Dana Reyes/.test(t) && await page.locator('main [data-approve]').count() === 1 && await page.locator('main [data-decline]').count() === 1 && /lost their phone/.test(t),
+     'Core › Security: a reset for a lost phone waits for a second administrator, who approves or declines it'); }
+await page.evaluate(() => { window.__calls.length = 0;
+  window.__answers = { save_mfa_rules: { seq: [{ allowed: false, reason: 'Enter a code from your authenticator app again before changing these rules.' }, { allowed: true }] } }; });
+await page.check('main input[name=group][value=hr]');
+await page.click('#mfarules button[type=submit]');
+await page.waitForSelector('#mfastep');
+await page.fill('#mfastep input[name=code]', '123456');
+await page.click('#mfastep button[type=submit]');
+await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'save_mfa_rules').length === 2);
+{ const saves = await calls('save_mfa_rules');
+  ok(saves[1].params.p_groups.includes('hr') && (await calls('auth.mfa.verify')).length === 1 && (await calls('mfa_verified')).length === 1,
+     'A step the server refuses for an old code asks for a new code, then tries once more'); }
+await page.evaluate(() => { window.__answers = undefined; });
+await page.goto(base + '/#/core/backups'); await settled();
+{ const t = await page.textContent('main');
+  ok(/Only the district can open these backups/.test(t) && /A1B2-C3D4-E5F6-0718/.test(t) && await page.locator('main [data-approvekey]').count() === 1 && await page.locator('main #approvest').count() === 1,
+     'Core › Backups: a new key and a new storage place each wait for a second person');
+  ok(await page.locator('main [data-download]').count() === 1 && /did not answer/.test(t) && /Sunday/.test(t) && /Central/.test(t),
+     'Core › Backups: the history shows what failed and offers the ready copy, and the schedule is in Central time'); }
+await page.evaluate(() => { window.__calls.length = 0; });
+await page.click('main #makekey'); await page.waitForSelector('#dlgform');
+await page.click('#dlgform button.primary');
+await page.waitForSelector('#mkadd');
+{ const d = await page.locator('#dlg').innerText();
+  ok(/can open every backup/.test(d) && /two copies offline/.test(d) && /^k12bk1:/.test(await page.inputValue('#mkadd textarea[name=key]')),
+     'Make a backup key: the key is made in the browser, with a plain warning about the private key file'); }
+await page.check('#mkadd input[name=kept]');
+await page.click('#mkadd button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'add_backup_key'));
+ok(/^k12bk1:/.test((await calls('add_backup_key'))[0].params.p_public_key)
+   && !(await page.evaluate(() => JSON.stringify(window.__calls))).includes('mlkem768_secret'),
+   'Only the public key is sent; the private key never leaves the browser');
+await page.goto(base + '/#/me/security'); await page.waitForSelector('#mfamine');
+{ const t = await page.textContent('#mfamine');
+  ok(/My phone/.test(t) && /Administrators/.test(t) && await page.locator('#mfaagain').count() === 1 && /Add a spare in case you lose your phone/.test(t),
+     'Sign-in security: a person sees their own apps and why their role needs the step, and is asked to add a spare'); }
+await page.evaluate(() => { window.__calls.length = 0;
+  window.__answers = { mfa_turn_off: { allowed: false, reason: 'Your role needs a second sign-in step, so it stays on. You can replace the app, but keep at least one.' } }; });
+page.once('dialog', d => d.accept());
+await page.click('#mfamine [data-remove]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'mfa_turn_off'));
+await page.waitForFunction(() => /stays on/.test(document.querySelector('#toast')?.textContent || ''));
+ok((await calls('auth.mfa.unenroll')).length === 0, 'Removing the last app asks the server first, and stops with its reason when the role needs it');
+await page.evaluate(() => { window.__answers = undefined; });
+
 // Sign up: the start page, the wizard, your organization, and hats
 await page.setViewportSize({ width: 1280, height: 900 });
 await page.goto(base + '/#/start'); await page.waitForSelector('.signin-box [data-provider=google]');
@@ -1405,6 +1457,42 @@ ok(await page.locator('.stack.core').count() === 1, 'Core is always on in your o
 await page.click('.stack[data-s="work_orders"]'); await page.waitForSelector('#nav a'); await settled();
 ok((await calls('switch_hat')).at(-1)?.params.p_person === 'dir' && /Director/.test(await page.textContent('#role')), 'A stack opens with your Director hat');
 ok(/no student records/i.test(await page.textContent('.topbar')), 'The pilot reminds you not to load student records');
+
+// The second sign-in step at sign-in (0288): check_sign_in asks for a code or a set-up screen, never a sign-out
+await page.evaluate(() => { window.__calls.length = 0;
+  window.__answers = { check_sign_in: { allowed: false, mfa: 'verify', reason: 'Enter the code from your authenticator app.' } }; location.hash = '#/?mfa'; });
+await page.waitForSelector('#mfacode');
+ok(/Enter your code/.test(await page.textContent('h1')) && (await calls('auth.signOut')).length === 0, 'A sign-in that owes the second step gets a code screen, not a sign-out');
+await page.fill('#mfacode input[name=code]', '000000'); await page.click('#mfacode button[type=submit]');
+await page.waitForFunction(() => /did not work/.test(document.querySelector('#mfacode .mfaerr')?.textContent || ''));
+ok((await calls('mfa_verified')).length === 0, 'A wrong code says so, and the server is told nothing');
+await page.evaluate(() => { window.__answers = {}; });
+await page.fill('#mfacode input[name=code]', '123456'); await page.click('#mfacode button[type=submit]');
+await page.waitForSelector('.stack.core');
+ok((await calls('auth.mfa.verify')).at(-1)?.params.code === '123456' && (await calls('mfa_verified')).length === 1, 'The right code is checked, the server is told, and the district opens');
+await page.evaluate(() => { window.__calls.length = 0; window.__factors = [];
+  window.__answers = { check_sign_in: { allowed: false, mfa: 'enroll', reason: 'Your role needs a second sign-in step. Set up an authenticator app to continue.' } }; location.hash = '#/?enroll'; });
+await page.waitForSelector('#mfaname');
+await page.click('#mfaname button[type=submit]');
+await page.waitForSelector('#mfaqr img');
+ok(/^data:image\/svg\+xml/.test(await page.getAttribute('#mfaqr img', 'src')) && /JBSWY3DPEHPK3PXP/.test(await page.textContent('#mfaqr'))
+   && (await calls('auth.mfa.enroll'))[0]?.params.factorType === 'totp',
+   'Setting up shows the code to scan as a picture and the key to type, for an authenticator app');
+await page.fill('#mfaenroll input[name=code]', '123456'); await page.click('#mfaenroll button[type=submit]');
+await page.waitForSelector('#mfaspare');
+ok(/Add a spare in case you lose your phone/.test(await page.textContent('#mfaspare')) && (await calls('mfa_verified')).length === 1,
+   'Right after the first app, a spare on another device is offered');
+await page.evaluate(() => { window.__answers = {}; window.__factors = undefined; });
+await page.click('#mfaspare [data-skip]');
+await page.waitForSelector('.stack.core');
+ok((await calls('auth.signOut')).length === 0, 'and it can be skipped');
+await page.evaluate(() => { window.__answers = { check_sign_in: { allowed: true, mfa: 'soon', enroll_by: '2027-01-04T06:00:00Z' } }; location.hash = '#/?soon'; });
+await page.waitForSelector('#mfasoon'); await page.waitForSelector('.stack.core');
+ok(/January 4, 2027/.test(await page.textContent('#mfasoon')) && await page.locator('#mfasoon [data-setup]').count() === 1,
+   'Before the date, the person keeps working and sees when to set it up, with Set up now');
+await page.click('#mfasoon [data-later]');
+ok(await page.locator('#mfasoon').count() === 0, 'and can put it off');
+await page.evaluate(() => { window.__answers = undefined; });
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');

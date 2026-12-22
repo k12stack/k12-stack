@@ -140,7 +140,9 @@ enum UploadProblem: Error {
 @Observable
 final class AppModel {
     enum Phase: Equatable {
-        case loading, setup, signIn, ready
+        /// secondStep: signed in, but the server still wants the code from an authenticator app, or one set up
+        /// (Core 0288). Not signed out: the screen asks for it.
+        case loading, setup, signIn, secondStep, ready
     }
 
     private(set) var phase: Phase = .loading
@@ -294,12 +296,30 @@ final class AppModel {
         do {
             var who = try await backend.call(.whoami, .object([:]))
             let signedIn = who["signed_in"]?.bool == true
+            secondStep = nil
             if signedIn {
-                // The district's own sign-in rules (allowed domains, a closed account) are checked by the server.
-                if let check = try? await backend.call(.check_sign_in, .object([:])), check["allowed"]?.bool == false {
-                    await backend.signOut()
-                    await showSignIn(check["reason"]?.string ?? "This account cannot sign in here.")
-                    return
+                // The district's own sign-in rules (allowed domains, a closed account) are checked by the server, and
+                // so is the second sign-in step (0288): a session that still owes it is nobody on the server.
+                if let reply = try? await backend.call(.check_sign_in, .object([:])) {
+                    let check = SignInCheck(json: reply)
+                    switch check {
+                    case let .refused(why):
+                        await backend.signOut()
+                        await showSignIn(why)
+                        return
+                    case .verify, .enroll:
+                        secondStep = check
+                        note = nil
+                        phase = .secondStep
+                        return
+                    case let .soon(enrollBy, why):
+                        // The person may wait, so this is a notice they can put away, with Set up now.
+                        if soonNotice == nil, !soonDismissed { soonNotice = why }
+                        setUpBy = enrollBy
+                    case .allowed:
+                        soonNotice = nil
+                        setUpBy = nil
+                    }
                 }
             }
             let isDistrict = signedIn && who["org"]?["kind"]?.string == "district"
@@ -446,6 +466,10 @@ final class AppModel {
     private func showSignIn(_ why: String?, keepOffline: Bool = false) async {
         forgetPersonOnScreen()
         me = nil
+        secondStep = nil
+        soonNotice = nil
+        soonDismissed = false
+        setUpBy = nil
         await Glances.clear()
         await SpotlightIndex.clear()
         ApprovalNotifier.forgetAll()
@@ -1433,6 +1457,8 @@ final class AppModel {
         let wasSignedIn = me?.signedIn == true
         // Nothing of this person's stays on screen while signing out, and nothing still on its way is shown later.
         forgetPersonOnScreen()
+        // Signed in but still owing the second step: there is no staff record yet, but there is a session to end.
+        let owedSecondStep = phase == .secondStep
         phase = .loading
         waitingLink = nil
         await Glances.clear()
@@ -1451,12 +1477,208 @@ final class AppModel {
         photoCache.removeAll()
         SharedPhoto.forget()
         me = nil
-        if wasSignedIn {
+        if wasSignedIn || owedSecondStep {
             await backend.signOut()
         } else {
             _ = try? await backend.call(.end_demo, .object([:]))
         }
         await refresh()
+    }
+
+    // MARK: A second sign-in step (Core 0288)
+
+    /// What check_sign_in said, while the person still owes the second step (phase .secondStep).
+    private(set) var secondStep: SignInCheck?
+    /// "Set it up before ..." while the district's window is open. The person may put it away for this launch.
+    private(set) var soonNotice: String?
+    private var soonDismissed = false
+    private(set) var setUpBy: Date?
+    /// Set up now: Settings opens on Sign-in security.
+    var openSecurity = false
+    /// A sensitive action asked for a fresh code: the words to show while the person enters one.
+    private(set) var codeAsk: String?
+    private var codeWaiter: CheckedContinuation<Bool, Never>?
+
+    func dismissSoonNotice() {
+        soonNotice = nil
+        soonDismissed = true
+    }
+
+    func setUpNow() {
+        soonNotice = nil
+        soonDismissed = true
+        openSecurity = true
+        settingsOpen = true
+    }
+
+    /// The person's own second step, as the server sees it. Works before the code is entered.
+    func mfaStatus() async -> MFAStatus? {
+        guard let reply = try? await backend.call(.mfa_status, .object([:])) else { return nil }
+        return MFAStatus(json: reply)
+    }
+
+    /// The person's authenticator apps, from the sign-in service.
+    func mfaFactors() async -> (factors: [MFAFactor], problem: String?) {
+        do {
+            return (try await backend.mfaFactors(), nil)
+        } catch {
+            return ([], Assistant.message(error))
+        }
+    }
+
+    /// Starts adding an authenticator app: a set-up left unfinished earlier is removed first, so it never piles up.
+    func startMFASetup() async -> (enrollment: MFAEnrollment?, problem: String?) {
+        do {
+            for unfinished in MFAFactor.unfinished(try await backend.mfaFactors()) {
+                try? await backend.mfaUnenroll(factor: unfinished.id)
+            }
+            return (try await backend.mfaEnroll(name: SignInSecurity.factorName()), nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// Checks a code for one of the person's apps (a new one or one they have), keeps the stronger session the
+    /// sign-in service hands back, and tells the server. Returns what stopped it, or nil when the code checked out.
+    func checkCode(factor: String, code: String) async -> String? {
+        guard SignInSecurity.code(code) != nil else { return String(localized: "Enter the 6-digit code from your authenticator app.") }
+        do {
+            let challenge = try await backend.mfaChallenge(factor: factor)
+            try await backend.mfaVerify(factor: factor, challenge: challenge, code: code)
+            let reply = try await backend.call(.mfa_verified, .object([:]))
+            if reply["allowed"]?.bool == false {
+                return reply["reason"]?.string ?? String(localized: "K12 Stack did not take that code.")
+            }
+            return nil
+        } catch let error as ServerError {
+            if case let .rejected(status, _, _) = error, status == 422 || status == 400 {
+                return String(localized: "That code didn't work. Check the time on your phone, then enter the newest code.")
+            }
+            return Assistant.message(error)
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// The second step is done at sign-in: open the app.
+    func finishSecondStep() async {
+        phase = .loading
+        await refresh()
+    }
+
+    /// Removes one authenticator app. Removing the last one turns the second step off first, and the server says no
+    /// when the person's role needs it. Returns what stopped it, or nil when it was removed.
+    func removeFactor(_ factor: MFAFactor, isLast: Bool) async -> String? {
+        do {
+            if isLast {
+                let reply = try await withFreshCode(String(localized: "Enter a code to turn off the second sign-in step.")) {
+                    try await self.backend.call(.mfa_turn_off, .object([:]))
+                }
+                if reply["allowed"]?.bool == false {
+                    return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+                }
+            }
+            try await backend.mfaUnenroll(factor: factor.id)
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Runs a step the server may refuse until a fresh code is entered ("Enter a code from your authenticator app
+    /// again"). Then it asks the person for a code, and tries once more. Any other answer comes back as it is.
+    func withFreshCode(_ why: String, _ step: @MainActor () async throws -> JSONValue) async throws -> JSONValue {
+        let first = try await step()
+        guard SignInSecurity.wantsFreshCode(first) else { return first }
+        guard await askForCode(why) else { return first }
+        return try await step()
+    }
+
+    /// Shows the code prompt and waits for it. True when a code checked out.
+    private func askForCode(_ why: String) async -> Bool {
+        finishCodeAsk(false)
+        return await withCheckedContinuation { waiter in
+            codeWaiter = waiter
+            codeAsk = why
+        }
+    }
+
+    /// Enter a code again from Settings, before a sensitive step asks for one. True when it checked out.
+    func enterCodeAgain() async -> Bool {
+        await askForCode(String(localized: "Enter the code from your authenticator app. Sensitive steps then won't ask again for a few minutes."))
+    }
+
+    /// The code prompt is done: true when a code checked out, false when the person put it away.
+    func finishCodeAsk(_ checked: Bool) {
+        codeAsk = nil
+        let waiter = codeWaiter
+        codeWaiter = nil
+        waiter?.resume(returning: checked)
+    }
+
+    /// The district's rule, for the people who may read it. Read only on the phone.
+    func mfaRules() async -> MFARules? {
+        guard let reply = try? await backend.call(.mfa_rules, .object([:])) else { return nil }
+        let rules = MFARules(json: reply)
+        return rules.allowed ? rules : nil
+    }
+
+    /// Resets of the last 90 days, for the people who may act on them. Empty for anyone else.
+    func mfaResets() async -> (list: MFAResetList?, problem: String?) {
+        do {
+            return (MFAResetList(json: try await backend.call(.mfa_resets_list, .object([:]))), nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// Asks for a reset of someone's second step. A second administrator approves it.
+    func askForReset(person: String, reason: String, checkedHow: String) async -> String? {
+        let args = MFAResetList.requestArgs(person: person, reason: reason, checkedHow: checkedHow)
+        do {
+            let reply = try await withFreshCode(String(localized: "Enter a code to ask for a reset.")) {
+                try await self.backend.call(.mfa_reset_request, args)
+            }
+            if reply["allowed"]?.bool == false { return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Approves or declines a reset someone else asked for.
+    func decideReset(_ reset: String, approve: Bool) async -> String? {
+        let args = MFAResetList.decideArgs(reset: reset, approve: approve)
+        do {
+            let reply = try await withFreshCode(String(localized: "Enter a code to decide this reset.")) {
+                try await self.backend.call(.mfa_reset_decide, args)
+            }
+            if reply["allowed"]?.bool == false { return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    // MARK: District backups (Core 0289): status, history and Run now. The rest is on the website.
+
+    func backupOverview() async -> (overview: BackupOverview?, problem: String?) {
+        do {
+            return (BackupOverview(json: try await backend.call(.backup_overview, .object([:]))), nil)
+        } catch {
+            return (nil, Assistant.message(error))
+        }
+    }
+
+    /// Queues a backup now and starts it, as the person. Returns what stopped it, or nil when it is on its way.
+    func runBackupNow() async -> String? {
+        do {
+            let reply = try await backend.call(.districtBackup, route: BackupOverview.runNowRoute, .object([:]))
+            if reply["allowed"]?.bool == false { return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
     }
 
     // MARK: Asking

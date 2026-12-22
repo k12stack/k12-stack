@@ -54,10 +54,32 @@ export function createClient() {
     auth: {
       getSession: async () => ({ data: { session: { user: { id: 'anon' } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
+      signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
+      // Supabase Auth's MFA API (0288): one verified authenticator app unless a test sets window.__factors.
+      // The code 000000 is wrong; any other six digits check out.
+      mfa: {
+        listFactors: async () => {
+          const all = window.__factors ?? [{ id: 'f1', friendly_name: 'My phone', factor_type: 'totp', status: 'verified', created_at: '2026-12-01T15:00:00Z' }];
+          return { data: { all, totp: all.filter(f => f.status === 'verified'), phone: [] }, error: null };
+        },
+        enroll: async p => {
+          window.__calls.push({ fn: 'auth.mfa.enroll', params: p });
+          return { data: { id: 'f9', type: 'totp', friendly_name: p.friendlyName, totp: { secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/K12%20Stack:demo?secret=JBSWY3DPEHPK3PXP&issuer=K12%20Stack',
+            qr_code: 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>' } }, error: null };
+        },
+        challenge: async p => { window.__calls.push({ fn: 'auth.mfa.challenge', params: p }); return { data: { id: 'c1' }, error: null }; },
+        verify: async p => { window.__calls.push({ fn: 'auth.mfa.verify', params: p });
+          return p.code === '000000' ? { data: null, error: { message: 'Invalid TOTP code entered' } } : { data: { access_token: 'aal2' }, error: null }; },
+        unenroll: async p => { window.__calls.push({ fn: 'auth.mfa.unenroll', params: p }); return { data: { id: p.factorId }, error: null }; },
+      },
     },
     from: query,
     rpc: async (fn, params) => {
       window.__calls.push({ fn, params });
+      // A test can answer a function for a while: window.__answers[fn] is the answer, or { seq: [...] } for answers in
+      // turn (the last one repeats)
+      const say = window.__answers?.[fn];
+      if (say !== undefined) return { data: structuredClone(say?.seq ? (say.seq.length > 1 ? say.seq.shift() : say.seq[0]) : say), error: null };
       if (fn === 'start_demo') { const fresh = !window.__sandbox; window.__sandbox = true; persona = params.p_persona; return { data: { allowed: true, new_sandbox: fresh }, error: null }; }
       if (fn === 'reset_sandbox') { window.__sandbox = false; persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'end_demo') { persona = null; return { data: { allowed: true }, error: null }; }

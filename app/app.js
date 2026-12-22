@@ -65,7 +65,7 @@ async function signOut() {
   if (location.hash && location.hash !== '#/') location.hash = '#/'; else boot();
 }
 const account = me => me?.signed_in
-  ? `<a href="#/start">${esc(me.email || 'Your account')}</a> · <button class="linkbtn" id="signout">Sign out</button>`
+  ? `<a href="#/start">${esc(me.email || 'Your account')}</a> · <a href="#/me/security">Sign-in security</a> · <button class="linkbtn" id="signout">Sign out</button>`
   : `<a href="#/start" class="signin">Sign in · Start your district</a>`;
 function bindAccount() { $('#signout')?.addEventListener('click', signOut); }
 
@@ -86,9 +86,13 @@ async function boot() {
   const viaLink = followedLink || later.get('k12.from') === 'app'; followedLink = false; later.del('k12.from');
   try { state.me = await rpc('whoami'); } catch { state.me = {}; }
   // The district's sign-in rules (ID-02): a staff sign-in outside them is refused on the server; say why and sign out.
+  // A second sign-in step it still owes (0288, mfa) is a code or set-up screen instead, never a sign-out (app/mfa.js).
   if (state.me.signed_in) {
-    try { const c = await rpc('check_sign_in'); if (c && c.allowed === false) { await sb.auth.signOut(); state.me = {}; toast(c.reason, 'bad'); return launcher(c.reason); } } catch { /* older database */ }
+    let c; try { c = (await sb.rpc('check_sign_in')).data; } catch { /* older database */ }
+    if (c?.mfa) { if (await (await import('./mfa.js')).gate(c, { logo, themeBtn, boot, signOut })) return; }
+    else if (c?.allowed === false) { await sb.auth.signOut(); state.me = {}; toast(c.reason, 'bad'); return launcher(c.reason); }
   }
+  if (/^#\/me\/security/.test(location.hash)) return (await import('./mfa.js')).mine({ logo, themeBtn, signOut });
   // Back from Google or Microsoft: carry on where the visitor was headed
   const after = later.get('k12.after');
   if (after && state.me.signed_in) { later.del('k12.after'); location.hash = after; return; }

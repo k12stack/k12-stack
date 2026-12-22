@@ -88,7 +88,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `create_task`
 - `current_guardian_id`
 - `current_level`
-- `current_org`
 - `current_person_id`
 - `current_renter_org`
 - `current_school_year`
