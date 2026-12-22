@@ -22,8 +22,8 @@ Not legal advice.
 
 | The document | What it offers | What happens |
 |---|---|---|
-| Receipt | Would you like to submit this for reimbursement? | An expense report line with the receipt filed, sent for approval or kept as a draft. A district card receipt goes to its charge |
-| Packing slip | Receive the order and add what arrived to inventory | The person counts. All or part of the order is received (`po_deliveries`), and stocked items go up |
+| Receipt | Would you like to submit this for reimbursement? | An expense report line with the receipt filed, sent for approval or kept as a draft. A receipt is paid once; scanning it again while the report is a draft corrects its line. A district card receipt goes to its charge |
+| Packing slip | Receive the order and add what arrived to inventory | The person counts. All or part of the order is received (`po_deliveries`), and stocked items go up. A slip is counted once |
 | Invoice | Add it to the order | Goes to Accounts Payable with the order named. A likely duplicate is said first |
 | Quote | Start a requisition | The requisition opens filled in, and the quote stays with it |
 | Contract | Have it reviewed before anyone signs | Contract review, below |
@@ -40,7 +40,8 @@ taken.
 ## Contract review
 
 Anyone on staff sends a contract in and sees their own. Purchasing (Specialist and above) answers what is open and clears
-it. The person who sent it in cannot clear it.
+it. Nobody who put in a copy of it answers or clears it, a reviewer included. An answer holds for the vendor and the
+finding it was given for; change either and it is asked again.
 
 - **Is it complete?** Blanks, both parties named, dates, how it ends, a place to sign, attachments it mentions, tracked
   changes and comments left in, pages that could not be read.
@@ -49,7 +50,8 @@ it. The person who sent it in cannot clear it.
   spent with the vendor, the contract's remaining limit, vendor paperwork.
 - **Texas law and federal money.** `contract_rules`: each with its citation, source and the day it was read. What was read
   and what was not is in `docs/knowledge-base/contract-review/`.
-- **The district's own rules.** `contract_local_rules`: entered or imported, then confirmed by a second person.
+- **The district's own rules.** `contract_local_rules`: entered or imported, then confirmed by a second person. Changing or
+  removing a confirmed rule takes two people as well; the rule stays in force until then.
 
 Each check ends in one of seven states: Found, None found, Missing, Problem, A person decides, Does not apply, Not
 confirmed. A rule that could not be confirmed is never shown as passed. A question of law is marked for counsel, and
@@ -57,8 +59,14 @@ Purchasing records counsel's answer instead of answering it.
 
 **Clearing** is for one exact file, by its SHA-256. `signature_send` checks it (`_contract_gate`): a contract from
 Purchasing or a construction contract goes out for signature only when the file in the envelope is the file that was
-cleared. A Word draft can be reviewed, and the final PDF is needed to clear it. A district can turn the hold off with the
+cleared. The signing service checks the stored bytes against that fingerprint again before it shows or seals a file. A Word
+draft can be reviewed, and the final PDF is needed to clear it. A clearing made by mistake can be sent back until the file
+is out for signature. A district can turn the hold off with the
 setting `contract_review_required`. Construction change orders are not held.
+
+Two limits to know. The words are read on the sender's own device, so whoever clears a contract reads the file itself, and
+the screen says so. And a PDF sent from the general Signatures screen with no record behind it is not held, because K12
+Stack cannot tell a contract from a permission slip there; it is held only when that same file is in review.
 
 It looks for words and compares facts. It supports the district's counsel and Purchasing and does not replace them, and
 the screen says so.

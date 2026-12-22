@@ -172,6 +172,9 @@ private struct ReceiptStepView: View {
     @State private var report: String?
     @State private var different = false
     @State private var asksDifferent = false
+    /// The server's words when this same receipt is already on a report still in draft.
+    @State private var asksReplace: String?
+    @State private var replaces = false
     @State private var filled = false
 
     private var paid: Decimal? { Money.parse(amount) }
@@ -186,6 +189,7 @@ private struct ReceiptStepView: View {
         if (paid ?? 0) <= 0 { return String(localized: "Enter what you paid.") }
         if purpose.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: "Say what it was for. Whoever approves it reads this.") }
         if report == nil, account == nil { return String(localized: "Choose the account it is charged to.") }
+        if asksReplace != nil, !replaces { return String(localized: "Turn on the switch to correct that line, or go back.") }
         if twin, !different { return String(localized: "Check that this is not the same receipt, then turn on the switch.") }
         return nil
     }
@@ -194,7 +198,10 @@ private struct ReceiptStepView: View {
         DocumentStepForm(title: "Receipt", button: "Send for approval", ask: "Send this receipt for approval?", does: form?.next ?? "",
                          missing: missing,
                          other: OtherWay(label: "Save it as a draft to add more", run: { await submit(send: false) }),
-                         after: { answer in if answer.needs == "duplicate_ok" { asksDifferent = true } },
+                         after: { answer in
+                             if answer.needs == "duplicate_ok" { asksDifferent = true }
+                             if answer.needs == "replace_ok" { asksReplace = answer.say }
+                         },
                          run: { await submit(send: true) }) {
             Section {
                 DocumentRow(document: scanned.document)
@@ -254,6 +261,13 @@ private struct ReceiptStepView: View {
                     .font(.subheadline)
             }
         }
+        if let words = asksReplace {
+            Section {
+                Label(words, systemImage: "arrow.triangle.2.circlepath")
+                    .foregroundStyle(.orange)
+                Toggle("Put this in its place", isOn: $replaces)
+            }
+        }
         if twin {
             Section {
                 Label(form?.duplicate ?? String(localized: "You already have a line for this amount on this day."), systemImage: "doc.on.doc")
@@ -290,7 +304,7 @@ private struct ReceiptStepView: View {
     private func submit(send: Bool) async -> UploadResult {
         await model.submitReceipt(scanned.document) { stored in
             ReceiptForm.submitArgs(merchant: merchant, date: iso ?? "", amount: paid ?? 0, tax: Money.parse(tax), kind: kind, purpose: purpose,
-                                   account: account, report: report, duplicateOK: different, send: send, document: stored)
+                                   account: account, report: report, duplicateOK: different, replaceOK: replaces, send: send, document: stored)
         }
     }
 }
@@ -833,10 +847,11 @@ struct ContractStepView: View {
 
     private func load(_ picked: PickedDocument) async {
         loading = true
-        defer { loading = false }
+        form = nil
         let found = await model.contractForm(picked, replacing: replacing)
-        // Another file was picked while this one was being read.
+        // Another file was picked while this one was being read, and that one is still loading.
         guard document == picked else { return }
+        loading = false
         form = found
         facts = found.guess
         starts = day(found.guess.starts)

@@ -22,6 +22,7 @@ create function rd_store(p_seed text, p_ext text default 'pdf') returns jsonb la
   select rd_file(p_seed, p_ext) $$;
 create function rd_doc(p_seed text) returns documents language sql security definer as $$
   select * from documents where sha256 = encode(sha256(p_seed::bytea), 'hex') $$;
+create function rd_total(p_id text) returns numeric language sql security definer as $$ select sum(amount) from expense_lines where report = p_id $$;
 create function rd_hand(p_item text) returns numeric language sql security definer as $$
   select on_hand from inventory where item = record_id('item', p_item) limit 1 $$;
 create function rd_notes(p_topic text) returns bigint language sql security definer as $$
@@ -93,12 +94,18 @@ select t_ok(submit_receipt('{"merchant":"H","date":"2999-12-03","amount":36.24,"
 select submit_receipt('{"merchant":"Hill Country Hardware","date":"2026-12-03","amount":36.24,"purpose":"Cord for the shop","account_key":"SUP"}', rd_store('r-1')) as a \gset
 select t_ok((:'a'::jsonb ->> 'allowed')::boolean and :'a'::jsonb ->> 'status' = 'Draft', 'The receipt starts an expense report');
 select t_ok((rd_doc('r-1')).links @> jsonb_build_array(jsonb_build_object('kind', 'expense_report', 'id', :'a'::jsonb ->> 'id')) and (rd_doc('r-1')).kind = 'receipt', 'with the receipt filed on it');
-select t_ok(submit_receipt(jsonb_build_object('merchant','Again','date','2026-12-02','amount',9,'purpose','x','report',:'a'::jsonb ->> 'id'), rd_file('r-1')) ->> 'reason' like 'This exact receipt was already used on ' || (:'a'::jsonb ->> 'id') || '%',
-  'The same receipt is not paid twice');
+select submit_receipt(jsonb_build_object('merchant','Hill Country Hardware','date','2026-12-03','amount',3624,'purpose','Cord for the shop','report',:'a'::jsonb ->> 'id'), rd_file('r-1')) as w \gset
+select t_ok(:'w'::jsonb ->> 'needs' = 'replace_ok' and :'w'::jsonb ->> 'reason' like 'This receipt is already on ' || (:'a'::jsonb ->> 'id') || ' for $36.24,%', 'The same receipt on a report still in draft asks before it changes the line');
+select submit_receipt(jsonb_build_object('merchant','Hill Country Hardware','date','2026-12-03','amount',3624,'purpose','Cord for the shop','replace_ok',true), rd_file('r-1')) as w \gset
+select t_ok(:'w'::jsonb ->> 'id' = :'a'::jsonb ->> 'id' and rd_total(:'a'::jsonb ->> 'id') = 3624, 'A yes corrects the line, on the same report, and never adds a second');
+select submit_receipt(jsonb_build_object('merchant','Hill Country Hardware','date','2026-12-03','amount',36.24,'purpose','Cord for the shop','replace_ok',true), rd_file('r-1')) as w \gset
+select t_ok(rd_total(:'a'::jsonb ->> 'id') = 36.24 and jsonb_array_length((rd_doc('r-1')).links) = 2, 'and a typing mistake is put right the same way');
+select t_ok(submit_receipt('{"merchant":"H","date":"2026-12-03","amount":"NaN","purpose":"x","account_key":"SUP"}', rd_file('r-0')) ->> 'reason' = 'Enter what you paid.' and submit_receipt('{"merchant":"H","date":"-infinity","amount":5,"purpose":"x","account_key":"SUP"}', rd_file('r-0')) ->> 'reason' like 'Enter the day on the receipt.%', 'An amount or a day that is not a real one is refused');
 select t_ok(submit_receipt(jsonb_build_object('merchant','Hill Country Hardware','date','2026-12-03','amount',36.24,'purpose','x','report',:'a'::jsonb ->> 'id'), rd_store('r-1b')) ->> 'needs' = 'duplicate_ok',
   'A second photo of it, with the same day and amount, asks first');
 select submit_receipt(jsonb_build_object('merchant','Depot','date','2026-12-02','amount',12.5,'purpose','Tape','report',:'a'::jsonb ->> 'id','send',true), rd_store('r-2')) as b \gset
 select t_ok(:'b'::jsonb ->> 'id' = :'a'::jsonb ->> 'id' and :'b'::jsonb ->> 'status' = 'Submitted' and (:'b'::jsonb ->> 'total')::numeric = 48.74, 'A second receipt joins the same report, and it is sent');
+select t_ok(submit_receipt(jsonb_build_object('merchant','Again','date','2026-12-02','amount',9,'purpose','x','account_key','SUP','replace_ok',true), rd_file('r-1')) ->> 'reason' like 'This exact receipt was already used on ' || (:'a'::jsonb ->> 'id') || '%', 'Once it is sent, the same receipt is not paid twice');
 select t_ok(:'b'::jsonb ->> 'next' like 'Waiting on ' || rd_name('wo_director') || '%', 'The reply says who has it');
 select rd_as('hr_employee');
 select t_ok(not t_allowed(submit_receipt(jsonb_build_object('merchant','Mine','date','2026-12-02','amount',5,'purpose','x','report',:'a'::jsonb ->> 'id'), rd_store('r-3'))), 'Nobody adds to someone else''s report');
@@ -130,11 +137,13 @@ select rd_hand('T-HDMI') as had \gset
 select t_ok(record_delivery('PO-2305', jsonb_build_array(jsonb_build_object('line', :ln, 'qty', 61))) ->> 'reason' like 'HDMI cable, 10 ft: you counted 61 and the order has 60 left to come.%', 'More than was ordered is stopped');
 select t_ok(not t_allowed(record_delivery('PO-2305', '[]', null, null, true)), 'An order with lines is received by counting them');
 select t_ok(not t_allowed(record_delivery('PO-2305', jsonb_build_array(jsonb_build_object('line', :ln, 'qty', 10), jsonb_build_object('line', :ln, 'qty', 10)))), 'A line is counted once');
+select t_ok(not t_allowed(record_delivery('PO-2305', format('[{"line":"%s","qty":40},{"line":"0%s","qty":40}]', :ln, :ln)::jsonb)), 'however its number is written');
 select t_ok(rd_hand('T-HDMI') = :had, 'and nothing moved');
 select record_delivery('PO-2305', jsonb_build_array(jsonb_build_object('line', :ln, 'qty', 40)), rd_store('s-1'), 'Two boxes') as d \gset
 select t_ok((:'d'::jsonb ->> 'allowed')::boolean and not (:'d'::jsonb ->> 'complete')::boolean and rd_hand('T-HDMI') = :had + 40, 'A short delivery adds what arrived to stock');
 select t_ok((select status from purchase_orders where id = 'PO-2305') = 'Issued', 'and leaves the order open');
 select t_ok((rd_doc('s-1')).links @> '[{"kind":"purchase_order","id":"PO-2305"}]', 'The slip is filed with the order');
+select t_ok(record_delivery('PO-2305', jsonb_build_array(jsonb_build_object('line', :ln, 'qty', 40)), rd_file('s-1')) ->> 'reason' like 'This packing slip was already counted, on ' || (:'d'::jsonb ->> 'id') || ' for PO-2305.%', 'Pressing twice does not count it twice');
 select t_ok((delivery_form(null, 'PO-2305') -> 'lines' -> 0 ->> 'left')::numeric = 20, 'What is left is what is still to come');
 select record_delivery('PO-2305', jsonb_build_array(jsonb_build_object('line', :ln, 'qty', 20))) as e \gset
 select t_ok((:'e'::jsonb ->> 'complete')::boolean and (select status from purchase_orders where id = 'PO-2305') = 'Received' and rd_hand('T-HDMI') = :had + 60, 'The rest completes it, and stock is counted once');
@@ -147,7 +156,8 @@ select t_ok((record_delivery('PO-2304', '[]', null, null, true) ->> 'complete'):
 select t_ok(not t_allowed(record_delivery(null, '[{"item":"T-CAT6-7","location":"IT-DEPOT","qty":5}]')), 'Stock with no order is Purchasing''s or Technology''s step');
 select t_ok(not t_allowed(record_delivery(null, '[{"item":"T-CAT6-7","location":"IT-DEPOT","qty":-5}]')) and not t_allowed(record_delivery(null, '[]')), 'A count is never negative or empty');
 select rd_as('it_director');
-select t_ok(t_allowed(record_delivery(null, '[{"item":"T-CAT6-7","location":"IT-DEPOT","qty":5}]')), 'Technology adds its own supplies from a slip');
+select t_ok(t_allowed(record_delivery(null, '[{"item":"T-CAT6-7","location":"IT-DEPOT","qty":5}]', rd_store('s-9'))), 'Technology adds its own supplies from a slip');
+select t_ok(record_delivery(null, '[{"item":"T-CAT6-7","location":"IT-DEPOT","qty":6}]', rd_file('s-9')) ->> 'reason' like 'This packing slip was already counted%', 'once for each slip');
 select t_ok(record_delivery(null, '[{"item":"NOPE","location":"IT-DEPOT","qty":5}]') ->> 'reason' like 'NOPE is not stocked there.%', 'but not an item that is not stocked');
 
 -- ===== A certificate goes in the vendor's file =====

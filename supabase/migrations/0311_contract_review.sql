@@ -141,14 +141,14 @@ insert into contract_rules (id, sort, area, name, kind, applies, look_for, says,
   'Tex. Educ. Code § 11.005', 'https://statutes.capitol.texas.gov/Docs/ED/htm/ED.11.htm', '2026-12-22', 'Confirmed',
   'The law does not ask for a clause. Whether a court has limited it was not checked.'),
 ('TX-PROMPTPAY', 230, 'Texas law', 'Prompt payment', 'avoid', '{}',
-  array['waives?[^.]{0,60}(interest|prompt payment|chapter 2251)', 'net\s*(45|60|75|90)\M', '(forty-five|sixty|ninety|\(45\)|\(60\)|\(90\)) days (after|of|from)[^.]{0,40}(invoice|receipt)', '(1\.5|1 1/2|one and one-half|2|two|18)\s*(%|percent)[^.]{0,30}(per )?(month|annum|year|late|interest)'],
+  array['waives?[^.]{0,60}(interest|prompt payment|chapter 2251)', 'net\s*(45|60|75|90)\M', '\m(45|60|75|90|forty-five|sixty|seventy-five|ninety)\M\)? (calendar |business )?days[^.]{0,40}(invoice|receipt)', 'net\s+(forty-five|sixty|seventy-five|ninety)', '(1\.5|1 1/2|one and one-half|2|two|18)\s*(%|percent)[^.]{0,30}(per )?(month|annum|year|late|interest)'],
   'State law sets when a payment is late (the 31st day, or the 46th when the board meets once a month or less) and the interest. The vendor cannot waive it.',
   'Change the payment clause to follow the prompt payment law.', null, false,
   'Tex. Gov''t Code §§ 2251.021, 2251.025, 2251.004', 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.2251.htm', '2026-12-22', 'Confirmed', 'Whether a contract may set a higher rate than the law''s is a question for counsel.'),
-('TX-BONDPAY', 240, 'Texas law', 'Payment bond', 'words', '{"types": ["Construction or repair"], "over": 25000}', array['payment bond'],
+('TX-BONDPAY', 240, 'Texas law', 'Payment bond', 'words', '{"types": ["Construction or repair"], "over": 25000}', array['(?<!\m(no|without)\M (?!later)[^.]{0,40})payment bond(?![^.]{0,60}(not (be )?(required|needed)|waived))'],
   'A public works contract over $25,000 has a payment bond.', 'Add the payment bond and get it before work starts.', null, false,
   'Tex. Gov''t Code § 2253.021', 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.2253.htm', '2026-12-22', 'Confirmed', null),
-('TX-BONDPERF', 250, 'Texas law', 'Performance bond', 'words', '{"types": ["Construction or repair"], "over": 100000}', array['performance bond'],
+('TX-BONDPERF', 250, 'Texas law', 'Performance bond', 'words', '{"types": ["Construction or repair"], "over": 100000}', array['(?<!\m(no|without)\M (?!later)[^.]{0,40})performance bond(?![^.]{0,60}(not (be )?(required|needed)|waived))'],
   'A public works contract over $100,000 has a performance bond.', 'Add the performance bond and get it before work starts.', null, false,
   'Tex. Gov''t Code § 2253.021', 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.2253.htm', '2026-12-22', 'Confirmed', null),
 ('TX-WAGES', 260, 'Texas law', 'Prevailing wage rates', 'words', '{"types": ["Construction or repair"]}', array['prevailing (rate|wage)|wage (rates?|determination|scale)', '\$\s?60|sixty dollars'],
@@ -159,7 +159,7 @@ insert into contract_rules (id, sort, area, name, kind, applies, look_for, says,
   'On a building or construction contract the contractor certifies in writing that it covers every employee on the project with workers'' compensation, and gets the same from each subcontractor.',
   'Add the certification.', null, false,
   'Tex. Labor Code § 406.096', 'https://statutes.capitol.texas.gov/Docs/LA/htm/LA.406.htm', '2026-12-22', 'Confirmed', null),
-('TX-RETAINAGE', 280, 'Texas law', 'Retainage', 'words', '{"types": ["Construction or repair"], "min": 400000}', array['retainage'],
+('TX-RETAINAGE', 280, 'Texas law', 'Retainage', 'words', '{"types": ["Construction or repair"], "min": 400000}', array['(?<!\mno\M[^.]{0,20})retainage(?![^.]{0,60}(not (be )?(withheld|held|required)|waived))'],
   'A public works contract of $400,000 or more says how retainage works. It is at most 10 percent, or 5 percent when the contract is $5 million or more.',
   'Add the retainage terms and check the rate.', null, false,
   'Tex. Gov''t Code § 2252.032', 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.2252.htm', '2026-12-22', 'Confirmed', null),
@@ -184,7 +184,7 @@ insert into contract_rules (id, sort, area, name, kind, applies, look_for, says,
   'Add what is missing, and put it on the board''s agenda.', null, false,
   'Tex. Gov''t Code § 791.011', 'https://statutes.capitol.texas.gov/Docs/GV/htm/GV.791.htm', '2026-12-22', 'Confirmed', null),
 ('TX-OTHERSTATE', 340, 'Texas law', 'Another state''s law or courts', 'avoid', '{}',
-  array['laws of (the )?(state|commonwealth) of (?!texas)[a-z]+', '(courts?|venue|arbitration)[^.]{0,80}\m(alabama|arizona|california|colorado|connecticut|delaware|florida|georgia|illinois|indiana|maryland|massachusetts|michigan|minnesota|missouri|nevada|new jersey|new york|north carolina|ohio|oregon|pennsylvania|tennessee|utah|virginia|washington|wisconsin)\M'],
+  array['laws of (the )?(state|commonwealth) of (?!texas)[a-z]+', '(governed by|laws? of|jurisdiction|courts?|venue|arbitration)[^.]{0,80}\m(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)\M(?! county)'],
   'A construction contract on Texas property that uses another state''s law or courts is void on that point. On any other contract it puts a dispute in front of a court far from the district.',
   'Change it to Texas law, with venue in the district''s county.', null, true,
   'Tex. Bus. & Com. Code § 272.001', 'https://statutes.capitol.texas.gov/Docs/BC/htm/BC.272.htm', '2026-12-22', 'Confirmed', null),
@@ -194,12 +194,12 @@ insert into contract_rules (id, sort, area, name, kind, applies, look_for, says,
   'Ask counsel to take it out or lengthen it.', null, true,
   'Tex. Civ. Prac. & Rem. Code §§ 16.070, 16.071', 'https://statutes.capitol.texas.gov/Docs/CP/htm/CP.16.htm', '2026-12-22', 'Confirmed', 'How this meets the Local Government Code''s own claim procedures (§ 271.154) is for counsel.'),
 ('TX-INDEMNITY', 360, 'Texas law', 'The district promising to cover the vendor', 'avoid', '{}',
-  array['(district|customer|client|owner|school|you|licensee|subscriber)[^.]{0,60}(shall|will|agrees? to|must)[^.]{0,40}(indemnify|hold harmless|defend)'],
+  array['(district|customer|client|owner|school|you|licensee|subscriber|buyer|purchaser|lessee|renter|tenant)[^.]{0,60}(shall|will|agrees? to|must)[^.]{0,40}(indemnify|hold harmless|defend)'],
   'The constitution limits a district''s power to lend its credit or give public money. A promise to indemnify a vendor raises that question.',
   'Ask counsel to strike it.', null, true,
   'Tex. Const. art. III, § 52(a)', 'https://statutes.capitol.texas.gov/Docs/CN/htm/CN.3.htm', '2026-12-22', 'Confirmed', 'The section does not name school districts. What it means for this clause is counsel''s answer.'),
 ('TX-IMMUNITY', 370, 'Texas law', 'Immunity and damages', 'avoid', '{}',
-  array['waives?[^.]{0,40}(sovereign|governmental) immunity', '(district|customer|client|owner)[^.]{0,80}liable for[^.]{0,60}(consequential|exemplary|punitive)'],
+  array['(?<!\m(not|nothing|no)\M[^.]{0,80})waives?[^.]{0,40}(sovereign|governmental) immunity', '(district|customer|client|owner)[^.]{0,80}liable for[^.]{0,60}(consequential|exemplary|punitive)'],
   'The law already sets how far a district''s immunity is waived on a contract, and leaves out most consequential and exemplary damages. A clause that goes further gives that up.',
   'Ask counsel to strike it.', null, true,
   'Tex. Local Gov''t Code §§ 271.151 to 271.154', 'https://statutes.capitol.texas.gov/Docs/LG/htm/LG.271.htm', '2026-12-22', 'Confirmed', null),
@@ -259,7 +259,7 @@ insert into contract_rules (id, sort, area, name, kind, applies, look_for, says,
   'Every contract under a federal award carries the domestic preference rule.',
   'Add the clause that names 2 CFR 200.322.', null, false,
   '2 CFR § 200.322', 'https://www.ecfr.gov/current/title-2/subtitle-A/chapter-II/part-200/subpart-D/subject-group-ECFR45ddd4419ad436d/section-200.322', '2026-12-22', 'Confirmed', null),
-('GP-RENEW', 700, 'Good practice', 'Renews by itself', 'avoid', '{}', array['(automatic(ally)?|auto-?)\s?(be )?(renew|extend)\w*', 'shall renew (for|unless)'],
+('GP-RENEW', 700, 'Good practice', 'Renews by itself', 'avoid', '{}', array['(automatic(ally)?|auto-?)\s?(be )?(renew|extend)\w*', '(renew|extend)\w*[^.]{0,30}automatically', 'shall renew (for|unless)'],
   'A contract that renews by itself can run past what the board approved.',
   'Take it out, or note the day notice is due and who gives it.', null, false, 'Not a rule of law', null, null, 'Confirmed', null),
 ('GP-PRICE', 710, 'Good practice', 'Price can change', 'avoid', '{}', array['(may|reserves the right to)[^.]{0,40}(increase|adjust|change|modify)[^.]{0,40}(price|rate|fee|charge)s?'],
@@ -283,6 +283,8 @@ create table contract_local_rules (
   entered_at    timestamptz not null default now(),
   confirmed_by  uuid references people(id),
   confirmed_at  timestamptz,
+  replaces      uuid references contract_local_rules(id),   -- a change to a confirmed rule waits beside it; the confirmed one stays in force until then
+  retire_by     uuid references people(id),                 -- who asked to take a confirmed rule out; someone else agrees
   check (status <> 'Confirmed' or (confirmed_by is not null and confirmed_by <> entered_by))
 );
 select _org_table('contract_local_rules');
@@ -304,11 +306,12 @@ create table contract_reviews (
   history       jsonb not null default '[]',  -- [{what, by, at, note}]
   status        text not null default 'In review' check (status in ('In review', 'Sent back', 'Cleared', 'Withdrawn')),
   sent_by       uuid not null references people(id),
+  submitters    uuid[] not null,          -- everyone who put in a copy; none of them answers or clears it
   sent_at       timestamptz not null default now(),
   decided_by    uuid references people(id),
   decided_at    timestamptz,
   decided_note  text,
-  result        jsonb                     -- every check as it stood when it was cleared
+  result        jsonb                     -- every check as it stood when it was last sent in, answered or cleared
 );
 select _org_table('contract_reviews');
 select _legal_hold_guard_on('contract_reviews');
@@ -432,9 +435,12 @@ begin
   select count(*) into n from regexp_matches(flat, '\m(by|signature|signed)\s*:|authorized (signature|representative)', 'gi') z;
   r := r || jsonb_build_object('id', 'C-SIGN', 'area', 'Is it complete?', 'name', 'A place for both sides to sign', 'state', case when n >= 2 then 'Found' when n = 1 then 'A person decides' else 'Missing' end,
     'says', case when n >= 2 then 'There are signature lines for both sides.' when n = 1 then 'K12 Stack found one signature line. Two are expected.' else 'K12 Stack found no signature lines.' end, 'fix', 'Add a signature block for each side, with the name and title of who signs.');
-  select string_agg(distinct initcap(z.w) || ' ' || upper(z.l), ', ') into hit from (
-    select y[1] w, y[2] l from regexp_matches(flat, '\m(exhibit|attachment|appendix|schedule|addendum)\s+"?([A-Z]|[0-9]{1,2})\M', 'gi') y) z
-   where (z.l ~ '^[0-9]' or z.l = upper(z.l)) and not exists (select 1 from _doc_lines(p_words) d where length(d.l) <= 110 and d.l ~* ('^\W*' || z.w || '\s+"?' || z.l || '\M') and d.l !~ '[a-z]{3}[.;]$');
+  with here as materialized (
+    select lower(h[1]) w, upper(h[2]) l from _doc_lines(p_words) d, regexp_match(d.l, '^\W*(exhibit|attachment|appendix|schedule|addendum)\s+"?([A-Z]|[0-9]{1,2})\M', 'i') h
+     where length(d.l) <= 110 and h is not null and d.l !~ '[a-z]{3}[.;]$'),
+  named as (select distinct lower(y[1]) w, y[2] l from regexp_matches(flat, '\m(exhibit|attachment|appendix|schedule|addendum)\s+"?([A-Z]|[0-9]{1,2})\M', 'gi') y)
+  select string_agg(initcap(z.w) || ' ' || z.l, ', ' order by z.w, z.l) into hit from named z
+   where z.l = upper(z.l) and not exists (select 1 from here where here.w = z.w and here.l = z.l);
   r := r || jsonb_build_object('id', 'C-EXHIBITS', 'area', 'Is it complete?', 'name', 'Attachments', 'state', case when hit is null then 'Found' else 'Missing' end, 'found', hit,
     'says', case when hit is null then 'Every attachment the contract names is in the file, or it names none.' else format('The contract names %s, and K12 Stack did not find %s in the file.', hit, case when hit like '%,%' then 'them' else 'it' end) end, 'fix', 'Add the missing pages, or take the mention out.');
   select max(z[2]::int), count(distinct z[1]) into n, n2 from regexp_matches(flat, '\mpage\s+([0-9]{1,3})\s+of\s+([0-9]{1,3})\M', 'gi') z;
@@ -475,20 +481,20 @@ begin
     select * into ct from contract_status c where c.key = p_facts ->> 'contract';
     if ct.key is not null then
       r := r || jsonb_build_object('id', 'A-CONTRACT', 'area', 'Is it accurate?', 'name', 'The contract on file', 'state',
-        case when (select vendor from contract_terms where contract = ct.contract) <> p_vendor then 'Problem' when coalesce(amt, 0) > ct.nte then 'Problem' when e > ct.ends then 'Problem' else 'Found' end,
+        case when (select vendor from contract_terms where contract = ct.contract) <> p_vendor then 'Problem' when coalesce(amt, 0) > ct.remaining then 'Problem' when e > ct.ends then 'Problem' else 'Found' end,
         'says', case when (select vendor from contract_terms where contract = ct.contract) <> p_vendor then format('%s is with %s, not this vendor.', ct.key, ct.vendor)
-                     when coalesce(amt, 0) > ct.nte then format('%s has a board limit of %s. This is %s.', ct.key, money_text(ct.nte), money_text(amt))
-                     when e > ct.ends then format('%s ends %s. This one runs past it.', ct.key, to_char(ct.ends, 'FMMonth FMDD, YYYY')) else format('It fits %s: board limit %s, ending %s.', ct.key, money_text(ct.nte), to_char(ct.ends, 'FMMonth FMDD, YYYY')) end,
+                     when coalesce(amt, 0) > ct.remaining then format('%s has %s left of its %s limit. This is %s.', ct.key, money_text(ct.remaining), money_text(ct.nte), money_text(amt))
+                     when e > ct.ends then format('%s ends %s. This one runs past it.', ct.key, to_char(ct.ends, 'FMMonth FMDD, YYYY')) else format('It fits %s: %s left of its %s limit, ending %s.', ct.key, money_text(ct.remaining), money_text(ct.nte), to_char(ct.ends, 'FMMonth FMDD, YYYY')) end,
         'fix', 'Correct the entry, or take the change to the board.');
     end if;
   end if;
 
   -- ---------------------------------------------------------------- do the purchasing rules allow it?
   if amt >= coalesce(board_threshold(), 'infinity') then
-    r := r || jsonb_build_object('id', 'P-BOARD', 'area', 'Purchasing rules', 'name', 'Board approval', 'state', case when nullif(trim(p_facts ->> 'board_action'), '') is null then 'Missing' else 'Found' end,
+    r := r || jsonb_build_object('id', 'P-BOARD', 'area', 'Purchasing rules', 'name', 'Board approval', 'state', case when nullif(trim(p_facts ->> 'board_action'), '') is null then 'Missing' else 'A person decides' end,
       'says', case when nullif(trim(p_facts ->> 'board_action'), '') is null then format('Your district sends contracts of %s or more to the board. No board action was entered.', money_text(board_threshold()))
-                   else format('Entered: %s. Your district''s limit is %s.', p_facts ->> 'board_action', money_text(board_threshold())) end,
-      'fix', 'Put it on the agenda. Nobody signs before the board acts.', 'cite', 'The district''s own setting, Board approval amount');
+                   else format('Entered: %s. Your district sends contracts of %s or more to the board.', p_facts ->> 'board_action', money_text(board_threshold())) end,
+      'fix', case when nullif(trim(p_facts ->> 'board_action'), '') is null then 'Put it on the agenda. Nobody signs before the board acts.' else 'Check it against the board''s minutes: this vendor, this amount, approved.' end, 'cite', 'The district''s own setting, Board approval amount');
   end if;
   spent := vendor_12mo(p_vendor);
   r := r || (case
@@ -544,7 +550,6 @@ begin
     if q in ('Missing', 'Problem') and k.applies ? 'students' and coalesce(p_facts ->> 'students', 'Not sure') = 'Not sure' then q := 'A person decides'; end if;
     if q = 'A person decides' and k.kind = 'paper' then
       if k.paper is not null then select c.status into filed from vendor_compliance c where c.vendor = p_vendor and c.kind = k.paper; end if;
-      if k.id = 'TX-FELONY' and hit is not null then q := 'Found'; end if;
       if k.id = 'TX-1295' then q := case when filed = 'On file' then 'A person decides' else 'Missing' end; end if;
       if k.id = 'TX-CIQ' and filed = 'On file' then q := 'Found'; end if;
     end if;
@@ -552,6 +557,7 @@ begin
       'says', case when why is not null then why
                    when q = 'Problem' and k.kind = 'words' then 'Part of it is in the contract and part is not. ' || k.says
                    when k.id = 'TX-1295' and q = 'A person decides' then 'One is on file. Check that it is for this contract. ' || k.says
+                   when k.id = 'TX-FELONY' and hit is not null then 'The contract mentions it. Check that it is the vendor''s own statement. ' || k.says
                    when k.id = 'TX-CIQ' and q = 'Found' then 'One is on file. ' || k.says
                    when q = 'None found' then 'K12 Stack did not find this in the contract.'
                    when q in ('Missing', 'Problem') and k.applies ? 'strict' and coalesce(p_facts ->> 'employees', 'Not sure') = 'Not sure' then k.says || ' The sender was not sure how many employees this vendor has.'
@@ -561,7 +567,7 @@ begin
   end loop;
 
   -- ---------------------------------------------------------------- the district's own rules
-  for k in select * from contract_local_rules where status <> 'Retired' order by title loop
+  for k in select * from contract_local_rules where status <> 'Retired' and not (status = 'Not confirmed' and replaces is not null) order by title loop
     q := null; hit := null; miss := 0;
     if amt < k.min_amount then q := 'Does not apply'; why := format('It starts at %s.', money_text(k.min_amount));
     elsif cardinality(k.types) > 0 and not t = any (k.types) then q := 'Does not apply'; why := format('It is for %s.', lower(array_to_string(k.types, ', ')));
@@ -578,25 +584,25 @@ begin
   return r;
 end $$;
 
--- Findings with the answers people gave. An answer holds only while the finding stands as it did.
+-- Findings with the answers people gave. An answer holds only while the finding stands as it did, for the same vendor; one
+-- a person decided by looking also needs the same file and the same facts. Nobody's answer counts on a contract they sent in.
 create or replace function _contract_marked(p_review contract_reviews) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(f.x || jsonb_strip_nulls(jsonb_build_object('mark', f.mk,
-           'answer', case when a.mark = f.mk then a.answer end, 'answer_note', case when a.mark = f.mk then a.note end,
-           'answer_by', case when a.mark = f.mk then (select full_name from people where id = a.answered_by) end, 'answer_at', case when a.mark = f.mk then a.answered_at end,
-           'open', case when f.x ->> 'state' in ('Missing', 'Problem', 'A person decides') and (a.mark is distinct from f.mk or a.answer in ('Fix it', 'Ask counsel')) then true end)) order by f.o), '[]')
-    from (select x, o, md5(concat_ws('|', x ->> 'state', x ->> 'found')) mk from jsonb_array_elements(_contract_findings(p_review.words, p_review.facts, p_review.pages, p_review.vendor)) with ordinality t(x, o)) f
-    left join contract_review_answers a on a.review = p_review.id and a.finding = f.x ->> 'id'
+  select coalesce(jsonb_agg(f.x || jsonb_strip_nulls(jsonb_build_object('mark', f.mk, 'answer', a.answer, 'answer_note', a.note, 'answer_by', (select full_name from people where id = a.answered_by), 'answer_at', a.answered_at,
+           'open', case when f.x ->> 'state' in ('Missing', 'Problem', 'A person decides') and (a.answer is null or a.answer in ('Fix it', 'Ask counsel')) then true end)) order by f.o), '[]')
+    from (select x, o, md5(concat_ws('|', x ->> 'state', x ->> 'found', x ->> 'says', p_review.vendor, case when x ->> 'state' = 'A person decides' then p_review.sha256 || p_review.facts::text end)) mk
+            from jsonb_array_elements(_contract_findings(p_review.words, p_review.facts, p_review.pages, p_review.vendor)) with ordinality t(x, o)) f
+    left join contract_review_answers a on a.review = p_review.id and a.finding = f.x ->> 'id' and a.mark = f.mk and not a.answered_by = any (p_review.submitters)
 $$;
 create or replace function _contract_open(p_findings jsonb) returns int language sql immutable set search_path = public as $$
   select count(*)::int from jsonb_array_elements(p_findings) x where coalesce((x ->> 'open')::boolean, false) $$;
 create or replace function _contract_things(n int) returns text language sql immutable set search_path = public as $$
   select case n when 0 then 'nothing' when 1 then '1 thing' else n || ' things' end $$;
-create or replace function _contract_reviewer(p_person uuid, p_sent_by uuid default null) returns boolean
+create or replace function _contract_reviewer(p_person uuid, p_sent_by uuid[] default '{}') returns boolean
 language sql stable security definer set search_path = public as $$
-  select check_authority(p_person, 'procurement.contract.review', dept_for('purchasing'), null, case when p_sent_by is null then '{}' else array[p_sent_by] end) is null $$;
+  select check_authority(p_person, 'procurement.contract.review', dept_for('purchasing'), null, coalesce(p_sent_by, '{}')) is null $$;
 revoke all on function _contract_types(), _contract_methods(), _contract_words(text), _contract_flat(text), _contract_near(text, text), _contract_dates(text), _contract_skips(jsonb, jsonb, text),
-  _contract_findings(text, jsonb, jsonb, uuid), _contract_marked(contract_reviews), _contract_open(jsonb), _contract_things(int), _contract_reviewer(uuid, uuid) from public, anon, authenticated;
+  _contract_findings(text, jsonb, jsonb, uuid), _contract_marked(contract_reviews), _contract_open(jsonb), _contract_things(int), _contract_reviewer(uuid, uuid[]) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------- sending one in
 create or replace function contract_review_form(p_text text default null, p_name text default null, p_id text default null) returns jsonb
@@ -605,7 +611,7 @@ declare me uuid := current_person_id(); flat text := _contract_flat(p_text); fit
 begin
   if me is null or coalesce(current_level(), -1) not between 1 and 5 then return jsonb_build_object('allowed', false, 'reason', 'Only district staff send in contracts.'); end if;
   if p_id is not null then
-    select * into x from contract_reviews where id = p_id and (sent_by = me or _contract_reviewer(me));
+    select * into x from contract_reviews where id = p_id and (me = any (submitters) or _contract_reviewer(me));
     if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not one you sent in.'); end if;
   end if;
   select * into fit from _vendor_fits(left(p_text, 6000)) limit 1;
@@ -644,17 +650,18 @@ begin
   if not coalesce(p_facts ->> 'method', '') = any (_contract_methods()) then return jsonb_build_object('allowed', false, 'reason', 'Choose how the vendor was chosen. If that has not happened, choose Not chosen yet.'); end if;
   begin a := round((p_facts ->> 'amount')::numeric, 2); s := nullif(p_facts ->> 'starts', '')::date; e := nullif(p_facts ->> 'ends', '')::date; exception when others then
     return jsonb_build_object('allowed', false, 'reason', 'Check the amount and the dates.'); end;
-  if a is null or a < 0 then return jsonb_build_object('allowed', false, 'reason', 'Enter the most this contract can cost. If it costs nothing, enter 0.'); end if;
-  if s is null or e is null then return jsonb_build_object('allowed', false, 'reason', 'Enter when it starts and when it ends.'); end if;
+  if a is null or a < 0 or a >= 1000000000000 then return jsonb_build_object('allowed', false, 'reason', 'Enter the most this contract can cost. If it costs nothing, enter 0.'); end if;
+  if s is null or e is null or s < '1990-01-01' or e > '2199-12-31' then return jsonb_build_object('allowed', false, 'reason', 'Enter when it starts and when it ends.'); end if;
   if e < s then return jsonb_build_object('allowed', false, 'reason', 'It ends before it starts. Check the dates.'); end if;
   f := jsonb_strip_nulls(jsonb_build_object('type', p_facts ->> 'type', 'amount', a, 'starts', s, 'ends', e, 'method', p_facts ->> 'method',
     'vendor_kind', case when p_facts ->> 'vendor_kind' in ('Company', 'Publicly held company', 'Sole proprietor', 'Nonprofit', 'Government') then p_facts ->> 'vendor_kind' else 'Not sure' end,
     'employees', case when p_facts ->> 'employees' in ('Yes', 'No') then p_facts ->> 'employees' else 'Not sure' end, 'federal', case when p_facts ->> 'federal' in ('Yes', 'No') then p_facts ->> 'federal' else 'Not sure' end,
     'students', case when p_facts ->> 'students' in ('Yes', 'No') then p_facts ->> 'students' else 'Not sure' end,
     'board_action', nullif(left(trim(p_facts ->> 'board_action'), 200), ''), 'contract', (select r.key from contract_terms t join records r on r.id = t.contract where r.key = p_facts ->> 'contract')));
+  perform _doc_lock(p_doc);
   if p_id is not null then
     select * into x from contract_reviews where id = p_id and org_id = current_org() for update;
-    if not found or not (x.sent_by = me or _contract_reviewer(me)) then return jsonb_build_object('allowed', false, 'reason', 'That contract is not one you sent in.'); end if;
+    if not found or not (me = any (x.submitters) or _contract_reviewer(me)) then return jsonb_build_object('allowed', false, 'reason', 'That contract is not one you sent in.'); end if;
     if x.status in ('Cleared', 'Withdrawn') then return jsonb_build_object('allowed', false, 'reason', format('%s is %s. Send the new copy in as a new contract.', p_id, lower(x.status))); end if;
   end if;
   select id into other from contract_reviews where sha256 = lower(p_doc ->> 'sha256') and status in ('In review', 'Cleared') and id is distinct from p_id limit 1;
@@ -665,22 +672,23 @@ begin
     'tracked', case when p_pages ->> 'tracked' ~ '^[0-9]{1,5}$' then (p_pages ->> 'tracked')::int end, 'comments', case when p_pages ->> 'comments' ~ '^[0-9]{1,5}$' then (p_pages ->> 'comments')::int end));
   if length(trim(words)) < 200 and not p_pages ? 'unread' then p_pages := p_pages || jsonb_build_object('unread', greatest(coalesce((p_pages ->> 'count')::int, 1), 1), 'count', greatest(coalesce((p_pages ->> 'count')::int, 1), 1)); end if;
   if p_id is null then
-    insert into contract_reviews (title, vendor, facts, document, sha256, file_ext, words, pages, sent_by, history)
-      values (left(trim(p_facts ->> 'title'), 160), ven.id, f, (doc ->> 'id')::uuid, lower(p_doc ->> 'sha256'), lower(p_doc ->> 'ext'), words, p_pages, me,
+    insert into contract_reviews (title, vendor, facts, document, sha256, file_ext, words, pages, sent_by, submitters, history)
+      values (left(trim(p_facts ->> 'title'), 160), ven.id, f, (doc ->> 'id')::uuid, lower(p_doc ->> 'sha256'), lower(p_doc ->> 'ext'), words, p_pages, me, array[me],
               jsonb_build_array(jsonb_build_object('what', 'Sent in', 'by', (select full_name from people where id = me), 'at', now()))) returning * into x;
   else
     update contract_reviews set title = left(trim(p_facts ->> 'title'), 160), vendor = ven.id, facts = f, document = (doc ->> 'id')::uuid, sha256 = lower(p_doc ->> 'sha256'), file_ext = lower(p_doc ->> 'ext'), words = _contract_words(p_text),
            pages = p_pages, version = version + 1, status = 'In review', decided_by = null, decided_at = null, decided_note = null,
            -- Whoever puts in a copy answers for it: a reviewer who replaces the file does not clear it.
-           sent_by = me, sent_at = now(),
+           sent_by = me, submitters = case when me = any (submitters) then submitters else submitters || me end, sent_at = now(),
            history = history || jsonb_build_array(jsonb_build_object('what', 'New copy sent in', 'by', (select full_name from people where id = me), 'at', now())) where id = p_id returning * into x;
   end if;
-  n := _contract_open(_contract_marked(x));
-  for who in select w.id from _who_may('procurement.contract.review', dept_for('purchasing'), null, array[me]) w loop
+  update contract_reviews set result = _contract_marked(x) where id = x.id returning * into x;
+  n := _contract_open(x.result);
+  for who in select w.id from _who_may('procurement.contract.review', dept_for('purchasing'), null, x.submitters) w loop
     perform notify(who, 'procurement.contract_review', jsonb_build_object('sender', (select full_name from people where id = me), 'title', x.title, 'vendor', ven.name, 'open', initcap(left(_contract_things(n), 1)) || substr(_contract_things(n), 2)));
   end loop;
   perform write_audit('procurement.contract.submit', 'Allowed', format('%s version %s, %s', x.id, x.version, left(x.sha256, 12)));
-  select coalesce(jsonb_agg(jsonb_build_object('name', w.full_name, 'title', w.title)), '[]') into buyers from _who_may('procurement.contract.review', dept_for('purchasing'), null, array[me]) w;
+  select coalesce(jsonb_agg(jsonb_build_object('name', w.full_name, 'title', w.title)), '[]') into buyers from _who_may('procurement.contract.review', dept_for('purchasing'), null, x.submitters) w;
   return jsonb_build_object('allowed', true, 'id', x.id, 'open', n, 'document', doc -> 'id',
     'say', format('%s is in review. K12 Stack found %s to look at.', x.title, _contract_things(n)),
     'next', case when jsonb_array_length(buyers) > 0 then 'Waiting on ' || _who_words(buyers) || '.' else 'Nobody in Purchasing can review it yet. Ask the CFO to name someone.' end);
@@ -696,34 +704,43 @@ begin
   return jsonb_build_object('allowed', true, 'reviewer', _contract_reviewer(me), 'rules', check_authority(me, 'procurement.contract.rules', dept_for('purchasing')) is null, 'required', coalesce(_setting('contract_review_required')::text, 'true') = 'true',
     'reviews', (select coalesce(jsonb_agg(z.j order by z.o, z.at desc), '[]') from (
       select jsonb_strip_nulls(jsonb_build_object('id', x.id, 'title', x.title, 'vendor', v.name, 'type', x.facts ->> 'type', 'amount', (x.facts ->> 'amount')::numeric, 'status', x.status, 'version', x.version,
-               'open', case when x.status = 'In review' then _contract_open(_contract_marked(x)) end, 'sent_by', p.full_name, 'sent_at', x.sent_at, 'mine', x.sent_by = me, 'note', x.decided_note,
-               'next', case x.status when 'In review' then case when x.sent_by = me then 'Purchasing reviews it.' when _contract_reviewer(me, x.sent_by) then 'Answer what is open, then clear it.' else 'Purchasing reviews it.' end
-                                     when 'Sent back' then case when x.sent_by = me then 'Fix what is listed and send the new copy.' else p.full_name || ' fixes it and sends a new copy.' end
+               'open', case when x.status = 'In review' then _contract_open(x.result) end, 'sent_by', p.full_name, 'sent_at', x.sent_at, 'mine', me = any (x.submitters), 'note', x.decided_note,
+               'next', case x.status when 'In review' then case when _contract_reviewer(me, x.submitters) then 'Answer what is open, then clear it.' else 'Purchasing reviews it.' end
+                                     when 'Sent back' then case when me = any (x.submitters) then 'Fix what is listed and send the new copy.' else p.full_name || ' fixes it and sends a new copy.' end
                                      when 'Cleared' then 'Send it for signature.' end)) j,
              case x.status when 'In review' then 0 when 'Sent back' then 1 when 'Cleared' then 2 else 3 end o, x.sent_at at
-        from contract_reviews x join records v on v.id = x.vendor join people p on p.id = x.sent_by where every_one or x.sent_by = me) z));
+        from contract_reviews x join records v on v.id = x.vendor join people p on p.id = x.sent_by where every_one or me = any (x.submitters)) z));
 end $$;
 
 create or replace function contract_review(p_id text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare me uuid := current_person_id(); x contract_reviews; f jsonb; may boolean; doc documents;
+declare me uuid := current_person_id(); x contract_reviews; f jsonb; may boolean; doc documents; mine boolean;
 begin
   select * into x from contract_reviews where id = p_id and org_id = current_org();
-  if me is null or not found or not (x.sent_by = me or person_rank(me, dept_for('purchasing')) >= 1 or person_rank(me, dept_for('accounts_payable')) >= 1 or current_level() = 5 or chief_over(me, dept_for('purchasing'))) then
+  mine := me = any (x.submitters);
+  if me is null or x.id is null or not (mine or person_rank(me, dept_for('purchasing')) >= 1 or person_rank(me, dept_for('accounts_payable')) >= 1 or current_level() = 5 or chief_over(me, dept_for('purchasing'))) then
     return jsonb_build_object('allowed', false, 'reason', 'That contract is not one you can see. Purchasing and whoever sent it in can.');
   end if;
   f := case when x.status = 'Cleared' then x.result else _contract_marked(x) end;
-  may := x.status = 'In review' and _contract_reviewer(me, x.sent_by);
+  may := x.status = 'In review' and _contract_reviewer(me, x.submitters);
   select * into doc from documents where id = x.document;
   return jsonb_strip_nulls(jsonb_build_object('allowed', true, 'id', x.id, 'title', x.title, 'vendor', (select name from records where id = x.vendor), 'facts', x.facts, 'status', x.status, 'version', x.version, 'pages', x.pages,
-    'sent_by', (select full_name from people where id = x.sent_by), 'sent_at', x.sent_at, 'mine', x.sent_by = me, 'decided_by', (select full_name from people where id = x.decided_by), 'decided_at', x.decided_at, 'note', x.decided_note,
+    'sent_by', (select full_name from people where id = x.sent_by), 'sent_at', x.sent_at, 'mine', mine, 'decided_by', (select full_name from people where id = x.decided_by), 'decided_at', x.decided_at, 'note', x.decided_note,
     'file', jsonb_build_object('id', doc.id, 'path', doc.storage_path, 'ext', x.file_ext, 'sha256', x.sha256), 'history', x.history, 'findings', f, 'open', _contract_open(f),
     'counts', (select jsonb_object_agg(s, n) from (select y ->> 'state' s, count(*) n from jsonb_array_elements(f) y group by 1) z),
-    'may', jsonb_build_object('answer', may, 'clear', may and _contract_open(f) = 0, 'send_back', may, 'replace', x.status in ('In review', 'Sent back') and (x.sent_by = me or _contract_reviewer(me)), 'withdraw', x.status in ('In review', 'Sent back') and x.sent_by = me,
+    'may', jsonb_build_object('answer', may, 'clear', may and _contract_open(f) = 0, 'send_back', may or (x.status = 'Cleared' and _contract_reviewer(me, x.submitters) and not _contract_out(x.sha256)),
+                              'replace', x.status in ('In review', 'Sent back') and (mine or _contract_reviewer(me)), 'withdraw', x.status in ('In review', 'Sent back') and mine,
                               'sign', x.status = 'Cleared' and check_authority(me, 'core.signatures.send', null) is null),
-    'why_not', case when x.status = 'In review' and x.sent_by = me then 'You sent this one in, so someone else in Purchasing reviews it.' when x.status = 'In review' and not may then 'Purchasing answers these.' end,
-    'about', 'K12 Stack looks for words and compares facts. It supports your counsel and Purchasing and does not replace them. A check marked Found means the words are there, not that they are enough.'));
+    'why_not', case when x.status = 'In review' and mine then 'You sent this one in, so someone else in Purchasing reviews it.' when x.status = 'In review' and not may then 'Purchasing answers these.' end,
+    'about', 'K12 Stack looks for words and compares facts. It supports your counsel and Purchasing and does not replace them. A check marked Found means the words are there, not that they are enough. The words were read on the sender''s own device, so read the file itself before it is cleared.'));
 end $$;
+
+-- The checks as they stood when the contract was last sent in, answered or cleared, for a list that shows many at once.
+create or replace function contract_review_saved(p_id text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select x.result from contract_reviews x where x.id = p_id and x.org_id = current_org()
+    and (current_person_id() = any (x.submitters) or person_rank(current_person_id(), dept_for('purchasing')) >= 1 or person_rank(current_person_id(), dept_for('accounts_payable')) >= 1
+         or current_level() = 5 or chief_over(current_person_id(), dept_for('purchasing')))), '[]') $$;
 
 -- ---------------------------------------------------------------- deciding
 create or replace function answer_contract_finding(p_id text, p_finding text, p_answer text, p_note text default null) returns jsonb
@@ -732,7 +749,7 @@ declare me uuid := current_person_id(); x contract_reviews; a jsonb; f jsonb; no
 begin
   select * into x from contract_reviews where id = p_id and org_id = current_org() for update;
   if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not in review.'); end if;
-  a := authorize('procurement.contract.review', dept_for('purchasing'), null, array[x.sent_by]);
+  a := authorize('procurement.contract.review', dept_for('purchasing'), null, x.submitters);
   if not (a ->> 'allowed')::boolean then return a; end if;
   if x.status <> 'In review' then return jsonb_build_object('allowed', false, 'reason', format('%s is %s, so its answers no longer change.', p_id, lower(x.status))); end if;
   select y into f from jsonb_array_elements(_contract_marked(x)) y where y ->> 'id' = p_finding;
@@ -747,7 +764,8 @@ begin
   end if;
   insert into contract_review_answers (review, finding, mark, answer, note, answered_by) values (p_id, p_finding, f ->> 'mark', p_answer, note, me)
     on conflict (review, finding) do update set mark = excluded.mark, answer = excluded.answer, note = excluded.note, answered_by = excluded.answered_by, answered_at = now();
-  return a || jsonb_build_object('id', p_id, 'open', _contract_open(_contract_marked(x)));
+  update contract_reviews set result = _contract_marked(x) where id = p_id returning * into x;
+  return a || jsonb_build_object('id', p_id, 'open', _contract_open(x.result));
 end $$;
 
 create or replace function clear_contract_review(p_id text, p_note text default null) returns jsonb
@@ -756,7 +774,7 @@ declare me uuid := current_person_id(); x contract_reviews; a jsonb; f jsonb; n 
 begin
   select * into x from contract_reviews where id = p_id and org_id = current_org() for update;
   if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not in review.'); end if;
-  a := authorize('procurement.contract.review', dept_for('purchasing'), null, array[x.sent_by]);
+  a := authorize('procurement.contract.review', dept_for('purchasing'), null, x.submitters);
   if not (a ->> 'allowed')::boolean then return a; end if;
   if x.status <> 'In review' then return jsonb_build_object('allowed', false, 'reason', format('%s is already %s.', p_id, lower(x.status))); end if;
   if x.file_ext <> 'pdf' then return refuse('procurement.contract.review', 'What is signed is a PDF. Save the final copy as a PDF, replace the file here, and clear that one.', p_id); end if;
@@ -767,23 +785,30 @@ begin
   end if;
   update contract_reviews set status = 'Cleared', decided_by = me, decided_at = now(), decided_note = nullif(left(trim(p_note), 1000), ''), result = f,
          history = history || jsonb_build_array(jsonb_build_object('what', 'Cleared for signature', 'by', (select full_name from people where id = me), 'at', now())) where id = p_id;
-  perform notify(x.sent_by, 'procurement.contract_review_answer', jsonb_build_object('title', x.title, 'vendor', (select name from records where id = x.vendor), 'status', 'cleared for signature'));
+  perform notify(who, 'procurement.contract_review_answer', jsonb_build_object('title', x.title, 'vendor', (select name from records where id = x.vendor), 'status', 'cleared for signature')) from unnest(x.submitters) who;
   return a || jsonb_build_object('id', p_id, 'status', 'Cleared', 'say', format('%s is cleared. This exact file can be sent for signature.', x.title));
 end $$;
 
+-- Is this file already with the people who sign?
+create or replace function _contract_out(p_sha text) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from sig_envelopes where org_id = current_org() and file_sha256 = p_sha and status in ('Sent', 'Completed') and not sample) $$;
+revoke all on function _contract_out(text) from public, anon, authenticated;
+
+-- Sends one back with the reason. One that was cleared by mistake comes back the same way, until it is out for signature.
 create or replace function send_back_contract(p_id text, p_note text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); x contract_reviews; a jsonb;
 begin
   select * into x from contract_reviews where id = p_id and org_id = current_org() for update;
   if not found then return jsonb_build_object('allowed', false, 'reason', 'That contract is not in review.'); end if;
-  a := authorize('procurement.contract.review', dept_for('purchasing'), null, array[x.sent_by]);
+  a := authorize('procurement.contract.review', dept_for('purchasing'), null, x.submitters);
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if x.status <> 'In review' then return jsonb_build_object('allowed', false, 'reason', format('%s is already %s.', p_id, lower(x.status))); end if;
+  if x.status not in ('In review', 'Cleared') then return jsonb_build_object('allowed', false, 'reason', format('%s is already %s.', p_id, lower(x.status))); end if;
+  if x.status = 'Cleared' and _contract_out(x.sha256) then return refuse('procurement.contract.review', 'This file is already out for signature or signed. Void that envelope in Signatures first.', p_id); end if;
   if nullif(trim(p_note), '') is null then return jsonb_build_object('allowed', false, 'reason', 'Say what needs to change. The sender reads this.'); end if;
   update contract_reviews set status = 'Sent back', decided_by = me, decided_at = now(), decided_note = left(trim(p_note), 1000),
          history = history || jsonb_build_array(jsonb_build_object('what', 'Sent back', 'by', (select full_name from people where id = me), 'at', now(), 'note', left(trim(p_note), 1000))) where id = p_id;
-  perform notify(x.sent_by, 'procurement.contract_review_answer', jsonb_build_object('title', x.title, 'vendor', (select name from records where id = x.vendor), 'status', 'sent back to fix'));
+  perform notify(who, 'procurement.contract_review_answer', jsonb_build_object('title', x.title, 'vendor', (select name from records where id = x.vendor), 'status', 'sent back to fix')) from unnest(x.submitters) who;
   return a || jsonb_build_object('id', p_id, 'status', 'Sent back', 'say', format('%s went back to %s.', x.title, (select full_name from people where id = x.sent_by)));
 end $$;
 
@@ -792,7 +817,7 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); x contract_reviews;
 begin
   select * into x from contract_reviews where id = p_id and org_id = current_org() for update;
-  if me is null or not found or x.sent_by <> me then return jsonb_build_object('allowed', false, 'reason', 'Only the person who sent a contract in can take it back.'); end if;
+  if me is null or not found or not me = any (x.submitters) then return jsonb_build_object('allowed', false, 'reason', 'Only the person who sent a contract in can take it back.'); end if;
   if x.status not in ('In review', 'Sent back') then return jsonb_build_object('allowed', false, 'reason', format('%s is %s.', p_id, lower(x.status))); end if;
   update contract_reviews set status = 'Withdrawn', decided_by = me, decided_at = now(),
          history = history || jsonb_build_array(jsonb_build_object('what', 'Taken back', 'by', (select full_name from people where id = me), 'at', now())) where id = p_id;
@@ -807,14 +832,15 @@ language sql stable security definer set search_path = public as $$
   else jsonb_build_object('allowed', true, 'may', check_authority(current_person_id(), 'procurement.contract.rules', dept_for('purchasing')) is null, 'types', _contract_types(),
     'rules', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', id, 'area', area, 'name', name, 'says', says, 'cite', cite, 'source', source, 'read_on', read_on, 'standing', standing, 'counsel', case when counsel then true end, 'note', note)) order by sort) from contract_rules),
     'local', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', r.id, 'title', r.title, 'asks', r.asks, 'policy', r.policy, 'min_amount', r.min_amount, 'types', r.types, 'phrases', r.phrases, 'fix', r.fix, 'status', r.status,
-                'entered_by', e.full_name, 'mine', r.entered_by = current_person_id(), 'confirmed_by', c.full_name, 'confirmed_at', r.confirmed_at)) order by r.status = 'Retired', r.title), '[]')
+                'entered_by', e.full_name, 'mine', r.entered_by = current_person_id(), 'replaces', r.replaces, 'retire_by', (select full_name from people where id = r.retire_by), 'retire_mine', case when r.retire_by = current_person_id() then true end, 'confirmed_by', c.full_name, 'confirmed_at', r.confirmed_at)) order by r.status = 'Retired', r.title), '[]')
                 from contract_local_rules r join people e on e.id = r.entered_by left join people c on c.id = r.confirmed_by)) end
 $$;
 
--- p_fields: {id, title, asks, policy, min_amount, types, phrases, fix}. A change starts over as not confirmed.
+-- p_fields: {id, title, asks, policy, min_amount, types, phrases, fix}. A change to a confirmed rule waits beside it: the
+-- confirmed one stays in force until someone else confirms the change.
 create or replace function save_contract_local_rule(p_fields jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('procurement.contract.rules', dept_for('purchasing')); rid uuid := nullif(p_fields ->> 'id', '')::uuid; t text[]; ph text[]; n numeric;
+declare a jsonb := authorize('procurement.contract.rules', dept_for('purchasing')); rid uuid := nullif(p_fields ->> 'id', '')::uuid; t text[]; ph text[]; n numeric; was contract_local_rules; swap uuid;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if length(trim(coalesce(p_fields ->> 'title', ''))) not between 3 and 120 then return jsonb_build_object('allowed', false, 'reason', 'Give the rule a short name.'); end if;
@@ -824,18 +850,28 @@ begin
   if not t <@ _contract_types() then return jsonb_build_object('allowed', false, 'reason', 'Choose the kinds of contract from the list.'); end if;
   ph := array(select left(trim(z), 200) from jsonb_array_elements_text(case when jsonb_typeof(p_fields -> 'phrases') = 'array' then p_fields -> 'phrases' else '[]' end) z where trim(z) <> '');
   begin n := coalesce(nullif(p_fields ->> 'min_amount', '')::numeric, 0); exception when others then return jsonb_build_object('allowed', false, 'reason', 'The amount is a number.'); end;
-  if n < 0 then return jsonb_build_object('allowed', false, 'reason', 'The amount is zero or more.'); end if;
+  if n < 0 or n >= 1000000000000 then return jsonb_build_object('allowed', false, 'reason', 'The amount is zero or more.'); end if;
   -- The same name is the same rule, so loading the file twice does not make two.
-  if rid is null then select id into rid from contract_local_rules where lower(title) = lower(trim(p_fields ->> 'title')) and status <> 'Retired'; end if;
+  if rid is null then select id into rid from contract_local_rules where lower(title) = lower(trim(p_fields ->> 'title')) and status <> 'Retired' order by status = 'Not confirmed' desc limit 1; end if;
+  if rid is not null then
+    select * into was from contract_local_rules where id = rid and org_id = current_org() and status <> 'Retired' for update;
+    if not found then return jsonb_build_object('allowed', false, 'reason', 'That rule is not on the list.'); end if;
+    if was.status = 'Confirmed' then
+      if (was.title, was.asks, was.policy, was.min_amount, was.types, was.phrases, coalesce(was.fix, '')) is not distinct from (trim(p_fields ->> 'title'), trim(p_fields ->> 'asks'), trim(p_fields ->> 'policy'), n, t, ph, coalesce(trim(p_fields ->> 'fix'), '')) then
+        return a || jsonb_build_object('id', rid, 'status', 'Confirmed', 'next', 'Nothing changed, so it stays confirmed.');
+      end if;
+      swap := rid; select id into rid from contract_local_rules where replaces = swap and status = 'Not confirmed';
+    end if;
+  end if;
   if rid is null then
-    insert into contract_local_rules (title, asks, policy, min_amount, types, phrases, fix, entered_by)
-      values (trim(p_fields ->> 'title'), trim(p_fields ->> 'asks'), trim(p_fields ->> 'policy'), n, t, ph, nullif(trim(p_fields ->> 'fix'), ''), current_person_id()) returning id into rid;
+    insert into contract_local_rules (title, asks, policy, min_amount, types, phrases, fix, entered_by, replaces)
+      values (trim(p_fields ->> 'title'), trim(p_fields ->> 'asks'), trim(p_fields ->> 'policy'), n, t, ph, nullif(trim(p_fields ->> 'fix'), ''), current_person_id(), swap) returning id into rid;
   else
     update contract_local_rules set title = trim(p_fields ->> 'title'), asks = trim(p_fields ->> 'asks'), policy = trim(p_fields ->> 'policy'), min_amount = n, types = t, phrases = ph, fix = nullif(trim(p_fields ->> 'fix'), ''),
-           status = 'Not confirmed', entered_by = current_person_id(), entered_at = now(), confirmed_by = null, confirmed_at = null where id = rid and status <> 'Retired';
-    if not found then return jsonb_build_object('allowed', false, 'reason', 'That rule is not on the list.'); end if;
+           status = 'Not confirmed', entered_by = current_person_id(), entered_at = now(), confirmed_by = null, confirmed_at = null where id = rid;
   end if;
-  return a || jsonb_build_object('id', rid, 'status', 'Not confirmed', 'next', 'Someone else confirms it against the adopted policy. Until then reviews show it as not confirmed.');
+  return a || jsonb_build_object('id', rid, 'status', 'Not confirmed', 'next', case when exists (select 1 from contract_local_rules where id = rid and replaces is not null)
+    then 'Someone else confirms the change against the adopted policy. Until then reviews use the rule as it was.' else 'Someone else confirms it against the adopted policy. Until then reviews show it as not confirmed.' end);
 end $$;
 
 create or replace function confirm_contract_local_rule(p_id uuid, p_decision text default 'Confirmed') returns jsonb
@@ -847,14 +883,21 @@ begin
   if p_decision is null or p_decision not in ('Confirmed', 'Retired') then return jsonb_build_object('allowed', false, 'reason', 'Confirm the rule or retire it.'); end if;
   a := authorize('procurement.contract.rules', dept_for('purchasing'), null, case when p_decision = 'Confirmed' then array[r.entered_by] else '{}' end);
   if not (a ->> 'allowed')::boolean then return a; end if;
+  -- Taking a confirmed rule out takes two people, as putting it in did.
+  if p_decision = 'Retired' and r.status = 'Confirmed' and coalesce(r.retire_by, current_person_id()) = current_person_id() then
+    update contract_local_rules set retire_by = current_person_id() where id = p_id;
+    return a || jsonb_build_object('id', p_id, 'status', 'Confirmed', 'next', 'Someone else agrees before it comes out. Until then reviews still check it.');
+  end if;
+  if p_decision = 'Confirmed' and r.replaces is not null then update contract_local_rules set status = 'Retired' where id = r.replaces; end if;
   update contract_local_rules set status = p_decision, confirmed_by = case when p_decision = 'Confirmed' then current_person_id() else confirmed_by end, confirmed_at = case when p_decision = 'Confirmed' then now() else confirmed_at end where id = p_id;
-  return a || jsonb_build_object('id', p_id, 'status', p_decision);
+  return a || jsonb_build_object('id', p_id, 'status', p_decision, 'next', case p_decision when 'Confirmed' then 'Confirmed. Reviews check it now.' else 'It is off the list.' end);
 end $$;
 
 -- ---------------------------------------------------------------- only a cleared file goes out for signature
 create or replace function _contract_gate(p_envelope sig_envelopes) returns text
 language plpgsql stable security definer set search_path = public as $$
-declare x contract_reviews; is_contract boolean := (p_envelope.source_stack = 'procurement' and p_envelope.source_kind in ('contract', 'contract_review')) or (p_envelope.source_stack = 'capital' and p_envelope.source_kind = 'construction_contract');
+declare x contract_reviews; -- Anything Purchasing or Construction sends is taken for a contract, however its kind is spelled, except a change order.
+  is_contract boolean := lower(trim(coalesce(p_envelope.source_stack, ''))) in ('procurement', 'capital') and regexp_replace(lower(trim(coalesce(p_envelope.source_kind, ''))), '[^a-z]+', '_', 'g') <> 'change_order';
 begin
   if coalesce(_setting('contract_review_required')::text, 'true') <> 'true' or p_envelope.sample then return null; end if;
   if exists (select 1 from contract_reviews where org_id = p_envelope.org_id and sha256 = p_envelope.file_sha256 and status = 'Cleared') then return null; end if;
@@ -881,10 +924,10 @@ language sql stable security definer set search_path = public as $$
   select 'Contract:' || x.id, 'Review a contract: ' || x.title, concat_ws(' · ', v.name, money_text((x.facts ->> 'amount')::numeric), 'Sent by ' || p.full_name),
          greatest(x.sent_at::date + 5, least((x.facts ->> 'starts')::date - 1, x.sent_at::date + 10)), '#/business_office/contract-review?r=' || x.id
     from contract_reviews x join records v on v.id = x.vendor join people p on p.id = x.sent_by
-   where x.org_id = current_org() and x.status = 'In review' and _contract_reviewer(current_person_id(), x.sent_by)
+   where x.org_id = current_org() and x.status = 'In review' and _contract_reviewer(current_person_id(), x.submitters)
   union all
   select 'ContractFix:' || x.id, 'Fix a contract: ' || x.title, concat_ws(' · ', v.name, left(x.decided_note, 120)), x.decided_at::date + 5, '#/business_office/contract-review?r=' || x.id
-    from contract_reviews x join records v on v.id = x.vendor where x.org_id = current_org() and x.status = 'Sent back' and x.sent_by = current_person_id()
+    from contract_reviews x join records v on v.id = x.vendor where x.org_id = current_org() and x.status = 'Sent back' and current_person_id() = any (x.submitters)
 $$;
 revoke all on function procurement_contract_review_todo(jsonb) from public, anon, authenticated;
 select _register_provider('todo', 'procurement.contract_review', 'procurement', 'procurement_contract_review_todo(jsonb)', 'Contracts to review');
@@ -895,7 +938,7 @@ declare k text := p_args ->> 'key'; x contract_reviews; f jsonb; reasons jsonb; 
 begin
   if split_part(k, ':', 1) not in ('Contract', 'ContractFix') then return null; end if;
   select * into x from contract_reviews where id = split_part(k, ':', 2) and org_id = current_org();
-  if not found or not (x.sent_by = current_person_id() or _contract_reviewer(current_person_id(), x.sent_by)) then return null; end if;
+  if not found or not (current_person_id() = any (x.submitters) or _contract_reviewer(current_person_id(), x.submitters)) then return null; end if;
   f := _contract_marked(x);
   select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('name', y ->> 'name', 'text', y ->> 'says', 'fix', y ->> 'fix', 'ok', case when (y ->> 'open')::boolean and y ->> 'state' <> 'A person decides' then false when coalesce((y ->> 'open')::boolean, false) then null else true end))
                    || case when coalesce((y ->> 'open')::boolean, false) and y ->> 'state' = 'A person decides' then '{"ok": null}'::jsonb else '{}'::jsonb end order by o) into reasons
@@ -936,7 +979,7 @@ begin
           'status', y ->> 'status', 'tone', case y ->> 'status' when 'Cleared' then 'ok' when 'Sent back' then 'bad' when 'In review' then 'warn' else '' end, 'next', y ->> 'next',
           'facts', jsonb_build_array(jsonb_build_array('Sent by', y ->> 'sent_by'), jsonb_build_array('Left to decide', coalesce(y ->> 'open', '0')), jsonb_build_array('Note', y ->> 'note')),
           'lines', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('title', f ->> 'name', 'detail', concat_ws(' ', f ->> 'says', '(' || (f ->> 'cite') || ')'), 'value', coalesce(f ->> 'answer', f ->> 'state'))))
-                      from jsonb_array_elements(contract_review(y ->> 'id') -> 'findings') f where f ->> 'state' <> 'Does not apply'))) order by ord)
+                      from jsonb_array_elements(contract_review_saved(y ->> 'id')) f where f ->> 'state' <> 'Does not apply'))) order by ord)
         from jsonb_array_elements(j) with ordinality q(y, ord)), '[]')));
 
 $s$ || was);
@@ -960,9 +1003,9 @@ insert into import_kinds (kind, title, description, who, columns, sort) values
 on conflict (kind) do update set title = excluded.title, description = excluded.description,
   who = excluded.who, columns = excluded.columns, sort = excluded.sort;
 
-grant execute on function contract_review_form(text, text, text), submit_contract_review(jsonb, jsonb, text, jsonb, text), contract_reviews_list(), contract_review(text), answer_contract_finding(text, text, text, text),
+grant execute on function contract_review_form(text, text, text), submit_contract_review(jsonb, jsonb, text, jsonb, text), contract_reviews_list(), contract_review(text), contract_review_saved(text), answer_contract_finding(text, text, text, text),
   clear_contract_review(text, text), send_back_contract(text, text), withdraw_contract_review(text), contract_rules_list(), save_contract_local_rule(jsonb), confirm_contract_local_rule(uuid, text) to authenticated;
-revoke execute on function contract_review_form(text, text, text), submit_contract_review(jsonb, jsonb, text, jsonb, text), contract_reviews_list(), contract_review(text), answer_contract_finding(text, text, text, text),
+revoke execute on function contract_review_form(text, text, text), submit_contract_review(jsonb, jsonb, text, jsonb, text), contract_reviews_list(), contract_review(text), contract_review_saved(text), answer_contract_finding(text, text, text, text),
   clear_contract_review(text, text), send_back_contract(text, text), withdraw_contract_review(text), contract_rules_list(), save_contract_local_rule(jsonb), confirm_contract_local_rule(uuid, text) from public, anon;
 
 select _hand_functions_to_app();

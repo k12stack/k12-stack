@@ -22,7 +22,7 @@ begin
     (d1, 'Contract, Classroom ordering software (demo)', 'contract', 'dc01fbe521b4e548e6f1be8105e9820bcb58ba6538b76ddb94c89d676e69d4ae', 'sample:sample-contract-draft.docx', '[{"kind":"vendor","id":"V-LONESTAR"}]', asker, now() - interval '1 day'),
     (d2, 'Contract, On-call electrical services (demo)', 'contract', '52d155f1c009832e55ea3b1636acc53589d2326822923e564bddfba8e7a8a24f', 'sample:sample-contract.pdf', '[{"kind":"vendor","id":"V-BRIGHT"}]', asker, now() - interval '6 days');
 
-  insert into contract_reviews (title, vendor, facts, document, sha256, file_ext, words, pages, sent_by, sent_at, history) values
+  insert into contract_reviews (title, vendor, facts, document, sha256, file_ext, words, pages, sent_by, submitters, sent_at, history) values
     ('Classroom ordering software (demo)', record_id('vendor', 'V-LONESTAR'),
      '{"type":"Technology","amount":148500,"starts":"2027-01-04","ends":"2030-01-03","method":"Not chosen yet","vendor_kind":"Not sure","employees":"Not sure","federal":"Not sure","students":"No"}',
      d1, 'dc01fbe521b4e548e6f1be8105e9820bcb58ba6538b76ddb94c89d676e69d4ae', 'docx', $w$SOFTWARE SUBSCRIPTION AGREEMENT
@@ -35,9 +35,9 @@ This Agreement is between Lone Star School Supply ("Provider") and [INSERT CUSTO
 6. Governing law. This Agreement is governed by the laws of the State of Delaware, and the courts of Delaware have exclusive jurisdiction.
 7. Claims. Any action must be brought within one year after the cause arises.
 Provider will store student records to run the service.
-Provider: By: ______________________$w$, '{"count":1,"unread":0,"tracked":1,"comments":0}', asker, now() - interval '1 day',
+Provider: By: ______________________$w$, '{"count":1,"unread":0,"tracked":1,"comments":0}', asker, array[asker], now() - interval '1 day',
      jsonb_build_array(jsonb_build_object('what', 'Sent in', 'by', (select full_name from people where id = asker), 'at', now() - interval '1 day')));
-  insert into contract_reviews (title, vendor, facts, document, sha256, file_ext, words, pages, sent_by, sent_at, history) values
+  insert into contract_reviews (title, vendor, facts, document, sha256, file_ext, words, pages, sent_by, submitters, sent_at, history) values
     ('On-call electrical services (demo)', record_id('vendor', 'V-BRIGHT'),
      '{"type":"Services","amount":120000,"starts":"2027-01-04","ends":"2028-01-03","method":"Competitive sealed proposals","vendor_kind":"Company","employees":"Yes","federal":"No","students":"Yes","board_action":"MIN-DEMO item 15"}',
      d2, '52d155f1c009832e55ea3b1636acc53589d2326822923e564bddfba8e7a8a24f', 'pdf', $w$ON-CALL ELECTRICAL SERVICES AGREEMENT
@@ -77,11 +77,12 @@ By: ______________________
 Name: ____________________ Title: ___________________
 Exhibit A
 Hourly rates: journeyman $78.00, apprentice $46.00, emergency call $135.00.
-Made-up sample for the K12 Stack demo.   Page 2 of 2$w$, '{"count":2,"unread":0}', asker, now() - interval '6 days',
+Made-up sample for the K12 Stack demo.   Page 2 of 2$w$, '{"count":2,"unread":0}', asker, array[asker], now() - interval '6 days',
      jsonb_build_array(jsonb_build_object('what', 'Sent in', 'by', (select full_name from people where id = asker), 'at', now() - interval '6 days'))) returning * into x;
   insert into contract_review_answers (review, finding, mark, answer, note, answered_by, answered_at)
     select x.id, y ->> 'id', y ->> 'mark', 'Confirmed', case when y ->> 'state' = 'A person decides' then 'Checked today' else 'Received from the vendor; it is with this contract' end, buyer, now() - interval '4 days'
       from jsonb_array_elements(_contract_marked(x)) y where (y ->> 'open')::boolean;
   update contract_reviews r set status = 'Cleared', decided_by = buyer, decided_at = now() - interval '4 days', result = _contract_marked(r),
          history = history || jsonb_build_array(jsonb_build_object('what', 'Cleared for signature', 'by', (select full_name from people where id = buyer), 'at', now() - interval '4 days')) where r.id = x.id;
+  update contract_reviews r set result = _contract_marked(r) where r.result is null;
 end $$;

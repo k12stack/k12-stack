@@ -68,7 +68,7 @@ async function one(id) {
       d => act('answer_contract_finding', { p_id: id, p_finding: y.id, p_answer: d.a, p_note: d.n || null }, r => r.open ? `Saved. ${r.open} left to decide.` : 'Saved. Nothing is left to decide.'),
       `${esc(y.says)}${y.counsel ? ' This is a question of law, so counsel answers it.' : ''}`); });
   bind('#clear', 'click', () => formDialog('Clear it for signature', [{ name: 'n', label: 'Note (optional)', full: true }], 'Clear it', d => act('clear_contract_review', { p_id: id, p_note: d.n || null }, r => r.say),
-    'You are saying Purchasing has looked at every open item. Only this exact file can then be sent for signature.'));
+    'You are saying Purchasing has read the file itself and looked at every open item. Only this exact file can then be sent for signature.'));
   bind('#return', 'click', () => formDialog('Send it back', [{ name: 'n', label: 'What needs to change', type: 'textarea', required: true, full: true, value: open.filter(y => y.answer === 'Fix it').map(y => `${y.name}: ${y.answer_note}`).join('\n') }], 'Send it back',
     d => act('send_back_contract', { p_id: id, p_note: d.n }, r => r.say)));
   bind('#back', 'click', () => formDialog('Take it back', [], 'Take it back', () => act('withdraw_contract_review', { p_id: id }, 'Taken back'), 'It leaves Purchasing\'s list. The record that it was sent in stays.'));
@@ -111,8 +111,8 @@ async function rules() {
     'Someone else confirms it against the adopted policy. Until then a review shows it as not confirmed and does not check it.');
   main().innerHTML = head('Contract review', 'Every rule, where it comes from and the day it was read. A rule that could not be confirmed says so, and is never shown as passed.', r.may ? '<button class="primary" id="addrule">Add a district rule</button>' : '') + tabs(['Contracts', 'What it checks'], tab) +
     card('Your district\'s rules', table(r.local, [{ h: 'Rule', html: x => `<b>${esc(x.title)}</b><div class="small">${esc(x.asks)}</div>` }, { h: 'Policy', k: 'policy' }, { h: 'Starts at', v: x => +x.min_amount ? money(x.min_amount) : 'Any amount' },
-      { h: 'Status', html: x => mark(x.status) + `<div class="muted small">${x.confirmed_by && x.status === 'Confirmed' ? `Confirmed by ${esc(x.confirmed_by)}, ${day(x.confirmed_at)}` : `Entered by ${esc(x.entered_by)}`}</div>` },
-      { h: '', html: x => !r.may || x.status === 'Retired' ? '' : `${x.status === 'Not confirmed' && !x.mine ? `<button class="primary sm" data-ok="${x.id}">Confirm</button> ` : ''}<button class="ghost sm" data-edit="${x.id}">Change</button> <button class="ghost sm" data-off="${x.id}">Retire</button>` }],
+      { h: 'Status', html: x => mark(x.status) + `<div class="muted small">${x.confirmed_by && x.status === 'Confirmed' ? `Confirmed by ${esc(x.confirmed_by)}, ${day(x.confirmed_at)}` : `Entered by ${esc(x.entered_by)}`}${x.replaces && x.status === 'Not confirmed' ? '. A change: the rule as it was stays in force until this is confirmed' : ''}${x.retire_by && x.status === 'Confirmed' ? `. ${esc(x.retire_by)} asked to take it out` : ''}</div>` },
+      { h: '', html: x => !r.may || x.status === 'Retired' ? '' : `${x.status === 'Not confirmed' && !x.mine ? `<button class="primary sm" data-ok="${x.id}">Confirm</button> ` : ''}<button class="ghost sm" data-edit="${x.id}">Change</button> <button class="ghost sm" data-off="${x.id}" ${x.retire_mine ? 'disabled' : ''}>${x.retire_by && !x.retire_mine ? 'Agree to take it out' : 'Take it out'}</button>` }],
       { search: false, empty: 'No district rules yet. Add one, or load them from Import. State and federal rules below are checked either way.' })) +
     ['Texas law', 'Federal money', 'Good practice'].map(a => card(a, table(r.rules.filter(x => x.area === a), [{ h: 'Rule', html: x => `<b>${esc(x.name)}</b><div class="small">${esc(x.says)}</div>${x.note ? `<div class="muted small">${esc(x.note)}</div>` : ''}` },
       { h: 'Source', html: x => (x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener">${esc(x.cite)}</a>` : esc(x.cite)) + (x.read_on ? `<div class="muted small">Read ${day(x.read_on)}</div>` : '') },
@@ -120,8 +120,8 @@ async function rules() {
     '<p class="pad muted">Not covered: court cases, attorney general opinions and agency rules were not read. K12 Stack looks for words and compares facts; your counsel decides what they mean.</p>';
   wireTabs(); bind('#addrule', 'click', () => edit());
   bind('[data-edit]', 'click', (e, b) => edit(r.local.find(x => x.id === b.dataset.edit)));
-  bind('[data-ok]', 'click', (e, b) => { const x = r.local.find(z => z.id === b.dataset.ok); formDialog(`Confirm: ${x.title}`, [], 'It matches the policy', () => act('confirm_contract_local_rule', { p_id: x.id, p_decision: 'Confirmed' }, 'Confirmed. Reviews check it now.'), `${esc(x.asks)}<br><b>Open ${esc(x.policy)} and check that this is what it says.</b>`); });
-  bind('[data-off]', 'click', (e, b) => act('confirm_contract_local_rule', { p_id: b.dataset.off, p_decision: 'Retired' }, 'Retired'));
+  bind('[data-ok]', 'click', (e, b) => { const x = r.local.find(z => z.id === b.dataset.ok); formDialog(`Confirm: ${x.title}`, [], 'It matches the policy', () => act('confirm_contract_local_rule', { p_id: x.id, p_decision: 'Confirmed' }, z => z.next), `${esc(x.asks)}<br><b>Open ${esc(x.policy)} and check that this is what it says.</b>`); });
+  bind('[data-off]', 'click', (e, b) => act('confirm_contract_local_rule', { p_id: b.dataset.off, p_decision: 'Retired' }, z => z.next));
 }
 
 const screen = async () => { const id = param('r'); if (id) return one(id); return tab === 'Contracts' ? list() : rules(); };

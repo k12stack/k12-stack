@@ -86,7 +86,8 @@ public struct UploadResult: Sendable, Equatable {
     public let id: String?
     public let say: String
     public let next: String?
-    /// What the person has to answer before it goes through, such as "duplicate_ok" for a receipt like one already sent.
+    /// What the person has to answer before it goes through, such as "duplicate_ok" for a receipt like one already sent,
+    /// or "replace_ok" for the same receipt on a report still in draft.
     public let needs: String?
 
     public init(json: JSONValue) {

@@ -176,7 +176,7 @@ $$;
 create or replace function _doc_amounts(p_line text) returns numeric[]
 language sql immutable set search_path = public as $$
   select coalesce(array_agg(replace(coalesce(m[1], m[2]), ',', '')::numeric), '{}')
-    from regexp_matches(coalesce(p_line, ''), '\$\s*([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{2})?|[0-9]{1,9}(?:\.[0-9]{2})?)(?![0-9,]*[0-9])|(?<![0-9.,/-])([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2})(?![0-9%])', 'g') m
+    from regexp_matches(coalesce(p_line, ''), '\$\s*([0-9]{1,3}(?:,[0-9]{3}){1,4}(?:\.[0-9]{2})?|[0-9]{1,9}(?:\.[0-9]{2})?)(?![0-9,]*[0-9])|(?<![0-9.,/-])([0-9]{1,3}(?:,[0-9]{3}){0,4}\.[0-9]{2})(?![0-9%])', 'g') m
 $$;
 
 -- The amount beside a label: the last one on its line, or the first on one of the next two lines.
@@ -423,6 +423,11 @@ create or replace function _doc_a(p_kind text) returns text language sql stable 
 $$;
 revoke all on function _doc_a(text) from public, anon, authenticated;
 
+-- One file is worked on once at a time, so two presses cannot both use it. Held to the end of the transaction.
+create or replace function _doc_lock(p_doc jsonb) returns void language sql volatile set search_path = public as $$
+  select pg_advisory_xact_lock(hashtextextended(coalesce(current_org()::text, '') || lower(p_doc ->> 'sha256'), 0)) $$;
+revoke all on function _doc_lock(jsonb) from public, anon, authenticated;
+
 -- ---------------------------------------------------------------- a receipt: reimbursement
 -- What the person needs to fill in: the accounts, their open expense reports, and what to know before sending.
 create or replace function receipt_form(p_facts jsonb default '{}') returns jsonb
@@ -445,19 +450,21 @@ begin
     'next', case when jsonb_array_length(boss) > 0 then 'Waiting on ' || _who_words(boss) || ' to approve it once you send it.' else 'Accounts Payable approves it once you send it.' end));
 end $$;
 
--- p_facts: {merchant, date, amount, kind, purpose, account_key, report, duplicate_ok, send}. The receipt is required.
+-- p_facts: {merchant, date, amount, kind, purpose, account_key, report, duplicate_ok, replace_ok, send}. The receipt is
+-- required. Sending the same receipt again while its report is still a draft corrects the line it is on.
 create or replace function submit_receipt(p_facts jsonb, p_doc jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); rid text := nullif(p_facts ->> 'report', ''); amt numeric; d date; r jsonb; ln int; doc jsonb; bad text; m text := left(trim(coalesce(p_facts ->> 'merchant', '')), 80);
-  sha text := lower(p_doc ->> 'sha256'); was text; form jsonb;
+  sha text := lower(p_doc ->> 'sha256'); was text; form jsonb; old_id text; old_line int; old_amt numeric; fresh boolean := false;
 begin
   if me is null or coalesce(current_level(), -1) not between 1 and 5 then return refuse('finance.travel.request', 'Only district staff file expense reports. Sign in with your staff account.', 'receipt'); end if;
+  perform _doc_lock(p_doc);
   bad := _doc_missing(p_doc);
   if bad is not null then return jsonb_build_object('allowed', false, 'reason', bad); end if;
   begin amt := round((p_facts ->> 'amount')::numeric, 2); d := (p_facts ->> 'date')::date; exception when others then
     return jsonb_build_object('allowed', false, 'reason', 'Check the amount and the date.'); end;
-  if coalesce(amt, 0) <= 0 then return jsonb_build_object('allowed', false, 'reason', 'Enter what you paid.'); end if;
-  if d is null or d > (now() at time zone _tz())::date then return jsonb_build_object('allowed', false, 'reason', 'Enter the day on the receipt. It cannot be later than today.'); end if;
+  if not coalesce(amt > 0 and amt < 1000000, false) then return jsonb_build_object('allowed', false, 'reason', 'Enter what you paid.'); end if;   -- "NaN" sorts above every number
+  if d is null or d < '2000-01-01' or d > (now() at time zone _tz())::date then return jsonb_build_object('allowed', false, 'reason', 'Enter the day on the receipt. It cannot be later than today.'); end if;
   if m = '' then return jsonb_build_object('allowed', false, 'reason', 'Say who you paid.'); end if;
   if nullif(trim(p_facts ->> 'purpose'), '') is null then return jsonb_build_object('allowed', false, 'reason', 'Say what it was for. Whoever approves it reads this.'); end if;
   if coalesce(p_facts ->> 'kind', 'Other') not in ('Lodging', 'Registration', 'Other') then
@@ -465,19 +472,31 @@ begin
   end if;
   -- One receipt is paid once, whoever sends it.
   select l ->> 'id' into was from documents x, jsonb_array_elements(x.links) l where x.sha256 = sha and l ->> 'kind' in ('expense_report', 'card_line') limit 1;
-  if was is not null then return refuse('finance.travel.request', format('This exact receipt was already used on %s. A receipt is paid once.', was), was); end if;
+  if was is not null then
+    -- On the person's own report that has not gone anywhere yet, it is a correction, and they are asked first.
+    select l.report, l.line, l.amount into old_id, old_line, old_amt from documents x, jsonb_array_elements(x.links) k join expense_lines l on k ->> 'id' = l.report || '-' || l.line join expense_reports e on e.id = l.report
+     where x.sha256 = sha and k ->> 'kind' = 'expense_line' and e.traveler = me and e.status in ('Draft', 'Returned');
+    if old_id is null then return refuse('finance.travel.request', format('This exact receipt was already used on %s. A receipt is paid once.', was), was); end if;
+    if not coalesce((p_facts ->> 'replace_ok')::boolean, false) then
+      return jsonb_build_object('allowed', false, 'needs', 'replace_ok', 'reason', format('This receipt is already on %s for %s, and that report has not been approved. Going on puts what you entered now in its place.', old_id, money_text(old_amt)));
+    end if;
+    delete from expense_lines where report = old_id and line = old_line;
+    update documents set links = (select coalesce(jsonb_agg(k), '[]') from jsonb_array_elements(links) k where not (k ->> 'kind' in ('expense_report', 'expense_line') and k ->> 'id' in (old_id, old_id || '-' || old_line))) where sha256 = sha;
+    rid := coalesce(rid, old_id);
+    perform write_audit('finance.travel.request', 'Allowed', format('Line %s of %s, %s, replaced by its corrected receipt', old_line, old_id, money_text(old_amt)));
+  end if;
   form := receipt_form(p_facts);
-  if form ? 'duplicate' and not coalesce((p_facts ->> 'duplicate_ok')::boolean, false) then
+  if form ? 'duplicate' and old_id is null and not coalesce((p_facts ->> 'duplicate_ok')::boolean, false) then
     return jsonb_build_object('allowed', false, 'needs', 'duplicate_ok', 'reason', form ->> 'duplicate');
   end if;
   if rid is null then
     r := start_expense_report(null, p_facts ->> 'account_key');
     if not coalesce((r ->> 'allowed')::boolean, false) then return r; end if;
-    rid := r ->> 'id';
+    rid := r ->> 'id'; fresh := true;
   end if;
   r := add_expense_line(rid, coalesce(p_facts ->> 'kind', 'Other'), d, null, amt, left(trim(p_facts ->> 'purpose'), 160) || ' (' || m || ')');
   if not coalesce((r ->> 'allowed')::boolean, false) then
-    if p_facts ->> 'report' is null then raise exception '%', r ->> 'reason'; end if;
+    if fresh or old_id is not null then raise exception '%', r ->> 'reason'; end if;   -- nothing half done
     return r;
   end if;
   ln := (r ->> 'line')::int;
@@ -508,6 +527,7 @@ begin
   if l.status <> 'Imported' then return jsonb_build_object('allowed', false, 'reason', format('%s is approved, so its charges no longer change. Ask Accounts Payable.', p_statement)); end if;
   bad := _doc_missing(p_doc);
   if bad is not null then return jsonb_build_object('allowed', false, 'reason', bad); end if;
+  perform _doc_lock(p_doc);
   select x ->> 'id' into was from documents d, jsonb_array_elements(d.links) x where d.sha256 = lower(p_doc ->> 'sha256') and x ->> 'kind' in ('expense_report', 'card_line') limit 1;
   if was is not null then return refuse('finance.card.code', format('This exact receipt was already used on %s.', was), was); end if;
   doc := _uploaded_doc(p_doc, format('Receipt, %s, %s', l.merchant, to_char(l.posted_on, 'YYYY-MM-DD')), 'receipt', jsonb_build_array(jsonb_build_object('kind', 'card_line', 'id', p_statement || '-' || p_line)));
@@ -602,7 +622,7 @@ end $$;
 -- answer when the order has no lines to count. A short delivery leaves the order open for the rest.
 create or replace function record_delivery(p_po text, p_lines jsonb, p_doc jsonb default null, p_note text default null, p_all_here boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me uuid := current_person_id(); po purchase_orders; stop text; x jsonb; l record; q numeric; got jsonb := '[]'; has_lines boolean; whole boolean; r jsonb; doc jsonb; did text; bad text; it uuid; loc uuid; v_hand numeric;
+declare me uuid := current_person_id(); po purchase_orders; stop text; x jsonb; l record; q numeric; got jsonb := '[]'; has_lines boolean; whole boolean; r jsonb; doc jsonb; did text; bad text; it uuid; loc uuid; v_hand numeric; used record;
 begin
   if me is null or coalesce(current_level(), -1) not between 1 and 5 then return refuse('procurement.goods.receive', 'Only district staff receive orders.', p_po); end if;
   if p_doc is not null then bad := _doc_missing(p_doc); if bad is not null then return jsonb_build_object('allowed', false, 'reason', bad); end if; end if;
@@ -614,10 +634,23 @@ begin
     if stop is not null then return refuse('procurement.goods.receive', stop, p_po); end if;
     has_lines := exists (select 1 from requisition_lines where requisition = po.requisition);
   end if;
+  if p_doc is not null then
+    perform _doc_lock(p_doc);
+    -- One slip is counted once. On an order, a second count from the same slip is for boxes opened later, so only the very same count is stopped.
+    select d.id, d.po into used from po_deliveries d join documents f on f.id = d.document
+     where f.sha256 = lower(p_doc ->> 'sha256')
+       and (po.id is null or d.po is null or d.complete or (d.po = po.id and (select coalesce(jsonb_object_agg(e ->> 'line', (e ->> 'qty')::numeric), '{}') from jsonb_array_elements(d.lines) e where e ? 'line')
+            = (select coalesce(jsonb_object_agg(e ->> 'line', (e ->> 'qty')::numeric), '{}') from jsonb_array_elements(coalesce(p_lines, '[]')) e where e ? 'line' and e ->> 'qty' ~ '^[0-9]{1,9}(\.[0-9]{1,2})?$' and (e ->> 'qty')::numeric > 0)))
+     order by d.received_at desc limit 1;
+    if used.id is not null then
+      return jsonb_build_object('allowed', false, 'reason', format('This packing slip was already counted, on %s%s. If more arrived, scan its own slip.', used.id, coalesce(' for ' || used.po, '')));
+    end if;
+  end if;
   -- Everything is checked before anything moves.
   for x in select * from jsonb_array_elements(coalesce(p_lines, '[]')) loop
     if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,9}(\.[0-9]{1,2})?$' then return jsonb_build_object('allowed', false, 'reason', 'Each count is a number, zero or more.'); end if;
     q := (x ->> 'qty')::numeric;
+    if x ? 'line' and coalesce(x ->> 'line', '') !~ '^[1-9][0-9]{0,17}$' then return jsonb_build_object('allowed', false, 'reason', 'One of those lines is not on this order.'); end if;
     if x ? 'line' then
       select rl.*, r2.name into l from requisition_lines rl join records r2 on r2.id = rl.item where rl.id = (x ->> 'line')::bigint and po.id is not null and rl.requisition = po.requisition;
       if not found then return jsonb_build_object('allowed', false, 'reason', 'One of those lines is not on this order.'); end if;
@@ -641,7 +674,8 @@ begin
     q := (x ->> 'qty')::numeric;
     continue when q = 0;
     if x ? 'line' then
-      update requisition_lines set received_qty = received_qty + q where id = (x ->> 'line')::bigint returning * into l;
+      update requisition_lines set received_qty = received_qty + q where id = (x ->> 'line')::bigint and received_qty + q <= qty returning * into l;
+      if not found then raise exception 'That is more than the order has left to come.'; end if;
       update inventory set on_hand = on_hand + q, unit_cost = l.unit_cost where item = l.item and location = l.location;
       got := got || jsonb_build_array(jsonb_build_object('line', l.id, 'item', (select key from records where id = l.item), 'name', (select name from records where id = l.item), 'location', (select name from records where id = l.location), 'qty', q));
     else
@@ -697,6 +731,7 @@ begin
   bad := _doc_missing(p_doc);
   if bad is not null then return jsonb_build_object('allowed', false, 'reason', bad); end if;
   if p_item = 'insurance' and p_expires is null then return jsonb_build_object('allowed', false, 'reason', 'Add the day the coverage ends. It is on the certificate, under Policy Exp.'); end if;
+  perform _doc_lock(p_doc);
   buys := check_authority(me, 'procurement.vendor.compliance', dept_for('purchasing'), null, '{}') is null;
   doc := _uploaded_doc(p_doc, format('%s, %s', initcap(left(label, 1)) || substr(label, 2), ven.name), 'vendor_paper', jsonb_build_array(jsonb_build_object('kind', 'vendor', 'id', ven.key)));
   if not coalesce((doc ->> 'allowed')::boolean, false) then return doc; end if;

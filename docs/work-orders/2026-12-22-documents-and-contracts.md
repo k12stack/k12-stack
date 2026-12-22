@@ -27,6 +27,8 @@ demo without the owner's word.
 | The wiki | In this pull request: the design, the sources and the Procurement page. The public "Find your stack" and "Try the demo" pages need a line each after the release |
 | The website (k12stack.org) | A line on the Business and Finance page after the release: scan a document, and contract review |
 
+The `signatures` Edge Function changes too, so it is deployed again with this release.
+
 Database: migrations 0310 and 0311. Numbers 0299 to 0309 are left free for the other open pull requests.
 
 Not tested on a real phone. Design: `docs/design/document-intake.md`.

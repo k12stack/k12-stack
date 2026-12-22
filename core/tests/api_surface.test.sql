@@ -267,6 +267,7 @@ begin
     ('contract_left(p_contract uuid)'),
     ('contract_review(p_id text)'),
     ('contract_review_form(p_text text, p_name text, p_id text)'),
+    ('contract_review_saved(p_id text)'),
     ('contract_reviews_list()'),
     ('contract_rules_list()'),
     ('control_account(p_kind text, p_fund text)'),

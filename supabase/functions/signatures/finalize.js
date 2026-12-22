@@ -161,6 +161,14 @@ export async function buildSealedPdf(PDFLib, srcBytes, input, { beforeSave } = {
   return await doc.save({ useObjectStreams: false });
 }
 
+/** A stored PDF is named by its SHA-256, which is what the record, the contract review and the signers rely on. The browser
+ *  chose that name, so the bytes are checked against it before anyone reads or signs them. A demo paper has no such name. */
+export async function sameFile(path, bytes) {
+  const want = String(path).match(/([0-9a-f]{64})\.pdf$/)?.[1];
+  if (want && await sha256Hex(bytes) !== want) throw new Error('The stored file is not the one this envelope was made for. Void it and send the right file.');
+  return bytes;
+}
+
 export async function sha256Hex(bytes) {
   const d = await crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');

@@ -99,6 +99,10 @@ final class DocumentsTests: XCTestCase {
                                            account: "SUP", report: "ER-7", duplicateOK: false, send: false, document: file)
         XCTAssertEqual(added["p_facts"]?["report"]?.string, "ER-7")
         XCTAssertNil(added["p_facts"]?["account_key"], "a report already has its account")
+        XCTAssertNil(added["p_facts"]?["replace_ok"], "a line is replaced only when the person says so")
+        let corrected = ReceiptForm.submitArgs(merchant: "Depot", date: "2026-12-02", amount: 12.5, tax: nil, kind: "Other", purpose: "Tape",
+                                               account: "SUP", report: nil, duplicateOK: false, replaceOK: true, send: false, document: file)
+        XCTAssertEqual(corrected["p_facts"]?["replace_ok"], .bool(true))
 
         XCTAssertEqual(ReceiptForm.cardArgs(statement: "CS-14", line: 3, document: file)["p_line"], .number(3))
         let refused = UploadResult(json: json(#"{"allowed": false, "needs": "duplicate_ok", "reason": "ER-7 already has a line."}"#))

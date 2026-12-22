@@ -38,6 +38,7 @@ Work that is worth doing and is not in the current work order. One line each. No
   - Hold a construction change order for review before signature, as a contract is held today.
   - Use the chapter 176 and § 2252.908 readings on the vendor paperwork screen, which still says "Pause and confirm" (0117).
   - Read the sections again after the 2027 legislative session.
+  - Decide whether a PDF sent from the general Signatures screen, with no record behind it, should say whether it is a contract.
 - Scan a document (0310) follow-ons, not built: older `.doc` and `.xls` files, and languages other than English when reading a photo on the website.
 
 ## Work Order

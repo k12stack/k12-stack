@@ -122,6 +122,7 @@ const ACTIONS = {
         const send = more => sb.rpc('submit_receipt', { p_facts: { ...facts, ...more }, p_doc }).then(({ data, error }) => { if (error) throw new Error(error.message); return data; });
         let r = await send({});
         if (r.allowed === false && r.needs === 'duplicate_ok') { if (!confirm(`${r.reason}\n\nIs this a different receipt?`)) return; r = await send({ duplicate_ok: true }); }
+        if (r.allowed === false && r.needs === 'replace_ok') { if (!confirm(r.reason)) return; r = await send({ replace_ok: true }); }
         if (r.allowed === false) throw new Error(r.reason);
         done(r);
       }), [x.duplicate, x.tax, x.next].filter(Boolean).map(esc).join('<br>'));

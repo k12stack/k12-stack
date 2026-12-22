@@ -89,10 +89,12 @@ select t_ok(submit_contract_review(:'good_facts', cr_file('g-1'), cr_t('good')) 
 select t_ok(cr_notes('procurement.contract_review', 'pur_buyer') = 1 and cr_notes('procurement.contract_review', 'wo_tech') = 0, 'Purchasing is told, and the sender is not');
 
 -- ===== What it finds in a sound contract =====
-select t_ok((select bool_and(cr_f(:'gid', x) ->> 'state' in ('Found', 'None found')) from unnest(array['C-BLANKS','C-DISTRICT','C-VENDOR','C-SCOPE','C-TERM','C-PRICE','C-PAYMENT','C-ENDING','C-SIGN','C-EXHIBITS','C-PAGES','A-AMOUNT','A-DATES','P-BOARD','P-METHOD',
-  'TX-ISRAEL','TX-FIREARM','TX-ENERGY','TX-STUDENTS','TX-FELONY','TX-OTHERSTATE','TX-INDEMNITY','TX-DEADLINES','GP-RENEW']) x), 'A complete contract passes the checks for words, dates, amounts and pages');
+select t_ok((select bool_and(cr_f(:'gid', x) ->> 'state' in ('Found', 'None found')) from unnest(array['C-BLANKS','C-DISTRICT','C-VENDOR','C-SCOPE','C-TERM','C-PRICE','C-PAYMENT','C-ENDING','C-SIGN','C-EXHIBITS','C-PAGES','A-AMOUNT','A-DATES','P-METHOD',
+  'TX-ISRAEL','TX-FIREARM','TX-ENERGY','TX-STUDENTS','TX-OTHERSTATE','TX-INDEMNITY','TX-DEADLINES','GP-RENEW']) x), 'A complete contract passes the checks for words, dates, amounts and pages');
 select t_ok(cr_f(:'gid', 'TX-ISRAEL') ->> 'found' like '%does not boycott Israel%' and cr_f(:'gid', 'TX-ISRAEL') ->> 'cite' = 'Tex. Gov''t Code § 2271.002' and cr_f(:'gid', 'TX-ISRAEL') ->> 'source' like 'https://statutes.capitol.texas.gov/%'
         and cr_f(:'gid', 'TX-ISRAEL') ->> 'read_on' = '2026-12-22', 'Each shows the words it found, the law, the official page and the day it was read');
+select t_ok(cr_f(:'gid', 'P-BOARD') ->> 'state' = 'A person decides' and cr_f(:'gid', 'P-BOARD') ->> 'says' like 'Entered: December meeting, item 4.%' and cr_f(:'gid', 'TX-FELONY') ->> 'state' = 'A person decides',
+  'What somebody typed or a word in passing is left for a person to check: the board action, the felony notice');
 select t_ok(cr_f(:'gid', 'P-INSURANCE') ->> 'state' = 'Problem', 'It checks the vendor''s own file too: this certificate is out of date');
 select t_ok(cr_f(:'gid', 'TX-PIA') ->> 'state' = 'Does not apply' and cr_f(:'gid', 'TX-PIA') ->> 'says' like 'It starts at $1,000,000.00.%', 'A rule that does not reach this contract says why');
 select t_ok(cr_f(:'gid', 'US-CLEANAIR') ->> 'says' = 'No federal money pays for this contract.', 'Federal rules wait for federal money');
@@ -120,7 +122,7 @@ create function cr_envelope(p_kind text, p_id text, p_sha text) returns uuid lan
 declare e uuid;
 begin
   insert into sig_envelopes (title, status, source_stack, source_kind, source_id, file_name, file_path, file_sha256, pages, created_by)
-    values ('Sign ' || p_id, 'Draft', 'procurement', p_kind, p_id, 'c.pdf', 'x/' || p_sha || '.pdf', p_sha, '[{"w":612,"h":792}]', current_person_id()) returning id into e;
+    values ('Sign ' || p_id, 'Draft', case when p_kind = 'memo' then 'people' else 'procurement' end, p_kind, p_id, 'c.pdf', 'x/' || p_sha || '.pdf', p_sha, '[{"w":612,"h":792}]', current_person_id()) returning id into e;
   return e;
 end $$;
 grant execute on function cr_envelope(text, text, text) to authenticated;
@@ -193,12 +195,69 @@ select t_ok((select x ->> 'state' from jsonb_array_elements(contract_review(:'fi
   'and then it is checked, with the policy as its source');
 select cr_as('pur_manager');
 select save_contract_local_rule('{"title":"badge on campus","asks":"Contractors wear a district badge.","policy":"CV(LOCAL)","phrases":["district badge"]}') ->> 'id' as rid2 \gset
-select t_ok(:'rid2' = :'rid' and (select x ->> 'status' from jsonb_array_elements(contract_rules_list() -> 'local') x) = 'Not confirmed',
-  'Changing a rule, by hand or by loading the file again, starts it over as not confirmed');
+select t_ok(:'rid2' <> :'rid' and (select x ->> 'state' from jsonb_array_elements(contract_review(:'fid') -> 'findings') x where x ->> 'name' = 'Badge on campus') = 'Missing' and not exists (select 1 from jsonb_array_elements(contract_review(:'fid') -> 'findings') x where x ->> 'name' = 'badge on campus'),
+  'Changing a confirmed rule does not switch it off: it stays in force while the change waits');
+select t_ok(save_contract_local_rule('{"title":"badge on campus","asks":"Contractors wear a district badge.","policy":"CV(LOCAL)","phrases":["district badge"]}') ->> 'id' = :'rid2', 'Loading the change again does not make another');
+select t_ok(confirm_contract_local_rule(:'rid', 'Retired') ->> 'status' = 'Confirmed' and confirm_contract_local_rule(:'rid', 'Retired') ->> 'status' = 'Confirmed', 'One person cannot take a confirmed rule out alone, however often they press');
+select cr_as('bo_finance_chief');
+select t_ok(t_allowed(confirm_contract_local_rule(:'rid2')), 'A second person confirms the change');
+select t_ok((select array_agg(x ->> 'status' order by x ->> 'status') from jsonb_array_elements(contract_rules_list() -> 'local') x) = array['Confirmed', 'Retired'], 'and it takes the old rule''s place');
+select t_ok(save_contract_local_rule('{"title":"badge on campus","asks":"Contractors wear a district badge.","policy":"CV(LOCAL)","phrases":["district badge"]}') ->> 'next' = 'Nothing changed, so it stays confirmed.', 'Loading the same rule again leaves it confirmed');
+select t_ok(confirm_contract_local_rule(:'rid2', 'Retired') ->> 'status' = 'Confirmed', 'Taking it out is asked for');
+select cr_as('pur_manager');
+select t_ok(confirm_contract_local_rule(:'rid2', 'Retired') ->> 'status' = 'Retired', 'and done when a second person agrees');
 select cr_as('pur_buyer');
-select t_ok(jsonb_array_length(contract_rules_list() -> 'local') = 1 and jsonb_array_length(contract_rules_list() -> 'rules') > 40, 'Everyone can read every rule');
+select t_ok(jsonb_array_length(contract_rules_list() -> 'local') = 2 and jsonb_array_length(contract_rules_list() -> 'rules') > 40, 'Everyone can read every rule');
+
+-- ===== Nobody clears a contract they had a hand in =====
+select cr_as('pur_buyer');
+select submit_contract_review(:'good_facts'::jsonb || '{"title":"Two hands"}', cr_store('h-1'), cr_t('good') || ' h', '{"count":2}') ->> 'id' as hid \gset
+select cr_as('pur_manager');
+select t_ok(t_allowed(answer_contract_finding(:'hid', 'TX-SANCTIONS', 'Confirmed', 'Looked up Brightline')) and not t_allowed(answer_contract_finding(:'hid', 'C-PAGES', 'Confirmed')), 'A second person reviews it');
+select t_ok(t_allowed(submit_contract_review(:'good_facts'::jsonb || '{"title":"Two hands"}', cr_file('h-1'), cr_t('good') || ' h', '{"count":2}', :'hid')), 'The reviewer puts the file in again');
+select t_ok((cr_f(:'hid', 'TX-SANCTIONS') ->> 'open')::boolean and not cr_f(:'hid', 'TX-SANCTIONS') ? 'answer', 'and their own answers stop counting');
+select t_ok(clear_contract_review(:'hid') ->> 'reason' like 'No one approves their own work%', 'They cannot clear it');
+select cr_as('pur_buyer');
+select t_ok(answer_contract_finding(:'hid', 'TX-SANCTIONS', 'Confirmed') ->> 'reason' like 'No one approves their own work%' and clear_contract_review(:'hid') ->> 'reason' like 'No one approves their own work%', 'and neither can the first sender');
+select t_ok((contract_review(:'hid') -> 'may' ->> 'withdraw')::boolean and t_allowed(withdraw_contract_review(:'hid')), 'who still sees it and can take it back');
+-- Answers belong to one vendor, one file and one set of facts.
+select cr_as('wo_tech');
+select submit_contract_review(:'good_facts'::jsonb || '{"title":"Same answers"}', cr_store('v-1'), cr_t('good') || ' v', '{"count":2}') ->> 'id' as vid \gset
+select cr_as('pur_buyer');
+select t_ok(t_allowed(answer_contract_finding(:'vid', 'TX-SANCTIONS', 'Confirmed', 'Brightline is on no list')), 'A lookup is answered');
+select t_ok(not cr_f(:'vid', 'TX-SANCTIONS') ? 'open', 'A lookup is recorded for the vendor it was made for');
+select cr_as('wo_tech');
+select t_ok(t_allowed(submit_contract_review(:'good_facts'::jsonb || '{"title":"Same answers","vendor":"V-LONESTAR"}', cr_file('v-1'), cr_t('good') || ' v', '{"count":2}', :'vid')), 'The vendor is corrected');
+select t_ok((cr_f(:'vid', 'TX-SANCTIONS') ->> 'open')::boolean, 'Another vendor is looked up again');
+-- A mistake in clearing can be undone until the file is out for signature.
+select cr_as('pur_buyer');
+select t_ok((contract_review(:'gid') -> 'may' ->> 'send_back')::boolean and t_allowed(send_back_contract(:'gid', 'Cleared by mistake')), 'Purchasing can take back a clearing');
+select t_ok(contract_review(:'gid') ->> 'status' = 'Sent back', 'with a reason');
+select cr_as('pur_manager');
+select t_ok(signature_send(cr_envelope('Contract ', 'K-ELEC-3', cr_file('g-1') ->> 'sha256')) ->> 'reason' like '% is sent back in Contract review.%' and signature_send(cr_envelope('Contract', 'K-9', repeat('e', 64))) ->> 'reason' like 'Contract review has not cleared%',
+  'and the gate closes again, however the kind of record is spelled');
+-- Numbers and dates that are not real ones.
+select cr_as('wo_tech');
+select t_ok(submit_contract_review(:'good_facts'::jsonb || '{"amount":"NaN"}', cr_store('n-1'), cr_t('good')) ->> 'reason' like 'Enter the most%' and submit_contract_review(:'good_facts'::jsonb || '{"amount":"1e20"}', cr_file('n-1'), cr_t('good')) ->> 'reason' like 'Enter the most%'
+  and submit_contract_review(:'good_facts'::jsonb || '{"starts":"-infinity"}', cr_file('n-1'), cr_t('good')) ->> 'reason' like 'Enter when%', 'An amount or a day that is not a real one is refused');
+reset role;
+-- What the words are and are not.
+create function cr_rule(p_rule text, p_words text) returns boolean language sql as $$ select bool_or(p_words ~* x) from contract_rules r, unnest(r.look_for) x where r.id = p_rule $$;
+select t_ok((select bool_and(cr_rule('TX-OTHERSTATE', x)) from unnest(array['This is governed by the laws of Delaware.', 'governed by Delaware law', 'Governed by California law', 'exclusive jurisdiction lies in Santa Clara County, California', 'the laws of the State of New York']) x)
+  and not cr_rule('TX-OTHERSTATE', 'the courts of Washington County, Texas') and not cr_rule('TX-OTHERSTATE', 'The laws of the State of Texas govern this Agreement.'), 'Another state''s law or courts is found however it is written, and a Texas county is not one');
+select t_ok((select bool_and(cr_rule('TX-PROMPTPAY', x)) from unnest(array['due within 45 days of the invoice date', 'due 60 days after receipt', 'net sixty (60)', 'net 60']) x) and not cr_rule('TX-PROMPTPAY', 'within 30 days of receipt'), 'So are slow payment terms');
+select t_ok(cr_rule('GP-RENEW', 'This Agreement renews automatically') and cr_rule('TX-INDEMNITY', 'Buyer shall indemnify Seller') and cr_rule('TX-INDEMNITY', 'Lessee shall indemnify Lessor') and not cr_rule('TX-INDEMNITY', 'Contractor shall indemnify the owner'), 'and renewals and promises to cover the vendor');
+select t_ok(cr_rule('TX-IMMUNITY', 'The District waives its sovereign immunity') and not cr_rule('TX-IMMUNITY', 'The District does not waive governmental immunity') and not cr_rule('TX-IMMUNITY', 'Nothing in this Agreement waives sovereign immunity'), 'The usual sentence that keeps immunity is not a problem');
+select t_ok(cr_rule('TX-BONDPAY', 'The Contractor furnishes a payment bond no later than 10 days after award') and not cr_rule('TX-BONDPAY', 'No payment bond or performance bond is required') and not cr_rule('TX-BONDPERF', 'No payment bond or performance bond is required') and not cr_rule('TX-BONDPAY', 'A payment bond is not required') and not cr_rule('TX-RETAINAGE', 'No retainage is held'),
+  'Words that say the opposite do not count as found');
+create temp table cr_big as select string_agg(format('Section %s. As described in Exhibit %s and Attachment %s, the parties agree to the terms below.', g, chr(65 + g % 26), g % 90), E'\n') t from generate_series(1, 2500) g;
+create temp table cr_clock as select clock_timestamp() c;
+select t_ok(length(t) > 200000 and jsonb_array_length(_contract_findings(t, :'good_facts', '{}', (select id from records where key = 'V-BRIGHT' and kind = 'vendor'))) > 40, 'A very long contract is read') from cr_big;
+select t_ok(clock_timestamp() - c < interval '5 seconds', 'and quickly') from cr_clock;
+set role authenticated;
 
 -- ===== On the phone, to read =====
+select cr_as('pur_buyer');
 select t_ok((business_app_screen('Contract review') ->> 'allowed')::boolean and jsonb_array_length(business_app_screen('Contract review') -> 'sections' -> 0 -> 'rows') >= 3, 'The phone lists the reviews');
 select t_ok((select r -> 'lines' -> 0 ? 'title' from jsonb_array_elements(business_app_screen('Contract review') -> 'sections' -> 0 -> 'rows') r limit 1), 'with each check');
 select cr_as('pur_manager');

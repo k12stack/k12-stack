@@ -211,10 +211,12 @@ public struct ReceiptForm: Sendable, Equatable {
 
     /// `report` adds the receipt to an open report; nil starts one on `account`. `send` sends the report for approval;
     /// false keeps it as a draft. `duplicateOK` is the person's own answer that this is a different receipt.
+    /// `replaceOK` is their answer that this corrects the line the same receipt is already on.
     public static func submitArgs(merchant: String, date: String, amount: Decimal, tax: Decimal?, kind: String, purpose: String,
-                                  account: String?, report: String?, duplicateOK: Bool, send: Bool, document: UploadedDocument?) -> JSONValue {
+                                  account: String?, report: String?, duplicateOK: Bool, replaceOK: Bool = false, send: Bool, document: UploadedDocument?) -> JSONValue {
         var facts: [String: JSONValue] = ["amount": Cents.json(amount), "date": .string(date), "kind": .string(kind),
                                           "duplicate_ok": .bool(duplicateOK), "send": .bool(send)]
+        if replaceOK { facts["replace_ok"] = .bool(true) }
         FormText.put(&facts, "merchant", merchant)
         FormText.put(&facts, "purpose", purpose)
         if let tax, tax > 0 { facts["tax"] = Cents.json(tax) }
