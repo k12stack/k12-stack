@@ -185,7 +185,18 @@ final class ServerTests: XCTestCase {
             "net_apply_discovered", "cyber_overview", "cyber_run_audit", "cyber_set_applies", "cyber_record_evidence", "cyber_log_incident",
             "cyber_incident_step", "cyber_record_training", "cyber_update_staff_training", "cyber_people_options", "cyber_save_settings", "cyber_save_app",
             "cyber_save_metric", "cyber_clear_prohibited", "cyber_audit_run",
-            "business_app_screen"
+            "business_app_screen",
+            "governance_app_screen", "communications_app_screen", "file_document", "add_impact_obligation", "answer_trustee_question", "approve_alert_template",
+            "approve_message", "attach_item_document", "build_board_packet", "cancel_message", "change_closed_record", "confirm_posting",
+            "correct_segment", "decide_policy_finding", "draft_message", "draft_minutes", "edit_minutes", "file_closed_record",
+            "file_policy", "link_finding_revision", "load_transcript", "mark_item_ready", "move_impact", "move_policy_revision",
+            "note_item_outcome", "open_closed_record", "place_agenda_item", "preview_audience", "publish_agenda", "publish_board_packet",
+            "raise_policy_finding", "record_item_review", "record_minutes_approval", "record_motion", "record_policy_action", "record_policy_review",
+            "record_trustee_training", "reopen_agenda", "run_policy_audit", "save_agenda_item", "save_agenda_section", "save_board_meeting",
+            "save_board_member", "save_impact", "save_law_change", "save_mark", "save_message_version", "save_non_business_day",
+            "save_obligation", "save_policy", "save_policy_revision", "save_recording", "save_training_requirement", "send_alert",
+            "send_revision_to_board", "set_aside_law_change", "set_impact_policy", "set_minutes_status", "set_trustee_access", "strike_mark",
+            "strike_motion", "strike_trustee_training", "submit_message", "verify_law_change", "withdraw_agenda_item", "withdraw_board_packet", "hold_meeting"
         ])
     }
 

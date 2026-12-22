@@ -703,6 +703,74 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case cyber_audit_run
     // Business and Finance screens, to read (0297)
     case business_app_screen
+    // Board and Governance and Communications screens (0301): the readers, then each website step those screens take
+    case governance_app_screen
+    case communications_app_screen
+    case file_document
+    case add_impact_obligation
+    case answer_trustee_question
+    case approve_alert_template
+    case approve_message
+    case attach_item_document
+    case build_board_packet
+    case cancel_message
+    case change_closed_record
+    case confirm_posting
+    case correct_segment
+    case decide_policy_finding
+    case draft_message
+    case draft_minutes
+    case edit_minutes
+    case file_closed_record
+    case file_policy
+    case link_finding_revision
+    case load_transcript
+    case mark_item_ready
+    case move_impact
+    case move_policy_revision
+    case note_item_outcome
+    case open_closed_record
+    case place_agenda_item
+    case preview_audience
+    case publish_agenda
+    case publish_board_packet
+    case raise_policy_finding
+    case record_item_review
+    case record_minutes_approval
+    case record_motion
+    case record_policy_action
+    case record_policy_review
+    case record_trustee_training
+    case reopen_agenda
+    case run_policy_audit
+    case save_agenda_item
+    case save_agenda_section
+    case save_board_meeting
+    case save_board_member
+    case save_impact
+    case save_law_change
+    case save_mark
+    case save_message_version
+    case save_non_business_day
+    case save_obligation
+    case save_policy
+    case save_policy_revision
+    case save_recording
+    case save_training_requirement
+    case send_alert
+    case send_revision_to_board
+    case set_aside_law_change
+    case set_impact_policy
+    case set_minutes_status
+    case set_trustee_access
+    case strike_mark
+    case strike_motion
+    case strike_trustee_training
+    case submit_message
+    case verify_law_change
+    case withdraw_agenda_item
+    case withdraw_board_packet
+    case hold_meeting
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

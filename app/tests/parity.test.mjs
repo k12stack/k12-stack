@@ -44,11 +44,9 @@ const WEB_ONLY = {
 // plan reviews, federal evidence, trips, bus incidents, appraisal steps); the screen itself is still to come.
 const NOT_YET = {
   planning_funding: ["Overview", "Plans", "Funding", "Progress", "Reviews", "Committees", "What the law asks", "Compliance", "Grants", "Evidence", "Requirement library", "Priorities"],
-  governance: ["Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings", "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Calendar"],
   public_information: ["Overview", "Requests", "Discovery", "Review", "Department work", "Legal", "Connectors"],
-  communications: ["Overview", "Compose", "Messages", "Alerts", "Audiences"],
 };
-const BACKLOG_MOST = 40;
+const BACKLOG_MOST = 19;
 
 const menuScreens = () => manifest.stacks.flatMap((s) =>
   [...new Set(Object.values(s.menus || {}).flat())].map((screen) => `${s.id}/${screen}`));
