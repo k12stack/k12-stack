@@ -39,13 +39,17 @@ revoke all on function _call_memo_get(text), _call_memo_put(text, text) from pub
 -- ------------------------------------------------------------------ the four facts, each remembered for one call
 -- Each body below is the function's own, moved unchanged to _<name>_now. The public function keeps its name,
 -- signature and grants, and asks the memo first only while one of those three calls has one open.
+-- current_person_id's body is 0288's, so the second sign-in step is still checked in every call.
 
 create or replace function _current_person_id_now() returns uuid
 language sql stable security definer set search_path = public as $$
   select coalesce(
     (select h.person_id from account_hats h join people p on p.id = h.person_id
-      where h.auth_user_id = auth.uid() and h.active and p.active and _sign_in_refusal() is null),
-    (select id from people where auth_user_id = auth.uid() and active and _sign_in_refusal() is null order by level desc limit 1),
+      where h.auth_user_id = auth.uid() and h.active and p.active and _sign_in_refusal() is null
+        and _mfa_need(h.person_id) is null),
+    (select id from people where auth_user_id = auth.uid() and active and _sign_in_refusal() is null
+        and _mfa_need(id) is null
+      order by level desc limit 1),
     (select p.id from demo_sessions s join demo_personas d on d.key = s.persona
        join people p on (p.id = d.person or p.template_id = d.person)
       where s.auth_user_id = auth.uid() and p.active and p.demo and demo_mode()
