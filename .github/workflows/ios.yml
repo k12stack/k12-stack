@@ -21,7 +21,11 @@ concurrency:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 22
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
     steps:
       - uses: actions/checkout@v4
       - name: Tool versions
@@ -45,31 +49,35 @@ jobs:
           exit "$status"
       - name: Time the opening
         if: always()
-        timeout-minutes: 9
+        timeout-minutes: 19
         run: |
           say() { echo "::notice title=$1::$2"; }
           lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          load() { sysctl -n vm.loadavg | awk '{print int($2)}'; }
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/K12Stack.app"
-          ls -la "$app"/OpeningFilm.mp4 || true
-          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].udid')
-          name=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].name')
+          pick='[.devices[][] | select(.name | startswith("${{ matrix.device }}"))][0]'
+          udid=$(xcrun simctl list devices available -j | jq -r "$pick.udid"); name=$(xcrun simctl list devices available -j | jq -r "$pick.name")
           SECONDS=0; log="$name;"
-          xcrun simctl boot "$udid" || true; lim 200 xcrun simctl bootstatus "$udid" -b || true; log="$log booted $SECONDS;"
-          lim 60 xcrun simctl install "$udid" "$app"; log="$log installed $SECONDS;"
-          sleep 5; log="$log idle load $(sysctl -n vm.loadavg);"
-          mkdir -p shots; perl -MTime::HiRes=time -e 'printf "%.2f", time' > t0
-          lim 60 xcrun simctl launch "$udid" org.k12stack.app; log="$log launched $SECONDS;"
-          for i in 0 1 2 3 4 5 6 7 8 9; do
-            perl -MTime::HiRes=time -e 'open F,"t0"; printf "%.1f ", time-<F>' >> times
-            lim 20 xcrun simctl io "$udid" screenshot --type=jpeg "shots/$i.jpg" >/dev/null 2>&1 || echo "shot $i failed"
-            if [ $((i % 3)) = 1 ]; then ps -Aro pcpu,comm | sed -n '2,5p' | awk '{n=$2; sub(".*/","",n); printf "%s %s, ", $1, n}' >> cpu; echo -n "| " >> cpu; fi
+          xcrun simctl boot "$udid" || true; lim 300 xcrun simctl bootstatus "$udid" -b || true; log="$log booted $SECONDS;"
+          lim 90 xcrun simctl install "$udid" "$app"
+          # Once to warm up, then wait for the Mac to settle.
+          lim 60 xcrun simctl launch "$udid" org.k12stack.app
+          while [ "$(load)" -gt 8 ] && [ $SECONDS -lt 840 ]; do sleep 10; done; log="$log settled $SECONDS, load $(load);"
+          lim 60 xcrun simctl terminate "$udid" org.k12stack.app || true; sleep 3
+          mkdir -p shots; now() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
+          t0=$(now); lim 60 xcrun simctl launch "$udid" org.k12stack.app; log="$log launch returned after $(echo "$(now) - $t0" | bc);"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
+            a=$(echo "$(now) - $t0" | bc)
+            lim 20 xcrun simctl io "$udid" screenshot --type=jpeg "shots/$i.jpg" >/dev/null 2>&1 || true
+            echo -n "$i: $a to $(echo "$(now) - $t0" | bc), " >> times
           done
-          log="$log shots done $SECONDS;"; sleep 4
-          ps -Aro pcpu,comm | sed -n '2,8p' | awk '{n=$2; sub(".*/","",n); printf "%s %s, ", $1, n}' > after
-          say timing "$log shots at $(cat times); cpu during: $(cat cpu); cpu after: $(cat after)"
-          for i in 0 1 2 3 4 5 6 7 8 9; do
-            [ -f "shots/$i.jpg" ] || continue
-            sips -Z 260 -s formatOptions 45 "shots/$i.jpg" --out "shots/s$i.jpg" >/dev/null 2>&1
-            say "shot $i" "$(base64 -i "shots/s$i.jpg" | tr -d '\n')"
-          done 2>&1 | head -c 200000
-          lim 60 xcrun simctl shutdown all || true
+          say timing "$log $(cat times); cpu after: $(ps -Aro pcpu,comm | sed -n '2,6p' | awk '{n=$2; sub(".*/","",n); printf "%s %s, ", $1, n}')"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
+            for q in 45 35 25 15 8; do sips -Z 210 -s formatOptions $q "shots/$i.jpg" --out "shots/s$i.jpg" >/dev/null 2>&1; [ $(stat -f %z "shots/s$i.jpg") -lt 3000 ] && break; done
+          done
+          for i in 1 2 3 4 5 6 7 8 9; do say "shot $i" "$(base64 -i "shots/s$i.jpg" | tr -d '\n')"; done
+      - name: The rest of the pictures
+        if: always()
+        run: |
+          for i in 10 11 12 13 14 15 16; do echo "::notice title=shot $i::$(base64 -i "shots/s$i.jpg" | tr -d '\n')"; done
+          perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl shutdown all || true
