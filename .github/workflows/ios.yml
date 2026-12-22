@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 28
     strategy:
       fail-fast: false
@@ -29,7 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tool versions
-        run: xcodebuild -version && swift --version
+        run: |
+          ls -d /Applications/Xcode*.app | tr "\n" " " | sed "s/^/::notice title=Xcodes::/"; echo
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1); [ -n "$x" ] && sudo xcode-select -s "$x"; xcodebuild -version | tr "\n" " " | sed "s/^/::notice title=Using::/"
       - name: Generate the Xcode project
         working-directory: ios
         run: |
