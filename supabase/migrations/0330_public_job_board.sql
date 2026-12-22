@@ -1,4 +1,4 @@
--- 0320: the public job board opens for visitors again, and a sample posting never collects a real person's details.
+-- 0330: the public job board opens for visitors again, and a sample posting never collects a real person's details.
 --
 -- What broke. The job board has to look across districts, so seven functions are owned by postgres instead of k12_app
 -- (approved by the owner, Nov 2026; docs/organizations.md, "The reviewed cross-district functions"). 0047 told
@@ -111,7 +111,7 @@ begin
   if def = was then raise exception 'submit_application: declare patch did not apply'; end if;
   was := def; def := replace(def, '  select * into c from candidates where auth_user_id = auth.uid();',
     '  if o.kind = ''sandbox'' then
-    -- a sample posting: a made-up person applies, and whatever the browser sent is left out (0320)
+    -- a sample posting: a made-up person applies, and whatever the browser sent is left out (0330)
     sample := _hire_sample_application(j, case when employee then (select full_name from people where id = me_person) end,
       coalesce((select (value #>> ''{}'')::int from settings where key = ''hr_min_references''), 3));
     c := jsonb_populate_record(null::candidates, sample->''profile'');

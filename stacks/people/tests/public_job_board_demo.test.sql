@@ -1,5 +1,5 @@
 -- The public job board as people really reach it: signed out, with no district set, on the demo district.
--- Setting k12.org first hides the fault this guards against (0083 put the board behind the wall; 0320 opened it),
+-- Setting k12.org first hides the fault this guards against (0083 put the board behind the wall; 0330 opened it),
 -- so no check below may set it.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_hiring.sql

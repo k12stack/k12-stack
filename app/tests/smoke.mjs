@@ -1561,7 +1561,7 @@ ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for t
 { const cards = await page.locator('.joblist .jobcard').count();
   ok(cards === 4 && await page.locator('.joblist .jobcard:has-text("Sample posting")').count() === cards && /jobs aren’t real and nobody is hiring/.test(await page.textContent('#samplejobs')),
      'and lists the demo jobs, each marked as a sample posting'); }
-// The sample application (0320): filled in with a made-up person, with nothing to type or upload
+// The sample application (0330): filled in with a made-up person, with nothing to type or upload
 await page.click('.joblist .jobcard:has-text("Teacher, Grade 5")'); await page.waitForSelector('#sampleform');
 { const t = await page.textContent('#app');
   ok(/Sample posting\./.test(t) && /This job isn’t real/.test(t) && /Sam Sample \(synthetic\)/.test(t), 'A sample job says it isn’t real and shows a made-up applicant');

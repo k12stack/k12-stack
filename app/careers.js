@@ -229,7 +229,7 @@ function applicationForm(job, p, files) {
   <div class="submitbar"><span class="small muted" id="savestate"></span><button class="ghost" type="button" id="saveonly">Save my profile</button><button class="primary big" type="submit">Send application</button></div></form>`;
 }
 
-// The sample district's application: the same sections, filled in by the server with a made-up person (0320). Nothing to type or upload.
+// The sample district's application: the same sections, filled in by the server with a made-up person (0330). Nothing to type or upload.
 function sampleApplication(job) {
   const a = job.sample_application || {}, p = a.profile || {}, answers = a.affidavit?.answers || {};
   const facts = rows => `<dl class="facts">${rows.filter(x => x[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
