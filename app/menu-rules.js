@@ -51,7 +51,7 @@ export default {
   safety: { needs: { People: ST, Setup: ST, Import: ST, Settings: MG }, brief: ['Today', 'Calendar', 'Doors', 'Drills'] },
   planning_funding: { brief: ['Overview', 'Plans', 'Progress', 'Compliance'] },
   hr: { brief: ['Overview', 'People', 'Positions', 'Hiring'] },
-  campus: { brief: ['My day', 'Absences', 'Staff'] },
+  campus: { needs: { 'My team': 'part:supervisor' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
   learning: {
     brief: ['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage'],
     notice: student(['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',

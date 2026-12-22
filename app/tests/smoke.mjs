@@ -1265,6 +1265,40 @@ await page.waitForFunction(() => window.__calls.some(c => c.fn === 'kiosk_punch'
 const kp = (await calls('kiosk_punch'))[0].params;
 ok(kp.p_employee_id === 'DEMO-0019' && kp.p_pin === '2580' && kp.p_key === 'DEMO-KIOSK', 'The kiosk sends the clock key, employee ID and PIN');
 await shot('hr-kiosk');
+await page.waitForSelector('#kask button');
+await shot('hr-kiosk-jobs');
+await page.click('#kask button:has-text("Saturday tutoring")');
+await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'kiosk_punch').length === 2);
+ok((await calls('kiosk_punch'))[1].params.p_kind === 'In' && !!(await calls('kiosk_punch'))[1].params.p_job, 'Someone with a second job picks which one they are clocking in to');
+await page.click('#kask button:has-text("Cancel")');
+await page.fill('#kpunch input[name=e]', '23456789abcdef'); await page.click('#kpunch button');
+await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'kiosk_punch').length === 3);
+ok((await calls('kiosk_punch'))[2].params.p_badge === '23456789ABCDEF' && !(await calls('kiosk_punch'))[2].params.p_employee_id, 'A scanned badge clocks in with no PIN typed');
+// With no connection the kiosk asks in or out, keeps the punch encrypted, and sends it when the connection is back
+await page.click('#kask button:has-text("Cancel")');
+await page.evaluate(() => { window.__dropPunch = true; });
+await page.fill('#kpunch input[name=e]', 'DEMO-0019'); await page.fill('#kpunch input[name=p]', '2580'); await page.click('#kpunch button');
+await page.waitForSelector('#kask button:has-text("Clock in")'); await page.click('#kask button:has-text("Clock in")');
+await page.waitForFunction(() => /1 punch kept/.test(document.querySelector('#kkept').textContent));
+const keptRaw = await page.evaluate(() => new Promise(done => { const r = indexedDB.open('k12-kiosk'); r.onsuccess = () => { const q = r.result.transaction('punches').objectStore('punches').getAll(); q.onsuccess = () => { r.result.close(); done(JSON.stringify(q.result.map(x => ({ ...x, box: new TextDecoder().decode(x.box) })))); }; }; }));
+ok(!/2580|DEMO-0019/.test(keptRaw), 'A kept punch holds no readable employee ID or PIN');
+await shot('hr-kiosk-offline');
+await page.evaluate(() => { window.__dropPunch = false; });
+await page.goto(base + '/#/hr/time'); await settled(); await page.goto(base + '/#/hr/kiosk');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'kiosk_sync'));
+const ks = (await calls('kiosk_sync'))[0].params;
+ok(ks.p_punches.length === 1 && ks.p_punches[0].kind === 'In' && ks.p_punches[0].ref.length > 8 && !!ks.p_sent_at, 'When the connection is back the kiosk sends what it kept, with its own time');
+await page.waitForFunction(() => document.querySelector('#kkept') && !document.querySelector('#kkept').textContent);
+
+// Jobs and shifts: every tab, a request approved, a badge printed once
+await page.goto(base + '/#/hr/jobs-and-shifts'); await settled();
+ok(/Saturday tutoring/.test(await page.textContent('main')), 'Jobs and shifts lists extra duty');
+await shot('hr-jobs');
+for (const t of ['Accounts', 'Shifts', 'Places and badges', 'Comp time', 'Grant time']) { await page.click(`[data-tab="${t}"]`); await settled(); ok((await page.locator('main tbody tr').count()) > 0, `Jobs and shifts › ${t} shows its records`); await shot('hr-jobs-' + slug(t)); }
+await page.click('[data-tab="Accounts"]'); await settled(); await page.click('#adds'); await page.waitForSelector('#dlgform');
+await page.fill('#dlgform [name=acct]', 'SAL-AUX 60, T1-STAFF 40'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_pay_split'));
+ok(JSON.stringify((await calls('save_pay_split'))[0].params.p_splits) === '[{"account":"SAL-AUX","percent":60},{"account":"T1-STAFF","percent":40}]', 'A split typed on one line is sent as accounts and percents');
 
 // HR relations: assign an investigation like a work order
 await page.goto(base + '/#/hr/relations'); await settled();
@@ -1275,6 +1309,30 @@ await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'assign_investigation'));
 ok(!!(await calls('assign_investigation'))[0].params.p_investigator, 'Assigning an investigation sends the investigator');
 await shot('hr-relations');
+
+// My team: a supervisor approves the week, decides extra duty and confirms a time record; My HR signs one
+await page.goto(base + '/#/campus/my-day'); await settled();
+await page.selectOption('#role', 'campus_principal'); await settled();
+await page.goto(base + '/#/campus/my-team'); await settled();
+ok(/Weeks to approve/.test(await page.textContent('main')) && (await page.locator('main [data-jok]').count()) === 1, 'My team lists the weeks to approve and the extra duty to decide');
+await shot('campus-my-team');
+await page.click('main [data-jok]'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_extra_duty'));
+ok((await calls('decide_extra_duty'))[0].params.p_approve === true, 'Approving extra duty calls decide_extra_duty');
+await page.click('main [data-gok]'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'confirm_grant_time'));
+await page.goto(base + '/#/campus/subs'); await settled();
+ok(/Days to confirm for pay/.test(await page.textContent('main')), 'Subs lists the substitutes\u2019 days to confirm for pay');
+await shot('campus-sub-days');
+await page.goto(base + '/#/campus/my-day'); await settled();
+await page.selectOption('#role', 'campus_custodian'); await settled();
+ok((await page.locator('#pjob option').count()) === 2, 'The time clock on My day asks which job');
+await page.selectOption('#pjob', { index: 1 }); await page.click('#punch');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'punch' && c.params.p_job));
+await shot('campus-clock');
+await page.selectOption('#role', 'campus_teacher'); await settled();
+await page.goto(base + '/#/campus/my-hr'); await settled();
+await page.click('main [data-gsign]'); await page.waitForSelector('#dlgform'); await shot('campus-sign-time');
+await page.click('#dlgform button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'sign_grant_time'));
+ok(Object.keys((await calls('sign_grant_time'))[0].params.p_percents).length === 2, 'Signing a time record sends the percent for each account');
 
 // Employee Stack: following "How my pay is figured" keeps the teacher in her own stack and role. It used to open the
 // Human Resource Stack signed in as its default role, the Director of Human Resources.
