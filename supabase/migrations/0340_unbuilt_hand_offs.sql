@@ -1,4 +1,4 @@
--- 0331: Core, Stacks lists what each stack does when another one publishes an event. Three of those lines described work
+-- 0340: Core, Stacks lists what each stack does when another one publishes an event. Three of those lines described work
 -- that nothing does: no handler removes a leaver's access or creates a new hire's accounts, and nothing publishes
 -- procurement.contract.limit_reached. They now say so. The website's About page made the first and third claims too.
 -- Wording only: no handler, event or permission changes.

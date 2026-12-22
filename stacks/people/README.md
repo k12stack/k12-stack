@@ -166,7 +166,7 @@ of workweeks still divides workdays by five, which is wrong for someone who work
 | `people.absence.fmla_notice_due` | A task for HR to send the eligibility notice |
 | `people.discipline.issued`, `people.investigation.*`, `people.grievance.*`, `people.accommodation.*` | Tasks for the people who act next |
 
-Technology's two parts above, creating accounts and removing access, aren't built yet (0331).
+Technology's two parts above, creating accounts and removing access, aren't built yet (0340).
 
 ## Texas rules cited
 - TEC 21.003: an educator needs the right certificate for the assignment (positions flag a holder without it).
