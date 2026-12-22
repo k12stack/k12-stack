@@ -164,9 +164,10 @@ class Template {
           this.session = session;
         }
       }
-      // A live server gathers statistics by itself soon after a load, and the longest tests take half as long again
-      // without them. A copy brings them along.
-      await this.step('analyze', ['-c', 'analyze']);
+      // A live server gathers statistics by itself soon after a load, and the longest demo tests take half as long again
+      // without them. A copy brings them along. Not for the test district: it is nearly empty until a test fills it, and
+      // statistics that say so make those tests slower.
+      if (this.load.some(f => f.startsWith('supabase/seed/'))) await this.step('analyze', ['-c', 'analyze']);
       this.settings = (await must('psql', ['-X', '-A', '-t', '-d', 'postgres', '-c',
         `select format('%s = %L', split_part(c, '=', 1), substr(c, position('=' in c) + 1)) from pg_db_role_setting s
            join pg_database d on d.oid = s.setdatabase, unnest(s.setconfig) c where d.datname = '${this.db}' and s.setrole = 0`])).split('\n').filter(Boolean);
