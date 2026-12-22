@@ -506,7 +506,7 @@ KINDS = [
   "columns": [
     col("employee_id", True, "text", "", "E-1001"),
     col("tax_year", True, "year", "", "2026"),
-    col("code", True, "text", "A deduction code or one of K12 Stack's codes.", "DENTAL"),
+    col("code", True, "text", "A deduction code or one of K12 Stack's codes. CONTRACT_PAID is the regular pay already paid on this year's contract, for someone who leaves.", "DENTAL"),
     col("amount", True, "number", "", "220.50")]},
  {"kind": "payroll_register", "title": "Old payroll register (parallel run)", "who": "Payroll (Specialist and above)",
   "description": "The old system's register for one pay date, in K12 Stack's own layout: one row per employee and code. Payroll compares it line for line with its own run before the cut-over is signed. No other system's layout is built without a real sample.",

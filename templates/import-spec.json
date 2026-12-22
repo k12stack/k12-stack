@@ -2806,7 +2806,7 @@
     "name": "code",
     "required": true,
     "type": "text",
-    "help": "A deduction code or one of K12 Stack's codes.",
+    "help": "A deduction code or one of K12 Stack's codes. CONTRACT_PAID is the regular pay already paid on this year's contract, for someone who leaves.",
     "example": "DENTAL"
    },
    {

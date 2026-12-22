@@ -11,6 +11,12 @@ Module `payroll` in the Business and Finance Stack, department **Payroll** (0142
   `payroll_release_enabled` (G1).
 - **Last four only.** No full Social Security, bank account or routing number in any table, seed, test, log, file or
   screen (G4).
+- **A salary is paid as often as HR divided it.** HR's pay rate says how often its calendar pays (0324). A person is not
+  put in a pay group on another schedule, and a run stops for anyone already in one.
+- **The last check is what was earned less what was paid** (0324). HR counts the days worked through the last day; Payroll
+  takes off the regular checks it released on that contract. Overpayment is shown, never taken back. If Payroll did not
+  release the earlier checks, the run stops until what the old system paid is entered with the year-to-date balances,
+  code `CONTRACT_PAID`. Unused leave is not paid out: that is the district's own policy.
 - No one approves their own work; whoever created a person's record cannot release the first run that pays them.
 - Tax and TRS rates are the official ones, loaded by migration (0257) from the IRS, SSA and TRS of Texas, each with its
   source in `payroll_rate_sources` and on the screen. A period with no published rate blocks the run and says so.
@@ -25,7 +31,7 @@ migration: `tax_tables`, `trs_rates` and `payroll_rate_sources` (each rate's pub
 
 ## Events
 Listens for HR's hire, pay rate, timesheet, extra pay (which carries a substitute's confirmed days too), pay split, absence,
-suspension and separation events, and the Employee Stack's
+suspension, separation and final pay events, and the Employee Stack's
 `employee.withholding.submitted` and `employee.deposit.submitted`. Publishes `payroll.run.released` (finance posts it),
 `payroll.check.voided` (finance reverses it), `payroll.stub.issued` (the Employee Stack files it) and
 `payroll.cutover.signed`.

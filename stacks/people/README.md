@@ -181,9 +181,10 @@ of workweeks still divides workdays by five, which is wrong for someone who work
 ## Events
 | Event | Who listens |
 |---|---|
-| `people.pay_rate.approved` | Finance: pay the check amount from the first check date |
+| `people.pay_rate.approved` | Payroll: pay the check amount from the first check date, on the schedule the calendar pays |
 | `people.employee.hired` | Finance: add to payroll; Technology: create accounts |
-| `people.employee.terminated` | Finance: final check; Technology: remove access |
+| `people.employee.terminated` | Payroll: regular checks stop after the last day; Technology: remove access |
+| `people.final_pay.figured` | Payroll: the last check, from the workdays through the last day at the rate in effect each day (0324) |
 | `people.calendar.saved` | Finance: load the pay dates |
 | `people.position.vacated` | Finance: release the salary encumbrance |
 | `people.credential.expiring` / `.expired` | Raised once per stage by the hourly sweep, with a task for the employee and supervisor |

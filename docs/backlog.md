@@ -190,6 +190,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Time and pay (0321): the XDUTY, SUB, LEAVE and COMP earning codes start with no tax or TRS flags in a real district; a run that uses one is stopped
   until Payroll sets them (the demo sets its own).
 - PY-07: deduct withholding orders by their limits and priority, needs P-06. Today they are recorded and block the run, and no function ends an order, so in a demo an order recorded with no end date blocks every later run that pays that person until the sandbox is reset.
+- Final pay (0324): a person's unused leave is not paid out when they leave (the district's policy decides), an overpayment is shown but not recovered, and a last day entered wrong can't be corrected (HR has no action for it).
 - PY-11 screens: load and compare the old system's register, sign the cut-over and turn releases on. The functions exist (`compare_pay_run`, `sign_payroll_cutover`); the chief over Payroll has no screen for them yet.
 - PY-08: direct deposit file, needs the bank's layout (V-19). Today every paycheck is a numbered check.
 - PY-10: TRS monthly report, the quarterly federal worksheet, W-2 data and file, the state wage report as reporting collections, needs P-03, P-04, P-05. Today a totals worksheet only.
