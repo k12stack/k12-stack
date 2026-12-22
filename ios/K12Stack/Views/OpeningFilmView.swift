@@ -63,10 +63,16 @@ struct OpeningFilmView: View {
             }
             .ignoresSafeArea()
         }
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onSkip)
-        // With VoiceOver or Switch Control the app underneath is already in use, so touches go to it.
-        .allowsHitTesting(!voiceOver && !switchControl)
+        .allowsHitTesting(false)
+        .overlay {
+            // A still layer of its own takes the tap: the picture under it is redrawn with every frame.
+            Color.clear
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onSkip)
+                // With VoiceOver or Switch Control the app underneath is already in use, so touches go to it.
+                .allowsHitTesting(!voiceOver && !switchControl)
+        }
         .accessibilityHidden(true)
         .onChange(of: ready, initial: true) { _, isReady in
             if isReady, readyOn == nil { readyOn = .now }
