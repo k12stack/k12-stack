@@ -193,10 +193,22 @@ const MAY_CALL = [
   'cyber_save_metric', 'cyber_clear_prohibited', 'cyber_audit_run',
   // Batch 6 screens: Business and Finance, to read (0297)
   'business_app_screen',
+  // Planning and Funding and Public Information screens (0300): the two readers and the website's own functions for each step
+  'planning_app_screen', 'pir_app_screen', 'planning_app_record_meeting', 'pir_attach_upload', 'delegate_task', 'pf_create_plan',
+  'pf_submit_plan', 'pf_revise_plan', 'pf_copy_plan_forward', 'pf_record_board_action', 'pf_save_need', 'pf_save_goal',
+  'pf_save_objective', 'pf_save_strategy', 'pf_save_funding', 'pf_withdraw_funding', 'pf_save_action', 'pf_set_strategy_status',
+  'pf_record_measurement', 'pf_set_addresses', 'pf_save_review_window', 'pf_save_committee', 'pf_save_committee_member', 'pf_end_committee_member',
+  'pf_save_meeting', 'pf_save_priority', 'fp_save_grant', 'fp_add_amendment', 'fp_set_allocation', 'fp_save_requirement',
+  'fp_activate_template', 'fp_mark_not_applicable', 'fp_link_plan', 'pir_intake', 'pir_assign', 'pir_update_assignment',
+  'pir_cancel_assignment', 'pir_send_back', 'pir_record_event', 'pir_correct_event', 'pir_withdraw_by_rule', 'pir_update',
+  'pir_note', 'pir_set_status', 'pir_certify', 'pir_save_nonbusiness_day', 'pir_remove_nonbusiness_day', 'pir_set_reading',
+  'pir_search_records', 'pir_queue_search', 'pir_cancel_search', 'pir_explain_sources', 'pir_decide_suggestion', 'pir_suggest',
+  'pir_review_items', 'pir_save_connector', 'pir_verify_connector', 'pir_save_source', 'pir_retire_source',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
-const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass'];
+// Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, as the website does.
+const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest'];
 // Addresses the phone shows for a person to copy and never calls itself: Learning's Connections screen shows the
 // Claude connector's address, as the website does, for a teacher to paste into Claude.
 const SHOWN_NOT_CALLED = ['mcp'];
@@ -225,7 +237,7 @@ test('the phone reaches only the district services it may, and each one exists',
   const names = [...body[1].matchAll(/case\s+\w+\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(names, MAY_REACH);
   for (const name of names) {
-    assert.ok(existsSync(join(root, 'supabase', 'functions', name, 'index.ts')), `${name} is not a service in this repository`);
+    assert.ok(existsSync(join(root, 'supabase', 'functions', name.split('/')[0], 'index.ts')), `${name} is not a service in this repository`);
   }
   for (const file of sourceSwift) {
     const text = readFileSync(file, 'utf8');

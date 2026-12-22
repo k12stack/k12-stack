@@ -185,7 +185,17 @@ final class ServerTests: XCTestCase {
             "net_apply_discovered", "cyber_overview", "cyber_run_audit", "cyber_set_applies", "cyber_record_evidence", "cyber_log_incident",
             "cyber_incident_step", "cyber_record_training", "cyber_update_staff_training", "cyber_people_options", "cyber_save_settings", "cyber_save_app",
             "cyber_save_metric", "cyber_clear_prohibited", "cyber_audit_run",
-            "business_app_screen"
+            "business_app_screen",
+            "planning_app_screen", "pir_app_screen", "planning_app_record_meeting", "pir_attach_upload", "delegate_task", "pf_create_plan",
+            "pf_submit_plan", "pf_revise_plan", "pf_copy_plan_forward", "pf_record_board_action", "pf_save_need", "pf_save_goal",
+            "pf_save_objective", "pf_save_strategy", "pf_save_funding", "pf_withdraw_funding", "pf_save_action", "pf_set_strategy_status",
+            "pf_record_measurement", "pf_set_addresses", "pf_save_review_window", "pf_save_committee", "pf_save_committee_member", "pf_end_committee_member",
+            "pf_save_meeting", "pf_save_priority", "fp_save_grant", "fp_add_amendment", "fp_set_allocation", "fp_save_requirement",
+            "fp_activate_template", "fp_mark_not_applicable", "fp_link_plan", "pir_intake", "pir_assign", "pir_update_assignment",
+            "pir_cancel_assignment", "pir_send_back", "pir_record_event", "pir_correct_event", "pir_withdraw_by_rule", "pir_update",
+            "pir_note", "pir_set_status", "pir_certify", "pir_save_nonbusiness_day", "pir_remove_nonbusiness_day", "pir_set_reading",
+            "pir_search_records", "pir_queue_search", "pir_cancel_search", "pir_explain_sources", "pir_decide_suggestion", "pir_suggest",
+            "pir_review_items", "pir_save_connector", "pir_verify_connector", "pir_save_source", "pir_retire_source"
         ])
     }
 

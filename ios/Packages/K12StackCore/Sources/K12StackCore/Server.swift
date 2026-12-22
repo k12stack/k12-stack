@@ -703,6 +703,67 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case cyber_audit_run
     // Business and Finance screens, to read (0297)
     case business_app_screen
+    // Planning and Funding and Public Information screens (0300): the two readers, and each website function the
+    // screens' steps call (each checks again who may)
+    case planning_app_screen
+    case pir_app_screen
+    case planning_app_record_meeting
+    case pir_attach_upload
+    case delegate_task
+    case pf_create_plan
+    case pf_submit_plan
+    case pf_revise_plan
+    case pf_copy_plan_forward
+    case pf_record_board_action
+    case pf_save_need
+    case pf_save_goal
+    case pf_save_objective
+    case pf_save_strategy
+    case pf_save_funding
+    case pf_withdraw_funding
+    case pf_save_action
+    case pf_set_strategy_status
+    case pf_record_measurement
+    case pf_set_addresses
+    case pf_save_review_window
+    case pf_save_committee
+    case pf_save_committee_member
+    case pf_end_committee_member
+    case pf_save_meeting
+    case pf_save_priority
+    case fp_save_grant
+    case fp_add_amendment
+    case fp_set_allocation
+    case fp_save_requirement
+    case fp_activate_template
+    case fp_mark_not_applicable
+    case fp_link_plan
+    case pir_intake
+    case pir_assign
+    case pir_update_assignment
+    case pir_cancel_assignment
+    case pir_send_back
+    case pir_record_event
+    case pir_correct_event
+    case pir_withdraw_by_rule
+    case pir_update
+    case pir_note
+    case pir_set_status
+    case pir_certify
+    case pir_save_nonbusiness_day
+    case pir_remove_nonbusiness_day
+    case pir_set_reading
+    case pir_search_records
+    case pir_queue_search
+    case pir_cancel_search
+    case pir_explain_sources
+    case pir_decide_suggestion
+    case pir_suggest
+    case pir_review_items
+    case pir_save_connector
+    case pir_verify_connector
+    case pir_save_source
+    case pir_retire_source
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
