@@ -10,6 +10,9 @@ struct SettingsView: View {
     @State private var amounts = false
     @State private var watchApprovals = LocalSettings.watchApprovals
     @State private var language = AppLanguage.english
+    /// Setting up an authenticator app, pushed from Sign-in security (or from Set up now on the home screen).
+    @State private var settingUp = false
+    @State private var securityReload = 0
 
     var body: some View {
         NavigationStack {
@@ -28,6 +31,8 @@ struct SettingsView: View {
                         }
                     }
 
+                    SignInSecuritySection(settingUp: $settingUp, reloadToken: securityReload)
+
                     Section {
                         Picker("Language", selection: $language) {
                             ForEach(AppLanguage.allCases) { choice in
@@ -42,6 +47,8 @@ struct SettingsView: View {
                     }
 
                     AIKeysSection()
+
+                    ReadAloudVoiceSection()
 
                     Section {
                         if model.campuses.isEmpty {
@@ -157,6 +164,20 @@ struct SettingsView: View {
             .glassList()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $settingUp) {
+                AppSetupView {
+                    settingUp = false
+                    securityReload += 1
+                }
+                .environment(model)
+            }
+            .freshCodePrompt()
+            .onAppear {
+                if model.openSecurity {
+                    model.openSecurity = false
+                    settingUp = true
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

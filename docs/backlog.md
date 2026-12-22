@@ -31,6 +31,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Chart of accounts: check each object code against the state's list, and load the organization codes and Appendix B matrices, now that FASRG Version 20 is in the source pack (`business-finance-sources/FASRG-20/SOURCE.md`). Today only the first digit of an object is checked, which is how the demo carried rent under 5744.
 - Bank reconciliation: when an unmatched line repeats one already matched on the same statement, say so on its own instead of "nothing in the ledger looks like this" (the demo seeds the reason as a note).
 - ACH and positive pay files (BF-10b): wait for the district's bank file specification and a known-good sample (V-19 in the source pack). Whether any column ever holds a whole account or routing number is decided there, as its own reviewed change, with the owner.
+- `invoice_upload_form()` (0250) picks the invoice it names as already entered with `limit 1` and no order, so when two
+  share a number (one marked a possible duplicate) either may be named. Order it, the one that isn't a duplicate first.
 
 ## Work Order
 
@@ -138,10 +140,6 @@ Work that is worth doing and is not in the current work order. One line each. No
   changed; "A Manager or above" and two statute citations are written into card text; policies, areas and campus
   landmarks have no import kind; the check card can be opened without a logged reason and shows the estimate to two
   decimals, and `tr_riders()` shows a recorded distance to everyone who can open Transportation.
-- The shared test runner (`core/tests/run.sh`), found by the same review and older than this stack: inside its
-  `if ( ... )` only the test file's own result decides, so an error line from a migration step followed by a clean
-  test file is reported as passed; a path with a space escapes the error patterns. Checking psql's exit status on
-  each step would cover both.
 - The check card and the Map screen's hazardous-area and landmark cards (0240) have run in no browser. Their first
   run is the screens check on GitHub.
 - `tr_riders()` still lists "From a routing engine" among its measures (0238). No screen reads that list now (the
@@ -318,3 +316,9 @@ One line each; none is built or promised. Each becomes a work order only when th
   line or set-by; the demo marks its buses Regular as confirmed; the fleet table counts suggested types as settled; the
   to-do title has no year; bus passes and mileage entries can be replaced but not deleted. The worksheet reads a
   district of about 200 routes in about 2 seconds, most of it the per-route rider checks.
+- Backups and MFA (0288, 0289): passkeys as a second factor once Supabase Auth offers them; Storage files (documents, photos) in the district export; a consistent snapshot for the district export; a people list the iPhone app can use to start an MFA reset; L6 step-up (fresh code on every `system.%` action, 20-minute sessions) from CLAUDE.md's authority table, using `_mfa_fresh`; a click-through list behind the MFA counts on Core › Security.
+- Nightly full copy (2026-12-21): the hosted project's address is written into eight migrations' scheduled jobs and
+  functions (`agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/...`), so a restore onto a new project has to rewrite it
+  (docs/runbooks/restore-full-backup.md, step 3); read it from one setting instead. A database role for the copy that
+  can only read, in place of the `postgres` login in `BACKUP_DB_URL`. A real-project restore drill that runs by itself
+  (today the nightly drill checks the sealed copy, and a person restores into a new project each quarter).

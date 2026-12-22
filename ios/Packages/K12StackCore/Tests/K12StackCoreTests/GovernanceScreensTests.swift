@@ -1,0 +1,219 @@
+import XCTest
+@testable import K12StackCore
+
+/// The Board and Governance and Communications screens on the phone (0301): one answer shape for every screen, and each
+/// of the website's steps built into the call the website makes, with the people counted before a send.
+final class GovernanceScreensTests: XCTestCase {
+    private func json(_ text: String) -> JSONValue { try! JSONValue.parse(Data(text.utf8)) }
+
+    private let agendas = #"""
+    {"allowed": true, "stack": "governance", "screen": "Agendas", "ref": "m-1", "title": "Agendas",
+     "intro": "Build the agenda for a meeting.",
+     "pick": {"label": "Meeting", "ref": "m-1", "options": [{"value": "m-1", "label": "Dec 31, 2026 · Regular · Planned"}, {"value": "m-2", "label": "Jan 28, 2027 · Regular · Planned"}]},
+     "tiles": [{"label": "Post by", "value": "Dec 25, 2026", "tone": "warn"}, {"label": "Meeting", "value": "Regular", "open": {"screen": "Meetings", "ref": "m-1"}}],
+     "lists": {"people": [{"value": "p-1", "label": "Devon Abara"}]},
+     "actions": [
+       {"id": "publish", "label": "Publish the agenda", "call": "publish_agenda", "args": {"p_meeting": "m-1"},
+        "fields": [{"name": "note", "label": "Note for the record", "kind": "text", "required": false, "arg": "p_note"}],
+        "confirm": "You are publishing the agenda for Dec 31, 2026 in your name.", "done": "Version {version} published. {next}",
+        "disabled": "See what stands in the way below.", "style": "primary"},
+       {"id": "bad", "label": "Not a website step", "call": "delete_everything", "args": {}},
+       {"id": "bulletin", "label": "Confirm it is on the bulletin board", "call": "confirm_posting", "args": {"p_meeting": "m-1", "p_where": "bulletin"}, "fields": []}],
+     "sections": [{"title": "Action items", "empty": "No items.", "rows": [
+       {"id": "i-1", "title": "Chromebook refresh (demo)", "detail": "Board approval · Technology", "status": "Ready", "tone": "ok",
+        "facts": [["Amount", "$640,000"], ["Funding source", null]],
+        "actions": [{"id": "move", "label": "Move", "call": "place_agenda_item", "args": {"p_item": "i-1"},
+          "fields": [{"name": "where", "label": "Where it goes", "kind": "choice", "required": false, "value": "m-1|s-1", "arg": "p_meeting,p_section", "as": "pair",
+                      "none": "Take it off the agenda", "options": [{"value": "m-1|s-1", "label": "Action items"}, {"value": "m-2|", "label": "Jan 28"}]}]},
+          {"id": "edit", "label": "Edit", "call": "save_agenda_item", "args": {"p_id": "i-1"},
+           "fields": [{"name": "title", "label": "Title", "kind": "text", "required": true, "value": "Chromebook refresh (demo)", "arg": "p_fields.title", "blank": "empty"},
+                      {"name": "amount", "label": "Amount ($)", "kind": "number", "required": false, "value": "640000", "arg": "p_fields.amount", "as": "number"},
+                      {"name": "dept", "label": "Department", "kind": "text", "required": false, "arg": "p_fields.department", "blank": "empty"},
+                      {"name": "legal", "label": "Legal review", "kind": "choice", "required": true, "value": "false", "arg": "p_fields.needs_legal_review", "as": "bool",
+                       "options": [{"value": "false", "label": "Not needed"}, {"value": "true", "label": "Needed"}]}]}]}],
+      "actions": [{"id": "owner", "label": "Owner", "call": "save_policy", "args": {"p_id": "x", "p_fields": {}},
+                   "fields": [{"name": "who", "label": "Owner", "kind": "choice", "arg": "p_fields.owner", "blank": "empty", "list": "people"}]}]}]}
+    """#
+
+    func testAScreenReadsItsPickTilesStepsAndRecords() {
+        let s = GovernanceScreens.Screen(json: json(agendas))
+        XCTAssertTrue(s.allowed)
+        XCTAssertEqual(s.stack, "governance")
+        XCTAssertEqual(s.pick?.options.map(\.value), ["m-1", "m-2"])
+        XCTAssertEqual(s.pick?.ref, "m-1")
+        XCTAssertEqual(s.tiles[0].tone, .warn)
+        XCTAssertEqual(s.tiles[1].open, GovernanceScreens.Open(screen: "Meetings", ref: "m-1"))
+        XCTAssertEqual(s.actions.map(\.id), ["publish", "bulletin"], "A step that is not one of the website's functions is not shown")
+        let row = s.sections[0].rows[0]
+        XCTAssertEqual(row.title, "Chromebook refresh", "The demo marker is not shown")
+        XCTAssertEqual(row.facts.map(\.label), ["Amount"], "A fact with no value is left out")
+        XCTAssertEqual(row.actions.map(\.call), [.place_agenda_item, .save_agenda_item])
+        XCTAssertTrue(row.hasMore)
+        XCTAssertEqual(s.sections[0].actions[0].fields[0].options.map(\.label), ["Devon Abara"], "A long list of people comes once and is shared")
+    }
+
+    func testAStepWithNothingToAskRunsAtOnceAndOneThatPublishesAsksFirst() {
+        let s = GovernanceScreens.Screen(json: json(agendas))
+        XCTAssertTrue(s.actions[1].runsAtOnce)
+        XCTAssertFalse(s.actions[0].runsAtOnce)
+        XCTAssertEqual(s.actions[0].confirm, "You are publishing the agenda for Dec 31, 2026 in your name.")
+        XCTAssertEqual(s.actions[0].disabled, "See what stands in the way below.")
+    }
+
+    func testEachAnswerGoesWhereItsFieldSays() throws {
+        let edit = GovernanceScreens.Screen(json: json(agendas)).sections[0].rows[0].actions[1]
+        var values = GovernanceScreens.values(edit.fields, today: "2026-12-22")
+        values["amount"] = "$1,250.50"
+        values["legal"] = "true"
+        let args = try GovernanceScreens.arguments(edit, values)
+        XCTAssertEqual(args["p_id"], .string("i-1"))
+        XCTAssertEqual(args["p_fields"]?["title"], .string("Chromebook refresh (demo)"))
+        XCTAssertEqual(args["p_fields"]?["amount"], .number(1250.5))
+        XCTAssertEqual(args["p_fields"]?["department"], .string(""), "A blank the website sends as an empty word is sent the same way")
+        XCTAssertEqual(args["p_fields"]?["needs_legal_review"], .bool(true))
+    }
+
+    func testAPlaceIsAMeetingAndASection() throws {
+        let move = GovernanceScreens.Screen(json: json(agendas)).sections[0].rows[0].actions[0]
+        let here = try GovernanceScreens.arguments(move, ["where": "m-1|s-1"])
+        XCTAssertEqual(here["p_meeting"], .string("m-1"))
+        XCTAssertEqual(here["p_section"], .string("s-1"))
+        let later = try GovernanceScreens.arguments(move, ["where": "m-2|"])
+        XCTAssertEqual(later["p_section"], .null, "Another meeting: its usual section")
+        let off = try GovernanceScreens.arguments(move, ["where": ""])
+        XCTAssertEqual(off["p_meeting"], .null, "Blank takes it off the agenda")
+    }
+
+    func testVotesAndAttendanceAreListsOfTheTrusteesAnswered() throws {
+        let a = GovernanceScreens.Action(json(#"""
+        {"id": "motion", "label": "Record a motion", "call": "record_motion", "args": {"p_meeting": "m", "p_item": "i", "p_votes": []},
+         "fields": [{"name": "v-a", "label": "How A voted", "kind": "choice", "required": true, "arg": "p_votes", "as": "push", "item": {"member": "a"}, "key": "vote"},
+                    {"name": "v-b", "label": "How B voted", "kind": "choice", "required": true, "arg": "p_votes", "as": "push", "item": {"member": "b"}, "key": "vote"}]}
+        """#), lists: [:])!
+        let args = try GovernanceScreens.arguments(a, ["v-a": "Aye", "v-b": "No"])
+        XCTAssertEqual(args["p_votes"], json(#"[{"member": "a", "vote": "Aye"}, {"member": "b", "vote": "No"}]"#))
+        XCTAssertEqual(GovernanceScreens.missing(a.fields, ["v-a": "Aye"]), ["How B voted"])
+
+        let present = GovernanceScreens.Action(json(#"""
+        {"id": "attendance", "label": "Record who was present", "call": "hold_meeting", "args": {"p_meeting": "m", "p_present": []},
+         "fields": [{"name": "p-a", "label": "A", "kind": "yesno", "required": true, "value": "Yes", "arg": "p_present", "as": "flag", "item": "a"},
+                    {"name": "p-b", "label": "B", "kind": "yesno", "required": true, "value": "Yes", "arg": "p_present", "as": "flag", "item": "b"}]}
+        """#), lists: [:])!
+        XCTAssertEqual(try GovernanceScreens.arguments(present, ["p-a": "Yes", "p-b": "No"])["p_present"], json(#"["a"]"#))
+    }
+
+    func testATimeIsHoursMinutesAndSeconds() throws {
+        XCTAssertEqual(GovernanceScreens.seconds("1:02:05"), 3725)
+        XCTAssertEqual(GovernanceScreens.seconds("62:05"), 3725)
+        XCTAssertEqual(GovernanceScreens.seconds("3725"), 3725)
+        XCTAssertNil(GovernanceScreens.seconds("1:2"))
+        XCTAssertEqual(GovernanceScreens.clock(3725), "1:02:05")
+        XCTAssertEqual(GovernanceScreens.clock(65), "1:05")
+        let mark = GovernanceScreens.Action(json(#"""
+        {"id": "mark", "label": "Add a timestamp", "call": "save_mark", "args": {"p_recording": "r"},
+         "fields": [{"name": "kind", "label": "What it marks", "kind": "choice", "required": true, "value": "Item", "arg": "p_kind"},
+                    {"name": "at", "label": "Starts at", "kind": "text", "required": true, "arg": "p_at", "as": "seconds"},
+                    {"name": "item", "label": "Which item", "kind": "choice", "arg": "p_item", "when": {"field": "kind", "is": "Item"}}]}
+        """#), lists: [:])!
+        XCTAssertEqual(try GovernanceScreens.arguments(mark, ["kind": "Item", "at": "1:02:05", "item": "i-1"])["p_item"], .string("i-1"))
+        XCTAssertEqual(try GovernanceScreens.arguments(mark, ["kind": "Note", "at": "1:02:05", "item": "i-1"])["p_item"], .null,
+                       "A field asked only for an item is not sent for a note")
+        XCTAssertFalse(mark.fields[2].asked(["kind": "Note"]))
+        XCTAssertThrowsError(try GovernanceScreens.arguments(mark, ["kind": "Note", "at": "noon"]))
+    }
+
+    func testListsBlanksAndOmittedAnswers() throws {
+        let a = GovernanceScreens.Action(json(#"""
+        {"id": "x", "label": "Record a change", "call": "save_law_change", "args": {"p_id": null},
+         "fields": [{"name": "terms", "label": "Words", "kind": "text", "arg": "p_fields.match_terms", "as": "list"},
+                    {"name": "note", "label": "Note", "kind": "text", "arg": "p_fields.note", "blank": "omit"},
+                    {"name": "eff", "label": "Effective", "kind": "date", "arg": "p_fields.effective_on"}]}
+        """#), lists: [:])!
+        let args = try GovernanceScreens.arguments(a, ["terms": "551.043, Education Code 44.031\nagenda", "note": " ", "eff": ""])
+        XCTAssertEqual(args["p_id"], .null, "A new record keeps its null id")
+        XCTAssertEqual(args["p_fields"]?["match_terms"], json(#"["551.043", "Education Code 44.031", "agenda"]"#))
+        XCTAssertNil(args["p_fields"]?["note"], "A blank left out stays out")
+        XCTAssertEqual(args["p_fields"]?["effective_on"], .null)
+    }
+
+    func testASendCountsThePeopleAndNamesTheAudienceFirst() throws {
+        let s = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "communications", "screen": "Alerts", "sections": [{"title": "Alert templates", "rows": [
+          {"id": "LOCKOUT", "title": "LOCKOUT · Lockout in effect", "actions": [
+            {"id": "send", "label": "Send", "call": "send_alert", "args": {"p_template": "LOCKOUT", "p_practice": false},
+             "fields": [{"name": "kind", "label": "To", "kind": "choice", "required": true, "value": "staff_all", "arg": "p_audience",
+                         "options": [{"value": "staff_all", "label": "All staff"}, {"value": "staff_campus", "label": "A campus's staff"}]},
+                        {"name": "ref", "label": "Which campus", "kind": "text", "arg": "p_ref"}],
+             "check": {"call": "preview_audience", "args": {}, "from": {"p_kind": "kind", "p_ref": "ref"}},
+             "confirm": "Send the LOCKOUT alert now to {=kind} {=ref}: {count} people. It can't be taken back.",
+             "done": "Alert sent to {recipients} people.", "style": "destructive"}]}]}]}
+        """#))
+        let send = s.sections[0].rows[0].actions[0]
+        XCTAssertFalse(send.runsAtOnce, "A send never runs at a single press")
+        XCTAssertTrue(send.destructive)
+        let check = try XCTUnwrap(send.check)
+        XCTAssertEqual(check.call, .preview_audience)
+        let values = ["kind": "staff_campus", "ref": "RBE"]
+        XCTAssertEqual(GovernanceScreens.checkArguments(check, values), json(#"{"p_kind": "staff_campus", "p_ref": "RBE"}"#))
+        XCTAssertEqual(GovernanceScreens.fill(send.confirm!, reply: json(#"{"allowed": true, "count": 48}"#), values: values, fields: send.fields),
+                       "Send the LOCKOUT alert now to A campus's staff RBE: 48 people. It can't be taken back.")
+        XCTAssertEqual(GovernanceScreens.doneWords(send, reply: json(#"{"allowed": true, "recipients": 48}"#)), "Alert sent to 48 people.")
+        XCTAssertEqual(GovernanceScreens.refusal(json(#"{"allowed": false, "reason": "Only the people the district names can send an emergency alert."}"#)),
+                       "Only the people the district names can send an emergency alert.")
+    }
+
+    func testOnlyAnHttpsLinkOpens() {
+        let row = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "sections": [{"title": "The recording", "rows": [
+          {"id": "a", "title": "Video", "link": "https://example.com/demo/video", "link_label": "Open the recording"},
+          {"id": "b", "title": "Other", "link": "javascript:alert(1)"}]}]}
+        """#)).sections[0].rows
+        XCTAssertEqual(row[0].link?.absoluteString, "https://example.com/demo/video")
+        XCTAssertEqual(row[0].linkLabel, "Open the recording")
+        XCTAssertNil(row[1].link)
+    }
+
+    func testAClosedSessionScreenIsPrivateAndAnOpenedRecordShowsItsFacts() {
+        let s = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "screen": "Closed sessions", "private": true, "sections": [{"title": "Closed sections", "rows": [
+          {"id": "s-1", "title": "Real property", "actions": [{"id": "open-r", "label": "Open the certified agenda", "call": "open_closed_record", "args": {"p_id": "r"},
+            "kind": "reveal", "reveal": [["Where the original is kept", "kept_at"], ["Kept until", "kept_until"]],
+            "fields": [{"name": "why", "label": "Why you are opening it", "kind": "long", "required": true, "arg": "p_purpose"}]}]}]}]}
+        """#))
+        XCTAssertTrue(s.isPrivate)
+        let open = s.sections[0].rows[0].actions[0]
+        XCTAssertEqual(open.kind, .reveal)
+        XCTAssertEqual(open.reveal.map(\.key), ["kept_at", "kept_until"])
+        XCTAssertEqual(GovernanceScreens.words(.string("2028-11-28")), "Nov 28, 2028")
+    }
+
+    func testTheReaderIsTheStacksOwn() {
+        XCTAssertEqual(GovernanceScreens.reader("governance"), .governance_app_screen)
+        XCTAssertEqual(GovernanceScreens.reader("communications"), .communications_app_screen)
+        XCTAssertNil(GovernanceScreens.reader("business_office"))
+        XCTAssertEqual(GovernanceScreens.args(screen: "Policies", q: "  purchase "), json(#"{"p_screen": "Policies", "p_ref": null, "p_q": "purchase"}"#))
+        XCTAssertEqual(GovernanceScreens.governance.count, 16)
+        XCTAssertEqual(GovernanceScreens.communications.count, 5)
+    }
+
+    func testACaptionFileIsReadIntoCaptions() {
+        let vtt = Captions.parse("WEBVTT\n\n00:00:05.000 --> 00:00:09.500\n<v Elena Whitfield>The meeting is called to order.\n\nNOTE a note\n\n00:01:02.000 --> 00:01:04.000\nA quorum is present &amp; ready.")
+        XCTAssertEqual(vtt.format, "WebVTT")
+        XCTAssertEqual(vtt.cues.count, 2)
+        XCTAssertEqual(vtt.skipped, 2, "The header and the note were not captions")
+        XCTAssertEqual(vtt.cues[0].start, 5)
+        XCTAssertEqual(vtt.cues[0].end, 9.5)
+        XCTAssertEqual(vtt.cues[0].speaker, "Elena Whitfield")
+        XCTAssertEqual(vtt.cues[0].text, "The meeting is called to order.")
+        XCTAssertEqual(vtt.cues[1].text, "A quorum is present & ready.")
+        let srt = Captions.parse("1\n00:00:01,000 --> 00:00:02,000\nHello\n")
+        XCTAssertEqual(srt.format, "SubRip")
+        let plain = Captions.parse("[00:12:05] Marcus Oyelaran: I move we approve.\n00:12:30 Second.")
+        XCTAssertEqual(plain.format, "Timed text")
+        XCTAssertEqual(plain.cues.map(\.start), [725, 750])
+        XCTAssertEqual(plain.cues[0].speaker, "Marcus Oyelaran")
+        XCTAssertEqual(plain.cues[0].end, 750)
+        XCTAssertEqual(Captions.parse("no captions here").cues.count, 0)
+        XCTAssertEqual(Captions.args(vtt)["p_format"], .string("WebVTT"))
+    }
+}

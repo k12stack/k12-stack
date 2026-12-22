@@ -432,17 +432,21 @@ struct ITTicketsView: View {
 
     var body: some View {
         List {
-            GlassRows {
+            // Each row on its own pane, with its due color on the edge (0299): red past due, yellow due within 24
+            // hours, green with time to do it.
+            Group {
                 if let list = model.itTickets {
                     if list.open.isEmpty {
                         Section {
                             Text("No tickets are assigned to you right now.")
                                 .foregroundStyle(.secondary)
+                                .listRowBackground(RowPane())
                         }
                     } else {
                         Section("Assigned to you") {
                             ForEach(list.open) { ticket in
                                 NavigationLink(value: Route.ticket(ticket.id)) { ITTicketRow(ticket: ticket) }
+                                    .listRowBackground(RowPane(due: ticket.dueStatus()))
                             }
                         }
                     }
@@ -450,6 +454,7 @@ struct ITTicketsView: View {
                         Section {
                             ForEach(list.waiting) { ticket in
                                 NavigationLink(value: Route.ticket(ticket.id)) { ITTicketRow(ticket: ticket) }
+                                    .listRowBackground(RowPane(due: ticket.dueStatus()))
                             }
                         } header: {
                             Text("New, nobody has them")
@@ -461,6 +466,7 @@ struct ITTicketsView: View {
                         Section("Resolved this week") {
                             ForEach(list.finished) { ticket in
                                 NavigationLink(value: Route.ticket(ticket.id)) { ITTicketRow(ticket: ticket) }
+                                    .listRowBackground(RowPane(due: ticket.dueStatus()))
                             }
                         }
                     }
@@ -468,6 +474,7 @@ struct ITTicketsView: View {
                     Section {
                         Text("IT tickets are not part of your job here.")
                             .foregroundStyle(.secondary)
+                            .listRowBackground(RowPane())
                     }
                 }
             }
@@ -498,6 +505,10 @@ struct ITTicketRow: View {
                     Text(ticket.deadline)
                         .font(.footnote)
                         .foregroundStyle(Tone.color(ticket.tone))
+                }
+                if let due = ticket.dueStatus() {
+                    DueBadge(status: due, due: nil)
+                        .padding(.top, 2)
                 }
             }
         }

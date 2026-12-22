@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Tells the tests workflow whether the SQL tests need to run for this change (.github/workflows/test.yml).
-# They build a database from every migration for each test file, which takes the better part of an hour, so a change
-# that cannot alter their result skips them. Writes run=true or run=false to $GITHUB_OUTPUT and says why.
+# They are the longest tests by far, so a change that cannot alter their result skips them. Writes run=true or
+# run=false to $GITHUB_OUTPUT and says why.
 #
-# What the SQL tests read: every .sql file (migrations, seeds, the tests and their fixtures), core/tests/run.sh,
-# scripts/load-demo.sh (sandbox_full_demo) and supabase/functions (service_calls). A change to any of those runs them.
+# What the SQL tests read: every .sql file (migrations, seeds, the tests and their fixtures), core/tests/run.sh and
+# run.mjs, scripts/load-demo.sh (sandbox_full_demo) and supabase/functions (service_calls). A change to any of those
+# runs them.
 #
 # Compared with what:
 #   pull request  the branch it is headed for (the first parent of the merge commit GitHub builds)
@@ -12,7 +13,7 @@
 #                 test on main is run again on every push until it is fixed, and release never moves past one.
 #   anything else (started by hand, or a comparison that cannot be made) runs them. When in doubt, they run.
 set -uo pipefail
-reads='(\.sql$|^core/tests/run\.sh$|^scripts/load-demo\.sh$|^supabase/functions/)'
+reads='(\.sql$|^core/tests/run\.(sh|mjs)$|^scripts/load-demo\.sh$|^supabase/functions/)'
 answer() { echo "run=$1" >> "${GITHUB_OUTPUT:-/dev/stdout}"; echo "$2"; exit 0; }
 
 case "${GITHUB_EVENT_NAME:-}" in

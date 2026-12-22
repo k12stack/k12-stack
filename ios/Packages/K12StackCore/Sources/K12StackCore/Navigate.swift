@@ -254,6 +254,8 @@ public struct ToDoReview: Sendable, Equatable {
         /// This week's door walk at a campus, or a fixed door or lock to re-check (Safety 0275).
         case doorWalk(campus: String)
         case recheck(String)
+        /// A document waiting on the person's signature, signed on the phone with Face ID (Core 0204, 0299).
+        case signature(envelope: String)
         case web
     }
 
@@ -300,6 +302,10 @@ public struct ToDoReview: Sendable, Equatable {
         case "transportation.incidents":
             // "tr-incident:<incident>:<campus>", a bus incident the campus files in Student Records.
             return BusIncident.id(fromKey: item.key).map(Action.busIncident) ?? .web
+        case Signatures.ToDo.source:
+            // "sign:<envelope>" is signed here with Face ID; "website:<envelope>" moves money, so it's signed on the website.
+            guard let step = Signatures.ToDo.step(item), step.onPhone else { return .web }
+            return .signature(envelope: step.envelope)
         case "elevate.appraisal":
             // "step:<what>", "acknowledge:<evaluation>", "<evaluation>:<what>", "<visit>:feedback", "<conference>:conference".
             return ElevateStep.from(key: item.key).map(Action.elevate) ?? .web

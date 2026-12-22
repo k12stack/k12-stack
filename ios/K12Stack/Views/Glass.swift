@@ -1,3 +1,4 @@
+import K12StackCore
 import SwiftUI
 
 /// The look every screen shares, so items read apart at a glance and the app stays simple:
@@ -131,16 +132,83 @@ struct Pane: ViewModifier {
 }
 
 /// The background of one row in a list: frosted glass over the backdrop, or solid when transparency is turned down.
+/// A to-do's row carries its due color on its edge (0299).
 struct RowPane: View {
+    var due: DueStatus? = nil
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        if reduceTransparency || contrast == .increased {
-            Color(.secondarySystemGroupedBackground)
-        } else {
-            Rectangle().fill(.regularMaterial)
+        Group {
+            if reduceTransparency || contrast == .increased {
+                Color(.secondarySystemGroupedBackground)
+            } else {
+                Rectangle().fill(.regularMaterial)
+            }
         }
+        .dueEdge(due, radius: 12)
+    }
+}
+
+// MARK: How close a to-do is to its due date (Thomas, Dec 22)
+
+extension DueStatus {
+    /// Red when past due, yellow when due within 24 hours, green when there is time.
+    var color: Color {
+        switch self {
+        case .pastDue: return .red
+        case .dueSoon: return .yellow
+        case .onTrack: return .green
+        }
+    }
+}
+
+/// A hue on the edge of a to-do's card: a colored rim with a soft glow inside it. With Increase Contrast the rim is
+/// solid and wider, with no glow. The word beside it (DueBadge) carries the meaning, so nothing rests on color alone.
+struct DueEdge: ViewModifier {
+    let status: DueStatus?
+    var radius: CGFloat
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        if let status {
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+            content.overlay {
+                ZStack {
+                    if contrast != .increased {
+                        shape.strokeBorder(status.color.opacity(0.35), lineWidth: 6).blur(radius: 3)
+                    }
+                    shape.strokeBorder(status.color.opacity(contrast == .increased ? 1 : 0.85), lineWidth: contrast == .increased ? 3 : 1.5)
+                }
+                .clipShape(shape)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// The word that goes with the color: "Past due · Dec 20", "Due soon · Dec 22" or "On track · Dec 29".
+struct DueBadge: View {
+    let status: DueStatus
+    let due: String?
+
+    var body: some View {
+        Label {
+            Text(DueStatus.label(status, due: due) ?? status.word)
+        } icon: {
+            Image(systemName: status.symbol)
+                .foregroundStyle(status.color)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(status.color.opacity(0.18), in: Capsule())
+        .overlay(Capsule().strokeBorder(status.color.opacity(0.6), lineWidth: 1))
     }
 }
 
@@ -171,6 +239,11 @@ extension View {
     /// Puts this item on its own glass pane.
     func pane(radius: CGFloat = 20, tint: Color? = nil) -> some View {
         modifier(Pane(radius: radius, tint: tint))
+    }
+
+    /// A to-do's due color on the edge of its card (0299). Nil: no due date, no color.
+    func dueEdge(_ status: DueStatus?, radius: CGFloat = 20) -> some View {
+        modifier(DueEdge(status: status, radius: radius))
     }
 
     /// Shades this line when it is one of every other line.

@@ -182,13 +182,15 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case signature_remind
     case signature_void
     case signature_sign_link
-    // Signing in the app: the same steps a signer's link takes on the website (0204), with the link's own token.
+    // Signing in the app: the same steps a signer's link takes on the website (0204), with the link's own token, up
+    // to the signature itself, which takes Face ID (0299): signature_challenge, then the payment-release service. The
+    // phone never submits a signature by the link alone.
     case public_signature_open
     case public_signature_send_code
     case public_signature_prove
     case public_signature_consent
-    case public_signature_submit
     case public_signature_decline
+    case signature_challenge
     case ss_campuses
     case ss_save_campus_profile
     case ss_counsel
@@ -207,6 +209,642 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // who rides it, which CarPlay shows only while the bus is stopped (Texas Transportation Code 545.425).
     case tr_my_run_stops
     case tr_run_riders
+    // Maintenance screens (0282)
+    case wo_app_overview
+    case wo_app_assets
+    case wo_app_inspections
+    case wo_app_campus_health
+    case wo_app_parts
+    case save_asset
+    case record_inspection
+
+    // Facility Rentals screens (0283)
+    case rentals_app_overview
+    case rentals_app_requests
+    case rentals_app_calendar
+    case rentals_app_payments
+    case rentals_app_organizations
+    case rentals_app_venues
+    case rentals_app_blackouts
+    case rentals_app_book
+    case rentals_app_my_bookings
+    case approve_reservation
+    case deny_reservation
+    case waive_rental_fee
+    case record_rental_payment
+    case verify_rental_org
+    case save_venue
+    case save_blackout
+    case rental_quote
+    case request_reservation
+    case cancel_reservation
+
+    // Projects screens (0284)
+    case capital_app_overview
+    case capital_app_projects
+    case capital_app_project
+    case capital_app_change_orders
+    case capital_app_pay_apps
+    case capital_app_rfis
+    case capital_app_board_report
+    case capital_app_funding
+    case save_capital_project
+    case save_rfi
+    case answer_rfi
+    case save_submittal
+    case review_submittal
+
+    // Energy screens (0285)
+    case energy_command_center
+    case run_energy_detectors
+    case work_energy_exception
+    case meter_profile
+    case energy_equipment_overview
+    case point_history
+    case save_equipment
+    case map_energy_point
+    case save_energy_connection
+    case revoke_energy_gateway
+    case energy_accounts_overview
+    case save_utility_provider
+    case save_energy_site
+    case save_utility_account
+    case save_meter
+    case energy_bills_overview
+    case reject_bill_intake
+    case energy_app_bill_upload
+    case energy_budget_overview
+    case save_energy_budget
+    case set_site_weather_station
+
+    // Transportation screens (0286)
+    case tr_overview
+    case tr_riders
+    case tr_sync_riders
+    case tr_eligibility_check
+    case tr_record_eligibility
+    case tr_confirm_eligibility
+    case tr_assign_rider
+    case tr_end_assignment
+    case tr_clear_review
+    case tr_rider_reveal
+    case tr_set_home_point
+    case tr_routes
+    case tr_run
+    case tr_save_route
+    case tr_save_run
+    case tr_save_stop
+    case tr_save_tier
+    case tr_set_run_stops
+    case tr_map
+    case tr_move_stop
+    case tr_undo
+    case tr_hazards
+    case tr_save_hazard_policy
+    case tr_confirm_hazard_policy
+    case tr_end_hazard_policy
+    case tr_save_hazard_area
+    case tr_retire_hazard_area
+    case tr_set_campus_point
+    case tr_live
+    case tr_drivers
+    case tr_save_driver
+    case tr_coverage
+    case tr_cover_route
+    case tr_fleet
+    case tr_save_vehicle
+    case tr_save_depot
+    case tr_save_inspection_item
+    case tr_record_reading
+    case tr_trips
+    case tr_trip_rates
+    case tr_save_trip_rate
+    case tr_request_trip
+    case tr_cancel_trip
+    case tr_complete_trip
+    case tr_special
+    case tr_drills
+    case tr_need_reveal
+    case tr_record_need
+    case tr_end_need
+    case tr_set_run_aide
+    case tr_record_drill
+    case tr_incidents
+    case tr_report_incident
+    case tr_record_collision
+    case tr_collision_report
+    case tr_rules_overview
+
+    // The district's record notice before a student record (0224)
+    case record_notice
+    case acknowledge_record_notice
+
+    // Safety and Security screens (0287)
+    case ss_calendar
+    case ss_drills
+    case ss_exercises
+    case ss_plans
+    case ss_site_plans
+    case ss_committee
+    case ss_audits
+    case ss_findings
+    case ss_people
+    case ss_equipment
+    case ss_teams
+    case ss_threat_log
+    case ss_events
+    case ss_incidents
+    case ss_notice_templates
+    case ss_reunification
+    case ss_report_list
+    case ss_report
+    case ss_public_sheet
+    case ss_evidence
+    case ss_rules
+    case ss_app_people
+    case ss_build_calendar
+    case ss_complete_item
+    case ss_set_item
+    case ss_plan_drill
+    case ss_log_drill
+    case ss_cancel_drill
+    case ss_void_drill
+    case ss_close_followup
+    case ss_save_exercise
+    case ss_review_plan
+    case ss_save_plan
+    case ss_save_plan_request
+    case ss_save_site_plan
+    case ss_share_site_plan
+    case ss_save_space_review
+    case ss_save_meeting
+    case ss_close_meeting
+    case ss_approve_minutes
+    case ss_set_committee
+    case ss_finding_step
+    case ss_save_action
+    case ss_finish_action
+    case ss_close_finding
+    case ss_save_audit
+    case ss_add_finding
+    case ss_save_coverage
+    case ss_save_training_count
+    case ss_log_people
+    case ss_test_equipment
+    case ss_save_equipment
+    case ss_save_team_member
+    case ss_end_team_member
+    case ss_save_team
+    case ss_open_threat_entry
+    case ss_threat_step
+    case ss_close_threat_entry
+    case ss_save_event
+    case ss_log_incident
+    case ss_add_notice
+    case ss_edit_notice
+    case ss_mark_notice_done
+    case ss_update_incident
+    case ss_start_reunification
+    case ss_end_reunification
+    case ss_release_student
+    case ss_save_notice_template
+    case ss_file_evidence
+    case ss_remove_evidence
+    // Human Resources screens (0290)
+    case acknowledge_discipline
+    case add_case_note
+    case adjust_leave
+    case appeal_grievance
+    case approve_job_description
+    case approve_timesheet
+    case assign_investigation
+    case close_investigation
+    case complete_onboarding_item
+    case correct_punch
+    case decide_accommodation
+    case decide_grievance
+    case file_grievance
+    case flag_misconduct_evidence
+    case grant_annual_leave
+    case hire_employee
+    case hr_app_calendars
+    case hr_app_clearances
+    case hr_app_credentials
+    case hr_app_hiring
+    case hr_app_kiosk
+    case hr_app_leave
+    case hr_app_my_hiring
+    case hr_app_onboarding
+    case hr_app_overview
+    case hr_app_pay_rates
+    case hr_app_people
+    case hr_app_positions
+    case hr_app_relations
+    case hr_app_time
+    case hr_subs
+    case internal_jobs
+    case issue_discipline
+    case kiosk_punch
+    case leave_explainer
+    case mark_sbec_certificate
+    case my_hr
+    case my_leave
+    case my_relations
+    case my_time
+    case open_investigation
+    case pay_explainer
+    case punch
+    case record_background_check
+    case record_cert_exception
+    case record_finding
+    case record_fmla_notice
+    case record_misconduct_report
+    case record_registry_check
+    case register_time_clock
+    case reopen_timesheet
+    case request_absence
+    case request_accommodation
+    case resolve_discipline
+    case retire_time_clock
+    case return_timesheet
+    case save_contract
+    case save_credential
+    case save_credential_type
+    case save_position
+    case save_substitute
+    case set_position_subject
+    case set_time_pin
+    case submit_timesheet
+    case terminate_employee
+    case timesheet_explainer
+    case verify_credential
+    case void_punch
+    case withdraw_absence
+    // Employee screens (0291)
+    case campus_absences
+    case campus_app_access
+    case campus_app_leave_types
+    case campus_app_request_options
+    case campus_assign_sub
+    case campus_fill_board
+    case campus_job_action
+    case campus_job_subs
+    case campus_post_job
+    case campus_request_absence
+    case campus_staff_list
+    case capability_matrix
+    case create_it_ticket
+    case my_day
+    case my_sub_home
+    case set_person_capability
+    case staff_department
+    case sub_accept
+    case sub_drop
+    case sub_favorite
+    case sub_save_profile
+    case sub_set_days
+    // Elevate screens (0292)
+    case elevate_appraiser_save
+    case elevate_assign
+    case elevate_calendar
+    case elevate_calibration
+    case elevate_calibration_attempt
+    case elevate_calibration_expert
+    case elevate_calibration_open
+    case elevate_calibration_save
+    case elevate_coach_assign
+    case elevate_coach_end
+    case elevate_coaches
+    case elevate_command_center
+    case elevate_cycle_calendar
+    case elevate_cycle_save
+    case elevate_esc_summary
+    case elevate_framework
+    case elevate_framework_adopt
+    case elevate_frameworks
+    case elevate_growth
+    case elevate_home
+    case elevate_instruction
+    case elevate_learning_record
+    case elevate_measure_approve
+    case elevate_measure_retire
+    case elevate_measure_save
+    case elevate_observations
+    case elevate_office
+    case elevate_orientation_record
+    case elevate_plan
+    case elevate_plan_close
+    case elevate_plan_item_save
+    case elevate_priority_link
+    case elevate_priority_save
+    case elevate_resource_link
+    case elevate_resource_save
+    case elevate_resources
+    case elevate_retention
+    case elevate_rules
+    case elevate_second_assign
+    case elevate_tia
+    case elevate_trends
+    // Teaching and Learning screens (0293)
+    case my_classes
+    case my_grading_alerts
+    case class_gradebook
+    case campus_grading_timeliness
+    case my_progress_notices
+    case notice_tracker
+    case eligibility_watch
+    case curriculum_library
+    case curriculum_item
+    case materials_coverage
+    case material_reviews
+    case class_tools
+    case my_connections
+    case learning_app_teks
+    case learning_app_courses
+    case grade_work
+    case save_assignment
+    case publish_assignment
+    case release_grades
+    case draft_progress_notices
+    case update_progress_notice
+    case record_handwritten_notice
+    case exempt_progress_notice
+    case draft_twelve_week_notices
+    case decide_eligibility
+    case fork_curriculum_item
+    case use_curriculum_item
+    case submit_curriculum_item
+    case decide_curriculum_item
+    case finish_development_request
+    case respond_supplemental_agreement
+    case save_curriculum_item
+    case request_material_development
+    case offer_supplemental_agreement
+    case record_materials_certification
+    case decide_material_review
+    case complete_material_review
+    case record_review_petition
+    case decide_lti_scores
+    case add_lti_link
+    case remove_lti_link
+    case lti_begin_launch
+    case oneroster_import
+    // Student Records screens (0294)
+    case add_plan_item
+    case add_program_event
+    case add_transfer_credit
+    case attendance_overview
+    case attendance_roll
+    case backfill_enrollments
+    case build_school_calendar
+    case change_posted_grade
+    case change_schedule
+    case check_registration_document
+    case close_incident
+    case complete_records_request
+    case confirm_sis_access
+    case correct_attendance
+    case decide_absence_note
+    case decide_registration
+    case discipline_overview
+    case enrollment_overview
+    case family_registration_status
+    case finalize_plan
+    case finalize_year_grades
+    case grades_overview
+    case incident_detail
+    case log_restraint
+    case my_accommodations
+    case open_records_request
+    case open_reregistration
+    case open_sis_access_review
+    case post_class_grades
+    case program_case_detail
+    case programs_overview
+    case publish_schedule
+    case record_discipline_notice
+    case record_goal_progress
+    case record_restraint_notice
+    case refer_student
+    case report_incident
+    case restraint_detail
+    case reveal_student_field
+    case run_scheduler
+    case save_attendance_code
+    case save_course_request
+    case save_discipline_code
+    case save_enrollment_code
+    case save_grading_period
+    case save_graduation_requirement
+    case save_plan
+    case save_program_deadline_rule
+    case save_registration_requirement
+    case save_schedule_section
+    case save_school_year
+    case schedule_overview
+    case set_case_team
+    case set_grading_period_status
+    case set_school_day
+    case set_school_year_status
+    case set_student_grad_plan
+    case sis_protection_overview
+    case start_registration
+    case student_roster
+    case student_transcript
+    case submit_registration
+    case take_attendance
+    case transfer_student
+    case withdraw_student
+    // Technology screens (0298)
+    case technology_app_overview
+    case technology_app_supplies
+    case technology_app_replacement
+    case technology_app_plan_lines
+    case technology_app_purchasing
+    case technology_app_team
+    case technology_app_automations
+    case equipment_search
+    case save_device
+    case request_restock
+    case adjust_it_stock
+    case create_replacement_plan
+    case adopt_replacement_plan
+    case archive_replacement_plan
+    case receive_po
+    case approve_department_requisition
+    case return_department_requisition
+    case team_locations
+    case net_overview
+    case net_search
+    case net_ups_list
+    case net_node
+    case net_ack
+    case net_open_ticket
+    case net_set_maintenance
+    case net_discovery_state
+    case net_save_discovery_config
+    case net_revoke_collector
+    case net_demo_discover
+    case net_discovered_list
+    case net_apply_discovered
+    case cyber_overview
+    case cyber_run_audit
+    case cyber_set_applies
+    case cyber_record_evidence
+    case cyber_log_incident
+    case cyber_incident_step
+    case cyber_record_training
+    case cyber_update_staff_training
+    case cyber_people_options
+    case cyber_save_settings
+    case cyber_save_app
+    case cyber_save_metric
+    case cyber_clear_prohibited
+    case cyber_audit_run
+    // Business and Finance screens, to read (0297)
+    case business_app_screen
+    // Board and Governance and Communications screens (0301): the readers, then each website step those screens take
+    case governance_app_screen
+    case communications_app_screen
+    case file_document
+    case add_impact_obligation
+    case answer_trustee_question
+    case approve_alert_template
+    case approve_message
+    case attach_item_document
+    case build_board_packet
+    case cancel_message
+    case change_closed_record
+    case confirm_posting
+    case correct_segment
+    case decide_policy_finding
+    case draft_message
+    case draft_minutes
+    case edit_minutes
+    case file_closed_record
+    case file_policy
+    case link_finding_revision
+    case load_transcript
+    case mark_item_ready
+    case move_impact
+    case move_policy_revision
+    case note_item_outcome
+    case open_closed_record
+    case place_agenda_item
+    case preview_audience
+    case publish_agenda
+    case publish_board_packet
+    case raise_policy_finding
+    case record_item_review
+    case record_minutes_approval
+    case record_motion
+    case record_policy_action
+    case record_policy_review
+    case record_trustee_training
+    case reopen_agenda
+    case run_policy_audit
+    case save_agenda_item
+    case save_agenda_section
+    case save_board_meeting
+    case save_board_member
+    case save_impact
+    case save_law_change
+    case save_mark
+    case save_message_version
+    case save_non_business_day
+    case save_obligation
+    case save_policy
+    case save_policy_revision
+    case save_recording
+    case save_training_requirement
+    case send_alert
+    case send_revision_to_board
+    case set_aside_law_change
+    case set_impact_policy
+    case set_minutes_status
+    case set_trustee_access
+    case strike_mark
+    case strike_motion
+    case strike_trustee_training
+    case submit_message
+    case verify_law_change
+    case withdraw_agenda_item
+    case withdraw_board_packet
+    case hold_meeting
+    // Planning and Funding and Public Information screens (0300): the two readers, and each website function the
+    // screens' steps call (each checks again who may)
+    case planning_app_screen
+    case pir_app_screen
+    case planning_app_record_meeting
+    case pir_attach_upload
+    case delegate_task
+    case pf_create_plan
+    case pf_submit_plan
+    case pf_revise_plan
+    case pf_copy_plan_forward
+    case pf_record_board_action
+    case pf_save_need
+    case pf_save_goal
+    case pf_save_objective
+    case pf_save_strategy
+    case pf_save_funding
+    case pf_withdraw_funding
+    case pf_save_action
+    case pf_set_strategy_status
+    case pf_record_measurement
+    case pf_set_addresses
+    case pf_save_review_window
+    case pf_save_committee
+    case pf_save_committee_member
+    case pf_end_committee_member
+    case pf_save_meeting
+    case pf_save_priority
+    case fp_save_grant
+    case fp_add_amendment
+    case fp_set_allocation
+    case fp_save_requirement
+    case fp_activate_template
+    case fp_mark_not_applicable
+    case fp_link_plan
+    case pir_intake
+    case pir_assign
+    case pir_update_assignment
+    case pir_cancel_assignment
+    case pir_send_back
+    case pir_record_event
+    case pir_correct_event
+    case pir_withdraw_by_rule
+    case pir_update
+    case pir_note
+    case pir_set_status
+    case pir_certify
+    case pir_save_nonbusiness_day
+    case pir_remove_nonbusiness_day
+    case pir_set_reading
+    case pir_search_records
+    case pir_queue_search
+    case pir_cancel_search
+    case pir_explain_sources
+    case pir_decide_suggestion
+    case pir_suggest
+    case pir_review_items
+    case pir_save_connector
+    case pir_verify_connector
+    case pir_save_source
+    case pir_retire_source
+    // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before
+    // the last app is removed, the district's rule (read only on the phone), and a reset two administrators approve.
+    // The authenticator apps themselves are added and removed with the sign-in service's own MFA API.
+    case mfa_status
+    case mfa_verified
+    case mfa_turn_off
+    case mfa_rules
+    case mfa_resets_list
+    case mfa_reset_request
+    case mfa_reset_decide
+    // District backups (0289): status and history to read. Run now goes through the district-backup service.
+    // Keys, where copies go, approvals and downloads stay on the website.
+    case backup_overview
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -225,10 +863,27 @@ public enum ServerError: Error, Equatable, Sendable {
         switch self {
         case .notSetUp: return "Open K12 Stack and add your district's server first."
         case .signedOut: return "Open K12 Stack and sign in first."
-        case let .rejected(_, _, message): return message
+        case let .rejected(status, code, message): return Self.plain(status: status, code: code, message: message)
         case let .transport(message): return "I could not reach K12 Stack. \(message)"
         case .unreadable: return "K12 Stack sent an answer I could not read."
         }
+    }
+
+    /// What a person reads when the server says no. A message a stack wrote for people (raised as P0001 and the like,
+    /// or a refusal from sign-in) is shown as it is. The database's own errors, such as a call that ran past its time
+    /// limit or a broken query, are never shown raw: they become plain words and a way forward.
+    public static func plain(status: Int, code: String?, message: String) -> String {
+        let code = code ?? ""
+        if code == "57014" || message.localizedCaseInsensitiveContains("statement timeout")
+            || message.localizedCaseInsensitiveContains("canceling statement") {
+            return "K12 Stack took too long to answer. Try again in a moment."
+        }
+        if code == "42501" || message.localizedCaseInsensitiveContains("permission denied") {
+            return "You don't have access to that in K12 Stack."
+        }
+        if code.hasPrefix("P0") { return message }
+        if code.isEmpty && status < 500 { return message }
+        return "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team."
     }
 
     /// The server has no such function yet (a database older than the app expects).
@@ -418,10 +1073,17 @@ public struct ServerRequests: Sendable, Equatable {
 
     /// One of the district's own services (EdgeFunction), run as the signed-in person. It may take longer than a
     /// database function, because it may wait on a model.
-    public func function(_ function: EdgeFunction, body: JSONValue, accessToken: String) -> URLRequest {
-        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)"), accessToken: accessToken, body: body)
+    /// A service with more than one route (district-backup) takes the route as `?do=`: lower-case letters and dashes.
+    public func function(_ function: EdgeFunction, route: String? = nil, body: JSONValue, accessToken: String) -> URLRequest {
+        var query: [URLQueryItem] = []
+        if let route, Self.isRoute(route) { query.append(URLQueryItem(name: "do", value: route)) }
+        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)", query: query), accessToken: accessToken, body: body)
         made.timeoutInterval = Self.functionTimeout
         return made
+    }
+
+    static func isRoute(_ route: String) -> Bool {
+        !route.isEmpty && route.count <= 40 && route.allSatisfy { ($0.isASCII && $0.isLowercase) || $0 == "-" }
     }
 
     public static let functionTimeout: TimeInterval = 75
@@ -568,6 +1230,39 @@ public struct ServerRequests: Sendable, Equatable {
     public func anonymous() -> URLRequest {
         request("POST", endpoint("/auth/v1/signup"), accessToken: nil,
                 body: .object(["data": .object([:]), "gotrue_meta_security": .object([:])]))
+    }
+
+    // MARK: A second sign-in step (the sign-in service's own MFA API, as the signed-in person)
+
+    /// The signed-in account, with its authenticator apps under "factors".
+    public func authUser(accessToken: String) -> URLRequest {
+        request("GET", endpoint("/auth/v1/user"), accessToken: accessToken)
+    }
+
+    /// Start adding an authenticator app. The answer carries the otpauth link and the secret.
+    public func mfaEnroll(name: String, accessToken: String) -> URLRequest {
+        request("POST", endpoint("/auth/v1/factors"), accessToken: accessToken,
+                body: .object(["factor_type": .string("totp"), "friendly_name": .string(name), "issuer": .string(SignInSecurity.issuer)]))
+    }
+
+    /// A challenge for one of the person's apps, answered with its code. Nil if the id is not a factor id.
+    public func mfaChallenge(factor: String, accessToken: String) -> URLRequest? {
+        guard SignInSecurity.isFactorID(factor) else { return nil }
+        return request("POST", endpoint("/auth/v1/factors/\(factor)/challenge"), accessToken: accessToken, body: .object([:]))
+    }
+
+    /// The code for a challenge. The answer is a new session, which replaces the stored one exactly as a sign-in does.
+    public func mfaVerify(factor: String, challenge: String, code: String, accessToken: String) -> URLRequest? {
+        guard SignInSecurity.isFactorID(factor), SignInSecurity.isFactorID(challenge),
+              let digits = SignInSecurity.code(code) else { return nil }
+        return request("POST", endpoint("/auth/v1/factors/\(factor)/verify"), accessToken: accessToken,
+                       body: .object(["challenge_id": .string(challenge), "code": .string(digits)]))
+    }
+
+    /// Remove one of the person's apps. Nil if the id is not a factor id.
+    public func mfaUnenroll(factor: String, accessToken: String) -> URLRequest? {
+        guard SignInSecurity.isFactorID(factor) else { return nil }
+        return request("DELETE", endpoint("/auth/v1/factors/\(factor)"), accessToken: accessToken)
     }
 
     public func signOut(accessToken: String) -> URLRequest {

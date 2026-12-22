@@ -96,20 +96,141 @@ const MAY_CALL = [
   'ss_today', 'ss_door_walk', 'ss_record_inspection', 'ss_deficiencies', 'ss_mark_fixed', 'ss_recheck_deficiency', 'ss_report_options', 'ss_report_deficiency',
   // The screens every stack shares (0278): Settings and Bulk import, with the website's own set_setting and import_rows.
   'my_stack_settings', 'set_setting', 'my_import_kinds', 'import_rows',
-  // Signatures (0204): the person's envelopes, and signing with the link's own token, as a signer's page does.
+  // Signatures (0204): the person's envelopes, and the signing steps with the link's own token, as a signer's page
+  // takes them, up to the signature itself, which takes Face ID checked by the district (0299).
   'signature_envelopes', 'signature_envelope', 'signature_remind', 'signature_void', 'signature_sign_link',
   'public_signature_open', 'public_signature_send_code', 'public_signature_prove', 'public_signature_consent',
-  'public_signature_submit', 'public_signature_decline',
+  'public_signature_decline', 'signature_challenge',
   // The Safety and Security setup (0261, 0278).
   'ss_campuses', 'ss_save_campus_profile', 'ss_counsel', 'ss_grants', 'ss_grant', 'ss_revoke_grant', 'ss_grant_people',
   // Game tickets as Wallet passes (0280): events, tickets at no charge, and scanning at the gate.
   'ticket_events_list', 'ticket_event', 'ticket_event_save', 'ticket_issue', 'ticket_void', 'ticket_scan',
   // CarPlay (0279, 0246): a run's stops with counts for its driver and aide today; names only while the bus is stopped.
   'tr_my_run_stops', 'tr_run_riders',
+  // Batch 3 screens: Maintenance, Facility Rentals, Projects, Energy, Transportation, Safety (0282-0287), and the record notice (0224)
+  'wo_app_overview', 'wo_app_assets', 'wo_app_inspections', 'wo_app_campus_health', 'wo_app_parts', 'save_asset',
+  'record_inspection', 'rentals_app_overview', 'rentals_app_requests', 'rentals_app_calendar', 'rentals_app_payments', 'rentals_app_organizations',
+  'rentals_app_venues', 'rentals_app_blackouts', 'rentals_app_book', 'rentals_app_my_bookings', 'approve_reservation', 'deny_reservation',
+  'waive_rental_fee', 'record_rental_payment', 'verify_rental_org', 'save_venue', 'save_blackout', 'rental_quote',
+  'request_reservation', 'cancel_reservation', 'capital_app_overview', 'capital_app_projects', 'capital_app_project', 'capital_app_change_orders',
+  'capital_app_pay_apps', 'capital_app_rfis', 'capital_app_board_report', 'capital_app_funding', 'save_capital_project', 'save_rfi',
+  'answer_rfi', 'save_submittal', 'review_submittal', 'energy_command_center', 'run_energy_detectors', 'work_energy_exception',
+  'meter_profile', 'energy_equipment_overview', 'point_history', 'save_equipment', 'map_energy_point', 'save_energy_connection',
+  'revoke_energy_gateway', 'energy_accounts_overview', 'save_utility_provider', 'save_energy_site', 'save_utility_account', 'save_meter',
+  'energy_bills_overview', 'reject_bill_intake', 'energy_app_bill_upload', 'energy_budget_overview', 'save_energy_budget', 'set_site_weather_station',
+  'tr_overview', 'tr_riders', 'tr_sync_riders', 'tr_eligibility_check', 'tr_record_eligibility', 'tr_confirm_eligibility',
+  'tr_assign_rider', 'tr_end_assignment', 'tr_clear_review', 'tr_rider_reveal', 'tr_set_home_point', 'tr_routes',
+  'tr_run', 'tr_save_route', 'tr_save_run', 'tr_save_stop', 'tr_save_tier', 'tr_set_run_stops',
+  'tr_map', 'tr_move_stop', 'tr_undo', 'tr_hazards', 'tr_save_hazard_policy', 'tr_confirm_hazard_policy',
+  'tr_end_hazard_policy', 'tr_save_hazard_area', 'tr_retire_hazard_area', 'tr_set_campus_point', 'tr_live', 'tr_drivers',
+  'tr_save_driver', 'tr_coverage', 'tr_cover_route', 'tr_fleet', 'tr_save_vehicle', 'tr_save_depot',
+  'tr_save_inspection_item', 'tr_record_reading', 'tr_trips', 'tr_trip_rates', 'tr_save_trip_rate', 'tr_request_trip',
+  'tr_cancel_trip', 'tr_complete_trip', 'tr_special', 'tr_drills', 'tr_need_reveal', 'tr_record_need',
+  'tr_end_need', 'tr_set_run_aide', 'tr_record_drill', 'tr_incidents', 'tr_report_incident', 'tr_record_collision',
+  'tr_collision_report', 'tr_rules_overview', 'record_notice', 'acknowledge_record_notice', 'ss_calendar', 'ss_drills',
+  'ss_exercises', 'ss_plans', 'ss_site_plans', 'ss_committee', 'ss_audits', 'ss_findings',
+  'ss_people', 'ss_equipment', 'ss_teams', 'ss_threat_log', 'ss_events', 'ss_incidents',
+  'ss_notice_templates', 'ss_reunification', 'ss_report_list', 'ss_report', 'ss_public_sheet', 'ss_evidence',
+  'ss_rules', 'ss_app_people', 'ss_build_calendar', 'ss_complete_item', 'ss_set_item', 'ss_plan_drill',
+  'ss_log_drill', 'ss_cancel_drill', 'ss_void_drill', 'ss_close_followup', 'ss_save_exercise', 'ss_review_plan',
+  'ss_save_plan', 'ss_save_plan_request', 'ss_save_site_plan', 'ss_share_site_plan', 'ss_save_space_review', 'ss_save_meeting',
+  'ss_close_meeting', 'ss_approve_minutes', 'ss_set_committee', 'ss_finding_step', 'ss_save_action', 'ss_finish_action',
+  'ss_close_finding', 'ss_save_audit', 'ss_add_finding', 'ss_save_coverage', 'ss_save_training_count', 'ss_log_people',
+  'ss_test_equipment', 'ss_save_equipment', 'ss_save_team_member', 'ss_end_team_member', 'ss_save_team', 'ss_open_threat_entry',
+  'ss_threat_step', 'ss_close_threat_entry', 'ss_save_event', 'ss_log_incident', 'ss_add_notice', 'ss_edit_notice',
+  'ss_mark_notice_done', 'ss_update_incident', 'ss_start_reunification', 'ss_end_reunification', 'ss_release_student', 'ss_save_notice_template',
+  'ss_file_evidence', 'ss_remove_evidence',
+  // Batch 4 screens: Human Resources, Employee and Elevate (0290-0292)
+  'acknowledge_discipline', 'add_case_note', 'adjust_leave', 'appeal_grievance', 'approve_job_description', 'approve_timesheet',
+  'assign_investigation', 'close_investigation', 'complete_onboarding_item', 'correct_punch', 'decide_accommodation', 'decide_grievance',
+  'file_grievance', 'flag_misconduct_evidence', 'grant_annual_leave', 'hire_employee', 'hr_app_calendars', 'hr_app_clearances',
+  'hr_app_credentials', 'hr_app_hiring', 'hr_app_kiosk', 'hr_app_leave', 'hr_app_my_hiring', 'hr_app_onboarding',
+  'hr_app_overview', 'hr_app_pay_rates', 'hr_app_people', 'hr_app_positions', 'hr_app_relations', 'hr_app_time',
+  'hr_subs', 'internal_jobs', 'issue_discipline', 'kiosk_punch', 'leave_explainer', 'mark_sbec_certificate',
+  'my_hr', 'my_leave', 'my_relations', 'my_time', 'open_investigation', 'pay_explainer',
+  'punch', 'record_background_check', 'record_cert_exception', 'record_finding', 'record_fmla_notice', 'record_misconduct_report',
+  'record_registry_check', 'register_time_clock', 'reopen_timesheet', 'request_absence', 'request_accommodation', 'resolve_discipline',
+  'retire_time_clock', 'return_timesheet', 'save_contract', 'save_credential', 'save_credential_type', 'save_position',
+  'save_substitute', 'set_position_subject', 'set_time_pin', 'submit_timesheet', 'terminate_employee', 'timesheet_explainer',
+  'verify_credential', 'void_punch', 'withdraw_absence', 'campus_absences', 'campus_app_access', 'campus_app_leave_types',
+  'campus_app_request_options', 'campus_assign_sub', 'campus_fill_board', 'campus_job_action', 'campus_job_subs', 'campus_post_job',
+  'campus_request_absence', 'campus_staff_list', 'capability_matrix', 'create_it_ticket', 'my_day', 'my_sub_home',
+  'set_person_capability', 'staff_department', 'sub_accept', 'sub_drop', 'sub_favorite', 'sub_save_profile',
+  'sub_set_days', 'elevate_appraiser_save', 'elevate_assign', 'elevate_calendar', 'elevate_calibration', 'elevate_calibration_attempt',
+  'elevate_calibration_expert', 'elevate_calibration_open', 'elevate_calibration_save', 'elevate_coach_assign', 'elevate_coach_end', 'elevate_coaches',
+  'elevate_command_center', 'elevate_cycle_calendar', 'elevate_cycle_save', 'elevate_esc_summary', 'elevate_framework', 'elevate_framework_adopt',
+  'elevate_frameworks', 'elevate_growth', 'elevate_home', 'elevate_instruction', 'elevate_learning_record', 'elevate_measure_approve',
+  'elevate_measure_retire', 'elevate_measure_save', 'elevate_observations', 'elevate_office', 'elevate_orientation_record', 'elevate_plan',
+  'elevate_plan_close', 'elevate_plan_item_save', 'elevate_priority_link', 'elevate_priority_save', 'elevate_resource_link', 'elevate_resource_save',
+  'elevate_resources', 'elevate_retention', 'elevate_rules', 'elevate_second_assign', 'elevate_tia', 'elevate_trends',
+  // Batch 5 screens: Teaching and Learning, Student Records (0293-0294)
+  'my_classes', 'my_grading_alerts', 'class_gradebook', 'campus_grading_timeliness', 'my_progress_notices', 'notice_tracker',
+  'eligibility_watch', 'curriculum_library', 'curriculum_item', 'materials_coverage', 'material_reviews', 'class_tools',
+  'my_connections', 'learning_app_teks', 'learning_app_courses', 'grade_work', 'save_assignment', 'publish_assignment',
+  'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
+  'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',
+  'respond_supplemental_agreement', 'save_curriculum_item', 'request_material_development', 'offer_supplemental_agreement', 'record_materials_certification', 'decide_material_review',
+  'complete_material_review', 'record_review_petition', 'decide_lti_scores', 'add_lti_link', 'remove_lti_link', 'lti_begin_launch',
+  'oneroster_import', 'add_plan_item', 'add_program_event', 'add_transfer_credit', 'attendance_overview', 'attendance_roll',
+  'backfill_enrollments', 'build_school_calendar', 'change_posted_grade', 'change_schedule', 'check_registration_document', 'close_incident',
+  'complete_records_request', 'confirm_sis_access', 'correct_attendance', 'decide_absence_note', 'decide_registration', 'discipline_overview',
+  'enrollment_overview', 'family_registration_status', 'finalize_plan', 'finalize_year_grades', 'grades_overview', 'incident_detail',
+  'log_restraint', 'my_accommodations', 'open_records_request', 'open_reregistration', 'open_sis_access_review', 'post_class_grades',
+  'program_case_detail', 'programs_overview', 'publish_schedule', 'record_discipline_notice', 'record_goal_progress', 'record_restraint_notice',
+  'refer_student', 'report_incident', 'restraint_detail', 'reveal_student_field', 'run_scheduler', 'save_attendance_code',
+  'save_course_request', 'save_discipline_code', 'save_enrollment_code', 'save_grading_period', 'save_graduation_requirement', 'save_plan',
+  'save_program_deadline_rule', 'save_registration_requirement', 'save_schedule_section', 'save_school_year', 'schedule_overview', 'set_case_team',
+  'set_grading_period_status', 'set_school_day', 'set_school_year_status', 'set_student_grad_plan', 'sis_protection_overview', 'start_registration',
+  'student_roster', 'student_transcript', 'submit_registration', 'take_attendance', 'transfer_student', 'withdraw_student',
+  // Batch 6 screens: Technology (0298). Marking an order placed and a collector's setup code stay on the website.
+  'technology_app_overview', 'technology_app_supplies', 'technology_app_replacement', 'technology_app_plan_lines', 'technology_app_purchasing', 'technology_app_team',
+  'technology_app_automations', 'equipment_search', 'save_device', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',
+  'adopt_replacement_plan', 'archive_replacement_plan', 'receive_po', 'approve_department_requisition', 'return_department_requisition', 'team_locations',
+  'net_overview', 'net_search', 'net_ups_list', 'net_node', 'net_ack', 'net_open_ticket',
+  'net_set_maintenance', 'net_discovery_state', 'net_save_discovery_config', 'net_revoke_collector', 'net_demo_discover', 'net_discovered_list',
+  'net_apply_discovered', 'cyber_overview', 'cyber_run_audit', 'cyber_set_applies', 'cyber_record_evidence', 'cyber_log_incident',
+  'cyber_incident_step', 'cyber_record_training', 'cyber_update_staff_training', 'cyber_people_options', 'cyber_save_settings', 'cyber_save_app',
+  'cyber_save_metric', 'cyber_clear_prohibited', 'cyber_audit_run',
+  // Batch 6 screens: Business and Finance, to read (0297)
+  'business_app_screen',
+  // Batch 7 screens: Board and Governance and Communications (0301), and the website's own step behind each button
+  'governance_app_screen', 'communications_app_screen', 'file_document', 'add_impact_obligation', 'answer_trustee_question', 'approve_alert_template',
+  'approve_message', 'attach_item_document', 'build_board_packet', 'cancel_message', 'change_closed_record', 'confirm_posting',
+  'correct_segment', 'decide_policy_finding', 'draft_message', 'draft_minutes', 'edit_minutes', 'file_closed_record',
+  'file_policy', 'link_finding_revision', 'load_transcript', 'mark_item_ready', 'move_impact', 'move_policy_revision',
+  'note_item_outcome', 'open_closed_record', 'place_agenda_item', 'preview_audience', 'publish_agenda', 'publish_board_packet',
+  'raise_policy_finding', 'record_item_review', 'record_minutes_approval', 'record_motion', 'record_policy_action', 'record_policy_review',
+  'record_trustee_training', 'reopen_agenda', 'run_policy_audit', 'save_agenda_item', 'save_agenda_section', 'save_board_meeting',
+  'save_board_member', 'save_impact', 'save_law_change', 'save_mark', 'save_message_version', 'save_non_business_day',
+  'save_obligation', 'save_policy', 'save_policy_revision', 'save_recording', 'save_training_requirement', 'send_alert',
+  'send_revision_to_board', 'set_aside_law_change', 'set_impact_policy', 'set_minutes_status', 'set_trustee_access', 'strike_mark',
+  'strike_motion', 'strike_trustee_training', 'submit_message', 'verify_law_change', 'withdraw_agenda_item', 'withdraw_board_packet', 'hold_meeting',
+  // Planning and Funding and Public Information screens (0300): the two readers and the website's own functions for each step
+  'planning_app_screen', 'pir_app_screen', 'planning_app_record_meeting', 'pir_attach_upload', 'delegate_task', 'pf_create_plan',
+  'pf_submit_plan', 'pf_revise_plan', 'pf_copy_plan_forward', 'pf_record_board_action', 'pf_save_need', 'pf_save_goal',
+  'pf_save_objective', 'pf_save_strategy', 'pf_save_funding', 'pf_withdraw_funding', 'pf_save_action', 'pf_set_strategy_status',
+  'pf_record_measurement', 'pf_set_addresses', 'pf_save_review_window', 'pf_save_committee', 'pf_save_committee_member', 'pf_end_committee_member',
+  'pf_save_meeting', 'pf_save_priority', 'fp_save_grant', 'fp_add_amendment', 'fp_set_allocation', 'fp_save_requirement',
+  'fp_activate_template', 'fp_mark_not_applicable', 'fp_link_plan', 'pir_intake', 'pir_assign', 'pir_update_assignment',
+  'pir_cancel_assignment', 'pir_send_back', 'pir_record_event', 'pir_correct_event', 'pir_withdraw_by_rule', 'pir_update',
+  'pir_note', 'pir_set_status', 'pir_certify', 'pir_save_nonbusiness_day', 'pir_remove_nonbusiness_day', 'pir_set_reading',
+  'pir_search_records', 'pir_queue_search', 'pir_cancel_search', 'pir_explain_sources', 'pir_decide_suggestion', 'pir_suggest',
+  'pir_review_items', 'pir_save_connector', 'pir_verify_connector', 'pir_save_source', 'pir_retire_source',
+  // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
+  // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
+  // themselves are added and removed through the sign-in service's own MFA API, as the person.
+  'mfa_status', 'mfa_verified', 'mfa_turn_off', 'mfa_rules', 'mfa_resets_list', 'mfa_reset_request', 'mfa_reset_decide',
+  // District backups (0289): status and history to read; Run now goes through the district-backup service. Keys, where
+  // copies go, approvals and downloads stay on the website.
+  'backup_overview',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
-const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass'];
+// Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, as the website does.
+const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'district-backup'];
+// Addresses the phone shows for a person to copy and never calls itself: Learning's Connections screen shows the
+// Claude connector's address, as the website does, for a teacher to paste into Claude.
+const SHOWN_NOT_CALLED = ['mcp'];
 
 test('the phone calls only the server functions the App may call', () => {
   const server = read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift');
@@ -135,11 +256,12 @@ test('the phone reaches only the district services it may, and each one exists',
   const names = [...body[1].matchAll(/case\s+\w+\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(names, MAY_REACH);
   for (const name of names) {
-    assert.ok(existsSync(join(root, 'supabase', 'functions', name, 'index.ts')), `${name} is not a service in this repository`);
+    assert.ok(existsSync(join(root, 'supabase', 'functions', name.split('/')[0], 'index.ts')), `${name} is not a service in this repository`);
   }
   for (const file of sourceSwift) {
     const text = readFileSync(file, 'utf8');
-    const reached = [...text.matchAll(/functions\/v1\/([a-z-]+)/g)].map((m) => m[1]);
+    const reached = [...text.matchAll(/functions\/v1\/([a-z-]+)/g)].map((m) => m[1])
+      .filter((name) => !(file.endsWith('/LearningScreens.swift') && SHOWN_NOT_CALLED.includes(name)));
     assert.deepEqual(reached, [], `${file} names a service directly instead of through EdgeFunction`);
   }
 });
@@ -433,10 +555,19 @@ test('every screen shares the glass look, and it turns solid when transparency i
 
 test('the brand opening never holds anything up and follows Reduce Motion', () => {
   const view = code(read('ios/K12Stack/Views/OpeningView.swift'));
-  assert.ok(view.includes('.allowsHitTesting(false)'), 'a tap goes straight through the opening');
+  assert.ok(view.includes('.allowsHitTesting(false)'), 'a tap goes straight through the drawn opening');
   assert.ok(view.includes('.accessibilityHidden(true)'), 'VoiceOver never sees the opening');
   assert.ok(/isReduceMotionEnabled/.test(view), 'Reduce Motion gets the still version');
-  assert.ok(!/Image\(|URLSession|Bundle\.main\.url|\.mp4\b|\.mov\b|Lottie|SceneKit/.test(view), 'the opening is drawn in code, with nothing to load or license');
+  assert.ok(!/Image\(|URLSession|Bundle\.main\.url|\.mp4\b|\.mov\b|Lottie|SceneKit/.test(view), 'the drawn opening, which stands in for the film, has nothing to load or license');
+  const film = code(read('ios/K12Stack/Views/OpeningFilmView.swift'));
+  assert.ok(film.includes('.onTapGesture(perform: onSkip)'), 'a tap ends the film');
+  assert.ok(film.includes('.allowsHitTesting(!voiceOver && !switchControl)') && film.includes('.accessibilityHidden(true)'), 'VoiceOver and Switch Control use the app under the film');
+  assert.ok(film.includes('player.isMuted = true') && film.includes('player.allowsExternalPlayback = false'), 'the film makes no sound and never plays on a TV');
+  assert.ok(film.includes('Bundle.main.url(forResource: "OpeningFilm"') && !/URLSession|https?:|Lottie/.test(film), 'the film is inside the app: nothing is downloaded');
+  assert.ok(/onUnplayable\(\)/.test(film), 'a film that cannot start gives way to the drawn opening');
+  const bytes = (p) => statSync(join(ios, 'K12Stack', 'Resources', p)).size;
+  assert.ok(bytes('OpeningFilm.mp4') < 6_000_000, 'the film stays small');
+  assert.ok(bytes('Assets.xcassets/OpeningStill.imageset/OpeningStill.jpg') < 700_000, 'the still picture stays small');
   const root = code(read('ios/K12Stack/App/K12StackApp.swift'));
   assert.ok(/onOpenURL[\s\S]*OpeningGate\.cameForSomething = true/.test(root), 'a link skips the opening');
   assert.ok(/onChange\(of: model\.path\)[\s\S]*endOpening\(\)/.test(root), 'a shortcut or Siri moving to a screen ends the opening');
@@ -449,7 +580,9 @@ test('the brand opening never holds anything up and follows Reduce Motion', () =
   const beats = [...plan.matchAll(/case \.animated: ([\d.]+) \* pace/g)].map((m) => Number(m[1]));
   const length = beats.reduce((a, b) => a + b, 0) * pace;
   assert.equal(beats.length, 2, 'the fade start and the fade length');
-  assert.ok(length > 0 && length <= 3, `the opening lasts three seconds at most (${length})`);
+  assert.ok(length > 0 && length <= 3, `the drawn opening lasts three seconds at most (${length})`);
+  const filmBeats = [...plan.matchAll(/case \.film: ([\d.]+)$/gm)].map((m) => Number(m[1]));
+  assert.equal(filmBeats.reduce((a, b) => a + b, 0), 5, 'the film lasts five seconds, as the owner asked');
   const wait = Number(/static let longestWait: TimeInterval = ([\d.]+)/.exec(plan)?.[1]);
   assert.ok(wait > 0 && wait <= 2, 'it waits for the app two seconds at most');
   const quick = Number(/static let quickSwitch: TimeInterval = ([\d.]+)/.exec(plan)?.[1]);
@@ -617,4 +750,77 @@ test('a payment run is released only with a Face ID signature from a key kept in
   const migration = read('supabase/migrations/0251_phone_release.sql');
   assert.ok(/'finance\.release_phone'/.test(migration), 'the person is told when a phone is added or removed');
   assert.ok(/revoke all on (table )?release_keys/i.test(migration) || /revoke[\s\S]*release_keys[\s\S]*authenticated/i.test(migration), 'keys are not readable as a table');
+});
+
+// Dec 21: one demo login's Waiting on you showed under another login. A reply that comes back after the person
+// changed is dropped: each load notes the sign-in it was asked for and checks it before it shows or keeps anything,
+// and one reset clears everything personal when the person signs out or someone else signs in.
+test('a reply for an earlier sign-in is never shown, kept or announced under the next one', () => {
+  const model = read('ios/K12Stack/App/AppModel.swift');
+  const body = (name) => {
+    const at = model.indexOf(`func ${name}(`);
+    assert.ok(at >= 0, `${name} is missing`);
+    const next = model.indexOf('\n    func ', at + 10);
+    const nextPrivate = model.indexOf('\n    private func ', at + 10);
+    const end = [next, nextPrivate].filter((n) => n > 0).reduce((a, b) => Math.min(a, b), model.length);
+    return model.slice(at, end);
+  };
+  for (const name of ['reload', 'loadAreas', 'loadWorkOrders', 'loadITTickets', 'loadSharing', 'loadArrivalNotices']) {
+    const b = body(name);
+    assert.match(b, /let generation = signInGeneration/, `${name} notes which sign-in it was asked for`);
+    assert.match(b, /stillSignedIn\(generation\)/, `${name} checks the sign-in before it shows what came back`);
+  }
+  const reset = body('forgetPersonOnScreen');
+  for (const field of ['signInGeneration += 1', 'work = []', 'offers = []', 'entries = []', 'workOrders = nil', 'itTickets = nil',
+                       'areas = []', 'sharing = nil', 'path = []', 'photoCache.removeAll()']) {
+    assert.ok(reset.includes(field), `forgetPersonOnScreen clears ${field}`);
+  }
+  for (const name of ['signOut', 'startDemo', 'showSignIn', 'forgetServer']) {
+    assert.match(body(name), /forgetPersonOnScreen\(\)/, `${name} clears the last person's lists`);
+  }
+  // The offline copy is the person's own, and a copy with no person on it is dropped when the app starts.
+  assert.match(model, /copy\.person == nil \{ OfflineStore\.copy = nil \}/);
+  assert.match(body('keepCopy'), /belongs\(to: person\)/);
+});
+
+test('a second sign-in step is asked for on the phone, never skipped, and backups keep their keys on the website', () => {
+  // check_sign_in (0288): a code or a set-up is a screen, not a sign-out; the district's own refusal still signs out.
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  const refresh = /func refresh\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(/SignInCheck\(json: reply\)/.test(refresh), 'the sign-in check is read by SignInCheck');
+  assert.ok(/case let \.refused\(why\):\s*await backend\.signOut\(\)/.test(refresh), 'a refusal by the district\'s sign-in rules signs out');
+  assert.ok(/case \.verify, \.enroll:[\s\S]*?phase = \.secondStep[\s\S]*?return/.test(refresh), 'a code or a set-up stops before any staff screen opens');
+  const core = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/SignInSecurity.swift'));
+  assert.ok(/case "verify": self = \.verify/.test(core) && /case "enroll": self = \.enroll/.test(core), 'verify and enroll are read from mfa');
+  // A code that checks out hands back a stronger session, kept exactly as a sign-in's is: in the Keychain.
+  const backend = code(read('ios/K12Stack/Services/Backend.swift'));
+  const verify = /func mfaVerify\([\s\S]*?\n    \}/.exec(backend)?.[0] ?? '';
+  assert.ok(/SessionTokens\(tokenReply:/.test(verify) && /keep\(fresh\)/.test(verify), 'the new session replaces the stored one');
+  assert.ok(/backend\.mfaVerify\([\s\S]*?backend\.call\(\.mfa_verified/.test(model), 'the server hears of the code right after it checks out');
+  // Only the person's own factor ids go into an address, and only six digits go to the sign-in service.
+  const server = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift'));
+  for (const fn of ['mfaChallenge', 'mfaVerify', 'mfaUnenroll']) {
+    const body = new RegExp(`func ${fn}\\([\\s\\S]*?\\n    \\}`).exec(server)?.[0] ?? '';
+    assert.ok(/guard SignInSecurity\.isFactorID\(factor\)/.test(body), `${fn} checks the factor id first`);
+  }
+  assert.ok(/let digits = SignInSecurity\.code\(code\)/.test(server), 'the code is six digits or nothing is sent');
+  // The last app goes only after the server turns the step off, and a refusal that wants a fresh code is tried once more.
+  assert.ok(/if isLast \{[\s\S]*?\.mfa_turn_off[\s\S]*?return reply\["reason"\][\s\S]*?\}\s*try await backend\.mfaUnenroll/.test(model),
+    'removing the last app asks the server first and stops when it says no');
+  const fresh = /func withFreshCode\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  assert.equal((fresh.match(/try await step\(\)/g) || []).length, 2, 'a step is tried at most twice');
+  // The setup key leaves the clipboard and never reaches other devices.
+  const views = code(read('ios/K12Stack/Views/SignInSecurityViews.swift'));
+  assert.ok(/\.localOnly: true/.test(views) && /\.expirationDate:/.test(views), 'the setup key stays on this phone, briefly');
+  assert.ok(!/Backend|ServerCall|URLSession/.test(views), 'the security screens reach the server only through the model');
+  // Backups on the phone: status, history and Run now. Keys, destination, approvals and downloads stay on the website.
+  const swiftAll = sourceSwift.map((f) => code(readFileSync(f, 'utf8'))).join('\n');
+  for (const name of ['save_backup_settings', 'add_backup_key', 'approve_backup_key', 'retire_backup_key', 'approve_backup_storage',
+    'backup_download', 'backup_storage_secret_save', 'save_mfa_rules']) {
+    assert.ok(!new RegExp(`\\b${name}\\b`).test(swiftAll), `the phone must not call ${name}: it stays on the website`);
+  }
+  const routes = [...swiftAll.matchAll(/\.districtBackup\b([^)]*)/g)].map((m) => m[1]);
+  assert.ok(/runNowRoute = "request"/.test(core) && routes.length > 0, 'Run now goes through district-backup');
+  for (const r of routes) assert.ok(/^, route: BackupOverview\.runNowRoute,/.test(r), 'the phone reaches only Run now on district-backup');
+  assert.ok(/BackupOverview\.websiteOnly/.test(views), 'the backups screen says what stays on the website');
 });

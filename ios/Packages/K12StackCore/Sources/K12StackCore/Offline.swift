@@ -127,9 +127,15 @@ public struct OfflineCopy: Codable, Sendable, Equatable {
     public var workOrders: JSONValue?
     /// Work orders the person opened, as work_order_card sent them, so they still open without a signal.
     public var cards: [String: JSONValue]?
+    /// The person's Areas list as my_app_areas last sent it: which screens they may open, never what is in them.
+    public var areas: JSONValue?
+    /// Whose copy this is (the person's id from whoami). A copy with no person, kept by an earlier build, or with
+    /// another person's id, is never shown.
+    public var person: String?
 
     public init(savedAt: Date = Date(), name: String, roleLabel: String, district: String, email: String?,
-                work: JSONValue? = nil, workOrders: JSONValue? = nil, cards: [String: JSONValue]? = nil) {
+                work: JSONValue? = nil, workOrders: JSONValue? = nil, cards: [String: JSONValue]? = nil, areas: JSONValue? = nil,
+                person: String? = nil) {
         self.savedAt = Date(timeIntervalSince1970: savedAt.timeIntervalSince1970.rounded(.down))
         self.name = name
         self.roleLabel = roleLabel
@@ -138,6 +144,14 @@ public struct OfflineCopy: Codable, Sendable, Equatable {
         self.work = work
         self.workOrders = workOrders
         self.cards = cards
+        self.areas = areas
+        self.person = person
+    }
+
+    /// True when this copy was kept for the given person and may be shown to them.
+    public func belongs(to person: String?) -> Bool {
+        guard let person, let mine = self.person else { return false }
+        return mine == person
     }
 
     /// The most work order cards kept.

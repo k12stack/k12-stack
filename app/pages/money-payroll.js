@@ -62,7 +62,7 @@ const pages = {
         <li>${loaded(o.tax_loaded)} Federal withholding, Social Security and Medicare for this year (IRS Publications 15-T and 15).</li>
         <li>${loaded(o.trs_loaded)} TRS rates for this school year (TRS of Texas).</li>
         <li>${o.social_security === 'unknown' ? pill('Not set', 'warn') : pill('Set', 'ok')} Whether the district takes part in Social Security (a CFO setting).</li>
-        <li>${o.cutover?.signed_at ? pill('Signed', 'ok') + ' on run ' + esc(o.cutover.run) : pill('Not signed', 'warn')} The cut-over: a parallel run with no differences from the old system.</li>
+        <li>${o.cutover?.signed_at ? pill('Signed', 'ok') + ' on run ' + esc(o.cutover.run) : pill('Not signed', 'warn')} The cut-over: a parallel run with no differences from the old system.${o.cutover?.signed_at ? '' : ' <button class="sm" id="cosign">Sign the cut-over</button>'}</li>
         <li>${o.demo ? pill('Demo', '') + ' Releases run here on synthetic data only.' : o.release_enabled ? pill('On', 'ok') + ' Real releases are on.' : pill('Off', 'warn') + ' Real releases are off (decision 0003). The chief over Payroll turns them on after the cut-over.'}</li>
         <li>Direct deposit waits for the bank's file layout (V-19): every paycheck is a numbered check. Withholding orders are recorded, not deducted (P-06).</li></ul>`) +
       card('Where the rates come from', table(src, [{ h: 'Rate', v: s => `${KIND[s.kind] || s.kind}, ${s.covers}` },
@@ -78,6 +78,12 @@ const pages = {
         { search: false, empty: 'None. An adjustment is a one-time amount added to or taken from a person\'s next check.' }) +
         '<p class="muted small">Whoever entered an adjustment can\'t approve it, and no one approves their own. An approved adjustment is paid in the next run drafted for that person.</p>');
     bind('#draft', 'click', draftDialog);
+    // The chief over Payroll signs the cut-over here; it waits in their to-do list until then (0299). The server checks
+    // who signs and that the run matches the old system's register.
+    bind('#cosign', 'click', () => formDialog('Sign the payroll cut-over', [{ name: 'run', label: 'Parallel run', required: true,
+        value: new URLSearchParams(location.hash.split('?')[1] || '').get('run') || '', help: 'The run compared with the old system, like PR-101.' }], 'Sign',
+      f => act('sign_payroll_cutover', { p_run: f.run.trim() }, 'Signed. Real pay releases can now be turned on.'),
+      'Sign only when the parallel run matches the old system\'s register line for line.'));
     bind('#adj', 'click', async () => { const people = await soft(sel('payroll_people', 'person,employee_id,status'), []);
       formDialog('Add an adjustment', [{ name: 'p', label: 'Person', type: 'select', options: people.filter(x => x.status === 'Active').map(x => ({ value: x.person, label: P[x.person] || x.employee_id })).sort((a, b) => a.label.localeCompare(b.label)) },
         { name: 'amount', label: 'Amount', type: 'number', step: '0.01', required: true, help: 'A minus sign takes money back.' }, { name: 'note', label: 'Why', type: 'textarea', required: true, full: true }], 'Add',
@@ -103,6 +109,12 @@ const pages = {
         { empty: 'None yet. Releasing a run issues its paychecks.' }) +
         '<p class="muted small">Whoever released a paycheck can\'t void it. A voided paycheck is paid again by a run for that person alone, drafted, approved and released like any other.</p>');
     bind('#draft', 'click', draftDialog);
+    // The chief over Payroll signs the cut-over here; it waits in their to-do list until then (0299). The server checks
+    // who signs and that the run matches the old system's register.
+    bind('#cosign', 'click', () => formDialog('Sign the payroll cut-over', [{ name: 'run', label: 'Parallel run', required: true,
+        value: new URLSearchParams(location.hash.split('?')[1] || '').get('run') || '', help: 'The run compared with the old system, like PR-101.' }], 'Sign',
+      f => act('sign_payroll_cutover', { p_run: f.run.trim() }, 'Signed. Real pay releases can now be turned on.'),
+      'Sign only when the parallel run matches the old system\'s register line for line.'));
     bind('#totals', 'click', totalsDialog);
     bind('[data-run]', 'click', (e, a) => { e.preventDefault(); openRun(a.dataset.run); });
     bind('[data-void]', 'click', (e, b) => formDialog(`Void paycheck ${b.dataset.void}`, [{ name: 'reason', label: 'Why it is being voided', type: 'textarea', required: true, full: true }], 'Void it',

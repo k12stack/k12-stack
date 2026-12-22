@@ -75,6 +75,12 @@ public struct ITTicket: Sendable, Equatable, Identifiable, Hashable {
     }
 
     public var isDone: Bool { status == "Resolved" || status == "Closed" }
+
+    /// Past due, due soon (within 24 hours) or on track by its due time, for the colored edge of its row (Thomas,
+    /// Dec 22). None once it is resolved, or with no due time.
+    public func dueStatus(now: Date = Date()) -> DueStatus? {
+        isDone ? nil : DueStatus.of(deadline: dueAt, now: now)
+    }
     public var isStarted: Bool { status == "In progress" }
     public var isWaiting: Bool { status.hasPrefix("Waiting on") }
 

@@ -473,8 +473,8 @@ public enum Signatures {
             return left == 0 ? "All set. Choose Finish to sign." : "\(left) to go"
         }
 
-        /// public_signature_submit's arguments, or nil while anything is left to fill.
-        public func submitArgs(token: String, fields: [Field]) -> JSONValue? {
+        /// What the signer filled in, as the server takes it, or nil while anything is left to fill.
+        public func payload(fields: [Field]) -> JSONValue? {
             guard remaining(fields).isEmpty else { return nil }
             let mineIDs = Set(fields.filter(\.mine).map(\.id))
             var filled: [String: JSONValue] = [:]
@@ -488,7 +488,85 @@ public enum Signatures {
                 "typed_name": Signatures.orNull(typedName),
                 "fields": .object(filled),
             ]
-            return .object(["p_token": .string(token), "p_values": .object(payload)])
+            return .object(payload)
+        }
+
+        /// public_signature_submit's arguments (the signing page's own step), or nil while anything is left to fill.
+        public func submitArgs(token: String, fields: [Field]) -> JSONValue? {
+            guard let values = payload(fields: fields) else { return nil }
+            return .object(["p_token": .string(token), "p_values": values])
+        }
+
+        /// signature_challenge's arguments (0299): signing on the phone takes Face ID, checked by the district.
+        public func challengeArgs(envelope: String, fields: [Field], phone: String) -> JSONValue? {
+            guard let values = payload(fields: fields) else { return nil }
+            return .object(["p_envelope": .string(envelope), "p_values": values, "p_phone": .string(phone)])
+        }
+    }
+
+    /// What is left before signing on the phone, where the last step is Face ID (0299).
+    public static func faceIDProgressWords(_ entries: Entries, _ fields: [Field]) -> String {
+        let left = entries.remaining(fields).count
+        return left == 0 ? "All set. Choose Sign with Face ID." : "\(left) to go"
+    }
+
+    // MARK: In the work list (0299)
+
+    /// Where a signature waits: in the signer's own work list (my_work's core.signatures), never a screen of its own.
+    /// Thomas, Dec 22: "If a signature is needed it shows up in the task list and you can sign with face ID."
+    public enum ToDo {
+        public static let source = "core.signatures"
+
+        /// A document waiting on the person: its envelope, and whether the phone may sign it. "sign:<envelope>" is
+        /// signed on the phone with Face ID; "website:<envelope>" moves money, so it is signed on the website.
+        public struct Step: Sendable, Equatable {
+            public var envelope: String
+            public var onPhone: Bool
+        }
+
+        public static func step(_ item: WorkItem) -> Step? {
+            guard item.source == source else { return nil }
+            let parts = item.key.split(separator: ":", maxSplits: 1).map(String.init)
+            guard parts.count == 2, UUID(uuidString: parts[1]) != nil else { return nil }
+            switch parts[0] {
+            case "sign": return Step(envelope: parts[1], onPhone: true)
+            case "website": return Step(envelope: parts[1], onPhone: false)
+            default: return nil
+            }
+        }
+
+        /// The to-do for an envelope opened from its own screen, so signing there takes the same Face ID step.
+        public static func item(envelope: String, title: String) -> WorkItem {
+            WorkItem(source: source, stack: "core", key: "sign:\(envelope)", title: "Sign: \(title)", detail: "", due: nil, link: nil)
+        }
+
+        public static let website = "This document moves money, so it's signed on the K12 Stack website, where the district keeps its tighter security for money."
+
+        /// The other papers that wait in the work list and are signed on the website (0299): the investment report, a
+        /// bank reconciliation, the finance cut-over checklist, the payroll cut-over and a part of a state report.
+        public static let websiteSource = "core.signoffs"
+        public static let stateReport = "A state report is sealed and filed from the website, so its parts are signed there too."
+
+        /// The person's own weekly timesheet and a supplemental agreement offered to them: signed in the work list with
+        /// Face ID (0299), like a document.
+        public static let timesheetSource = "people.timesheet_sign"
+        public static let agreementSource = "learning.agreements"
+
+        /// The work list's id for the person's own week ("people.timesheet_sign|timesheet:2026-12-13"), so the My time
+        /// screens open the same Face ID card as the work list.
+        public static func timesheetID(week: String) -> String { "\(timesheetSource)|timesheet:\(week)" }
+
+        /// The work list's id for an agreement offered to the person.
+        public static func agreementID(_ id: String) -> String { "\(agreementSource)|agreement:\(id)" }
+
+        /// The payment-release service speaks of releasing, and an approval of approving; for a signature, nothing was signed.
+        public static func words(_ reason: String) -> String {
+            ApprovalChallenge.words(reason)
+                .replacingOccurrences(of: "Nothing was approved.", with: "Nothing was signed.")
+                .replacingOccurrences(of: "Nothing more was released.", with: "Nothing more was signed.")
+                .replacingOccurrences(of: "Approve it on the website.", with: "Sign it on the website.")
+                .replacingOccurrences(of: "approve on the website", with: "sign on the website")
+                .replacingOccurrences(of: "Approving needs a signal.", with: "Signing needs a signal.")
         }
     }
 
