@@ -129,9 +129,9 @@ final class CampusScreensTests: XCTestCase {
                                  {"id": "t3", "week_start": "2026-12-06", "hours": 42.67, "overtime_hours": 2.67, "status": "Approved"}]}}
         """#))
         guard let clock = d.time else { return XCTFail("an hourly employee has the time clock") }
-        XCTAssertTrue(clock.webPunch)
-        XCTAssertEqual(clock.punchWords, "Clock in")
-        XCTAssertEqual(clock.weekWords, "12.50 hours this week, overtime after 40")
+        XCTAssertEqual(d.mine?.webPunch, true)
+        XCTAssertEqual(d.mine?.onClock, false)
+        XCTAssertEqual(d.mine?.weekWords, "12.5 hours this week, overtime after 40")
         XCTAssertTrue(clock.timesheets[0].canSign(weekAgo: "2026-12-14"))
         XCTAssertFalse(clock.timesheets[1].canSign(weekAgo: "2026-12-14"), "this week isn't over")
         XCTAssertFalse(clock.timesheets[2].canSign(weekAgo: "2026-12-14"), "an approved week isn't signed again")
@@ -291,7 +291,7 @@ final class CampusScreensTests: XCTestCase {
         XCTAssertEqual(hr.otherLeaveWords, "Family and medical leave: 12 workweeks left")
         XCTAssertEqual(hr.leave.map(\.leaveName), ["State personal leave", "Family and medical leave"])
         XCTAssertEqual(hr.leave[1].whenWords, "Oct 5, 2026 to Oct 9, 2026")
-        XCTAssertEqual(hr.time?.punchWords, "Clock out")
+        XCTAssertEqual(hr.mine?.onClock, true)
         XCTAssertEqual(hr.cases[0].whatWords, "Written warning (Attendance)")
         XCTAssertTrue(hr.cases[0].canAcknowledge)
         XCTAssertTrue(hr.cases[1].canAppeal(today: "2026-12-21"))

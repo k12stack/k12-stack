@@ -511,38 +511,14 @@ public enum CampusScreens {
     /// The time clock, for staff whose time is tracked.
     public struct TimeClock: Sendable, Equatable {
         public var tracked: Bool
-        public var webPunch: Bool
         public var hasPin: Bool
-        public var onClock: Bool
-        public var hours: Double
-        public var overtime: Double
-        public var exceptions: [String]
         public var timesheets: [Timesheet]
 
         public init?(json: JSONValue?) {
             guard let json, json.object != nil, json["allowed"]?.bool != false else { return nil }
             tracked = json["tracked"]?.bool ?? true
-            webPunch = json["web_punch"]?.bool ?? false
             hasPin = json["has_pin"]?.bool ?? false
-            onClock = json["week"]?["on_clock"]?.bool ?? false
-            hours = CampusScreens.number(json["week"]?["hours"]) ?? 0
-            overtime = CampusScreens.number(json["week"]?["overtime_hours"]) ?? 0
-            exceptions = CampusScreens.strings(json["week"]?["exceptions"])
             timesheets = (json["timesheets"]?.array ?? []).compactMap { Timesheet(json: $0) }
-        }
-
-        /// "Clock in" or "Clock out".
-        public var punchWords: String { onClock ? "Clock out" : "Clock in" }
-
-        /// What the phone reads back before a punch.
-        public var punchReadBack: String {
-            onClock ? "Clock out now? Your time stops at this minute." : "Clock in now? Your time starts at this minute."
-        }
-
-        /// "12.50 hours this week, overtime after 40".
-        public var weekWords: String {
-            let h = String(format: "%.2f hours this week", hours)
-            return overtime > 0 ? h + String(format: ", %.2f of them overtime", overtime) : h + ", overtime after 40"
         }
     }
 
@@ -580,6 +556,8 @@ public enum CampusScreens {
         public var leader: Leader?
         public var clock: Bool
         public var time: TimeClock?
+        /// The clock-in card, with the jobs someone may clock in to (0323).
+        public var mine: TimeScreens.MyTime?
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? true
@@ -612,6 +590,7 @@ public enum CampusScreens {
             leader = Leader(json: json["leader"])
             clock = json["clock"]?.bool ?? false
             time = clock ? TimeClock(json: json["time"]) : nil
+            mine = clock ? TimeScreens.MyTime(json: json["time"]) : nil
         }
 
         public func has(_ capability: String) -> Bool { caps.contains(capability) }
@@ -671,7 +650,7 @@ public enum CampusScreens {
                              ? "Your leave on \(first.whenWords) is waiting for \(who) to approve it."
                              : "\(waiting.count) leave requests are waiting for \(who) to approve them.")
             }
-            if let time, time.tracked, !time.exceptions.isEmpty {
+            if let mine, mine.tracked, !mine.exceptions.isEmpty {
                 words.append("Your time this week has a problem to fix with your supervisor.")
             }
             if let nextPay { words.append("Your next payday is \(CampusScreens.dayWords(nextPay)).") }
@@ -1017,6 +996,7 @@ public enum CampusScreens {
     public struct MyHR: Sendable, Equatable {
         public var allowed: Bool
         public var reason: String?
+        public var personId: String?
         public var name: String
         public var positionTitle: String?
         public var supervisor: String?
@@ -1034,12 +1014,15 @@ public enum CampusScreens {
         public var otherLeave: [OtherLeave]
         public var leave: [LeaveRecord]
         public var time: TimeClock?
+        /// The clock-in card, extra duty, comp time and grant time records (0323).
+        public var mine: TimeScreens.MyTime?
         public var cases: [RelationsCase]
 
         /// From my_hr, with my_leave, my_time and my_relations where the district has them set up.
         public init(hr: JSONValue, leave: JSONValue?, time: JSONValue?, relations: JSONValue?) {
             allowed = hr["allowed"]?.bool ?? true
             reason = CampusScreens.filled(hr["reason"]?.string)
+            personId = CampusScreens.filled(hr["person"]?["id"]?.text)
             name = CampusScreens.plain(hr["person"]?["name"]?.string)
             positionTitle = CampusScreens.filled(hr["position"]?["title"]?.string)
             supervisor = CampusScreens.filled(CampusScreens.plain(hr["supervisor"]?.string))
@@ -1072,6 +1055,7 @@ public enum CampusScreens {
             }
             let clock = TimeClock(json: time)
             self.time = clock?.tracked == true ? clock : nil
+            mine = TimeScreens.MyTime(json: time)
             cases = (relations?["cases"]?.array ?? []).compactMap { RelationsCase(json: $0) }
         }
 

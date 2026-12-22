@@ -523,7 +523,7 @@ KINDS = [
   "columns": [
     col("employee_id", True, "text", "", "E-1001"),
     col("tax_year", True, "year", "", "2026"),
-    col("code", True, "text", "A deduction code or one of K12 Stack's codes.", "DENTAL"),
+    col("code", True, "text", "A deduction code or one of K12 Stack's codes. CONTRACT_PAID is the regular pay already paid on this year's contract, for someone who leaves.", "DENTAL"),
     col("amount", True, "number", "", "220.50")]},
  {"kind": "payroll_register", "title": "Old payroll register (parallel run)", "who": "Payroll (Specialist and above)",
   "description": "The old system's register for one pay date, in K12 Stack's own layout: one row per employee and code. Payroll compares it line for line with its own run before the cut-over is signed. No other system's layout is built without a real sample.",
@@ -812,4 +812,14 @@ KINDS = [
     col("types", False, "text", "Kinds of contract, separated by semicolons: Goods; Services; Professional services; Construction or repair; Technology; Interlocal agreement; Lease or rental; Other. Blank means every kind.", "Services; Construction or repair"),
     col("phrases", False, "text", "Words the contract must contain, separated by semicolons. Blank means a person answers.", "district badge"),
     col("fix", False, "text", "What to do when it is missing.", "Add the badge clause from the purchasing manual.")]},
+ # Time and pay (0323): punches from the time clocks a district already has.
+ {"kind": "time_punches", "title": "Punches from another time clock", "who": "Human Resources (Specialist and above)",
+  "description": "One row per clock-in or clock-out, exported from the time clocks the district already has. A row loaded twice counts once. A week that is already approved is not changed.",
+  "columns": [
+    col("employee_id", True, "text", "HR id.", "E10442"),
+    col("date", True, "date YYYY-MM-DD", "The day on the clock, in the district's time zone.", "2026-12-14"),
+    col("time", True, "time HH:MM", "The time on the clock, as 24-hour time.", "07:28"),
+    col("in_or_out", True, "In | Out", "", "In"),
+    col("job", False, "text", "The name of an approved second job or extra duty. Blank means their regular work.", ""),
+    col("clock", False, "text", "Which clock it came from.", "Riverbend front office")]},
 ]

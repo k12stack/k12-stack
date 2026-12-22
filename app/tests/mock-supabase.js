@@ -76,6 +76,8 @@ export function createClient() {
     from: query,
     rpc: async (fn, params) => {
       window.__calls.push({ fn, params });
+      if (window.__dropPunch && /^kiosk_/.test(fn)) return { data: null, error: { message: 'TypeError: Failed to fetch' } };
+      if (fn === 'kiosk_sync') return { data: { allowed: true, results: params.p_punches.map(p => ({ ref: p.ref, taken: true })) }, error: null };
       // A test can answer a function for a while: window.__answers[fn] is the answer, or { seq: [...] } for answers in
       // turn (the last one repeats)
       const say = window.__answers?.[fn];

@@ -303,6 +303,26 @@ struct ToDoView: View {
             } footer: {
                 Text("Read the document and the district's words on signing electronically, fill in your part, then sign. Face ID confirms it's you.")
             }
+        case .subDays:
+            Section {
+                NavigationLink {
+                    TimeSubDaysView()
+                } label: {
+                    Label("Confirm the days", systemImage: "checkmark.circle")
+                }
+            } footer: {
+                Text("Say who worked. A confirmed day goes to payroll at the substitute's daily rate.")
+            }
+        case .myTeam:
+            Section {
+                NavigationLink {
+                    TimeTeamView()
+                } label: {
+                    Label("Open My team", systemImage: "person.2.badge.gearshape")
+                }
+            } footer: {
+                Text("Enter the day the work was finished. It goes on the next check once you confirm it.")
+            }
         case .web:
             if let link = model.webLink(item.link) {
                 Section {

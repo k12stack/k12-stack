@@ -3,6 +3,7 @@
 // payroll in the Business and Finance Stack pays it and docks unpaid days. Every write is a server function that
 // checks who you are (supabase/migrations/0016_hr.sql, 0019_hr_leave.sql).
 import { main, esc, money, day, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog } from '../ui.js';
+import { explainWeek, flagsCell, weekApproved, clockCard, bindClock, myTimeMore, bindMyTime, addPunch, kioskPage } from '../time-screens.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
 const TONE = { Active: 'ok', 'No expiration': 'ok', Expiring: 'warn', Critical: 'bad', Expired: 'bad' };
@@ -60,15 +61,6 @@ async function explainAbsence(id) {
 }
 
 // How a week of hours adds up, and any overtime
-async function explainWeek(id) {
-  let r;
-  try { r = await rpc('timesheet_explainer', { p_id: id }); } catch (e) { return openDialog('How this week adds up', `<div class="notice">${esc(e.message)}</div>`); }
-  if (r?.allowed === false) return openDialog('How this week adds up', `<div class="notice">${esc(r.reason)}</div>`);
-  const lines = list(r?.lines);
-  openDialog('How this week adds up', lines.length ? `<ol class="explain">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol>
-    <p class="small muted">Your supervisor approves the week. Payroll in the Business Office pays approved hours on the next check.</p>` : '<p class="muted">Nothing to explain yet.</p>');
-}
-
 // One case: what happened, every note, and what the reader may do next
 const STEPS = ['Documented verbal warning', 'Written warning', 'Final written warning', 'Suspension without pay', 'Recommendation to terminate'];
 const ER_TONE = s => /Closed|Acknowledged|Approved|Granted/.test(s) ? 'ok' : /Pending|Requested|Level|New|Recommended/.test(s) ? 'warn' : /Not approved|Denied|Rescinded/.test(s) ? 'bad' : '';
@@ -383,7 +375,7 @@ const pages = {
     const ot = waiting.reduce((n, t) => n + +t.overtime_hours, 0);
     const onClock = new Set(); const seen = new Set();
     punches.filter(x => !x.voided_at).forEach(x => { if (seen.has(x.person)) return; seen.add(x.person); if (x.kind === 'In' && Date.now() - new Date(x.punched_at) < 16 * 3600e3) onClock.add(x.person); });
-    main().innerHTML = head('Time', 'Hourly and other nonexempt staff clock in at a kiosk or from My HR. Each workweek becomes a timesheet; the supervisor approves it and payroll pays the regular and overtime hours. Overtime is hours over 40 in the workweek (29 U.S.C. 207).',
+    main().innerHTML = head('Time', 'Hourly and other nonexempt staff clock in at a kiosk, from My HR or on their phone. Each workweek becomes a timesheet; the supervisor approves it and payroll pays the regular and overtime hours. Overtime is hours over 40 in the workweek (29 U.S.C. 207).',
       '<button class="ghost" id="fixp">Add a missing punch</button><button class="primary" id="kiosk">Open the kiosk</button>') +
       kpis([{ label: 'On the clock now', value: onClock.size }, { label: 'Waiting for approval', value: waiting.filter(t => !t.problems).length, tone: waiting.length ? 'warn' : '' },
         { label: 'Needs a fix', value: fix.length, sub: 'missing or extra punches', tone: fix.length ? 'bad' : 'ok' },
@@ -391,7 +383,7 @@ const pages = {
       tabs(T, timeTab) + (timeTab === 'Punches'
         ? table(punches, [{ h: 'Employee', html: x => `<b>${esc(strip(x.full_name))}</b><div class="small muted">${esc(x.employee_id || '')}</div>` },
             { h: 'When', v: x => clockTime(x.punched_at) }, { h: '', html: x => pill(x.kind === 'In' ? 'In' : 'Out', x.kind === 'In' ? 'ok' : '') },
-            { h: 'How', html: x => `${esc(x.source)}${x.clock ? `<div class="small muted">${esc(x.clock)}</div>` : ''}` },
+            { h: 'How', html: x => `${esc(x.source)}${x.job ? ` · ${esc(x.job)}` : ''}<div class="small muted">${esc([x.clock, x.offline ? 'kept while offline' : '', x.place_result === 'Outside' ? 'away from the listed places' : x.place_result === 'Not shared' ? 'place not shared' : x.place].filter(Boolean).join(' · '))}</div>` },
             { h: 'Note', html: x => x.voided_at ? `<s>Removed</s> <span class="small muted">${esc(x.void_reason || '')}</span>` : esc(x.note || '') },
             { h: '', html: x => x.voided_at ? '' : `<button class="ghost sm" data-void="${x.id}">Remove</button>` }], { empty: 'No punches yet.' })
         : timeTab === 'Time clocks'
@@ -403,7 +395,7 @@ const pages = {
             { h: 'Week', v: t => `${day(t.week_start)} to ${day(t.week_end)}` }, { h: 'Hours', num: true, v: t => hrs(t.hours) },
             { h: 'Overtime', num: true, html: t => +t.overtime_hours > 0 ? pill(`${hrs(t.overtime_hours)} h`, 'warn') : '' },
             { h: 'Leave', num: true, v: t => +t.leave_days ? `${hrs(t.leave_days)} d` : '' },
-            { h: 'To fix', html: t => t.problems ? list(t.exceptions).map(e => `<div class="small">${esc(e)}</div>`).join('') : '' },
+            { h: 'To look at', html: flagsCell },
             { h: '', html: t => pill(t.status, TIME_TONE[t.status] || '') },
             { h: '', html: t => `<button class="ghost sm" data-why="${t.id}">Explain</button>${t.status === 'Approved' ? ` <button class="ghost sm" data-reopen="${t.id}">Reopen</button>`
               : ended(t) && !t.problems ? ` <button class="ghost sm" data-back="${t.id}">Send back</button> <button class="primary sm" data-ok="${t.id}">Approve</button>`
@@ -411,23 +403,15 @@ const pages = {
             { empty: timeTab === 'Waiting for approval' ? 'Nothing waiting. Weeks show here after they end.' : timeTab === 'Needs a fix' ? 'No missing punches.' : 'No approved weeks yet.' }));
     bind('.tabs button', 'click', (e, b) => { timeTab = b.dataset.tab; pages.Time(); });
     bind('[data-why]', 'click', (e, b) => explainWeek(b.dataset.why));
-    bind('[data-ok]', 'click', (e, b) => act('approve_timesheet', { p_id: b.dataset.ok }, r => +r.overtime_hours > 0
-      ? `Approved: ${hrs(r.regular_hours)} regular and ${hrs(r.overtime_hours)} overtime hours${+r.comp_hours ? ` (${hrs(r.comp_hours)} h comp time)` : ''}. Payroll was told.` : 'Approved. Payroll was told.'));
+    bind('[data-ok]', 'click', (e, b) => act('approve_timesheet', { p_id: b.dataset.ok }, weekApproved));
     bind('[data-back]', 'click', (e, b) => formDialog('Send this week back', [{ name: 'n', label: 'What needs to change', required: true, full: true }],
       'Send back', f => act('return_timesheet', { p_id: b.dataset.back, p_note: f.n }, 'Sent back to the employee')));
     bind('[data-reopen]', 'click', (e, b) => formDialog('Reopen an approved week', [{ name: 'n', label: 'Why', required: true, full: true }],
       'Reopen', f => act('reopen_timesheet', { p_id: b.dataset.reopen, p_reason: f.n }, 'Reopened. Payroll was told to hold these hours.'), 'HR only. Fix the punches, then approve it again.'));
     bind('[data-void]', 'click', (e, b) => formDialog('Remove a punch', [{ name: 'n', label: 'Why', required: true, full: true }],
       'Remove', f => act('void_punch', { p_id: b.dataset.void, p_reason: f.n }, 'Removed. It stays in the log, struck through.'), 'For a duplicate or a punch on the wrong person. No one changes their own time.'));
-    const addPunch = person => formDialog('Add a missing punch', [
-      { name: 'p', label: 'Employee', type: 'select', options: personOpts(P), full: true, value: person },
-      { name: 'k', label: 'Clock', type: 'select', options: [{ value: 'Out', label: 'Out' }, { value: 'In', label: 'In' }] },
-      { name: 'd', label: 'Date', type: 'date', required: true }, { name: 't', label: 'Time', type: 'time', required: true },
-      { name: 'r', label: 'Reason', required: true, full: true, placeholder: 'Forgot to clock out; supervisor confirmed 3:30 PM' }],
-      'Add punch', f => act('correct_punch', { p_person: f.p, p_at: new Date(`${f.d}T${f.t}`).toISOString(), p_kind: f.k, p_reason: f.r }, 'Added. The week was recounted.'),
-      'The supervisor or HR adds it, with a reason, and it is marked as a correction. No one corrects their own time.');
-    bind('#fixp', 'click', () => addPunch());
-    bind('[data-fix]', 'click', (e, b) => addPunch(b.dataset.fix));
+    bind('#fixp', 'click', () => addPunch(personOpts(P)));
+    bind('[data-fix]', 'click', (e, b) => addPunch(personOpts(P), b.dataset.fix));
     bind('#kiosk', 'click', () => { location.hash = '#/hr/kiosk'; });
     bind('#addclock', 'click', () => formDialog('Register a kiosk', [{ name: 'n', label: 'Where it is', required: true, full: true, placeholder: 'Riverbend front office' },
       { name: 'c', label: 'Campus', type: 'select', blank: 'Central office', options: R.$list('location').map(l => ({ value: l.key, label: strip(l.name) })) }],
@@ -436,37 +420,7 @@ const pages = {
     bind('[data-retire]', 'click', (e, b) => act('retire_time_clock', { p_id: b.dataset.retire }, 'Retired. That kiosk can\u2019t punch anymore.'));
   },
 
-  async Kiosk() {
-    const clocks = (await sel('time_clocks', 'id,name,campus,active')).filter(c => c.active);
-    const saved = store.get('k12.kiosk.clock');
-    const c = clocks.find(x => x.id === saved) || clocks[0];
-    if (!c) { main().innerHTML = head('Kiosk') + '<div class="empty">Register a kiosk in Time › Time clocks first.</div>'; return; }
-    const key = store.get('k12.kiosk.key.' + c.id) || '';
-    const demo = /\(demo\)/.test(c.name);
-    main().innerHTML = head('Kiosk', 'Put this screen on a shared device by the door. Staff enter their employee ID and PIN; the kiosk knows whether they are clocking in or out.') +
-      card('', `<form class="row" id="kset"><label>Kiosk<select name="c">${clocks.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
-        <label>Kiosk key<input name="k" type="password" value="${esc(key)}" autocomplete="off" placeholder="From HR, entered once"></label></form>
-        ${demo ? '<p class="small muted">Demo: the key is DEMO-KIOSK. Try employee ID DEMO-0019 with PIN 2580, or DEMO-1115 with 1357.</p>' : ''}`) +
-      `<div class="kiosk"><div class="kclock" id="know"></div>
-        <form id="kpunch" class="kform"><label>Employee ID<input name="e" inputmode="text" autocomplete="off" required></label>
-        <label>PIN<input name="p" type="password" inputmode="numeric" autocomplete="off" required pattern="\\d{4,8}"></label>
-        <button class="primary big" type="submit">Clock in or out</button></form><div id="kmsg" class="kmsg"></div></div>`;
-    const tick = () => { const el = document.getElementById('know'); if (el) el.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
-    tick(); const timer = setInterval(() => { if (!document.getElementById('know')) clearInterval(timer); else tick(); }, 15000);
-    bind('#kset select', 'change', (e, s) => { store.set('k12.kiosk.clock', s.value); pages.Kiosk(); });
-    bind('#kset input', 'change', (e, i) => store.set('k12.kiosk.key.' + c.id, i.value.trim()));
-    bind('#kpunch', 'submit', async (e, f) => {
-      e.preventDefault();
-      const msg = document.getElementById('kmsg');
-      const k = document.querySelector('#kset input').value.trim(); store.set('k12.kiosk.key.' + c.id, k);
-      let r;
-      try { r = await rpc('kiosk_punch', { p_clock: c.id, p_key: k, p_employee_id: f.e.value.trim(), p_pin: f.p.value }); } catch (err) { r = { allowed: false, reason: err.message }; }
-      msg.className = 'kmsg ' + (r?.allowed === false ? 'bad' : 'ok');
-      msg.textContent = r?.allowed === false ? r.reason : `${r?.name ? r.name + ': ' : ''}${r?.message || 'Done.'}`;
-      f.reset(); f.e.focus();
-      setTimeout(() => { if (msg.isConnected) { msg.textContent = ''; msg.className = 'kmsg'; } }, 8000);
-    });
-  },
+  Kiosk: () => kioskPage(),
 
   async Relations() {
     const [cases, P] = await Promise.all([sel('er_case_status', '*', q => q.order('opened_on', { ascending: false })), people()]);
@@ -589,7 +543,6 @@ const pages = {
     const lv = list(L.balances), other = list(L.other_leave), myAbs = list(L.absences);
     let Tm = {};
     try { Tm = await rpc('my_time') || {}; } catch { /* timekeeping isn't set up */ }
-    const wkT = Tm.week || {};
     let ER = {};
     try { ER = await rpc('my_relations') || {}; } catch { /* employee relations isn't set up */ }
     const erc = list(ER.cases);
@@ -602,14 +555,12 @@ const pages = {
         { h: '', html: i => i.owner === 'employee' ? `<button class="primary sm" data-mine="${i.id}">Done</button>` : '<span class="small muted">HR</span>' }])) : '') +
       `<div class="cols">` + card('How my pay is figured', list(pay.lines).length ? `<ol class="explain">${list(pay.lines).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="muted">No approved pay rate yet.</p>') +
       card('My paydays', next.length ? `<ul class="plain">${next.map(p => `<li>${day(p)}</li>`).join('')}</ul><p class="small muted">${pays.length} paydays on your calendar this year.</p>` : '<p class="muted">No calendar yet.</p>') + `</div>` +
-      (Tm.tracked ? card('My time', kpis([{ label: wkT.on_clock ? 'On the clock' : 'Off the clock', value: wkT.on_clock ? 'In' : 'Out', tone: wkT.on_clock ? 'ok' : '' },
-          { label: 'Hours this week', value: hrs(wkT.hours), sub: +wkT.overtime_hours ? `${hrs(wkT.overtime_hours)} overtime` : 'overtime after 40' }]) +
-        (list(wkT.exceptions).length ? `<div class="notice">${list(wkT.exceptions).map(esc).join('<br>')} Ask your supervisor to fix it.</div>` : '') +
-        `<p>${Tm.web_punch ? `<button class="primary" id="punch">${wkT.on_clock ? 'Clock out' : 'Clock in'}</button> ` : '<span class="small muted">Clock in at a kiosk. </span>'}<button class="ghost" id="pin">${Tm.has_pin ? 'Change my PIN' : 'Set my kiosk PIN'}</button></p>` +
+      (Tm.tracked ? card('My time', clockCard(Tm) + `<p><button class="ghost" id="pin">${Tm.has_pin ? 'Change my PIN' : 'Set my kiosk PIN'}</button></p>` +
         table(list(Tm.timesheets), [{ h: 'Week of', v: t => day(t.week_start) }, { h: 'Hours', num: true, v: t => hrs(t.hours) },
           { h: 'Overtime', num: true, v: t => +t.overtime_hours ? hrs(t.overtime_hours) : '' }, { h: '', html: t => pill(t.status, TIME_TONE[t.status] || '') },
           { h: '', html: t => `<button class="ghost sm" data-wk="${t.id}">Explain</button>${['Open', 'Returned'].includes(t.status) && new Date(t.week_start + 'T00:00') < new Date(Date.now() - 7 * 864e5) ? ` <button class="primary sm" data-sign="${t.week_start}">Sign</button>` : ''}` }],
           { empty: 'No timesheets yet.' })) : '') +
+      myTimeMore(Tm) +
       card('My leave', (lv.length ? kpis(lv.map(b => ({ label: b.name, value: +b.balance || 0, sub: `${+b.used_this_year || 0} used of ${+b.granted_this_year || 0} this year` }))) : '<p class="muted">No leave granted yet this year.</p>') +
         (other.length ? `<p class="small">${other.filter(o => o.remaining != null).map(o => `${esc(o.name)}: ${+o.remaining} ${esc(COUNTS[o.counts]?.toLowerCase() || '')} left`).join(' · ')}</p>` : '') +
         table(myAbs, [{ h: 'Leave', v: a => (other.find(o => o.id === a.leave_type) || lv.find(b => b.id === a.leave_type))?.name || a.leave_type }, { h: 'Dates', v: when },
@@ -629,7 +580,7 @@ const pages = {
     bind('[data-mine]', 'click', (e, b) => act('complete_onboarding_item', { p_id: b.dataset.mine }, 'Checked off'));
     bind('[data-why]', 'click', (e, b) => explainAbsence(b.dataset.why));
     bind('[data-wd]', 'click', (e, b) => act('withdraw_absence', { p_id: b.dataset.wd }, 'Withdrawn'));
-    bind('#punch', 'click', () => act('punch', {}, r => r.message || 'Done'));
+    bindClock(Tm); bindMyTime(Tm, d.person?.id);
     bind('#pin', 'click', () => formDialog('Your kiosk PIN', [{ name: 'p', label: 'PIN (4 to 8 digits)', type: 'password', required: true }],
       'Save', f => act('set_time_pin', { p_pin: f.p }, 'Saved. Use it with your employee ID at any kiosk.'), 'Don’t share it. Five wrong tries lock it for 15 minutes.'));
     bind('[data-wk]', 'click', (e, b) => explainWeek(b.dataset.wk));

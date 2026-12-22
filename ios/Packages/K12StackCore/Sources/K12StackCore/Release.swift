@@ -223,12 +223,6 @@ public struct ApprovalChallenge: Sendable, Equatable {
 
     public var message: Data { Data(payload.utf8) }
 
-    /// The word Face ID starts with for a to-do: none for a signature, whose title already starts "Sign:" (a timesheet,
-    /// a supplemental agreement, 0299), "Approve" for anything else.
-    public static func verb(for item: WorkItem) -> String? {
-        item.title.hasPrefix("Sign:") ? nil : "Approve"
-    }
-
     public static func args(item: WorkItem, note: String, phone: String) -> JSONValue {
         let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         return .object(["p_source": .string(item.source), "p_key": .string(item.key),

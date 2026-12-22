@@ -480,6 +480,32 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case verify_credential
     case void_punch
     case withdraw_absence
+    // Time and pay (0320 to 0323)
+    case hr_jobs_app
+    case team_time_app
+    case sub_days_app
+    case kiosk_sync
+    case confirm_job_hours
+    case request_extra_duty
+    case decide_extra_duty
+    case cancel_extra_duty
+    case confirm_extra_duty
+    case save_work_shift
+    case end_work_shift
+    case save_time_place
+    case retire_time_place
+    case make_time_badge
+    case stop_time_badge
+    case save_comp_agreement
+    case end_comp_agreement
+    case correct_comp_time
+    case build_grant_time_records
+    case settle_grant_time
+    case sign_grant_time
+    case grant_time_challenge
+    case confirm_grant_time
+    case confirm_sub_day
+    case undo_sub_day
     // Employee screens (0291)
     case campus_absences
     case campus_app_access
