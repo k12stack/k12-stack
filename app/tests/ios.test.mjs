@@ -555,10 +555,19 @@ test('every screen shares the glass look, and it turns solid when transparency i
 
 test('the brand opening never holds anything up and follows Reduce Motion', () => {
   const view = code(read('ios/K12Stack/Views/OpeningView.swift'));
-  assert.ok(view.includes('.allowsHitTesting(false)'), 'a tap goes straight through the opening');
+  assert.ok(view.includes('.allowsHitTesting(false)'), 'a tap goes straight through the drawn opening');
   assert.ok(view.includes('.accessibilityHidden(true)'), 'VoiceOver never sees the opening');
   assert.ok(/isReduceMotionEnabled/.test(view), 'Reduce Motion gets the still version');
-  assert.ok(!/Image\(|URLSession|Bundle\.main\.url|\.mp4\b|\.mov\b|Lottie|SceneKit/.test(view), 'the opening is drawn in code, with nothing to load or license');
+  assert.ok(!/Image\(|URLSession|Bundle\.main\.url|\.mp4\b|\.mov\b|Lottie|SceneKit/.test(view), 'the drawn opening, which stands in for the film, has nothing to load or license');
+  const film = code(read('ios/K12Stack/Views/OpeningFilmView.swift'));
+  assert.ok(film.includes('.onTapGesture(perform: onSkip)'), 'a tap ends the film');
+  assert.ok(film.includes('.allowsHitTesting(!voiceOver && !switchControl)') && film.includes('.accessibilityHidden(true)'), 'VoiceOver and Switch Control use the app under the film');
+  assert.ok(film.includes('player.isMuted = true') && film.includes('player.allowsExternalPlayback = false'), 'the film makes no sound and never plays on a TV');
+  assert.ok(film.includes('Bundle.main.url(forResource: "OpeningFilm"') && !/URLSession|https?:|Lottie/.test(film), 'the film is inside the app: nothing is downloaded');
+  assert.ok(/onUnplayable\(\)/.test(film), 'a film that cannot start gives way to the drawn opening');
+  const bytes = (p) => statSync(join(ios, 'K12Stack', 'Resources', p)).size;
+  assert.ok(bytes('OpeningFilm.mp4') < 6_000_000, 'the film stays small');
+  assert.ok(bytes('Assets.xcassets/OpeningStill.imageset/OpeningStill.jpg') < 700_000, 'the still picture stays small');
   const root = code(read('ios/K12Stack/App/K12StackApp.swift'));
   assert.ok(/onOpenURL[\s\S]*OpeningGate\.cameForSomething = true/.test(root), 'a link skips the opening');
   assert.ok(/onChange\(of: model\.path\)[\s\S]*endOpening\(\)/.test(root), 'a shortcut or Siri moving to a screen ends the opening');
@@ -571,7 +580,9 @@ test('the brand opening never holds anything up and follows Reduce Motion', () =
   const beats = [...plan.matchAll(/case \.animated: ([\d.]+) \* pace/g)].map((m) => Number(m[1]));
   const length = beats.reduce((a, b) => a + b, 0) * pace;
   assert.equal(beats.length, 2, 'the fade start and the fade length');
-  assert.ok(length > 0 && length <= 3, `the opening lasts three seconds at most (${length})`);
+  assert.ok(length > 0 && length <= 3, `the drawn opening lasts three seconds at most (${length})`);
+  const filmBeats = [...plan.matchAll(/case \.film: ([\d.]+)$/gm)].map((m) => Number(m[1]));
+  assert.equal(filmBeats.reduce((a, b) => a + b, 0), 5, 'the film lasts five seconds, as the owner asked');
   const wait = Number(/static let longestWait: TimeInterval = ([\d.]+)/.exec(plan)?.[1]);
   assert.ok(wait > 0 && wait <= 2, 'it waits for the app two seconds at most');
   const quick = Number(/static let quickSwitch: TimeInterval = ([\d.]+)/.exec(plan)?.[1]);

@@ -2,8 +2,9 @@ import SwiftUI
 import UIKit
 import K12StackCore
 
-/// The short opening each time the app opens: three glass panes drop into a stack (the K12 Stack mark), circuit
-/// traces light up out of it, the name comes in, and the whole picture dissolves into the app's own backdrop.
+/// The opening drawn in code, which plays when the opening film (`OpeningFilmView`) can't: three glass panes drop
+/// into a stack (the K12 Stack mark), circuit traces light up out of it, the name comes in, and the whole picture
+/// dissolves into the app's own backdrop.
 ///
 /// It never holds anything up. The app loads underneath it, a tap goes straight through to the screen below,
 /// VoiceOver never sees it, and it gives way at once when the person came in for something (a link, a
@@ -75,14 +76,16 @@ enum OpeningGate {
     /// Cleared each time the app goes to the background.
     static var cameForSomething = false
 
-    private static var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
+    /// Reduce Motion is on, or the person turned off videos that play by themselves.
+    private static var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled || !UIAccessibility.isVideoAutoplayEnabled }
+    private static var film: Bool { OpeningFilm.file != nil }
 
     static func styleForThisLaunch() -> OpeningStyle {
-        OpeningPlan.style(reduceMotion: reduceMotion, cameForSomething: cameForSomething)
+        OpeningPlan.style(reduceMotion: reduceMotion, cameForSomething: cameForSomething, film: film)
     }
 
     static func styleOnReturn(away: TimeInterval) -> OpeningStyle {
-        OpeningPlan.styleOnReturn(away: away, reduceMotion: reduceMotion, cameForSomething: cameForSomething)
+        OpeningPlan.styleOnReturn(away: away, reduceMotion: reduceMotion, cameForSomething: cameForSomething, film: film)
     }
 }
 
