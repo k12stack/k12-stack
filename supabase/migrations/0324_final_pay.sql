@@ -149,7 +149,7 @@ $x$ || a);
                    or (final_pay is not null and (_payroll_final_due(person, r.pay_date) ->> 'due')::numeric > 0)$x$);
   a := $x$and (first_check is null or first_check <= r.pay_date)$x$;
   if position(a in def) = 0 then raise exception 'payroll: _payroll_build changed; update this migration'; end if;
-  def := replace(def, a, $x$and (first_check is null or first_check <= r.pay_date or final_pay is not null)$x$);
+  def := replace(def, a, $x$and (first_check is null or first_check <= r.pay_date or (final_pay is not null and ends <= r.pay_date))$x$);
   a := $x$    if pp.pay_type = 'Salaried' and coalesce(pp.check_amount, 0) > 0 and n_paid < coalesce(pp.checks, n_paid + 1) then$x$;
   if position(a in def) = 0 then raise exception 'payroll: _payroll_build changed; update this migration'; end if;
   def := replace(def, a, $x$    fin := case when pp.final_pay is not null and pp.ends <= r.pay_date then _payroll_final_due(pp.person, r.pay_date) end;
