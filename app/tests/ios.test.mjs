@@ -221,11 +221,18 @@ const MAY_CALL = [
   'pir_note', 'pir_set_status', 'pir_certify', 'pir_save_nonbusiness_day', 'pir_remove_nonbusiness_day', 'pir_set_reading',
   'pir_search_records', 'pir_queue_search', 'pir_cancel_search', 'pir_explain_sources', 'pir_decide_suggestion', 'pir_suggest',
   'pir_review_items', 'pir_save_connector', 'pir_verify_connector', 'pir_save_source', 'pir_retire_source',
+  // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
+  // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
+  // themselves are added and removed through the sign-in service's own MFA API, as the person.
+  'mfa_status', 'mfa_verified', 'mfa_turn_off', 'mfa_rules', 'mfa_resets_list', 'mfa_reset_request', 'mfa_reset_decide',
+  // District backups (0289): status and history to read; Run now goes through the district-backup service. Keys, where
+  // copies go, approvals and downloads stay on the website.
+  'backup_overview',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
 // Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, as the website does.
-const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest'];
+const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'district-backup'];
 // Addresses the phone shows for a person to copy and never calls itself: Learning's Connections screen shows the
 // Claude connector's address, as the website does, for a teacher to paste into Claude.
 const SHOWN_NOT_CALLED = ['mcp'];
@@ -747,4 +754,77 @@ test('a payment run is released only with a Face ID signature from a key kept in
   const migration = read('supabase/migrations/0251_phone_release.sql');
   assert.ok(/'finance\.release_phone'/.test(migration), 'the person is told when a phone is added or removed');
   assert.ok(/revoke all on (table )?release_keys/i.test(migration) || /revoke[\s\S]*release_keys[\s\S]*authenticated/i.test(migration), 'keys are not readable as a table');
+});
+
+// Dec 21: one demo login's Waiting on you showed under another login. A reply that comes back after the person
+// changed is dropped: each load notes the sign-in it was asked for and checks it before it shows or keeps anything,
+// and one reset clears everything personal when the person signs out or someone else signs in.
+test('a reply for an earlier sign-in is never shown, kept or announced under the next one', () => {
+  const model = read('ios/K12Stack/App/AppModel.swift');
+  const body = (name) => {
+    const at = model.indexOf(`func ${name}(`);
+    assert.ok(at >= 0, `${name} is missing`);
+    const next = model.indexOf('\n    func ', at + 10);
+    const nextPrivate = model.indexOf('\n    private func ', at + 10);
+    const end = [next, nextPrivate].filter((n) => n > 0).reduce((a, b) => Math.min(a, b), model.length);
+    return model.slice(at, end);
+  };
+  for (const name of ['reload', 'loadAreas', 'loadWorkOrders', 'loadITTickets', 'loadSharing', 'loadArrivalNotices']) {
+    const b = body(name);
+    assert.match(b, /let generation = signInGeneration/, `${name} notes which sign-in it was asked for`);
+    assert.match(b, /stillSignedIn\(generation\)/, `${name} checks the sign-in before it shows what came back`);
+  }
+  const reset = body('forgetPersonOnScreen');
+  for (const field of ['signInGeneration += 1', 'work = []', 'offers = []', 'entries = []', 'workOrders = nil', 'itTickets = nil',
+                       'areas = []', 'sharing = nil', 'path = []', 'photoCache.removeAll()']) {
+    assert.ok(reset.includes(field), `forgetPersonOnScreen clears ${field}`);
+  }
+  for (const name of ['signOut', 'startDemo', 'showSignIn', 'forgetServer']) {
+    assert.match(body(name), /forgetPersonOnScreen\(\)/, `${name} clears the last person's lists`);
+  }
+  // The offline copy is the person's own, and a copy with no person on it is dropped when the app starts.
+  assert.match(model, /copy\.person == nil \{ OfflineStore\.copy = nil \}/);
+  assert.match(body('keepCopy'), /belongs\(to: person\)/);
+});
+
+test('a second sign-in step is asked for on the phone, never skipped, and backups keep their keys on the website', () => {
+  // check_sign_in (0288): a code or a set-up is a screen, not a sign-out; the district's own refusal still signs out.
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  const refresh = /func refresh\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  assert.ok(/SignInCheck\(json: reply\)/.test(refresh), 'the sign-in check is read by SignInCheck');
+  assert.ok(/case let \.refused\(why\):\s*await backend\.signOut\(\)/.test(refresh), 'a refusal by the district\'s sign-in rules signs out');
+  assert.ok(/case \.verify, \.enroll:[\s\S]*?phase = \.secondStep[\s\S]*?return/.test(refresh), 'a code or a set-up stops before any staff screen opens');
+  const core = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/SignInSecurity.swift'));
+  assert.ok(/case "verify": self = \.verify/.test(core) && /case "enroll": self = \.enroll/.test(core), 'verify and enroll are read from mfa');
+  // A code that checks out hands back a stronger session, kept exactly as a sign-in's is: in the Keychain.
+  const backend = code(read('ios/K12Stack/Services/Backend.swift'));
+  const verify = /func mfaVerify\([\s\S]*?\n    \}/.exec(backend)?.[0] ?? '';
+  assert.ok(/SessionTokens\(tokenReply:/.test(verify) && /keep\(fresh\)/.test(verify), 'the new session replaces the stored one');
+  assert.ok(/backend\.mfaVerify\([\s\S]*?backend\.call\(\.mfa_verified/.test(model), 'the server hears of the code right after it checks out');
+  // Only the person's own factor ids go into an address, and only six digits go to the sign-in service.
+  const server = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift'));
+  for (const fn of ['mfaChallenge', 'mfaVerify', 'mfaUnenroll']) {
+    const body = new RegExp(`func ${fn}\\([\\s\\S]*?\\n    \\}`).exec(server)?.[0] ?? '';
+    assert.ok(/guard SignInSecurity\.isFactorID\(factor\)/.test(body), `${fn} checks the factor id first`);
+  }
+  assert.ok(/let digits = SignInSecurity\.code\(code\)/.test(server), 'the code is six digits or nothing is sent');
+  // The last app goes only after the server turns the step off, and a refusal that wants a fresh code is tried once more.
+  assert.ok(/if isLast \{[\s\S]*?\.mfa_turn_off[\s\S]*?return reply\["reason"\][\s\S]*?\}\s*try await backend\.mfaUnenroll/.test(model),
+    'removing the last app asks the server first and stops when it says no');
+  const fresh = /func withFreshCode\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  assert.equal((fresh.match(/try await step\(\)/g) || []).length, 2, 'a step is tried at most twice');
+  // The setup key leaves the clipboard and never reaches other devices.
+  const views = code(read('ios/K12Stack/Views/SignInSecurityViews.swift'));
+  assert.ok(/\.localOnly: true/.test(views) && /\.expirationDate:/.test(views), 'the setup key stays on this phone, briefly');
+  assert.ok(!/Backend|ServerCall|URLSession/.test(views), 'the security screens reach the server only through the model');
+  // Backups on the phone: status, history and Run now. Keys, destination, approvals and downloads stay on the website.
+  const swiftAll = sourceSwift.map((f) => code(readFileSync(f, 'utf8'))).join('\n');
+  for (const name of ['save_backup_settings', 'add_backup_key', 'approve_backup_key', 'retire_backup_key', 'approve_backup_storage',
+    'backup_download', 'backup_storage_secret_save', 'save_mfa_rules']) {
+    assert.ok(!new RegExp(`\\b${name}\\b`).test(swiftAll), `the phone must not call ${name}: it stays on the website`);
+  }
+  const routes = [...swiftAll.matchAll(/\.districtBackup\b([^)]*)/g)].map((m) => m[1]);
+  assert.ok(/runNowRoute = "request"/.test(core) && routes.length > 0, 'Run now goes through district-backup');
+  for (const r of routes) assert.ok(/^, route: BackupOverview\.runNowRoute,/.test(r), 'the phone reaches only Run now on district-backup');
+  assert.ok(/BackupOverview\.websiteOnly/.test(views), 'the backups screen says what stays on the website');
 });

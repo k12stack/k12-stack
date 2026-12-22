@@ -211,6 +211,8 @@ final class ServerTests: XCTestCase {
             "pir_note", "pir_set_status", "pir_certify", "pir_save_nonbusiness_day", "pir_remove_nonbusiness_day", "pir_set_reading",
             "pir_search_records", "pir_queue_search", "pir_cancel_search", "pir_explain_sources", "pir_decide_suggestion", "pir_suggest",
             "pir_review_items", "pir_save_connector", "pir_verify_connector", "pir_save_source", "pir_retire_source"
+            "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
+            "backup_overview",
         ])
     }
 
@@ -292,7 +294,9 @@ final class ServerTests: XCTestCase {
         let auth = ServerError.from(status: 400, body: Data(#"{"error": "invalid_grant", "error_description": "Invalid Refresh Token"}"#.utf8))
         XCTAssertEqual(auth.message, "Invalid Refresh Token")
         XCTAssertFalse(auth.isMissingFunction)
-        XCTAssertEqual(ServerError.from(status: 500, body: Data()).message, "K12 Stack answered with an error (500).")
+        // A bare server error is shown in plain words, not as a status number.
+        XCTAssertEqual(ServerError.from(status: 500, body: Data()).message,
+                       "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.")
         XCTAssertEqual(ServerError.signedOut.message, "Open K12 Stack and sign in first.")
     }
 
