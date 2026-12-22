@@ -443,9 +443,9 @@ test('the brand opening never holds anything up and follows Reduce Motion', () =
   assert.ok(film.includes('player.isMuted = true') && film.includes('player.allowsExternalPlayback = false'), 'the film makes no sound and never plays on a TV');
   assert.ok(film.includes('Bundle.main.url(forResource: "OpeningFilm"') && !/URLSession|https?:|Lottie/.test(film), 'the film is inside the app: nothing is downloaded');
   assert.ok(/onUnplayable\(\)/.test(film), 'a film that cannot start gives way to the drawn opening');
-  const bytes = (p) => statSync(join(root, p)).size;
-  assert.ok(bytes('ios/K12Stack/Resources/OpeningFilm.mp4') < 6_000_000, 'the film stays small');
-  assert.ok(bytes('ios/K12Stack/Resources/Assets.xcassets/OpeningStill.imageset/OpeningStill.jpg') < 700_000, 'the still picture stays small');
+  const bytes = (p) => statSync(join(ios, 'K12Stack', 'Resources', p)).size;
+  assert.ok(bytes('OpeningFilm.mp4') < 6_000_000, 'the film stays small');
+  assert.ok(bytes('Assets.xcassets/OpeningStill.imageset/OpeningStill.jpg') < 700_000, 'the still picture stays small');
   const root = code(read('ios/K12Stack/App/K12StackApp.swift'));
   assert.ok(/onOpenURL[\s\S]*OpeningGate\.cameForSomething = true/.test(root), 'a link skips the opening');
   assert.ok(/onChange\(of: model\.path\)[\s\S]*endOpening\(\)/.test(root), 'a shortcut or Siri moving to a screen ends the opening');

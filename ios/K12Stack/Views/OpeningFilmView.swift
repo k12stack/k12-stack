@@ -102,9 +102,10 @@ struct OpeningFilmView: View {
 
     /// The night around the film, read from the film's own edges.
     private static let nightSky: [Gradient.Stop] = [
-        .init(color: Color(red: 0.012, green: 0.020, blue: 0.055), location: 0),
-        .init(color: Color(red: 0.010, green: 0.022, blue: 0.065), location: 0.45),
-        .init(color: Color(red: 0.004, green: 0.007, blue: 0.020), location: 1),
+        .init(color: Color(red: 0.012, green: 0.034, blue: 0.106), location: 0),
+        .init(color: Color(red: 0.010, green: 0.029, blue: 0.092), location: 0.2),
+        .init(color: Color(red: 0.002, green: 0.010, blue: 0.043), location: 0.75),
+        .init(color: Color(red: 0.000, green: 0.002, blue: 0.006), location: 1),
     ]
 }
 
