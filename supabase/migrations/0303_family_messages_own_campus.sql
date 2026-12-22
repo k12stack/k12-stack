@@ -1,13 +1,14 @@
--- 0303: who may message families: their own campus or department (owner's decision, 2026-12-22).
+-- 0303: who may message families and staff: their own campus or department (owner's decisions, 2026-12-22).
 --
--- The owner's words: "Limit to their campus or department."
+-- The owner's words: "Limit to their campus or department." (families), then "Limit staff too" (staff).
 --
 -- What was allowed. Since 0147 (kept by 0302), a Manager or above in any department, or any chief, could draft and send
--- a message to the families of any campus; a class's families and one student's family were open to anyone at level 2
--- or above (Teaching and Learning only checked that a class's sender worked at that campus). Anyone with the draft
--- authority could also count any campus's families.
+-- a message to the families of any campus, and to the staff of any campus; a class's families and one student's family
+-- were open to anyone at level 2 or above (Teaching and Learning only checked that a class's sender worked at that
+-- campus). Anyone with the draft authority could also count any campus's families and any staff audience.
+-- (A department's staff was already its own Managers' and its chief's, and all staff Communications' only.)
 --
--- Who may now, in plain roles:
+-- FAMILIES. Who may now, in plain roles:
 --   - Communications' own staff (a role in the Communications department, or the chief over it): every family, as
 --     before. (Sending still needs a Manager or above there, as before: a Specialist drafts.)
 --   - A principal or assistant principal (Manager rank or above at a campus), the chief over a campus, and the Director
@@ -24,12 +25,28 @@
 --     Public Information, Educator Effectiveness): no family audience of its own. They ask Communications.
 --   - The Superintendent reads everything but sends no family message from this stack, as before (0302); the count of
 --     a family audience is now theirs only where they could send to it.
---   - Staff audiences (all staff, a department's staff, a campus's staff) and emergency alerts (the named senders) are
---     unchanged.
--- The same rule is checked when a message is drafted, sent or scheduled, approved, counted, and again when a scheduled
--- message's time comes (a message no Communications person approved goes back to a draft if its drafter may no longer
--- reach those families). Each refusal says, in two plain sentences: "You can message families of your own campus or
--- department. Ask the Communications department to send to other families." and is in the audit log.
+--
+-- STAFF. Who may now, in plain roles:
+--   - Communications' own staff, and the chief over Communications: all staff, any department's, any campus's, as
+--     before (sending needs a Manager or above there, as before).
+--   - A department's Managers and above: that department's staff (and the staff of any department under it), as before.
+--   - A principal or assistant principal: their own campus's staff. The Director of Campus Services: every campus's.
+--     (Before, any Manager or above anywhere, or any chief, could message any campus's staff. That is what changes.)
+--   - A chief: the staff of the departments and campuses they are over.
+--   - Everyone else, the Superintendent included: no staff audience of their own (as before: none could send one).
+--     Human Resources, Payroll, Technology, Safety and the other departments message their own staff; for all staff,
+--     or another campus's or department's, they ask Communications (all staff was already Communications' only).
+--   - No program sends staff messages through this stack by itself: other stacks' notices (pay, absences, to-dos) go
+--     through the app's own notices, which this does not touch.
+--
+-- Emergency alerts (the named senders) are unchanged: a named sender counts any audience before sending an alert.
+-- A campus's staff is now found by the campus's key (RBE), the way the forms offer it, as well as by its org unit
+-- (campus_rbe); by key it used to find nobody.
+-- The same rules are checked when a message is drafted, sent or scheduled, approved, counted, and again when a
+-- scheduled message's time comes (a message no Communications person approved goes back to a draft if its drafter may
+-- no longer reach those people). Each refusal says, in two plain sentences, "You can message families of your own
+-- campus or department. Ask the Communications department to send to other families." or "You can message staff of
+-- your own campus or department. Ask the Communications department to send to other staff.", and is in the audit log.
 -- The website's and the phone's New message forms offer only the audiences the person may reach, from one server
 -- function (comm_audience_choices), so nobody meets the refusal by surprise.
 -- Each function below is its latest definition (0147, 0148, 0301 or 0302) with only the access check (and the new
@@ -124,6 +141,71 @@ end $$;
 revoke all on function _comm_family_no(), _comm_person_editor(uuid), _comm_serves(uuid, text), _comm_family_campuses(uuid),
   _comm_family_reach(uuid, text, text) from public, anon, authenticated;
 
+-- ------------------------------------------------------------------ who serves which staff (the owner's "Limit staff too")
+create or replace function _comm_staff_no() returns text language sql immutable set search_path = public as $$
+  select 'You can message staff of your own campus or department. Ask the Communications department to send to other staff.'::text
+$$;
+
+-- The org unit a staff audience means: a department's (or a campus unit's) id as given; a campus by its key (RBE), the
+-- way the forms offer it, or by its org unit id (campus_rbe). Null when there is no such unit.
+create or replace function _comm_staff_unit(p_kind text, p_ref text) returns text
+language sql stable security definer set search_path = public as $$
+  select case p_kind
+    when 'staff_department' then (select u.id from org_units u where u.id = p_ref and u.kind in ('department', 'campus'))
+    when 'staff_campus' then coalesce((select u.id from org_units u where u.id = p_ref and u.kind = 'campus'),
+                                      (select u.id from org_units u join records r on r.id = u.location
+                                        where u.kind = 'campus' and r.kind = 'location' and r.key = p_ref order by u.id limit 1)) end
+$$;
+
+-- A unit and the departments or campuses above it (a sub-department's line up to its department), nearest first.
+create or replace function _comm_unit_line(p_unit text) returns text[]
+language sql stable security definer set search_path = public as $$
+  with recursive l(org, id, up, depth) as (
+    select u.org_id, u.id, u.reports_to, 0 from org_units u where u.id = p_unit and u.org_id = current_org() and u.kind in ('department', 'campus')
+    union all
+    select u.org_id, u.id, u.reports_to, l.depth + 1 from org_units u join l on u.org_id = l.org and u.id = l.up
+     where l.depth < 20 and u.kind in ('department', 'campus'))
+  select array_agg(id order by depth) from l
+$$;
+
+-- The department a staff message is authorized against (the same rule as 0147): for a department's staff, the nearest
+-- unit in its line the person may send for, else Communications; for all staff, Communications; for a campus, none.
+create or replace function _comm_staff_dept(p_person uuid, p_kind text, p_ref text) returns text
+language sql stable security definer set search_path = public as $$
+  select case when p_kind = 'staff_department'
+                then coalesce((select l.id from unnest(_comm_unit_line(p_ref)) with ordinality l(id, n)
+                                where check_authority(p_person, _comm_scope_action(p_kind), l.id) is null order by l.n limit 1), 'communications')
+              when p_kind = 'staff_all' then 'communications' end
+$$;
+
+-- Whether a person may reach these staff. True for a family audience (those keep their own rule).
+--   Communications' own staff: every staff audience. All staff: otherwise only who may send for Communications.
+--   A department's or campus's staff: a Manager or above there or in a unit above it, the chief over it (the district's
+--   own approver rule, check_authority, delegations included), or, for a campus, the Director of Campus Services.
+create or replace function _comm_staff_reach(p_person uuid, p_kind text, p_ref text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare u text; act text := _comm_scope_action(p_kind);
+begin
+  if p_kind is null or p_kind not in ('staff_all', 'staff_department', 'staff_campus') then return true; end if;
+  if p_person is null or not exists (select 1 from people where id = p_person and active and level between 1 and 5) then return false; end if;
+  if _comm_person_editor(p_person) then return true; end if;
+  if p_kind = 'staff_all' then return check_authority(p_person, act, 'communications') is null; end if;
+  u := _comm_staff_unit(p_kind, p_ref);
+  if u is null then return false; end if;
+  if exists (select 1 from unnest(_comm_unit_line(u)) l(id) where check_authority(p_person, act, l.id) is null) then return true; end if;
+  return exists (select 1 from org_units x where x.id = u and x.kind = 'campus' and x.location = any (_comm_family_campuses(p_person)));
+end $$;
+
+-- A person the district names to send emergency alerts (Communications settings): they count any audience before an
+-- alert, as before. (Alerts themselves keep their own rule, 0147.)
+create or replace function _comm_alert_sender() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from people p, jsonb_array_elements_text(coalesce(_setting('comm_alert_senders'), '[]')) x
+                  where p.id = current_person_id() and p.active and lower(p.email) = lower(x))
+$$;
+revoke all on function _comm_staff_no(), _comm_staff_unit(text, text), _comm_unit_line(text), _comm_staff_dept(uuid, text, text),
+  _comm_staff_reach(uuid, text, text), _comm_alert_sender() from public, anon, authenticated;
+
 -- ------------------------------------------------------------------ _comm_scope_action (0147): bus riders as a campus
 create or replace function _comm_scope_action(p_kind text) returns text language sql immutable set search_path = public as $$
   select case when p_kind in ('staff_all') then 'communications.message.district'
@@ -131,7 +213,7 @@ create or replace function _comm_scope_action(p_kind text) returns text language
               else 'communications.message.class' end
 $$;
 
--- ------------------------------------------------------------------ _comm_recipients (0147): and bus riders
+-- ------------------------------------------------------------------ _comm_recipients (0147): and bus riders; a campus's staff by key
 create or replace function _comm_recipients(p_kind text, p_ref text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare studs jsonb; raw jsonb;
@@ -139,7 +221,7 @@ begin
   case p_kind
     when 'staff_all' then raw := call_provider('audience', 'core.staff', '{"scope":"all"}');
     when 'staff_department' then raw := call_provider('audience', 'core.staff', jsonb_build_object('scope', 'department', 'id', p_ref));
-    when 'staff_campus' then raw := call_provider('audience', 'core.staff', jsonb_build_object('scope', 'campus', 'id', p_ref));
+    when 'staff_campus' then raw := call_provider('audience', 'core.staff', jsonb_build_object('scope', 'campus', 'id', coalesce(_comm_staff_unit(p_kind, p_ref), p_ref)));
     when 'guardians_campus' then raw := call_provider('audience', 'student.guardians', jsonb_build_object('campus', p_ref));
     when 'guardians_student' then raw := call_provider('audience', 'student.guardians', jsonb_build_object('students', jsonb_build_array(p_ref)));
     when 'guardians_class' then
@@ -183,8 +265,9 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function learning_class_students_audience(jsonb) from public, anon, authenticated;
 
--- ------------------------------------------------------------------ _comm_reach (0302): and the family rule
--- Whether the signed-in person may send to an audience: null if they may, or the reason they may not.
+-- ------------------------------------------------------------------ _comm_reach (0302): and the family and staff rules
+-- Whether the signed-in person may send to an audience: null if they may, or the reason they may not. A Manager or
+-- chief refused a staff audience (another campus's, another department's, all staff) gets the staff sentence.
 create or replace function _comm_reach(p_kind text, p_ref text) returns text
 language plpgsql stable security definer set search_path = public as $$
 declare me uuid := current_person_id(); act text := _comm_scope_action(p_kind); why text;
@@ -193,24 +276,33 @@ begin
   if p_kind is null or p_kind not in ('staff_all', 'staff_department', 'staff_campus', 'guardians_campus', 'guardians_class', 'guardians_student', 'guardians_riders') then
     return 'Pick who it goes to.';
   end if;
-  why := check_authority(me, act,
-    case when p_kind = 'staff_department' and check_authority(me, act, p_ref) is null then p_ref
-         when p_kind in ('staff_all', 'staff_department') then 'communications' end);
+  why := check_authority(me, act, _comm_staff_dept(me, p_kind, p_ref));
+  if p_kind in ('staff_all', 'staff_department', 'staff_campus') then
+    if why is null and not _comm_staff_reach(me, p_kind, p_ref) then return _comm_staff_no(); end if;
+    if why is not null and check_authority(me, 'communications.message.campus') is null then return _comm_staff_no(); end if;
+    return why;
+  end if;
   if why is not null then return why; end if;
   if not _comm_family_reach(me, p_kind, p_ref) then return _comm_family_no(); end if;
   return null;
 end $$;
 revoke all on function _comm_reach(text, text) from public, anon, authenticated;
 
--- ------------------------------------------------------------------ preview_audience (0302): families you may reach
+-- ------------------------------------------------------------------ preview_audience (0302): families and staff you may reach
+-- The count is for who may send to the audience; a named emergency alert sender counts any audience before an alert.
 create or replace function preview_audience(p_kind text, p_ref text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a jsonb; r jsonb;
 begin
   a := authorize('communications.message.draft');
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if not _comm_family_reach(current_person_id(), p_kind, p_ref) then
-    return refuse('communications.message.reach', _comm_family_no(), concat_ws('; ', 'count', p_kind, p_ref));
+  if not _comm_alert_sender() then
+    if not _comm_family_reach(current_person_id(), p_kind, p_ref) then
+      return refuse('communications.message.reach', _comm_family_no(), concat_ws('; ', 'count', p_kind, p_ref));
+    end if;
+    if not _comm_staff_reach(current_person_id(), p_kind, p_ref) then
+      return refuse('communications.message.reach', _comm_staff_no(), concat_ws('; ', 'count', p_kind, p_ref));
+    end if;
   end if;
   begin r := _comm_recipients(p_kind, p_ref);
   exception when others then return jsonb_build_object('allowed', false, 'reason', sqlerrm); end;
@@ -223,7 +315,7 @@ begin
                      from (select x from jsonb_array_elements(r) x limit 500) y(x)));
 end $$;
 
--- ------------------------------------------------------------------ draft_message (0302): the family refusal's words
+-- ------------------------------------------------------------------ draft_message (0302): the family and staff refusals' words
 create or replace function draft_message(p_title text, p_body text, p_audience text, p_ref text default null,
                                          p_channels text[] default '{inapp,email}', p_language text default 'en')
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -234,7 +326,7 @@ begin
   if not _comm_editor() then
     why := _comm_reach(p_audience, p_ref);
     if why is not null then
-      return refuse('communications.message.draft', case when why = _comm_family_no() then why
+      return refuse('communications.message.draft', case when why in (_comm_family_no(), _comm_staff_no()) then why
                       else 'You can draft a message only to people you may send it to, and this audience is not one of them. Pick your own department''s staff, or ask the Communications department to write it.' end,
                     concat_ws('; ', p_audience, p_ref, why));
     end if;
@@ -254,7 +346,7 @@ begin
   return a || jsonb_build_object('id', id_);
 end $$;
 
--- ------------------------------------------------------------------ submit_message (0147): sent or scheduled
+-- ------------------------------------------------------------------ submit_message (0147): sent or scheduled, families and staff
 create or replace function submit_message(p_message text, p_send_at timestamptz default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a jsonb; m comm_messages; cnt int; over int := coalesce((_setting('comm_approval_over') #>> '{}')::int, 25); sent int;
@@ -262,10 +354,12 @@ begin
   select * into m from comm_messages where id = p_message for update;
   if not found or m.status <> 'Draft' then return jsonb_build_object('allowed', false, 'reason', 'Only a draft can be sent.'); end if;
   if m.drafted_by <> current_person_id() then return jsonb_build_object('allowed', false, 'reason', 'Only whoever drafted it sends it for approval.'); end if;
-  -- A department's own Managers message its staff; Communications can message anyone's.
-  a := authorize(_comm_scope_action(m.audience),
-                 case when m.audience = 'staff_department' and check_authority(current_person_id(), _comm_scope_action(m.audience), m.ref) is null then m.ref
-                      when m.audience in ('staff_all', 'staff_department') then 'communications' end);
+  -- Staff: only those of the sender's own campus or department (0303), now or at a later time.
+  if m.audience in ('staff_all', 'staff_department', 'staff_campus') and _comm_reach(m.audience, m.ref) = _comm_staff_no() then
+    return refuse('communications.message.reach', _comm_staff_no(), concat_ws('; ', p_message, m.audience, m.ref, case when p_send_at is not null then 'scheduled' end));
+  end if;
+  -- A department's own Managers message its staff (and a department under it); Communications can message anyone's.
+  a := authorize(_comm_scope_action(m.audience), _comm_staff_dept(current_person_id(), m.audience, m.ref));
   if not (a ->> 'allowed')::boolean then return a; end if;
   -- Families: only those of the sender's own campus or department (0303), now or at a later time.
   if not _comm_family_reach(current_person_id(), m.audience, m.ref) then
@@ -290,8 +384,8 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ approve_message (0147): the approver's reach too
--- The approver is Communications (a Manager or above there, or the chief over it), who reach every family; someone
--- acting for them by a delegation reaches only the families they could message themselves.
+-- The approver is Communications (a Manager or above there, or the chief over it), who reach every family and all
+-- staff; someone acting for them by a delegation reaches only the families and staff they could message themselves.
 create or replace function approve_message(p_message text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a jsonb; m comm_messages; sent int;
@@ -304,6 +398,9 @@ begin
   if not _comm_family_reach(current_person_id(), m.audience, m.ref) then
     return refuse('communications.message.reach', _comm_family_no(), concat_ws('; ', p_message, m.audience, m.ref, 'approve'));
   end if;
+  if not _comm_staff_reach(current_person_id(), m.audience, m.ref) then
+    return refuse('communications.message.reach', _comm_staff_no(), concat_ws('; ', p_message, m.audience, m.ref, 'approve'));
+  end if;
   update comm_messages set approved_by = current_person_id(), approved_at = now(),
     status = case when send_at is not null and send_at > now() then 'Scheduled' else status end where id = p_message;
   if m.send_at is not null and m.send_at > now() then
@@ -314,9 +411,9 @@ begin
   return a || jsonb_build_object('id', p_message, 'status', 'Sent', 'recipients', sent);
 end $$;
 
--- ------------------------------------------------------------------ comm_send_due (0147): checked again at its time
--- A scheduled family message no Communications person approved goes back to a draft, unsent, if its drafter may no
--- longer reach those families (they moved campus, say, or it was scheduled before 0303). Its Send then says why.
+-- ------------------------------------------------------------------ comm_send_due (0147): checked again at its time, families and staff
+-- A scheduled family or staff message no Communications person approved goes back to a draft, unsent, if its drafter
+-- may no longer reach those people (they moved campus, say, or it was scheduled before 0303). Its Send then says why.
 create or replace function comm_send_due() returns int language plpgsql security definer set search_path = public as $$
 declare o uuid; m text; n int := 0; who uuid; kind_ text; ref_ text; ok_ boolean;
 begin
@@ -325,6 +422,11 @@ begin
     if not ok_ and not _comm_family_reach(who, kind_, ref_) then
       update comm_messages set status = 'Draft' where id = m;
       perform write_audit('communications.message.reach', 'Denied', concat_ws('; ', _comm_family_no(), m, kind_, ref_, 'held back at its send time'));
+      continue;
+    end if;
+    if not ok_ and not _comm_staff_reach(who, kind_, ref_) then
+      update comm_messages set status = 'Draft' where id = m;
+      perform write_audit('communications.message.reach', 'Denied', concat_ws('; ', _comm_staff_no(), m, kind_, ref_, 'held back at its send time'));
       continue;
     end if;
     n := n + _send_message(m);
@@ -466,7 +568,7 @@ begin
     _gc_f('kind', 'Who it goes to', 'choice', true, first_, jsonb_strip_nulls(jsonb_build_object('arg', 'p_audience', 'options', c -> 'kinds',
           'help', case when jsonb_array_length(c -> 'kinds') = 0 then 'There is no one you may message from here. Ask the Communications department.'
                        when not (c ->> 'everyone')::boolean and not (c -> 'kinds' @> '[{"value": "guardians_campus"}]') and not (c -> 'kinds' @> '[{"value": "guardians_riders"}]')
-                         then 'Families are messaged by their campus, their department or Communications.' end))));
+                         then 'Families and staff are messaged by their own campus or department, or by Communications.' end))));
   for k in select x from jsonb_array_elements(c -> 'kinds') x loop
     v := k ->> 'value';
     l := c -> 'lists' -> v;
@@ -499,7 +601,7 @@ language sql stable security definer set search_path = public as $$
         'status', case when k ->> 'value' like 'staff%' then 'Core (staff)' when k ->> 'value' = 'guardians_class' then 'Teaching and Learning, then Student Records'
                        when k ->> 'value' = 'guardians_riders' then 'Transportation, then Student Records' else 'Student Records' end)) order by n)
       from jsonb_array_elements(_gc_kinds()) with ordinality y(k, n)), 'No audience kinds.',
-      '{"footer": "Where the people in each audience come from. Families: your own campus or department; Communications sends to every family."}')))
+      '{"footer": "Where the people in each audience come from. Families and staff: your own campus or department; Communications sends to everyone."}')))
 $$;
 revoke all on function _gc_c_compose() from public, anon, authenticated;
 

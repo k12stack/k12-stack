@@ -30,7 +30,7 @@ async function compose(prefill = {}) {
     const r = await act('draft_message', { p_title: f.title, p_body: f.body, p_audience: a ? a.kind : kind, p_ref: a ? a.ref : (ref || f.which || null) }, 'Draft saved');
     if (r?.allowed) location.hash = '#/communications/messages';
   }, 'Messages go by email and in the app. Texts: Pause and confirm (the texting rules, C-01, are not supplied).' +
-     (c.everyone ? '' : ' Families: you can message those of your own campus or department; the Communications department sends to other families.'));
+     (c.everyone ? '' : ' You can message families and staff of your own campus or department; the Communications department sends to others.'));
 }
 
 const pages = {

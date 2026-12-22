@@ -21,6 +21,11 @@ The Communications Stack (`communications`, coming soon until CM-06). Work order
   of a student with an open special program case. A teacher reaches their class's families. Other departments reach no
   families; they ask Communications. Checked at draft, count, send or schedule, approval, and again at a scheduled
   send's time. The New message form (website and phone) offers only these, from `comm_audience_choices`.
+- Staff (0303, the owner's "Limit staff too"): Communications reaches all staff, any department's and any campus's. A
+  department's Managers and above reach their department's staff (and a department under it); a principal or assistant
+  principal their own campus's; the Director of Campus Services every campus's; a chief the departments and campuses
+  they are over. Nobody else has a staff audience; they ask Communications. Same checks and form as families. Emergency
+  alerts are unchanged. A campus's staff is found by its key (`RBE`) or its org unit (`campus_rbe`).
 
 ## Data (0147, 0148)
 `comm_messages`, `comm_message_versions` (one per language), `comm_deliveries`, `comm_audiences`, `alert_templates`.
@@ -40,4 +45,4 @@ Category `Communications`: `comm_approval_over`, `comm_alert_senders`, `comm_lan
 
 ## Tests
 `stacks/communications/tests/`, `core/tests/message_access_demo.test.sql` (who may, 0302),
-`core/tests/family_message_reach_demo.test.sql` (whose families, 0303).
+`core/tests/family_message_reach_demo.test.sql` (whose families, 0303), `core/tests/staff_message_reach_demo.test.sql` (whose staff, 0303).

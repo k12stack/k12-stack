@@ -5,6 +5,7 @@
 -- the same number for everyone who may still reach an audience; a scheduled send obeys the same rule when it is
 -- scheduled and again at its time; approving checks the approver; and the New message form (website and phone) offers
 -- exactly the audiences that the server then allows. Each refusal is two plain sentences, in the audit log.
+-- Staff audiences have their own file (staff_message_reach_demo.test.sql).
 -- Fixture: the demo district with campuses, students, classes, special programs, Communications and Transportation.
 -- Run from the repo root, on a database with 0303 and core/tests/helpers.sql:
 --   psql -X -q -t -A -v ON_ERROR_STOP=1 -d $db -f core/tests/family_message_reach_demo.test.sql
@@ -120,8 +121,9 @@ select t_ok((draft_message('Riverbend open house (demo)', 'Open house Thursday a
             'The principal drafts to Riverbend''s families, and is refused Lakeview''s families or class');
 select t_ok((submit_message(fm9_msg('Riverbend open house (demo)'), now() + interval '2 days') ->> 'status') in ('Scheduled', 'Awaiting approval'),
             'and sends (or schedules) the Riverbend message');
-select t_ok((draft_message('Staff at Lakeview (demo)', 'Hello (demo).', 'staff_campus', 'LMS') ->> 'allowed')::boolean,
-            'A campus''s staff is unchanged (a Manager or above may still message any campus''s staff)');
+select t_ok((draft_message('Staff at Riverbend (demo)', 'Hello (demo).', 'staff_campus', 'RBE') ->> 'allowed')::boolean
+              and not (draft_message('Staff at Lakeview (demo)', 'Hello (demo).', 'staff_campus', 'LMS') ->> 'allowed')::boolean,
+            'A campus''s staff follows the same line: Riverbend''s, not Lakeview''s (the owner''s "Limit staff too"; staff_message_reach_demo)');
 select t_ok(fm9_refs('guardians_campus') = array['RBE'] and 'guardians_class' = any (fm9_kinds()) and not ('guardians_riders' = any (fm9_kinds()))
               and fm9_offers_match(),
             'The New message form offers the principal Riverbend''s families and classes only, and every offer is allowed');
@@ -218,11 +220,11 @@ select t_ok(fm9_count('guardians_class', (select v from fm9_v where k = 'lms_cla
               and fm9_count('guardians_class', (select v from fm9_v where k = 'rbe_class')) = (select v::int from fm9_v where k = 'n_class'),
             'and Communications counts a class''s families (Teaching and Learning now gives them the class list)');
 
--- The Superintendent reads everything but sends no family message here, as before: the count of families is not theirs.
+-- The Superintendent reads everything but sends no message here, as before: the count of families (or staff) is not theirs.
 select fm9_as('supt_communications');
-select t_ok(fm9_no(preview_audience('guardians_campus', 'RBE')) and fm9_count('staff_department', 'maintenance') = (select v::int from fm9_v where k = 'n_maint')
+select t_ok(fm9_no(preview_audience('guardians_campus', 'RBE')) and fm9_count('staff_department', 'maintenance') is null
               and cardinality(fm9_kinds()) = 0,
-            'The Superintendent counts staff audiences as before, and no family audience (they send none from this stack)');
+            'The Superintendent counts no family audience (they send none from this stack), and since "Limit staff too" no staff audience either');
 
 -- ===================================================================== the phone's New message form
 select fm9_as('wo_chief');
