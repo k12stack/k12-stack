@@ -35,12 +35,15 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 do $$
-declare def text; a text := $x$    union select 'work:' || d.id from me join org_units d$x$;
+declare def text; f text; a text := $x$    union select 'manager' from r where rnk >= 3 or chief$x$;
 begin
-  select replace(pg_get_functiondef('stack_parts(text)'::regprocedure), E'\r', '') into def;
-  if position(a in def) = 0 then raise exception 'time: stack_parts changed; update this migration'; end if;
-  execute replace(def, a, $x$    union select 'supervisor' from me where p_stack = 'campus' and _time_leads()
+  -- 0295 keeps the parts in two functions: one for a single question, one for a list that asks about every stack
+  foreach f in array case when to_regprocedure('_stack_parts_now(text)') is null then array['stack_parts(text)'] else array['_stack_parts_now(text)', '_stack_parts_stack_now(text)'] end loop
+    select replace(pg_get_functiondef(f::regprocedure), E'\r', '') into def;
+    if position(a in def) = 0 then raise exception 'time: % changed; update this migration', f; end if;
+    execute replace(def, a, $x$    union select 'supervisor' from me where p_stack = 'campus' and _time_leads()
 $x$ || a);
+  end loop;
   a := $x$if p_screen in ('Subs', 'Staff', 'Access') then$x$;
   select replace(pg_get_functiondef('_campus_app_may(text, text)'::regprocedure), E'\r', '') into def;
   if position(a in def) = 0 then raise exception 'time: _campus_app_may changed; update this migration'; end if;
