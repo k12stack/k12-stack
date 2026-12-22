@@ -663,7 +663,8 @@ begin
   else
     left_ot := paid_ot; h := 0;
     for g in select x.*, row_number() over (order by x.o desc) as back from (
-               select y.*, o from rows from (jsonb_to_recordset(groups) as (job uuid, title text, code text, rate numeric, splits jsonb, hours numeric)) with ordinality y(job, title, code, rate, splits, hours, o)) x order by x.o loop
+               select (y ->> 'job')::uuid as job, y ->> 'title' as title, y ->> 'code' as code, (y ->> 'rate')::numeric as rate, y -> 'splits' as splits, (y ->> 'hours')::numeric as hours, o
+                 from jsonb_array_elements(groups) with ordinality z(y, o)) x order by x.o loop
       oh := case when g.back = 1 then left_ot else round(paid_ot * g.hours / p_hours, 2) end;
       left_ot := left_ot - oh;
       -- the overtime hours that became comp time are not paid in money, so they come off each job by its share

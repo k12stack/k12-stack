@@ -255,7 +255,7 @@ begin
     if exists (select 1 from pay_hours where person = pp.person and changed_after_paid)
        or exists (select 1 from pay_items where person = pp.person and status = 'Reversed' and paid_run is not null and changed_after_paid) then
       insert into pay_run_exceptions (run, person, kind, blocking, message)
-        select p_run, pp.person, 'changed_after_paid', false, format('Changed after it was paid: %s. Work out the difference and enter an adjustment.', string_agg(what, '; ')) from (
+        select p_run, pp.person, 'changed_after_paid', false, format('Changed after it was paid: %s. Work out the difference and enter an adjustment; paying it clears this.', string_agg(what, '; ')) from (
           select distinct format('the week of %s, paid in %s', to_char(week_start, 'FMMon FMDD'), paid_run) as what from pay_hours where person = pp.person and changed_after_paid
           union select format('%s on %s, paid in %s', title, to_char(day, 'FMMon FMDD'), paid_run) from pay_items where person = pp.person and status = 'Reversed' and changed_after_paid) y;
     end if;
@@ -431,7 +431,10 @@ $x$ || a);
   update pay_docks set paid_run = p_run where status = 'Open' and paid_run is null
      and source in (select inputs ->> 'source' from pay_run_lines where run = p_run and code = 'DOCK');
   update pay_items i set paid_run = p_run where i.status = 'Approved' and i.paid_run is null
-     and exists (select 1 from pay_run_lines l where l.run = p_run and l.inputs ->> 'item' = i.source and (l.inputs ->> 'part')::int = i.part);$x$;
+     and exists (select 1 from pay_run_lines l where l.run = p_run and l.inputs ->> 'item' = i.source and (l.inputs ->> 'part')::int = i.part);
+  -- the adjustment someone entered settles what changed after it was paid
+  update pay_hours set changed_after_paid = false where changed_after_paid and person in (select person from pay_run_lines where run = p_run and code = 'ADJ');
+  update pay_items set changed_after_paid = false where changed_after_paid and person in (select person from pay_run_lines where run = p_run and code = 'ADJ');$x$;
   if position(a in def) = 0 then raise exception 'payroll: release_pay_run changed; update this migration'; end if;
   def := replace(def, a, b);
   a := $x$jsonb_build_object('code', code, 'name', code, 'hours', hours, 'amount', amount)) from pay_run_lines where run = p_run and person = pp.person and kind = 'earning')$x$;

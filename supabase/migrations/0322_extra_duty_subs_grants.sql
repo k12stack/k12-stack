@@ -127,6 +127,9 @@ begin
   if p_pay_as = 'Flat' and coalesce(p_flat, 0) <= 0 then return refuse('people.extra_duty.request', 'Enter the flat amount.'); end if;
   if p_pay_as = 'Hourly' and coalesce(p_hours, 0) <= 0 and p_kind = 'Extra duty' then return refuse('people.extra_duty.request', 'Enter about how many hours it will take.'); end if;
   if p_pay_as = 'Hourly' and p_rate is null and _hr_regular_rate(p_person, p_starts) is null then return refuse('people.extra_duty.request', 'There is no approved pay rate for this person. HR enters the rate.'); end if;
+  -- most people asking don't know account codes, so blank means the person's own; HR can change it before it is approved
+  if coalesce(jsonb_array_length(nullif(p_splits, 'null')), 0) = 0 then p_splits := _hr_main_splits(p_person, p_starts); end if;
+  if jsonb_array_length(p_splits) = 0 then return refuse('people.extra_duty.request', 'No account is on file for this person''s job. Choose the account that pays for this, or ask Human Resources.'); end if;
   bad := _hr_split_problem(p_splits);
   if bad is not null then return refuse('people.extra_duty.request', bad); end if;
   if nullif(p_campus_key, '') is not null then
