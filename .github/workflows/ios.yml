@@ -82,8 +82,10 @@ jobs:
       - name: Record the opening on a simulator
         if: github.event_name != 'push'
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 14
         run: |
+          # A recorder left running would keep writing its file and hold up the upload below.
+          trap 'pkill -INT -f "simctl io .* recordVideo" || true' EXIT
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/K12Stack.app"
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].udid')
           xcrun simctl boot "$udid" || true
@@ -116,6 +118,8 @@ jobs:
           ls -la "$RUNNER_TEMP/opening"
       - name: Keep the opening video
         if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 3
         uses: actions/upload-artifact@v4
         with:
           name: ios-opening

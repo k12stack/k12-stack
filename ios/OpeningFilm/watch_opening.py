@@ -7,7 +7,7 @@ udid, label, folder = sys.argv[1:4]
 os.makedirs(folder, exist_ok=True)
 subprocess.run(['xcrun', 'simctl', 'launch', udid, 'org.k12stack.app'], check=True, stdout=subprocess.DEVNULL)
 began, shots = time.time(), []
-while time.time() - began < 10:
+while time.time() - began < 9:
     path = os.path.join(folder, f'{label}-{len(shots):02d}.png')
     at = time.time() - began
     if subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', path], capture_output=True).returncode == 0:
@@ -29,5 +29,6 @@ for at, path in shots:
     rows = pixels(path); every = [p for row in rows for p in row]
     light = sum(sum(p) for p in every) / len(every) / 3
     name = rows[10][2:7]; blue = sum(p[2] - p[0] for p in every) / len(every)
+    os.remove(path)     # the video next to it is the picture to keep
     notes.append(f'{at:.1f}s {light:.0f}/{sum(sum(p) for p in name) / 15:.0f}/{blue:+.0f}')
 print(f'::notice title=Opening on {label}::seconds, brightness of the screen / of the name / how blue: ' + ', '.join(notes))
