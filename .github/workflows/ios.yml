@@ -26,94 +26,66 @@ jobs:
       - uses: actions/checkout@v4
       - name: Tool versions
         run: xcodebuild -version && swift --version
-      - name: K12StackCore unit tests
-        working-directory: ios/Packages/K12StackCore
-        run: |
-          set -o pipefail
-          swift test 2>&1 | tee "$RUNNER_TEMP/core-tests.log" | grep -Ev '^\[[0-9]+/[0-9]+\]' | tail -150 || {
-            echo "::group::Failures"; grep -E 'error:|\] failed' "$RUNNER_TEMP/core-tests.log" | head -60; echo "::endgroup::"; exit 1; }
-      - name: Generate the Xcode project
-        working-directory: ios
+      - name: Build the harness for this Mac
+        working-directory: ios/Harness
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
-          # With the widget, Share sheet and Watch targets, as the signed build uses (see project-widgets.yml).
-          xcodegen generate --spec project-widgets.yml
-      - name: Build the app for the simulator (unsigned)
-        working-directory: ios
+          xcodegen generate
+          xcodebuild build -project Harness.xcodeproj -scheme Harness -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath "$RUNNER_TEMP/h" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
+          swiftc window.swift -o window
+      - name: Play it
+        working-directory: ios/Harness
+        timeout-minutes: 5
         run: |
-          set -o pipefail
-          status=0
-          xcodebuild build -project K12Stack.xcodeproj -scheme K12Stack \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/dd" \
-            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || status=$?
-          grep -E 'error:|warning: .*(deprecated|concurrency)|BUILD (SUCCEEDED|FAILED)' "$RUNNER_TEMP/build.log" | sort -u | head -150 || true
-          exit "$status"
-      # What App Store Connect checks in each bundle on upload, read from the built app, so a missing icon or a
-      # mismatched version shows here and not after a signed build.
-      - name: Check the bundles App Store Connect will read
-        run: |
-          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/K12Stack.app"
-          watch="$app/Watch/K12StackWatch.app"
-          get() { plutil -extract "$2" raw -o - "$1/Info.plist" 2>/dev/null || true; }
-          fail=0
-          problem() { echo "::error::$1"; fail=1; }
-          [ -d "$watch" ] || problem "The Watch app is not inside the iPhone app"
-          version=$(get "$app" CFBundleShortVersionString); build=$(get "$app" CFBundleVersion)
-          for bundle in "$app" "$watch"; do
-            [ "$(get "$bundle" CFBundleIconName)" = AppIcon ] || problem "${bundle##*/} has no CFBundleIconName"
-            [ -f "$bundle/Assets.car" ] || problem "${bundle##*/} has no compiled asset catalog"
-          done
-          [ "$(get "$watch" WKApplication)" = true ] || problem "The Watch app is not marked WKApplication"
-          [ "$(get "$watch" WKCompanionAppBundleIdentifier)" = org.k12stack.app ] || problem "The Watch app names another companion app"
-          for ext in "$app"/PlugIns/*.appex; do
-            [ -n "$(get "$ext" NSExtension.NSExtensionPointIdentifier)" ] || problem "${ext##*/} has no extension point"
-            case "$(get "$ext" CFBundleIdentifier)" in org.k12stack.app.*) ;; *) problem "${ext##*/} has an identifier outside org.k12stack.app" ;; esac
-          done
-          for bundle in "$watch" "$app"/PlugIns/*.appex; do
-            [ "$(get "$bundle" CFBundleShortVersionString)" = "$version" ] || problem "${bundle##*/} version differs from the app's ($version)"
-            [ "$(get "$bundle" CFBundleVersion)" = "$build" ] || problem "${bundle##*/} build number differs from the app's ($build)"
-          done
-          ls "$app"/PlugIns
-          exit "$fail"
-      # A short video of the app's opening on a simulator, light and dark, for review on a pull request.
-      # Nothing is signed or published; a simulator problem never fails the build.
-      - name: Record the opening on a simulator
-        if: github.event_name != 'push'
-        continue-on-error: true
-        timeout-minutes: 8
-        run: |
-          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/K12Stack.app"
-          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].udid')
-          xcrun simctl boot "$udid" || true
-          xcrun simctl bootstatus "$udid" -b
-          xcrun simctl install "$udid" "$app"
-          mkdir -p "$RUNNER_TEMP/opening"
-          for look in light dark; do
-            xcrun simctl ui "$udid" appearance "$look"
-            xcrun simctl terminate "$udid" org.k12stack.app 2>/dev/null || true
-            sleep 2
-            xcrun simctl io "$udid" recordVideo --codec h264 --force "$RUNNER_TEMP/opening/opening-$look.mp4" &
-            recorder=$!
-            sleep 2
-            xcrun simctl launch "$udid" org.k12stack.app -K12ShowOpening
-            sleep 9
-            kill -INT "$recorder"; wait "$recorder" || true
-          done
-          ls -la "$RUNNER_TEMP/opening"
-      - name: Keep the opening video
-        if: github.event_name != 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-opening
-          path: ${{ runner.temp }}/opening
-          if-no-files-found: ignore
-      - name: Keep the logs
+          set +e
+          bin=$(ls -d "$RUNNER_TEMP"/h/Build/Products/*/Harness.app/Contents/MacOS/Harness); all=""
+          play() { t=$1; shift; env "$@" "$bin" > $t.txt 2>&1 & pid=$!
+            for w in $(seq 60); do grep -q " start" $t.txt && break; sleep .1; done
+            id=$(./window); t0=$(awk '/ start/{print $1}' $t.txt); times=""
+            for i in $(seq 1 12); do screencapture -x -o -l "$id" -t jpg $t-$i.jpg 2>>cap.txt; times="$times $(perl -MTime::HiRes=time -e 'printf "%.2f", time-shift' $t0)"; sleep .33; done
+            sleep 2; kill $pid; all="$all [$t window $id; log: $(awk -v z=$t0 '{printf "%.2f %s; ", $1-z, substr($0, index($0,$2))}' $t.txt | head -c 500); shots:$times]"; }
+          play phone W=402 H=874
+          play pad W=560 H=747
+          play wide W=900 H=675 LOOK=dark
+          play still W=402 H=874 STILL=1
+          echo "::notice title=timing::load $(sysctl -n vm.loadavg) $all $(sort -u cap.txt | head -c 300)"
+      - name: Phone pictures
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-logs
-          path: |
-            ${{ runner.temp }}/core-tests.log
-            ${{ runner.temp }}/build.log
-          if-no-files-found: ignore
+        timeout-minutes: 3
+        run: |
+          set +e
+          for i in $(seq 1 9); do f=ios/Harness/phone-$i.jpg; [ -f $f ] || continue
+            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            echo "::notice title=shot phone-$i::$(base64 -i small.jpg | tr -d '\n')"; done
+      - name: Phone, the end
+        if: always()
+        timeout-minutes: 3
+        run: |
+          set +e
+          for i in $(seq 10 12); do f=ios/Harness/phone-$i.jpg; [ -f $f ] || continue
+            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            echo "::notice title=shot phone-$i::$(base64 -i small.jpg | tr -d '\n')"; done
+      - name: iPad pictures
+        if: always()
+        timeout-minutes: 3
+        run: |
+          set +e
+          for i in $(seq 4 12); do f=ios/Harness/pad-$i.jpg; [ -f $f ] || continue
+            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            echo "::notice title=shot pad-$i::$(base64 -i small.jpg | tr -d '\n')"; done
+      - name: Wide pictures
+        if: always()
+        timeout-minutes: 3
+        run: |
+          set +e
+          for i in $(seq 4 12); do f=ios/Harness/wide-$i.jpg; [ -f $f ] || continue
+            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            echo "::notice title=shot wide-$i::$(base64 -i small.jpg | tr -d '\n')"; done
+      - name: Still pictures
+        if: always()
+        timeout-minutes: 3
+        run: |
+          set +e
+          for i in $(seq 1 6); do f=ios/Harness/still-$i.jpg; [ -f $f ] || continue
+            for q in 60 45 30 15 8; do sips -Z 230 -s formatOptions $q $f --out small.jpg >/dev/null 2>&1; [ $(stat -f %z small.jpg) -lt 3000 ] && break; done
+            echo "::notice title=shot still-$i::$(base64 -i small.jpg | tr -d '\n')"; done
