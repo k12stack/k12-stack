@@ -150,8 +150,8 @@ of workweeks still divides workdays by five, which is wrong for someone who work
 | Event | Who listens |
 |---|---|
 | `people.pay_rate.approved` | Finance: pay the check amount from the first check date |
-| `people.employee.hired` | Finance: add to payroll; Technology: create accounts (not built yet) |
-| `people.employee.terminated` | Finance: final check; Technology: remove access (not built yet) |
+| `people.employee.hired` | Finance: add to payroll; Technology: create accounts |
+| `people.employee.terminated` | Finance: final check; Technology: remove access |
 | `people.calendar.saved` | Finance: load the pay dates |
 | `people.position.vacated` | Finance: release the salary encumbrance |
 | `people.credential.expiring` / `.expired` | Raised once per stage by the hourly sweep, with a task for the employee and supervisor |
@@ -165,6 +165,8 @@ of workweeks still divides workdays by five, which is wrong for someone who work
 | `people.investigation.report_due` / `.report_overdue` / `.report_check` / `.reported` | Tasks for the Superintendent and HR; the filing |
 | `people.absence.fmla_notice_due` | A task for HR to send the eligibility notice |
 | `people.discipline.issued`, `people.investigation.*`, `people.grievance.*`, `people.accommodation.*` | Tasks for the people who act next |
+
+Technology's two parts above, creating accounts and removing access, aren't built yet (0331).
 
 ## Texas rules cited
 - TEC 21.003: an educator needs the right certificate for the assignment (positions flag a holder without it).
