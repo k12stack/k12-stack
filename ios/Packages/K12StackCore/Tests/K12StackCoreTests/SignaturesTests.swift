@@ -11,9 +11,9 @@ final class SignaturesTests: XCTestCase {
         let listing = Signatures.Listing(json: json(#"""
         {"allowed": true, "oversee": false, "envelopes": [
           {"id": "e1", "title": "Vendor agreement: Acme HVAC", "status": "Sent", "my_turn": true, "mine": false,
-           "signed": 1, "signers": 2, "waiting_on": ["Thomas Lawing"], "from": "Brenda Garcia", "sent_at": "2026-12-18T14:05:12.123456+00:00", "sample": true},
+           "signed": 1, "signers": 2, "waiting_on": ["Jordan Reyes"], "from": "Dana Whitfield", "sent_at": "2026-12-18T14:05:12.123456+00:00", "sample": true},
           {"id": "e2", "title": "Field trip permission", "status": "Sent", "my_turn": false, "mine": true,
-           "signed": 0, "signers": 1, "waiting_on": ["Maya Patel"], "from": "Thomas Lawing", "sent_at": "2026-12-17T10:00:00+00:00", "sample": false},
+           "signed": 0, "signers": 1, "waiting_on": ["Maya Patel"], "from": "Jordan Reyes", "sent_at": "2026-12-17T10:00:00+00:00", "sample": false},
           {"id": "e3", "title": "Offer letter", "status": "Completed", "signed": 2, "signers": 2, "waiting_on": []},
           {"id": "e4", "title": "Roof bid", "status": "Draft", "mine": true, "signed": 0, "signers": 0, "waiting_on": []},
           {"id": "e5", "title": "Old plan", "status": "Voided", "signed": 0, "signers": 1, "waiting_on": []},
@@ -26,9 +26,9 @@ final class SignaturesTests: XCTestCase {
         XCTAssertEqual(listing.count(.closed), 2)
         let first = listing.envelopes[0]
         XCTAssertEqual(first.signedLine, "Signed 1 of 2")
-        XCTAssertEqual(first.waitingLine, "Waiting on Thomas Lawing")
+        XCTAssertEqual(first.waitingLine, "Waiting on Jordan Reyes")
         XCTAssertTrue(first.sample)
-        XCTAssertEqual(first.from, "Brenda Garcia")
+        XCTAssertEqual(first.from, "Dana Whitfield")
         XCTAssertNil(listing.envelopes[3].signedLine)
         XCTAssertNil(listing.envelopes[3].waitingLine)
     }
@@ -48,12 +48,12 @@ final class SignaturesTests: XCTestCase {
     private var sent: JSONValue {
         json(#"""
         {"allowed": true, "id": "e1", "title": "Vendor agreement", "message": "", "status": "Sent", "mine": true, "my_turn": true,
-         "from": "Brenda Garcia", "close_reason": null, "sent_at": "2026-12-18T14:05:12+00:00", "expires_at": "2027-01-17T14:05:12+00:00",
+         "from": "Dana Whitfield", "close_reason": null, "sent_at": "2026-12-18T14:05:12+00:00", "expires_at": "2027-01-17T14:05:12+00:00",
          "completed_at": null, "file": {"name": "acme.pdf", "path": "x/acme.pdf"}, "signed": 1, "signers": 2, "sample": false,
          "recipients": [
            {"id": "r1", "role": "Signer", "step": 1, "name": "Kathleen Brown", "title": "Deputy Superintendent", "status": "Signed",
             "notified_at": "2026-12-18T14:05:12+00:00", "viewed_at": "2026-12-18T15:00:00+00:00", "signed_at": "2026-12-18T15:02:00+00:00"},
-           {"id": "r2", "role": "Signer", "step": 2, "name": "Thomas Lawing", "title": "", "status": "Viewed",
+           {"id": "r2", "role": "Signer", "step": 2, "name": "Jordan Reyes", "title": "", "status": "Viewed",
             "notified_at": "2026-12-18T15:02:00+00:00", "viewed_at": "2026-12-19T09:00:00+00:00", "signed_at": null},
            {"id": "r3", "role": "Copy", "step": 1, "name": "Records", "status": "Waiting"}],
          "events": [{"seq": 1}, {"seq": 2}, {"seq": 3}], "chain_ok": true}
@@ -112,8 +112,8 @@ final class SignaturesTests: XCTestCase {
 
     private var signing: JSONValue {
         json(#"""
-        {"allowed": true, "state": "sign", "district": "Fort Bend ISD", "title": "Vendor agreement", "message": "Please sign by Friday.",
-         "from": "Brenda Garcia", "me": {"name": "Thomas Lawing", "title": "COO", "role": "Signer", "consented": true},
+        {"allowed": true, "state": "sign", "district": "Demo ISD", "title": "Vendor agreement", "message": "Please sign by Friday.",
+         "from": "Dana Whitfield", "me": {"name": "Jordan Reyes", "title": "COO", "role": "Signer", "consented": true},
          "consent_text": "You agree to use electronic records.", "sealed": false,
          "file": {"name": "acme.pdf", "pages": [], "sample": "vendor-agreement.pdf"},
          "fields": [
@@ -132,7 +132,7 @@ final class SignaturesTests: XCTestCase {
         XCTAssertTrue(v.allowed)
         XCTAssertEqual(v.state, "sign")
         XCTAssertTrue(v.consented)
-        XCTAssertEqual(v.myName, "Thomas Lawing")
+        XCTAssertEqual(v.myName, "Jordan Reyes")
         XCTAssertEqual(v.signsAs, "COO")
         XCTAssertEqual(v.mine.map(\.id), ["f1", "f2", "f3", "f4", "f5", "f6"])
         XCTAssertEqual(v.mine.map(\.title), ["Title", "Checkbox", "Initials", "Signature", "Date", "Name"])
@@ -153,7 +153,7 @@ final class SignaturesTests: XCTestCase {
         entries.setText("f1", "Chief Operating Officer")
         entries.adopt(kind: "Initials", png: "data:image/png;base64,SU5J", method: "drawn", typed: nil)
         XCTAssertEqual(entries.method, "drawn")
-        entries.adopt(kind: "Signature", png: "data:image/png;base64,U0lH", method: "typed", typed: "Thomas Lawing")
+        entries.adopt(kind: "Signature", png: "data:image/png;base64,U0lH", method: "typed", typed: "Jordan Reyes")
         XCTAssertEqual(entries.method, "typed")
         XCTAssertEqual(entries.progressWords(v.fields), "All set. Choose Finish to sign.")
 
@@ -167,7 +167,7 @@ final class SignaturesTests: XCTestCase {
                 "signature_png": .string("data:image/png;base64,U0lH"),
                 "initials_png": .string("data:image/png;base64,SU5J"),
                 "method": .string("typed"),
-                "typed_name": .string("Thomas Lawing"),
+                "typed_name": .string("Jordan Reyes"),
                 "fields": .object(["f1": .string("Chief Operating Officer"), "f2": .string("")]),
             ]),
         ]))
@@ -191,15 +191,15 @@ final class SignaturesTests: XCTestCase {
 
     func testProvingConsentAndDecliningNeedTheirWords() {
         let prove = Signatures.Opened(json: json(#"""
-        {"allowed": true, "state": "prove", "needs": "Email code", "title": "Vendor agreement", "name": "Thomas Lawing",
-         "from": "Brenda Garcia", "email_hint": "t•••@fortbendisd.gov"}
+        {"allowed": true, "state": "prove", "needs": "Email code", "title": "Vendor agreement", "name": "Jordan Reyes",
+         "from": "Dana Whitfield", "email_hint": "j•••@district.example"}
         """#))
-        XCTAssertEqual(prove.greeting, "Hello Thomas Lawing. Brenda Garcia asks you to sign this document.")
-        XCTAssertEqual(prove.proveWords, "We'll email a 6-digit code to t•••@fortbendisd.gov to confirm it's you.")
+        XCTAssertEqual(prove.greeting, "Hello Jordan Reyes. Dana Whitfield asks you to sign this document.")
+        XCTAssertEqual(prove.proveWords, "We'll email a 6-digit code to j•••@district.example to confirm it's you.")
         XCTAssertTrue(prove.takesCode)
         XCTAssertNil(Signatures.proveArgs(token: "t", code: " "))
         XCTAssertEqual(Signatures.proveArgs(token: "t", code: " 123456 "), .object(["p_token": .string("t"), "p_code": .string("123456")]))
-        XCTAssertEqual(Signatures.codeSentWords(json(#"{"allowed": true, "sent_to": "t•••@fortbendisd.gov"}"#)), "Code sent to t•••@fortbendisd.gov.")
+        XCTAssertEqual(Signatures.codeSentWords(json(#"{"allowed": true, "sent_to": "j•••@district.example"}"#)), "Code sent to j•••@district.example.")
         XCTAssertNil(Signatures.declineArgs(token: "t", reason: " no "))
         XCTAssertEqual(Signatures.declineArgs(token: "t", reason: "Wrong price"),
                        .object(["p_token": .string("t"), "p_reason": .string("Wrong price")]))

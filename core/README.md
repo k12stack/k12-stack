@@ -68,7 +68,7 @@ and the App compute nothing. Registered so far: `facilities.work` and `people.hr
 
 ## Tests
 `npm test` runs everything. `bash core/tests/run.sh <file>` runs one SQL test file, e.g. only the stack you touched.
-Each SQL test file gets its own throwaway Postgres database: a small stand-in for Supabase's `auth` schema (`core/tests/supabase_stub.sql`), every migration, a synthetic org (`core/tests/seed.sql`), and for stack tests the shared fixture (`stacks/tests/fixture.sql`). It needs `psql`, `createdb` and `dropdb` pointed at a Postgres 16 server you can create databases on.
+Each SQL test file gets its own throwaway Postgres database, a copy of one built once per run; several run at a time (`core/tests/run.mjs`). It holds a small stand-in for Supabase's `auth` schema (`core/tests/supabase_stub.sql`), every migration, a synthetic org (`core/tests/seed.sql`), and for stack tests the shared fixture (`stacks/tests/fixture.sql`). Tests on the demo district (`*demo.test.sql`) name the seed files they load at the top instead. Running them needs Node, and `psql`, `createdb` and `dropdb` pointed at a Postgres 16 server you can create databases on.
 
 ## Administration (`0008_core_admin.sql`)
 The framework a district configures. Every screen in Core › Admin calls one of these, and so does bulk import.

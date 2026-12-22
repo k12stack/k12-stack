@@ -75,9 +75,9 @@ select t_ok((select bool_and(v ->> 'state' = 'denied') from jsonb_each(parent_pe
 
 -- ===== A pickup order: uploaded, then reviewed =====
 select set_config('request.jwt.claim.sub', :'SEC', false);
-select t_ok(not t_allowed(upload_court_order(:'AVA', null, 'nothash', 'Fort Bend County 387th', 'C-1', current_date - 1, current_date + 365, '[]')),
+select t_ok(not t_allowed(upload_court_order(:'AVA', null, 'nothash', 'Demo County 400th', 'C-1', current_date - 1, current_date + 365, '[]')),
   'An order needs its document hash');
-select upload_court_order(:'AVA', 'd3000000-0000-0000-0000-000000000001', repeat('a', 64), 'Fort Bend County 387th', 'C-1', current_date - 1, current_date + 365,
+select upload_court_order(:'AVA', 'd3000000-0000-0000-0000-000000000001', repeat('a', 64), 'Demo County 400th', 'C-1', current_date - 1, current_date + 365,
   jsonb_build_array(jsonb_build_object('guardian', :'GB', 'permission', 'authorized_pickup', 'effect', 'deny', 'order_reference', '§4.2'))) as o1 \gset
 select t_ok((:'o1'::jsonb ->> 'allowed')::boolean, 'The campus files a pickup order');
 select (:'o1'::jsonb ->> 'id') as o1id \gset
@@ -100,7 +100,7 @@ select t_ok(:'r1'::jsonb -> 'flags' ->> 0 like 'CF-001%', 'Conflict CF-001 is fl
 
 -- ===== A records order: unreviewed keeps access; reviewed revokes only that category =====
 select set_config('request.jwt.claim.sub', :'SEC', false);
-select (upload_court_order(:'AVA', null, repeat('b', 64), 'Fort Bend County 387th', 'C-2', current_date - 1, null,
+select (upload_court_order(:'AVA', null, repeat('b', 64), 'Demo County 400th', 'C-2', current_date - 1, null,
   jsonb_build_array(jsonb_build_object('guardian', :'GB', 'permission', 'view_education_records', 'effect', 'deny')))) ->> 'id' as o2 \gset
 select set_config('request.jwt.claim.sub', :'GB', false);
 select (parent_permissions(:'AVA', :'GB') -> 'permissions' -> 'view_education_records') as v2 \gset
@@ -133,7 +133,7 @@ select t_ok(:'r3'::jsonb -> 'flags' ->> 0 like '%expired%', 'and is flagged for 
 
 -- ===== Address redaction (Fam. Code §153.012) =====
 select set_config('request.jwt.claim.sub', :'SEC', false);
-select (upload_court_order(:'AVA', null, repeat('d', 64), 'Fort Bend County 387th', 'C-3', current_date - 1, current_date + 20,
+select (upload_court_order(:'AVA', null, repeat('d', 64), 'Demo County 400th', 'C-3', current_date - 1, current_date + 20,
   jsonb_build_array(jsonb_build_object('guardian', :'GB', 'permission', 'contact_restrictions', 'effect', 'limit')), array[:'GA']::uuid[])) ->> 'id' as o4 \gset
 select set_config('request.jwt.claim.sub', :'GB', false);
 select t_ok((select address from family_contacts(:'AVA') where guardian = :'GA') is not null, 'Before review nothing is hidden automatically');

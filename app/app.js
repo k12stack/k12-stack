@@ -201,7 +201,7 @@ function launcher(problem = null) {
     <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 2</span><h2>The stacks</h2><p>The day-to-day engine. Your district decides who runs each stack, and every stack works through Core's people, records and events.</p></div>
       ${GROUPS.map(g => ({ g, list: OPERATIONS.filter(s => s.group === g.id).sort((a, b) => !!(b.live && has(b.id)) - !!(a.live && has(a.id))) })).filter(x => x.list.length)
         .map(x => `<div class="stackgroup" data-group="${x.g.id}"><h3 class="grouphead">${esc(x.g.name)}</h3><div class="stackgrid">${x.list.map(tile).join('')}</div></div>`).join('')}</section>
-    <footer class="lfoot">District-owned. K12 Stack will be released as open source. <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="/prototype/">Original prototype</a></footer>
+    <footer class="lfoot">Free and district-owned. K12 Stack is open source under the AGPL-3.0 license. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="/prototype/">Original prototype</a></footer>
   </div>`;
   bind('.stack.live', 'click', (e, el) => go(el.dataset.s));
   // Start fetching a stack's screens the moment the pointer or a finger reaches its card, so the click finds them ready.

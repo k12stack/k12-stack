@@ -1,0 +1,57 @@
+name: District story
+description: Tell us how your district runs a piece of operations today, and what breaks.
+title: "Story: "
+labels: ["type: story"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Your story helps decide what gets built next. No name or district is required.
+        **Don't include student, staff or district names or records.**
+  - type: input
+    id: role
+    attributes:
+      label: Your role
+      placeholder: "Maintenance director, purchasing manager, transportation supervisor ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: District size
+      options:
+        - Under 1,000 students
+        - 1,000 to 5,000
+        - 5,000 to 25,000
+        - 25,000 to 75,000
+        - Over 75,000
+        - Rather not say
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: The system you use today
+      description: What it is and, if you're comfortable sharing, roughly what it costs each year. Optional.
+  - type: textarea
+    id: breaks
+    attributes:
+      label: What breaks, or what takes too long?
+    validations:
+      required: true
+  - type: dropdown
+    id: quote
+    attributes:
+      label: May we quote this story (without your name) on k12stack.org or social media?
+      options:
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed all names and any student, staff or district details.
+          required: true

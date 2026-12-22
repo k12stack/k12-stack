@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ideas, questions and "What's broken?"
+    url: https://github.com/k12stack/k12-stack/discussions
+    about: Start or join a discussion. Good for ideas that aren't a single request yet.
+  - name: Report a security problem
+    url: https://github.com/k12stack/k12-stack/security/policy
+    about: Please report security problems privately, never in a public issue.
+  - name: K12 Stack community page
+    url: https://k12stack.org/community
+    about: How to report what's broken, suggest a feature or share a district story.
