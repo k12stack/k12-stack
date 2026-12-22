@@ -128,7 +128,7 @@ final class OpeningFilm {
         player.actionAtItemEnd = .pause
         let item = AVPlayerItem(url: file)
         player.replaceCurrentItem(with: item)
-        player.play()
+        player.play(); player.rate = 0.05
         let deadline = Date.now.addingTimeInterval(patience)
         while Date.now < deadline, !Task.isCancelled {
             if item.status == .failed { return false }

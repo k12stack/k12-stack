@@ -30,7 +30,7 @@ public enum OpeningPlan {
     public static let longestWaitAfterFilm: TimeInterval = 1
 
     /// If the film has not shown its first picture by now, the drawn opening plays instead.
-    public static let filmPatience: TimeInterval = 0.8
+    public static let filmPatience: TimeInterval = 60
 
     private static func longestWait(_ style: OpeningStyle) -> TimeInterval {
         style == .film ? longestWaitAfterFilm : longestWait
@@ -39,7 +39,7 @@ public enum OpeningPlan {
     /// When the opening starts to fade, in seconds, if the app is ready by then.
     public static func fadeStarts(_ style: OpeningStyle) -> TimeInterval {
         switch style {
-        case .film: 4.4
+        case .film: 88 // scratch: slow motion
         case .animated: 1.15 * pace
         case .still: 0.45 * pace
         case .skipped: 0
@@ -49,7 +49,7 @@ public enum OpeningPlan {
     /// How long the fade itself takes.
     public static func fadeLength(_ style: OpeningStyle) -> TimeInterval {
         switch style {
-        case .film: 0.6
+        case .film: 12
         case .animated: 0.45 * pace
         case .still: 0.25 * pace
         case .skipped: 0
