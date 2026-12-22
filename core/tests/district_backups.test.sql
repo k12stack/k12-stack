@@ -98,6 +98,12 @@ select t_ok(has_function_privilege('service_role', '_backup_chunk(uuid, uuid, in
 -- The Edge Function, as the service: claim, read every piece, finish.
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 select set_config('k12.org', '', false);
+-- The hourly run starts by listing the active districts as the service role itself (supabase/functions/district-backup).
+set role service_role;
+select count(id) as districts from organizations where status = 'Active' \gset
+reset role;
+select t_ok(:districts >= 2, 'The Edge Function can list the active districts');
+select t_ok(not has_column_privilege('service_role', 'organizations', 'name', 'select'), 'and reads nothing else about them');
 select _backup_claim(:'B') is null as b_none \gset
 select t_ok(:'b_none', 'District B has nothing queued');
 select _backup_claim(:'A') as claim \gset

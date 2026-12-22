@@ -248,6 +248,38 @@ set role anon;
 select set_config('request.jwt.claim.sub', '', false);
 select t_ok(public_signature_open(t_link('sam@slow.example')) ->> 'state' = 'closed', 'and its link no longer opens it for signing');
 reset role;
+
+-- The sweep with papers waiting in two districts (0331): each signer is reminded inside their own district, and a sample
+-- paper is left alone. Before 0331 the first district's turn reached the second district's signer and the run failed.
+\set ORGB 'b0000000-0000-0000-0000-0000000000b9'
+insert into organizations (id, name, slug) values (:'ORGB', 'Second ISD (synthetic)', 'second-signs');
+select set_config('k12.org', :'ORGB', false);
+insert into people (id, org_id, full_name) values ('b9000000-0000-0000-0000-0000000000a1', :'ORGB', 'Second Sender');
+insert into sig_envelopes (id, org_id, created_by, title, status, link_days, reminder_days, sent_at, expires_at, sample, file_path, file_sha256) values
+  ('b9000000-0000-0000-0000-0000000000e1', :'ORGB', 'b9000000-0000-0000-0000-0000000000a1', 'Second district form', 'Sent', 14, 3, now() - interval '5 days', now() + interval '9 days', false, 'sample:x.pdf', t_sha('x')),
+  ('b9000000-0000-0000-0000-0000000000e2', :'ORGB', 'b9000000-0000-0000-0000-0000000000a1', 'Second district late form', 'Sent', 14, 3, now() - interval '15 days', now() - interval '1 day', false, 'sample:x.pdf', t_sha('x')),
+  ('b9000000-0000-0000-0000-0000000000e3', :'ORGB', 'b9000000-0000-0000-0000-0000000000a1', 'Sample form', 'Sent', 14, 3, now() - interval '15 days', now() - interval '1 day', true, 'sample:x.pdf', t_sha('x')),
+  ('b9000000-0000-0000-0000-0000000000e4', :'ORGB', 'b9000000-0000-0000-0000-0000000000a1', 'Sample form still open', 'Sent', 14, 3, now() - interval '5 days', now() + interval '9 days', true, 'sample:x.pdf', t_sha('x'));
+insert into sig_recipients (org_id, envelope, role, name, email, status, notified_at) values
+  (:'ORGB', 'b9000000-0000-0000-0000-0000000000e1', 'Signer', 'Bea Second', 'bea@second.example', 'Notified', now() - interval '5 days'),
+  (:'ORGB', 'b9000000-0000-0000-0000-0000000000e4', 'Signer', 'Pat Sample', 'pat@sample.example', 'Notified', now() - interval '5 days');
+select set_config('k12.org', :'ORG', false);
+\set first_wait 'b9000000-0000-0000-0000-0000000000e5'
+insert into sig_envelopes (id, org_id, created_by, title, status, link_days, reminder_days, sent_at, expires_at, file_path, file_sha256)
+values (:'first_wait', :'ORG', :'TESS', 'First district form', 'Sent', 14, 3, now() - interval '5 days', now() + interval '9 days', 'sample:x.pdf', t_sha('x'));
+insert into sig_recipients (org_id, envelope, role, name, email, status, notified_at)
+values (:'ORG', :'first_wait', 'Signer', 'Abe First', 'abe@first.example', 'Notified', now() - interval '5 days');
+select _sig_sweep();
+select t_ok((select count(*) from sig_events where envelope = :'first_wait' and event = 'reminded') = 1, 'The first district''s signer is reminded once');
+select t_ok((select count(*) from sig_events where envelope = 'b9000000-0000-0000-0000-0000000000e1' and event = 'reminded' and org_id = :'ORGB') = 1,
+            'and the second district''s signer is reminded in their own district');
+select t_ok((select count(*) from email_outbox where to_email = 'bea@second.example' and org_id = :'ORGB') = 1, 'with one email, logged there');
+select t_ok((select status from sig_envelopes where id = 'b9000000-0000-0000-0000-0000000000e2') = 'Expired', 'Its late form expires');
+select t_ok((select count(*) from sig_envelopes where sample and org_id = :'ORGB' and status = 'Sent') = 2
+            and not exists (select 1 from email_outbox where to_email = 'pat@sample.example'), 'Sample papers stay open and remind nobody');
+select _sig_sweep();
+select t_ok((select count(*) from sig_events where event = 'reminded') = 2, 'The next hour reminds nobody again');
+select set_config('k12.org', :'ORG', false);
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'TESS', false);
 select set_config('test.e4', signature_envelope_save('{"title": "Scratch"}') ->> 'id', false);

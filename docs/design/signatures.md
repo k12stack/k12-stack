@@ -171,7 +171,7 @@ Records (0206): `signature_start`, `signatures_for_record`, `signature_seal_cert
 `public_signature_send_code`, `public_signature_prove`, `public_signature_consent`, `public_signature_submit`,
 `public_signature_decline`, `public_signature_file`, `public_signature_verify`. Service role only:
 `signature_seal_queue`, `signature_seal_input`, `signature_seal_done`, `signature_seal_failed`, `signature_seal_identity`, `signature_seal_identity_save`. Hourly: `_sig_sweep`
-(expiry and reminders).
+(expiry and reminders, one district at a time; sample papers are left alone, 0331).
 
 ## Owner steps before it works on the dev project
 1. Apply 0204.
