@@ -835,7 +835,8 @@ export default {
       "seeds": [
         "demo.sql",
         "demo_hiring.sql",
-        "demo_time_off.sql"
+        "demo_time_off.sql",
+        "demo_time_pay.sql"
       ],
       "demoRoles": [
         "Director of Human Resources",
