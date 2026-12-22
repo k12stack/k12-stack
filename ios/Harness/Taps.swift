@@ -7,9 +7,15 @@ final class Taps: XCTestCase {
         app.launch()
         Thread.sleep(forTimeInterval: 6.5)
         let before = app.staticTexts["Skipped by a tap"].exists
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
-        let after = app.staticTexts["Skipped by a tap"].waitForExistence(timeout: 4)
-        XCTAssertTrue(!before && after, "RESULT \(variant) before \(before) after \(after) frame \(app.windows.firstMatch.frame) texts \(app.staticTexts.allElementsBoundByIndex.map(\.label))")
+        let spot = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)), done = app.staticTexts["Skipped by a tap"]
+        var how = "none"
+        app.activate()
+        spot.click(); if done.waitForExistence(timeout: 2) { how = "click" }
+        if how == "none" { spot.press(forDuration: 0.08); if done.waitForExistence(timeout: 2) { how = "press" } }
+        if how == "none" { app.windows.firstMatch.click(); if done.waitForExistence(timeout: 2) { how = "window click" } }
+        let after = how != "none"
+        if after { print("RESULT \(variant) ended by \(how)") }
+        XCTAssertTrue(!before && after, "RESULT \(variant) state \(app.state.rawValue) before \(before) after \(after) frame \(app.windows.firstMatch.frame) texts \(app.staticTexts.allElementsBoundByIndex.map(\.label))")
         app.terminate()
     }
     @MainActor func testPlain() { tapEnds("plain") }
