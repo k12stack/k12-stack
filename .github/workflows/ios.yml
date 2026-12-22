@@ -32,11 +32,20 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
           xcodebuild build -project Harness.xcodeproj -scheme Harness -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath "$RUNNER_TEMP/h" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
-          swiftc window.swift -o window; swiftc small.swift -o small; swiftc click.swift -o click
+          swiftc window.swift -o window; swiftc small.swift -o small; swiftc click.swift -o click; swiftc chunk.swift -o chunk
       - name: Tap it
         working-directory: ios/Harness
         timeout-minutes: 9
         run: |
           set +e
+          ( for i in $(seq 60); do sleep 3; screencapture -x -t jpg full-$i.jpg; done ) & cam=$!
           xcodebuild test -project Harness.xcodeproj -scheme Harness -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath "$RUNNER_TEMP/h" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > test.log 2>&1
-          echo "::notice title=tap::exit $?; $(grep -E "RESULT|Test Case .*(passed|failed)|TEST (SUCC|FAIL)" test.log | sort -u | head -12 | tr '\n' '|' | head -c 2500)"
+          code=$?; kill $cam
+          echo "::notice title=tap::exit $code; $(grep -E "RESULT|Test Case .*(passed|failed)|TEST (SUCC|FAIL)" test.log | sort -u | head -12 | tr '\n' '|' | head -c 2500)"
+      - name: The screen while tapping
+        if: always()
+        working-directory: ios/Harness
+        timeout-minutes: 2
+        run: |
+          set +e
+          n=$(ls full-*.jpg | wc -l | tr -d ' '); ./chunk full-$((n * 3 / 5)).jpg . | head -9
