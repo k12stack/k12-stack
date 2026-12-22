@@ -43,6 +43,8 @@ struct SettingsView: View {
 
                     AIKeysSection()
 
+                    ReadAloudVoiceSection()
+
                     Section {
                         if model.campuses.isEmpty {
                             Text("Your campuses did not load. Pull down on the home screen and open this again.")
