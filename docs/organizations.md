@@ -40,6 +40,8 @@ Only these work across organizations. Each is short and covered by tests:
   - `public_jobs`, `public_job` and `public_districts`: published postings from every district, for k12stack.org/jobs
   - `_hire_orgs` and `my_applications`: a signed-in candidate's own applications across districts
   - `public_reference_form` and `public_submit_reference`: a reference answers through a one-time link
+  - These seven are owned by `postgres`, and `_hand_functions_to_app` names each one so it leaves them alone. 0083 dropped them from that list, which put them behind the wall and emptied the board; 0320 put them back. `stacks/people/tests/public_job_board_demo.test.sql` runs signed out with no district set, so it fails if that happens again. A test that sets `k12.org` first can't see this fault.
+  - The demo district's postings are samples (`sample: true`). Its shared copy takes no applications, and in a visitor's sandbox the server fills in the application with a made-up person (`_hire_sample_application`), whatever the browser sends.
 
 ## Tables outside the wall
 

@@ -211,7 +211,8 @@ async function jobs(d) {
   try { r = await rpc('public_jobs', { p_district: d.slug, p_limit: 100 }); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`); }
   const list = r.jobs || [];
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Jobs</h1><p>${list.length} open position${list.length === 1 ? '' : 's'}. One K12 Stack profile works for every district.</p></section>
-    <div class="joblist">${list.map(j => `<a class="card jobcard" href="#/careers/${esc(d.slug)}/${esc(j.job_no)}"><h2>${esc(j.title)}</h2>
+    ${d.sample ? '<div class="notice" id="samplejobs"><b>These are sample postings.</b> The jobs aren’t real and nobody is hiring for them. They show how a district’s listings work.</div>' : ''}
+    <div class="joblist">${list.map(j => `<a class="card jobcard" href="#/careers/${esc(d.slug)}/${esc(j.job_no)}"><h2>${esc(j.title)}</h2>${j.sample ? pill('Sample posting', 'warn') : ''}
       <p class="small">${[j.campus, j.employment_type, j.pay].filter(Boolean).map(esc).join(' · ')}</p>
       <span class="small">${j.closes ? `Apply by ${esc(day(j.closes))}` : 'Open until filled'}</span></a>`).join('') || '<p>No open jobs right now.</p>'}</div>`);
 }

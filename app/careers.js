@@ -1,7 +1,7 @@
 // The candidate side of hiring: one K12 Stack profile for every district, the application, My applications, and the
 // reference form a reference opens from a link. Jobs are listed on k12stack.org/jobs; this page shows one job and takes
 // the application. Real districts need a verified sign-in (Google, or a code emailed to the candidate); the sample district
-// runs in your private demo sandbox.
+// runs in your private demo sandbox, and its application is filled in with a made-up person so nobody types real details into it.
 import { sb, $, esc, day, when, money, rpc, toast, pill } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
 
@@ -100,31 +100,40 @@ async function applyPage(slug, jobNo) {
   }
   let job;
   try { job = s ? await rpc('careers_job', { p_district: slug, p_job_no: jobNo }) : { ...(await rpc('public_job', { p_district: slug, p_job_no: jobNo })), signed_in: false, anonymous: true, min_references: 3 }; } catch (e) { return shell(`<section class="hero"><h1>Job not found</h1><div class="notice dark">${esc(e.message)}</div></section>`, identity(s)); }
-  if (job.needs_sandbox && s) {
+  if (job.needs_sandbox && s?.user?.is_anonymous) {
     try { await rpc('start_demo', { p_persona: 'hr_director' }); job = await rpc('careers_job', { p_district: slug, p_job_no: jobNo }); }
     catch (e) { return shell(`<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, identity(s)); }
   }
   if (!job.found) return shell(`<section class="hero"><h1>This job isn’t posted</h1><p>It may have closed or been filled. <a href="${BOARD}">See every open job</a>.</p></section>`, identity(s));
   const me = identity(s);
   const facts = [job.campus, job.employment_type, job.pay, job.school_year && `School year ${job.school_year}`, job.start_date && `Starts ${day(job.start_date)}`].filter(Boolean);
-  const top = `<section class="hero jobhero" style="--dc:${esc(job.color || '#1F4E79')}">${job.sample ? '<div class="notice">Sample district. Your application goes into your private demo copy, where you can also switch to the hiring manager and see it arrive.</div>' : ''}
+  const top = `<section class="hero jobhero" style="--dc:${esc(job.color || '#1F4E79')}">${job.sample ? '<div class="notice"><b>Sample posting.</b> This job isn’t real and nobody is hiring for it. It shows how a district’s listing and application work on K12 Stack.</div>' : ''}
     <div class="eyebrow">${esc(job.district)}${job.city ? ' · ' + esc(job.city) + ', ' + esc(job.state || 'TX') : ''} · ${esc(job.job_no)}</div><h1>${esc(job.title)}</h1>
     <p class="jobfacts">${facts.map(esc).join(' · ')}</p>${job.internal_only ? pill('Current employees only', 'ok') : ''} ${job.closes ? `<span class="small">Apply by ${esc(day(job.closes))}</span>` : '<span class="small">Open until filled</span>'}</section>`;
   const about = `<div class="cols2 jobtext"><section>${job.summary ? `<h2>About the job</h2><p>${nl(job.summary)}</p>` : ''}${job.duties ? `<h3>What you’ll do</h3><p>${nl(job.duties)}</p>` : ''}
     ${job.qualifications ? `<h3>Qualifications</h3><p>${nl(job.qualifications)}</p>` : ''}${job.certification ? `<p><b>Certification:</b> ${esc(job.certification)}</p>` : ''}</section>
-    <aside>${job.about ? `<h3>About ${esc(job.district)}</h3><p class="small">${nl(job.about)}</p>` : ''}<p class="small"><b>You’ll need:</b> ${esc(list(job.attachments).join(', ') || 'Résumé')}, ${job.min_references || 3} references, and the Texas pre-employment affidavit.</p>
+    <aside>${job.about ? `<h3>About ${esc(job.district)}</h3><p class="small">${nl(job.about)}</p>` : ''}<p class="small"><b>${job.sample ? 'A real applicant would need:' : 'You’ll need:'}</b> ${esc(list(job.attachments).join(', ') || 'Résumé')}, ${job.min_references || 3} references, and the Texas pre-employment affidavit.</p>
     ${job.website ? `<p class="small"><a href="${esc(job.website)}" target="_blank" rel="noopener">District website</a></p>` : ''}</aside></div>`;
   if (job.applied) return shell(top + `<section class="card"><h2>You applied on ${esc(day(job.applied.submitted_at))}</h2><p>Status: ${pill(job.applied.status, STATUS_TONE(job.applied.status))} <a href="#/careers/me">See My applications</a></p></section>` + about, me);
   if (!job.open) return shell(top + '<div class="notice">This job is no longer taking applications.</div>' + about, me);
+  if (job.needs_sandbox) {   // signed in with a real account: the practice application runs in a temporary demo session
+    shell(top + about + `<section class="card" id="apply"><h2>Try the sample application</h2><p>You’re signed in with your own account, and a sample job doesn’t take real applications. Sign out to try it with a made-up applicant.</p>
+      <button class="primary big" type="button" id="trysample">Sign out and try it</button></section>`, me);
+    $('#trysample').addEventListener('click', async () => { await sb.auth.signOut(); applyPage(slug, jobNo); });
+    return;
+  }
   if (!s || (job.anonymous && !job.sandbox)) {
     shell(top + about + `<section class="card" id="apply">${signInBox('Sign in to apply. It takes about 15 minutes the first time and a few minutes after that.')}</section>`, me);
     wireSignIn(); return;
   }
   if (!job.can_apply) return shell(top + about + `<div class="notice">${job.internal_only && !job.employee ? 'This job is open to current employees only.' : 'You can’t apply for this job.'}</div>`, me);
+  if (job.sandbox) {
+    shell(top + about + sampleApplication(job), me);
+    wireSample(job, slug, jobNo); return;
+  }
   let prof;
   try { prof = await rpc('candidate_profile'); } catch (e) { return shell(top + `<div class="notice">${esc(e.message)}</div>`, me); }
   const p = prof.profile || {};
-  if (job.sample && !p.full_name) Object.assign(p, { full_name: '', email: '', phone: '' });
   shell(top + about + applicationForm(job, p, prof.files || []), me);
   wireForm(job, slug, jobNo, p, prof.files || []);
 }
@@ -220,6 +229,39 @@ function applicationForm(job, p, files) {
   <div class="submitbar"><span class="small muted" id="savestate"></span><button class="ghost" type="button" id="saveonly">Save my profile</button><button class="primary big" type="submit">Send application</button></div></form>`;
 }
 
+// The sample district's application: the same sections, filled in by the server with a made-up person (0320). Nothing to type or upload.
+function sampleApplication(job) {
+  const a = job.sample_application || {}, p = a.profile || {}, answers = a.affidavit?.answers || {};
+  const facts = rows => `<dl class="facts">${rows.filter(x => x[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  const n = list(job.questions).length ? 5 : 4;
+  return `<form id="sampleform" class="appform"><div class="notice" id="samplenote"><b>Filled in for you.</b> The applicant below is made up. Don’t enter your own details anywhere on a sample job; there’s nothing to type or upload.</div>
+  <section class="card"><h2>1. About the applicant</h2>${facts([['Full legal name', p.full_name], ['Email', p.email], ['Phone', p.phone], ['City', [p.city, p.state].filter(Boolean).join(', ')], ['Headline', p.headline],
+    ['Certificates and licenses', p.certifications], ['Work history', list(p.experience).map(x => `${x.title}, ${x.employer}, since ${x.from}`).join('; ')],
+    ['Education', list(p.education).map(x => `${x.degree} ${x.field}, ${x.school}, ${x.year}`).join('; ')]])}</section>
+  <section class="card"><h2>2. Résumé and letter</h2>${facts([...list(a.files).map(f => [DOC_LABEL(f.kind), f.name]), ['Letter', a.letter]])}</section>
+  <section class="card"><h2>3. References</h2>${facts(list(a.refs).map(x => [x.name, `${x.relationship}, ${x.organization}`]))}</section>
+  ${n === 5 ? `<section class="card"><h2>4. Questions from ${esc(job.district)}</h2>${facts(list(job.questions).map(q => [q.q, a.answers?.[q.id]]))}</section>` : ''}
+  <section class="card"><h2>${n}. Pre-employment affidavit</h2>
+    <p class="small">Texas law requires everyone applying to work in a public school to answer these questions (Texas Education Code §22A.055, on the form adopted by the Texas Education Agency). In a real application the affidavit goes to Human Resources only.</p>
+    <ol class="aff">${AFFIDAVIT.map((q, i) => `<li><span>${esc(q)}</span><span class="yn"><b>${answers[`q${i + 1}`] ? 'Yes' : 'No'}</b></span></li>`).join('')}</ol>
+    <p class="small">Signed: ${esc(a.affidavit?.signed_name || '')}</p></section>
+  <div class="submitbar"><span class="small muted">Goes to your private demo copy only.</span><button class="primary big" type="submit">Send the sample application</button></div></form>`;
+}
+function wireSample(job, slug, jobNo) {
+  const form = $('#sampleform');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+    try {
+      const r = await rpc('submit_application', { p_district: slug, p_job_no: jobNo, p_answers: null, p_files: null, p_letter: null, p_refs: null, p_affidavit: null });
+      shell(`<section class="hero"><div class="eyebrow">${esc(job.district)} · ${esc(job.job_no)}</div><h1>Sample application sent</h1>
+        <p>The made-up applicant’s application for <b>${esc(job.title)}</b> (${esc(r.app_no)}) is in your private demo copy. No real school received anything.</p>
+        <div class="notice">See the other side: open Hiring as Human Resources to watch it arrive, or switch to “Principal (hiring manager)”.</div>
+        <p><a class="cta" href="#/hr/hiring">Open Hiring as HR</a> <a class="btn ghost" href="#/careers/me">What the applicant sees</a> <a class="btn ghost" href="${BOARD}">Back to jobs</a></p></section>`, identity(await session()));
+    } catch (err) { btn.disabled = false; toast(err.message, 'bad'); }
+  });
+}
+
 function collect(form) {
   const fd = new FormData(form);
   const reps = cls => [...form.querySelectorAll(`.rep.${cls}`)].map(r => Object.fromEntries([...r.querySelectorAll('input')].map(i => [i.name, i.type === 'checkbox' ? i.checked : i.value.trim()])))
@@ -267,8 +309,7 @@ function wireForm(job, slug, jobNo, p, files) {
       const r = await rpc('submit_application', { p_district: slug, p_job_no: jobNo, p_answers: v.answers, p_files: v.files, p_letter: v.letter, p_refs: v.profile.refs, p_affidavit: v.affidavit });
       shell(`<section class="hero"><div class="eyebrow">${esc(job.district)} · ${esc(job.job_no)}</div><h1>Application sent</h1>
         <p>${esc(job.district)} received your application for <b>${esc(job.title)}</b> (${esc(r.app_no)}). You’ll see every update here: when it’s reviewed, interviews, and the decision.</p>
-        <p><a class="cta" href="#/careers/me">My applications</a> <a class="btn ghost" href="${BOARD}">Find more jobs</a></p>
-        ${job.sample ? '<div class="notice">This was the sample district. Open the Human Resource Stack and switch to “Principal (hiring manager)” or “Director of Human Resources” to see your application arrive.</div><p><a class="btn ghost" href="#/hr/hiring">Open Hiring as HR</a></p>' : ''}</section>`, identity(await session()));
+        <p><a class="cta" href="#/careers/me">My applications</a> <a class="btn ghost" href="${BOARD}">Find more jobs</a></p></section>`, identity(await session()));
     } catch (err) { btn.disabled = false; toast(err.message, 'bad'); }
   });
 }
@@ -281,8 +322,8 @@ async function myApplications() {
     shell(`<section class="hero"><div class="eyebrow">K12 Stack jobs</div><h1>My applications</h1>${signInBox('Sign in to see every application you have sent to districts on K12 Stack.')}</section>`, me);
     wireSignIn(); return;
   }
-  let r, prof;
-  try { [r, prof] = await Promise.all([rpc('my_applications'), rpc('candidate_profile')]); } catch (e) { return shell(`<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, me); }
+  let r, prof;   // a demo visitor (anonymous) has no profile to keep
+  try { [r, prof] = await Promise.all([rpc('my_applications'), me.anonymous ? null : rpc('candidate_profile')]); } catch (e) { return shell(`<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, me); }
   const apps = list(r.applications);
   shell(`<section class="hero"><div class="eyebrow">K12 Stack jobs</div><h1>My applications</h1><p>${apps.length ? `${apps.length} application${apps.length === 1 ? '' : 's'} across ${new Set(apps.map(a => a.district)).size} district${new Set(apps.map(a => a.district)).size === 1 ? '' : 's'}.` : 'Nothing yet.'} <a href="${BOARD}">Find jobs</a></p></section>
     ${apps.map(a => `<section class="card appcard"><div class="cardhead"><div><div class="small muted">${esc(a.district)}${a.sample ? ' (sample)' : ''} · ${esc(a.job_no)} · ${esc(a.app_no)}</div><h2>${esc(a.title)}</h2>
@@ -293,7 +334,7 @@ async function myApplications() {
         <div class="row"><button class="primary" data-accept="${a.id}">Accept the offer</button><button class="ghost" data-decline="${a.id}">Decline</button></div></div>` : ''}
       ${list(a.messages).length ? `<details ${a.status !== 'Received' ? 'open' : ''}><summary>Messages and updates (${list(a.messages).length})</summary><ol class="explain">${list(a.messages).map(x => `<li><span class="small muted">${esc(day(x.at))} · ${esc(x.kind)}</span><br>${nl(x.body)}</li>`).join('')}</ol></details>` : ''}
       ${['Received', 'Under review', 'Interview'].includes(a.status) ? `<button class="ghost sm" data-withdraw="${a.id}">Withdraw</button>` : ''}</section>`).join('')}
-    ${profileCard(prof)}`, me);
+    ${me.anonymous ? '' : profileCard(prof)}`, me);
   document.querySelectorAll('[data-accept]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Accept this offer?')) return; try { await rpc('respond_offer', { p_id: b.dataset.accept, p_accept: true }); toast('Accepted. HR will be in touch about your start.', 'ok'); myApplications(); } catch (e) { toast(e.message, 'bad'); } }));
   document.querySelectorAll('[data-decline]').forEach(b => b.addEventListener('click', async () => { const why = prompt('Decline the offer? You can add a note for the district (optional).'); if (why === null) return; try { await rpc('respond_offer', { p_id: b.dataset.decline, p_accept: false, p_note: why }); toast('Declined.', 'ok'); myApplications(); } catch (e) { toast(e.message, 'bad'); } }));
   document.querySelectorAll('[data-withdraw]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Withdraw this application? The district will stop considering you for this job.')) return; try { await rpc('withdraw_application', { p_id: b.dataset.withdraw }); toast('Withdrawn.', 'ok'); myApplications(); } catch (e) { toast(e.message, 'bad'); } }));
