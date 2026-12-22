@@ -2704,7 +2704,7 @@
    {
     "name": "kind",
     "required": true,
-    "type": "staff_all | staff_department | staff_campus | guardians_campus | guardians_class | guardians_student",
+    "type": "staff_all | staff_department | staff_campus | guardians_campus | guardians_class | guardians_student | guardians_riders",
     "help": "Who it reaches.",
     "example": "guardians_campus"
    },

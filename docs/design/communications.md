@@ -53,5 +53,23 @@ Work order `docs/work-orders/2026-12-03-money-and-people-loop.md`.
   a chief) drafts only to people they may send to (the same check Send makes) and gets an audience's count, never its
   names; the count is the same number, so the phone's send confirmation is unchanged. Sending, approving a message,
   cancelling and sending an alert keep their own rules. Test: `core/tests/message_access_demo.test.sql`.
+- **Whose families (0303, the owner's "Limit to their campus or department", 2026-12-22).** Before, a Manager or above
+  in any department (or any chief) could message any campus's families, and a class's or one student's family was open
+  to level 2. Now: Communications' own staff reach every family, as before. Campus leaders (a Manager rank or above at
+  a campus: the principal and assistant principals; the chief over the campus; the Director of Campus Services) reach
+  their campus's families, its classes and its students. A department reaches the families it serves:
+  Transportation (Managers and above, and its chief) bus riders' families, a new audience kind `guardians_riders`
+  (every route, or one route: riders with a bus assignment today, from Transportation's `transportation.riders`
+  provider), and one rider's; Student Services (Managers and above, its chief, and a case's manager and team) the family
+  of a student with an open special program case. A class's teacher or co-teacher reaches that class's families and
+  one student's in it. A chief reaches the union of what they are over. Every other department serves no families and
+  asks Communications. Staff audiences and emergency alerts are unchanged. Checked at draft, count (preview), send or
+  schedule, approval (the approver's reach), and again at a scheduled message's time (a message no Communications person
+  approved goes back to a draft if its drafter may no longer reach those families). The refusal: "You can message
+  families of your own campus or department. Ask the Communications department to send to other families." The
+  website's and phone's New message forms list only reachable audiences, from `comm_audience_choices()`. Teaching and
+  Learning's class list now also serves Communications, the campus's leaders above it, and a scheduled send (before, a
+  class message Communications approved, or one sent at its time, reached nobody). Test:
+  `core/tests/family_message_reach_demo.test.sql`.
 - Not built: the family portal screen for `my_family_messages()` (the function is there; the portal card is a
   follow-on).

@@ -57,15 +57,16 @@ select t_ok(ma8_names_family(preview_audience('guardians_campus', 'RBE'))
 
 -- ===================================================================== an unrelated department director
 select ma8_as('wo_director');
-select t_ok((preview_audience('guardians_campus', 'RBE') ->> 'allowed')::boolean
-              and (preview_audience('guardians_campus', 'RBE') ->> 'count') = (select v from ma8_v where k = 'families')
-              and (preview_audience('staff_department', 'maintenance') ->> 'count') = (select v from ma8_v where k = 'maint')
+select t_ok((preview_audience('staff_department', 'maintenance') ->> 'count') = (select v from ma8_v where k = 'maint')
               and (preview_audience('staff_all') ->> 'count') = (select v from ma8_v where k = 'all'),
-            'The Director of Maintenance counts an audience: the same number the phone''s send confirmation shows');
+            'The Director of Maintenance counts a staff audience: the same number the phone''s send confirmation shows');
+-- 0303: a campus's families are their campus's and Communications', not Maintenance's (core/tests/family_message_reach_demo.test.sql).
+select t_ok(ma8_refused(preview_audience('guardians_campus', 'RBE'), 'You can message families of your own campus or department.%'),
+            'but not a campus''s families, which Maintenance does not serve (0303)');
 select t_ok(not (preview_audience('guardians_campus', 'RBE') ? 'recipients') and not ma8_names_family(preview_audience('guardians_campus', 'RBE'))
               and not (preview_audience('guardians_student', ma8_one($$select s.id from students s join student_guardians g on g.student = s.id and g.active and g.identity_verified limit 1$$)) ? 'recipients')
-              and (preview_audience('guardians_campus', 'RBE') ->> 'note') like 'Only the number of people is shown.%',
-            'but sees no parent''s or guardian''s name, for a campus or one student, only the count and why');
+              and (preview_audience('staff_department', 'maintenance') ->> 'note') like 'Only the number of people is shown.%',
+            'and sees no parent''s or guardian''s name, for a campus or one student (0303: not even the count), only a count and why');
 
 -- Someone else's message: not changed, not approved
 insert into ma8_v values ('plan', ma8_msg('Inclement weather plan')), ('pic', ma8_msg('Riverbend picture day'));

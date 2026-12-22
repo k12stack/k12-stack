@@ -529,7 +529,7 @@ select t_ok((gc7_do(gc7_step('governance', 'Policy audit', null, 'run')) ->> 'al
 
 -- ===================================================================== Communications: a send counts the people first
 select gc7_as('comm_specialist');
-select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "ref": "accounts_payable"}') ->> 'allowed')::boolean
+select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "to_staff_department": "accounts_payable"}') ->> 'allowed')::boolean
               and gc7_one($$select status from comm_messages where title = 'Phone test notice (demo)'$$) = 'Draft',
             'The Specialist drafts a message to a department; nothing is sent');
 select t_ok((gc7_args(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "t", "body": "b", "kind": "staff_all", "saved": "guardians_campus|RBE"}') ->> 'p_audience') = 'guardians_campus'
@@ -547,7 +547,7 @@ select t_ok(gc7_try(gc7_step('communications', 'Messages', null, 'send', 'Phone 
               and gc7_one(format('select status from comm_messages where id = %L', (select v from gc7_v where k = 'msg'))) = 'Draft',
             'The Specialist may not send to a department, as on the website: the server says why and the draft stays a draft');
 select gc7_as('comm_director');
-select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice from the Director (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "ref": "accounts_payable"}') ->> 'allowed')::boolean
+select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice from the Director (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "to_staff_department": "accounts_payable"}') ->> 'allowed')::boolean
               and gc7_do(gc7_step('communications', 'Messages', null, 'send', 'Phone test notice from the Director (demo)')) ->> 'status' = 'Sent'
               and gc7_one($$select count(*) from comm_deliveries d join comm_messages m on m.id = d.message where m.title = 'Phone test notice from the Director (demo)'$$)::int > 0,
             'The Director''s own message, under the approval size, goes now, with a delivery for each person and channel');

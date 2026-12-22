@@ -14,15 +14,23 @@ The Communications Stack (`communications`, coming soon until CM-06). Work order
 - Who may (0302): Communications' own staff change any draft and see the names in an audience; a drafter changes their
   own message; everyone else with the draft authority drafts only to people they may send to and sees counts only.
   Alert templates and saved audiences are Communications' own.
+- Families (0303, the owner's "Limit to their campus or department"): Communications reaches every family. A principal
+  or assistant principal, the chief over a campus and the Director of Campus Services reach their own campus's families,
+  classes and students. Transportation's Managers and above (and the chief over it) reach bus riders' families
+  (`guardians_riders`: every route, or one), and one rider's. Student Services' (and a case's own team) reach the family
+  of a student with an open special program case. A teacher reaches their class's families. Other departments reach no
+  families; they ask Communications. Checked at draft, count, send or schedule, approval, and again at a scheduled
+  send's time. The New message form (website and phone) offers only these, from `comm_audience_choices`.
 
 ## Data (0147, 0148)
 `comm_messages`, `comm_message_versions` (one per language), `comm_deliveries`, `comm_audiences`, `alert_templates`.
-Guardians' language lives in Student Records (`guardians.language`).
+Guardians' language lives in Student Records (`guardians.language`). Bus riders come from Transportation's
+`transportation.riders` audience provider (0303).
 
 ## Functions
 `draft_message`, `submit_message`, `approve_message`, `cancel_message`, `save_message_version`,
 `approve_message_version`, `preview_audience`, `save_comm_audience`, `save_alert_template`, `approve_alert_template`,
-`send_alert`, `comm_overview`, `my_family_messages`. Import kinds `comm_audiences`, `alert_templates`.
+`send_alert`, `comm_overview`, `comm_audience_choices`, `my_family_messages`. Import kinds `comm_audiences`, `alert_templates`.
 
 ## Events
 Publishes `communications.message.sent`, `communications.delivery.failed`.
@@ -31,4 +39,5 @@ Publishes `communications.message.sent`, `communications.delivery.failed`.
 Category `Communications`: `comm_approval_over`, `comm_alert_senders`, `comm_languages`.
 
 ## Tests
-`stacks/communications/tests/`, `core/tests/message_access_demo.test.sql` (who may, 0302).
+`stacks/communications/tests/`, `core/tests/message_access_demo.test.sql` (who may, 0302),
+`core/tests/family_message_reach_demo.test.sql` (whose families, 0303).
