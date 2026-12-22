@@ -1007,6 +1007,20 @@ final class AppModel {
     /// challenge, Face ID unlocks this phone's key to sign it, and the payment-release service checks that signature
     /// before the signature is recorded, through the signing page's own steps.
     func signWithFaceID(_ item: WorkItem, envelope: String, entries: Signatures.Entries, fields: [Signatures.Field]) async -> FaceIDApproval {
+        await signWithFaceID(item, call: .signature_challenge, unfinished: String(localized: "Fill in each box first. Then sign again.")) {
+            entries.challengeArgs(envelope: envelope, fields: fields, phone: $0)
+        }
+    }
+
+    /// Signs the person's own grant time record with the percents they entered (0322, 0323). They wait with the
+    /// one-time challenge, so the district records exactly what was on the screen when Face ID said yes.
+    func signGrantTime(_ record: TimeScreens.GrantRecord, percents: [String: String]) async -> FaceIDApproval {
+        await signWithFaceID(record.signItem, call: .grant_time_challenge, unfinished: record.problem(percents) ?? "") {
+            record.challengeArgs(percents, phone: $0)
+        }
+    }
+
+    private func signWithFaceID(_ item: WorkItem, call: ServerCall, unfinished: String, make: (String) -> JSONValue?) async -> FaceIDApproval {
         let signer = ReleaseSigner()
         do {
             let status = ReleaseKeyStatus(json: try await backend.call(.release_key_status, .object([:])))
@@ -1016,10 +1030,8 @@ final class AppModel {
                                          : .stopped(String(localized: "Signing with Face ID is not set up for you in K12 Stack."))
             }
             guard phone.ready else { return .waiting(until: phone.usableFrom) }
-            guard let args = entries.challengeArgs(envelope: envelope, fields: fields, phone: phone.id) else {
-                return .stopped(String(localized: "Fill in each box first. Then sign again."))
-            }
-            let reply = try await backend.call(.signature_challenge, args)
+            guard let args = make(phone.id) else { return .stopped(unfinished) }
+            let reply = try await backend.call(call, args)
             guard let challenge = ApprovalChallenge(json: reply, item: item, verb: nil) else {
                 if reply["set_up"]?.bool == true {
                     signer.forget()

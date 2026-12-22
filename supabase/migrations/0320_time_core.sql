@@ -1071,12 +1071,18 @@ end $$;
 
 -- A second job with its own supervisor: that supervisor confirms its hours before the week is approved.
 create or replace function _job_hours_waiting(p_timesheet uuid) returns table (job uuid, title text, hours numeric, supervisor uuid)
-language sql stable security definer set search_path = public as $$
-  select j.id, j.title, (x ->> 'hours')::numeric, j.supervisor
-    from timesheets t, jsonb_array_elements(_hr_time_calc(t.person, t.week_start) -> 'jobs') x join time_jobs j on j.id = (x ->> 'job')::uuid
-   where t.id = p_timesheet and t.status <> 'Approved' and j.supervisor is not null and j.supervisor <> t.person and j.supervisor is distinct from hr_supervisor(t.person)
-     and not exists (select 1 from time_job_oks o where o.timesheet = t.id and o.job = j.id and o.hours = (x ->> 'hours')::numeric)
-$$;
+language plpgsql stable security definer set search_path = public as $$
+declare t timesheets; boss uuid;
+begin
+  select * into t from timesheets where id = p_timesheet and status <> 'Approved';
+  -- The week is only counted when someone else runs one of their jobs, which is rare
+  if not found or not exists (select 1 from time_jobs j where j.person = t.person and j.supervisor is not null and j.supervisor <> t.person and j.starts <= t.week_start + 6) then return; end if;
+  boss := hr_supervisor(t.person);
+  return query select j.id, j.title, (x ->> 'hours')::numeric, j.supervisor
+    from jsonb_array_elements(_hr_time_calc(t.person, t.week_start) -> 'jobs') x join time_jobs j on j.id = (x ->> 'job')::uuid
+   where j.supervisor is not null and j.supervisor <> t.person and j.supervisor is distinct from boss
+     and not exists (select 1 from time_job_oks o where o.timesheet = t.id and o.job = j.id and o.hours = (x ->> 'hours')::numeric);
+end $$;
 
 create or replace function confirm_job_hours(p_timesheet uuid, p_job uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$

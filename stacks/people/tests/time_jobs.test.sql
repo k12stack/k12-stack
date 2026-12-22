@@ -61,6 +61,9 @@ select t_ok(not exists (select 1 from time_jobs), 'or see it');
 select set_config('request.jwt.claim.sub', :'PRIN', false);
 select t_ok((decide_extra_duty(:'gate', false)) ->> 'reason' like 'Say why%', 'A no needs a reason');
 select t_ok(t_allowed(decide_extra_duty(:'gate', true)), 'Her supervisor approves it');
+reset role;
+select t_ok((select count(*) from notifications n join time_jobs j on j.id = :'gate' and n.person = j.person where n.topic = 'people.extra_duty_decided' and n.title like 'Extra duty approved: %') = 1, 'She is told it was approved');
+set role authenticated;
 select r ->> 'id' as own from (select request_extra_duty(:'TEA', 'Saturday tutoring', :'today', :'today'::date + 30, '[{"account": "T1", "percent": 100}]', 6) r) x \gset
 select t_ok((decide_extra_duty(:'own', true)) ->> 'reason' like 'You asked for this%', 'A supervisor doesn''t approve what they asked for');
 

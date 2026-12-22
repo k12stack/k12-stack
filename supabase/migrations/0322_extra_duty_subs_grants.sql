@@ -157,6 +157,20 @@ begin
   return check_authority(me, 'people.extra_duty.approve', 'human_resources', j.estimate, array[j.person, j.requested_by]);
 end $$;
 
+-- The person hears the answer, and so does whoever asked for them
+insert into notification_topics (topic, module, label, required, default_channels, subject, body, link) values
+  ('people.extra_duty_decided', 'people', 'Your extra duty was decided', false, '{inapp,email}', 'Extra duty {decision}: {title}', '{why}', '#/campus/my-hr')
+on conflict (topic) do nothing;
+create or replace function _extra_duty_told(j time_jobs, p_decision text, p_why text, p_event bigint default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare w uuid;
+begin
+  for w in select distinct x from unnest(array[j.person, j.requested_by]) x where x is not null and x is distinct from current_person_id() loop
+    perform notify(w, 'people.extra_duty_decided', jsonb_build_object('decision', p_decision, 'title', j.title, 'why', p_why), p_event);
+  end loop;
+end $$;
+revoke all on function _extra_duty_told(time_jobs, text, text, bigint) from public, anon, authenticated;
+
 create or replace function decide_extra_duty(p_id uuid, p_approve boolean, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare j time_jobs; why text; b jsonb; est numeric; ev bigint;
@@ -170,6 +184,7 @@ begin
     if length(trim(coalesce(p_note, ''))) < 3 then return jsonb_build_object('allowed', false, 'reason', 'Say why, so whoever asked knows.'); end if;
     update time_jobs set status = 'Denied', decided_by = current_person_id(), decided_at = now(), decision_note = trim(p_note) where id = p_id;
     perform write_audit('people.extra_duty.approve', 'Allowed', 'denied ' || p_id);
+    perform _extra_duty_told(j, 'not approved', trim(p_note));
     return jsonb_build_object('allowed', true, 'status', 'Denied');
   end if;
   est := _job_estimate(j); b := _job_budget(j.splits, est);
@@ -178,6 +193,7 @@ begin
   perform write_audit('people.extra_duty.approve', 'Allowed', p_id::text);
   ev := _publish('people.extra_duty.approved', jsonb_build_object('job', p_id, 'person', j.person, 'title', j.title, 'starts', j.starts, 'ends', j.ends, 'estimate', est,
                                                                   'accounts', _hr_split_ids(j.splits)), null);
+  perform _extra_duty_told(j, 'approved', 'It runs ' || to_char(j.starts, 'FMMon FMDD') || ' to ' || to_char(j.ends, 'FMMon FMDD') || '.', ev);
   return jsonb_build_object('allowed', true, 'status', 'Approved', 'estimate', est, 'event', ev, 'unbudgeted', b -> 'unbudgeted');
 end $$;
 
@@ -341,10 +357,12 @@ $$;
 -- The days still to confirm: a filled job's workdays up to today, at the campuses this person answers for
 create or replace function _sub_days_waiting() returns table (job uuid, job_no text, day date, sub uuid, title text, campus uuid, portion text, rate numeric)
 language sql stable security definer set search_path = public as $$
+  with me as materialized (select current_person_id() is not null and has_capability(current_person_id(), 'hr.sub.manage') as everywhere, (now() at time zone _tz())::date as today,
+                                  case when has_capability(current_person_id(), 'campus.sub.fill') then campus_scope(current_person_id()) else '{}' end as campuses)
   select j.id, j.job_no, d::date, j.assigned_sub, j.title, j.campus, case when j.portion = 'Full day' then 'Full day' else 'Half day' end, j.pay_rate
-    from sub_jobs j cross join lateral generate_series(j.starts, least(j.ends, (now() at time zone _tz())::date), interval '1 day') d
+    from me join sub_jobs j on me.everywhere or j.campus = any (me.campuses)
+    cross join lateral generate_series(j.starts, least(j.ends, me.today), interval '1 day') d
    where j.status = 'Filled' and j.assigned_sub is not null and extract(isodow from d) < 6 and j.starts >= current_date - 60
-     and _sub_may_confirm(j.campus)
      and not exists (select 1 from sub_days x where x.job = j.id and x.day = d::date and x.undone_at is null)
 $$;
 

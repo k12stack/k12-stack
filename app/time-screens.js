@@ -64,7 +64,7 @@ function bindJobs(rows) {
   const by = Object.fromEntries(rows.map(j => [j.id, j]));
   bind('[data-jok]', 'click', (e, b) => act('decide_extra_duty', { p_id: b.dataset.jok, p_approve: true, p_note: null }, r => `Approved, about ${money(r.estimate, true)}.${r.unbudgeted ? ` No budget is entered for ${r.unbudgeted}, so room wasn’t checked.` : ''}`));
   bind('[data-jno]', 'click', (e, b) => formDialog('Say no', [{ name: 'n', label: 'Why, so they know', required: true, full: true }], 'Send',
-    f => act('decide_extra_duty', { p_id: b.dataset.jno, p_approve: false, p_note: f.n }, 'They were told.')));
+    f => act('decide_extra_duty', { p_id: b.dataset.jno, p_approve: false, p_note: f.n }, 'Not approved. They were told why.')));
   bind('[data-jstop]', 'click', (e, b) => formDialog('Stop this work', [{ name: 'n', label: 'Why (optional)', full: true }], 'Stop it',
     f => act('cancel_extra_duty', { p_id: b.dataset.jstop, p_reason: f.n || null }, r => r.status === 'Cancelled' ? 'Cancelled.' : 'Ended today. Hours already clocked stay and are paid.')));
   bind('[data-jdone]', 'click', (e, b) => { const j = by[b.dataset.jdone]; formDialog('The work is done', [{ name: 'd', label: 'Day it was finished', type: 'date', required: true, value: j.ends < today() ? j.ends : today() },

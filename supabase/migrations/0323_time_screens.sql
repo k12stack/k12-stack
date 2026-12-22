@@ -15,18 +15,23 @@
 -- ------------------------------------------------------------------ who leads someone
 create or replace function _time_leads() returns boolean
 language sql stable security definer set search_path = public as $$
-  select current_person_id() is not null and (
+  with me as materialized (select current_person_id() as id)
+  select me.id is not null and (
     exists (select 1 from position_assignments b join positions p on p.reports_to = b.position
               join position_assignments a on a.position = p.id and a.starts <= current_date + 60 and (a.ends is null or a.ends >= current_date)
-             where b.person = current_person_id() and b.starts <= current_date and (b.ends is null or b.ends >= current_date) and a.person <> b.person)
-    or exists (select 1 from time_jobs j where j.supervisor = current_person_id() and j.status in ('Requested', 'Approved')))
+             where b.person = me.id and b.starts <= current_date and (b.ends is null or b.ends >= current_date) and a.person <> b.person)
+    or exists (select 1 from time_jobs j where j.supervisor = me.id and j.status in ('Requested', 'Approved'))) from me
 $$;
 
+-- Starts from the positions this person holds, so it never asks who supervises every employee in the district
 create or replace function _time_team() returns uuid[]
 language sql stable security definer set search_path = public as $$
-  select coalesce(array_agg(distinct a.person), '{}') from position_assignments a
-   where current_person_id() is not null and a.starts <= current_date + 60 and (a.ends is null or a.ends >= current_date)
-     and a.person <> current_person_id() and hr_supervisor(a.person) = current_person_id()
+  with me as materialized (select current_person_id() as id),
+  under as materialized (
+    select distinct a.person from me join position_assignments b on b.person = me.id and b.starts <= current_date and (b.ends is null or b.ends >= current_date)
+      join positions p on p.reports_to = b.position
+      join position_assignments a on a.position = p.id and a.starts <= current_date + 60 and (a.ends is null or a.ends >= current_date) and a.person <> me.id)
+  select coalesce(array_agg(u.person), '{}') from under u cross join me where hr_supervisor(u.person) = me.id
 $$;
 
 do $$
@@ -246,13 +251,13 @@ language sql stable security definer set search_path = public as $$
                    case when jsonb_array_length(t.flags) > 0 then format('%s to look at', jsonb_array_length(t.flags)) end),
          _hr_approval_due(t.week_start), '#/campus/my-team'
     from timesheets t
-   where current_person_id() is not null and t.person = any (_time_team()) and t.status <> 'Approved' and t.minutes_worked > 0
-     and t.week_start + 7 <= _hr_local_today() and t.week_start >= _hr_week_start(_hr_local_today()) - 49
+   where t.person = any ((select _time_team())::uuid[]) and t.status <> 'Approved' and t.minutes_worked > 0
+     and t.week_start + 7 <= _hr_local_today() and t.week_start >= _hr_week_start(_hr_local_today()) - 91
   union all
   select format('job:%s:%s', t.id, w.job), format('Confirm %s''s %s hours for %s', _time_name(t.person), trim_scale(w.hours), w.title),
          'Week of ' || to_char(t.week_start, 'FMMon FMDD') || ' · Their own supervisor approves the week after you', _hr_approval_due(t.week_start), '#/campus/my-team'
     from (select distinct s.* from time_jobs j join timesheets s on s.person = j.person and s.status <> 'Approved' and s.minutes_worked > 0
-             and s.week_start + 7 <= _hr_local_today() and s.week_start >= _hr_week_start(_hr_local_today()) - 49 where j.supervisor = current_person_id()) t
+             and s.week_start + 7 <= _hr_local_today() and s.week_start >= _hr_week_start(_hr_local_today()) - 91 where j.supervisor = current_person_id()) t
     cross join lateral _job_hours_waiting(t.id) w where w.supervisor = current_person_id()
 $$;
 
@@ -363,8 +368,9 @@ end $$;
 create or replace function sub_days_todo(p_args jsonb) returns table (key text, title text, detail text, due date, link text)
 language sql stable security definer set search_path = public as $$
   select 'day:' || w.day, format('Confirm %s substitute%s for %s', count(*), case when count(*) = 1 then '' else 's' end, to_char(w.day, 'FMDy FMMon FMDD')),
-         string_agg(_time_name(w.sub), ', ' order by _time_name(w.sub)), w.day + 1, case when has_capability(current_person_id(), 'campus.sub.fill') then '#/campus/subs' else '#/hr/substitutes' end
-    from _sub_days_waiting() w where not has_capability(current_person_id(), 'hr.sub.manage') or w.day < (now() at time zone _tz())::date - 2 group by w.day
+         string_agg(_time_name(w.sub), ', ' order by _time_name(w.sub)), w.day + 1, case when me.fills then '#/campus/subs' else '#/hr/substitutes' end
+    from (select has_capability(current_person_id(), 'campus.sub.fill') as fills, has_capability(current_person_id(), 'hr.sub.manage') as manages, (now() at time zone _tz())::date as today offset 0) me
+    cross join lateral (select * from _sub_days_waiting()) w where not me.manages or w.day < me.today - 2 group by w.day, me.fills
 $$;
 
 do $$
