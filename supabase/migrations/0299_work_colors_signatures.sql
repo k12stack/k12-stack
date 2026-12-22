@@ -20,6 +20,11 @@
 --     journal entry, a budget transfer or a payment run still shows in the work list, says it is signed on the
 --     website, and takes no phone signature.
 --   * Nothing changes for a signer outside the district: they sign by the emailed link, as before.
+--   * Every other paper a person signs waits in their work list too. A person's own weekly timesheet (HR 0020) and a
+--     supplemental agreement offered to a teacher (Learning 0079, TEC 21.4045) are signed on the phone with the same
+--     Face ID check, through the record's own function (submit_timesheet, respond_supplemental_agreement). The
+--     investment report, a bank reconciliation, the finance cut-over checklist, the payroll cut-over and a part of a
+--     state report show in their signer's list and are signed on the website (Thomas, Dec 16 and Dec 19).
 
 -- ---------------------------------------------------------------- the work list's time zone
 create or replace function my_work() returns jsonb language plpgsql security definer set search_path = public as $$
@@ -223,7 +228,8 @@ select _register_provider('review', 'core.signatures', 'core', 'signature_todo_r
 -- ---------------------------------------------------------------- signing with Face ID
 alter table release_challenges add column if not exists approval_values jsonb;
 
--- The department approvals the phone takes with Face ID (0273, 0298), and now signing a document that waits on you.
+-- The department approvals the phone takes with Face ID (0273, 0298), and now signing a document that waits on you,
+-- your own weekly timesheet, and a supplemental agreement offered to you (TEC 21.4045).
 create or replace function _face_id_step(p_source text, p_key text) returns text
 language sql immutable set search_path = public as $$
   select case
@@ -234,6 +240,8 @@ language sql immutable set search_path = public as $$
     when p_source = 'transportation.trips' and p_key like 'tr-trip:%:approve' then 'tr_decide_trip'
     when p_source = 'technology.requisitions' and split_part(p_key, ':', 1) = 'Approve a department purchase' then 'approve_department_requisition'
     when p_source = 'core.signatures' and split_part(p_key, ':', 1) = 'sign' then 'signature_sign_app'
+    when p_source = 'people.timesheet_sign' and split_part(p_key, ':', 1) = 'timesheet' then 'submit_timesheet'
+    when p_source = 'learning.agreements' and split_part(p_key, ':', 1) = 'agreement' then 'respond_supplemental_agreement'
   end
 $$;
 revoke all on function _face_id_step(text, text) from public, anon, authenticated;
@@ -273,6 +281,8 @@ begin
     when 'tr_decide_trip' then tr_decide_trip(id_, true, c.approval_note)
     when 'approve_department_requisition' then approve_department_requisition(id_, c.approval_note)
     when 'signature_sign_app' then _sig_sign_verified(c)
+    when 'submit_timesheet' then _timesheet_sign_verified(c)
+    when 'respond_supplemental_agreement' then _agreement_sign_verified(c)
   end;
   if coalesce((out ->> 'allowed')::boolean, true) then
     perform write_audit('approval.face_id', 'Allowed', format('%s %s', c.approval_source, c.approval_key));
@@ -309,5 +319,280 @@ begin
 end $$;
 grant execute on function signature_challenge(uuid, jsonb, uuid) to authenticated;
 revoke execute on function signature_challenge(uuid, jsonb, uuid) from public, anon;
+
+-- ================================================================ every other paper that waits on a signature
+-- Thomas, Dec 22: "If a signature is needed it shows up in the task list." Besides the envelopes above, a person signs
+-- their own weekly timesheet (HR 0020) and a supplemental agreement offered to them (Learning 0079, TEC 21.4045); both
+-- are signed on the phone with Face ID, through the record's own function. Five papers of Business and Finance, Payroll
+-- and state reporting show in the signer's list too, and are signed on the website (Thomas, Dec 16 and Dec 19).
+
+-- Whether the district has a stack turned on (a module id, as core_providers and org_stacks name it).
+create or replace function _stack_on(p_module text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from org_stacks where org_id = current_org() and stack_id = p_module)
+$$;
+revoke all on function _stack_on(text) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- your weekly timesheet
+-- A week that has ended, still open or sent back, in the last seven weeks: the weeks the website's My HR offers to
+-- sign. Due the day the supervisor's approval is due (hr_time_approval_days after the week, as the time sweep sets it),
+-- so payroll can pay it on time.
+create or replace function timesheet_sign_todo(p_args jsonb) returns table (key text, title text, detail text, due date, link text)
+language sql stable security definer set search_path = public as $$
+  select 'timesheet:' || t.week_start::text,
+         'Sign: your timesheet for the week of ' || to_char(t.week_start, 'FMMon FMDD'),
+         concat_ws(' · ', trim_scale(t.regular_hours + t.overtime_hours)::text || ' hours',
+                   case when t.status = 'Returned' then 'Sent back to you' || coalesce(': ' || t.decision_note, '') end,
+                   case when jsonb_array_length(t.exceptions) > 0 then 'Ask your supervisor to fix the punches' end,
+                   'Signing sends it to your supervisor to approve'),
+         t.week_start + 7 + hr_setting_int('hr_time_approval_days', 2),
+         '#/hr/my-hr'
+    from timesheets t
+   where current_person_id() is not null and t.person = current_person_id()
+     and _hr_time_employee(t.person) is null
+     and t.status in ('Open', 'Returned')
+     and t.week_start + 7 <= _hr_local_today()
+     and t.week_start >= _hr_week_start(_hr_local_today()) - 49
+$$;
+revoke all on function timesheet_sign_todo(jsonb) from public, anon, authenticated;
+select _register_provider('todo', 'people.timesheet_sign', 'people', 'timesheet_sign_todo(jsonb)', 'Your timesheets to sign');
+
+-- The week of a timesheet key, or null.
+create or replace function _timesheet_key_week(p_key text) returns date
+language plpgsql immutable set search_path = public as $$
+begin
+  if split_part(p_key, ':', 1) <> 'timesheet' then return null; end if;
+  return split_part(p_key, ':', 2)::date;
+exception when others then return null;
+end $$;
+revoke all on function _timesheet_key_week(text) from public, anon, authenticated;
+
+create or replace function timesheet_sign_review(p_args jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare wk date := _timesheet_key_week(p_args ->> 'key'); t timesheets; sup text; reasons jsonb;
+begin
+  if wk is null or current_person_id() is null then return null; end if;
+  select * into t from timesheets where person = current_person_id() and week_start = wk;
+  if not found then return null; end if;
+  sup := (select full_name from people where id = hr_supervisor(t.person));
+  reasons := jsonb_build_array(
+    jsonb_build_object('name', 'The week has ended', 'ok', true, 'text', format('The week of %s ended on %s.', to_char(wk, 'FMMon FMDD'), to_char(wk + 6, 'FMMon FMDD'))),
+    case when jsonb_array_length(t.exceptions) = 0 then jsonb_build_object('name', 'Clock-ins and clock-outs', 'ok', true, 'text', 'Every clock-in has its clock-out.')
+         else jsonb_build_object('name', 'Clock-ins and clock-outs', 'ok', null, 'text', t.exceptions ->> 0,
+                                 'fix', 'Ask your supervisor to fix it. Your supervisor can''t approve the week until it is fixed.') end,
+    case when t.status = 'Returned' then jsonb_build_object('name', 'Sent back', 'ok', null, 'text', 'Your supervisor sent it back' || coalesce(': ' || t.decision_note, '.'),
+                                                         'fix', 'Read the note, then sign it again.')
+         else jsonb_build_object('name', 'Where it is signed', 'ok', true, 'text', 'You can sign it here, with Face ID.') end);
+  return jsonb_build_object(
+    'facts', jsonb_build_array(
+      jsonb_build_array('Week', format('%s to %s', to_char(wk, 'FMMon FMDD'), to_char(wk + 6, 'FMMon FMDD, YYYY'))),
+      jsonb_build_array('Hours', trim_scale(t.regular_hours + t.overtime_hours)::text),
+      jsonb_build_array('Overtime', trim_scale(t.overtime_hours)::text),
+      jsonb_build_array('Status', t.status)),
+    'rec', _review_rec(reasons, 'Ready to sign', 'Read it before you sign', 'Do not sign yet'),
+    'next', jsonb_build_object('who', coalesce(sup, 'Human Resources'), 'mine', false,
+                               'text', 'After you sign, it goes to ' || coalesce(sup, 'Human Resources') || ' to approve. Payroll pays the approved hours.'));
+end $$;
+revoke all on function timesheet_sign_review(jsonb) from public, anon, authenticated;
+select _register_provider('review', 'people.timesheet_sign', 'people', 'timesheet_sign_review(jsonb)', 'Signing your timesheet');
+
+-- Signs the week as the person, once the payment-release service has checked the phone's Face ID signature.
+create or replace function _timesheet_sign_verified(c release_challenges) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare wk date := _timesheet_key_week(c.approval_key); t timesheets;
+begin
+  if c.person is distinct from current_person_id() then
+    return jsonb_build_object('allowed', false, 'reason', 'That Face ID check was made for someone else. Nothing was signed.'); end if;
+  select * into t from timesheets where person = current_person_id() and week_start = wk;
+  if wk is null or not found or t.status not in ('Open', 'Returned') then
+    return refuse('people.timesheet.submit', 'This week isn''t waiting on your signature now. It may already be signed.', coalesce(wk::text, c.approval_key)); end if;
+  return submit_timesheet(wk);
+end $$;
+revoke all on function _timesheet_sign_verified(release_challenges) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- a supplemental agreement offered to you
+-- TEC 21.4045: only the teacher signs their own. Due the day the agreement starts.
+create or replace function agreement_sign_todo(p_args jsonb) returns table (key text, title text, detail text, due date, link text)
+language sql stable security definer set search_path = public as $$
+  select 'agreement:' || a.id::text,
+         'Sign: supplemental agreement, ' || left(a.description, 80),
+         concat_ws(' · ', 'From ' || (select full_name from people where id = a.offered_by),
+                   format('%s to %s', to_char(a.starts_on, 'FMMon FMDD'), to_char(a.ends_on, 'FMMon FMDD, YYYY')),
+                   nullif(a.compensation, ''), 'You may decline'),
+         a.starts_on,
+         '#/learning/library'
+    from supplemental_agreements a
+   where current_person_id() is not null and a.teacher = current_person_id() and a.status = 'offered'
+$$;
+revoke all on function agreement_sign_todo(jsonb) from public, anon, authenticated;
+select _register_provider('todo', 'learning.agreements', 'learning', 'agreement_sign_todo(jsonb)', 'Supplemental agreements to sign');
+
+create or replace function _agreement_key_id(p_key text) returns uuid
+language plpgsql immutable set search_path = public as $$
+begin
+  if split_part(p_key, ':', 1) <> 'agreement' then return null; end if;
+  return split_part(p_key, ':', 2)::uuid;
+exception when others then return null;
+end $$;
+revoke all on function _agreement_key_id(text) from public, anon, authenticated;
+
+create or replace function agreement_sign_review(p_args jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare a supplemental_agreements; who text; reasons jsonb;
+begin
+  select * into a from supplemental_agreements where id = _agreement_key_id(p_args ->> 'key') and teacher = current_person_id() and status = 'offered';
+  if not found then return null; end if;
+  who := (select full_name from people where id = a.offered_by);
+  reasons := jsonb_build_array(
+    jsonb_build_object('name', 'Your choice', 'ok', null, 'text',
+      'TEC 21.4045: you can''t be required to use planning time to create or select materials that first cover the TEKS unless you sign an agreement like this. You may decline.',
+      'fix', 'Read the work, the dates and the pay before you sign.'),
+    case when nullif(a.extra_duties, '') is not null then jsonb_build_object('name', 'Extra duties', 'ok', null, 'text', a.extra_duties)
+         else jsonb_build_object('name', 'Extra duties', 'ok', true, 'text', 'No extra duties are listed.') end,
+    jsonb_build_object('name', 'Where it is signed', 'ok', true, 'text', 'You can sign it here, with Face ID.'));
+  return jsonb_build_object(
+    'facts', jsonb_build_array(
+      jsonb_build_array('The work', a.description),
+      jsonb_build_array('From', who),
+      jsonb_build_array('Dates', format('%s to %s', to_char(a.starts_on, 'FMMon FMDD'), to_char(a.ends_on, 'FMMon FMDD, YYYY'))),
+      jsonb_build_array('Pay', coalesce(nullif(a.compensation, ''), 'None listed'))),
+    'rec', _review_rec(reasons, 'Ready to sign', 'Read it before you sign', 'Do not sign yet'),
+    'next', jsonb_build_object('who', who, 'mine', false, 'text', 'After you sign, ' || coalesce(who, 'the office that offered it') || ' is told, and the agreement is in effect from ' || to_char(a.starts_on, 'FMMon FMDD') || '.'));
+end $$;
+revoke all on function agreement_sign_review(jsonb) from public, anon, authenticated;
+select _register_provider('review', 'learning.agreements', 'learning', 'agreement_sign_review(jsonb)', 'Signing a supplemental agreement');
+
+-- Signs the agreement as the teacher once the district has checked the phone's Face ID signature. Face ID stands in for
+-- the typed name: the person's own name is recorded, with how they signed.
+create or replace function _agreement_sign_verified(c release_challenges) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare id_ uuid := _agreement_key_id(c.approval_key); out jsonb;
+begin
+  if c.person is distinct from current_person_id() then
+    return jsonb_build_object('allowed', false, 'reason', 'That Face ID check was made for someone else. Nothing was signed.'); end if;
+  if id_ is null then return jsonb_build_object('allowed', false, 'reason', 'That Face ID check is not for an agreement. Nothing was signed.'); end if;
+  out := respond_supplemental_agreement(id_, true, (select full_name from people where id = current_person_id()));
+  if coalesce((out ->> 'allowed')::boolean, false) then
+    update supplemental_agreements set accepted_record = accepted_record || jsonb_build_object('signed_with', 'Face ID on the K12 Stack app')
+     where id = id_;
+  end if;
+  return out;
+end $$;
+revoke all on function _agreement_sign_verified(release_challenges) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- papers signed on the website
+-- Each shows in its signer's own list with "Signed on the K12 Stack website" and a card saying who signs it and why it
+-- is not signed on the phone. None takes Face ID: approval_challenge refuses them (_face_id_step has no step for them).
+--   investment:<report>         each investment officer on the report date (sign_investment_report, 0136)
+--   reconciliation:<statement>  someone with finance.bank.reconcile who didn't release, bank or receipt the money on it,
+--                               once every line is matched and the bank and books agree (sign_reconciliation, 0105)
+--   switch_over:<plan>          the chief over finance, once freeze, final import and tie-out are done (sign_cutover, 0141)
+--   payroll_cutover:<run>       the chief over Payroll, on a parallel run with no differences (sign_payroll_cutover, 0149)
+--   state_report:<run>:<part>   a Manager or above in the department that feeds the part, never whoever built the run
+--                               (sign_report_part, 0145)
+create or replace function signoff_todo(p_args jsonb) returns table (key text, title text, detail text, due date, link text)
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := current_person_id(); st jsonb; s record; v_run text;
+begin
+  if me is null then return; end if;
+  if _stack_on('finance') then
+    return query
+      select 'investment:' || r.id, 'Sign: investment report ' || r.id || ' for ' || to_char(r.period_start, 'FMMon FMDD') || ' to ' || to_char(r.period_end, 'FMMon FMDD, YYYY'),
+             'Each investment officer on the report date signs it · Signed on the K12 Stack website', null::date, '#/business_office/investments'
+        from investment_reports r
+       where r.status = 'Prepared' and (r.snapshot -> 'officers') ? me::text
+         and not exists (select 1 from investment_report_signatures x where x.report = r.id and x.person = me);
+    if check_authority(me, 'finance.bank.reconcile', dept_for('accounts_payable')) is null then
+      for s in select b.id, b.statement_date, coalesce(a.name, 'the bank account') as account from bank_statements b left join records a on a.id = b.bank_account
+                where not exists (select 1 from reconciliations x where x.statement = b.id)
+                order by b.statement_date desc, b.id limit 12 loop
+        st := _reconciliation_state_all(s.id);
+        continue when st ? 'error' or coalesce((st ->> 'signed')::boolean, false) or coalesce((st ->> 'unmatched')::int, 1) > 0
+                   or coalesce((st ->> 'difference')::numeric, 1) <> 0;
+        continue when not coalesce((st ->> 'small_office')::boolean, false)
+                  and (me::text in (select jsonb_array_elements_text(_json_array(st -> 'released_by')))
+                       or me::text in (select jsonb_array_elements_text(_json_array(st -> 'deposited_by')))
+                       or me::text in (select jsonb_array_elements_text(_json_array(st -> 'received_by'))));
+        key := 'reconciliation:' || s.id;
+        title := format('Sign: bank reconciliation for %s, statement of %s', s.account, to_char(s.statement_date, 'FMMon FMDD, YYYY'));
+        detail := 'Every line is matched and the bank and books agree · Signed on the K12 Stack website';
+        due := null; link := '#/business_office/bank-reconciliation';
+        return next;
+      end loop;
+    end if;
+    if chief_over(me, dept_for('accounts_payable')) then
+      return query
+        select 'switch_over:' || p.id, 'Sign: cut-over checklist ' || p.id || ', switching over on ' || to_char(p.cutover_on, 'FMMon FMDD, YYYY'),
+               'Freeze, final import and tie-out are done · The chief over finance signs it · Signed on the K12 Stack website',
+               (select x.due_on from cutover_steps x where x.plan = p.id and x.n = 4), '#/business_office/switching-over'
+          from cutover_plans p
+         where p.status = 'Open'
+           and not exists (select 1 from cutover_steps x where x.plan = p.id and x.n < 4 and x.done_at is null);
+    end if;
+  end if;
+  if _stack_on('payroll') and chief_over(me, 'payroll') and check_authority(me, 'payroll.cutover.sign', 'payroll') is null
+     and not exists (select 1 from payroll_cutover where signed_at is not null) then
+    select r.id into v_run from pay_runs r where exists (select 1 from payroll_register_lines l where l.pay_date = r.pay_date)
+     order by r.pay_date desc, r.id desc limit 1;
+    if v_run is not null and jsonb_array_length(coalesce(compare_pay_run(v_run) -> 'differences', '[1]')) = 0 then
+      key := 'payroll_cutover:' || v_run;
+      title := 'Sign: payroll cut-over on parallel run ' || v_run;
+      detail := 'The run matches the old system''s register · The chief over Payroll signs it · Signed on the K12 Stack website';
+      due := null; link := '#/business_office/payroll?run=' || v_run;
+      return next;
+    end if;
+  end if;
+  return query
+    select 'state_report:' || r.id::text || ':' || f.feed_key, 'Sign: ' || c.name || ', ' || f.label,
+           format('Built %s · A manager in the department that feeds it signs · Signed on the K12 Stack website', to_char(r.built_at at time zone _tz(), 'FMMon FMDD')),
+           null::date, '#/core/reporting'
+      from report_runs r join report_collections c on c.id = r.collection and not c.fixture
+      join report_collection_feeds f on f.collection = r.collection
+     where r.status = 'Checked'
+       and not exists (select 1 from report_signoffs x where x.run = r.id and x.feed_key = f.feed_key)
+       and check_authority(me, 'core.report.sign', coalesce(dept_for(f.department_work), f.department_work), null, array[r.built_by]) is null;
+end $$;
+revoke all on function signoff_todo(jsonb) from public, anon, authenticated;
+select _register_provider('todo', 'core.signoffs', 'core', 'signoff_todo(jsonb)', 'Papers you sign on the website');
+
+-- The card: what it is, who signs it, and why it is signed on the website, not the phone.
+create or replace function signoff_review(p_args jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare k text := p_args ->> 'key'; kind text := split_part(k, ':', 1); item jsonb; who text; why text; after text; paper text;
+begin
+  select to_jsonb(x) into item from signoff_todo('{}') x where x.key = k;
+  if item is null then return null; end if;
+  case kind
+    when 'investment' then
+      paper := 'The investment report'; who := 'Each investment officer on the report date signs it.';
+      why := 'It is Business and Finance''s paper, so it is signed on the K12 Stack website, where the district keeps its tighter security for money.';
+      after := 'When every officer has signed, it is delivered to the board and the superintendent.';
+    when 'reconciliation' then
+      paper := 'The bank reconciliation'; who := 'Someone in the business office who didn''t release, bank or write receipts for the money on this statement signs it.';
+      why := 'It is Business and Finance''s paper, so it is signed on the K12 Stack website, where the district keeps its tighter security for money.';
+      after := 'Signing records the reconciliation for good. A signed reconciliation is final.';
+    when 'switch_over' then
+      paper := 'The cut-over checklist'; who := 'The chief over finance signs off the cut-over.';
+      why := 'It is Business and Finance''s paper, so it is signed on the K12 Stack website, where the district keeps its tighter security for money.';
+      after := 'Signing files the checklist as a sealed document. The district then works in K12 Stack.';
+    when 'payroll_cutover' then
+      paper := 'The payroll cut-over'; who := 'The chief over Payroll signs the cut-over.';
+      why := 'Payroll''s steps are signed on the K12 Stack website, where the district keeps its tighter security for Business and Finance.';
+      after := 'Then the chief over Payroll can turn real pay releases on.';
+    else
+      paper := 'A part of a state report'; who := 'A manager or above in the department that feeds this part signs it, never whoever built the run.';
+      why := 'A state report is sealed and filed from the website, so its parts are signed there too.';
+      after := 'When every part is signed, a manager seals the file and records the agency''s receipt.';
+  end case;
+  return jsonb_build_object(
+    'facts', jsonb_build_array(jsonb_build_array('Paper', item ->> 'title'), jsonb_build_array('Who signs', who), jsonb_build_array('Where', 'The K12 Stack website')),
+    'rec', _review_rec(jsonb_build_array(
+      jsonb_build_object('name', 'Your signature', 'ok', true, 'text', paper || ' is waiting on your signature.'),
+      jsonb_build_object('name', 'Where it is signed', 'ok', false, 'text', why, 'fix', 'Open it on the website to sign.')),
+      'Ready to sign', 'Read it before you sign', 'Sign it on the website'),
+    'next', jsonb_build_object('who', null, 'mine', false, 'text', after));
+end $$;
+revoke all on function signoff_review(jsonb) from public, anon, authenticated;
+select _register_provider('review', 'core.signoffs', 'core', 'signoff_review(jsonb)', 'A paper signed on the website');
 
 select _hand_functions_to_app();

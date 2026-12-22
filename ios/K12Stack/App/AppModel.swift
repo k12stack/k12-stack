@@ -984,7 +984,8 @@ final class AppModel {
             }
             guard phone.ready else { return .waiting(until: phone.usableFrom) }
             let reply = try await backend.call(.approval_challenge, ApprovalChallenge.args(item: item, note: note, phone: phone.id))
-            guard let challenge = ApprovalChallenge(json: reply, item: item) else {
+            // A signature (a timesheet, an agreement, 0299) says "Sign: ..." to Face ID, not "Approve: Sign: ...".
+            guard let challenge = ApprovalChallenge(json: reply, item: item, verb: ApprovalChallenge.verb(for: item)) else {
                 if reply["set_up"]?.bool == true {
                     signer.forget()
                     return .setUp(waitHours: status.waitHours)

@@ -2,12 +2,16 @@
 import { main, esc, money, num, day, when, ago, sel, act, bind, pill, status, bar, table, kpis, head, card, tabs,
          records, peopleNames, formDialog, openDialog, formData, $ } from '../ui.js';
 import { cleanlinessScreen } from '../facilities-cleanliness.js';
+import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Emergency'];
 const STATUSES = ['Open', 'Dispatched', 'In progress', 'On hold', 'Completed'];
 let woTab = 'Open', woCampus = '';
 const prioPill = p => pill(p, p === 'Emergency' ? 'bad' : p === 'High' ? 'warn' : '');
 const healthTone = h => h >= 80 ? 'ok' : h >= 65 ? 'warn' : 'bad';
+// How close an open work order is to its due time (Thomas, Dec 22): red past due, yellow due within 24 hours, green
+// with time to do it, on the row's left edge with the word. A finished one, or one with no due time, is plain.
+const woDue = w => w.status === 'Completed' ? null : dueStatus(w.due_at);
 
 async function categories() {
   const s = await sel('settings', 'value', q => q.eq('key', 'wo_categories'));
@@ -97,12 +101,14 @@ const pages = {
     const T = ['Open', 'Past deadline', 'Unassigned', 'Completed', 'All'];
     const shown = wo.filter(w => (!woCampus || w.location === woCampus) && (woTab === 'All' || (woTab === 'Open' ? w.status !== 'Completed'
       : woTab === 'Past deadline' ? S[w.id]?.sla === 'Breached' : woTab === 'Unassigned' ? !w.assigned_to && w.status !== 'Completed' : w.status === 'Completed')));
+    dueStyles();
     main().innerHTML = head('Work orders', 'Click a work order to update it, reassign it or issue parts.', '<button class="primary" id="new">New work order</button>') +
       `<div class="toolbar">${tabs(T, woTab)}<label class="inline">Campus <select id="campus"><option value="">All campuses</option>${R.$list('location').map(l => `<option value="${l.id}" ${l.id === woCampus ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label></div>` +
-      table(shown, [{ h: 'Id', html: w => `<a href="#" data-wo="${w.id}"><b>${esc(w.id)}</b></a>` }, { h: 'Problem', html: w => `<a href="#" data-wo="${w.id}">${esc(w.title)}</a><div class="small muted">${esc(w.kind)} · ${esc(w.category || '')}</div>` },
+      table(shown, [{ h: 'Id', html: w => `<a href="#" data-wo="${w.id}"><b>${esc(w.id)}</b></a>` }, { h: 'Problem', html: w => `<a href="#" data-wo="${w.id}">${esc(w.title)}</a><div class="small muted">${esc(w.kind)} · ${esc(w.category || '')}</div>${dueWord(woDue(w))}` },
         { h: 'Where', html: w => `${esc(R.$name(w.location).replace(' (demo)', ''))}<div class="small muted">${esc(w.room || '')}</div>` }, { h: 'Priority', html: w => prioPill(w.priority) },
         { h: 'Status', html: w => status(w.status) }, { h: 'Assigned', v: w => P[w.assigned_to] || '' }, { h: 'Opened', v: w => ago(w.created_at) },
-        { h: 'Deadline', html: w => S[w.id]?.sla && S[w.id].sla !== 'Not tracked' ? status(S[w.id].sla) : '<span class="muted small">—</span>' }], { empty: 'No work orders match.' });
+        { h: 'Deadline', html: w => S[w.id]?.sla && S[w.id].sla !== 'Not tracked' ? status(S[w.id].sla) : '<span class="muted small">—</span>' }],
+        { empty: 'No work orders match.', rowAttr: w => woDue(w) ? `class="${dueClass(woDue(w))}"` : '' });
     bind('.tabs button', 'click', (e, b) => { woTab = b.dataset.tab; pages['Work orders'](); });
     bind('#campus', 'change', (e, s) => { woCampus = s.value; pages['Work orders'](); });
     bind('[data-wo]', 'click', (e, a) => detail(a.dataset.wo));

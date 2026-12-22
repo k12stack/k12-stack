@@ -319,4 +319,55 @@ final class SignaturesTests: XCTestCase {
         XCTAssertEqual(Signatures.ToDo.words("This phone can approve with Face ID from Dec 23 at 9:00 AM. Until then, approve on the website."),
                        "This phone can approve with Face ID from Dec 23 at 9:00 AM. Until then, sign on the website.")
     }
+
+    // MARK: Every other signature in the work list (0299)
+
+    func testATimesheetIsSignedInTheWorkListWithFaceID() throws {
+        let item = WorkItem(source: "people.timesheet_sign", stack: "people", key: "timesheet:2026-12-13",
+                            title: "Sign: your timesheet for the week of Dec 13", detail: "32 hours", due: "2026-12-22", link: "#/hr/my-hr")
+        XCTAssertEqual(item.id, Signatures.ToDo.timesheetID(week: "2026-12-13"), "My time opens the same to-do")
+        let decision = try XCTUnwrap(Decision.make(for: item, tone: "ok", recommend: nil))
+        let sign = try XCTUnwrap(decision.option(.approve))
+        XCTAssertEqual(sign.label, "Sign")
+        XCTAssertTrue(sign.faceID, "signing takes Face ID")
+        XCTAssertEqual(sign.call, .submit_timesheet)
+        XCTAssertEqual(Decision.args(sign, item: item, reason: "")?["p_week"]?.string, "2026-12-13")
+        XCTAssertEqual(decision.option(.hold)?.label, "Not yet")
+        XCTAssertNil(decision.option(.decline), "a week is not declined")
+        XCTAssertEqual(Decision.done(sign), "Signed and sent to your supervisor.")
+        XCTAssertNil(ApprovalChallenge.verb(for: item), "Face ID says Sign:, not Approve: Sign:")
+        XCTAssertNil(OnTheWebsite.reason(for: item.source, key: item.key))
+    }
+
+    func testASupplementalAgreementIsSignedOrDeclinedInTheWorkList() throws {
+        let id = "5a9e0000-0000-4000-8000-0000000000a1"
+        let item = WorkItem(source: "learning.agreements", stack: "learning", key: "agreement:\(id)",
+                            title: "Sign: supplemental agreement, Write the Unit 5 lessons", detail: "", due: "2027-01-11", link: "#/learning/library")
+        XCTAssertEqual(item.id, Signatures.ToDo.agreementID(id))
+        let decision = try XCTUnwrap(Decision.make(for: item, tone: "warn", recommend: nil))
+        let sign = try XCTUnwrap(decision.option(.approve))
+        XCTAssertTrue(sign.faceID)
+        XCTAssertEqual(Decision.args(sign, item: item, reason: "")?["p_accept"]?.bool, true)
+        XCTAssertEqual(Decision.args(sign, item: item, reason: "")?["p_id"]?.string, id)
+        let decline = try XCTUnwrap(decision.option(.decline))
+        XCTAssertFalse(decline.faceID, "declining takes no Face ID")
+        XCTAssertFalse(decline.needsReason)
+        XCTAssertEqual(Decision.args(decline, item: item, reason: "")?["p_accept"]?.bool, false)
+        XCTAssertEqual(Decision.done(decline), "Declined. Whoever offered it is told.")
+        XCTAssertEqual(decision.recommended, .hold, "read it first")
+    }
+
+    func testTheWebsitesPapersAreSignedOnTheWebsite() {
+        func paper(_ key: String) -> WorkItem {
+            WorkItem(source: Signatures.ToDo.websiteSource, stack: "core", key: key, title: "Sign: a paper", detail: "", due: nil, link: "#/core/reporting")
+        }
+        for key in ["investment:IR-9", "reconciliation:BS-2", "switch_over:CO-1", "payroll_cutover:PR-101", "state_report:5a9e0000-0000-4000-8000-0000000000b1:people.staff"] {
+            XCTAssertNil(Decision.make(for: paper(key), tone: "bad", recommend: nil), "\(key): no phone signing")
+            XCTAssertEqual(ToDoReview.action(for: paper(key)), .web, key)
+            XCTAssertNotNil(OnTheWebsite.reason(for: Signatures.ToDo.websiteSource, key: key), key)
+        }
+        XCTAssertEqual(OnTheWebsite.reason(for: Signatures.ToDo.websiteSource, key: "payroll_cutover:PR-101"), OnTheWebsite.payroll)
+        XCTAssertEqual(OnTheWebsite.reason(for: Signatures.ToDo.websiteSource, key: "reconciliation:BS-2"), OnTheWebsite.businessAndFinance)
+        XCTAssertEqual(OnTheWebsite.reason(for: Signatures.ToDo.websiteSource, key: "state_report:x:y"), Signatures.ToDo.stateReport)
+    }
 }

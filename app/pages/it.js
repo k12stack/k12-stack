@@ -2,6 +2,7 @@
 // purchasing in stages (Director, Finance, IT purchaser) with a recommendation at every decision, the team map and access.
 import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card, tabs,
   peopleNames, formDialog, openDialog, formData, toast, $, rec } from '../ui.js';
+import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { accessPanel } from './access.js';
 import invPages from './it-inventory.js';
 import netPages from './it-network.js';
@@ -10,6 +11,10 @@ import cyberPages from './it-cyber.js';
 const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
 const STATUSES = ['New', 'Assigned', 'In progress', 'Waiting on parts', 'Waiting on requester', 'Resolved', 'Closed'];
 const CLOSED = ['Resolved', 'Closed'];
+// How close an open ticket is to its due time (Thomas, Dec 22): red past due, yellow due within 24 hours, green with
+// time to do it, on the row's left edge with the word. A resolved one, or one with no due time, is plain.
+const tDue = t => CLOSED.includes(t.status) ? null : dueStatus(t.due_at);
+const tDueRow = t => tDue(t) ? `class="${dueClass(tDue(t))}"` : '';
 const prio = p => pill(p, p === 'Critical' ? 'bad' : p === 'High' ? 'warn' : '');
 const campus = n => String(n || '').replace(' (demo)', '');
 let ticketTab = 'Open', ticketCampus = '', lastNearby = null;
@@ -210,13 +215,14 @@ const pages = {
     const shown = tickets.filter(t => (!ticketCampus || t.location === ticketCampus) && (ticketTab === 'All' ? true : ticketTab === 'Open' ? !CLOSED.includes(t.status)
       : ticketTab === 'Not dispatched' ? !t.assigned_to && !CLOSED.includes(t.status) : ticketTab === 'Past response time' ? S[t.id] === 'Breached'
       : ticketTab === 'Mine' ? t.assigned_to === me.person?.id && !CLOSED.includes(t.status) : CLOSED.includes(t.status)));
+    dueStyles();
     main().innerHTML = head('Tickets', 'Click a ticket to dispatch it, log time, use supplies or resolve it.', '<button class="primary" id="new">New ticket</button>') +
       `<div class="toolbar">${tabs(T, ticketTab)}<label class="inline">Campus <select id="campus"><option value="">All campuses</option>${R.$campuses().map(l => `<option value="${l.id}" ${l.id === ticketCampus ? 'selected' : ''}>${esc(campus(l.name))}</option>`).join('')}</select></label></div>` +
       table(shown, [{ h: 'Id', html: t => `<a href="#" data-t="${t.id}"><b>${esc(t.id)}</b></a>` },
-        { h: 'Problem', html: t => `<a href="#" data-t="${t.id}">${esc(t.title)}</a><div class="small muted">${esc(t.category)}${t.device ? ' · ' + esc(R[t.device]?.key || '') : ''}</div>` },
+        { h: 'Problem', html: t => `<a href="#" data-t="${t.id}">${esc(t.title)}</a><div class="small muted">${esc(t.category)}${t.device ? ' · ' + esc(R[t.device]?.key || '') : ''}</div>${dueWord(tDue(t))}` },
         { h: 'Where', html: t => `${esc(campus(R.$name(t.location)))}<div class="small muted">${esc(t.room || '')}</div>` }, { h: 'Priority', html: t => prio(t.priority) },
         { h: 'Status', html: t => status(t.status) }, { h: 'Assigned', v: t => P[t.assigned_to] || '' }, { h: 'Opened', v: t => ago(t.created_at) },
-        { h: 'Response', html: t => S[t.id] ? status(S[t.id]) : '' }], { empty: 'No tickets match.' });
+        { h: 'Response', html: t => S[t.id] ? status(S[t.id]) : '' }], { empty: 'No tickets match.', rowAttr: tDueRow });
     bind('.tabs button', 'click', (e, b) => { ticketTab = b.dataset.tab; pages.Tickets(); });
     bind('#campus', 'change', (e, s) => { ticketCampus = s.value; pages.Tickets(); });
     bind('[data-t]', 'click', (e, a) => detail(a.dataset.t, C));
@@ -231,6 +237,7 @@ const pages = {
     const sharing = s?.sharing && new Date(s.sharing_until) > new Date();
     const demo = ['demo', 'sandbox'].includes(me.org?.kind);
     const running = time.find(e => e.person_id === myId);
+    dueStyles();
     main().innerHTML = head('My work', 'Your tickets, your timer and, if you choose, your location so the system can point out other open tickets nearby.') +
       (running ? `<div class="notice ok">Timer running on <a href="#" data-t="${running.ticket}"><b>${esc(running.ticket)}</b></a> since ${when(running.started_at)}.</div>` : '') +
       `<div class="cols">` + card('Location sharing', `
@@ -247,8 +254,8 @@ const pages = {
         : `<div class="empty">${sharing ? 'Send your location to see open tickets nearby.' : 'Turn on location sharing to see open tickets near you.'}</div>`) + `</div>` +
       card('Assigned to me', table(tickets, [{ h: 'Ticket', html: t => `<a href="#" data-t="${t.id}"><b>${esc(t.id)}</b> ${esc(t.title)}</a>` },
         { h: 'Where', v: t => `${campus(R.$name(t.location))}${t.room ? ' · ' + t.room : ''}` }, { h: 'Priority', html: t => prio(t.priority) }, { h: 'Status', html: t => status(t.status) },
-        { h: 'Due', v: t => when(t.due_at) }, { h: '', html: t => C.has('technology.ticket.work') ? (running?.ticket === t.id ? `<button class="primary sm" data-stop="${t.id}">Stop timer</button>` : `<button class="ghost sm" data-start="${t.id}">Start timer</button>`) : '' }],
-        { empty: 'Nothing assigned to you.' }));
+        { h: 'Due', html: t => `${esc(when(t.due_at))}${dueWord(tDue(t))}` }, { h: '', html: t => C.has('technology.ticket.work') ? (running?.ticket === t.id ? `<button class="primary sm" data-stop="${t.id}">Stop timer</button>` : `<button class="ghost sm" data-start="${t.id}">Start timer</button>`) : '' }],
+        { empty: 'Nothing assigned to you.', rowAttr: tDueRow }));
     bind('[data-t]', 'click', (e, a) => detail(a.dataset.t, C));
     bind('#share', 'submit', async (e, f) => { if (await act('set_location_sharing', { p_on: true, p_hours: +formData(f).h }, 'Location sharing is on')) { if (!demo) sendDeviceLocation(); } });
     bind('#stopshare', 'click', async () => { lastNearby = null; await act('set_location_sharing', { p_on: false, p_hours: null }, 'Location sharing is off. Your point was deleted.'); });

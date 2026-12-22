@@ -73,4 +73,19 @@ final class DueColorsTests: XCTestCase {
         XCTAssertNil(items[1].deadline)
         XCTAssertNil(items[1].dueStatus(now: at("2026-12-22T20:00:00Z")), "no due date: a plain card")
     }
+
+    func testWorkOrdersAndTicketsTakeTheSameColorsUntilTheyAreDone() {
+        let now = at("2026-12-22T12:00:00Z")
+        var order = WorkOrder(id: "WO-1", title: "Leak", dueAt: at("2026-12-22T18:00:00Z"))
+        XCTAssertEqual(order.dueStatus(now: now), .dueSoon)
+        order.dueAt = at("2026-12-22T08:00:00Z")
+        XCTAssertEqual(order.dueStatus(now: now), .pastDue)
+        order.status = "Completed"
+        XCTAssertNil(order.dueStatus(now: now), "a finished work order has no color")
+        XCTAssertNil(WorkOrder(id: "WO-2", title: "No deadline").dueStatus(now: now))
+        var ticket = ITTicket(id: "IT-1", title: "Projector", dueAt: at("2026-12-26T12:00:00Z"))
+        XCTAssertEqual(ticket.dueStatus(now: now), .onTrack)
+        ticket.status = "Resolved"
+        XCTAssertNil(ticket.dueStatus(now: now))
+    }
 }

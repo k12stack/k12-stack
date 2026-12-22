@@ -8,13 +8,16 @@ struct WorkOrdersView: View {
 
     var body: some View {
         List {
-            GlassRows {
+            // Each row on its own pane, with its due color on the edge (0299): red past due, yellow due within 24
+            // hours, green with time to do it.
+            Group {
                 if let list = model.workOrders {
                     if let next = list.next {
                         Section("Next up") {
                             NavigationLink(value: Route.workOrder(next.id)) {
                                 WorkOrderRow(order: next, showsAssignee: false)
                             }
+                            .listRowBackground(RowPane(due: next.dueStatus()))
                         }
                     }
                     let later = Array(list.open.dropFirst())
@@ -24,6 +27,7 @@ struct WorkOrdersView: View {
                                 NavigationLink(value: Route.workOrder(order.id)) {
                                     WorkOrderRow(order: order, showsAssignee: false)
                                 }
+                                .listRowBackground(RowPane(due: order.dueStatus()))
                             }
                         }
                     }
@@ -31,6 +35,7 @@ struct WorkOrdersView: View {
                         Section {
                             Text("Nothing is assigned to you right now.")
                                 .foregroundStyle(.secondary)
+                                .listRowBackground(RowPane())
                         }
                     }
                     if list.mayAssign, !list.waiting.isEmpty {
@@ -39,6 +44,7 @@ struct WorkOrdersView: View {
                                 NavigationLink(value: Route.workOrder(order.id)) {
                                     WorkOrderRow(order: order, showsAssignee: false)
                                 }
+                                .listRowBackground(RowPane(due: order.dueStatus()))
                             }
                         } header: {
                             Text("New, nobody has them")
@@ -52,6 +58,7 @@ struct WorkOrdersView: View {
                                 NavigationLink(value: Route.workOrder(order.id)) {
                                     WorkOrderRow(order: order, showsAssignee: false)
                                 }
+                                .listRowBackground(RowPane(due: order.dueStatus()))
                             }
                         }
                     }
@@ -59,6 +66,7 @@ struct WorkOrdersView: View {
                     Section {
                         Text("Work orders are not part of your job here.")
                             .foregroundStyle(.secondary)
+                            .listRowBackground(RowPane())
                     }
                 }
             }
@@ -90,6 +98,10 @@ struct WorkOrderRow: View {
                     Text(order.deadline)
                         .font(.footnote)
                         .foregroundStyle(Tone.color(order.tone))
+                }
+                if let due = order.dueStatus() {
+                    DueBadge(status: due, due: nil)
+                        .padding(.top, 2)
                 }
                 if showsAssignee, let who = order.assignee, !who.isEmpty {
                     Text("Assigned to \(who)")

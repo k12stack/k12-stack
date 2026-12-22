@@ -782,7 +782,6 @@ struct CampusMyHRView: View {
     @State private var accommodating = false
     @State private var settingPin = false
     @State private var confirmItem: CampusScreens.OnboardingItem?
-    @State private var signWeek: CampusScreens.Timesheet?
     @State private var withdrawing: CampusScreens.LeaveRecord?
 
     var body: some View {
@@ -850,23 +849,10 @@ struct CampusMyHRView: View {
             }
             Button("Not yet", role: .cancel) {}
         }
-        .confirmationDialog("Sign this week and send it to your supervisor?", isPresented: signShown, titleVisibility: .visible,
-                            presenting: signWeek) { sheet in
-            Button("Sign the week of \(CampusScreens.dayWords(sheet.weekStart))") {
-                Task { await sign(sheet) }
-            }
-            Button("Not yet", role: .cancel) {}
-        } message: { sheet in
-            Text(sheet.hoursWords + ". Your supervisor approves it and payroll pays the regular and overtime hours.")
-        }
     }
 
     private var confirmShown: Binding<Bool> {
         Binding(get: { confirmItem != nil }, set: { if !$0 { confirmItem = nil } })
-    }
-
-    private var signShown: Binding<Bool> {
-        Binding(get: { signWeek != nil }, set: { if !$0 { signWeek = nil } })
     }
 
     @ViewBuilder private func content(_ h: CampusScreens.MyHR) -> some View {
@@ -969,8 +955,11 @@ struct CampusMyHRView: View {
                             }
                             if sheet.canSign(weekAgo: weekAgo) {
                                 Spacer()
-                                Button("Sign") { signWeek = sheet }
-                                    .buttonStyle(.borderless)
+                                // Signed in the work list with Face ID, like every signature (0299).
+                                NavigationLink(value: Route.toDo(Signatures.ToDo.timesheetID(week: sheet.weekStart))) {
+                                    Label("Sign with Face ID", systemImage: "faceid").font(.footnote)
+                                }
+                                .buttonStyle(.borderless)
                             }
                         }
                     }
@@ -1113,16 +1102,6 @@ struct CampusMyHRView: View {
         }
     }
 
-    private func sign(_ sheet: CampusScreens.Timesheet) async {
-        do {
-            let result = CampusScreens.outcome(try await Backend.shared.call(.submit_timesheet, .object(["p_week": .string(sheet.weekStart)])),
-                                               "Signed and sent to your supervisor.")
-            signWeek = nil
-            if result.ok { done(result.words) } else { problem = result.words }
-        } catch {
-            problem = Assistant.message(error)
-        }
-    }
 }
 
 /// How an absence was counted, or how a week adds up, line by line (leave_explainer, timesheet_explainer).
