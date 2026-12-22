@@ -4,6 +4,7 @@
 import { main, esc, money, day, rpc, act, bind, pill, table, kpis, head, card, tabs, sel, formDialog, openDialog, toast } from './ui.js';
 import { code39Svg } from './code39.js';
 import { keepPunch, keptCount, sendKept } from './kiosk-keep.js';
+import './time-style.js';
 
 const list = v => Array.isArray(v) ? v : [];
 export const hrs = n => (+n || 0).toFixed(2).replace(/\.?0+$/, '');
