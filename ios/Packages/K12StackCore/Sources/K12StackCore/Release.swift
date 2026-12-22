@@ -131,12 +131,6 @@ public struct ReleaseChallenge: Sendable, Equatable {
     /// The bytes the phone signs: the challenge's text, exactly as the district wrote it.
     public var message: Data { Data(payload.utf8) }
 
-    /// The word Face ID starts with for a to-do: none for a signature, whose title already starts "Sign:" (a timesheet,
-    /// a supplemental agreement, 0299), "Approve" for anything else.
-    public static func verb(for item: WorkItem) -> String? {
-        item.title.hasPrefix("Sign:") ? nil : "Approve"
-    }
-
     public func isExpired(at now: Date = Date()) -> Bool {
         guard let expiresAt else { return false }
         return expiresAt <= now
@@ -202,6 +196,12 @@ public enum PaymentRelease {
 /// The district's challenge for one approval. The phone signs `message` after Face ID.
 public struct ApprovalChallenge: Sendable, Equatable {
     public static let version = "k12stack-approve-v1"
+
+    /// The word Face ID starts with for a to-do: none for a signature, whose title already starts "Sign:" (a timesheet,
+    /// a supplemental agreement, 0299), "Approve" for anything else.
+    public static func verb(for item: WorkItem) -> String? {
+        item.title.hasPrefix("Sign:") ? nil : "Approve"
+    }
 
     public let id: String
     public let payload: String
