@@ -287,16 +287,6 @@ button.big { padding: 12px 18px; font-size: 16px; min-height: 48px; }
 .pick.soon { opacity: .6; }
 .pick.soon input { cursor: not-allowed; }
 
-/* ---------- HR kiosk: big, simple, readable across a room ---------- */
-.kiosk { max-width: 520px; margin: 16px auto; text-align: center; }
-.kclock { font-family: var(--head); font-size: 56px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); margin: 8px 0 16px; font-variant-numeric: tabular-nums; }
-.kform { display: grid; gap: 12px; text-align: left; }
-.kform input { font-size: 24px; padding: 12px; }
-.kform button { font-size: 20px; padding: 14px; }
-.kmsg { min-height: 64px; margin-top: 16px; padding: 14px; border-radius: 10px; font-size: 20px; font-weight: 600; }
-.kmsg.ok { background: var(--success-subtle); color: var(--success); }
-.kmsg.bad { background: var(--danger-subtle); color: var(--danger); }
-
 /* ---------- recommendations (verdict + reasons behind the (i) button) ---------- */
 .rec { border: 1px solid var(--line); border-left: 3px solid var(--success); border-radius: 10px; background: var(--surface); padding: 12px 14px; margin: 12px 0; }
 .rec.warn { border-left-color: var(--warning); } .rec.bad { border-left-color: var(--danger); }
