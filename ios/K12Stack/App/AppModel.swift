@@ -10,6 +10,8 @@ struct Me: Equatable, Sendable {
     var district: String
     var signedIn: Bool
     var email: String?
+    /// The person's id from whoami, so what the phone keeps for one person is never shown for another.
+    var person: String? = nil
 }
 
 /// One line of the conversation on the home screen.
@@ -188,10 +190,18 @@ final class AppModel {
     /// "Your technician is on site" is on for this person (the server's switch; nil until read).
     private(set) var arrivalNoticesOn = false
     private var arrivalRead = false
+    /// Which sign-in the lists on screen belong to. It moves on whenever the person signs out, a demo login is
+    /// picked or the person changes, so a reply that comes back for an earlier sign-in is dropped instead of being
+    /// shown, kept or announced under the next one.
+    private var signInGeneration = 0
+    /// True while the lists still belong to the sign-in that asked for them.
+    private func stillSignedIn(_ generation: Int) -> Bool { generation == signInGeneration && phase == .ready }
 
     /// Reads the technician's own switch, and starts or stops watching to match it.
     func loadArrivalNotices() async {
-        guard let reply = try? await backend.call(.arrival_notices, .object([:])), reply["allowed"]?.bool == true else { return }
+        let generation = signInGeneration
+        guard let reply = try? await backend.call(.arrival_notices, .object([:])), reply["allowed"]?.bool == true,
+              stillSignedIn(generation) else { return }
         arrivalNoticesOn = reply["on"]?.bool ?? false
         if !arrivalNoticesOn { await ArrivalWatcher.shared.stop() }
     }
@@ -261,6 +271,9 @@ final class AppModel {
     // MARK: Start
 
     func boot() async {
+        // A copy kept by a build before this one has no person on it, so the phone can't tell whose it is: it goes.
+        // Changes waiting to be sent are kept; the server checks each one as the person signed in when it is sent.
+        if let copy = OfflineStore.copy, copy.person == nil { OfflineStore.copy = nil }
         guard LocalSettings.serverAddress != nil else {
             phase = .setup
             return
@@ -303,13 +316,19 @@ final class AppModel {
                 return
             }
             let session = await backend.session()
-            me = Me(
+            let found = Me(
                 name: who["person"]?["name"]?.string ?? "",
                 roleLabel: who["role_label"]?.string ?? who["person"]?["title"]?.string ?? "",
                 district: who["org"]?["name"]?.string ?? who["district"]?.string ?? "",
                 signedIn: signedIn,
-                email: who["email"]?.string ?? session?.email
+                email: who["email"]?.string ?? session?.email,
+                person: who["person"]?["id"]?.string
             )
+            // Someone else on this phone (another demo login, a switched hat): nothing of the last person's stays.
+            if me?.person != found.person || me == nil {
+                forgetPersonOnScreen()
+            }
+            me = found
             note = nil
             phase = .ready
             await reload()
@@ -329,9 +348,11 @@ final class AppModel {
 
     /// Opens the app from the copy kept on the phone when there is no signal. False when there is no copy to show.
     private func showOffline() async -> Bool {
-        guard await backend.session() != nil, let copy = OfflineStore.copy, copy.isUsable() else { return false }
+        guard await backend.session() != nil, let copy = OfflineStore.copy, copy.isUsable(), copy.person != nil,
+              me == nil || me?.person == copy.person else { return false }
         if me == nil {
-            me = Me(name: copy.name, roleLabel: copy.roleLabel, district: copy.district, signedIn: true, email: copy.email)
+            me = Me(name: copy.name, roleLabel: copy.roleLabel, district: copy.district, signedIn: true, email: copy.email,
+                    person: copy.person)
         }
         useCopy(copy)
         phase = .ready
@@ -341,6 +362,7 @@ final class AppModel {
     private func useCopy(_ copy: OfflineCopy) {
         let pending = OfflineStore.pending
         if let saved = copy.work { work = WorkItem.list(from: saved) }
+        if let saved = copy.areas { areas = AppArea.list(saved) }
         workOrders = copy.workOrderList(pending: pending)
         offlineWords = copy.offlineWords()
         waitingChanges = pending.count
@@ -348,8 +370,10 @@ final class AppModel {
 
     /// Keeps what the server just sent, so the app still opens without a signal.
     private func keepCopy(_ change: (inout OfflineCopy) -> Void) {
-        guard let me, phase == .ready else { return }
-        var copy = OfflineStore.copy ?? OfflineCopy(name: me.name, roleLabel: me.roleLabel, district: me.district, email: me.email)
+        guard let me, let person = me.person, phase == .ready else { return }
+        // A copy kept for someone else is started over, never added to.
+        var copy = OfflineStore.copy.flatMap { $0.belongs(to: person) ? $0 : nil }
+            ?? OfflineCopy(name: me.name, roleLabel: me.roleLabel, district: me.district, email: me.email, person: person)
         copy.name = me.name
         copy.roleLabel = me.roleLabel
         copy.district = me.district
@@ -391,24 +415,42 @@ final class AppModel {
         return (person["level"]?.number ?? 0) < 6
     }
 
+    /// Everything on screen that belongs to one person, cleared at once, and every reply still on its way for them
+    /// dropped when it comes. Used whenever the person signs out or someone else signs in.
+    private func forgetPersonOnScreen() {
+        signInGeneration += 1
+        work = []
+        offers = []
+        entries = []
+        workOrders = nil
+        itTickets = nil
+        areas = []
+        sharing = nil
+        path = []
+        card = nil
+        cardLead = ""
+        offlineWords = nil
+        waitingChanges = 0
+        lastActWaited = false
+        offlineProblem = nil
+        campusesIndexed = false
+        arrivalRead = false
+        arrivalNoticesOn = false
+        mileageShown = []
+        lastShared = nil
+        quietUntil = nil
+        photoCache.removeAll()
+        clearPending()
+    }
+
     private func showSignIn(_ why: String?, keepOffline: Bool = false) async {
+        forgetPersonOnScreen()
+        me = nil
         await Glances.clear()
         await SpotlightIndex.clear()
-        campusesIndexed = false
         ApprovalNotifier.forgetAll()
         // Without a signal the person may still be the one signed in, with changes waiting to send.
         if !keepOffline { OfflineStore.forgetAll() }
-        photoCache.removeAll()
-        offlineWords = nil
-        waitingChanges = 0
-        me = nil
-        sharing = nil
-        entries = []
-        work = []
-        offers = []
-        workOrders = nil
-        path = []
-        clearPending()
         note = why
         let found = await backend.providers()
         serverUnreachable = found == nil
@@ -419,36 +461,58 @@ final class AppModel {
 
     /// What is waiting on the person and what they can ask, fresh from the server.
     func reload() async {
+        let generation = signInGeneration
         do {
             let reply = try await backend.call(.my_work, .object([:]))
+            // Signed out, or someone else signed in, while this was on its way: it isn't theirs to see.
+            guard stillSignedIn(generation) else { return }
             work = WorkItem.list(from: reply)
             keepCopy { $0.work = reply }
             // The person sees the list now, so nothing on it needs a notification later.
             await ApprovalNotifier.noticed(work, inBackground: false)
         } catch where Outbox.isOffline(error) {
-            if let copy = OfflineStore.copy, copy.isUsable() { useCopy(copy) } else { offlineWords = "You're offline." }
+            guard stillSignedIn(generation) else { return }
+            if let copy = OfflineStore.copy, copy.isUsable(), copy.belongs(to: me?.person) {
+                useCopy(copy)
+            } else {
+                offlineWords = "You're offline."
+            }
             return
         } catch {}
+        guard stillSignedIn(generation) else { return }
         offlineWords = nil
+        // The Areas list doesn't wait on the rest: it is asked for now, beside the other lists, not after them.
+        let areasLoaded = Task { await loadAreas() }
         await sendWaiting()
-        if let found = try? await assistant.offers() {
+        if let found = try? await assistant.offers(), stillSignedIn(generation) {
             offers = found
         }
+        guard stillSignedIn(generation) else { return }
         if !arrivalRead {
             arrivalRead = true
             await loadArrivalNotices()
         }
-        await loadWorkOrders()
-        await loadITTickets()
+        let workOrdersLoaded = Task { await loadWorkOrders() }
+        let ticketsLoaded = Task { await loadITTickets() }
         await loadSharing()
-        await loadAreas()
+        await workOrdersLoaded.value
+        await ticketsLoaded.value
+        await areasLoaded.value
+        guard stillSignedIn(generation) else { return }
         showDueMileage()
     }
 
-    /// The person's Areas list. A district whose database is older than the app has none yet.
+    /// The person's Areas list. A district whose database is older than the app has none yet. The list kept from the
+    /// last time shows at once, for the same person only, and the fresh one replaces it when it comes.
     func loadAreas() async {
-        guard let reply = try? await backend.call(.my_app_areas, .object([:])) else { return }
+        let generation = signInGeneration
+        if areas.isEmpty, let me, let copy = OfflineStore.copy, copy.belongs(to: me.person),
+           let saved = copy.areas {
+            areas = AppArea.list(saved)
+        }
+        guard let reply = try? await backend.call(.my_app_areas, .object([:])), stillSignedIn(generation) else { return }
         areas = AppArea.list(reply)
+        keepCopy { $0.areas = reply }
     }
 
     // MARK: Sharing location with supervisors
@@ -456,7 +520,8 @@ final class AppModel {
     /// Asks the server about the person's sharing. If the server says it is off (turned off on another phone, by the
     /// district, or never on), this phone stops too. It is never turned on here without the person's tap.
     func loadSharing() async {
-        guard let reply = try? await backend.call(.my_location_sharing, .object([:])) else { return }
+        let generation = signInGeneration
+        guard let reply = try? await backend.call(.my_location_sharing, .object([:])), stillSignedIn(generation) else { return }
         let found = LocationSharing(json: reply)
         sharing = found
         if mileage.sharing, !(found.allowed && found.on) {
@@ -588,21 +653,30 @@ final class AppModel {
 
     /// The person's work orders. Nil when the stack is off for them or they have no part in it.
     func loadWorkOrders() async {
+        let generation = signInGeneration
         let reply: JSONValue
         do {
             reply = try await backend.call(.my_work_orders, .object([:]))
         } catch {
-            if Outbox.isOffline(error), let copy = OfflineStore.copy, copy.isUsable() {
+            if Outbox.isOffline(error), stillSignedIn(generation), let copy = OfflineStore.copy, copy.isUsable(),
+               copy.belongs(to: me?.person) {
                 workOrders = copy.workOrderList(pending: OfflineStore.pending)
             }
             return
         }
+        guard stillSignedIn(generation) else { return }
         keepCopy { $0.workOrders = reply }
         let list = WorkOrderList(json: reply)
         workOrders = list.allowed ? list : nil
         // The Home Screen counts, the Lock Screen job and Spotlight follow what was just read.
         await Glances.update(work: work, orders: workOrders)
         await SpotlightIndex.update(orders: workOrders)
+        guard stillSignedIn(generation) else {
+            // The person changed while the widgets were being written: take what was written back down.
+            await Glances.clear()
+            await SpotlightIndex.clear()
+            return
+        }
         // Arrival notices on: watch the campuses of this technician's open work orders, and only those.
         if arrivalNoticesOn, let list = workOrders {
             await ArrivalWatcher.shared.watch(ArrivalPlan.campuses(from: list))
@@ -616,8 +690,10 @@ final class AppModel {
     // MARK: IT tickets (Technology 0253)
 
     func loadITTickets() async {
+        let generation = signInGeneration
         do {
             let list = ITTicketList(json: try await backend.call(.my_it_tickets, .object([:])))
+            guard stillSignedIn(generation) else { return }
             itTickets = list.allowed ? list : nil
             await SpotlightIndex.update(tickets: list)
         } catch {
@@ -635,8 +711,9 @@ final class AppModel {
 
     func workOrderCard(_ id: String) async -> WorkOrderCard {
         do {
+            let generation = signInGeneration
             let reply = try await backend.call(.work_order_card, WorkOrderArgs.card(id))
-            keepCopy { $0.keep(card: reply, for: id) }
+            if stillSignedIn(generation) { keepCopy { $0.keep(card: reply, for: id) } }
             return WorkOrderCard(json: reply)
         } catch {
             if Outbox.isOffline(error), let copy = OfflineStore.copy,
@@ -1305,13 +1382,8 @@ final class AppModel {
         OfflineStore.forgetAll()
         photoCache.removeAll()
         SharedPhoto.forget()
+        forgetPersonOnScreen()
         me = nil
-        entries = []
-        work = []
-        offers = []
-        workOrders = nil
-        path = []
-        clearPending()
         phase = .setup
     }
 
@@ -1341,6 +1413,8 @@ final class AppModel {
     }
 
     func startDemo(_ person: DemoPerson) async {
+        forgetPersonOnScreen()
+        me = nil
         phase = .loading
         do {
             try await backend.signInAsVisitor()
@@ -1356,6 +1430,9 @@ final class AppModel {
     }
 
     func signOut() async {
+        let wasSignedIn = me?.signedIn == true
+        // Nothing of this person's stays on screen while signing out, and nothing still on its way is shown later.
+        forgetPersonOnScreen()
         phase = .loading
         waitingLink = nil
         await Glances.clear()
@@ -1373,7 +1450,8 @@ final class AppModel {
         OfflineStore.forgetAll()
         photoCache.removeAll()
         SharedPhoto.forget()
-        if me?.signedIn == true {
+        me = nil
+        if wasSignedIn {
             await backend.signOut()
         } else {
             _ = try? await backend.call(.end_demo, .object([:]))
@@ -1399,7 +1477,7 @@ final class AppModel {
         } else if let place = Destination.match(said) {
             await go(place)
         } else {
-            let turn = await assistant.start(said)
+            let turn = await assistant.start(said, known: offers)
             guard case .unknown = turn else { return take(turn, afterSend: false) }
             if let found = await AppleIntelligence.answers(for: said, assistant: assistant, language: language) {
                 // The words placed nothing. Apple Intelligence on this phone looked up the person's own answers;

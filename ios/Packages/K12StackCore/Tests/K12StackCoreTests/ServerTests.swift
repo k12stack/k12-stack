@@ -288,7 +288,9 @@ final class ServerTests: XCTestCase {
         let auth = ServerError.from(status: 400, body: Data(#"{"error": "invalid_grant", "error_description": "Invalid Refresh Token"}"#.utf8))
         XCTAssertEqual(auth.message, "Invalid Refresh Token")
         XCTAssertFalse(auth.isMissingFunction)
-        XCTAssertEqual(ServerError.from(status: 500, body: Data()).message, "K12 Stack answered with an error (500).")
+        // A bare server error is shown in plain words, not as a status number.
+        XCTAssertEqual(ServerError.from(status: 500, body: Data()).message,
+                       "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.")
         XCTAssertEqual(ServerError.signedOut.message, "Open K12 Stack and sign in first.")
     }
 

@@ -183,6 +183,43 @@ final class AssistantTests: XCTestCase {
         XCTAssertEqual(help, "I can walk you through: report a facilities problem; request time off; request a purchase. Say what you need in your own words.")
     }
 
+    // Dec 21: "It's cold in here" showed "canceling statement due to statement timeout" because the answers list ran
+    // past the server's time limit. A request still goes through, and a database error is never shown raw.
+    func testARequestStillStartsWhenTheAnswersRunOutOfTime() async {
+        let server = Fixtures.server { function, _ in
+            guard function == .my_answers else { return nil }
+            throw ServerError.rejected(status: 500, code: "57014", message: "canceling statement due to statement timeout")
+        }
+        let assistant = Fixtures.assistant(server, myRoom: Fixtures.myRoom)
+        let turn = await assistant.start("It's cold in here")
+        if case let .refused(message) = turn { return XCTFail("The request stopped: \(message)") }
+        if case .unknown = turn { return XCTFail("The request wasn't placed") }
+    }
+
+    func testTheAskUsesTheOffersAlreadyLoaded() async {
+        let server = Fixtures.server()
+        let assistant = Fixtures.assistant(server, myRoom: Fixtures.myRoom)
+        let loaded = try? await assistant.offers()
+        let before = server.calls.filter { $0.function == .my_answers }.count
+        guard case .check = await assistant.start("It's cold in my room", known: loaded ?? []) else { return XCTFail("Expected a check card") }
+        XCTAssertEqual(server.calls.filter { $0.function == .my_answers }.count, before, "the ask doesn't load the answers again")
+    }
+
+    func testADatabaseErrorIsNeverShownRaw() {
+        XCTAssertEqual(ServerError.rejected(status: 500, code: "57014", message: "canceling statement due to statement timeout").message,
+                       "K12 Stack took too long to answer. Try again in a moment.")
+        XCTAssertEqual(ServerError.rejected(status: 400, code: "42883", message: "function foo(integer) does not exist").message,
+                       "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.")
+        XCTAssertEqual(ServerError.rejected(status: 403, code: "42501", message: "permission denied for function payroll_app").message,
+                       "You don't have access to that in K12 Stack.")
+        XCTAssertEqual(ServerError.rejected(status: 504, code: nil, message: "K12 Stack answered with an error (504).").message,
+                       "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.")
+        // What a stack wrote for people is kept as it is.
+        XCTAssertEqual(ServerError.rejected(status: 400, code: "P0001", message: "Enter a first day and a last day on or after it.").message,
+                       "Enter a first day and a last day on or after it.")
+        XCTAssertEqual(ServerError.rejected(status: 400, code: nil, message: "Invalid login credentials").message, "Invalid login credentials")
+    }
+
     func testANetworkFailureIsSaidPlainly() async {
         let server = Fixtures.server { _, _ in throw ServerError.transport("The network is offline.") }
         let turn = await Fixtures.assistant(server).start("Am I low on any stock")

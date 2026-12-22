@@ -850,10 +850,27 @@ public enum ServerError: Error, Equatable, Sendable {
         switch self {
         case .notSetUp: return "Open K12 Stack and add your district's server first."
         case .signedOut: return "Open K12 Stack and sign in first."
-        case let .rejected(_, _, message): return message
+        case let .rejected(status, code, message): return Self.plain(status: status, code: code, message: message)
         case let .transport(message): return "I could not reach K12 Stack. \(message)"
         case .unreadable: return "K12 Stack sent an answer I could not read."
         }
+    }
+
+    /// What a person reads when the server says no. A message a stack wrote for people (raised as P0001 and the like,
+    /// or a refusal from sign-in) is shown as it is. The database's own errors, such as a call that ran past its time
+    /// limit or a broken query, are never shown raw: they become plain words and a way forward.
+    public static func plain(status: Int, code: String?, message: String) -> String {
+        let code = code ?? ""
+        if code == "57014" || message.localizedCaseInsensitiveContains("statement timeout")
+            || message.localizedCaseInsensitiveContains("canceling statement") {
+            return "K12 Stack took too long to answer. Try again in a moment."
+        }
+        if code == "42501" || message.localizedCaseInsensitiveContains("permission denied") {
+            return "You don't have access to that in K12 Stack."
+        }
+        if code.hasPrefix("P0") { return message }
+        if code.isEmpty && status < 500 { return message }
+        return "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team."
     }
 
     /// The server has no such function yet (a database older than the app expects).
