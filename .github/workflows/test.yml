@@ -4,8 +4,9 @@
 # A branch with a pull request is tested once, by the pull request; pushing to it no longer starts a second run.
 # A branch without one can be tested by hand (Actions > tests > Run workflow), which runs everything.
 #
-# The SQL tests take the better part of an hour, so they run only when something they read has changed
-# (scripts/ci-database-changed.sh says what that is and what it compares with). The other tests always run.
+# The SQL tests are split over four machines (core/tests/run.mjs), each running several files at a time. They run only
+# when something they read has changed (scripts/ci-database-changed.sh says what that is and what it compares with).
+# The other tests always run.
 # On main the comparison is with release, so a database change is never released without them passing, and
 # Apply migrations runs them again before anything reaches the live database.
 name: tests
@@ -19,6 +20,28 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Secret scan
+        run: bash scripts/check-secrets.sh
+      - name: Knowledge base and legal baseline checks
+        run: npm run test:kb
+      - name: JavaScript tests
+        run: npm run test:js
+
+  # Every SQL test file runs in exactly one part (core/tests/run.test.mjs checks that, and that the parts add up).
+  # A part that fails doesn't stop the others, so one run lists every failure. When nothing the SQL tests read has
+  # changed, each part ends after saying so.
+  sql:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    name: sql (${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:17   # production runs Postgres 17
@@ -30,6 +53,7 @@ jobs:
       PGHOST: localhost
       PGUSER: postgres
       PGPASSWORD: postgres
+      SQL_TEST_SHARD: ${{ matrix.part }}/4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,18 +61,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Secret scan
-        run: bash scripts/check-secrets.sh
-      - name: Knowledge base and legal baseline checks
-        run: npm run test:kb
       - name: Did anything the SQL tests read change?
         id: database
         run: bash scripts/ci-database-changed.sh
       - name: SQL tests
         if: steps.database.outputs.run != 'false'   # anything but a clear "no" runs them
         run: bash core/tests/run.sh
-      - name: JavaScript tests
-        run: npm run test:js
 
   # The screen tests: every stack and screen in Chromium against the recorded demo snapshot (app/tests/smoke.mjs).
   # No database: the snapshot and app/tests/rpc-fixtures.js stand in for it.
@@ -69,7 +87,7 @@ jobs:
   # Fast-forwards release to the commit that just passed on main. Vercel's production branch is release, so a red main
   # never reaches production. A non-fast-forward (someone pushed to release by hand) fails loudly instead of overwriting.
   release:
-    needs: [test, screens]
+    needs: [test, sql, screens]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

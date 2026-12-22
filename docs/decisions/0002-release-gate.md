@@ -29,3 +29,11 @@ The SQL tests build a database from every migration for each test file and take 
 - On `main` the comparison is with `release`, the last commit where every test passed. A database change therefore cannot move `release` without the SQL tests passing on `main`, and a failing one runs again on each push until it is fixed.
 - Apply migrations is unchanged: it runs the SQL tests on the commit before anything reaches the live database.
 - Editing the workflow file alone does not start the SQL tests. Run the workflow by hand to try a change to it.
+
+## Update, 2026-12-22: the SQL tests build the database once (owner's request)
+By then the SQL tests took two hours on `main` and up to four on the pull requests being held. More than half of that went to building the same database again for each file, one file after another.
+- `core/tests/run.sh` builds the database from the migrations once and gives each file its own copy. The demo seed files that several demo tests start with are loaded once too. How it works is at the top of `core/tests/run.mjs`.
+- Files run side by side, and on GitHub they are split over four machines (the `sql` job). `core/tests/run.test.mjs` checks that every file is in exactly one part. `release` waits for all four, so one failing file still stops it.
+- Every file runs even after one fails, and the failures are listed together. A migration that prints an error now fails the run; before, it was reported and passed as long as the test file itself was clean.
+- Apply migrations and Rebuild project run every file on one machine, as before, several at a time.
+- `core/tests/sql-times.json` holds how long each file takes, only to start the slowest first and split the work evenly. Refresh it now and then with `core/tests/run.sh --save-times`; a file it doesn't list still runs.
