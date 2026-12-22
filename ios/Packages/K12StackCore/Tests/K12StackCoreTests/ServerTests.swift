@@ -196,7 +196,17 @@ final class ServerTests: XCTestCase {
             "save_board_member", "save_impact", "save_law_change", "save_mark", "save_message_version", "save_non_business_day",
             "save_obligation", "save_policy", "save_policy_revision", "save_recording", "save_training_requirement", "send_alert",
             "send_revision_to_board", "set_aside_law_change", "set_impact_policy", "set_minutes_status", "set_trustee_access", "strike_mark",
-            "strike_motion", "strike_trustee_training", "submit_message", "verify_law_change", "withdraw_agenda_item", "withdraw_board_packet", "hold_meeting"
+            "strike_motion", "strike_trustee_training", "submit_message", "verify_law_change", "withdraw_agenda_item", "withdraw_board_packet", "hold_meeting",
+            "planning_app_screen", "pir_app_screen", "planning_app_record_meeting", "pir_attach_upload", "delegate_task", "pf_create_plan",
+            "pf_submit_plan", "pf_revise_plan", "pf_copy_plan_forward", "pf_record_board_action", "pf_save_need", "pf_save_goal",
+            "pf_save_objective", "pf_save_strategy", "pf_save_funding", "pf_withdraw_funding", "pf_save_action", "pf_set_strategy_status",
+            "pf_record_measurement", "pf_set_addresses", "pf_save_review_window", "pf_save_committee", "pf_save_committee_member", "pf_end_committee_member",
+            "pf_save_meeting", "pf_save_priority", "fp_save_grant", "fp_add_amendment", "fp_set_allocation", "fp_save_requirement",
+            "fp_activate_template", "fp_mark_not_applicable", "fp_link_plan", "pir_intake", "pir_assign", "pir_update_assignment",
+            "pir_cancel_assignment", "pir_send_back", "pir_record_event", "pir_correct_event", "pir_withdraw_by_rule", "pir_update",
+            "pir_note", "pir_set_status", "pir_certify", "pir_save_nonbusiness_day", "pir_remove_nonbusiness_day", "pir_set_reading",
+            "pir_search_records", "pir_queue_search", "pir_cancel_search", "pir_explain_sources", "pir_decide_suggestion", "pir_suggest",
+            "pir_review_items", "pir_save_connector", "pir_verify_connector", "pir_save_source", "pir_retire_source"
         ])
     }
 

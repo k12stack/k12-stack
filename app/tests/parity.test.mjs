@@ -43,10 +43,8 @@ const WEB_ONLY = {
 // Not on the phone yet. Some already have their steps on the phone as to-dos (requisition approval, pay applications,
 // plan reviews, federal evidence, trips, bus incidents, appraisal steps); the screen itself is still to come.
 const NOT_YET = {
-  planning_funding: ["Overview", "Plans", "Funding", "Progress", "Reviews", "Committees", "What the law asks", "Compliance", "Grants", "Evidence", "Requirement library", "Priorities"],
-  public_information: ["Overview", "Requests", "Discovery", "Review", "Department work", "Legal", "Connectors"],
 };
-const BACKLOG_MOST = 19;
+const BACKLOG_MOST = 0;
 
 const menuScreens = () => manifest.stacks.flatMap((s) =>
   [...new Set(Object.values(s.menus || {}).flat())].map((screen) => `${s.id}/${screen}`));
