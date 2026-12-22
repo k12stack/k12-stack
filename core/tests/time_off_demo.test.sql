@@ -108,15 +108,18 @@ create function to9_as(p_persona text) returns void language sql as $$
 
 -- The Leave requests to-do (the provider My work calls), read for each login. It is read only through my_work() by a
 -- signed-in person, so it is read here as the test's owner on that person's session.
-create temp table to_todo (key text, me uuid, absence uuid, person uuid, direct boolean);
+-- ours: a request this seed added. A principal also has the campus seed's requests, some dated in a school break, which
+-- the calendar rightly refuses to approve, so each login decides one of this seed's requests.
+create temp table to_todo (key text, me uuid, absence uuid, person uuid, direct boolean, ours boolean);
 do $$
 declare l record;
 begin
   for l in select * from to_logins loop
     perform to9_as(l.key);
-    insert into to_todo select l.key, current_person_id(), x.key::uuid, a.person, hr_supervisor(a.person) = current_person_id()
+    insert into to_todo select l.key, current_person_id(), x.key::uuid, a.person, hr_supervisor(a.person) = current_person_id(),
+                                 a.note like '%(demo)'
       from people_absence_todo('{}') x join absences a on a.id = x.key::uuid;
-    if not exists (select 1 from to_todo where key = l.key) then insert into to_todo values (l.key, current_person_id(), null, null, null); end if;
+    if not exists (select 1 from to_todo where key = l.key) then insert into to_todo values (l.key, current_person_id(), null, null, null, null); end if;
   end loop;
 end $$;
 select t_ok((select bool_and(me = l.person) from to_todo t join to_logins l using (key)), 'Each login signs in as its own person');
@@ -143,7 +146,7 @@ declare id uuid; r jsonb; row_ jsonb; err text;
 begin
   select t.absence into id from to_todo t
    where t.key = p_key and t.absence is not null
-   order by t.direct desc, t.absence limit 1;
+   order by t.ours desc, t.direct desc, t.absence limit 1;
   begin
     r := case when p_approve then approve_absence(id, 'Approved (demo)') else deny_absence(id, 'Please pick another week (demo)') end;
     row_ := to9_row(id);
