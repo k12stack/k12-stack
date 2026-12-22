@@ -26,6 +26,10 @@ const NATIVE = {
   'technology/My work': 'tickets',
   'transportation/My bus': 'inspection',
   'elevate/My appraisal': 'myAppraisal',
+  // Signatures are in the work list, not a screen of their own on every stack (0299), on the phone and on the website
+  // alike. Thomas, Dec 22: "I want signatures to be imbedded in the workflow not separate and not repeated multiple
+  // times on a page. If a signature is needed it shows up in the task list and you can sign with face ID." No stack's
+  // website menu has Signatures now (the test below holds it there); the page a sender uses opens from the to-do list.
 };
 
 // Kept on the website on purpose. The phone shows where each one stands and who has it next.
@@ -39,35 +43,20 @@ const WEB_ONLY = {
 // Not on the phone yet. Some already have their steps on the phone as to-dos (requisition approval, pay applications,
 // plan reviews, federal evidence, trips, bus incidents, appraisal steps); the screen itself is still to come.
 const NOT_YET = {
-  work_orders: ["Overview", "Assets and PM", "Inspections", "Campus health", "Parts"],
-  facility_rentals: ["Overview", "Requests", "Calendar", "Payments", "Organizations", "Venues", "Blackouts", "Book a venue", "My bookings"],
-  projects: ["Overview", "Projects", "Change orders", "Pay applications", "RFIs and submittals", "Board report", "Funding"],
-  energy: ["Command center", "Equipment", "Accounts and meters", "Bills", "Budget and forecast"],
-  transportation: ["Overview", "Riders", "Stops and routes", "Map", "Drivers", "Fleet", "Trips", "Special transportation", "Incidents", "What the rules ask"],
-  safety: ["Calendar", "Drills", "Plans", "Committee", "Audits and findings", "People", "Equipment", "Threat teams", "Events", "Incidents", "Evidence", "What the rules ask"],
-  business_office: ["Overview", "Budget", "Next year's budget", "Chart of accounts", "Requisitions", "Purchase orders", "Contracts", "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger", "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants", "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation", "Switching over"],
-  planning_funding: ["Overview", "Plans", "Funding", "Progress", "Reviews", "Committees", "What the law asks", "Compliance", "Grants", "Evidence", "Requirement library", "Priorities"],
-  hr: ["Overview", "People", "Positions", "Hiring", "Credentials", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Kiosk", "Relations", "Onboarding", "My HR", "Jobs", "My hiring"],
-  campus: ["My day", "My HR", "Absences", "Subs", "Staff", "Access", "Sub jobs", "My schedule", "My profile"],
-  learning: ["My classes", "Gradebook", "Grading alerts", "Progress notices", "Library", "Campus", "Notice tracker", "Eligibility", "TEKS coverage", "Material reviews", "Class tools", "Rosters", "Connections", "TEKS", "Courses"],
-  student_records: ["Students", "Families", "Enrollment", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Data protection"],
-  elevate: ["Overview", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules"],
-  technology: ["Overview", "Equipment", "Supplies", "Replacement plan", "Purchasing", "Network", "Cybersecurity", "Team", "Automations"],
-  governance: ["Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings", "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Calendar"],
-  public_information: ["Overview", "Requests", "Discovery", "Review", "Department work", "Legal", "Connectors"],
-  communications: ["Overview", "Compose", "Messages", "Alerts", "Audiences"],
 };
-const BACKLOG_MOST = 189;
+const BACKLOG_MOST = 0;
 
 const menuScreens = () => manifest.stacks.flatMap((s) =>
   [...new Set(Object.values(s.menus || {}).flat())].map((screen) => `${s.id}/${screen}`));
 
+// Registered, less any a later migration took off the phone (_unregister_app_screen, 0299), in migration order.
 const registered = () => {
   const out = new Set();
   const dir = join(root, 'supabase', 'migrations');
-  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql'))) {
-    for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/_register_app_screen\('([^']+)',\s*'((?:[^']|'')+)'/g)) {
-      out.add(`${m[1]}/${m[2].replace(/''/g, "'")}`);
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
+    for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/_(un)?register_app_screen\('([^']+)',\s*'((?:[^']|'')+)'/g)) {
+      const k = `${m[2]}/${m[3].replace(/''/g, "'")}`;
+      if (m[1]) out.delete(k); else out.add(k);
     }
   }
   return out;
@@ -113,6 +102,14 @@ test('every route the NATIVE list names is a route of the app', () => {
   }
 });
 
+test('signatures wait in the work list: no stack\'s menu has a Signatures screen, on the website or the phone', () => {
+  assert.deepEqual(menuScreens().filter((k) => k.endsWith('/Signatures')), [], 'Signatures is back on a stack\'s website menu');
+  assert.deepEqual([...registered()].filter((k) => k.endsWith('/Signatures')), [], 'Signatures is back in a stack\'s phone Areas');
+  const me = read('app/me/me.js');
+  assert.match(me, /href="\/#\/signatures">Documents you sent or signed<\/a>/, 'the to-do list links to the documents a person sent or signed');
+  assert.match(read('app/app.js'), /want\.view === 'signatures' \? 'Signatures'/, 'and the signatures page still opens by its link');
+});
+
 test('every screen kept on the website says why', () => {
   for (const [k, why] of Object.entries(WEB_ONLY)) assert.ok(why.length > 20, `${k} needs its reason`);
 });
@@ -134,4 +131,10 @@ test('the shared screens follow each stack\'s own settings, imports and menu rul
   const cats = [...sql.matchAll(/^  \('([a-z_]+)', '([^']+)'\)[,;]$/gm)].map((m) => `${m[1]}/${m[2]}`);
   const known = new Set(manifest.stacks.flatMap((s) => [...(s.settingsCategories || []), ...(s.importKinds || [])].map((x) => `${s.id}/${x}`)));
   assert.deepEqual(cats.filter((k) => !known.has(k)), [], 'A category or import kind is listed that the stack no longer has');
+});
+
+test('who each phone screen is for follows the website menu (0281 and scripts/app-menu-screens.mjs)', async () => {
+  const { insertSql } = await import('../../scripts/app-menu-screens.mjs');
+  const mig = read('supabase/migrations/0281_app_menu_screens.sql');
+  assert.ok(mig.includes(insertSql()), 'app_menu_screens in 0281 no longer matches the website menus: run node scripts/app-menu-screens.mjs and update the migration (or a later one)');
 });

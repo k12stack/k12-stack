@@ -48,7 +48,7 @@ export const RPC = {
   record_notice: { needs_ack: false },
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },
   // The App (app/me/): my_work() as the Director of Maintenance, shaped as 0208 answers
-  my_work: { allowed: true, count: 3, unavailable: [], items: [
+  my_work: { allowed: true, count: 3, unavailable: [], time_zone: 'America/Chicago', items: [
     { source: 'facilities.assign', stack: 'facilities', key: 'WO-1042', title: 'Assign WO-1042: Room 204 is too cold', detail: 'Medium priority · Riverbend Elementary (demo)', due: null, link: '#/work_orders/work-orders' },
     { source: 'people.absences', stack: 'people', key: 'a1', title: "Decide Carl Ames (synthetic)'s leave request", detail: 'State personal leave · Dec 17', due: '2026-12-17', link: '#/campus/absences' },
     { source: 'core.tasks', stack: 'core', key: 't1', title: 'Send the gym key log', detail: 'For the facilities audit.', due: '2026-12-14', link: null }] },
@@ -376,3 +376,6 @@ RPC.ticket_event = { allowed: true, can_manage: true, can_scan: true, event: gam
   { id: 't1', holder: 'Garcia family', kind: 'Comp', serial: 'ABCDEFGHJKLM', issued_at: '2026-12-11T12:00:00-06:00', scanned_at: '2026-12-11T18:40:00-06:00', voided: false, void_reason: null },
   { id: 't2', holder: 'Booster club', kind: 'Comp', serial: 'NPQRSTUVWXYZ', issued_at: '2026-12-11T11:00:00-06:00', scanned_at: null, voided: true, void_reason: 'Plans changed' }] };
 RPC.ticket_scan = { allowed: true, admit: true, event: game.title, holder: 'Patel family', said: 'Let them in. Patel family, Varsity football vs. Riverside.' };
+// The district's AI key on Core > Integrations (0229), in the shape ai_district_key_status answers.
+RPC.ai_district_key_status = { allowed: true, has_key: true, provider: 'anthropic', model: 'claude-sample', last4: 'AbCd', set_at: '2026-12-15T10:00:00-06:00',
+  used_at: null, may_set: true, says: 'The district\'s key is stored encrypted and is never shown again. It is used only for help on a work order, under the district\'s AI policy.' };

@@ -1634,6 +1634,10 @@ await page.waitForSelector('#dlg .sigstrip a', { timeout: 5000 }).catch(() => {}
 ok(await page.locator('#dlg .sigstrip a').count() === 1 && await page.evaluate(() => window.__calls.some(c => c.fn === 'signatures_for_record' && c.params.p_stack === 'procurement' && c.params.p_kind === 'contract')),
    'Contracts: Signatures on a contract lists its envelopes, asked by stack, kind and record');
 await page.click('#dlg .x');
+// Signatures wait in the to-do list (0299): no stack's menu has a Signatures screen, and the page still opens by its link
+await page.goto(base + '/#/business_office/signatures'); await settled();
+ok(await page.locator('main h1').first().innerText() === 'Signatures' && await page.locator('#nav a', { hasText: 'Signatures' }).count() === 0,
+   'Signatures: no stack\'s menu has it, and its page still opens from a link');
 // ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(base + '/app/me/index.html');
@@ -1647,6 +1651,12 @@ await page.waitForSelector('.me-todo');
 ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
 ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
 ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
+// Due colors (Thomas, Dec 22): the two to-dos past their due day have the red edge and say so; the undated one is plain.
+ok(await page.locator('a.me-todo.due-past').count() === 2 && await page.locator('a.me-todo:not(.due)').count() === 1
+   && /Past due · Dec 17/.test(await page.locator('a.me-todo.due-past').first().innerText())
+   && await page.locator('a.me-todo.due-past').first().evaluate(e => getComputedStyle(e).borderLeftWidth) === '4px',
+   'App: a to-do past its due day has a red left edge and the words "Past due"; one with no due date is plain');
+ok(await page.locator('#sentdocs').getAttribute('href') === '/#/signatures', 'App: the documents a person sent or signed are one link under the to-dos');
 ok(await page.locator('.me-list input').count() === 0 && await page.locator('.me-list button').count() === 0,
    'App: nothing on the list can be ticked off or decided there');
 { // Everything above the first to-do stays within a fifth of a phone screen, and the switch sits side by side

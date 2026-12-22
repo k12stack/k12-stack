@@ -229,9 +229,13 @@ struct WorkCard: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                    if let status = item.dueStatus() {
+                        DueBadge(status: status, due: item.due)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .stripe(index)
+                .dueEdge(item.dueStatus(), radius: 10)
             }
             if items.count > 8 {
                 Text("\(items.count - 8) more in K12 Stack")

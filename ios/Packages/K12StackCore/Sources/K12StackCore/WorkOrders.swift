@@ -135,6 +135,12 @@ public struct WorkOrder: Sendable, Equatable, Identifiable, Hashable {
     }
 
     public var isDone: Bool { status == "Completed" }
+
+    /// Past due, due soon (within 24 hours) or on track by its due time, for the colored edge of its row (Thomas,
+    /// Dec 22). None once it is done, or with no due time.
+    public func dueStatus(now: Date = Date()) -> DueStatus? {
+        isDone ? nil : DueStatus.of(deadline: dueAt, now: now)
+    }
     public var isStarted: Bool { status == "In progress" }
     public var isOnHold: Bool { status == "On hold" }
 

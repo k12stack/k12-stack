@@ -1,0 +1,758 @@
+import Foundation
+
+// The Board and Governance Stack's and the Communications Stack's screens on the phone (0301): Command center,
+// Workspace, Meeting briefing, Agendas, Meetings, Directives, Policies, Recordings, Closed sessions, Packets, Trustee
+// questions, Training, Public page, Law changes, Policy audit and Calendar; and Overview, Compose, Messages, Alerts and
+// Audiences. One server function answers each stack's screens (governance_app_screen, communications_app_screen), in
+// one shape, so one native view draws them all: a few tiles, sections of records, and the website's own steps.
+//
+// A step names the function the website calls for that button, what it is given, and the form the website asks. Each
+// field says where its answer goes (a path into the call's arguments) and how it is sent. The phone builds the call
+// here and sends it as the signed-in person; that function decides again whether the person may. Only the functions
+// these screens call are accepted (GovernanceScreens.calls): a step naming anything else is not shown.
+//
+// Sending to many people: a message or an alert names its audience and counts the people (preview_audience) before
+// the last button, and a step that reaches people says so first. Closed sessions are marked private, and nothing on
+// these screens goes to Siri, Spotlight, a widget or a notification. This file only reads answers and builds calls.
+
+public enum GovernanceScreens {
+    /// The Board and Governance screens, by their website menu name (stacks/manifest.js), in the menu's order.
+    public static let governance: [String] = [
+        "Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings",
+        "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Calendar",
+    ]
+
+    /// The Communications screens, by their website menu name.
+    public static let communications: [String] = ["Overview", "Compose", "Messages", "Alerts", "Audiences"]
+
+    /// The functions these screens may call: the website's own for each button, and nothing else.
+    public static let calls: Set<ServerCall> = [
+        .add_impact_obligation, .answer_trustee_question, .approve_alert_template, .approve_message, .attach_item_document,
+        .build_board_packet, .cancel_message, .change_closed_record, .confirm_posting, .correct_segment, .decide_policy_finding,
+        .draft_message, .draft_minutes, .edit_minutes, .file_closed_record, .file_policy, .hold_meeting, .link_finding_revision, .load_transcript,
+        .mark_item_ready, .move_impact, .move_policy_revision, .note_item_outcome, .open_closed_record, .place_agenda_item,
+        .preview_audience, .publish_agenda, .publish_board_packet, .raise_policy_finding, .record_item_review,
+        .record_minutes_approval, .record_motion, .record_policy_action, .record_policy_review, .record_trustee_training,
+        .reopen_agenda, .run_policy_audit, .save_agenda_item, .save_agenda_section, .save_board_meeting, .save_board_member,
+        .save_directive, .save_impact, .save_law_change, .save_mark, .save_message_version, .save_non_business_day,
+        .save_obligation, .save_policy, .save_policy_revision, .save_priority, .save_recording, .save_training_requirement,
+        .send_alert, .send_revision_to_board, .set_aside_law_change, .set_impact_policy, .set_minutes_status,
+        .set_trustee_access, .strike_mark, .strike_motion, .strike_trustee_training, .submit_message, .verify_law_change,
+        .withdraw_agenda_item, .withdraw_board_packet,
+    ]
+
+    /// The reader for a stack's screens, or nil for a stack these screens are not.
+    public static func reader(_ stack: String) -> ServerCall? {
+        switch stack {
+        case "governance": return .governance_app_screen
+        case "communications": return .communications_app_screen
+        default: return nil
+        }
+    }
+
+    /// The arguments for a screen: its record (ref) and a search (q), when there are any.
+    public static func args(screen: String, ref: String? = nil, q: String? = nil) -> JSONValue {
+        .object(["p_screen": .string(screen), "p_ref": opt(ref), "p_q": opt(q)])
+    }
+
+    static func opt(_ text: String?) -> JSONValue {
+        guard let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return .null }
+        return .string(t)
+    }
+
+    // MARK: The answer
+
+    /// A color the website uses for a state: good, needs attention, or a problem.
+    public enum Tone: String, Sendable, Equatable {
+        case ok, warn, bad, none
+
+        init(_ json: JSONValue?) { self = Tone(rawValue: json?.string ?? "") ?? .none }
+    }
+
+    /// Another screen of the same stack, or one of its records, that a tile or a row opens.
+    public struct Open: Sendable, Equatable, Hashable {
+        public var screen: String?
+        public var ref: String?
+
+        public init(screen: String? = nil, ref: String? = nil) {
+            self.screen = screen
+            self.ref = ref
+        }
+
+        init?(_ json: JSONValue?) {
+            guard let json, json.object != nil else { return nil }
+            screen = GovernanceScreens.text(json["screen"])
+            ref = GovernanceScreens.text(json["ref"])
+            if screen == nil && ref == nil { return nil }
+        }
+    }
+
+    public struct Option: Sendable, Equatable, Hashable, Identifiable {
+        public var value: String
+        public var label: String
+        public var id: String { value }
+
+        public init(_ value: String, _ label: String? = nil) {
+            self.value = value
+            self.label = label ?? value
+        }
+
+        static func list(_ json: JSONValue?) -> [Option] {
+            (json?.array ?? []).compactMap { o in
+                if let w = o.string { return Option(w) }
+                guard let v = o["value"]?.text else { return nil }
+                return Option(v, GovernanceScreens.text(o["label"]))
+            }
+        }
+    }
+
+    public struct Tile: Sendable, Equatable, Identifiable {
+        public var label: String
+        public var value: String
+        public var detail: String?
+        public var tone: Tone
+        public var open: Open?
+        public var id: String { label }
+
+        public init(label: String, value: String, detail: String? = nil, tone: Tone = .none, open: Open? = nil) {
+            self.label = label
+            self.value = value
+            self.detail = detail
+            self.tone = tone
+            self.open = open
+        }
+    }
+
+    public struct Fact: Sendable, Equatable, Identifiable {
+        public var label: String
+        public var value: String
+        public var id: String { label }
+    }
+
+    public struct Line: Sendable, Equatable, Identifiable {
+        public var index: Int
+        public var title: String
+        public var detail: String?
+        public var value: String?
+        public var id: Int { index }
+    }
+
+    /// One field of a step's form, and where its answer goes.
+    public struct Field: Sendable, Equatable, Identifiable {
+        public enum Kind: String, Sendable, Equatable {
+            case text, long, number, date, datetime, time, choice, yesno, url, email, sha256
+        }
+
+        public var name: String
+        public var label: String
+        public var kind: Kind
+        public var required: Bool
+        public var value: String
+        public var help: String
+        public var options: [Option]
+        /// What a blank choice is called, such as "No one yet".
+        public var none: String?
+        /// Where the answer goes: a dotted path into the call's arguments (p_fields.title), or two names for a pair.
+        public var arg: String
+        /// How it is sent: text, number, int, bool, list, seconds, iso, flag, push or pair.
+        public var sendAs: String
+        /// What a blank answer sends: null (nil here), an empty word ("empty") or nothing ("omit").
+        public var blank: String?
+        /// For flag, the word added to the list; for push, the object a vote or a mark is added to.
+        public var item: JSONValue?
+        public var key: String?
+        /// Shown, and sent, only when another field has this answer.
+        public var whenField: String?
+        public var whenIs: String?
+        public var id: String { name }
+
+        public init(name: String, label: String, kind: Kind = .text, required: Bool = false, value: String = "", help: String = "",
+                    options: [Option] = [], none: String? = nil, arg: String? = nil, sendAs: String = "text", blank: String? = nil,
+                    item: JSONValue? = nil, key: String? = nil, whenField: String? = nil, whenIs: String? = nil) {
+            self.name = name
+            self.label = label
+            self.kind = kind
+            self.required = required
+            self.value = value
+            self.help = help
+            self.options = options
+            self.none = none
+            self.arg = arg ?? name
+            self.sendAs = sendAs
+            self.blank = blank
+            self.item = item
+            self.key = key
+            self.whenField = whenField
+            self.whenIs = whenIs
+        }
+
+        init?(_ json: JSONValue, lists: [String: [Option]]) {
+            guard let name = GovernanceScreens.text(json["name"]) else { return nil }
+            self.name = name
+            label = GovernanceScreens.text(json["label"]) ?? name
+            kind = Kind(rawValue: json["kind"]?.string ?? "text") ?? .text
+            required = json["required"]?.bool ?? false
+            value = json["value"]?.text ?? ""
+            help = GovernanceScreens.text(json["help"]) ?? ""
+            if let list = json["list"]?.string {
+                options = lists[list] ?? []
+            } else {
+                options = Option.list(json["options"])
+            }
+            none = GovernanceScreens.text(json["none"])
+            arg = GovernanceScreens.text(json["arg"]) ?? name
+            sendAs = json["as"]?.string ?? "text"
+            blank = json["blank"]?.string
+            item = json["item"]
+            key = json["key"]?.string
+            whenField = json["when"]?["field"]?.string
+            whenIs = json["when"]?["is"]?.string
+        }
+
+        /// Whether the field is asked, given the other answers.
+        public func asked(_ values: [String: String]) -> Bool {
+            guard let whenField else { return true }
+            return (values[whenField] ?? "") == (whenIs ?? "")
+        }
+    }
+
+    /// A count to take before the last button, such as the people in an audience.
+    public struct Check: Sendable, Equatable {
+        public var call: ServerCall
+        public var args: JSONValue
+        /// Argument name to field name, for the answers the count is taken with.
+        public var from: [String: String]
+    }
+
+    /// One fact shown from a step's reply, such as where a closed-session record is kept.
+    public struct Reveal: Sendable, Equatable {
+        public var label: String
+        public var key: String
+    }
+
+    /// One of the website's steps: its button, the function it calls, and its form.
+    public struct Action: Sendable, Equatable, Identifiable {
+        public enum Kind: String, Sendable, Equatable {
+            /// A form, or a button that runs at once when there is nothing to ask or confirm.
+            case form
+            /// A document chosen on the phone is filed (file_document) and attached by the call.
+            case attach
+            /// A caption file read on the phone into captions for load_transcript.
+            case captions
+            /// The answer is shown: a closed-session record opened, and logged.
+            case reveal
+        }
+
+        public var id: String
+        public var label: String
+        public var call: ServerCall
+        public var args: JSONValue
+        public var fields: [Field]
+        public var kind: Kind
+        public var title: String
+        public var intro: String?
+        public var submit: String
+        /// Said before anything runs, for a step that publishes, sends, removes or reaches people.
+        public var confirm: String?
+        public var done: String
+        public var doneElse: String?
+        public var style: String?
+        /// Why the step can't be taken yet, said beside the button.
+        public var disabled: String?
+        public var check: Check?
+        /// For a record that is opened: what is shown from the reply, label and key.
+        public var reveal: [Reveal]
+        public var link: URL?
+        public var documentKind: String?
+
+        public static func == (a: Action, b: Action) -> Bool {
+            a.id == b.id && a.label == b.label && a.call == b.call && a.args == b.args && a.fields == b.fields && a.confirm == b.confirm
+        }
+
+        init?(_ json: JSONValue, lists: [String: [Option]]) {
+            guard let call = json["call"]?.string.flatMap(ServerCall.init(rawValue:)), GovernanceScreens.calls.contains(call),
+                  let label = GovernanceScreens.text(json["label"]) else { return nil }
+            self.call = call
+            self.label = label
+            id = GovernanceScreens.text(json["id"]) ?? label
+            args = json["args"]?.object != nil ? json["args"]! : .object([:])
+            fields = (json["fields"]?.array ?? []).compactMap { Field($0, lists: lists) }
+            kind = Kind(rawValue: json["kind"]?.string ?? "form") ?? .form
+            title = GovernanceScreens.text(json["title"]) ?? label
+            intro = GovernanceScreens.text(json["intro"])
+            submit = GovernanceScreens.text(json["submit"]) ?? label
+            confirm = GovernanceScreens.text(json["confirm"])
+            done = GovernanceScreens.text(json["done"]) ?? "Done."
+            doneElse = GovernanceScreens.text(json["done_else"])
+            style = json["style"]?.string
+            disabled = GovernanceScreens.text(json["disabled"])
+            if let c = json["check"], let checkCall = c["call"]?.string.flatMap(ServerCall.init(rawValue:)), GovernanceScreens.calls.contains(checkCall) {
+                var from: [String: String] = [:]
+                for (k, v) in c["from"]?.object ?? [:] { if let f = v.string { from[k] = f } }
+                check = Check(call: checkCall, args: c["args"]?.object != nil ? c["args"]! : .object([:]), from: from)
+            } else {
+                check = nil
+            }
+            reveal = (json["reveal"]?.array ?? []).compactMap { pair in
+                guard let items = pair.array, items.count == 2, let l = items[0].string, let k = items[1].string else { return nil }
+                return Reveal(label: l, key: k)
+            }
+            link = GovernanceScreens.text(json["link"]).flatMap(GovernanceScreens.safeLink)
+            documentKind = GovernanceScreens.text(json["document_kind"])
+        }
+
+        /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
+        public var runsAtOnce: Bool {
+            kind == .form && fields.isEmpty && confirm == nil && check == nil && disabled == nil
+        }
+
+        public var destructive: Bool { style == "destructive" }
+        public var primary: Bool { style == "primary" }
+    }
+
+    public struct Row: Sendable, Equatable, Identifiable {
+        public var id: String
+        public var title: String
+        public var detail: String?
+        public var value: String?
+        public var status: String?
+        public var tone: Tone
+        public var facts: [Fact]
+        public var lines: [Line]
+        /// A long text, such as minutes, an agenda or a policy, shown in full when the record is opened.
+        public var body: String?
+        public var link: URL?
+        public var linkLabel: String
+        public var open: Open?
+        public var actions: [Action]
+
+        /// Whether opening the record shows anything more than its row.
+        public var hasMore: Bool { !facts.isEmpty || !lines.isEmpty || body != nil || !actions.isEmpty || link != nil }
+    }
+
+    public struct Section: Sendable, Equatable, Identifiable {
+        public var index: Int
+        public var title: String
+        public var footer: String?
+        public var empty: String?
+        /// Words that stand for the section, such as what the law says.
+        public var text: String?
+        public var rows: [Row]
+        public var actions: [Action]
+        public var id: Int { index }
+    }
+
+    /// The record a screen shows, chosen from a list, such as the meeting on Agendas.
+    public struct Pick: Sendable, Equatable {
+        public var label: String
+        public var ref: String?
+        /// What choosing nothing shows, such as "All messages"; nil when something must be chosen.
+        public var none: String?
+        public var options: [Option]
+    }
+
+    public struct Search: Sendable, Equatable {
+        public var prompt: String
+        public var q: String?
+    }
+
+    /// One screen's answer.
+    public struct Screen: Sendable, Equatable {
+        public var allowed: Bool
+        public var reason: String?
+        public var stack: String
+        public var screen: String
+        public var ref: String?
+        public var title: String?
+        public var intro: String?
+        public var note: String?
+        /// Closed-session records: never shown in a screenshot of the app switcher.
+        public var isPrivate: Bool
+        public var empty: String?
+        public var pick: Pick?
+        public var search: Search?
+        public var tiles: [Tile]
+        public var actions: [Action]
+        public var sections: [Section]
+
+        public init(json: JSONValue) {
+            allowed = json["allowed"]?.bool ?? false
+            reason = GovernanceScreens.text(json["reason"])
+            stack = json["stack"]?.string ?? ""
+            screen = json["screen"]?.string ?? ""
+            ref = GovernanceScreens.text(json["ref"])
+            title = GovernanceScreens.text(json["title"])
+            intro = GovernanceScreens.text(json["intro"])
+            note = GovernanceScreens.text(json["note"])
+            isPrivate = json["private"]?.bool ?? false
+            empty = GovernanceScreens.text(json["empty"])
+            let lists: [String: [Option]] = (json["lists"]?.object ?? [:]).mapValues { Option.list($0) }
+            if let p = json["pick"], p.object != nil {
+                pick = Pick(label: GovernanceScreens.text(p["label"]) ?? "Show", ref: GovernanceScreens.text(p["ref"]),
+                            none: GovernanceScreens.text(p["none"]), options: Option.list(p["options"]))
+            } else {
+                pick = nil
+            }
+            if let s = json["search"], s.object != nil {
+                search = Search(prompt: GovernanceScreens.text(s["prompt"]) ?? "Search", q: GovernanceScreens.text(s["q"]))
+            } else {
+                search = nil
+            }
+            tiles = (json["tiles"]?.array ?? []).compactMap { t in
+                guard let label = GovernanceScreens.text(t["label"]), let value = t["value"]?.text else { return nil }
+                return Tile(label: label, value: GovernanceScreens.plain(value), detail: GovernanceScreens.text(t["detail"]).map(GovernanceScreens.plain),
+                            tone: Tone(t["tone"]), open: Open(t["open"]))
+            }
+            actions = (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }
+            sections = (json["sections"]?.array ?? []).enumerated().map { index, s in
+                Section(index: index, title: GovernanceScreens.text(s["title"]).map(GovernanceScreens.plain) ?? "",
+                        footer: GovernanceScreens.text(s["footer"]), empty: GovernanceScreens.text(s["empty"]),
+                        text: GovernanceScreens.text(s["text"]),
+                        rows: (s["rows"]?.array ?? []).compactMap { GovernanceScreens.row($0, lists: lists) },
+                        actions: (s["actions"]?.array ?? []).compactMap { Action($0, lists: lists) })
+            }
+        }
+    }
+
+    // MARK: Reading the server's answers
+
+    static func text(_ json: JSONValue?) -> String? {
+        let t = (json?.string ?? json?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? nil : t
+    }
+
+    /// Only an https address is opened, and only outside the app (the place a recording or a law is kept).
+    static func safeLink(_ text: String) -> URL? {
+        guard text.lowercased().hasPrefix("https://"), let url = URL(string: text), url.host != nil else { return nil }
+        return url
+    }
+
+    static func row(_ json: JSONValue, lists: [String: [Option]]) -> Row? {
+        guard let id = text(json["id"]), let title = text(json["title"]) else { return nil }
+        let facts: [Fact] = (json["facts"]?.array ?? []).compactMap { pair in
+            guard let items = pair.array, items.count == 2, let label = text(items[0]), let value = text(items[1]) else { return nil }
+            return Fact(label: label, value: plain(value))
+        }
+        let lines: [Line] = (json["lines"]?.array ?? []).enumerated().compactMap { index, line in
+            guard let title = text(line["title"]) else { return nil }
+            return Line(index: index, title: plain(title), detail: text(line["detail"]).map(plain), value: text(line["value"]))
+        }
+        return Row(id: id, title: plain(title), detail: text(json["detail"]).map(plain), value: text(json["value"]),
+                   status: text(json["status"]), tone: Tone(json["tone"]), facts: facts, lines: lines, body: text(json["body"]),
+                   link: text(json["link"]).flatMap(safeLink), linkLabel: text(json["link_label"]) ?? "Open",
+                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) })
+    }
+
+    /// A name as the website shows it, without the demo marker.
+    public static func plain(_ text: String) -> String {
+        text.replacingOccurrences(of: " (demo)", with: "").replacingOccurrences(of: " (synthetic)", with: "")
+    }
+
+    // MARK: Building a step's call
+
+    public struct Problem: Error, Sendable, Equatable {
+        public var words: String
+        public init(_ words: String) { self.words = words }
+    }
+
+    /// The starting answers of a form: each field's own value; a required day starts on today.
+    public static func values(_ fields: [Field], today: String) -> [String: String] {
+        var out: [String: String] = [:]
+        for f in fields {
+            out[f.name] = f.value.isEmpty && f.required && f.kind == .date ? today : f.value
+        }
+        return out
+    }
+
+    /// The labels of the required fields that are asked and not answered yet.
+    public static func missing(_ fields: [Field], _ values: [String: String]) -> [String] {
+        fields.filter { $0.required && $0.asked(values) && blank(values[$0.name]) }.map(\.label)
+    }
+
+    static func blank(_ value: String?) -> Bool {
+        (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The call's arguments: the step's own, with each answer put where its field says.
+    public static func arguments(_ action: Action, _ values: [String: String]) throws -> JSONValue {
+        var args = action.args
+        for f in action.fields {
+            let raw = f.asked(values) ? (values[f.name] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : ""
+            let names = f.arg.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            if raw.isEmpty {
+                if f.sendAs == "flag" || f.sendAs == "push" || f.blank == "omit" { continue }
+                let nothing: JSONValue = f.blank == "empty" ? .string("") : .null
+                for name in names { set(&args, path: name, nothing) }
+                continue
+            }
+            switch f.sendAs {
+            case "number":
+                guard let n = Double(raw.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "$", with: "")) else {
+                    throw Problem("\(f.label): write a number.")
+                }
+                set(&args, path: f.arg, .number(n))
+            case "int":
+                guard let n = Int(raw) else { throw Problem("\(f.label): write a whole number.") }
+                set(&args, path: f.arg, .number(Double(n)))
+            case "bool":
+                set(&args, path: f.arg, .bool(["true", "yes", "y"].contains(raw.lowercased())))
+            case "list":
+                let words = raw.split(whereSeparator: { $0 == "," || $0 == "\n" })
+                    .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                set(&args, path: f.arg, .array(words.map { .string($0) }))
+            case "seconds":
+                guard let s = seconds(raw) else { throw Problem("\(f.label): write it as hours:minutes:seconds, such as 1:02:05.") }
+                set(&args, path: f.arg, .number(Double(s)))
+            case "flag":
+                if ["yes", "true"].contains(raw.lowercased()), let item = f.item { append(&args, path: f.arg, item) }
+            case "push":
+                var item = f.item?.object ?? [:]
+                item[f.key ?? "value"] = .string(raw)
+                append(&args, path: f.arg, .object(item))
+            case "pair":
+                let parts = raw.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+                for (i, name) in names.enumerated() {
+                    let part = i < parts.count ? parts[i].trimmingCharacters(in: .whitespaces) : ""
+                    set(&args, path: name, part.isEmpty ? .null : .string(part))
+                }
+            default:
+                set(&args, path: f.arg, .string(f.kind == .sha256 ? raw.lowercased() : raw))
+            }
+        }
+        return args
+    }
+
+    /// The count's arguments: its own, with the answers it is taken with.
+    public static func checkArguments(_ check: Check, _ values: [String: String]) -> JSONValue {
+        var args = check.args
+        for (name, field) in check.from {
+            set(&args, path: name, opt(values[field]))
+        }
+        return args
+    }
+
+    static func set(_ json: inout JSONValue, path: String, _ value: JSONValue) {
+        var keys = path.split(separator: ".").map(String.init)
+        guard !keys.isEmpty else { return }
+        let first = keys.removeFirst()
+        var object = json.object ?? [:]
+        if keys.isEmpty {
+            object[first] = value
+        } else {
+            var inner = object[first] ?? .object([:])
+            if inner.object == nil { inner = .object([:]) }
+            set(&inner, path: keys.joined(separator: "."), value)
+            object[first] = inner
+        }
+        json = .object(object)
+    }
+
+    static func append(_ json: inout JSONValue, path: String, _ value: JSONValue) {
+        var list = lookup(json, path: path)?.array ?? []
+        list.append(value)
+        set(&json, path: path, .array(list))
+    }
+
+    static func lookup(_ json: JSONValue, path: String) -> JSONValue? {
+        var current: JSONValue? = json
+        for key in path.split(separator: ".") { current = current?[String(key)] }
+        return current
+    }
+
+    /// "1:02:05", "62:05" or "3725" as seconds, or nil when it is not a time (app/captions.js seconds).
+    public static func seconds(_ text: String) -> Int? {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        if !t.isEmpty, t.allSatisfy(\.isNumber) { return Int(t) }
+        let parts = t.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 2 || parts.count == 3, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }),
+              parts.last?.count == 2 else { return nil }
+        let n = parts.compactMap { Int($0) }
+        return parts.count == 3 ? n[0] * 3600 + n[1] * 60 + n[2] : n[0] * 60 + n[1]
+    }
+
+    /// 3725 -> "1:02:05", 65 -> "1:05".
+    public static func clock(_ seconds: Double) -> String {
+        let t = max(0, Int(seconds)), h = t / 3600, m = (t % 3600) / 60, s = t % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+
+    /// The words said after a step or before it: {key} is filled from the server's reply (a day in words), {=field}
+    /// from the answer to a field (the label of the choice made).
+    public static func fill(_ template: String, reply: JSONValue = .null, values: [String: String] = [:], fields: [Field] = []) -> String {
+        var out = ""
+        var rest = Substring(template)
+        while let open = rest.firstIndex(of: "{") {
+            out += rest[..<open]
+            guard let close = rest[open...].firstIndex(of: "}") else { out += rest[open...]; return clean(out) }
+            let key = String(rest[rest.index(after: open)..<close])
+            if key.hasPrefix("=") {
+                let name = String(key.dropFirst())
+                let answer = (values[name] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let label = fields.first(where: { $0.name == name })?.options.first(where: { $0.value == answer })?.label
+                out += label ?? answer
+            } else {
+                out += words(reply[key])
+            }
+            rest = rest[rest.index(after: close)...]
+        }
+        out += rest
+        return clean(out)
+    }
+
+    static func clean(_ text: String) -> String {
+        var t = text
+        while t.contains("  ") { t = t.replacingOccurrences(of: "  ", with: " ") }
+        return t.replacingOccurrences(of: " :", with: ":").replacingOccurrences(of: " .", with: ".").trimmingCharacters(in: .whitespaces)
+    }
+
+    /// A value from the server as words: a day as "Dec 31, 2026", a whole number without a decimal point.
+    public static func words(_ json: JSONValue?) -> String {
+        guard let json else { return "" }
+        if let s = json.string, s.count == 10, let d = SafetyScreens.date(day: s) {
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US")
+            f.dateFormat = "MMM d, yyyy"
+            return f.string(from: d)
+        }
+        return json.text ?? ""
+    }
+
+    /// What to say once a step went through: the step's own words, filled from the reply.
+    public static func doneWords(_ action: Action, reply: JSONValue) -> String {
+        let first = fill(action.done, reply: reply)
+        if first.isEmpty, let other = action.doneElse { return fill(other, reply: reply) }
+        return first.isEmpty ? "Done." : first
+    }
+
+    /// The server's refusal, in its own words, or nil when the step went through.
+    public static func refusal(_ reply: JSONValue) -> String? {
+        if reply["allowed"]?.bool == false { return text(reply["reason"]) ?? "K12 Stack did not take it." }
+        return nil
+    }
+}
+
+// MARK: - Captions
+
+/// A caption file read on the phone into timed captions (app/captions.js parseCaptions): WebVTT, SubRip, or a plain
+/// list of timestamps and lines. This only reads: the server decides what is kept, and leaves out whatever falls inside
+/// a closed session.
+public enum Captions {
+    public struct Cue: Sendable, Equatable {
+        public var start: Double
+        public var end: Double
+        public var speaker: String?
+        public var text: String
+
+        public var json: JSONValue {
+            .object(["start": .number(start), "end": .number(end), "speaker": speaker.map { .string($0) } ?? .null, "text": .string(text)])
+        }
+    }
+
+    public struct Parsed: Sendable, Equatable {
+        public var format: String?
+        public var cues: [Cue]
+        public var skipped: Int
+    }
+
+    static let time = #"(?:(\d{1,3}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?"#
+    static var arrow: NSRegularExpression { regex(#"^\s*"# + time + #"\s*-->\s*"# + time + #"(?:\s+.*)?$"#) }
+    static var stamp: NSRegularExpression { regex(#"^\s*\[?"# + time + #"\]?\s+(.+)$"#) }
+    static var voice: NSRegularExpression { regex(#"<v(?:\.[^\s>]*)?\s+([^>]+)>"#) }
+    static var tag: NSRegularExpression { regex(#"<[^>]*>"#) }
+    static var named: NSRegularExpression { regex(#"^([A-Z][\w .'-]{0,40}):\s+(.+)$"#) }
+
+    static func regex(_ pattern: String) -> NSRegularExpression {
+        // The patterns above are fixed and valid.
+        try! NSRegularExpression(pattern: pattern)
+    }
+
+    static func groups(_ regex: NSRegularExpression, _ text: String) -> [String?]? {
+        let ns = text as NSString
+        guard let m = regex.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return nil }
+        return (0..<m.numberOfRanges).map { i in
+            let r = m.range(at: i)
+            return r.location == NSNotFound ? nil : ns.substring(with: r)
+        }
+    }
+
+    static func secs(_ h: String?, _ m: String?, _ s: String?, _ ms: String?) -> Double {
+        let frac: Double
+        if let ms, !ms.isEmpty {
+            let padded = ms.count >= 3 ? String(ms.prefix(3)) : ms + String(repeating: "0", count: 3 - ms.count)
+            frac = Double(padded).map { $0 / 1000 } ?? 0
+        } else {
+            frac = 0
+        }
+        return Double(Int(h ?? "") ?? 0) * 3600 + Double(Int(m ?? "") ?? 0) * 60 + Double(Int(s ?? "") ?? 0) + frac
+    }
+
+    static func clean(_ text: String) -> String {
+        let ns = text as NSString
+        var t = tag.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: ns.length), withTemplate: "")
+        for (from, to) in [("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " "), ("&quot;", "\""), ("&#39;", "'")] {
+            t = t.replacingOccurrences(of: from, with: to)
+        }
+        return t.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    public static func parse(_ raw: String) -> Parsed {
+        var text = raw.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        if text.hasPrefix("\u{FEFF}") { text.removeFirst() }
+        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return Parsed(format: nil, cues: [], skipped: 0) }
+        let vtt = text.hasPrefix("WEBVTT")
+        var blocks: [String] = []
+        var current: [String] = []
+        var blankRun = 0
+        for line in text.components(separatedBy: "\n") {
+            if line.isEmpty {
+                blankRun += 1
+                if blankRun == 1 && !current.isEmpty { blocks.append(current.joined(separator: "\n")); current = [] }
+            } else {
+                blankRun = 0
+                current.append(line)
+            }
+        }
+        if !current.isEmpty { blocks.append(current.joined(separator: "\n")) }
+        var cues: [Cue] = []
+        var skipped = 0
+        var comma = false
+        for block in blocks {
+            let lines = block.components(separatedBy: "\n")
+            guard let at = lines.firstIndex(where: { groups(arrow, $0) != nil }), let g = groups(arrow, lines[at]) else { skipped += 1; continue }
+            if lines[at].contains(",") { comma = true }
+            let body = lines[(at + 1)...].joined(separator: "\n")
+            var speaker: String?
+            if let v = groups(voice, body), v.count > 1, let name = v[1] {
+                let said = clean(name)
+                speaker = said.isEmpty ? nil : said
+            }
+            cues.append(Cue(start: secs(g[1], g[2], g[3], g[4]), end: secs(g[5], g[6], g[7], g[8]), speaker: speaker, text: clean(body)))
+        }
+        if !cues.isEmpty { return Parsed(format: vtt ? "WebVTT" : comma ? "SubRip" : "Timed text", cues: cues, skipped: skipped) }
+
+        // A plain list: "[00:12:05] Name: text" or "00:12:05 text". A caption ends where the next one starts.
+        var found: [(start: Double, line: String)] = []
+        for line in text.components(separatedBy: "\n") where !line.trimmingCharacters(in: .whitespaces).isEmpty {
+            if let g = groups(stamp, line), let words = g[5] {
+                found.append((secs(g[1], g[2], g[3], g[4]), words))
+            } else if !found.isEmpty {
+                found[found.count - 1].line += " " + line.trimmingCharacters(in: .whitespaces)
+            }
+        }
+        guard !found.isEmpty else { return Parsed(format: nil, cues: [], skipped: blocks.count) }
+        let out: [Cue] = found.enumerated().map { i, f in
+            let next = i + 1 < found.count ? max(f.start, found[i + 1].start) : f.start + 5
+            if let g = groups(named, f.line), let who = g[1], let said = g[2] {
+                return Cue(start: f.start, end: next, speaker: who.trimmingCharacters(in: .whitespaces), text: clean(said))
+            }
+            return Cue(start: f.start, end: next, speaker: nil, text: clean(f.line))
+        }
+        return Parsed(format: "Timed text", cues: out, skipped: 0)
+    }
+
+    /// What load_transcript is given: the captions and their format.
+    public static func args(_ parsed: Parsed) -> [String: JSONValue] {
+        ["p_cues": .array(parsed.cues.map(\.json)), "p_format": parsed.format.map { .string($0) } ?? .null]
+    }
+}

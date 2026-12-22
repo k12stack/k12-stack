@@ -140,6 +140,7 @@ struct HomeView: View {
                 case let .safetyDoors(id): SafetyDoorsView(campus: id)
                 case let .safetyReports(id): SafetyReportsView(campus: id)
                 case let .safetyReport(id): SafetyReportsView(campus: nil, report: id)
+                case let .signing(item): SignatureToDoView(item: item)
                 }
             }
         }
@@ -357,6 +358,7 @@ struct HomeView: View {
                     .padding(.vertical, 12)
                     .contentShape(Rectangle())
                     .pane(radius: 18)
+                    .dueEdge(item.dueStatus(), radius: 18)
                 }
                 .buttonStyle(.plain)
             }
@@ -367,6 +369,10 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 4)
             }
+            // A signature waits in the list above (0299); what the person sent for signature, to remind or void, is here.
+            SignaturesListLink()
+                .font(.footnote)
+                .padding(.horizontal, 4)
         }
     }
 
