@@ -25,7 +25,7 @@ insert into org_units (id, name, kind, reports_to, location) values ('campus_rbe
   ('payroll', 'Payroll', 'department', 'cfo', null) on conflict do nothing;
 insert into role_assignments (person_id, department_id, role) values (:'DIR', 'human_resources', 'Director'), (:'SPEC', 'human_resources', 'Specialist'),
   (:'PRIN', 'campus_rbe', 'Principal'), (:'OPRIN', 'campus_mae', 'Principal'), (:'PAT', 'payroll', 'Specialist');
-select _hr_week_start(_hr_local_today()) - 21 as w0, _hr_week_start(_hr_local_today()) - 14 as w1, _hr_week_start(_hr_local_today()) - 7 as w2 \gset
+select _hr_week_start(_hr_local_today()) - 21 as w0, _hr_week_start(_hr_local_today()) - 14 as w1, _hr_week_start(_hr_local_today()) - 7 as w2, _hr_local_today() + 1 as tmr \gset
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'DIR', false);
 select save_work_calendar('260X', extract(year from :'w1'::date - 60)::int || '-' || extract(year from :'w1'::date - 60)::int + 1, 'Twelve-month staff', :'w1'::date - 60, :'w1'::date + 280, array[]::date[], :'w1'::date - 30);
@@ -118,3 +118,49 @@ select t_ok(t_allowed(settle_grant_time(:'gt', 'Journal entry JE-12')), 'HR reco
 select t_ok(not t_allowed(settle_grant_time(:'gt', 'Journal entry JE-12')), 'once');
 select set_config('request.jwt.claim.sub', :'OPRIN', false);
 select t_ok(not exists (select 1 from grant_time_records), 'Other supervisors can''t see the records');
+
+-- ===== What the screens read, and the work list (0323) =====
+reset role; update settings set value = '"SUP"' where key = 'subs_pay_account'; set role authenticated;
+select set_config('request.jwt.claim.sub', :'PRIN', false);
+select t_ok(stack_parts('campus') ? 'supervisor', 'A supervisor''s menu shows My team');
+select team_time_app() as tm \gset
+select t_ok((:'tm'::jsonb ->> 'allowed')::boolean and jsonb_array_length(:'tm'::jsonb -> 'people') = 2, 'My team lists the two people who report to this principal');
+select t_ok(position('"rate"' in (:'tm'::jsonb -> 'weeks')::text) = 0, 'A week on My team carries no pay');
+select t_ok(jsonb_array_length(sub_days_app() -> 'waiting') = 1 and jsonb_array_length(sub_days_app() -> 'confirmed') = 4, 'Friday''s substitute is still to confirm');
+select set_config('request.jwt.claim.sub', :'TEA', false);
+select t_ok(not (stack_parts('campus') ? 'supervisor') and not (team_time_app() ->> 'allowed')::boolean, 'Someone with no one under them has no My team');
+select t_ok(not (hr_jobs_app() ->> 'allowed')::boolean and not (sub_days_app() ->> 'allowed')::boolean, 'nor HR''s screens');
+select my_time() as mt \gset
+select t_ok(:'mt'::jsonb ->> 'tracked' = 'false' and jsonb_array_length(:'mt'::jsonb -> 'grant_records') = 1, 'Exempt staff still see their grant time records in My time');
+select set_config('request.jwt.claim.sub', :'SPEC', false);
+select hr_jobs_app() as hj \gset
+select t_ok((:'hj'::jsonb ->> 'allowed')::boolean and jsonb_array_length(:'hj'::jsonb -> 'splits') = 2 and jsonb_array_length(:'hj'::jsonb -> 'grant_records') = 2, 'HR reads splits and grant records in one place');
+
+-- the aide's record is still to sign: it waits in the work list, and then in the supervisor's
+select set_config('request.jwt.claim.sub', :'AIDE', false);
+select x ->> 'key' as sk from (select x from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'people.grant_time_sign') y \gset
+select t_ok(:'sk' like 'sign:%', 'The aide''s record waits in the aide''s work list');
+select t_ok((my_work_review('people.grant_time_sign', :'sk') -> 'review' -> 'rec' ->> 'tone') = 'ok', 'with a card that says what it is based on');
+reset role;
+select t_ok(_face_id_step('people.grant_time_sign', :'sk') = 'sign_grant_time' and _face_id_step('people.timesheets', 'approve:x') = 'approve_timesheet' and _face_id_step('people.extra_duty', 'confirm:x') is null,
+  'On the phone, signing and approving take Face ID; confirming finished work is entered with its day');
+select jsonb_build_object('person', :'AIDE', 'approval_source', 'people.grant_time_sign', 'approval_key', :'sk') as rc \gset
+select set_config('request.jwt.claim.sub', :'TEA', false);
+select t_ok(not (_approval_verified(jsonb_populate_record(null::release_challenges, :'rc')) ->> 'allowed')::boolean, 'A Face ID check made for someone else signs nothing');
+select set_config('request.jwt.claim.sub', :'AIDE', false);
+select t_ok((_approval_verified(jsonb_populate_record(null::release_challenges, :'rc')) ->> 'face_id')::boolean, 'Once the phone''s check passes, the record is signed');
+select t_ok((select signed_with from grant_time_records where 'sign:' || id = :'sk') like '%Face ID', 'and says how');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'PRIN', false);
+select t_ok(exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'people.grant_time_confirm') and
+            exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'employee.sub_days'), 'The principal''s list has the record to confirm and the substitute''s day');
+select t_ok(jsonb_array_length(my_work() -> 'unavailable') = 0, 'and nothing in the list failed to load');
+-- a week and a request to decide
+select correct_punch(:'AIDE', ((:'w0'::date + 1) + time '08:00') at time zone 'America/Chicago', 'In', 'Sheet'), correct_punch(:'AIDE', ((:'w0'::date + 1) + time '12:00') at time zone 'America/Chicago', 'Out', 'Sheet');
+select set_config('request.jwt.claim.sub', :'AIDE', false);
+select request_extra_duty(:'AIDE', 'Science night', :'tmr', :'tmr', null, 3);
+select set_config('request.jwt.claim.sub', :'PRIN', false);
+select t_ok((select count(*) = 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'people.timesheets' and x ->> 'title' like 'Approve Ada Aide''s timesheet for the week of%'), 'The aide''s other week is a to-do of its own');
+select x ->> 'key' as ek from (select x from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'people.extra_duty') y \gset
+select t_ok((my_work_review('people.extra_duty', :'ek') -> 'review' -> 'rec' -> 'reasons' -> 1 ->> 'text') like 'These hours count toward overtime%', 'and the request''s card warns about overtime');
+select t_ok((select bool_or(x ->> 'key' = :'ek') from jsonb_array_elements(my_work() -> 'items') x) and jsonb_array_length(my_work() -> 'unavailable') = 0, 'Each opens its card');

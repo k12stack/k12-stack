@@ -218,6 +218,10 @@ create policy hr_read on time_places for select to authenticated using ((select 
 create policy hr_read on time_job_oks for select to authenticated using ((select hr_staff()));
 grant select on time_jobs, pay_splits, comp_agreements, comp_payouts, comp_ledger, work_shifts, time_places, time_job_oks to authenticated;
 revoke all on time_badges from anon, authenticated;   -- badge codes never leave the server
+-- A supervisor reads the week but not the pay, so the lines and the rate go only through functions that check who asks
+revoke select on timesheets from authenticated;
+do $$ begin execute (select format('grant select (%s) on timesheets to authenticated', string_agg(quote_ident(column_name), ', ')) from information_schema.columns
+  where table_schema = 'public' and table_name = 'timesheets' and column_name not in ('lines', 'regular_rate')); end $$;
 
 -- ===========================================================================
 -- 2. Settings and who may do what
@@ -1274,25 +1278,52 @@ begin
 end $$;
 
 -- ===========================================================================
--- 10. The sweep tells a supervisor before someone passes 40 hours
+-- 10. The sweep: a word before someone passes 40 hours, and one notice for a week's approvals
 -- ===========================================================================
+-- Each week waiting on a supervisor is in their own work list now (0323), so the weekly reminder is a notice and no
+-- longer a second to-do that stayed open after the weeks were approved.
+insert into notification_topics (topic, module, label, required, default_channels, subject, body, link) values
+  ('people.time_near_overtime', 'people', 'Someone is close to 40 hours', false, '{inapp}', '{name} has worked {hours} hours this week',
+   'Overtime starts after 40 hours. Decide whether the work can wait or the overtime is needed. Any hours they work are paid either way.', '#/campus/my-team'),
+  ('people.timesheets_waiting', 'people', 'Timesheets waiting for your approval', false, '{inapp,email}', 'Timesheets to approve for the week of {week}: {count}',
+   'Payroll pays from approved weeks. They are in your work list and under My team, due {due}.', '#/campus/my-team')
+on conflict (topic) do nothing;
+
+create or replace function _hr_time_notice(p_key text, p_person uuid, p_topic text, p_data jsonb, p_event text, p_payload jsonb) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare ev bigint;
+begin
+  if p_person is null or exists (select 1 from time_alerts where key = p_key) then return false; end if;
+  ev := _publish(p_event, p_payload, null);
+  insert into time_alerts (key, event) values (p_key, ev);
+  perform notify(p_person, p_topic, p_data, ev);
+  return true;
+end $$;
+
 do $$
-declare def text; old_ text := '  -- One task per supervisor per week for the timesheets waiting on them';
+declare def text; a text; b text;
 begin
   select replace(pg_get_functiondef('hr_time_sweep()'::regprocedure), E'\r', '') into def;
-  if position(old_ in def) = 0 then raise exception 'time: hr_time_sweep changed; update this migration'; end if;
-  execute replace(def, old_, $x$  -- Someone close to 40 hours this week, while there is still time to choose
+  a := $x$    if _hr_time_task(format('approve:%s:%s', r.sup, r.week_start),
+        format('Approve %s timesheet%s for the week of %s', r.n, case when r.n = 1 then '' else 's' end, to_char(r.week_start, 'FMMon FMDD')),
+        format('Waiting for you: %s. Open Human Resources › Time to approve or send back. Payroll pays from approved weeks.', replace(r.names, ' (synthetic)', '')),
+        r.week_start + 7 + due_days, array[r.sup], 'people.timesheet.approval_due',
+        jsonb_build_object('supervisor', r.sup, 'week_start', r.week_start, 'timesheets', r.n)) then n_sup := n_sup + 1; end if;$x$;
+  if position(a in def) = 0 then raise exception 'time: hr_time_sweep changed; update this migration'; end if;
+  def := replace(def, a, $x$    if _hr_time_notice(format('approve:%s:%s', r.sup, r.week_start), r.sup, 'people.timesheets_waiting',
+        jsonb_build_object('week', to_char(r.week_start, 'FMMon FMDD'), 'count', r.n, 'due', to_char(r.week_start + 7 + due_days, 'FMMon FMDD')),
+        'people.timesheet.approval_due', jsonb_build_object('supervisor', r.sup, 'week_start', r.week_start, 'timesheets', r.n)) then n_sup := n_sup + 1; end if;$x$);
+  a := '  -- One task per supervisor per week for the timesheets waiting on them';
+  if position(a in def) = 0 then raise exception 'time: hr_time_sweep changed; update this migration'; end if;
+  execute replace(def, a, $x$  -- Someone close to 40 hours this week, while there is still time to choose
   for r in select t.person, t.week_start, t.regular_hours + t.overtime_hours as h, p.full_name from timesheets t join people p on p.id = t.person
       where t.week_start = this_week and t.regular_hours + t.overtime_hours >= hr_setting_int('hr_time_warn_hours', 36) and t.regular_hours + t.overtime_hours < 40 loop
     sup := coalesce(hr_supervisor(r.person), hr_head);
-    if sup is not null then
-      perform _hr_time_task(format('near40:%s:%s', r.person, r.week_start),
-        format('%s has worked %s hours this week', replace(r.full_name, ' (synthetic)', ''), trim_scale(r.h)),
-        'Overtime starts after 40 hours. Decide whether the work can wait or the overtime is needed. Any hours they work are paid either way.',
-        today + 1, array[sup], 'people.time.near_overtime', jsonb_build_object('person', r.person, 'week_start', r.week_start, 'hours', r.h));
-    end if;
+    perform _hr_time_notice(format('near40:%s:%s', r.person, r.week_start), sup, 'people.time_near_overtime',
+      jsonb_build_object('name', replace(r.full_name, ' (synthetic)', ''), 'hours', trim_scale(r.h)),
+      'people.time.near_overtime', jsonb_build_object('person', r.person, 'week_start', r.week_start, 'hours', r.h));
   end loop;
-$x$ || old_);
+  -- One notice per supervisor per week for the timesheets waiting on them$x$);
 end $$;
 
 -- ===========================================================================
@@ -1306,7 +1337,7 @@ begin
               '_hr_overtime_is_comp', '_comp_split', '_hr_ensure_leave_types', '_comp_leave_type', '_comp_payout_rate', '_comp_draft_payout', '_comp_on_separation',
               '_hr_extra_pay', '_hr_split_ids', '_hr_extra_pay_undo', '_hr_round_at', '_hr_punch_weeks', '_hr_time_calc', '_hr_week_lines', '_hr_line_parts', '_hr_week_flags',
               '_hr_timesheet_sync', '_hr_sync_weeks', '_time_jobs_today', '_time_place_check', '_hr_punch', '_kiosk_who', '_kiosk_clock', '_job_hours_waiting',
-              '_hr_pay_leave', '_comp_use', '_absence_pay') loop
+              '_hr_pay_leave', '_comp_use', '_absence_pay', '_hr_time_notice') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
   foreach f in array array['save_comp_agreement(uuid, date, numeric, text, text)', 'end_comp_agreement(uuid, date)', 'correct_comp_time(uuid, numeric, text)',

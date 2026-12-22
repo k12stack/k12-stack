@@ -90,9 +90,15 @@ select t_ok(not t_allowed(correct_punch(:'AMY', pg_temp.at_(:'w1'::date + 1, '16
 select correct_punch(:'AMY', pg_temp.at_(:'w1'::date + d, '16:30'), 'In', 'Sheet', :'bus'), correct_punch(:'AMY', pg_temp.at_(:'w1'::date + d, '18:30'), 'Out', 'Sheet') from generate_series(1, 5) d;
 select id as ts from timesheets where person = :'AMY' and week_start = :'w1' \gset
 -- 40 h x $20 + 10 h x $14 = $940; / 50 h = $18.80; half of it on 10 overtime hours = $94.00
+reset role;
 select t_ok((select regular_rate = 18.8 and overtime_hours = 10 from timesheets where id = :'ts'), 'The regular rate is the weighted average of both jobs (29 CFR 778.115)');
+set role authenticated;
+reset role;
 select t_ok((select round(sum((l ->> 'regular_hours')::numeric * (l ->> 'regular_rate')::numeric + (l ->> 'overtime_hours')::numeric * (l ->> 'overtime_rate')::numeric), 2) = 1034
              from timesheets t, jsonb_array_elements(t.lines) l where t.id = :'ts'), '40 hours at $20, 10 at $14 and half of $18.80 on 10 overtime hours come to $1,034');
+set role authenticated;
+select t_ok(not has_column_privilege('timesheets', 'lines', 'select') and not has_column_privilege('timesheets', 'regular_rate', 'select') and has_column_privilege('timesheets', 'regular_hours', 'select'),
+  'A supervisor reads the hours of the week, and never the pay on its lines');
 select t_ok((approve_timesheet(:'ts')) ->> 'reason' like 'These hours are confirmed first: 10 hours of Bus monitor, by Cole Coach%', 'The second job''s supervisor confirms its hours first');
 select t_ok(not t_allowed(confirm_job_hours(:'ts', :'bus')), 'and no one else does');
 select set_config('request.jwt.claim.sub', :'COACH', false);
@@ -191,8 +197,10 @@ select t_ok((_hr_time_calc(:'SAL', '2026-10-25') ->> 'hours')::numeric + (_hr_ti
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'PRIN', false);
 select correct_punch(:'SAL', pg_temp.at_(:'w1'::date + d, '08:00'), 'In', 'Sheet'), correct_punch(:'SAL', pg_temp.at_(:'w1'::date + d, '17:00'), 'Out', 'Sheet') from generate_series(1, 5) d;
+reset role;
 select t_ok((select sum((l ->> 'regular_hours')::numeric) = 0 and sum((l ->> 'overtime_hours')::numeric) = 5 and bool_and((l ->> 'beyond_salary')::boolean)
              from timesheets t, jsonb_array_elements(t.lines) l where t.person = :'SAL' and t.week_start = :'w1'), 'Her salary covers 40 hours, and the 5 beyond it are listed to be paid');
+set role authenticated;
 
 -- ===== Comp time =====
 reset role; update settings set value = '"Comp time"' where key = 'hr_time_overtime_as'; set role authenticated;
