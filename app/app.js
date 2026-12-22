@@ -147,7 +147,7 @@ async function boot() {
     state.shown = await ntk.menuFor({ stack: want.stack, menu, own: MENU_NEEDS[want.stack], rolesFn: def.menuRoles, staff: !!state.me.person, view: want.view });
     menu = state.shown.menu;
   }
-  state.view = menu.find(v => slug(v) === want.view) || (want.view === 'signatures' ? 'Signatures' : menu[0]); // by link: signatures wait in to-dos (0299)
+  state.view = menu.find(v => slug(v) === want.view) || (want.view === 'signatures' ? 'Signatures' : menu[0]); // signatures wait in to-dos (0299)
   state.menu = menu;
   renderShell(want.stack, menu);
   await render();
@@ -177,8 +177,6 @@ async function publicDashboard() {
       <p class="muted small">Published under the district’s commitment to a transparent construction program. Detailed records are available through a public information request (Gov’t Code ch. 552).</p></div>`;
 }
 
-// Grouping the launcher by chief was dead code reading a hardcoded chief per stack. If it comes back it reads
-// stack_chiefs() instead, so it shows the district's own offices rather than the catalog's suggestion (0098).
 
 // ---------- the launcher: the Stackverse ----------
 function launcher(problem = null) {

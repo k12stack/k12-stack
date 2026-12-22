@@ -127,4 +127,5 @@ reset role;
 select t_ok(jsonb_array_length(_mfa_resets_due()) = 1 and _mfa_reset_done(:'rid'), 'The Edge Function lists and closes it');
 
 -- ===== Demo sessions are unchanged =====
-select t_ok(exists (select 1 from pg_proc where proname = 'current_person_id' and prosrc like '%demo_sessions%'), 'Demo personas still sign in');
+-- Their body moved to _current_person_id_now in 0295. core/tests/mfa_demo.test.sql signs in as every demo login.
+select t_ok(exists (select 1 from pg_proc where proname = '_current_person_id_now' and prosrc like '%demo_sessions%' and prosrc like '%_mfa_need%'), 'Demo personas still sign in, and staff are still checked');
