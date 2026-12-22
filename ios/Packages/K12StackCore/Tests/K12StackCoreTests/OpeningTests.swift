@@ -3,7 +3,39 @@ import XCTest
 
 final class OpeningTests: XCTestCase {
     func testEveryLaunchPlaysTheOpening() {
-        XCTAssertEqual(OpeningPlan.style(reduceMotion: false, cameForSomething: false), .animated)
+        XCTAssertEqual(OpeningPlan.style(reduceMotion: false, cameForSomething: false), .film)
+    }
+
+    func testWithoutTheFilmTheDrawnOpeningPlays() {
+        XCTAssertEqual(OpeningPlan.style(reduceMotion: false, cameForSomething: false, film: false), .animated)
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 60, reduceMotion: false, cameForSomething: false, film: false), .animated)
+        XCTAssertEqual(OpeningPlan.style(reduceMotion: true, cameForSomething: false, film: false), .still)
+        XCTAssertEqual(OpeningPlan.style(reduceMotion: false, cameForSomething: true, film: false), .skipped)
+    }
+
+    func testTheFilmLastsFiveSeconds() {
+        XCTAssertEqual(OpeningPlan.length(.film), 5, accuracy: 0.001)
+        XCTAssertEqual(OpeningPlan.ends(.film, readyAt: 1), 5, accuracy: 0.001, "a quick load does not cut it short")
+        XCTAssertEqual(OpeningPlan.ends(.film, readyAt: nil), 6, accuracy: 0.001, "a slow load holds the last picture one second, no more")
+        XCTAssertEqual(OpeningBeats.at(4.4, style: .film).dissolve, 0)
+        XCTAssertEqual(OpeningBeats.at(5, style: .film).dissolve, 1)
+        XCTAssertLessThan(OpeningPlan.filmPatience, 1, "a film that can't start gives way quickly")
+    }
+
+    func testTheFilmShowsTheWholeNameOnEveryScreen() {
+        // Points: iPhone, small iPhone, iPhone on its side, iPad both ways, and narrow and wide iPad windows.
+        let screens: [(Double, Double)] = [(402, 874), (440, 956), (375, 667), (874, 402), (1032, 1376), (1376, 1032), (320, 1000), (694, 1032), (600, 400)]
+        for (width, height) in screens {
+            let film = OpeningFilmFrame.fitting(width: width, height: height)
+            XCTAssertEqual(film.width / film.height, 9.0 / 16.0, accuracy: 0.001)
+            XCTAssertGreaterThanOrEqual(width / film.width, OpeningFilmFrame.mustShow - 0.001, "the name is cut off at \(width) by \(height)")
+            XCTAssertLessThanOrEqual(film.height, height * OpeningFilmFrame.enlarge + 0.001)
+            XCTAssertEqual(film.softSides, film.width < width - 0.5)
+            XCTAssertEqual(film.softEnds, film.height < height - 0.5)
+        }
+        let phone = OpeningFilmFrame.fitting(width: 402, height: 874)
+        XCTAssertFalse(phone.softSides || phone.softEnds, "a phone is filled edge to edge")
+        XCTAssertEqual(OpeningFilmFrame.fitting(width: 0, height: 0).width, 0)
     }
 
     func testReduceMotionGetsTheStillVersion() {
@@ -12,8 +44,8 @@ final class OpeningTests: XCTestCase {
     }
 
     func testComingBackToTheAppPlaysItAgain() {
-        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 60, reduceMotion: false, cameForSomething: false), .animated)
-        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 3 * 3600, reduceMotion: false, cameForSomething: false), .animated)
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 60, reduceMotion: false, cameForSomething: false), .film)
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: 3 * 3600, reduceMotion: false, cameForSomething: false), .film)
     }
 
     func testAQuickSwitchAwayAndBackSkipsIt() {
@@ -22,7 +54,7 @@ final class OpeningTests: XCTestCase {
     }
 
     func testAClockSetBackwardsDoesNotHideIt() {
-        XCTAssertEqual(OpeningPlan.styleOnReturn(away: -3600, reduceMotion: false, cameForSomething: false), .animated)
+        XCTAssertEqual(OpeningPlan.styleOnReturn(away: -3600, reduceMotion: false, cameForSomething: false), .film)
     }
 
     func testOpeningForALinkNotificationOrShortcutSkipsIt() {
@@ -30,7 +62,7 @@ final class OpeningTests: XCTestCase {
         XCTAssertEqual(OpeningPlan.styleOnReturn(away: 600, reduceMotion: false, cameForSomething: true), .skipped)
     }
 
-    func testTheOpeningIsALittleLongerButStillShort() {
+    func testTheDrawnOpeningStaysShort() {
         XCTAssertEqual(OpeningPlan.length(.animated), 2.4, accuracy: 0.001)
         XCTAssertGreaterThan(OpeningPlan.length(.animated), 1.6, "longer than the first version")
         XCTAssertLessThanOrEqual(OpeningPlan.length(.still), 1.5)

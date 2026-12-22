@@ -2,11 +2,12 @@ import Foundation
 
 /// The short animated opening the app shows each time it opens, and when it stays out of the way.
 ///
-/// It covers the app while it loads, but it never holds anything up: the app loads underneath it, a tap goes
-/// straight through it, and it gives way at once when the person came in for something (a link, a notification,
-/// a shortcut).
+/// It covers the app while it loads, but it never holds anything up: the app loads underneath it, a tap ends it,
+/// and it gives way at once when the person came in for something (a link, a notification, a shortcut).
 public enum OpeningStyle: String, Sendable, Equatable {
-    /// The full opening, about two and a half seconds.
+    /// The five-second 3D film: loose blocks lock into one stack, students stand on top of it, then the name.
+    case film
+    /// The opening drawn in code, about two and a half seconds. It stands in when the film can't play.
     case animated
     /// Reduce Motion is on: the finished picture for a moment, then a quick fade, with nothing moving.
     case still
@@ -22,12 +23,23 @@ public enum OpeningPlan {
     /// Coming back to the app within this long of leaving it is a quick switch, so the opening does not play.
     public static let quickSwitch: TimeInterval = 10
 
-    /// The longest the finished picture waits for the app to finish loading before it fades anyway.
+    /// The longest the drawn opening's finished picture waits for the app to finish loading before it fades anyway.
     public static let longestWait: TimeInterval = 2
+
+    /// The film is long enough for most loads, so its last picture waits only this much longer.
+    public static let longestWaitAfterFilm: TimeInterval = 1
+
+    /// If the film has not shown its first picture by now, the drawn opening plays instead.
+    public static let filmPatience: TimeInterval = 0.8
+
+    private static func longestWait(_ style: OpeningStyle) -> TimeInterval {
+        style == .film ? longestWaitAfterFilm : longestWait
+    }
 
     /// When the opening starts to fade, in seconds, if the app is ready by then.
     public static func fadeStarts(_ style: OpeningStyle) -> TimeInterval {
         switch style {
+        case .film: 4.4
         case .animated: 1.15 * pace
         case .still: 0.45 * pace
         case .skipped: 0
@@ -37,6 +49,7 @@ public enum OpeningPlan {
     /// How long the fade itself takes.
     public static func fadeLength(_ style: OpeningStyle) -> TimeInterval {
         switch style {
+        case .film: 0.6
         case .animated: 0.45 * pace
         case .still: 0.25 * pace
         case .skipped: 0
@@ -49,11 +62,11 @@ public enum OpeningPlan {
     }
 
     /// When the fade starts, given when the app finished loading (seconds after the opening began; nil while it
-    /// is still loading). The finished picture waits for the app, but never longer than `longestWait`.
+    /// is still loading). The finished picture waits for the app, but only for a moment (`longestWait`).
     public static func fadeStarts(_ style: OpeningStyle, readyAt: TimeInterval?) -> TimeInterval {
         let earliest = fadeStarts(style)
         guard style != .skipped else { return 0 }
-        return min(earliest + longestWait, max(earliest, readyAt ?? .infinity))
+        return min(earliest + longestWait(style), max(earliest, readyAt ?? .infinity))
     }
 
     /// When the opening is fully gone, given when the app finished loading.
@@ -65,16 +78,18 @@ public enum OpeningPlan {
     /// - Parameters:
     ///   - reduceMotion: the person's Reduce Motion setting.
     ///   - cameForSomething: the app was opened from a link, a notification or a shortcut.
-    public static func style(reduceMotion: Bool, cameForSomething: Bool) -> OpeningStyle {
+    ///   - film: the film is in the app and may play.
+    public static func style(reduceMotion: Bool, cameForSomething: Bool, film: Bool = true) -> OpeningStyle {
         if cameForSomething { return .skipped }
-        return reduceMotion ? .still : .animated
+        if reduceMotion { return .still }
+        return film ? .film : .animated
     }
 
     /// Which opening to show when the person comes back to the app after it was in the background.
     /// - Parameter away: how long the app was in the background.
-    public static func styleOnReturn(away: TimeInterval, reduceMotion: Bool, cameForSomething: Bool) -> OpeningStyle {
+    public static func styleOnReturn(away: TimeInterval, reduceMotion: Bool, cameForSomething: Bool, film: Bool = true) -> OpeningStyle {
         if away >= 0, away < quickSwitch { return .skipped }
-        return style(reduceMotion: reduceMotion, cameForSomething: cameForSomething)
+        return style(reduceMotion: reduceMotion, cameForSomething: cameForSomething, film: film)
     }
 }
 
@@ -101,8 +116,9 @@ public struct OpeningBeats: Sendable, Equatable {
         switch style {
         case .skipped:
             return OpeningBeats(panes: [1, 1, 1], traces: 1, name: 1, dissolve: 1, turn: 0)
-        case .still:
-            // Nothing moves: the finished picture, then a plain fade.
+        case .film, .still:
+            // The film carries its own motion, so only its fade is timed here. In the still version nothing
+            // moves at all: the finished picture, then a plain fade.
             return OpeningBeats(panes: [1, 1, 1], traces: 1, name: 1, dissolve: fade, turn: 0)
         case .animated:
             // The beats below are written for the first, quicker version; `pace` stretches them evenly.
@@ -133,5 +149,34 @@ public struct OpeningBeats: Sendable, Equatable {
         guard x < 1 else { return 1 }
         let c1 = 1.4, c3 = c1 + 1
         return 1 + c3 * pow(x - 1, 3) + c1 * pow(x - 1, 2)
+    }
+}
+
+/// Where the film sits on a screen. It is one portrait film (9 by 16) with everything that matters in the middle,
+/// and it runs out into plain night at its edges, so any screen can show it whole: a phone is filled edge to edge,
+/// and on an iPad or in a narrow window the edges melt into the same night.
+public struct OpeningFilmFrame: Sendable, Equatable {
+    public var width: Double
+    public var height: Double
+    /// The film stops short of the screen's sides, so its left and right edges are softened.
+    public var softSides: Bool
+    /// The film stops short of the screen's top and bottom, so those edges are softened.
+    public var softEnds: Bool
+
+    /// Width over height of the film.
+    public static let shape: Double = 9.0 / 16.0
+    /// The share of the film's width, in the middle, that must always show: the name and the stack.
+    public static let mustShow: Double = 0.78
+    /// How far the film may be enlarged past the top and bottom of a wide screen; that part is empty night.
+    public static let enlarge: Double = 1.15
+
+    public static func fitting(width: Double, height: Double) -> OpeningFilmFrame {
+        guard width > 0, height > 0 else { return OpeningFilmFrame(width: 0, height: 0, softSides: false, softEnds: false) }
+        let filmHeight = width / height <= shape
+            ? min(height, width / mustShow / shape)    // a phone, or a narrower window
+            : min(height * enlarge, width / shape)     // an iPad or a phone on its side
+        let filmWidth = filmHeight * shape
+        return OpeningFilmFrame(width: filmWidth, height: filmHeight,
+                                softSides: filmWidth < width - 0.5, softEnds: filmHeight < height - 0.5)
     }
 }

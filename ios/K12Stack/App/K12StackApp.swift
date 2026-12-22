@@ -60,7 +60,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     /// The short brand opening, played each time the app opens: when it starts, and when the person comes back
-    /// to it after more than a quick switch. It sits over the app, which loads underneath it, and never takes a tap.
+    /// to it after more than a quick switch. It sits over the app, which loads underneath it. A tap ends it.
     @State private var opening: OpeningStyle = OpeningGate.styleForThisLaunch()
     @State private var openingStarted = Date.now
     /// When the app last went to the background, so a quick switch away and back does not replay the opening.
@@ -86,10 +86,24 @@ struct RootView: View {
         // The language chosen in Settings, for the app's own words. Notes on work orders stay in English as well.
         .environment(\.locale, Locale(identifier: model.language.rawValue))
         .overlay {
-            if opening != .skipped {
+            switch opening {
+            case .film, .still:
+                OpeningFilmView(style: opening, started: openingStarted, ready: model.phase != .loading) {
+                    opening = .skipped
+                } onSkip: {
+                    withAnimation(.easeOut(duration: 0.2)) { opening = .skipped }
+                } onUnplayable: {
+                    openingStarted = .now
+                    opening = .animated
+                }
+                .id(openingStarted)
+                .transition(.opacity)
+            case .animated:
                 OpeningView(style: opening, started: openingStarted, ready: model.phase != .loading) { opening = .skipped }
                     .id(openingStarted)
                     .transition(.opacity)
+            case .skipped:
+                EmptyView()
             }
         }
         .alert("Use this server?", isPresented: offering, presenting: model.offered) { _ in

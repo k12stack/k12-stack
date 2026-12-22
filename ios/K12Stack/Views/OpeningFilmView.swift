@@ -1,0 +1,172 @@
+import AVFoundation
+import SwiftUI
+import UIKit
+import K12StackCore
+
+/// The five-second opening film, made in Blender from K12 Stack's own mark (`ios/OpeningFilm/README.md`): loose
+/// glass blocks lock into one stack, light runs out over the ground, students from kindergarten to graduate stand
+/// on top of it, and the name rises. Invest in students, not systems.
+///
+/// It never holds anything up. The app loads underneath it, a tap ends it, VoiceOver never sees it or touches it,
+/// and it gives way at once when the person came in for something. Reduce Motion, or auto-play turned off, shows
+/// its last picture for a moment instead. The film has no sound track. It ships inside the app, so nothing is
+/// downloaded; if it can't start in under a second, the opening drawn in code (`OpeningView`) plays instead.
+struct OpeningFilmView: View {
+    /// `.film`, or `.still` for the last picture alone.
+    let style: OpeningStyle
+    /// When it began. A time still to come holds the plain backdrop until then.
+    let started: Date
+    /// The app has finished loading, so the last picture may fade.
+    var ready: Bool = true
+    var onFinish: () -> Void
+    /// The person tapped: go straight to the app.
+    var onSkip: () -> Void
+    /// The film could not start in time.
+    var onUnplayable: () -> Void
+
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
+    @State private var film = OpeningFilm()
+    /// The first picture is up, so the backdrop may give way to it.
+    @State private var showing = false
+    /// When the app finished loading, in seconds after the opening began.
+    @State private var readyAt: TimeInterval?
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let leaving = OpeningBeats.at(timeline.date.timeIntervalSince(started), style: style, readyAt: readyAt).dissolve
+            GeometryReader { geo in
+                ZStack {
+                    Backdrop()
+                    night(in: geo.size)
+                        .opacity(style == .still || showing ? 1 : 0)
+                }
+                // The picture grows a little as it fades into the app; the still version only fades.
+                .scaleEffect(style == .still ? 1 : 1 + 0.08 * leaving)
+                .opacity(1 - leaving)
+            }
+            .ignoresSafeArea()
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onSkip)
+        // With VoiceOver or Switch Control the app underneath is already in use, so touches go to it.
+        .allowsHitTesting(!voiceOver && !switchControl)
+        .accessibilityHidden(true)
+        .onChange(of: ready, initial: true) { _, isReady in
+            if isReady, readyAt == nil { readyAt = max(0, Date.now.timeIntervalSince(started)) }
+        }
+        .task {
+            // Not begun yet (the app is in the background): nothing to load.
+            guard style == .film, started.timeIntervalSinceNow < 1 else { return }
+            if await film.start(within: OpeningPlan.filmPatience) {
+                withAnimation(.easeOut(duration: 0.25)) { showing = true }
+            } else if !Task.isCancelled {
+                onUnplayable()
+            }
+        }
+        .task(id: readyAt) {
+            // Wait for the end, which moves earlier once the app is ready.
+            let wait = started.addingTimeInterval(OpeningPlan.ends(style, readyAt: readyAt)).timeIntervalSinceNow
+            guard wait < 3600 else { return }
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            if !Task.isCancelled { onFinish() }
+        }
+        .onDisappear { film.stop() }
+    }
+
+    /// The film where it belongs on this screen, its edges melting into the same night when it stops short of them.
+    private func night(in size: CGSize) -> some View {
+        let frame = OpeningFilmFrame.fitting(width: size.width, height: size.height)
+        return ZStack {
+            LinearGradient(stops: Self.nightSky, startPoint: .top, endPoint: .bottom)
+            Group {
+                if style == .still {
+                    Image("OpeningStill").resizable()
+                } else {
+                    FilmLayer(player: film.player)
+                }
+            }
+            .frame(width: frame.width, height: frame.height)
+            .mask(LinearGradient(stops: Self.edge(soft: frame.softSides), startPoint: .leading, endPoint: .trailing))
+            .mask(LinearGradient(stops: Self.edge(soft: frame.softEnds), startPoint: .top, endPoint: .bottom))
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+    }
+
+    private static func edge(soft: Bool) -> [Gradient.Stop] {
+        let outer: Color = soft ? .clear : .black
+        return [.init(color: outer, location: 0), .init(color: .black, location: 0.16),
+                .init(color: .black, location: 0.84), .init(color: outer, location: 1)]
+    }
+
+    /// The night around the film, read from the film's own edges.
+    private static let nightSky: [Gradient.Stop] = [
+        .init(color: Color(red: 0.012, green: 0.020, blue: 0.055), location: 0),
+        .init(color: Color(red: 0.010, green: 0.022, blue: 0.065), location: 0.45),
+        .init(color: Color(red: 0.004, green: 0.007, blue: 0.020), location: 1),
+    ]
+}
+
+/// The film and its player. One is made each time the opening plays and let go when it ends.
+@MainActor
+final class OpeningFilm {
+    /// The film inside the app, or nil when a build left it out.
+    static let file: URL? = Bundle.main.url(forResource: "OpeningFilm", withExtension: "mp4")
+
+    lazy var player = AVPlayer()
+
+    /// Starts the film. False when its first picture is not ready within `patience` seconds.
+    func start(within patience: TimeInterval) async -> Bool {
+        guard let file = Self.file else { return false }
+        // The film has no sound track; muted as well, so it can never touch the person's music or a speaker nearby.
+        player.isMuted = true
+        player.allowsExternalPlayback = false
+        player.preventsDisplaySleepDuringVideoPlayback = false
+        // At its end the last picture stays up until the opening fades.
+        player.actionAtItemEnd = .pause
+        let item = AVPlayerItem(url: file)
+        player.replaceCurrentItem(with: item)
+        player.play()
+        let deadline = Date.now.addingTimeInterval(patience)
+        while Date.now < deadline, !Task.isCancelled {
+            if item.status == .failed { return false }
+            if item.status == .readyToPlay, player.currentTime().seconds > 0 { return true }
+            try? await Task.sleep(for: .milliseconds(15))
+        }
+        return false
+    }
+
+    func stop() {
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+    }
+}
+
+/// The film's picture, with no controls.
+private struct FilmLayer: UIViewRepresentable {
+    let player: AVPlayer
+
+    final class PlayerView: UIView {
+        override static var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer? { layer as? AVPlayerLayer }
+    }
+
+    func makeUIView(context: Context) -> PlayerView {
+        let view = PlayerView()
+        view.isUserInteractionEnabled = false
+        view.playerLayer?.videoGravity = .resizeAspectFill
+        view.playerLayer?.player = player
+        return view
+    }
+
+    func updateUIView(_ view: PlayerView, context: Context) {}
+}
+
+#Preview("Opening film") {
+    OpeningFilmView(style: .film, started: .now, onFinish: {}, onSkip: {}, onUnplayable: {})
+}
+
+#Preview("Opening, Reduce Motion") {
+    OpeningFilmView(style: .still, started: .now, onFinish: {}, onSkip: {}, onUnplayable: {})
+}

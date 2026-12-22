@@ -97,9 +97,23 @@ jobs:
             recorder=$!
             sleep 2
             xcrun simctl launch "$udid" org.k12stack.app -K12ShowOpening
-            sleep 5
+            sleep 9
             kill -INT "$recorder"; wait "$recorder" || true
           done
+          # The iPad, on its own shape of screen.
+          ipad=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPad"))][0].udid // empty')
+          if [ -n "$ipad" ]; then
+            xcrun simctl shutdown "$udid" || true
+            xcrun simctl boot "$ipad" || true
+            xcrun simctl bootstatus "$ipad" -b
+            xcrun simctl install "$ipad" "$app"
+            xcrun simctl io "$ipad" recordVideo --codec h264 --force "$RUNNER_TEMP/opening/opening-ipad.mp4" &
+            recorder=$!
+            sleep 2
+            xcrun simctl launch "$ipad" org.k12stack.app
+            sleep 9
+            kill -INT "$recorder"; wait "$recorder" || true
+          fi
           ls -la "$RUNNER_TEMP/opening"
       - name: Keep the opening video
         if: github.event_name != 'push'
