@@ -618,3 +618,34 @@ test('a payment run is released only with a Face ID signature from a key kept in
   assert.ok(/'finance\.release_phone'/.test(migration), 'the person is told when a phone is added or removed');
   assert.ok(/revoke all on (table )?release_keys/i.test(migration) || /revoke[\s\S]*release_keys[\s\S]*authenticated/i.test(migration), 'keys are not readable as a table');
 });
+
+// Dec 21: one demo login's Waiting on you showed under another login. A reply that comes back after the person
+// changed is dropped: each load notes the sign-in it was asked for and checks it before it shows or keeps anything,
+// and one reset clears everything personal when the person signs out or someone else signs in.
+test('a reply for an earlier sign-in is never shown, kept or announced under the next one', () => {
+  const model = read('ios/K12Stack/App/AppModel.swift');
+  const body = (name) => {
+    const at = model.indexOf(`func ${name}(`);
+    assert.ok(at >= 0, `${name} is missing`);
+    const next = model.indexOf('\n    func ', at + 10);
+    const nextPrivate = model.indexOf('\n    private func ', at + 10);
+    const end = [next, nextPrivate].filter((n) => n > 0).reduce((a, b) => Math.min(a, b), model.length);
+    return model.slice(at, end);
+  };
+  for (const name of ['reload', 'loadAreas', 'loadWorkOrders', 'loadITTickets', 'loadSharing', 'loadArrivalNotices']) {
+    const b = body(name);
+    assert.match(b, /let generation = signInGeneration/, `${name} notes which sign-in it was asked for`);
+    assert.match(b, /stillSignedIn\(generation\)/, `${name} checks the sign-in before it shows what came back`);
+  }
+  const reset = body('forgetPersonOnScreen');
+  for (const field of ['signInGeneration += 1', 'work = []', 'offers = []', 'entries = []', 'workOrders = nil', 'itTickets = nil',
+                       'areas = []', 'sharing = nil', 'path = []', 'photoCache.removeAll()']) {
+    assert.ok(reset.includes(field), `forgetPersonOnScreen clears ${field}`);
+  }
+  for (const name of ['signOut', 'startDemo', 'showSignIn', 'forgetServer']) {
+    assert.match(body(name), /forgetPersonOnScreen\(\)/, `${name} clears the last person's lists`);
+  }
+  // The offline copy is the person's own, and a copy with no person on it is dropped when the app starts.
+  assert.match(model, /copy\.person == nil \{ OfflineStore\.copy = nil \}/);
+  assert.match(body('keepCopy'), /belongs\(to: person\)/);
+});

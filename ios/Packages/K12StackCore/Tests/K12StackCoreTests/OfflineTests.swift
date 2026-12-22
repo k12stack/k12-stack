@@ -80,6 +80,18 @@ final class OfflineTests: XCTestCase {
         XCTAssertNil(OfflineCopy.decoded(older.encoded)?.areas)
     }
 
+    func testACopyIsShownOnlyToThePersonItWasKeptFor() {
+        let mine = OfflineCopy(name: "Pat Rivera", roleLabel: "Payroll Manager", district: "Demo ISD", email: nil,
+                               work: .array([]), person: "d0000000-0000-0000-0000-000000000031")
+        XCTAssertTrue(mine.belongs(to: "d0000000-0000-0000-0000-000000000031"))
+        XCTAssertFalse(mine.belongs(to: "d0000000-0000-0000-0000-000000000007"))
+        XCTAssertFalse(mine.belongs(to: nil))
+        XCTAssertEqual(OfflineCopy.decoded(mine.encoded)?.person, "d0000000-0000-0000-0000-000000000031")
+        // A copy kept by an earlier build has no person, so it is nobody's.
+        let older = OfflineCopy(name: "Pat Rivera", roleLabel: "Payroll Manager", district: "Demo ISD", email: nil)
+        XCTAssertFalse(older.belongs(to: "d0000000-0000-0000-0000-000000000031"))
+    }
+
     func testWorkOrdersOpenOfflineWithTheWaitingChangesOnThem() {
         let list = json(#"{"allowed": true, "mine": [{"id": "WO-7", "title": "No heat", "status": "Dispatched"}], "waiting": []}"#)
         var copy = OfflineCopy(name: "Pat Rivera", roleLabel: "Technician", district: "Demo ISD", email: nil,
