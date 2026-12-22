@@ -21,6 +21,8 @@ public enum EdgeFunction: String, CaseIterable, Sendable {
     /// A suggested reading of a request, or a first look at what was found: a model only where the district allows,
     /// keyword rules otherwise. It decides nothing.
     case pirAssistSuggest = "pir-assist/suggest"
+    /// District backups (0289): Run now (`?do=request`) queues one as the person and starts it.
+    case districtBackup = "district-backup"
 }
 
 /// The language the app speaks. Notes are always kept in English on the work order, with the words the person

@@ -66,6 +66,32 @@ final class OfflineTests: XCTestCase {
         XCTAssertTrue(copy.offlineWords(now: now).hasPrefix("You're offline. This is what K12 Stack sent at "))
     }
 
+    func testTheAreasListIsKeptSoItShowsAtOnce() {
+        let areas = json(#"[{"area": "Maintenance", "screens": [{"stack": "work_orders", "screen": "Overview", "title": "Overview", "symbol": "wrench"}]}]"#)
+        let copy = OfflineCopy(name: "Pat Rivera", roleLabel: "Technician", district: "Demo ISD", email: nil, areas: areas)
+        let back = OfflineCopy.decoded(copy.encoded)
+        XCTAssertEqual(back, copy)
+        let kept = back?.areas.map { AppArea.list($0) } ?? []
+        XCTAssertEqual(kept.first?.screens.first?.title, "Overview")
+        // A copy kept by an older app, before it kept the Areas list, still opens.
+        var older = copy
+        older.areas = nil
+        XCTAssertNotNil(OfflineCopy.decoded(older.encoded))
+        XCTAssertNil(OfflineCopy.decoded(older.encoded)?.areas)
+    }
+
+    func testACopyIsShownOnlyToThePersonItWasKeptFor() {
+        let mine = OfflineCopy(name: "Pat Rivera", roleLabel: "Payroll Manager", district: "Demo ISD", email: nil,
+                               work: .array([]), person: "d0000000-0000-0000-0000-000000000031")
+        XCTAssertTrue(mine.belongs(to: "d0000000-0000-0000-0000-000000000031"))
+        XCTAssertFalse(mine.belongs(to: "d0000000-0000-0000-0000-000000000007"))
+        XCTAssertFalse(mine.belongs(to: nil))
+        XCTAssertEqual(OfflineCopy.decoded(mine.encoded)?.person, "d0000000-0000-0000-0000-000000000031")
+        // A copy kept by an earlier build has no person, so it is nobody's.
+        let older = OfflineCopy(name: "Pat Rivera", roleLabel: "Payroll Manager", district: "Demo ISD", email: nil)
+        XCTAssertFalse(older.belongs(to: "d0000000-0000-0000-0000-000000000031"))
+    }
+
     func testWorkOrdersOpenOfflineWithTheWaitingChangesOnThem() {
         let list = json(#"{"allowed": true, "mine": [{"id": "WO-7", "title": "No heat", "status": "Dispatched"}], "waiting": []}"#)
         var copy = OfflineCopy(name: "Pat Rivera", roleLabel: "Technician", district: "Demo ISD", email: nil,

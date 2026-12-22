@@ -47,3 +47,9 @@ verify_jwt = false    # checks the session itself and acts as the signed-in pers
 
 [functions.payment-release]
 verify_jwt = false    # checks the session itself and acts as the signed-in person; marks a challenge checked with the service key only after the phone's Face ID signature checks out
+
+[functions.district-backup]
+verify_jwt = false    # ?do=run has no session (checked by KICK_SECRET); the person routes pass the person's token to the database
+
+[functions.mfa-reset]
+verify_jwt = false    # no session: started only by the database (KICK_SECRET); acts only on resets the database lists as approved

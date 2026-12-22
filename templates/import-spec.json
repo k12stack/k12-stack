@@ -2596,6 +2596,99 @@
   ]
  },
  {
+  "kind": "mfa_rules",
+  "title": "Second sign-in step",
+  "who": "System Architect",
+  "description": "Which staff must use a second sign-in step (an authenticator app). One row. Administrators always must. Whoever imports it must have entered their own code in the last few minutes.",
+  "columns": [
+   {
+    "name": "required_groups",
+    "required": true,
+    "type": "list: admin, finance, hr, student_records, technology, all",
+    "help": "Comma-separated. admin is always included.",
+    "example": "admin, finance"
+   },
+   {
+    "name": "set_up_by",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Until this day people may wait to set it up. Blank = required now. At most 90 days ahead.",
+    "example": ""
+   },
+   {
+    "name": "ask_again_minutes",
+    "required": false,
+    "type": "number 5 to 60",
+    "help": "How recent the code must be for sensitive actions such as a backup download. Default 15.",
+    "example": "15"
+   }
+  ]
+ },
+ {
+  "kind": "backup_schedule",
+  "title": "Backup schedule",
+  "who": "System Architect, CTO or Director of IT",
+  "description": "How often the district's records are backed up, how many copies the server keeps, and where the district's own copy goes. One row. Backup keys and a storage place's access key are added on screen, and each needs a second person to approve it.",
+  "columns": [
+   {
+    "name": "schedule",
+    "required": true,
+    "type": "off | daily | weekly",
+    "help": "Weekly runs early Sunday morning.",
+    "example": "weekly"
+   },
+   {
+    "name": "keep_count",
+    "required": false,
+    "type": "number 1 to 60",
+    "help": "Copies kept on the server. Default 8.",
+    "example": "8"
+   },
+   {
+    "name": "local_copy",
+    "required": false,
+    "type": "download | storage",
+    "help": "download: a backup keeper downloads each copy. storage: sent to the district's own S3-compatible storage.",
+    "example": "download"
+   },
+   {
+    "name": "run_hour_utc",
+    "required": false,
+    "type": "number 0 to 23",
+    "help": "Hour of the day in UTC. 8 is 2 or 3 am Central.",
+    "example": "8"
+   },
+   {
+    "name": "storage_endpoint",
+    "required": false,
+    "type": "https address",
+    "help": "For storage only, e.g. https://s3.us-east-1.amazonaws.com or the district NAS.",
+    "example": ""
+   },
+   {
+    "name": "storage_bucket",
+    "required": false,
+    "type": "bucket name",
+    "help": "For storage only.",
+    "example": ""
+   },
+   {
+    "name": "storage_region",
+    "required": false,
+    "type": "region",
+    "help": "For storage only. Default us-east-1.",
+    "example": ""
+   },
+   {
+    "name": "storage_prefix",
+    "required": false,
+    "type": "folder",
+    "help": "For storage only. Optional folder inside the bucket.",
+    "example": "k12stack"
+   }
+  ]
+ },
+ {
   "kind": "comm_audiences",
   "title": "Message audiences",
   "who": "Communications (Specialist and above)",
