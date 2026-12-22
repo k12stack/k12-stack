@@ -197,6 +197,12 @@ public enum PaymentRelease {
 public struct ApprovalChallenge: Sendable, Equatable {
     public static let version = "k12stack-approve-v1"
 
+    /// The word Face ID starts with for a to-do: none for a signature, whose title already starts "Sign:" (a timesheet,
+    /// a supplemental agreement, 0299), "Approve" for anything else.
+    public static func verb(for item: WorkItem) -> String? {
+        item.title.hasPrefix("Sign:") ? nil : "Approve"
+    }
+
     public let id: String
     public let payload: String
     public let expiresAt: Date?

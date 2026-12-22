@@ -26,15 +26,22 @@ export const rangeEnd = r => rangePart(r, 1);
 export const hours = r => { const a = rangeStart(r), b = rangeEnd(r); return a && b ? (new Date(b) - new Date(a)) / 36e5 : null; };
 
 // ---------- data ----------
+// The database's own errors in plain words; a stack's own (P0001...) as written. Tested in app/tests/errors.test.mjs.
+export function plainError(e) {
+  const c = String(e?.code || ''), m = String(e?.message || '');
+  if (c === '57014' || /statement timeout|canceling statement/i.test(m)) return 'K12 Stack took too long to answer. Try again in a moment.';
+  if (c === '42501' || /permission denied/i.test(m)) return "You don't have access to that in K12 Stack.";
+  return !c || c.startsWith('P0') ? m : "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.";
+}
 export async function rpc(fn, params = {}) {
   const { data, error } = await sb.rpc(fn, params);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(plainError(error));
   if (data && data.allowed === false) throw new Error(data.reason || data.note || data.status || 'Not allowed');
   return data;
 }
 export async function sel(table, cols = '*', build = q => q) {
   const { data, error } = await build(sb.from(table).select(cols));
-  if (error) throw new Error(`${table}: ${error.message}`);
+  if (error) throw new Error(plainError(error));
   return data || [];
 }
 // Records (vendors, accounts, locations, items, assets, contracts) by id, for names in tables
@@ -238,7 +245,7 @@ export async function fileDocument(file, { title, kind, links = [] }) {
   const path = await rpc('document_upload_path', { p_sha256: hash, p_ext: (file.name.split('.').pop() || '').slice(0, 5) });
   if (!path) throw new Error('This file could not be stored: only district staff can file documents.');
   const { error } = await sb.storage.from('district-documents').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-  if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(error.message);   // the same file twice is the same document
+  if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(plainError(error));   // the same file twice is the same document
   return rpc('file_document', { p_title: title, p_kind: kind, p_sha256: hash, p_storage_path: path, p_links: links });
 }
 

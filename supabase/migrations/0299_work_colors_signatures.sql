@@ -27,7 +27,8 @@
 --     state report show in their signer's list and are signed on the website (Thomas, Dec 16 and Dec 19).
 
 -- ---------------------------------------------------------------- the work list's time zone
-create or replace function my_work() returns jsonb language plpgsql security definer set search_path = public as $$
+-- The list itself is _my_work_now(); my_work() (0295) calls it with its memo open, so it stays fast.
+create or replace function _my_work_now() returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); items jsonb; p record; got jsonb; off jsonb := '[]';
 begin
   if me is null or coalesce(current_level(), 6) = 6 then

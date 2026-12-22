@@ -718,6 +718,148 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case contract_review_form
     case submit_contract_review
     case contract_review
+    // Board and Governance and Communications screens (0301): the readers, then each website step those screens take
+    case governance_app_screen
+    case communications_app_screen
+    case file_document
+    case add_impact_obligation
+    case answer_trustee_question
+    case approve_alert_template
+    case approve_message
+    case attach_item_document
+    case build_board_packet
+    case cancel_message
+    case change_closed_record
+    case confirm_posting
+    case correct_segment
+    case decide_policy_finding
+    case draft_message
+    case draft_minutes
+    case edit_minutes
+    case file_closed_record
+    case file_policy
+    case link_finding_revision
+    case load_transcript
+    case mark_item_ready
+    case move_impact
+    case move_policy_revision
+    case note_item_outcome
+    case open_closed_record
+    case place_agenda_item
+    case preview_audience
+    case publish_agenda
+    case publish_board_packet
+    case raise_policy_finding
+    case record_item_review
+    case record_minutes_approval
+    case record_motion
+    case record_policy_action
+    case record_policy_review
+    case record_trustee_training
+    case reopen_agenda
+    case run_policy_audit
+    case save_agenda_item
+    case save_agenda_section
+    case save_board_meeting
+    case save_board_member
+    case save_impact
+    case save_law_change
+    case save_mark
+    case save_message_version
+    case save_non_business_day
+    case save_obligation
+    case save_policy
+    case save_policy_revision
+    case save_recording
+    case save_training_requirement
+    case send_alert
+    case send_revision_to_board
+    case set_aside_law_change
+    case set_impact_policy
+    case set_minutes_status
+    case set_trustee_access
+    case strike_mark
+    case strike_motion
+    case strike_trustee_training
+    case submit_message
+    case verify_law_change
+    case withdraw_agenda_item
+    case withdraw_board_packet
+    case hold_meeting
+    // Planning and Funding and Public Information screens (0300): the two readers, and each website function the
+    // screens' steps call (each checks again who may)
+    case planning_app_screen
+    case pir_app_screen
+    case planning_app_record_meeting
+    case pir_attach_upload
+    case delegate_task
+    case pf_create_plan
+    case pf_submit_plan
+    case pf_revise_plan
+    case pf_copy_plan_forward
+    case pf_record_board_action
+    case pf_save_need
+    case pf_save_goal
+    case pf_save_objective
+    case pf_save_strategy
+    case pf_save_funding
+    case pf_withdraw_funding
+    case pf_save_action
+    case pf_set_strategy_status
+    case pf_record_measurement
+    case pf_set_addresses
+    case pf_save_review_window
+    case pf_save_committee
+    case pf_save_committee_member
+    case pf_end_committee_member
+    case pf_save_meeting
+    case pf_save_priority
+    case fp_save_grant
+    case fp_add_amendment
+    case fp_set_allocation
+    case fp_save_requirement
+    case fp_activate_template
+    case fp_mark_not_applicable
+    case fp_link_plan
+    case pir_intake
+    case pir_assign
+    case pir_update_assignment
+    case pir_cancel_assignment
+    case pir_send_back
+    case pir_record_event
+    case pir_correct_event
+    case pir_withdraw_by_rule
+    case pir_update
+    case pir_note
+    case pir_set_status
+    case pir_certify
+    case pir_save_nonbusiness_day
+    case pir_remove_nonbusiness_day
+    case pir_set_reading
+    case pir_search_records
+    case pir_queue_search
+    case pir_cancel_search
+    case pir_explain_sources
+    case pir_decide_suggestion
+    case pir_suggest
+    case pir_review_items
+    case pir_save_connector
+    case pir_verify_connector
+    case pir_save_source
+    case pir_retire_source
+    // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before
+    // the last app is removed, the district's rule (read only on the phone), and a reset two administrators approve.
+    // The authenticator apps themselves are added and removed with the sign-in service's own MFA API.
+    case mfa_status
+    case mfa_verified
+    case mfa_turn_off
+    case mfa_rules
+    case mfa_resets_list
+    case mfa_reset_request
+    case mfa_reset_decide
+    // District backups (0289): status and history to read. Run now goes through the district-backup service.
+    // Keys, where copies go, approvals and downloads stay on the website.
+    case backup_overview
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -736,10 +878,27 @@ public enum ServerError: Error, Equatable, Sendable {
         switch self {
         case .notSetUp: return "Open K12 Stack and add your district's server first."
         case .signedOut: return "Open K12 Stack and sign in first."
-        case let .rejected(_, _, message): return message
+        case let .rejected(status, code, message): return Self.plain(status: status, code: code, message: message)
         case let .transport(message): return "I could not reach K12 Stack. \(message)"
         case .unreadable: return "K12 Stack sent an answer I could not read."
         }
+    }
+
+    /// What a person reads when the server says no. A message a stack wrote for people (raised as P0001 and the like,
+    /// or a refusal from sign-in) is shown as it is. The database's own errors, such as a call that ran past its time
+    /// limit or a broken query, are never shown raw: they become plain words and a way forward.
+    public static func plain(status: Int, code: String?, message: String) -> String {
+        let code = code ?? ""
+        if code == "57014" || message.localizedCaseInsensitiveContains("statement timeout")
+            || message.localizedCaseInsensitiveContains("canceling statement") {
+            return "K12 Stack took too long to answer. Try again in a moment."
+        }
+        if code == "42501" || message.localizedCaseInsensitiveContains("permission denied") {
+            return "You don't have access to that in K12 Stack."
+        }
+        if code.hasPrefix("P0") { return message }
+        if code.isEmpty && status < 500 { return message }
+        return "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team."
     }
 
     /// The server has no such function yet (a database older than the app expects).
@@ -929,10 +1088,17 @@ public struct ServerRequests: Sendable, Equatable {
 
     /// One of the district's own services (EdgeFunction), run as the signed-in person. It may take longer than a
     /// database function, because it may wait on a model.
-    public func function(_ function: EdgeFunction, body: JSONValue, accessToken: String) -> URLRequest {
-        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)"), accessToken: accessToken, body: body)
+    /// A service with more than one route (district-backup) takes the route as `?do=`: lower-case letters and dashes.
+    public func function(_ function: EdgeFunction, route: String? = nil, body: JSONValue, accessToken: String) -> URLRequest {
+        var query: [URLQueryItem] = []
+        if let route, Self.isRoute(route) { query.append(URLQueryItem(name: "do", value: route)) }
+        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)", query: query), accessToken: accessToken, body: body)
         made.timeoutInterval = Self.functionTimeout
         return made
+    }
+
+    static func isRoute(_ route: String) -> Bool {
+        !route.isEmpty && route.count <= 40 && route.allSatisfy { ($0.isASCII && $0.isLowercase) || $0 == "-" }
     }
 
     public static let functionTimeout: TimeInterval = 75
@@ -1079,6 +1245,39 @@ public struct ServerRequests: Sendable, Equatable {
     public func anonymous() -> URLRequest {
         request("POST", endpoint("/auth/v1/signup"), accessToken: nil,
                 body: .object(["data": .object([:]), "gotrue_meta_security": .object([:])]))
+    }
+
+    // MARK: A second sign-in step (the sign-in service's own MFA API, as the signed-in person)
+
+    /// The signed-in account, with its authenticator apps under "factors".
+    public func authUser(accessToken: String) -> URLRequest {
+        request("GET", endpoint("/auth/v1/user"), accessToken: accessToken)
+    }
+
+    /// Start adding an authenticator app. The answer carries the otpauth link and the secret.
+    public func mfaEnroll(name: String, accessToken: String) -> URLRequest {
+        request("POST", endpoint("/auth/v1/factors"), accessToken: accessToken,
+                body: .object(["factor_type": .string("totp"), "friendly_name": .string(name), "issuer": .string(SignInSecurity.issuer)]))
+    }
+
+    /// A challenge for one of the person's apps, answered with its code. Nil if the id is not a factor id.
+    public func mfaChallenge(factor: String, accessToken: String) -> URLRequest? {
+        guard SignInSecurity.isFactorID(factor) else { return nil }
+        return request("POST", endpoint("/auth/v1/factors/\(factor)/challenge"), accessToken: accessToken, body: .object([:]))
+    }
+
+    /// The code for a challenge. The answer is a new session, which replaces the stored one exactly as a sign-in does.
+    public func mfaVerify(factor: String, challenge: String, code: String, accessToken: String) -> URLRequest? {
+        guard SignInSecurity.isFactorID(factor), SignInSecurity.isFactorID(challenge),
+              let digits = SignInSecurity.code(code) else { return nil }
+        return request("POST", endpoint("/auth/v1/factors/\(factor)/verify"), accessToken: accessToken,
+                       body: .object(["challenge_id": .string(challenge), "code": .string(digits)]))
+    }
+
+    /// Remove one of the person's apps. Nil if the id is not a factor id.
+    public func mfaUnenroll(factor: String, accessToken: String) -> URLRequest? {
+        guard SignInSecurity.isFactorID(factor) else { return nil }
+        return request("DELETE", endpoint("/auth/v1/factors/\(factor)"), accessToken: accessToken)
     }
 
     public func signOut(accessToken: String) -> URLRequest {

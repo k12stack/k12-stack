@@ -74,7 +74,8 @@ select t_ok(not (:'f'::jsonb ->> 'may_enter')::boolean and :'f'::jsonb ->> 'next
 select t_ok(invoice_upload_form(E'INVOICE\nRemit to\nBrightline Electrical\n4410 Main St', null, null, null) ->> 'vendor_key' = 'V-BRIGHT',
   'The phone may send the top lines of the page; the line with the vendor''s name finds it');
 select t_ok(invoice_upload_form(null, 'PO 2304', null, null) ->> 'vendor_key' = 'V-COASTAL', 'An order number on the invoice finds the vendor');
-select t_ok(invoice_upload_form('Coastal HVAC', null, 'CH88213', 2500) ->> 'duplicate' like 'Coastal HVAC Supply (demo) already has an invoice with this number (AP-7100).%',
+-- Two of the demo's invoices carry this number, the original and its possible duplicate; the form may name either (docs/backlog.md)
+select t_ok(invoice_upload_form('Coastal HVAC', null, 'CH88213', 2500) ->> 'duplicate' ~ '^Coastal HVAC Supply \(demo\) already has an invoice with this number \(AP-710[04]\)\.',
   'An invoice number already entered is caught before it is sent');
 select t_ok(jsonb_array_length(invoice_upload_form('Nobody Plumbing', null, null, 10) -> 'vendors') = 0, 'A vendor not in K12 Stack is not guessed');
 select t_ok(upload_invoice('V-BRIGHT', 'B-1', current_date, 100, 0, 'PO-2304', null) ->> 'reason' like 'That purchase order is with a different vendor.%',

@@ -283,9 +283,6 @@ button.big { padding: 12px 18px; font-size: 16px; min-height: 48px; }
 .addstacks h3 { margin: 0 0 4px; font-size: 18px; } .addstacks label { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; } .addstacks small { color: var(--ink-muted); margin-left: 6px; }
 .addstacks button { align-self: flex-start; margin-top: 6px; }
 
-/* Former chief grouping: stacks are listed by the work they do; the district decides who runs each one. */
-.chiefgroup { margin: 0 0 22px; }
-.chiefhead { display: none; }
 .pickgroup { margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .pick.soon { opacity: .6; }
 .pick.soon input { cursor: not-allowed; }
@@ -607,13 +604,7 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: var(--danger); }
 /* Settings: a list of named amounts, one row each */
 .amounts { display: grid; grid-template-columns: 1fr 7rem; gap: 4px 8px; align-items: center; min-width: 16rem; }
 
-/* Energy: the ranked exception list and the campus tiles. Colour repeats what the words already say. */
-.exc { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
-.exc:first-of-type { border-top: 0; }
-.excscore { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); }
-.excscore.bad { background: var(--danger-subtle); color: var(--danger); border-color: transparent; } .excscore.warn { background: var(--warning-subtle); color: var(--warning); border-color: transparent; }
-.excbody > div { margin-bottom: 4px; } .excact { white-space: nowrap; }
+/* Campus and network tiles (Energy's exception list is in app/energy.css). Colour repeats what the words say. */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; box-shadow: inset 3px 0 0 var(--success); }
 .tile.topen { box-shadow: inset 3px 0 0 var(--warning); } .tile.thigh { box-shadow: inset 3px 0 0 var(--danger); } .tile:hover { background: var(--surface); }
-@media (max-width: 640px) { .exc { grid-template-columns: 44px 1fr; } .excact { grid-column: 2; } }

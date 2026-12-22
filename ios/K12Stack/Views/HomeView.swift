@@ -20,6 +20,7 @@ struct HomeView: View {
                         greeting
                         offline
                         scanDocument
+                        secondStepSoon
                         sharingNote
                         workOrders
                         tickets
@@ -220,6 +221,25 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .pane()
             .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// The district's window to set up a second sign-in step (0288): a notice the person can put away, with Set up now.
+    @ViewBuilder private var secondStepSoon: some View {
+        if let words = model.soonNotice {
+            VStack(alignment: .leading, spacing: 10) {
+                Label(words, systemImage: "lock.shield")
+                    .font(.subheadline.weight(.semibold))
+                HStack(spacing: 8) {
+                    Button("Set up now") { model.setUpNow() }
+                        .buttonStyle(.glassProminent)
+                    Button("Not now") { model.dismissSoonNotice() }
+                        .buttonStyle(.glass)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pane()
         }
     }
 

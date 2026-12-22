@@ -32,7 +32,7 @@ function shell(d, inner, s) {
   $('#app').innerHTML = `<div class="launch-wrap" style="--dc:${esc(color)}"><header class="lnav"><a class="logo" href="${d?.slug ? `#/d/${esc(d.slug)}` : '#/'}">${d?.logo ? `<img src="${esc(d.logo)}" alt="" class="dlogo">` : ''}${esc(d?.district || 'K12 Stack')}</a>${H.themeBtn}
     <span class="lnav-r">${d?.website ? `<a href="${esc(d.website)}" rel="noopener">District website</a>` : ''}${s ? `${s.user?.email ? ` · ${esc(s.user.email)}` : ''} · <button class="linkbtn" id="pout">Sign out</button>` : ''}</span></header>
     ${d?.sample ? '<div class="notice">Sample district. Everything here is synthetic.</div>' : ''}${inner}
-    <footer class="lfoot">Runs on K12 Stack, district-owned software that will be released as open source. <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
+    <footer class="lfoot">Runs on K12 Stack, free and open-source software the district owns. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
   $('#pout')?.addEventListener('click', async () => { await sb.auth.signOut(); portalRoute(H); });
 }
 const notFound = () => shell(null, `<section class="hero"><h1>We couldn't find that district</h1><p>Check the link on the district's website.</p></section>`);
@@ -211,7 +211,8 @@ async function jobs(d) {
   try { r = await rpc('public_jobs', { p_district: d.slug, p_limit: 100 }); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`); }
   const list = r.jobs || [];
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Jobs</h1><p>${list.length} open position${list.length === 1 ? '' : 's'}. One K12 Stack profile works for every district.</p></section>
-    <div class="joblist">${list.map(j => `<a class="card jobcard" href="#/careers/${esc(d.slug)}/${esc(j.job_no)}"><h2>${esc(j.title)}</h2>
+    ${d.sample ? '<div class="notice" id="samplejobs"><b>These are sample postings.</b> The jobs aren’t real and nobody is hiring for them. They show how a district’s listings work.</div>' : ''}
+    <div class="joblist">${list.map(j => `<a class="card jobcard" href="#/careers/${esc(d.slug)}/${esc(j.job_no)}"><h2>${esc(j.title)}</h2>${j.sample ? pill('Sample posting', 'warn') : ''}
       <p class="small">${[j.campus, j.employment_type, j.pay].filter(Boolean).map(esc).join(' · ')}</p>
       <span class="small">${j.closes ? `Apply by ${esc(day(j.closes))}` : 'Open until filled'}</span></a>`).join('') || '<p>No open jobs right now.</p>'}</div>`);
 }
