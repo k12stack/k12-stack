@@ -21,7 +21,9 @@ end $$;
 grant usage on schema public, auth, extensions to anon, authenticated, service_role;
 grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
 -- Supabase grants table access to these roles by default and relies on row-level security
-alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+-- Not service_role: the hosted database gives a server function's own account only the tables a migration grants it
+-- (0205, 0331), so a missing grant has to fail here too.
 alter default privileges in schema public grant usage, select on sequences to anon, authenticated, service_role;
 -- pg_cron, pg_net and Storage, as far as the migrations use them (schedules are recorded, never run)
 create schema if not exists cron;

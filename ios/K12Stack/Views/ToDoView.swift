@@ -276,6 +276,25 @@ struct ToDoView: View {
             } footer: {
                 Text("See what was wrong and what was done, then say whether it passes.")
             }
+        case let .contract(id, fix):
+            Section {
+                NavigationLink(value: Route.contractReview(id)) {
+                    Label("See what was found", systemImage: "doc.text.magnifyingglass")
+                }
+                if fix {
+                    NavigationLink(value: Route.contractFix(id)) {
+                        Label("Send the corrected copy", systemImage: "doc.viewfinder")
+                    }
+                } else if let link = model.webLink(item.link) {
+                    Button {
+                        openURL(link)
+                    } label: {
+                        Label("Finish in K12 Stack", systemImage: "safari")
+                    }
+                }
+            } footer: {
+                Text(fix ? "Purchasing sent it back. Read what to change, then scan or choose the corrected copy." : LocalizedStringKey(OnTheWebsite.contractReview))
+            }
         case .signature:
             Section {
                 NavigationLink(value: Route.signing(item)) {
@@ -283,6 +302,26 @@ struct ToDoView: View {
                 }
             } footer: {
                 Text("Read the document and the district's words on signing electronically, fill in your part, then sign. Face ID confirms it's you.")
+            }
+        case .subDays:
+            Section {
+                NavigationLink {
+                    TimeSubDaysView()
+                } label: {
+                    Label("Confirm the days", systemImage: "checkmark.circle")
+                }
+            } footer: {
+                Text("Say who worked. A confirmed day goes to payroll at the substitute's daily rate.")
+            }
+        case .myTeam:
+            Section {
+                NavigationLink {
+                    TimeTeamView()
+                } label: {
+                    Label("Open My team", systemImage: "person.2.badge.gearshape")
+                }
+            } footer: {
+                Text("Enter the day the work was finished. It goes on the next check once you confirm it.")
             }
         case .web:
             if let link = model.webLink(item.link) {

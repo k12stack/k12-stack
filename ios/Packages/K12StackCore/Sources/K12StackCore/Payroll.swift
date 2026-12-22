@@ -23,6 +23,8 @@ public enum OnTheWebsite {
 
     public static let businessAndFinance = "This step is Business and Finance's, so it's taken on the website, where the district keeps its tighter security for money."
 
+    public static let contractReview = "Purchasing answers the checks and clears a contract on the website. Read every check here first."
+
     /// Why a to-do the phone shows is finished on the website, when the district keeps that step there on purpose.
     /// Thomas, Dec 19: "Once it hits business and finance it's got to be on the site so I can have better security
     /// parameters." A department approving a requisition is not one: it is decided on the phone with Face ID.
@@ -31,6 +33,7 @@ public enum OnTheWebsite {
         case "payroll.runs", "payroll.adjustments": return payroll
         case "transportation.reports": return stateReport
         case "finance.payment_release", "finance.invoice_inbox": return businessAndFinance
+        case "procurement.contract_review": return contractReview
         case "finance.needs_me":
             return key.hasPrefix("Approve a requisition:") ? nil : businessAndFinance
         case Signatures.ToDo.source:

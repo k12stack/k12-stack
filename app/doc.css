@@ -1,0 +1,24 @@
+/* Scan a document and Contract review. Loaded with app/doc-scan.js and app/pages/contract-review.js, not with the app. */
+.docpick p, .doccard p, .docdone p { font-size: 1.05rem; line-height: 1.5; }
+.docdrop { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 2rem 1rem; margin: 1rem 0; border: 2px dashed var(--line); border-radius: 16px; cursor: pointer; text-align: center; font-size: 1.15rem; }
+.docdrop:hover, .docdrop.over, .docdrop:focus-visible { border-color: var(--accent, #0066cc); }
+.docdrop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.docsamples { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.docwait { font-size: 1.15rem; padding: 2rem 0; text-align: center; }
+.docsay { font-size: 1.3rem !important; font-weight: 600; }
+.docwhy { margin: .25rem 0 1rem; }
+.dockind { display: block; margin: .5rem 0 1rem; }
+.docacts { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; }
+.docacts li { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
+.docacts p { margin: 0 0 .5rem; }
+.deliv { display: grid; gap: .9rem; }
+.deliv .cnt { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.deliv .cnt small { display: block; font-weight: 400; }
+.deliv .cnt input { width: 7rem; font-size: 1.2rem; text-align: right; }
+.deliv .chk { display: flex; gap: .6rem; align-items: center; }
+.deliv .chk input { width: auto; }
+.crf { border-top: 1px solid var(--line); padding: 1rem; }
+.crf h3 { margin: 0; font-size: 1.05rem; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.crf p { margin: .4rem 0 0; line-height: 1.5; }
+.crf blockquote { margin: .5rem 0 0; padding: .4rem .8rem; border-left: 3px solid var(--line); font-style: italic; }
+.crf .formactions { justify-content: flex-start; margin-top: .6rem; }

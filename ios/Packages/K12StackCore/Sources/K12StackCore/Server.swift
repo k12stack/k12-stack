@@ -480,6 +480,32 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case verify_credential
     case void_punch
     case withdraw_absence
+    // Time and pay (0320 to 0323)
+    case hr_jobs_app
+    case team_time_app
+    case sub_days_app
+    case kiosk_sync
+    case confirm_job_hours
+    case request_extra_duty
+    case decide_extra_duty
+    case cancel_extra_duty
+    case confirm_extra_duty
+    case save_work_shift
+    case end_work_shift
+    case save_time_place
+    case retire_time_place
+    case make_time_badge
+    case stop_time_badge
+    case save_comp_agreement
+    case end_comp_agreement
+    case correct_comp_time
+    case build_grant_time_records
+    case settle_grant_time
+    case sign_grant_time
+    case grant_time_challenge
+    case confirm_grant_time
+    case confirm_sub_day
+    case undo_sub_day
     // Employee screens (0291)
     case campus_absences
     case campus_app_access
@@ -703,6 +729,21 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case cyber_audit_run
     // Business and Finance screens, to read (0297)
     case business_app_screen
+    // Scan or send any document (0310, 0311): what it looks like and what the person can do with it, then the step they
+    // confirm: a receipt for reimbursement or for their own district card, a delivery received into stock, a paper for
+    // a vendor's file, a document kept, or a contract sent for review and read back. Each checks again who may.
+    case recognize_document
+    case receipt_form
+    case submit_receipt
+    case attach_card_receipt
+    case delivery_form
+    case record_delivery
+    case vendor_matches
+    case file_vendor_paper
+    case keep_document
+    case contract_review_form
+    case submit_contract_review
+    case contract_review
     // Board and Governance and Communications screens (0301): the readers, then each website step those screens take
     case governance_app_screen
     case communications_app_screen
@@ -1134,7 +1175,7 @@ public struct ServerRequests: Sendable, Equatable {
     /// The bucket for a district's documents (Core 0125): pay applications, invoices and quotes sent from the phone.
     public static let documentBucket = "district-documents"
 
-    /// A storage path document_upload_path gave: "<org>/<sha256>.<pdf|png|jpg|jpeg|heic|webp>", nothing else.
+    /// A storage path document_upload_path gave: "<org>/<sha256>.<ext>" with a kind the bucket takes, nothing else.
     public static func isDocumentPath(_ path: String) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil else { return false }

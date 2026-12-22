@@ -565,6 +565,7 @@ export default {
         "Requisitions",
         "Purchase orders",
         "Contracts",
+        "Contract review",
         "Vendors",
         "Inventory",
         "Accounts payable",
@@ -581,6 +582,7 @@ export default {
           "Requisitions",
           "Purchase orders",
           "Contracts",
+          "Contract review",
           "Procurements",
           "Vendors",
           "Inventory",
@@ -617,6 +619,7 @@ export default {
         "account_codes",
         "journal_templates",
         "vendor_compliance",
+        "contract_rules",
         "vendor_bank_details",
         "coding_rules",
         "budget_organizations",
@@ -654,6 +657,7 @@ export default {
       "pages": [
         "app/pages/money.js",
         "app/pages/money-purchasing.js",
+        "app/pages/contract-review.js",
         "app/pages/money-payables.js",
         "app/pages/money-ledger.js",
         "app/pages/money-more.js",
@@ -665,7 +669,8 @@ export default {
       "seeds": [
         "demo.sql",
         "demo_payroll.sql",
-        "demo_business_screens.sql"
+        "demo_business_screens.sql",
+        "demo_contracts.sql"
       ],
       "demoRoles": [
         "AP Manager",
@@ -746,7 +751,7 @@ export default {
       "id": "hr",
       "name": "Human Resource Stack",
       "tag": "People and positions",
-      "blurb": "Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, a kiosk time clock with weekly timesheets and overtime, progressive discipline, investigations, grievances and accommodations, hiring from job description to hire with a job board on k12stack.org, and an employee view. HR sets the pay; payroll in the Business Office pays it.",
+      "blurb": "Positions, work calendars and pay dates, pay rates with a plain-language explainer (including mid-year hires), credentials with expiry alerts, fingerprint clearances, onboarding, leave balances with docking when they run out, a kiosk time clock with badges, weekly timesheets, overtime and comp time, second jobs and extra duty on their own accounts, shifts, signed time records for grant-paid staff, progressive discipline, investigations, grievances and accommodations, hiring from job description to hire with a job board on k12stack.org, and an employee view. HR sets the pay; payroll in the Business Office pays it.",
       "group": "people",
       "status": "live",
       "sort": 20,
@@ -762,6 +767,7 @@ export default {
         "Pay rates",
         "Leave",
         "Time",
+        "Jobs and shifts",
         "Kiosk",
         "Relations",
         "Onboarding",
@@ -780,6 +786,7 @@ export default {
           "Leave",
           "Substitutes",
           "Time",
+          "Jobs and shifts",
           "Kiosk",
           "Relations",
           "Onboarding",
@@ -805,7 +812,8 @@ export default {
         "substitutes",
         "pay_stubs",
         "training_requirements",
-        "training_records"
+        "training_records",
+        "time_punches"
       ],
       "settingsCategories": [
         "Human Resources"
@@ -825,12 +833,18 @@ export default {
           "view": "Substitutes",
           "from": "app/pages/campus.js",
           "export": "hrSubstitutesPage"
+        },
+        {
+          "view": "Jobs and shifts",
+          "from": "app/time-screens.js",
+          "export": "hrJobsPage"
         }
       ],
       "seeds": [
         "demo.sql",
         "demo_hiring.sql",
-        "demo_time_off.sql"
+        "demo_time_off.sql",
+        "demo_time_pay.sql"
       ],
       "demoRoles": [
         "Director of Human Resources",
@@ -845,7 +859,7 @@ export default {
       "id": "campus",
       "name": "Employee Stack",
       "tag": "Employee self-service and substitutes",
-      "blurb": "Every campus employee opens on My day, built from their role: pay, TRS service, paydays, paychecks and deductions, leave, absences with a sub, the time clock, required training, certificates, and one-tap work orders and tech tickets. Principals approve absences and see coverage and patterns; the office fills sub jobs with phone numbers in hand; substitutes get a calendar, their availability, and one-tap accept by text or email, first come, first served, for any position.",
+      "blurb": "Every campus employee opens on My day, built from their role: pay, TRS service, paydays, paychecks and deductions, leave, absences with a sub, the time clock, extra duty, required training, certificates, and one-tap work orders and tech tickets. Principals approve absences and see coverage and patterns; the office fills sub jobs with phone numbers in hand; substitutes get a calendar, their availability, and one-tap accept by text or email, first come, first served, for any position.",
       "group": "people",
       "status": "live",
       "sort": 25,
@@ -855,6 +869,7 @@ export default {
         "My day",
         "My HR",
         "Absences",
+        "My team",
         "Subs",
         "Staff",
         "Access",
@@ -866,6 +881,7 @@ export default {
           "My day",
           "My HR",
           "Absences",
+          "My team",
           "Subs",
           "Staff",
           "Access"
@@ -897,6 +913,11 @@ export default {
           "view": "My HR",
           "from": "app/pages/hr.js",
           "export": "myHrPage"
+        },
+        {
+          "view": "My team",
+          "from": "app/time-screens.js",
+          "export": "teamPage"
         }
       ],
       "seeds": [

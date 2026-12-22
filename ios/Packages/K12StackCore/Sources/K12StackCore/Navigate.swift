@@ -254,8 +254,14 @@ public struct ToDoReview: Sendable, Equatable {
         /// This week's door walk at a campus, or a fixed door or lock to re-check (Safety 0275).
         case doorWalk(campus: String)
         case recheck(String)
+        /// A contract in review: to read, or sent back to this person to fix (Procurement 0311).
+        case contract(id: String, fix: Bool)
         /// A document waiting on the person's signature, signed on the phone with Face ID (Core 0204, 0299).
         case signature(envelope: String)
+        /// Substitutes' days to confirm for pay (Employee 0323).
+        case subDays
+        /// The screen that shows a supervisor's own people, their weeks and extra work (Employee 0323).
+        case myTeam
         case web
     }
 
@@ -286,6 +292,9 @@ public struct ToDoReview: Sendable, Equatable {
             // Business and Finance's own steps are taken on the website (Thomas, Dec 19). A department approving a
             // requisition is decided on the card itself, with Face ID (0273).
             return .web
+        case "procurement.contract_review":
+            // "Contract:CR-1" or "ContractFix:CR-1".
+            return ContractReview.step(fromKey: item.key).map { Action.contract(id: $0.id, fix: $0.fix) } ?? .web
         case "planning.review":
             // "<objective>:<window>", a review the person writes.
             return PlanningReviewForm.ids(fromKey: item.key).map { Action.planningReview(objective: $0.objective, window: $0.window) } ?? .web
@@ -306,6 +315,10 @@ public struct ToDoReview: Sendable, Equatable {
             // "sign:<envelope>" is signed here with Face ID; "website:<envelope>" moves money, so it's signed on the website.
             guard let step = Signatures.ToDo.step(item), step.onPhone else { return .web }
             return .signature(envelope: step.envelope)
+        case "employee.sub_days": return .subDays
+        case "people.extra_duty":
+            // "confirm:<job>" needs the day the work was finished, so it opens My team; "decide:<job>" is on the card.
+            return item.key.hasPrefix("confirm:") ? .myTeam : .web
         case "elevate.appraisal":
             // "step:<what>", "acknowledge:<evaluation>", "<evaluation>:<what>", "<visit>:feedback", "<conference>:conference".
             return ElevateStep.from(key: item.key).map(Action.elevate) ?? .web

@@ -12,7 +12,7 @@
 // KICK_SECRET, ALLOWED_ORIGIN, APP_URL (where the app serves its demo papers, default https://app.k12stack.org).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import * as PDFLib from 'npm:pdf-lib@1.17.1';
-import { buildSealedPdf, sha256Hex } from './finalize.js';
+import { buildSealedPdf, sameFile, sha256Hex } from './finalize.js';
 import { makeIdentity, addPlaceholder, signBytes } from './seal.js';
 import forge from 'npm:node-forge@1.4.3';
 import { pdflibAddPlaceholder } from 'npm:@signpdf/placeholder-pdf-lib@3.3.0';
@@ -42,7 +42,7 @@ async function bytesOf(path: string): Promise<Uint8Array> {
   }
   const { data, error } = await admin.storage.from(BUCKET).download(path);
   if (error || !data) throw new Error(error?.message || 'File not found');
-  return new Uint8Array(await data.arrayBuffer());
+  return sameFile(path, new Uint8Array(await data.arrayBuffer()));
 }
 
 // deno-lint-ignore no-explicit-any
