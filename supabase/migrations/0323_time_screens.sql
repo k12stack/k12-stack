@@ -466,4 +466,13 @@ insert into app_stack_imports (stack, kind) values
   ('hr', 'time_punches')
 on conflict do nothing;
 
+-- The superintendent reads what the district's other tables let them read (0224), and changes nothing by it
+do $$
+declare t text;
+begin
+  foreach t in array array['sub_days', 'time_places', 'pay_items', 'comp_agreements', 'time_job_oks', 'comp_ledger', 'time_jobs', 'comp_payouts', 'grant_time_records', 'work_shifts', 'pay_splits'] loop
+    execute format('create policy superintendent_reads on %I for select to authenticated using ((select reads_all()))', t);
+  end loop;
+end $$;
+
 select _hand_functions_to_app();
