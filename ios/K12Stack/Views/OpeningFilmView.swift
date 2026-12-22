@@ -138,9 +138,9 @@ final class OpeningFilm {
         return false
     }
 
+    /// Paused where it is, not emptied, so the picture stays whole while it fades after a tap.
     func stop() {
         player.pause()
-        player.replaceCurrentItem(with: nil)
     }
 }
 
