@@ -1089,6 +1089,7 @@ private struct EnergyAccountDetail: View {
                             EnergyMeterRow(meter: meter)
                         }
                     }
+                    ShareListButton(stack: "energy", screen: "Accounts and meters", records: ListDownload.records(account.meters))
                 } header: {
                     Text("Meters")
                 } footer: {

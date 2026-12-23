@@ -152,6 +152,7 @@ struct RentalsOverviewView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                ShareListButton(stack: "facility_rentals", screen: "Overview", records: ListDownload.records(o.revenue))
             } header: {
                 Text("Revenue by venue")
             }

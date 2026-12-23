@@ -374,8 +374,7 @@ One line each; none is built or promised. Each becomes a work order only when th
   (docs/runbooks/restore-full-backup.md, step 3); read it from one setting instead. A database role for the copy that
   can only read, in place of the `postgres` login in `BACKUP_DB_URL`. A real-project restore drill that runs by itself
   (today the nightly drill checks the sealed copy, and a person restores into a new project each quarter).
-- Downloads (0368, 0375): the share button on the phone's last cleared lists (energy meters, buildings and providers, most urgent work orders, Technology spend by year); a district's own choice of which
-  cleared screens may be downloaded.
+- Downloads (0368, 0375): a district's own choice of which cleared screens may be downloaded.
 - Reporting copy (0368): a way in for a reporting tool (docs/reporting-copy.md says what it must hold to); compare with last year on each view.
 - Capital assets (0369): what the State's accounting guide and GASB ask (V-10 not supplied): the entry for a disposal, depreciation from earlier years, and which
   statements each entry belongs in. A count of a whole campus from one list.

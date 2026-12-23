@@ -3,7 +3,7 @@
 // list, and a list drawn for anyone who isn't signed-in staff has no button.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { table, dl } from '../ui.js';
 import { offer, OFFERED, cellText, readTable } from '../download.js';
 import manifest from '../../stacks/manifest.js';
@@ -47,6 +47,14 @@ test('the phone offers the same screens', () => {
   const phone = Object.fromEntries([...swift.slice(swift.indexOf('static let offeredScreens'), swift.indexOf('public static func offered')).matchAll(/"(\w+)": \[([^\]]*)\]/g)]
     .map(([, s, v]) => [s, v.split(', ').map(x => x.slice(1, -1))]));
   assert.deepEqual(phone, OFFERED);
+});
+
+test('every one of those lists has its share button on the phone', () => {
+  const dir = new URL('../../ios/K12Stack/Views/', import.meta.url), views = readdirSync(dir).map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+  const drawnByOneView = ['business_office', 'planning_funding', 'governance', 'core'];   // the server's answer names the screen
+  const missing = Object.entries(OFFERED).filter(([s]) => !drawnByOneView.includes(s)).flatMap(([s, v]) => v.map(x => [s, x])).filter(([s, x]) => !views.includes(`ShareListButton(stack: "${s}", screen: "${x}"`)).map(x => x.join('/'));
+  assert.deepEqual(missing, ['transportation/State reports'], 'State reports stay on the website (the owner, December 16)');
+  for (const [, s, x] of views.matchAll(/ShareListButton\(stack: "(\w+)", screen: "([^"]+)"/g)) assert.ok(OFFERED[s]?.includes(x), `${s}/${x} is not cleared, so its button would never show`);
 });
 
 test('a vendor\'s tax id, bank details and phone never have a button, though the vendor list does', () => {

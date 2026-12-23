@@ -17,7 +17,7 @@ Checked on a copy of the demo district, or by reading the code, before the work 
 
 | Part | Now |
 |---|---|
-| Share a list, on the phone | Work orders (a page at a time), open work by category, inspections, cleanliness, campus health, renter organizations, projects by proposition, funding, RFIs and submittals, the board report, energy cost, budget and forecast, technology supplies, finished purchases, the replacement plan and its items, and the sources behind the transportation and safety rules. The server is asked first, as before, and logs each one |
+| Share a list, on the phone | Work orders (a page at a time), open work by category, the most urgent, inspections, cleanliness, campus health, renter organizations, revenue by venue, projects and propositions, funding, RFIs and submittals, the board report, energy meters, cost, budget and forecast, technology supplies, finished purchases, the replacement plan and its items, and the sources behind the transportation and safety rules. The server is asked first, as before, and logs each one |
 | Campus health | The column is called Score, so the download works on both |
 | Limits to confirm | Board and Governance, for the district's counsel. What Student Services entered, where it is written, a link to the official page, and Confirm. A note says where counsel's answer is kept; left blank, it records the name and the day. Counsel can also ask to take a limit out, agree to that, or keep it |
 | Who can't | Whoever entered a limit never confirms it. The records officer has no such screen. The superintendent reads it and has no button |
@@ -37,7 +37,7 @@ Checked on a copy of the demo district, or by reading the code, before the work 
 | Asking for, approving or opening a full copy; turning on the reporting copy | They need a fresh code, and the file is for a computer |
 | The public pages: a family's transfer request, a records request, the job board | Public pages, and the app has no family sign-in |
 | Marking a turned or cut-down page when redacting | The phone's marker can't place a box on one safely. It says so, and the website does it |
-| Sharing these lists from the phone: supplies recently used (it names the technician), energy meters, buildings and providers, most urgent work orders, spend by year | Left out here. The first is private to the person. The others are open to do |
+| Sharing the supplies recently used from the phone | It names the technician, and the phone treats it as private. The website still offers it |
 | Energy buildings, download on the website | The button is taken off: the table has a Students column, so the server always refused it |
 
 ## Defaults the owner may change
@@ -46,6 +46,8 @@ Checked on a copy of the demo district, or by reading the code, before the work 
 |---|---|
 | Who confirms a limit? | Student Services (someone other than whoever entered it), or the person named as the district's counsel |
 | Who reads Core's lists on the phone? | The superintendent and the System Architects. Chiefs don't |
+
+The screen for counsel is in Board and Governance, so a district that has that stack turned off has it on the phone and not on the website.
 
 ## For counsel
 Nothing new. No number from the law is built in, and each limit still reads UNVERIFIED — LEGAL REVIEW REQUIRED until counsel's answer is recorded.

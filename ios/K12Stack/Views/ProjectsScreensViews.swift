@@ -160,6 +160,7 @@ struct CapitalOverviewView: View {
                     CapitalProjectRow(project: project)
                 }
             }
+            ShareListButton(stack: "projects", screen: "Overview", records: ListDownload.records(o.projects))
         } header: {
             Text("Projects")
         }

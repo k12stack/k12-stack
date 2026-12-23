@@ -15,6 +15,13 @@ extension ListDownload {
         }
     }
 
+    public static func records(_ orders: [MaintenanceScreens.OrderLine]) -> [Record] {
+        orders.map { order in
+            let facts: [[String]] = [["Campus", order.campus ?? ""], ["Priority", order.priority], ["Assigned", order.assignee ?? ""], ["Deadline", MaintenanceScreens.slaWords(order.sla) ?? ""]]
+            return Record(title: order.id, detail: order.title, status: order.status, facts: facts)
+        }
+    }
+
     public static func records(_ counts: [MaintenanceScreens.CategoryCount]) -> [Record] {
         counts.map { count in
             Record(title: count.category, facts: [["Open", String(count.open)]])
@@ -76,6 +83,13 @@ extension ListDownload {
         }
     }
 
+    public static func records(_ revenue: [RentalsScreens.Revenue]) -> [Record] {
+        revenue.map { row in
+            let facts: [[String]] = [["Month", row.monthWords], ["Bookings", String(row.bookings)], ["Hours", RentalsScreens.amountText(row.hours)]]
+            return Record(title: RentalsScreens.place(row.venue, row.campus), value: RentalsScreens.money(row.billed), facts: facts)
+        }
+    }
+
     // MARK: Projects
 
     public static func records(_ propositions: [ProjectsScreens.Proposition]) -> [Record] {
@@ -130,6 +144,13 @@ extension ListDownload {
     }
 
     // MARK: Energy
+
+    public static func records(_ meters: [EnergyScreens.Meter]) -> [Record] {
+        meters.map { meter in
+            let facts: [[String]] = [["Account", meter.accountNumber], ["Unit", meter.unit], ["Under", meter.under ?? ""], ["Serves", meter.serves.joined(separator: ", ")], ["Data", meter.dataWords]]
+            return Record(title: meter.number, detail: meter.name, facts: facts)
+        }
+    }
 
     public static func records(_ costs: [EnergyScreens.Cost]) -> [Record] {
         costs.map { cost in

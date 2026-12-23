@@ -668,6 +668,7 @@ begin
     ('grades_overview()'),
     ('grant_annual_leave(p_school_year text, p_person uuid)'),
     ('grant_budget_to_actual(p_grant text)'),
+    ('grant_cost_lines(p_grant text)'),
     ('grant_costs(p_grant text, p_award boolean, p_through date)'),
     ('grant_reimbursement(p_grant text, p_through date)'),
     ('grant_time_challenge(p_id uuid, p_percents jsonb, p_phone uuid)'),
