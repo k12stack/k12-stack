@@ -71,7 +71,9 @@ struct RootView: View {
     }
 
     var body: some View {
-        Group {
+        // A ZStack, not a Group: what is added to a Group goes on each screen inside it, so the opening would be
+        // made anew, and its film start over, the moment the app has loaded.
+        ZStack {
             switch model.phase {
             case .loading:
                 ProgressView("Opening K12 Stack")
