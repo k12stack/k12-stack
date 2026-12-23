@@ -257,6 +257,9 @@ struct PPScreenView: View {
                         PPRowView(row: row)
                     }
                 }
+                ShareListButton(stack: stack, screen: screen, records: section.rows.map { row in
+                    ListDownload.Record(title: row.title, detail: row.detail, value: row.value, status: row.status, facts: row.facts.map { [$0.label, $0.value] })
+                })
             } header: {
                 Text(PlanningPublicScreens.plain(section.title))
             } footer: {

@@ -986,6 +986,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // District backups (0289): status and history to read. Run now goes through the district-backup service.
     // Keys, where copies go, approvals and downloads stay on the website.
     case backup_overview
+    // A full copy of the district's records and the reporting copy, to read (0368); a list shared as a spreadsheet, which
+    // the server allows and logs first; one search over the three asset lists, to read (0369)
+    case district_copies_overview
+    case reporting_copy_overview
+    case log_list_download
+    case asset_find
     // Board papers, policy, grievances, records and legal holds (0362 to 0364), each the website's own function. The
     // first is the district's public Board pages, read with or without a sign-in; the last three give a place for a file.
     case public_board_screen

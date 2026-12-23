@@ -236,6 +236,7 @@ final class ServerTests: XCTestCase {
             "propose_legal_change", "record_grievance_hearing", "release_closed_paper", "release_hold", "remove_closed_paper", "request_destruction",
             "review_hold", "send_grievance_back", "set_grievance_hearing", "set_grievance_named", "set_policy_public", "step_aside_from_grievance",
             "trustee_closed_paper", "trustee_paper", "withdraw_trustee_question", "board_file_path", "my_grievance_file_path", "link_trustee_account",
+            "district_copies_overview", "reporting_copy_overview", "log_list_download", "asset_find",
         ])
     }
 

@@ -3,7 +3,7 @@ import Foundation
 // The Business and Finance screens on the phone, to read (0297): the website's Overview, Budget, Next year's budget,
 // Chart of accounts, Requisitions, Purchase orders, Contracts, Contract review (0311), Procurements, Vendors, Inventory, Cards and travel,
 // Payments by year, General ledger, Financial statements, Year end, Receipts, Receivables, Activity funds, Investments,
-// Grants, Capital assets, Leases, Debt, Working papers, Board report, Bank accounts, Bank reconciliation and Switching
+// Grants, Capital assets, Leases, Debt, Working papers, Board report, Bank accounts, Bank reconciliation, Old checks (0370) and Switching
 // over. Thomas, Dec 21: "View only on phone". Every finance step stays on the website, where the district keeps its
 // tighter security for money; each screen and each record says where its next step happens and who has it.
 //
@@ -24,7 +24,7 @@ public enum BusinessScreens {
         "Contract review", "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger",
         "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants",
         "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation",
-        "Switching over",
+        "Old checks", "Switching over",
     ]
 
     /// Said at the foot of every screen.

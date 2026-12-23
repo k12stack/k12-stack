@@ -112,7 +112,7 @@ const pages = {
         { h: '', html: m => m.interval_minutes ? `<button class="sm" data-prof="${esc(m.id)}">Load profile</button>` : '' }], { empty: 'No meters yet.' })) +
       card('Buildings', table(o.sites || [], [{ h: 'Campus', k: 'campus' }, { h: 'Building', k: 'name' }, { h: 'Floor area (sq ft)', num: true, v: s => s.floor_area != null ? num(s.floor_area) : '' },
         { h: 'Built', v: s => s.year_built || '' }, { h: 'Students', num: true, v: s => s.students != null ? num(s.students) : '' }], { empty: 'No buildings yet.' })) +
-      card('Providers', table(o.providers || [], [{ h: 'Provider', k: 'name' }, { h: 'Supplies', v: p => (p.commodities || []).map(commodity).join(', ') }, { h: 'Paid as vendor', v: p => p.vendor_key || '' }, { h: 'Phone', v: p => p.phone || '' }], { empty: 'No providers yet.', search: false }));
+      card('Providers', table(o.providers || [], [{ h: 'Provider', k: 'name' }, { h: 'Supplies', v: p => (p.commodities || []).map(commodity).join(', ') }, { h: 'Paid as vendor', v: p => p.vendor_key || '' }, { h: 'Phone', v: p => p.phone || '' }], { empty: 'No providers yet.', search: false, download: false }));
     bind('[data-prof]', 'click', async (e, b) => { const m = meters.find(x => x.id === b.dataset.prof); const p = await soft(rpc('meter_profile', { p_meter: m.id, p_days: 14 }), null);
       openDialog(`Meter ${m.meter_number}: the last 14 days`, (p?.sample ? `<p>${SAMPLE} ${esc(sampleNote)}</p>` : '') + profileChart(p)); });
     bind('#np', 'click', () => formDialog('Add a provider', [{ name: 'name', label: 'Name', required: true }, { name: 'vendor', label: 'Vendor key in Business and Finance', help: 'Optional. Links bills to the vendor that is paid.' }, { name: 'phone', label: 'Phone' }],

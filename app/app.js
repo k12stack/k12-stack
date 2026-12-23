@@ -156,8 +156,8 @@ async function boot() {
   // focus only: every server function still checks who may see what.
   const def = OPERATIONS.find(x => x.id === want.stack);
   state.shown = null;
+  ntk ||= await import('./need-to-know.js');
   if (def) {
-    ntk ||= await import('./need-to-know.js');
     state.shown = await ntk.menuFor({ stack: want.stack, menu, own: MENU_NEEDS[want.stack], rolesFn: def.menuRoles, staff: !!state.me.person, view: want.view });
     menu = state.shown.menu;
   }
@@ -289,7 +289,7 @@ async function render() {
   document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
   const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
-  if (await ntk?.noticeFirst(ctx.stack, state.view, render)) return;   // the notice before a protected record
+  if (await ntk?.noticeFirst(ctx.stack, state.view, render, state.me.person?.level > 0)) return;   // the notice before a protected record
   const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
     : state.view === 'Signatures' ? (await import('./pages/signatures.js')).default.Signatures
     : (await pagesFor(ctx.stack))[state.view];

@@ -39,6 +39,7 @@ create temp table before_demo as select key, value from settings where org_id = 
 \i supabase/seed/demo_help_desk.sql
 \i supabase/seed/demo_board_desk.sql
 \i supabase/seed/demo_attendance_follow_up.sql
+\i supabase/seed/demo_assets_checks.sql
 
 create temp table demo_was as select key, value from settings where org_id = 'a0000000-0000-0000-0000-000000000001';
 insert into auth.users (id, email, email_confirmed_at, is_anonymous) values ('10000000-0000-0000-0000-0000000000a1', 'gina@smalltown-isd.example', now(), false);

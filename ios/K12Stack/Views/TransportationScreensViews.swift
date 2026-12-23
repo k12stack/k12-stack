@@ -1687,6 +1687,7 @@ struct TransportationFleetView: View {
                 }
             }
             if home.vehicles.isEmpty { Text("No vehicles yet. Add one, or load a sheet on Import.").foregroundStyle(.secondary) }
+            ShareListButton(stack: "transportation", screen: "Fleet", records: ListDownload.records(home.vehicles))
         } header: {
             Text("Vehicles, out of service first")
         }

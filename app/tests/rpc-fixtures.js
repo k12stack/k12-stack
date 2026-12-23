@@ -37,6 +37,7 @@ import { TIME } from './time-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
 import { GOV_DESK } from './gov-desk-fixtures.js';
 import { FOLLOW_UP } from './follow-up-fixtures.js';
+import COPIES_ASSETS from './copies-assets-fixtures.js';
 
 export const RPC = {
   ...SIS,
@@ -462,3 +463,5 @@ Object.assign(RPC, {
   RPC.governance_packet = { ...RPC.governance_packet, items: RPC.governance_packet.items.map((x, i) => i ? x : { ...x, documents: PAPERS }) };
   RPC.trustee_packet = { ...RPC.trustee_packet, items: RPC.trustee_packet.items.map((x, i) => i ? x : { ...x, documents: PAPERS }) };
   RPC.trustee_home = { ...RPC.trustee_home, closed_papers: [{ id: 'c-1', title: 'Memo on the site (demo)', date: '2026-12-17', kind: 'Regular' }] }; }
+// Downloads, full copies, the reporting copy, depreciation, the asset list and old checks (0368 to 0370)
+Object.assign(RPC, COPIES_ASSETS);

@@ -614,6 +614,7 @@ export default {
           "Board report",
           "Bank accounts",
           "Bank reconciliation",
+          "Old checks",
           "Switching over",
           "Settings",
           "Import"
@@ -643,7 +644,9 @@ export default {
         "deduction_codes",
         "person_deductions",
         "payroll_ytd",
-        "payroll_register"
+        "payroll_register",
+        "asset_classes",
+        "capital_assets"
       ],
       "settingsCategories": [
         "Finance",
@@ -667,6 +670,7 @@ export default {
         "app/pages/money-ledger.js",
         "app/pages/money-more.js",
         "app/pages/money-assets.js",
+        "app/pages/money-checks.js",
         "app/pages/money-switch.js",
         "app/pages/money-payroll.js"
       ],
@@ -675,7 +679,8 @@ export default {
         "demo.sql",
         "demo_payroll.sql",
         "demo_business_screens.sql",
-        "demo_contracts.sql"
+        "demo_contracts.sql",
+        "demo_assets_checks.sql"
       ],
       "demoRoles": [
         "AP Manager",

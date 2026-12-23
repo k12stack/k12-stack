@@ -1142,6 +1142,7 @@ struct RentalsVenuesView: View {
                 ForEach(group.venues) { venue in
                     venueRow(venue, canSave: v.canSave)
                 }
+                ShareListButton(stack: "facility_rentals", screen: "Venues", records: ListDownload.records(group.venues))
             } header: {
                 Text(group.campus)
             }
@@ -1345,6 +1346,7 @@ struct RentalsBlackoutsView: View {
             ForEach(list.upcoming) { b in
                 RentalBlackoutRow(blackout: b)
             }
+            ShareListButton(stack: "facility_rentals", screen: "Blackouts", records: ListDownload.records(list.upcoming))
         } header: {
             Text("Ahead")
         }

@@ -225,6 +225,13 @@ struct TechnologyEquipmentView: View {
                 TEClosed(text: page.reason ?? "Equipment isn't open to you.")
             } else {
                 TEIntro(text: "Every device and every piece of network gear in one list: age against expected life, warranty, repairs and what it costs to replace. The priority score feeds the replacement plan.")
+                Section {
+                    NavigationLink {
+                        AssetFindView()
+                    } label: {
+                        Label("Find it on every list", systemImage: "magnifyingglass")
+                    }
+                }
                 if form?.canManageDevices == true, let form {
                     Section {
                         Button {
@@ -269,6 +276,9 @@ struct TechnologyEquipmentView: View {
                                   more: [r.category, r.site, r.ageWords].filter { !$0.isEmpty }.joined(separator: " · "), tone: r.flagTone)
                         }
                     }
+                    ShareListButton(stack: "technology", screen: "Equipment", records: page.rows.map { r in
+                        ListDownload.Record(title: r.tag, detail: r.name, status: r.flag, facts: [["Category", r.category], ["Campus", r.site], ["Age", r.ageWords]])
+                    })
                 } header: {
                     Text("\(page.total) items · page \(filter.page + 1) of \(filter.pages(page.total))")
                 } footer: {

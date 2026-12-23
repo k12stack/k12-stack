@@ -983,6 +983,7 @@ struct EnergyAccountsView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            ShareListButton(stack: "energy", screen: "Accounts and meters", records: ListDownload.records(home.accounts))
         } header: {
             Text("Utility accounts")
         }
@@ -1353,6 +1354,7 @@ struct EnergyBillsView: View {
                     EnergyBillRow(bill: bill)
                 }
             }
+            ShareListButton(stack: "energy", screen: "Bills", records: ListDownload.records(rows))
         } header: {
             Text("Bills")
         } footer: {

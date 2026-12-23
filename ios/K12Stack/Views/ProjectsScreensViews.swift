@@ -252,6 +252,7 @@ struct CapitalProjectsView: View {
                         CapitalProjectRow(project: project)
                     }
                 }
+                ShareListButton(stack: "projects", screen: "Projects", records: ListDownload.records(group.projects))
             } header: {
                 Text(group.phase)
             }
@@ -673,6 +674,7 @@ struct CapitalChangeOrdersView: View {
                     CapitalChangeOrderRow(co: co, showProject: true)
                 }
             }
+            ShareListButton(stack: "projects", screen: "Change orders", records: ListDownload.records(board.waitingFirst))
         } header: {
             Text("Change orders, waiting first")
         } footer: {
@@ -820,6 +822,7 @@ struct CapitalPayAppsView: View {
                     CapitalPayAppRow(pa: pa, showProject: true)
                 }
             }
+            ShareListButton(stack: "projects", screen: "Pay applications", records: ListDownload.records(board.mineFirst))
         } header: {
             Text("Yours to decide first, then the rest")
         } footer: {
