@@ -1,7 +1,8 @@
 // Information Technology Stack: tickets tied to time and supplies, devices, supplies that reorder themselves,
 // purchasing in stages (Director, Finance, IT purchaser) with a recommendation at every decision, the team map and access.
 import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card, tabs,
-  peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn, saveSheet } from '../ui.js';
+  peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn } from '../ui.js';
+import { saveSheet } from '../sheet.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { accessPanel } from './access.js';
 import invPages from './it-inventory.js';

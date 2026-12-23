@@ -55,9 +55,13 @@ test('stacks are named for the work, never for an office', () => {
     assert.ok(!new RegExp(`\\b${w}\\b`).test(`${s.name} ${s.tag} ${s.blurb}`), `${s.id} mentions ${w}`);
 });
 
+// Two stacks show the rules for leave and substitutes: Human Resource owns them, and the Employee Stack does while Human
+// Resource is off (0520). The server decides who may change one (setting_problem).
+const SHARED = { 'Leave and substitutes': ['hr', 'campus'] };
 test('each settings category belongs to Core or to one stack, and a stack with settings has a Settings screen', () => {
   const seen = new Map();
   for (const s of [M.core, ...M.stacks]) for (const c of s.settingsCategories || []) {
+    if (SHARED[c]) { assert.ok(SHARED[c].includes(s.id), `${c} is not for ${s.id}`); continue; }
     assert.ok(!seen.has(c), `${c} is claimed by ${seen.get(c)} and ${s.id}`);
     seen.set(c, s.id);
   }

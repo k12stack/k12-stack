@@ -431,3 +431,11 @@ RPC.architects_overview = { allowed: true, have: 2, least: 2, can_change: true,
   architects: [{ id: 'd0000000-0000-0000-0000-0000000000a6', name: 'Demo IT Director', email: 'itdirector@demo.k12stack.org', on_staff: true, you: false, ready: true, note: null },
     { id: 'd0000000-0000-0000-0000-000000000001', name: 'Demo System Architect', email: 'core@demo.k12stack.org', on_staff: false, you: false, ready: true, note: null }],
   backup: [{ name: 'Demo Superintendent' }], used: [{ name: 'Demo Superintendent', at: '2026-12-22T21:05:00-06:00', reason: 'Trying it out' }] };
+// HR › Onboarding's new hire checklist (0521), as the HR Director reads it
+RPC.onboarding_checklist = { allowed: true, template: 'new_hire', name: 'New hire', can_change: true, steps: [
+  { key: 'clearance', title: 'Fingerprint clearance on file (TEC 22.0833)', who: 'hr', days: -1, closes_itself: true },
+  { key: 'registry', title: 'Do Not Hire Registry checked (TEC 22A.151)', who: 'hr', days: -1, closes_itself: true },
+  { key: 'accounts', title: 'Accounts requested from Technology', who: 'hr', days: 0, closes_itself: false },
+  { key: 'handbook', title: 'Read and acknowledge the employee handbook', who: 'employee', days: 5, closes_itself: false }] };
+// Payroll setup's files of people and pay (0524). The demo has Human Resource on, so nothing waits and the card stays away
+RPC.payroll_people_files = { allowed: true, here: false, files: [] };

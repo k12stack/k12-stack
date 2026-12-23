@@ -2,7 +2,8 @@
 // planned funding and progress. Every screen reads a server function; the browser never reads a pf_ table.
 // Design: docs/design/planning-funding.md.
 import '../planning-style.js';
-import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, stackOn, saveSheet } from '../ui.js';
+import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, stackOn } from '../ui.js';
+import { saveSheet } from '../sheet.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/planning_funding/${v}">${n}</a>`;

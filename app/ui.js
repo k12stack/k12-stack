@@ -11,9 +11,6 @@ export const main = () => $('#main');
 let apps = null;
 export const setApps = list => { apps = list; };
 export const stackOn = id => !apps || apps.includes(id);
-export const saveSheet = (name, rows) => {   // a list to open in Excel; a cell that starts like a formula is kept as text
-  const cell = v => { const s = String(v ?? '').replace(/^([=+@]|-(?![\d.]))/, "'$1"); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\n') + '\n'], { type: 'text/csv' })), download: name }).click(); };
 
 // ---------- formatting ----------
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
