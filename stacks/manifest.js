@@ -188,8 +188,7 @@ export default {
       "importKinds": [
         "assets",
         "inspection_points",
-        "records",
-        "devices"
+        "records"
       ],
       "settingsCategories": [
         "Facilities"
@@ -1261,14 +1260,18 @@ export default {
           "Cybersecurity",
           "Team",
           "Automations",
+          "Import",
           "Settings"
         ]
       },
       "menuNeeds": {
         "Network": "technology.network.view",
-        "Cybersecurity": "technology.cyber.view"
+        "Cybersecurity": "technology.cyber.view",
+        "Import": "technology.device.manage"
       },
-      "importKinds": [],
+      "importKinds": [
+        "devices"
+      ],
       "settingsCategories": [
         "Technology"
       ],

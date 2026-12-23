@@ -100,6 +100,8 @@ const MAY_CALL = [
   'ss_today', 'ss_door_walk', 'ss_record_inspection', 'ss_deficiencies', 'ss_mark_fixed', 'ss_recheck_deficiency', 'ss_report_options', 'ss_report_deficiency',
   // The screens every stack shares (0278): Settings and Bulk import, with the website's own set_setting and import_rows.
   'my_stack_settings', 'set_setting', 'my_import_kinds', 'import_rows',
+  // and a large file, sent in parts and loaded by the server (0356)
+  'start_load', 'add_load_rows', 'stop_load', 'my_loads', 'load_problems',
   // Signatures (0204): the person's envelopes, and the signing steps with the link's own token, as a signer's page
   // takes them, up to the signature itself, which takes Face ID checked by the district (0299).
   'signature_envelopes', 'signature_envelope', 'signature_remind', 'signature_void', 'signature_sign_link',

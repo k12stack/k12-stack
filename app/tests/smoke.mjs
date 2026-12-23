@@ -1495,6 +1495,21 @@ await page.click('#load'); await page.waitForFunction(() => /Committed/.test(doc
 const imp = await calls('import_rows');
 ok(imp.length === 2 && imp[0].params.p_commit === false && imp[1].params.p_commit === true && imp[1].params.p_rows[0].title === 'Grounds Lead', 'Import: Check first, then Load sends the same rows');
 
+// A large file (0356) is sent in parts, from Technology's own Import screen, and a second person approves a file of pay rates
+await page.goto(base + '/#/technology/import'); await page.waitForFunction(() => /asset_tag/.test(document.querySelector('main').textContent)); await settled();
+await page.setInputFiles('#file', { name: 'devices.csv', mimeType: 'text/csv', buffer: Buffer.from('asset_tag,name,location_key\n' + Array.from({ length: 5200 }, (_, i) => `T${i},Chromebook,RBE`).join('\n') + '\n') });
+await page.waitForSelector('#tonight');
+ok(await page.locator('#load').isDisabled() && /5,200 rows is a large file/.test(await page.textContent('#result')), 'Import: a file over 5,000 rows is offered as a large file, not loaded at once');
+await page.click('#now'); await page.waitForFunction(() => /Sent\./.test(document.querySelector('#sent')?.textContent || '')); await page.waitForSelector('#loads table');
+{ const p = (await calls('add_load_rows')).map(c => [c.params.p_from, c.params.p_rows.length]);
+  ok(JSON.stringify(p) === '[[1,2000],[2001,2000],[4001,1200]]', 'It goes in three parts, every row once'); }
+ok(/4,000 of 5,200/.test(await page.textContent('#loads')) && await page.locator('#loads [data-bad]').count() === 1, 'and its progress and the rows with a problem show under it');
+await shot('import-large');
+await page.goto(base + '/#/hr/pay-rates'); await page.waitForSelector('[data-okfile]'); await page.click('[data-okfile]'); await page.waitForSelector('#dlgform');
+await shot('hr-approve-file');
+await page.click('#dlgform button.primary'); await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'approve_pay_rate_file').length === 2);
+ok(true, 'Pay rates: a second person approves a whole file, 200 at a time');
+
 // Private sandbox: the top bar says so, and Start over throws it away
 ok(/Your private sandbox/.test(await page.textContent('.topbar')), 'The top bar says this is your private sandbox');
 page.once('dialog', d => d.accept());

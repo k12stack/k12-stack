@@ -424,6 +424,14 @@ on conflict (kind) do update set title = excluded.title, description = excluded.
 insert into app_stack_imports (stack, kind) values ('hr', 'employees'), ('hr', 'pay_rates'), ('hr', 'employment_contracts'), ('technology', 'devices'),
   ('transportation', 'transportation_drivers'), ('transportation', 'transportation_riders') on conflict do nothing;
 
+do $do$ begin perform pg_temp.swap('my_import_kinds(text)', $x$'who', k.who, 'columns', k.columns)$x$, $x$'who', k.who, 'columns', k.columns, 'in_pieces', k.in_pieces)$x$); end $do$;
+-- Technology had no Import screen. It opens for whoever may add and edit devices, on the website and the phone
+insert into app_shared_screens (stack, screen, area, needs, sort) values
+  ('technology', 'Import', 'Technology', array['technology.device.manage']::text[], 910);
+do $do$ begin perform pg_temp.swap('_app_shared_may(text,text)', $x$    if n like 'role:%' and$x$, $x$    if n not like '%:%' and has_capability(current_person_id(), n) then return true; end if;
+    if n like 'role:%' and$x$); end $do$;
+select _register_app_screen('technology', 'Import', 'Technology', 'Bulk import', 'square.and.arrow.down.on.square', '_app_shared_may(text,text)', 910);
+
 update import_kinds set in_pieces = true where kind in ('people', 'records', 'account_codes', 'vendors', 'assets', 'inventory', 'inspection_points', 'students', 'student_families', 'courses', 'standards',
   'positions', 'credentials', 'clearances', 'classes', 'enrollments', 'time_punches', 'substitutes', 'training_records', 'transportation_vehicles', 'transportation_stops', 'transportation_runs',
   'safety_doors', 'utility_accounts', 'utility_meters', 'energy_sites', 'employees', 'pay_rates', 'employment_contracts', 'devices', 'transportation_drivers', 'transportation_riders');

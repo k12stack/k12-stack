@@ -313,7 +313,7 @@ async function settingsPage({ stack }) {
 
 // ---------- bulk import, shared by every stack ----------
 async function importPage({ stack }) {
-  let kinds = await sel('import_kinds', 'kind,title,description,who,columns,sort', q => q.order('sort'));
+  let kinds = await sel('import_kinds', 'kind,title,description,who,columns,sort,in_pieces', q => q.order('sort'));
   if (IMPORT_KINDS[stack]) kinds = kinds.filter(k => IMPORT_KINDS[stack].includes(k.kind));
   const k = kinds.find(x => x.kind === state.importKind) || kinds[0];
   if (!k) { main().innerHTML = head('Bulk import', 'Nothing to load here.'); return; }
@@ -325,7 +325,8 @@ async function importPage({ stack }) {
         <p>${esc(k.description)} <span class="muted">Who can load it: ${esc(k.who)}.</span></p>
         ${table(k.columns, [{ h: 'Column', html: c => `<code>${esc(c.name)}</code>` }, { h: 'Required', html: c => c.required ? pill('Required', 'warn') : '' }, { h: 'Type', k: 'type' }, { h: 'Help', k: 'help' }, { h: 'Example', k: 'example' }])}`) +
     card('Upload', `<form class="row"><label>Sheet (CSV or Excel)<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
-          <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result"></div>`);
+          <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result" role="status"></div>`) + '<div id="loads"></div>';
+  const big = await import('./loads.js'); big.loadsCard($('#loads'));
   bind('#kind', 'change', async (e, s) => { state.importKind = s.value; await render(); });
   bind('#tpl', 'click', () => {
     const line = vals => vals.map(v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(',');
@@ -336,15 +337,20 @@ async function importPage({ stack }) {
   $('#file').addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
     fname = f.name;
-    try { rows = await readSheet(f, k.title); $('#result').innerHTML = `<p>${rows.length} rows read from ${esc(f.name)}.</p>`; $('#check').disabled = false; $('#load').disabled = true; }
+    try {
+      rows = await readSheet(f, k.title); const large = rows.length > big.BIG;
+      $('#result').innerHTML = `<p>${rows.length} rows read from ${esc(f.name)}.</p>` + (large ? big.bigChoice(k, rows.length) + '<div id="tried"></div>' : '');
+      $('#check').disabled = large; $('#load').disabled = true;
+      if (large) big.wireBig(k, rows, fname, some => run(false, some, $('#tried')), $('#loads'));
+    }
     catch (err) { $('#result').innerHTML = `<div class="notice">${esc(err.message)}</div>`; }
   });
-  const run = async commit => {
-    const { data, error } = await sb.rpc('import_rows', { p_kind: k.kind, p_rows: rows, p_commit: commit, p_filename: fname });
-    if (error || data?.reason) { $('#result').innerHTML = `<div class="notice">${esc(error?.message || data.reason)}</div>`; return; }
-    $('#result').innerHTML = `<p><b>${esc(data.status)}</b>: ${data.rows} rows, ${data.errors} problems.</p>` +
+  const run = async (commit, some = rows, out = $('#result')) => {
+    const { data, error } = await sb.rpc('import_rows', { p_kind: k.kind, p_rows: some, p_commit: commit, p_filename: fname });
+    if (error || data?.reason) { out.innerHTML = `<div class="notice">${esc(error?.message || data.reason)}</div>`; return; }
+    out.innerHTML = `<p><b>${esc(data.status)}</b>: ${data.rows} rows, ${data.errors} problems.</p>` +
       table(data.results, [{ h: 'Row', k: 'row', num: true }, { h: '', html: r => r.ok ? pill(r.skipped ? 'Skipped' : 'OK', 'ok') : pill('Problem', 'bad') }, { h: 'Message', k: 'message' }]);
-    $('#load').disabled = commit || data.errors > 0;
+    $('#load').disabled = commit || data.errors > 0 || some !== rows;
     if (commit && data.status === 'Committed') toast(`Loaded ${data.rows} rows`, 'ok');
   };
   bind('#check', 'click', () => run(false));
@@ -364,7 +370,7 @@ export async function readSheet(file, title = null) {
 }
 export function cleanRows(rows) {
   return rows
-    .map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k && !k.startsWith('__EMPTY')).map(([k, v]) => [k.trim(), String(v ?? '').trim()])))
+    .map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k && !k.startsWith('__EMPTY')).map(([k, v]) => [k.trim(), String(v ?? '').trim().replace(/^'(?=[=+\-@])/, '')]).filter(([k]) => k !== 'problem')))   // the reason column of a file sent back to fix
     .filter(r => Object.values(r).some(v => v !== ''));
 }
 

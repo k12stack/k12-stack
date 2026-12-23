@@ -96,6 +96,12 @@ export function createClient() {
       if (fn === 'create_organization') { pilot.org = { id: 'org1', name: params.p_name, kind: 'district' }; pilot.apps = params.p_stacks; return { data: { allowed: true, org: 'org1' }, error: null }; }
       if (fn === 'switch_hat') { pilot.hat = params.p_person; return { data: { allowed: true }, error: null }; }
       if (fn === 'add_stacks') { pilot.apps = [...pilot.apps, ...params.p_app_ids]; return { data: { allowed: true }, error: null }; }
+      // Large files (0356)
+      if (fn === 'start_load') { window.__loads = [{ id: 'L-1', kind: params.p_kind, title: 'Devices', filename: params.p_filename, mine: true, total: params.p_total, loaded: 0, skipped: 0, problems: 0, status: 'Receiving', starts: new Date().toISOString(), created_at: new Date().toISOString(), open: true }]; return { data: { allowed: true, id: 'L-1', part: 2000 }, error: null }; }
+      if (fn === 'add_load_rows') { const l = window.__loads[0]; if (params.p_from + params.p_rows.length > l.total) Object.assign(l, { status: 'Loading', loaded: 4000, problems: 2 }); return { data: { allowed: true }, error: null }; }
+      if (fn === 'my_loads') return { data: structuredClone(window.__loads || []), error: null };
+      if (fn === 'pay_rate_files') return { data: [{ file: 'F-1', filename: 'rates-2026.csv', by: 'Demo HR Specialist', when: '2026-12-20T20:00:00Z', waiting: 212, yearly: 190, hourly: 22, lowest: 18400, highest: 131000, no: null }], error: null };
+      if (fn === 'approve_pay_rate_file') { const n = (window.__okd = (window.__okd || 0) + 1); return { data: { allowed: true, approved: n === 1 ? 200 : 12, left: n === 1 ? 12 : 0, own: false }, error: null }; }
       if (fn === 'import_rows') return { data: { status: params.p_commit ? 'Committed' : 'Checked', rows: params.p_rows.length, errors: 0, results: params.p_rows.map((r, i) => ({ row: i + 1, ok: true, message: 'ok' })) }, error: null };
       if (fn === 'request_reservation') return { data: { allowed: true, dates: [{ starts: params.p_starts, created: true, id: 'RES-9', total: 300 }] }, error: null };
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };

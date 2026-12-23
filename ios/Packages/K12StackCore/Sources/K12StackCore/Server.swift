@@ -178,6 +178,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case set_setting
     case my_import_kinds
     case import_rows
+    // A large file, sent in parts and loaded by the district's server (0356)
+    case start_load
+    case add_load_rows
+    case stop_load
+    case my_loads
+    case load_problems
     case signature_envelopes
     case signature_envelope
     case signature_remind
