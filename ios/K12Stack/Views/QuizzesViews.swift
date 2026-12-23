@@ -75,6 +75,7 @@ struct QZResultsView: View {
     let title: String
     @State private var turn = 0
     @State private var writing: QZWriting?
+    @State private var who: CLWho?
     @State private var problem: String?
 
     var body: some View {
@@ -96,6 +97,14 @@ struct QZResultsView: View {
                 }
             }
         }
+        .sheet(item: $who) { w in
+            NavigationStack {
+                CLWhoView(assignment: w.id, title: w.title, classID: w.classID) { _ in
+                    who = nil
+                    turn += 1
+                }
+            }
+        }
     }
 
     @ViewBuilder private func results(_ r: Quizzes.Results, _ ask: @escaping (SafetyAction) -> Void) -> some View {
@@ -107,6 +116,7 @@ struct QZResultsView: View {
             if r.isTeacher {
                 Button("Edit the quiz") { Task { await edit() } }
                 Button("Extra time or tries") { ask(SafetyAction(Quizzes.moreForm(r))) }
+                Button("Who gets it") { who = CLWho(id: r.id, title: r.title, classID: r.classID) }
             }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
         }

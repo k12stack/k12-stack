@@ -17,7 +17,7 @@ let seq = 0;
 
 /** A stored file's bytes: a sample drawing ships with the website; every other file is read as the signed-in person. */
 export async function getFile(path) {
-  if (/^sample\/[a-z0-9-]+\.(pdf|jpg)$/.test(path)) { const r = await fetch('/app/samples/' + path.slice(7)); if (!r.ok) throw new Error('It is not here.'); return r.blob(); }
+  if (/^sample\/[a-z0-9-]+\.(pdf|jpg|wav)$/.test(path)) { const r = await fetch('/app/samples/' + path.slice(7)); if (!r.ok) throw new Error('It is not here.'); return r.blob(); }
   // A file on a bid (0481) and a class's file (0400) each have a bucket of their own
   const own = { 'sealed-bids/': 'sealed-bids', 'class-files/': 'learning-files' }, at = Object.keys(own).find(k => path.startsWith(k));
   const { data, error } = await sb.storage.from(at ? own[at] : 'district-documents').download(at ? path.slice(at.length) : path);

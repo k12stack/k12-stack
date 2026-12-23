@@ -206,6 +206,9 @@ public enum Quizzes {
         public var byTeacher: Bool
         public var extraTime: Int?
         public var attempts: [Attempt]
+        /// The score after lateness, and what lateness took off.
+        public var counts: Double? = nil
+        public var latePercent: Double = 0
 
         public var turnedIn: Bool { attempts.contains { $0.submittedAt != nil } }
     }
@@ -284,7 +287,8 @@ public enum Quizzes {
                                    waiting: LearningScreens.int(a["waiting"]), ranOut: LearningScreens.flag(a["ran_out"]))
                 }
                 return ResultStudent(id: id, name: LearningScreens.text(s["name"]) ?? "Student", score: LearningScreens.number(s["score"]),
-                                     byTeacher: s["source"]?.string == "teacher", extraTime: LearningScreens.number(s["extra_time"]).map { Int($0) }, attempts: tries)
+                                     byTeacher: s["source"]?.string == "teacher", extraTime: LearningScreens.number(s["extra_time"]).map { Int($0) }, attempts: tries,
+                                     counts: LearningScreens.number(s["counts"]), latePercent: LearningScreens.number(s["late_percent"]) ?? 0)
             }
             toMark = (json["to_mark"]?.array ?? []).compactMap { m in
                 guard let attempt = LearningScreens.id(m["attempt"]), let question = LearningScreens.id(m["question"]) else { return nil }
@@ -310,19 +314,19 @@ public enum Quizzes {
 
         /// The average of the scores in, as a percent, or nil before the first one.
         public var average: Int? {
-            let scores = students.filter(\.turnedIn).compactMap(\.score)
+            let scores = students.filter(\.turnedIn).compactMap { $0.counts ?? $0.score }
             guard !scores.isEmpty, points > 0 else { return nil }
             return Int((scores.reduce(0) { $0 + $1 / points } / Double(scores.count) * 100).rounded())
         }
 
         /// "94% · 16 of 17 · your score", or how far they are.
         public func words(_ s: ResultStudent) -> String {
-            guard let score = s.score, points > 0 else {
+            guard let score = s.counts ?? s.score, points > 0 else {
                 if s.attempts.isEmpty { return "Not started" }
                 return s.turnedIn ? "Waiting for a mark" : "Working now"
             }
             let percent = Int((score / points * 100).rounded())
-            let yours = s.byTeacher ? " · your score" : ""
+            let yours = (s.byTeacher ? " · your score" : "") + (s.latePercent > 0 ? " · \(LearningScreens.figure(s.latePercent))% off, late" : "")
             return "\(percent)% · \(LearningScreens.figure(score)) of \(LearningScreens.figure(points))\(yours)"
         }
     }

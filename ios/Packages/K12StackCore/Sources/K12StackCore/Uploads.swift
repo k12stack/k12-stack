@@ -38,6 +38,9 @@ public struct UploadedDocument: Sendable, Equatable {
         case "docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         case "xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         case "pptx": return "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        case "m4a": return "audio/mp4"
+        case "wav": return "audio/wav"
+        case "mp3": return "audio/mpeg"
         default: return "image/jpeg"
         }
     }

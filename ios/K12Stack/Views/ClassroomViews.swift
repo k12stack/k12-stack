@@ -137,6 +137,13 @@ struct CLPages: View {
     let pins: [CLPin]
     /// The page and the spot, each from 0 to 1. Nil when the person only reads.
     let press: ((Int, Double, Double) -> Void)?
+    /// What the teacher drew on this student's pages.
+    var ink: [Classroom.InkPage] = []
+    /// Saves one page's strokes, and answers what went wrong, or nil. Set only for the class's teacher.
+    var draw: (@MainActor (Int, [Classroom.Stroke]) async -> String?)? = nil
+    /// Pages drawn on since they were read.
+    @State private var drawn: [Int: [Classroom.Stroke]] = [:]
+    @State private var drawing: CLDrawing?
     @State private var pages: [UIImage] = []
     @State private var problem: String?
     @State private var loaded = false
@@ -154,12 +161,31 @@ struct CLPages: View {
                         .resizable()
                         .scaledToFit()
                         .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay { CLInk(strokes: strokes(index + 1)) }
                         .overlay { spots(index + 1) }
                         .accessibilityLabel("\(file.name), page \(index + 1)")
+                        .accessibilityValue(strokes(index + 1).isEmpty ? Text(verbatim: "") : Text("The teacher drew on this page"))
+                    if draw != nil {
+                        Button("Draw on page \(index + 1)") { drawing = CLDrawing(page: index + 1, image: image, strokes: strokes(index + 1)) }
+                            .buttonStyle(.borderless)
+                    }
                 }
             }
         }
         .task(id: file.id) { await load() }
+        .fullScreenCover(item: $drawing) { d in
+            NavigationStack {
+                CLDrawView(drawing: d) { strokes in
+                    let refused = await draw?(d.page, strokes)
+                    if refused == nil { drawn[d.page] = strokes }
+                    return refused
+                }
+            }
+        }
+    }
+
+    private func strokes(_ page: Int) -> [Classroom.Stroke] {
+        drawn[page] ?? ink.first { $0.file == file.id && $0.page == page }?.strokes ?? []
     }
 
     private func spots(_ page: Int) -> some View {
@@ -385,6 +411,8 @@ struct LearningCoursePagesView: View {
     @State private var asStudent = false
     @State private var turn = 0
     @State private var compose: CLCompose?
+    @State private var who: CLWho?
+    @State private var waiting: CLStep?
     @State private var said: String?
 
     init(start: String? = nil) {
@@ -414,6 +442,16 @@ struct LearningCoursePagesView: View {
                 }
             }
         }
+        .sheet(item: $who) { w in
+            NavigationStack {
+                CLWhoView(assignment: w.id, title: w.title, classID: w.classID) { words in
+                    said = words
+                    who = nil
+                    turn += 1
+                }
+            }
+        }
+        .sheet(item: $waiting) { s in NavigationStack { CLWaitingView(step: s) } }
     }
 
     @ViewBuilder private func page(_ p: Classroom.Page, _ ask: @escaping (SafetyAction) -> Void) -> some View {
@@ -456,6 +494,8 @@ struct LearningCoursePagesView: View {
                     addMenu(p, unit: u.id, ask)
                     Menu("Change this unit") {
                         Button("Edit") { ask(SafetyAction(Classroom.unitForm(p.classID, u))) }
+                        Button("When it opens") { ask(SafetyAction(Classroom.stepForm(p, unit: u))) }
+                        if let after = u.after { Button("Who is still waiting") { waiting = CLStep(unit: u, after: after) } }
                         if let step = Classroom.move(p, unit: u, by: -1) { Button("Move up") { run(step) } }
                         if let step = Classroom.move(p, unit: u, by: 1) { Button("Move down") { run(step) } }
                         Button("Remove", role: .destructive) { ask(SafetyAction(Classroom.removeUnitForm(u))) }
@@ -464,7 +504,10 @@ struct LearningCoursePagesView: View {
             } header: {
                 Text(u.title)
             } footer: {
-                if edit, let hidden = u.hiddenWords { Text(hidden) }
+                if edit {
+                    let words = [u.hiddenWords, u.after?.words].compactMap { $0 }.joined(separator: ". ")
+                    if !words.isEmpty { Text(words) }
+                }
             }
         }
         let loose = p.otherWork.filter { !asStudent || !$0.isDraft }
@@ -500,7 +543,7 @@ struct LearningCoursePagesView: View {
                 }
             } label: {
                 HStack {
-                    LERow(title: i.title, detail: i.detailWords, more: edit ? (i.hiddenWords ?? "") : "")
+                    LERow(title: i.title, detail: i.detailWords, more: edit ? [i.hiddenWords, i.after?.words].compactMap { $0 }.joined(separator: " · ") : (i.after?.words ?? ""))
                     Spacer()
                     if edit { itemMenu(i, p, ask) }
                 }
@@ -513,6 +556,11 @@ struct LearningCoursePagesView: View {
             if i.kind == "page" { Button("Edit") { compose = editor(p, i) } }
             if i.kind == "heading" { Button("Edit") { ask(SafetyAction(Classroom.headingForm(p, i))) } }
             if i.kind == "material" { Button("Edit") { ask(SafetyAction(Classroom.materialForm(p, library: [], i))) } }
+            if let w = i.work { Button("Who gets it") { who = CLWho(id: w.id, title: w.title, classID: p.classID) } }
+            if i.kind != "heading" {
+                Button("When it opens") { ask(SafetyAction(Classroom.stepForm(p, item: i))) }
+                if let after = i.after { Button("Who is still waiting") { waiting = CLStep(item: i, after: after) } }
+            }
             if let step = Classroom.move(p, item: i, by: -1) { Button("Move up") { run(step) } }
             if let step = Classroom.move(p, item: i, by: 1) { Button("Move down") { run(step) } }
             Button("Take off the page", role: .destructive) { ask(SafetyAction(Classroom.takeOffForm(i))) }
@@ -677,6 +725,7 @@ struct CLDeskView: View {
     let title: String
     @State private var turn = 0
     @State private var compose: CLCompose?
+    @State private var who: CLWho?
 
     var body: some View {
         SafetyPage(title, key: "\(turn)", closed: "This assignment isn't open to you.", load: { () async throws -> Classroom.Desk? in
@@ -700,6 +749,7 @@ struct CLDeskView: View {
                             }
                         }
                         Button("Files and links to hand out") { compose = handout(d.assignment) }
+                        Button("Who gets it") { who = CLWho(id: d.assignment.id, title: d.assignment.title, classID: d.assignment.classID) }
                     }
                 }
                 Section("Students") {
@@ -734,6 +784,14 @@ struct CLDeskView: View {
                 }
             }
         }
+        .sheet(item: $who) { w in
+            NavigationStack {
+                CLWhoView(assignment: w.id, title: w.title, classID: w.classID) { _ in
+                    who = nil
+                    turn += 1
+                }
+            }
+        }
     }
 
     private func handout(_ a: Classroom.Assignment) -> CLCompose {
@@ -751,6 +809,8 @@ private struct CLDeskAndWork: Sendable {
 struct CLStudentWorkView: View {
     let assignment: String
     @State private var student: String
+    @State private var turn = 0
+    @State private var voice: CLVoice?
 
     init(assignment: String, start: String) {
         self.assignment = assignment
@@ -758,7 +818,7 @@ struct CLStudentWorkView: View {
     }
 
     var body: some View {
-        SafetyPage("Student work", key: student, closed: "This work isn't open to you.", load: { () async throws -> CLDeskAndWork? in
+        SafetyPage("Student work", key: "\(student)/\(turn)", closed: "This work isn't open to you.", load: { () async throws -> CLDeskAndWork? in
             let desk = Classroom.Desk(json: try await leCall(.grading_desk, .object(["p_assignment": .string(assignment)])))
             let work = Classroom.StudentWork(json: try await leCall(.student_work, .object(["p_assignment": .string(assignment), "p_student": .string(student)])))
             return CLDeskAndWork(desk: desk, work: work)
@@ -770,6 +830,14 @@ struct CLStudentWorkView: View {
             }
         }
         .privacySensitive()
+        .sheet(item: $voice) { v in
+            NavigationStack {
+                CLVoiceView(work: v.work) {
+                    voice = nil
+                    turn += 1
+                }
+            }
+        }
     }
 
     @ViewBuilder private func work(_ d: Classroom.Desk, _ w: Classroom.StudentWork, _ ask: @escaping (SafetyAction) -> Void) -> some View {
@@ -791,7 +859,8 @@ struct CLStudentWorkView: View {
             Section {
                 CLPages(file: file, pins: pins(on), press: d.isTeacher ? { page, x, y in
                     ask(SafetyAction(Classroom.commentForm(d, w, file: file.id, page: page, x: x, y: y)))
-                } : nil)
+                } : nil, ink: w.ink, draw: d.isTeacher ? { page, strokes in await save(strokes, page, file.id, w) } : nil)
+                    .id("\(w.studentID)/\(file.id)")
                 ForEach(Array(on.enumerated()), id: \.element.id) { i, c in comment(c, number: c.x == nil ? nil : i + 1, d.isTeacher, ask) }
             } footer: {
                 if d.isTeacher, file.isPicture || file.isPDF { Text("Press a spot on a page to comment there.") }
@@ -801,7 +870,10 @@ struct CLStudentWorkView: View {
             let whole = w.comments(on: nil)
             if whole.isEmpty { Text("None yet.").foregroundStyle(.secondary) }
             ForEach(whole) { c in comment(c, number: nil, d.isTeacher, ask) }
-            if d.isTeacher { Button("Add a comment") { ask(SafetyAction(Classroom.commentForm(d, w))) } }
+            if d.isTeacher {
+                Button("Add a comment") { ask(SafetyAction(Classroom.commentForm(d, w))) }
+                Button("Say a comment") { voice = CLVoice(work: w) }
+            }
         }
         Section {
             LabeledContent("Grade", value: w.gradeWords)
@@ -831,6 +903,15 @@ struct CLStudentWorkView: View {
         }
     }
 
+    private func save(_ strokes: [Classroom.Stroke], _ page: Int, _ file: String, _ w: Classroom.StudentWork) async -> String? {
+        let step = Classroom.inkStep(assignment: w.assignment.id, student: w.studentID, file: file, page: page, strokes: strokes)
+        do {
+            return LearningScreens.refusal(try await leCall(step.call, step.args))
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
     private func pins(_ comments: [Classroom.WorkComment]) -> [CLPin] {
         comments.enumerated().compactMap { i, c in
             guard let x = c.x, let y = c.y else { return nil }
@@ -841,7 +922,10 @@ struct CLStudentWorkView: View {
     private func comment(_ c: Classroom.WorkComment, number: Int?, _ teacher: Bool, _ ask: @escaping (SafetyAction) -> Void) -> some View {
         HStack(alignment: .firstTextBaseline) {
             if let number { Text(verbatim: "\(number)").font(.footnote.weight(.bold)) }
-            LERow(title: c.body, detail: c.by)
+            VStack(alignment: .leading, spacing: 6) {
+                LERow(title: c.body, detail: c.by)
+                CLListen(comment: c)
+            }
             Spacer()
             if teacher { Button("Remove") { ask(SafetyAction(Classroom.removeCommentForm(c))) }.font(.footnote).buttonStyle(.borderless) }
         }
