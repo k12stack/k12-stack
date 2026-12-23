@@ -229,7 +229,7 @@ begin
     'tiles', jsonb_build_array(_gc_tile('Where it stands', st[1], st[2]), _gc_tile('Points', coalesce(_fs_num((a ->> 'points')::numeric), 'None'))), 'sections', s);
 end $$;
 create function _fs_files(p jsonb) returns jsonb language sql immutable set search_path to 'public' as $$
-  select case when jsonb_typeof(p) = 'array' and jsonb_array_length(p) > 0 then (select jsonb_agg(jsonb_build_object('title', f ->> 'name', 'path', coalesce('class-files/' || (f ->> 'path'), '')) order by o) from jsonb_array_elements(p) with ordinality z(f, o) where f ->> 'path' is not null) end
+  select case when jsonb_typeof(p) = 'array' and jsonb_array_length(p) > 0 then (select jsonb_agg(jsonb_build_object('title', f ->> 'name', 'path', case when f ->> 'url' ~ '^/app/samples/[a-z0-9-]+\.[a-z]{3,4}$' then 'sample/' || substr(f ->> 'url', 14) else 'class-files/' || (f ->> 'path') end) order by o) from jsonb_array_elements(p) with ordinality z(f, o) where f ->> 'path' is not null) end
 $$;
 create function _fs_links(p jsonb) returns jsonb language sql immutable set search_path to 'public' as $$
   select coalesce(jsonb_agg(_gc_row(jsonb_build_object('id', 'l' || o, 'title', coalesce(nullif(l ->> 'label', ''), 'A link'), 'link', l ->> 'url', 'link_label', 'Open the link')) order by o), '[]') from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) with ordinality z(l, o) where l ->> 'url' ~* '^https://'
@@ -516,8 +516,12 @@ end $$;
 
 select _register_provider('screen', 'student.events', 'student', 'student_events_screen(jsonb)', 'student_records/School events');
 select _register_provider('import_row', 'student.school_events', 'student', 'student_school_event_row(jsonb)', 'school_events');
-insert into app_menu_screens (stack, screen, needs) values ('student_records', 'School events', array['cap:sis.events.manage']::text[]);
-select _register_app_screen('student_records', 'School events', 'Student Records', 'School events', 'calendar.badge.plus', '_app_menu_may(text,text)', 84);
+insert into app_menu_screens (stack, screen, needs) values
+  ('student_records', 'School events', array['cap:sis.events.manage']::text[]);
+select _register_app_screen('student_records', 'School events', 'Student Records', 'School events', 'calendar.badge.plus', '_app_menu_may(text,text)', 86);
 insert into app_stack_imports (stack, kind) values ('student_records', 'school_events') on conflict do nothing;
---IMPORT-KINDS--
+insert into import_kinds (kind, title, description, who, columns, sort) values
+  ('school_events', 'School events', 'Events that students and families see on their calendar. Holidays and days off come from the school calendar, not from here.', 'Campus office, for its own campus; Student Services for every campus', '[{"name": "ref", "required": false, "type": "text", "help": "Your own number. With one, loading the file again changes the event instead of adding it twice.", "example": "EV-118"}, {"name": "campus", "required": false, "type": "campus code or name", "help": "Blank means every campus (Student Services only).", "example": "RBE"}, {"name": "title", "required": true, "type": "text", "help": "", "example": "Family reading night"}, {"name": "starts_on", "required": true, "type": "date YYYY-MM-DD", "help": "", "example": "2026-10-08"}, {"name": "ends_on", "required": false, "type": "date YYYY-MM-DD", "help": "Only if it runs longer than a day.", "example": ""}, {"name": "time", "required": false, "type": "time HH:MM", "help": "", "example": "18:00"}, {"name": "place", "required": false, "type": "text", "help": "", "example": "Library"}, {"name": "note", "required": false, "type": "text", "help": "Every family at the campus reads this.", "example": "Bring a favorite book."}]'::jsonb, 174)
+on conflict (kind) do update set title = excluded.title, description = excluded.description,
+  who = excluded.who, columns = excluded.columns, sort = excluded.sort;
 select _hand_functions_to_app();

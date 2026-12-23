@@ -2474,6 +2474,18 @@ export default {
    {
     "kind": "planning_blocks",
     "why": "Counts of students by small area, to draw attendance areas."
+   },
+   {
+    "kind": "lunch_balances",
+    "why": "What is in each lunch account, so families can see it. Leave meal benefits out of the file."
+   },
+   {
+    "kind": "student_charges",
+    "why": "Fees and fines families owe now."
+   },
+   {
+    "kind": "school_events",
+    "why": "Events for the calendar students and families see."
    }
   ],
   "settings": [

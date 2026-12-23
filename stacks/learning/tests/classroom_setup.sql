@@ -30,8 +30,8 @@ insert into role_assignments (person_id, department_id, role, supervisor) values
   (:'PRIN', 'campus_rbe', 'Principal', :'SUPT'), (:'TCH', 'campus_rbe', 'Teacher', :'PRIN'), (:'TCH2', 'campus_rbe', 'Teacher', :'PRIN'),
   (:'OTHER', 'campus_lms', 'Principal', :'SUPT'), (:'CNI', 'curriculum_instruction', 'Director', :'SUPT');
 insert into students (id, local_id, first_name, last_name, birth_date, grade, campus, auth_user_id) values
-  (:'AVA', 'S-1001', 'Ava', 'Sample', current_date - interval '9 years', '3', 'c0000000-0000-0000-0000-000000000001', :'SA'),
-  (:'BO', 'S-1002', 'Bo', 'Sample', current_date - interval '9 years', '3', 'c0000000-0000-0000-0000-000000000001', :'SB');
+  (:'AVA', 'S-1001', 'Ava', 'Sample', current_date - interval '14 years', '3', 'c0000000-0000-0000-0000-000000000001', :'SA'),
+  (:'BO', 'S-1002', 'Bo', 'Sample', current_date - interval '14 years', '3', 'c0000000-0000-0000-0000-000000000001', :'SB');
 insert into guardians (id, auth_user_id, full_name, email) values (:'GA', :'GA', 'Parent A', 'a@example.org'), (:'GB', :'GB', 'Parent B', 'b@example.org');
 insert into student_guardians (student, guardian, relationship, identity_verified, is_primary) values (:'AVA', :'GA', 'parent', true, true), (:'BO', :'GB', 'parent', true, true);
 grant select, insert on storage.objects to authenticated;      -- as on Supabase; the policies decide which rows

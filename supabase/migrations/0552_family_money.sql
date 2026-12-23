@@ -275,8 +275,13 @@ end $$;
 select _register_provider('screen', 'student.fees', 'student', 'student_fees_screen(jsonb)', 'student_records/Fees and lunch');
 select _register_provider('import_row', 'student.lunch_balances', 'student', 'student_lunch_balance_row(jsonb)', 'lunch_balances');
 select _register_provider('import_row', 'student.student_charges', 'student', 'student_charge_row(jsonb)', 'student_charges');
-insert into app_menu_screens (stack, screen, needs) values ('student_records', 'Fees and lunch', array['cap:sis.fees.manage']::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('student_records', 'Fees and lunch', array['cap:sis.fees.manage']::text[]);
 select _register_app_screen('student_records', 'Fees and lunch', 'Student Records', 'Fees and lunch', 'fork.knife', '_app_menu_may(text,text)', 89);
 insert into app_stack_imports (stack, kind) values ('student_records', 'lunch_balances'), ('student_records', 'student_charges') on conflict do nothing;
---IMPORT-KINDS--
+insert into import_kinds (kind, title, description, who, columns, sort) values
+  ('lunch_balances', 'Lunch account balances', 'What is in each student''s lunch account, from your lunch system. Load it as often as you like: the newest balance is the one shown, plus anything a family added after it. There is no column for free or reduced-price meals, on purpose: K12 Stack doesn''t keep it, so leave it out of the file.', 'Campus office, for its own campus; Student Services for every campus', '[{"name": "student", "required": true, "type": "student number", "help": "", "example": "DEMO-S0101"}, {"name": "balance", "required": true, "type": "number", "help": "In dollars. Below zero if the student owes.", "example": "18.50"}, {"name": "as_of", "required": false, "type": "date and time YYYY-MM-DD HH:MM", "help": "When your lunch system wrote it. Blank means now.", "example": "2026-08-14 15:30"}]'::jsonb, 172),
+  ('student_charges', 'Fees and fines', 'What families owe now. Each one has your own number, so loading the file again never charges a family twice.', 'Campus office, for its own campus; Student Services for every campus', '[{"name": "ref", "required": true, "type": "text", "help": "Your own number for this charge.", "example": "FEE-2041"}, {"name": "student", "required": true, "type": "student number", "help": "", "example": "DEMO-S0101"}, {"name": "kind", "required": true, "type": "Fee | Fine | Lost item | Damaged item", "help": "", "example": "Fee"}, {"name": "what", "required": true, "type": "text", "help": "The family reads this. A few words, and nothing about the student.", "example": "Yearbook"}, {"name": "amount", "required": true, "type": "number", "help": "In dollars.", "example": "22"}, {"name": "due", "required": false, "type": "date YYYY-MM-DD", "help": "", "example": "2026-09-30"}]'::jsonb, 173)
+on conflict (kind) do update set title = excluded.title, description = excluded.description,
+  who = excluded.who, columns = excluded.columns, sort = excluded.sort;
 select _hand_functions_to_app();

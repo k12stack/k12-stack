@@ -9304,5 +9304,148 @@
     "example": "52"
    }
   ]
+ },
+ {
+  "kind": "lunch_balances",
+  "title": "Lunch account balances",
+  "who": "Campus office, for its own campus; Student Services for every campus",
+  "description": "What is in each student's lunch account, from your lunch system. Load it as often as you like: the newest balance is the one shown, plus anything a family added after it. There is no column for free or reduced-price meals, on purpose: K12 Stack doesn't keep it, so leave it out of the file.",
+  "columns": [
+   {
+    "name": "student",
+    "required": true,
+    "type": "student number",
+    "help": "",
+    "example": "DEMO-S0101"
+   },
+   {
+    "name": "balance",
+    "required": true,
+    "type": "number",
+    "help": "In dollars. Below zero if the student owes.",
+    "example": "18.50"
+   },
+   {
+    "name": "as_of",
+    "required": false,
+    "type": "date and time YYYY-MM-DD HH:MM",
+    "help": "When your lunch system wrote it. Blank means now.",
+    "example": "2026-08-14 15:30"
+   }
+  ]
+ },
+ {
+  "kind": "student_charges",
+  "title": "Fees and fines",
+  "who": "Campus office, for its own campus; Student Services for every campus",
+  "description": "What families owe now. Each one has your own number, so loading the file again never charges a family twice.",
+  "columns": [
+   {
+    "name": "ref",
+    "required": true,
+    "type": "text",
+    "help": "Your own number for this charge.",
+    "example": "FEE-2041"
+   },
+   {
+    "name": "student",
+    "required": true,
+    "type": "student number",
+    "help": "",
+    "example": "DEMO-S0101"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Fee | Fine | Lost item | Damaged item",
+    "help": "",
+    "example": "Fee"
+   },
+   {
+    "name": "what",
+    "required": true,
+    "type": "text",
+    "help": "The family reads this. A few words, and nothing about the student.",
+    "example": "Yearbook"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "In dollars.",
+    "example": "22"
+   },
+   {
+    "name": "due",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-09-30"
+   }
+  ]
+ },
+ {
+  "kind": "school_events",
+  "title": "School events",
+  "who": "Campus office, for its own campus; Student Services for every campus",
+  "description": "Events that students and families see on their calendar. Holidays and days off come from the school calendar, not from here.",
+  "columns": [
+   {
+    "name": "ref",
+    "required": false,
+    "type": "text",
+    "help": "Your own number. With one, loading the file again changes the event instead of adding it twice.",
+    "example": "EV-118"
+   },
+   {
+    "name": "campus",
+    "required": false,
+    "type": "campus code or name",
+    "help": "Blank means every campus (Student Services only).",
+    "example": "RBE"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Family reading night"
+   },
+   {
+    "name": "starts_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-10-08"
+   },
+   {
+    "name": "ends_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Only if it runs longer than a day.",
+    "example": ""
+   },
+   {
+    "name": "time",
+    "required": false,
+    "type": "time HH:MM",
+    "help": "",
+    "example": "18:00"
+   },
+   {
+    "name": "place",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Library"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Every family at the campus reads this.",
+    "example": "Bring a favorite book."
+   }
+  ]
  }
 ]

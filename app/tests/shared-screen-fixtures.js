@@ -3109,6 +3109,135 @@ export const SCREENS = {
    }
   ]
  },
+ "learning/Family messages": {
+  "ref": null,
+  "note": null,
+  "intro": "Write to the families of the students you teach, and read what they send you.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "tone": "warn",
+    "label": "Waiting for you",
+    "value": "1"
+   }
+  ],
+  "screen": "Family messages",
+  "actions": [
+   {
+    "id": "write",
+    "args": {
+     "p_mark": "{new}"
+    },
+    "call": "write_to_a_family",
+    "done": "Sent.",
+    "label": "Write to a family",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_who",
+      "help": "Each parent has a conversation of their own. They can't see each other's.",
+      "kind": "choice",
+      "name": "p_who",
+      "label": "Who",
+      "options": [
+       {
+        "label": "Elena Bennett, about Rhys Bennett",
+        "value": "d5100000-0000-0000-0000-000000000087:d6100000-0000-0000-0000-000000000087"
+       },
+       {
+        "label": "Caleb Foster, about Talia Foster",
+        "value": "d5100000-0000-0000-0000-000000000088:d6100000-0000-0000-0000-000000000088"
+       },
+       {
+        "label": "Owen Ibarra, about Lena Ibarra",
+        "value": "d5100000-0000-0000-0000-000000000082:d6100000-0000-0000-0000-000000000082"
+       },
+       {
+        "label": "Ruby Kim, about Dean Kim",
+        "value": "d5100000-0000-0000-0000-000000000085:d6100000-0000-0000-0000-000000000085"
+       },
+       {
+        "label": "Theo Mensah, about Mina Mensah",
+        "value": "d5100000-0000-0000-0000-000000000090:d6100000-0000-0000-0000-000000000090"
+       },
+       {
+        "label": "Maya Meyer, about Abel Meyer",
+        "value": "d5100000-0000-0000-0000-000000000083:d6100000-0000-0000-0000-000000000083"
+       },
+       {
+        "label": "Finn Morales, about Opal Morales",
+        "value": "d5100000-0000-0000-0000-000000000086:d6100000-0000-0000-0000-000000000086"
+       },
+       {
+        "label": "Luke Nguyen, about Kira Nguyen",
+        "value": "d5100000-0000-0000-0000-000000000084:d6100000-0000-0000-0000-000000000084"
+       },
+       {
+        "label": "Ivy Novak, about Wyatt Novak",
+        "value": "d5100000-0000-0000-0000-000000000081:d6100000-0000-0000-0000-000000000081"
+       },
+       {
+        "label": "Lucy Pham, about Seth Pham",
+        "value": "d5100000-0000-0000-0000-000000000091:d6100000-0000-0000-0000-000000000091"
+       },
+       {
+        "label": "Daniel Rivera, about Mia Rivera",
+        "value": "d5000000-0000-0000-0000-000000000001:d6000000-0000-0000-0000-000000000002"
+       },
+       {
+        "label": "Maria Rivera, about Mia Rivera",
+        "value": "d5000000-0000-0000-0000-000000000001:d6000000-0000-0000-0000-000000000001"
+       },
+       {
+        "label": "Nina Wright, about Hugo Wright",
+        "value": "d5100000-0000-0000-0000-000000000089:d6100000-0000-0000-0000-000000000089"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_body",
+      "help": "Leave out home addresses, phone numbers and anything another parent told you.",
+      "kind": "long",
+      "name": "p_body",
+      "label": "Message",
+      "required": true
+     }
+    ],
+    "submit": "Send"
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "7e923325-11ae-4729-919c-592776bd4235",
+      "open": {
+       "ref": "7e923325-11ae-4729-919c-592776bd4235",
+       "screen": "Family messages"
+      },
+      "tone": "warn",
+      "title": "Elena Bennett",
+      "detail": "About Rhys Bennett · Dec 23, 2026, 1:55 AM",
+      "status": "1 new"
+     },
+     {
+      "id": "2804cfe0-bb48-46e8-a605-38208e29efb9",
+      "open": {
+       "ref": "2804cfe0-bb48-46e8-a605-38208e29efb9",
+       "screen": "Family messages"
+      },
+      "title": "Maria Rivera",
+      "detail": "About Mia Rivera · Dec 22, 2026, 10:55 AM"
+     }
+    ],
+    "empty": "No family has written to you yet.",
+    "title": "Your conversations"
+   }
+  ]
+ },
  "projects/Capital plan": {
   "ref": null,
   "chart": {
@@ -18027,6 +18156,580 @@ export const SCREENS = {
    }
   ]
  },
+ "student_records/Fees and lunch": {
+  "ref": null,
+  "note": "Payments in this district are practice. No real money moves.",
+  "intro": "What students at your campuses owe, and their lunch accounts. Families see their own on their phone.",
+  "stack": "student_records",
+  "tiles": [
+   {
+    "label": "Owed at your campuses",
+    "value": "$119"
+   },
+   {
+    "label": "Lunch accounts below zero",
+    "value": "1",
+    "detail": "Find the student to see one"
+   }
+  ],
+  "screen": "Fees and lunch",
+  "search": {
+   "q": null,
+   "prompt": "Find a student by name or number"
+  },
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "d5100000-0000-0000-0000-000000000087",
+      "open": {
+       "ref": "d5100000-0000-0000-0000-000000000087",
+       "screen": "Fees and lunch"
+      },
+      "tone": "warn",
+      "title": "Bennett, Rhys",
+      "value": "$22",
+      "detail": "Grade 3 · Riverbend Elementary (demo)",
+      "status": "Past due"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000066",
+      "open": {
+       "ref": "d5100000-0000-0000-0000-000000000066",
+       "screen": "Fees and lunch"
+      },
+      "tone": "warn",
+      "title": "Brooks, Cole",
+      "value": "$22",
+      "detail": "Grade K · Riverbend Elementary (demo)",
+      "status": "Past due"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000068",
+      "open": {
+       "ref": "d5100000-0000-0000-0000-000000000068",
+       "screen": "Fees and lunch"
+      },
+      "title": "Ellis, Tariq",
+      "value": "$3.25",
+      "detail": "Grade K · Riverbend Elementary (demo)"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000088",
+      "open": {
+       "ref": "d5100000-0000-0000-0000-000000000088",
+       "screen": "Fees and lunch"
+      },
+      "title": "Foster, Talia",
+      "value": "$22",
+      "detail": "Grade 3 · Riverbend Elementary (demo)"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000067",
+      "open": {
+       "ref": "d5100000-0000-0000-0000-000000000067",
+       "screen": "Fees and lunch"
+      },
+      "title": "Harper, Esme",
+      "value": "$22",
+      "detail": "Grade K · Riverbend Elementary (demo)"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000082",
+      "open": {
+       "ref": "d5100000-0000-0000-0000-000000000082",
+       "screen": "Fees and lunch"
+      },
+      "title": "Ibarra, Lena",
+      "value": "$3.25",
+      "detail": "Grade 3 · Riverbend Elementary (demo)"
+     },
+     {
+      "id": "d5000000-0000-0000-0000-000000000002",
+      "open": {
+       "ref": "d5000000-0000-0000-0000-000000000002",
+       "screen": "Fees and lunch"
+      },
+      "tone": "warn",
+      "title": "Rivera, Eli",
+      "value": "$8",
+      "detail": "Grade K · Riverbend Elementary (demo)",
+      "status": "Past due"
+     },
+     {
+      "id": "d5000000-0000-0000-0000-000000000001",
+      "open": {
+       "ref": "d5000000-0000-0000-0000-000000000001",
+       "screen": "Fees and lunch"
+      },
+      "title": "Rivera, Mia",
+      "value": "$16.50",
+      "detail": "Grade 3 · Riverbend Elementary (demo)"
+     }
+    ],
+    "empty": "No one owes anything.",
+    "title": "Students who owe something"
+   }
+  ]
+ },
+ "student_records/School events": {
+  "ref": null,
+  "intro": "What students and families see on their calendar, beside holidays, grading periods and games.",
+  "stack": "student_records",
+  "tiles": [],
+  "screen": "School events",
+  "actions": [
+   {
+    "id": "add",
+    "args": {
+     "p_id": null
+    },
+    "call": "save_school_event",
+    "done": "Added. Families can see it.",
+    "label": "Add an event",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Name",
+      "required": true
+     },
+     {
+      "arg": "p_campus",
+      "kind": "choice",
+      "name": "p_campus",
+      "label": "Campus",
+      "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717",
+      "options": [
+       {
+        "label": "Riverbend Elementary (demo)",
+        "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_starts_on",
+      "kind": "date",
+      "name": "p_starts_on",
+      "label": "Day",
+      "required": true
+     },
+     {
+      "arg": "p_starts_at",
+      "kind": "time",
+      "name": "p_starts_at",
+      "label": "Time",
+      "required": false
+     },
+     {
+      "arg": "p_ends_on",
+      "kind": "date",
+      "name": "p_ends_on",
+      "label": "Last day, if it runs longer",
+      "required": false
+     },
+     {
+      "arg": "p_place",
+      "kind": "text",
+      "name": "p_place",
+      "label": "Place",
+      "required": false
+     },
+     {
+      "arg": "p_note",
+      "help": "Every family at the campus reads this. Don't name a student.",
+      "kind": "long",
+      "name": "p_note",
+      "label": "What families should know",
+      "required": false
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "48d516f7-d15a-4dea-92d2-6ea1dc27234b",
+      "body": "Buses run on their usual times.",
+      "title": "Classes start again",
+      "detail": "Tue, Jan 5 · Every campus"
+     },
+     {
+      "id": "3dbb74ca-025b-445f-a48d-666f66f35b52",
+      "body": "Bring a favorite book. Dinner is at 5:30 PM.",
+      "title": "Family reading night",
+      "detail": "Tue, Jan 12 · 6:00 PM · Library · Riverbend Elementary (demo)",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "3dbb74ca-025b-445f-a48d-666f66f35b52"
+        },
+        "call": "save_school_event",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Name",
+          "value": "Family reading night",
+          "required": true
+         },
+         {
+          "arg": "p_campus",
+          "kind": "choice",
+          "name": "p_campus",
+          "label": "Campus",
+          "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717",
+          "options": [
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_starts_on",
+          "kind": "date",
+          "name": "p_starts_on",
+          "label": "Day",
+          "value": "2027-01-12",
+          "required": true
+         },
+         {
+          "arg": "p_starts_at",
+          "kind": "time",
+          "name": "p_starts_at",
+          "label": "Time",
+          "value": "18:00",
+          "required": false
+         },
+         {
+          "arg": "p_ends_on",
+          "kind": "date",
+          "name": "p_ends_on",
+          "label": "Last day, if it runs longer",
+          "required": false
+         },
+         {
+          "arg": "p_place",
+          "kind": "text",
+          "name": "p_place",
+          "label": "Place",
+          "value": "Library",
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What families should know",
+          "value": "Bring a favorite book. Dinner is at 5:30 PM.",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "off",
+        "args": {
+         "p_id": "3dbb74ca-025b-445f-a48d-666f66f35b52"
+        },
+        "call": "cancel_school_event",
+        "done": "Cancelled.",
+        "label": "Cancel it",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Take this event off every family's calendar?"
+       }
+      ]
+     },
+     {
+      "id": "6a02e1e9-64a4-4eba-b9a3-ebebea27edd1",
+      "body": "Order forms go home the week before.",
+      "title": "Picture day",
+      "detail": "Tue, Jan 19 · Gym · Riverbend Elementary (demo)",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "6a02e1e9-64a4-4eba-b9a3-ebebea27edd1"
+        },
+        "call": "save_school_event",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Name",
+          "value": "Picture day",
+          "required": true
+         },
+         {
+          "arg": "p_campus",
+          "kind": "choice",
+          "name": "p_campus",
+          "label": "Campus",
+          "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717",
+          "options": [
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_starts_on",
+          "kind": "date",
+          "name": "p_starts_on",
+          "label": "Day",
+          "value": "2027-01-19",
+          "required": true
+         },
+         {
+          "arg": "p_starts_at",
+          "kind": "time",
+          "name": "p_starts_at",
+          "label": "Time",
+          "required": false
+         },
+         {
+          "arg": "p_ends_on",
+          "kind": "date",
+          "name": "p_ends_on",
+          "label": "Last day, if it runs longer",
+          "required": false
+         },
+         {
+          "arg": "p_place",
+          "kind": "text",
+          "name": "p_place",
+          "label": "Place",
+          "value": "Gym",
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What families should know",
+          "value": "Order forms go home the week before.",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "off",
+        "args": {
+         "p_id": "6a02e1e9-64a4-4eba-b9a3-ebebea27edd1"
+        },
+        "call": "cancel_school_event",
+        "done": "Cancelled.",
+        "label": "Cancel it",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Take this event off every family's calendar?"
+       }
+      ]
+     },
+     {
+      "id": "8c761734-a290-4ee3-8c76-e666115d4c76",
+      "title": "Grade 3 science museum trip",
+      "detail": "Tue, Jan 26 · 8:15 AM · Leaves from the front door · Riverbend Elementary (demo)",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "8c761734-a290-4ee3-8c76-e666115d4c76"
+        },
+        "call": "save_school_event",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Name",
+          "value": "Grade 3 science museum trip",
+          "required": true
+         },
+         {
+          "arg": "p_campus",
+          "kind": "choice",
+          "name": "p_campus",
+          "label": "Campus",
+          "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717",
+          "options": [
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_starts_on",
+          "kind": "date",
+          "name": "p_starts_on",
+          "label": "Day",
+          "value": "2027-01-26",
+          "required": true
+         },
+         {
+          "arg": "p_starts_at",
+          "kind": "time",
+          "name": "p_starts_at",
+          "label": "Time",
+          "value": "08:15",
+          "required": false
+         },
+         {
+          "arg": "p_ends_on",
+          "kind": "date",
+          "name": "p_ends_on",
+          "label": "Last day, if it runs longer",
+          "required": false
+         },
+         {
+          "arg": "p_place",
+          "kind": "text",
+          "name": "p_place",
+          "label": "Place",
+          "value": "Leaves from the front door",
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What families should know",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "off",
+        "args": {
+         "p_id": "8c761734-a290-4ee3-8c76-e666115d4c76"
+        },
+        "call": "cancel_school_event",
+        "done": "Cancelled.",
+        "label": "Cancel it",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Take this event off every family's calendar?"
+       }
+      ]
+     },
+     {
+      "id": "da14b8df-72f7-41fb-ac2b-267c034de3c9",
+      "title": "Spring music program",
+      "detail": "Tue, Feb 23 · 6:30 PM · Cafeteria · Riverbend Elementary (demo)",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "da14b8df-72f7-41fb-ac2b-267c034de3c9"
+        },
+        "call": "save_school_event",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Name",
+          "value": "Spring music program",
+          "required": true
+         },
+         {
+          "arg": "p_campus",
+          "kind": "choice",
+          "name": "p_campus",
+          "label": "Campus",
+          "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717",
+          "options": [
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_starts_on",
+          "kind": "date",
+          "name": "p_starts_on",
+          "label": "Day",
+          "value": "2027-02-23",
+          "required": true
+         },
+         {
+          "arg": "p_starts_at",
+          "kind": "time",
+          "name": "p_starts_at",
+          "label": "Time",
+          "value": "18:30",
+          "required": false
+         },
+         {
+          "arg": "p_ends_on",
+          "kind": "date",
+          "name": "p_ends_on",
+          "label": "Last day, if it runs longer",
+          "required": false
+         },
+         {
+          "arg": "p_place",
+          "kind": "text",
+          "name": "p_place",
+          "label": "Place",
+          "value": "Cafeteria",
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What families should know",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "off",
+        "args": {
+         "p_id": "da14b8df-72f7-41fb-ac2b-267c034de3c9"
+        },
+        "call": "cancel_school_event",
+        "done": "Cancelled.",
+        "label": "Cancel it",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Take this event off every family's calendar?"
+       }
+      ]
+     }
+    ],
+    "empty": "No events yet.",
+    "title": "Coming up"
+   }
+  ]
+ },
  "projects/Drawings#": {
   "ref": "sheet:a8459989-9170-4033-8378-de793f2b9cbc",
   "note": null,
@@ -22173,6 +22876,2941 @@ export const BIDDER = {
        ]
       }
      ]
+    }
+   ]
+  }
+ }
+};
+export const FAMILY = {
+ "app": {
+  "pay": "practice",
+  "name": "Maria Rivera",
+  "allowed": true,
+  "general": [
+   {
+    "screen": "School news",
+    "symbol": "megaphone"
+   }
+  ],
+  "district": "Demo ISD",
+  "students": [
+   {
+    "id": "d5000000-0000-0000-0000-000000000002",
+    "tie": "parent",
+    "name": "Eli Rivera",
+    "first": "Eli",
+    "grade": "K",
+    "campus": "Riverbend Elementary (demo)",
+    "unread": 0,
+    "screens": [
+     {
+      "screen": "Home",
+      "symbol": "house"
+     },
+     {
+      "screen": "Grades",
+      "symbol": "graduationcap"
+     },
+     {
+      "screen": "Messages",
+      "symbol": "bubble.left.and.bubble.right"
+     },
+     {
+      "screen": "Calendar",
+      "symbol": "calendar"
+     },
+     {
+      "screen": "Fees and lunch",
+      "symbol": "fork.knife"
+     },
+     {
+      "screen": "Books and devices",
+      "symbol": "books.vertical"
+     },
+     {
+      "screen": "Attendance",
+      "symbol": "checklist"
+     },
+     {
+      "screen": "Report cards",
+      "symbol": "doc.text"
+     },
+     {
+      "screen": "Notices",
+      "symbol": "envelope.badge"
+     },
+     {
+      "screen": "Forms",
+      "symbol": "square.and.pencil"
+     },
+     {
+      "screen": "Bus",
+      "symbol": "bus"
+     },
+     {
+      "screen": "Discipline",
+      "symbol": "exclamationmark.bubble"
+     },
+     {
+      "screen": "Teaching materials",
+      "symbol": "book"
+     },
+     {
+      "screen": "Registration",
+      "symbol": "person.crop.circle.badge.plus"
+     },
+     {
+      "screen": "Family",
+      "symbol": "figure.2.and.child.holdinghands"
+     }
+    ]
+   },
+   {
+    "id": "d5000000-0000-0000-0000-000000000001",
+    "tie": "parent",
+    "name": "Mia Rivera",
+    "first": "Mia",
+    "grade": "3",
+    "campus": "Riverbend Elementary (demo)",
+    "unread": 1,
+    "screens": [
+     {
+      "screen": "Home",
+      "symbol": "house"
+     },
+     {
+      "screen": "Grades",
+      "symbol": "graduationcap"
+     },
+     {
+      "screen": "Messages",
+      "symbol": "bubble.left.and.bubble.right"
+     },
+     {
+      "screen": "Calendar",
+      "symbol": "calendar"
+     },
+     {
+      "screen": "Fees and lunch",
+      "symbol": "fork.knife"
+     },
+     {
+      "screen": "Books and devices",
+      "symbol": "books.vertical"
+     },
+     {
+      "screen": "Attendance",
+      "symbol": "checklist"
+     },
+     {
+      "screen": "Report cards",
+      "symbol": "doc.text"
+     },
+     {
+      "screen": "Notices",
+      "symbol": "envelope.badge"
+     },
+     {
+      "screen": "Forms",
+      "symbol": "square.and.pencil"
+     },
+     {
+      "screen": "Bus",
+      "symbol": "bus"
+     },
+     {
+      "screen": "Discipline",
+      "symbol": "exclamationmark.bubble"
+     },
+     {
+      "screen": "Teaching materials",
+      "symbol": "book"
+     },
+     {
+      "screen": "Registration",
+      "symbol": "person.crop.circle.badge.plus"
+     },
+     {
+      "screen": "Family",
+      "symbol": "figure.2.and.child.holdinghands"
+     }
+    ]
+   }
+  ],
+  "registered": true
+ },
+ "screens": {
+  "d5000000-0000-0000-0000-000000000002/Home": {
+   "intro": "Grade K at Riverbend Elementary (demo).",
+   "tiles": [
+    {
+     "open": {
+      "screen": "Messages"
+     },
+     "label": "New messages",
+     "value": "0"
+    },
+    {
+     "open": {
+      "screen": "Grades"
+     },
+     "tone": "bad",
+     "label": "Missing work",
+     "value": "1"
+    },
+    {
+     "open": {
+      "screen": "Fees and lunch"
+     },
+     "tone": "warn",
+     "label": "Owed",
+     "value": "$8"
+    },
+    {
+     "open": {
+      "screen": "Fees and lunch"
+     },
+     "label": "Lunch account",
+     "value": "$3.25"
+    }
+   ],
+   "title": "Eli",
+   "screen": "Home",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "6fa4a544-0ac2-4163-915c-d08ff4b2075a",
+       "open": {
+        "screen": "Fees and lunch"
+       },
+       "tone": "warn",
+       "title": "Pay for: Kindergarten art kit",
+       "value": "$8",
+       "detail": "Was due Mon, Dec 21",
+       "status": "Past due"
+      }
+     ],
+     "empty": "Nothing needs you right now.",
+     "title": "Needs you"
+    },
+    {
+     "rows": [
+      {
+       "id": "day-2026-12-21",
+       "title": "Winter break",
+       "detail": "Mon, Dec 21 to Fri, Jan 1",
+       "status": "No school"
+      },
+      {
+       "id": "0e27173d-adcf-48fc-a98c-4012eb2e75a2",
+       "title": "Varsity football vs. Riverside",
+       "detail": "Wed, Dec 23, 7:00 PM · Stadium, home side",
+       "status": "Athletics"
+      },
+      {
+       "id": "87be2335-db1b-430c-b4c4-aabef4631939",
+       "open": {
+        "ref": "87be2335-db1b-430c-b4c4-aabef4631939",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Kindergarten (period AM) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "gp-78072170-6301-4958-a0ea-c163bd7aa097",
+       "title": "Second nine weeks ends",
+       "detail": "Wed, Dec 30",
+       "status": "Grades"
+      },
+      {
+       "id": "e14bea46-c6b4-471f-a0dd-0da025746ac6",
+       "title": "Winter band concert",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
+       "status": "Fine arts"
+      },
+      {
+       "id": "48d516f7-d15a-4dea-92d2-6ea1dc27234b",
+       "body": "Buses run on their usual times.",
+       "title": "Classes start again",
+       "detail": "Tue, Jan 5",
+       "status": "Event"
+      }
+     ],
+     "empty": "Nothing on the calendar.",
+     "title": "Next two weeks",
+     "footer": "The whole calendar is under Calendar."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Grades": {
+   "intro": "Eli's classes. Open one to see the work.",
+   "screen": "Grades",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "13fb38e4-eed2-45de-8633-c77fa14ab578",
+       "open": {
+        "ref": "13fb38e4-eed2-45de-8633-c77fa14ab578",
+        "screen": "Class"
+       },
+       "title": "Kindergarten (period AM)",
+       "value": "83.2",
+       "detail": "Lena Ortiz (synthetic) · 2 pieces waiting to be graded"
+      }
+     ],
+     "empty": "No classes yet.",
+     "title": "Classes",
+     "footer": "Teachers have 7 days to grade work after it is due."
+    },
+    {
+     "rows": [
+      {
+       "id": "34398cfd-394c-4b8e-b25b-1a73c9688249",
+       "open": {
+        "ref": "34398cfd-394c-4b8e-b25b-1a73c9688249",
+        "screen": "Work"
+       },
+       "tone": "bad",
+       "title": "Practice set 2",
+       "detail": "Kindergarten (period AM) · Due Sat, Dec 19, 4:00 PM",
+       "status": "Missing"
+      }
+     ],
+     "empty": "Nothing is missing.",
+     "title": "Not turned in"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Messages": {
+   "intro": "Write to the people who teach Eli, and read what they send you.",
+   "screen": "Messages",
+   "actions": [
+    {
+     "id": "write",
+     "args": {
+      "p_mark": "{new}",
+      "p_student": "d5000000-0000-0000-0000-000000000002"
+     },
+     "call": "write_to_teacher",
+     "done": "Sent.",
+     "intro": "For something urgent, such as who picks up your child today, call the campus office.",
+     "label": "Write to a teacher",
+     "style": "primary",
+     "fields": [
+      {
+       "arg": "p_person",
+       "kind": "choice",
+       "name": "p_person",
+       "label": "Teacher",
+       "value": "d1000000-0000-0000-0000-000000000005",
+       "options": [
+        {
+         "label": "Lena Ortiz (synthetic), Kindergarten (period AM)",
+         "value": "d1000000-0000-0000-0000-000000000005"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_body",
+       "kind": "long",
+       "name": "p_body",
+       "label": "Message",
+       "required": true
+      }
+     ],
+     "submit": "Send"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "dcc23ebc-e04e-4ae7-a594-4e487819bc7b",
+       "open": {
+        "ref": "dcc23ebc-e04e-4ae7-a594-4e487819bc7b",
+        "screen": "Messages"
+       },
+       "title": "Lena Ortiz (synthetic)",
+       "detail": "Tue, Dec 15, 6:55 AM"
+      }
+     ],
+     "empty": "No messages yet.",
+     "title": "Conversations",
+     "footer": "Only you and the teacher see your conversation, and campus leaders if they need to. Another parent can't see it."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Calendar": {
+   "ref": "2026-12",
+   "pick": {
+    "ref": "2026-12",
+    "label": "Month",
+    "options": [
+     {
+      "label": "December 2026",
+      "value": "2026-12"
+     },
+     {
+      "label": "January 2027",
+      "value": "2027-01"
+     },
+     {
+      "label": "February 2027",
+      "value": "2027-02"
+     },
+     {
+      "label": "March 2027",
+      "value": "2027-03"
+     },
+     {
+      "label": "April 2027",
+      "value": "2027-04"
+     },
+     {
+      "label": "May 2027",
+      "value": "2027-05"
+     },
+     {
+      "label": "June 2027",
+      "value": "2027-06"
+     },
+     {
+      "label": "July 2027",
+      "value": "2027-07"
+     },
+     {
+      "label": "August 2027",
+      "value": "2027-08"
+     },
+     {
+      "label": "September 2027",
+      "value": "2027-09"
+     }
+    ]
+   },
+   "intro": "Days off, events, games and work that is due.",
+   "screen": "Calendar",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "day-2026-12-21",
+       "title": "Winter break",
+       "detail": "Mon, Dec 21 to Fri, Jan 1",
+       "status": "No school"
+      },
+      {
+       "id": "0e27173d-adcf-48fc-a98c-4012eb2e75a2",
+       "title": "Varsity football vs. Riverside",
+       "detail": "Wed, Dec 23, 7:00 PM · Stadium, home side",
+       "status": "Athletics"
+      },
+      {
+       "id": "87be2335-db1b-430c-b4c4-aabef4631939",
+       "open": {
+        "ref": "87be2335-db1b-430c-b4c4-aabef4631939",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Kindergarten (period AM) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "gp-78072170-6301-4958-a0ea-c163bd7aa097",
+       "title": "Second nine weeks ends",
+       "detail": "Wed, Dec 30",
+       "status": "Grades"
+      },
+      {
+       "id": "e14bea46-c6b4-471f-a0dd-0da025746ac6",
+       "title": "Winter band concert",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
+       "status": "Fine arts"
+      }
+     ],
+     "empty": "Nothing on the calendar yet.",
+     "title": "Today and the rest of December"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Fees and lunch": {
+   "note": "Payments here are practice. No card is asked for and no real money moves.",
+   "intro": "What is owed, and what is in the lunch account.",
+   "tiles": [
+    {
+     "tone": "warn",
+     "label": "Owed",
+     "value": "$8"
+    },
+    {
+     "label": "Lunch account",
+     "value": "$3.25",
+     "detail": "As of Wed, Dec 23, 6:55 AM"
+    }
+   ],
+   "screen": "Fees and lunch",
+   "actions": [
+    {
+     "id": "lunch",
+     "args": {
+      "p_mark": "{new}",
+      "p_charges": [],
+      "p_student": "d5000000-0000-0000-0000-000000000002"
+     },
+     "call": "start_family_payment",
+     "done": "Check it, then pay.",
+     "label": "Add lunch money",
+     "fields": [
+      {
+       "as": "number",
+       "arg": "p_lunch",
+       "help": "In dollars. You check it before you pay.",
+       "kind": "number",
+       "name": "p_lunch",
+       "label": "How much",
+       "value": "25",
+       "required": true
+      }
+     ],
+     "submit": "Next"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "6fa4a544-0ac2-4163-915c-d08ff4b2075a",
+       "tone": "warn",
+       "title": "Kindergarten art kit",
+       "value": "$8",
+       "detail": "Fee · Due Mon, Dec 21",
+       "status": "Past due",
+       "actions": [
+        {
+         "id": "pay",
+         "args": {
+          "p_mark": "{new}",
+          "p_charges": [
+           "6fa4a544-0ac2-4163-915c-d08ff4b2075a"
+          ],
+          "p_student": "d5000000-0000-0000-0000-000000000002"
+         },
+         "call": "start_family_payment",
+         "done": "Check it, then pay.",
+         "label": "Pay $8",
+         "fields": []
+        }
+       ]
+      }
+     ],
+     "empty": "Nothing is owed.",
+     "title": "Owed now"
+    },
+    {
+     "rows": [
+      {
+       "id": "68e20fd6-91ba-4057-925d-e66ae4880ab5",
+       "facts": [
+        [
+         "Balance after",
+         "$3.25"
+        ]
+       ],
+       "title": "Balance from the lunch system",
+       "value": "$3.25",
+       "detail": "Wed, Dec 23, 6:55 AM"
+      }
+     ],
+     "empty": "Nothing here yet.",
+     "title": "Lunch account",
+     "footer": "What was eaten each day isn't shown here."
+    },
+    {
+     "rows": [],
+     "empty": "Nothing yet.",
+     "title": "Paid or let go"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Books and devices": {
+   "intro": "What Eli has from school, and when it is due back.",
+   "screen": "Books and devices",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [],
+     "empty": "Nothing is checked out.",
+     "title": "Checked out"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Attendance": {
+   "intro": "Absences and tardies from the last four months.",
+   "screen": "Attendance",
+   "actions": [
+    {
+     "id": "note",
+     "args": {
+      "p_student": "d5000000-0000-0000-0000-000000000002"
+     },
+     "call": "report_absence",
+     "done": "Sent to the campus.",
+     "label": "Report an absence",
+     "style": "primary",
+     "fields": [
+      {
+       "arg": "p_from",
+       "kind": "date",
+       "name": "p_from",
+       "label": "First day",
+       "value": "2026-12-23",
+       "required": true
+      },
+      {
+       "arg": "p_to",
+       "kind": "date",
+       "name": "p_to",
+       "label": "Last day, if more than one",
+       "required": false
+      },
+      {
+       "arg": "p_reason",
+       "kind": "long",
+       "name": "p_reason",
+       "label": "Why",
+       "required": true
+      }
+     ],
+     "submit": "Send the note"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "d1",
+       "tone": "warn",
+       "title": "Fri, Dec 11",
+       "detail": "Absent, unexcused"
+      },
+      {
+       "id": "d2",
+       "title": "Thu, Oct 15",
+       "detail": "Absent, excused",
+       "status": "Excused"
+      }
+     ],
+     "empty": "No absences or tardies.",
+     "title": "Days"
+    },
+    {
+     "rows": [
+      {
+       "id": "n1",
+       "tone": "ok",
+       "title": "Fri, Dec 11",
+       "status": "Accepted"
+      }
+     ],
+     "empty": "None yet.",
+     "title": "Notes you sent"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Report cards": {
+   "empty": "No report cards yet.",
+   "intro": "Grades as they were posted at the end of each grading period.",
+   "screen": "Report cards",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "55bf314b-1180-4b49-9507-c5867d223b49",
+       "title": "Kindergarten",
+       "value": "83",
+       "detail": "Lena Ortiz (synthetic)"
+      }
+     ],
+     "empty": "No grades posted.",
+     "title": "First nine weeks",
+     "footer": "1 absence, 0 tardies."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Notices": {
+   "intro": "Notices about progress. Sign each one to say you received it.",
+   "screen": "Notices",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "read": true,
+     "rows": [],
+     "empty": "No notices.",
+     "title": "Notices",
+     "footer": "You can sign here, or sign a paper copy from the campus. Both count."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Forms": {
+   "intro": "Forms the school sent about this student.",
+   "screen": "Forms",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "read": true,
+     "rows": [],
+     "empty": "No forms right now.",
+     "title": "Forms to read and answer",
+     "footer": "Your answer is a record, not a signature. If you change your mind, answer again. The school keeps both, with the dates. A form that asks for a file is answered at the campus office."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Bus": {
+   "intro": "Eli's bus today.",
+   "screen": "Bus",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [],
+     "empty": "No bus is planned for this student today.",
+     "title": "Today"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Discipline": {
+   "intro": "Anything from the last year. The campus can talk with you about any of it.",
+   "screen": "Discipline",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [],
+     "empty": "Nothing on record.",
+     "title": "Records"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Teaching materials": {
+   "intro": "TEC §26.006: you may review your student's teaching materials, in person and here. Tests not yet given and graded work aren't included. In person: During regular office hours, by appointment with the campus office",
+   "screen": "Teaching materials",
+   "search": {
+    "q": null,
+    "prompt": "Search the materials"
+   },
+   "actions": [
+    {
+     "id": "ask",
+     "args": {
+      "p_student": "d5000000-0000-0000-0000-000000000002"
+     },
+     "call": "request_material_review",
+     "done": "Sent. Your request is number {request_no}.",
+     "label": "Ask for a review",
+     "fields": [
+      {
+       "arg": "p_subject",
+       "kind": "choice",
+       "name": "p_subject",
+       "label": "Subject",
+       "options": [
+        {
+         "label": "Self-contained",
+         "value": "Self-contained"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_reason",
+       "kind": "long",
+       "name": "p_reason",
+       "label": "What concerns you",
+       "required": false
+      }
+     ],
+     "submit": "Send the request"
+    }
+   ],
+   "allowed": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [],
+     "empty": "Nothing to show for this class.",
+     "title": "Kindergarten (period AM)"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Registration": {
+   "intro": "Register a child, or ask for another campus.",
+   "screen": "Registration",
+   "actions": [
+    {
+     "id": "move",
+     "args": {
+      "p_student": "d5000000-0000-0000-0000-000000000002"
+     },
+     "call": "ask_transfer",
+     "done": "Sent. The answer comes back here.",
+     "intro": "Nothing changes until you say yes to an offer. The district's rules are on this screen.",
+     "label": "Ask for another campus",
+     "fields": [
+      {
+       "arg": "p_year",
+       "kind": "choice",
+       "name": "p_year",
+       "label": "School year",
+       "options": [
+        {
+         "label": "2026-27",
+         "value": "da000000-0000-0000-0000-000000000001"
+        },
+        {
+         "label": "2027-28",
+         "value": "da000000-0000-0000-0000-000000000002"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_campus",
+       "kind": "choice",
+       "name": "p_campus",
+       "label": "Campus you are asking for",
+       "options": [
+        {
+         "label": "Cypress Creek Elementary",
+         "value": "f0df11c0-2300-475d-b260-f7e9a5356586"
+        },
+        {
+         "label": "Founders High",
+         "value": "aa22db06-7cb9-497e-8a77-c323366ed9f8"
+        },
+        {
+         "label": "Lakeview Middle",
+         "value": "fd149fb1-d46d-4047-bcff-00942031ffde"
+        },
+        {
+         "label": "Riverbend Elementary",
+         "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_reason",
+       "help": "Only the people who decide can open what you write, and each opening is recorded.",
+       "kind": "long",
+       "name": "p_reason",
+       "label": "Why you are asking",
+       "required": true
+      }
+     ],
+     "submit": "Send the request"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [],
+     "empty": "Nothing here. Online registration isn't open right now.",
+     "title": "Registration"
+    },
+    {
+     "rows": [],
+     "empty": "You haven't asked for another campus.",
+     "title": "Another campus"
+    },
+    {
+     "text": "Demo rules, written for this sample district. A family may ask once a year for another campus. Seats go to the campus's own families first. A transfer lasts one school year.",
+     "title": "The district's rules for transfers"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Family": {
+   "intro": "The adults on file for this student, and family you invited.",
+   "screen": "Family",
+   "actions": [
+    {
+     "id": "invite",
+     "args": {
+      "p_scopes": [],
+      "p_student": "d5000000-0000-0000-0000-000000000002"
+     },
+     "call": "invite_family",
+     "done": "Invited. The link is good for {expires_in_days} days.",
+     "intro": "Choose what they can see. You can change or remove this any time. It never changes a parent's own rights.",
+     "label": "Invite family",
+     "fields": [
+      {
+       "arg": "p_email",
+       "kind": "email",
+       "name": "p_email",
+       "label": "Their email",
+       "required": true
+      },
+      {
+       "arg": "p_relationship",
+       "help": "Grandparent, sitter, tutor and so on",
+       "kind": "text",
+       "name": "p_relationship",
+       "label": "How they are related",
+       "required": true
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "grades",
+       "kind": "yesno",
+       "name": "grades",
+       "label": "Grades",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "attendance",
+       "kind": "yesno",
+       "name": "attendance",
+       "label": "Attendance",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "fees_view",
+       "kind": "yesno",
+       "name": "fees_view",
+       "label": "See fees and lunch",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "fees_pay",
+       "kind": "yesno",
+       "name": "fees_pay",
+       "label": "Pay fees and lunch",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "discipline",
+       "kind": "yesno",
+       "name": "discipline",
+       "label": "Discipline",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "messages",
+       "kind": "yesno",
+       "name": "messages",
+       "label": "Messages with teachers",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "transportation",
+       "kind": "yesno",
+       "name": "transportation",
+       "label": "Bus",
+       "value": "No",
+       "required": false
+      }
+     ],
+     "submit": "Send the invitation"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "d6000000-0000-0000-0000-000000000001",
+       "facts": [
+        [
+         "Email",
+         "maria.rivera@demo.example"
+        ],
+        [
+         "Phone",
+         "281-555-0101"
+        ],
+        [
+         "Address",
+         "410 Demo Lane"
+        ]
+       ],
+       "title": "Maria Rivera",
+       "detail": "Parent · Primary"
+      },
+      {
+       "id": "d6000000-0000-0000-0000-000000000002",
+       "facts": [],
+       "title": "Daniel Rivera",
+       "detail": "Parent"
+      }
+     ],
+     "title": "On file",
+     "footer": "The campus office keeps this list. Ask them to change it."
+    },
+    {
+     "rows": [],
+     "empty": "No one yet.",
+     "title": "Family you invited"
+    },
+    {
+     "rows": [],
+     "empty": "No invitations are waiting.",
+     "title": "Waiting for an answer"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Home": {
+   "intro": "Grade 3 at Riverbend Elementary (demo).",
+   "tiles": [
+    {
+     "open": {
+      "screen": "Messages"
+     },
+     "tone": "warn",
+     "label": "New messages",
+     "value": "1"
+    },
+    {
+     "open": {
+      "screen": "Grades"
+     },
+     "tone": "bad",
+     "label": "Missing work",
+     "value": "2"
+    },
+    {
+     "open": {
+      "screen": "Fees and lunch"
+     },
+     "tone": "warn",
+     "label": "Owed",
+     "value": "$16.50"
+    },
+    {
+     "open": {
+      "screen": "Fees and lunch"
+     },
+     "label": "Lunch account",
+     "value": "$18.50"
+    }
+   ],
+   "title": "Mia",
+   "screen": "Home",
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "f7600000-0000-0000-0000-000000000001",
+       "open": {
+        "screen": "Forms"
+       },
+       "tone": "warn",
+       "title": "Answer: Grade 3 science museum trip",
+       "detail": "Riverbend Elementary · By Fri, Jan 1",
+       "status": "Needs you"
+      },
+      {
+       "id": "4c8fe590-76d4-4453-99bc-9e88f0bb3d0b",
+       "open": {
+        "screen": "Books and devices"
+       },
+       "tone": "warn",
+       "title": "Bring back: Library book: Rivers of the Gulf Coast (demo)",
+       "detail": "Was due Mon, Dec 14",
+       "status": "Past due"
+      }
+     ],
+     "empty": "Nothing needs you right now.",
+     "title": "Needs you"
+    },
+    {
+     "rows": [
+      {
+       "id": "day-2026-12-21",
+       "title": "Winter break",
+       "detail": "Mon, Dec 21 to Fri, Jan 1",
+       "status": "No school"
+      },
+      {
+       "id": "0e27173d-adcf-48fc-a98c-4012eb2e75a2",
+       "title": "Varsity football vs. Riverside",
+       "detail": "Wed, Dec 23, 7:00 PM · Stadium, home side",
+       "status": "Athletics"
+      },
+      {
+       "id": "b3969728-69bf-43ed-a704-3b86e059db0f",
+       "open": {
+        "ref": "b3969728-69bf-43ed-a704-3b86e059db0f",
+        "screen": "Work"
+       },
+       "title": "Fractions check",
+       "detail": "Math, Grade 3 (period 1) · Due Sat, Dec 26, 4:00 PM",
+       "status": "Not started"
+      },
+      {
+       "id": "8daea6f0-9932-45b4-872d-4d11323f833e",
+       "open": {
+        "ref": "8daea6f0-9932-45b4-872d-4d11323f833e",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Math, Grade 3 (period 1) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "1767f19e-3f57-4e14-87db-e82401a7875e",
+       "open": {
+        "ref": "1767f19e-3f57-4e14-87db-e82401a7875e",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Reading, Grade 3 (period 2) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "gp-78072170-6301-4958-a0ea-c163bd7aa097",
+       "title": "Second nine weeks ends",
+       "detail": "Wed, Dec 30",
+       "status": "Grades"
+      },
+      {
+       "id": "e14bea46-c6b4-471f-a0dd-0da025746ac6",
+       "title": "Winter band concert",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
+       "status": "Fine arts"
+      },
+      {
+       "id": "48d516f7-d15a-4dea-92d2-6ea1dc27234b",
+       "body": "Buses run on their usual times.",
+       "title": "Classes start again",
+       "detail": "Tue, Jan 5",
+       "status": "Event"
+      }
+     ],
+     "empty": "Nothing on the calendar.",
+     "title": "Next two weeks",
+     "footer": "The whole calendar is under Calendar."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Grades": {
+   "intro": "Mia's classes. Open one to see the work.",
+   "screen": "Grades",
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "93dda2ac-6fe4-45ec-8072-533d4a0fe695",
+       "open": {
+        "ref": "93dda2ac-6fe4-45ec-8072-533d4a0fe695",
+        "screen": "Class"
+       },
+       "title": "Math, Grade 3 (period 1)",
+       "value": "83.2",
+       "detail": "Demo Teacher · 3 pieces waiting to be graded"
+      },
+      {
+       "id": "ff18a6dc-6f18-49b3-bf5e-f0a00dc6a099",
+       "open": {
+        "ref": "ff18a6dc-6f18-49b3-bf5e-f0a00dc6a099",
+        "screen": "Class"
+       },
+       "title": "Reading, Grade 3 (period 2)",
+       "value": "83.2",
+       "detail": "Demo Teacher · 3 pieces waiting to be graded"
+      }
+     ],
+     "empty": "No classes yet.",
+     "title": "Classes",
+     "footer": "Teachers have 7 days to grade work after it is due."
+    },
+    {
+     "rows": [
+      {
+       "id": "b8850a8e-ea0c-47a2-b12a-ded9f1fbee96",
+       "open": {
+        "ref": "b8850a8e-ea0c-47a2-b12a-ded9f1fbee96",
+        "screen": "Work"
+       },
+       "tone": "bad",
+       "title": "Practice set 2",
+       "detail": "Math, Grade 3 (period 1) · Due Sat, Dec 19, 4:00 PM",
+       "status": "Missing"
+      },
+      {
+       "id": "dd97649c-44de-4211-be5d-076066a2a1d9",
+       "open": {
+        "ref": "dd97649c-44de-4211-be5d-076066a2a1d9",
+        "screen": "Work"
+       },
+       "tone": "bad",
+       "title": "Practice set 2",
+       "detail": "Reading, Grade 3 (period 2) · Due Sat, Dec 19, 4:00 PM",
+       "status": "Missing"
+      }
+     ],
+     "empty": "Nothing is missing.",
+     "title": "Not turned in"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Messages": {
+   "intro": "Write to the people who teach Mia, and read what they send you.",
+   "screen": "Messages",
+   "actions": [
+    {
+     "id": "write",
+     "args": {
+      "p_mark": "{new}",
+      "p_student": "d5000000-0000-0000-0000-000000000001"
+     },
+     "call": "write_to_teacher",
+     "done": "Sent.",
+     "intro": "For something urgent, such as who picks up your child today, call the campus office.",
+     "label": "Write to a teacher",
+     "style": "primary",
+     "fields": [
+      {
+       "arg": "p_person",
+       "kind": "choice",
+       "name": "p_person",
+       "label": "Teacher",
+       "value": "d0000000-0000-0000-0000-000000000012",
+       "options": [
+        {
+         "label": "Demo Teacher, Math, Grade 3 (period 1), Reading, Grade 3 (period 2)",
+         "value": "d0000000-0000-0000-0000-000000000012"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_body",
+       "kind": "long",
+       "name": "p_body",
+       "label": "Message",
+       "required": true
+      }
+     ],
+     "submit": "Send"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "2804cfe0-bb48-46e8-a605-38208e29efb9",
+       "open": {
+        "ref": "2804cfe0-bb48-46e8-a605-38208e29efb9",
+        "screen": "Messages"
+       },
+       "tone": "warn",
+       "title": "Demo Teacher",
+       "detail": "Tue, Dec 22, 10:55 AM",
+       "status": "1 new"
+      }
+     ],
+     "empty": "No messages yet.",
+     "title": "Conversations",
+     "footer": "Only you and the teacher see your conversation, and campus leaders if they need to. Another parent can't see it."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Calendar": {
+   "ref": "2026-12",
+   "pick": {
+    "ref": "2026-12",
+    "label": "Month",
+    "options": [
+     {
+      "label": "December 2026",
+      "value": "2026-12"
+     },
+     {
+      "label": "January 2027",
+      "value": "2027-01"
+     },
+     {
+      "label": "February 2027",
+      "value": "2027-02"
+     },
+     {
+      "label": "March 2027",
+      "value": "2027-03"
+     },
+     {
+      "label": "April 2027",
+      "value": "2027-04"
+     },
+     {
+      "label": "May 2027",
+      "value": "2027-05"
+     },
+     {
+      "label": "June 2027",
+      "value": "2027-06"
+     },
+     {
+      "label": "July 2027",
+      "value": "2027-07"
+     },
+     {
+      "label": "August 2027",
+      "value": "2027-08"
+     },
+     {
+      "label": "September 2027",
+      "value": "2027-09"
+     }
+    ]
+   },
+   "intro": "Days off, events, games and work that is due.",
+   "screen": "Calendar",
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "day-2026-12-21",
+       "title": "Winter break",
+       "detail": "Mon, Dec 21 to Fri, Jan 1",
+       "status": "No school"
+      },
+      {
+       "id": "0e27173d-adcf-48fc-a98c-4012eb2e75a2",
+       "title": "Varsity football vs. Riverside",
+       "detail": "Wed, Dec 23, 7:00 PM · Stadium, home side",
+       "status": "Athletics"
+      },
+      {
+       "id": "b3969728-69bf-43ed-a704-3b86e059db0f",
+       "open": {
+        "ref": "b3969728-69bf-43ed-a704-3b86e059db0f",
+        "screen": "Work"
+       },
+       "title": "Fractions check",
+       "detail": "Math, Grade 3 (period 1) · Due Sat, Dec 26, 4:00 PM",
+       "status": "Not started"
+      },
+      {
+       "id": "8daea6f0-9932-45b4-872d-4d11323f833e",
+       "open": {
+        "ref": "8daea6f0-9932-45b4-872d-4d11323f833e",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Math, Grade 3 (period 1) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "1767f19e-3f57-4e14-87db-e82401a7875e",
+       "open": {
+        "ref": "1767f19e-3f57-4e14-87db-e82401a7875e",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Reading, Grade 3 (period 2) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "gp-78072170-6301-4958-a0ea-c163bd7aa097",
+       "title": "Second nine weeks ends",
+       "detail": "Wed, Dec 30",
+       "status": "Grades"
+      },
+      {
+       "id": "e14bea46-c6b4-471f-a0dd-0da025746ac6",
+       "title": "Winter band concert",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
+       "status": "Fine arts"
+      }
+     ],
+     "empty": "Nothing on the calendar yet.",
+     "title": "Today and the rest of December"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Fees and lunch": {
+   "note": "Payments here are practice. No card is asked for and no real money moves.",
+   "intro": "What is owed, and what is in the lunch account.",
+   "tiles": [
+    {
+     "tone": "warn",
+     "label": "Owed",
+     "value": "$16.50"
+    },
+    {
+     "label": "Lunch account",
+     "value": "$18.50",
+     "detail": "As of Wed, Dec 23, 6:55 AM"
+    }
+   ],
+   "screen": "Fees and lunch",
+   "actions": [
+    {
+     "id": "all",
+     "args": {
+      "p_mark": "{new}",
+      "p_charges": [
+       "19a622fd-a24e-4f25-adcc-b4bd0f13bfbe",
+       "5acbe6e8-16bc-4ccf-862a-cf4667cc7fb7"
+      ],
+      "p_student": "d5000000-0000-0000-0000-000000000001"
+     },
+     "call": "start_family_payment",
+     "done": "Check it, then pay.",
+     "label": "Pay all of it, $16.50",
+     "style": "primary",
+     "fields": []
+    },
+    {
+     "id": "lunch",
+     "args": {
+      "p_mark": "{new}",
+      "p_charges": [],
+      "p_student": "d5000000-0000-0000-0000-000000000001"
+     },
+     "call": "start_family_payment",
+     "done": "Check it, then pay.",
+     "label": "Add lunch money",
+     "fields": [
+      {
+       "as": "number",
+       "arg": "p_lunch",
+       "help": "In dollars. You check it before you pay.",
+       "kind": "number",
+       "name": "p_lunch",
+       "label": "How much",
+       "value": "25",
+       "required": true
+      }
+     ],
+     "submit": "Next"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "5acbe6e8-16bc-4ccf-862a-cf4667cc7fb7",
+       "title": "Science museum trip",
+       "value": "$12",
+       "detail": "Fee · Due Thu, Dec 31",
+       "actions": [
+        {
+         "id": "pay",
+         "args": {
+          "p_mark": "{new}",
+          "p_charges": [
+           "5acbe6e8-16bc-4ccf-862a-cf4667cc7fb7"
+          ],
+          "p_student": "d5000000-0000-0000-0000-000000000001"
+         },
+         "call": "start_family_payment",
+         "done": "Check it, then pay.",
+         "label": "Pay $12",
+         "fields": []
+        }
+       ]
+      },
+      {
+       "id": "19a622fd-a24e-4f25-adcc-b4bd0f13bfbe",
+       "title": "Library book, late",
+       "value": "$4.50",
+       "detail": "Fine · Due Mon, Jan 4",
+       "actions": [
+        {
+         "id": "pay",
+         "args": {
+          "p_mark": "{new}",
+          "p_charges": [
+           "19a622fd-a24e-4f25-adcc-b4bd0f13bfbe"
+          ],
+          "p_student": "d5000000-0000-0000-0000-000000000001"
+         },
+         "call": "start_family_payment",
+         "done": "Check it, then pay.",
+         "label": "Pay $4.50",
+         "fields": []
+        }
+       ]
+      }
+     ],
+     "empty": "Nothing is owed.",
+     "title": "Owed now"
+    },
+    {
+     "rows": [
+      {
+       "id": "3ebeb0c2-7408-4837-a6f1-d697c9b9bea8",
+       "facts": [
+        [
+         "Balance after",
+         "$18.50"
+        ]
+       ],
+       "title": "Balance from the lunch system",
+       "value": "$18.50",
+       "detail": "Wed, Dec 23, 6:55 AM"
+      }
+     ],
+     "empty": "Nothing here yet.",
+     "title": "Lunch account",
+     "footer": "What was eaten each day isn't shown here."
+    },
+    {
+     "rows": [
+      {
+       "id": "8016a433-2847-4963-b932-f0f8d762b895",
+       "tone": "ok",
+       "title": "Recorder for music",
+       "value": "$6",
+       "detail": "Mon, Nov 9 · Check at the campus",
+       "status": "Paid"
+      }
+     ],
+     "empty": "Nothing yet.",
+     "title": "Paid or let go"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Books and devices": {
+   "intro": "What Mia has from school, and when it is due back.",
+   "screen": "Books and devices",
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "i2",
+       "tone": "warn",
+       "title": "Library book: Rivers of the Gulf Coast (demo)",
+       "value": "Due Dec 14",
+       "detail": "Book · LB-2204",
+       "status": "Past due"
+      },
+      {
+       "id": "i1",
+       "title": "Grade 3 reader, volume 1 (demo)",
+       "detail": "Book · BK-0302"
+      }
+     ],
+     "empty": "Nothing is checked out.",
+     "title": "Checked out"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Attendance": {
+   "intro": "Absences and tardies from the last four months.",
+   "screen": "Attendance",
+   "actions": [
+    {
+     "id": "note",
+     "args": {
+      "p_student": "d5000000-0000-0000-0000-000000000001"
+     },
+     "call": "report_absence",
+     "done": "Sent to the campus.",
+     "label": "Report an absence",
+     "style": "primary",
+     "fields": [
+      {
+       "arg": "p_from",
+       "kind": "date",
+       "name": "p_from",
+       "label": "First day",
+       "value": "2026-12-23",
+       "required": true
+      },
+      {
+       "arg": "p_to",
+       "kind": "date",
+       "name": "p_to",
+       "label": "Last day, if more than one",
+       "required": false
+      },
+      {
+       "arg": "p_reason",
+       "kind": "long",
+       "name": "p_reason",
+       "label": "Why",
+       "required": true
+      }
+     ],
+     "submit": "Send the note"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "d1",
+       "title": "Mon, Dec 7",
+       "detail": "Tardy"
+      },
+      {
+       "id": "d2",
+       "title": "Wed, Oct 28",
+       "detail": "Absent, excused",
+       "status": "Excused"
+      },
+      {
+       "id": "d3",
+       "title": "Fri, Oct 16",
+       "detail": "Absent, excused",
+       "status": "Excused"
+      }
+     ],
+     "empty": "No absences or tardies.",
+     "title": "Days"
+    },
+    {
+     "rows": [
+      {
+       "id": "n1",
+       "title": "Fri, Dec 18",
+       "status": "Received"
+      },
+      {
+       "id": "n2",
+       "tone": "ok",
+       "title": "Thu, Dec 17",
+       "status": "Accepted"
+      }
+     ],
+     "empty": "None yet.",
+     "title": "Notes you sent"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Report cards": {
+   "empty": "No report cards yet.",
+   "intro": "Grades as they were posted at the end of each grading period.",
+   "screen": "Report cards",
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "f95a7ef4-71c5-490a-8c13-299fb1b779d6",
+       "title": "Math, Grade 3",
+       "value": "83",
+       "detail": "Demo Teacher"
+      },
+      {
+       "id": "1c08ed97-4ff6-4803-9638-0c6a93bba893",
+       "title": "Reading, Grade 3",
+       "value": "83",
+       "detail": "Demo Teacher"
+      }
+     ],
+     "empty": "No grades posted.",
+     "title": "First nine weeks",
+     "footer": "1 absence, 0 tardies."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Notices": {
+   "intro": "Notices about progress. Sign each one to say you received it.",
+   "screen": "Notices",
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "read": true,
+     "rows": [],
+     "empty": "No notices.",
+     "title": "Notices",
+     "footer": "You can sign here, or sign a paper copy from the campus. Both count."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Forms": {
+   "intro": "Forms the school sent about this student.",
+   "screen": "Forms",
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "read": true,
+     "rows": [
+      {
+       "id": "f7600000-0000-0000-0000-000000000001",
+       "body": "Our class is going to a science museum by school bus, and back before the end of the school day. (Demo)",
+       "tone": "warn",
+       "facts": [],
+       "title": "Grade 3 science museum trip",
+       "detail": "Riverbend Elementary · Answer by Fri, Jan 1",
+       "status": "Needs you",
+       "actions": [
+        {
+         "id": "yes",
+         "args": {
+          "p_form": "f7600000-0000-0000-0000-000000000001",
+          "p_says": true,
+          "p_answers": {},
+          "p_student": "d5000000-0000-0000-0000-000000000001",
+          "p_replaces": null
+         },
+         "call": "send_family_form",
+         "done": "Sent. The school has your answer.",
+         "intro": "My student may go on this trip. Some of these questions are private. Your answers are stored locked, and each time someone opens them it is recorded.",
+         "label": "Say yes",
+         "style": "primary",
+         "fields": [
+          {
+           "arg": "p_answers.lunch",
+           "kind": "choice",
+           "name": "lunch",
+           "blank": "omit",
+           "label": "What will your student eat?",
+           "options": [
+            {
+             "label": "School lunch",
+             "value": "School lunch"
+            },
+            {
+             "label": "Lunch from home",
+             "value": "Lunch from home"
+            }
+           ],
+           "required": true
+          },
+          {
+           "arg": "p_answers.medicine",
+           "kind": "yesno",
+           "name": "medicine",
+           "blank": "omit",
+           "label": "Does your student need medicine during the trip?",
+           "required": true
+          },
+          {
+           "arg": "p_answers.medicine_what",
+           "help": "The teacher and the principal read this.",
+           "kind": "long",
+           "name": "medicine_what",
+           "when": {
+            "is": "Yes",
+            "field": "medicine"
+           },
+           "blank": "omit",
+           "label": "What medicine, and when?",
+           "required": true
+          },
+          {
+           "arg": "p_answers.ride",
+           "kind": "text",
+           "name": "ride",
+           "blank": "omit",
+           "label": "A phone number for the day of the trip",
+           "required": false
+          }
+         ],
+         "submit": "Yes, send it"
+        },
+        {
+         "id": "no",
+         "args": {
+          "p_form": "f7600000-0000-0000-0000-000000000001",
+          "p_says": false,
+          "p_answers": {},
+          "p_student": "d5000000-0000-0000-0000-000000000001",
+          "p_replaces": null
+         },
+         "call": "send_family_form",
+         "done": "Sent. The school has your answer.",
+         "label": "Say no",
+         "fields": [],
+         "confirm": "Send a no for this? \"My student may go on this trip.\""
+        }
+       ]
+      }
+     ],
+     "empty": "No forms right now.",
+     "title": "Forms to read and answer",
+     "footer": "Your answer is a record, not a signature. If you change your mind, answer again. The school keeps both, with the dates. A form that asks for a file is answered at the campus office."
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Bus": {
+   "intro": "Mia's bus today.",
+   "screen": "Bus",
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [],
+     "empty": "No bus is planned for this student today.",
+     "title": "Today"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Discipline": {
+   "intro": "Anything from the last year. The campus can talk with you about any of it.",
+   "screen": "Discipline",
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [],
+     "empty": "Nothing on record.",
+     "title": "Records"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Teaching materials": {
+   "intro": "TEC §26.006: you may review your student's teaching materials, in person and here. Tests not yet given and graded work aren't included. In person: During regular office hours, by appointment with the campus office",
+   "screen": "Teaching materials",
+   "search": {
+    "q": null,
+    "prompt": "Search the materials"
+   },
+   "actions": [
+    {
+     "id": "ask",
+     "args": {
+      "p_student": "d5000000-0000-0000-0000-000000000001"
+     },
+     "call": "request_material_review",
+     "done": "Sent. Your request is number {request_no}.",
+     "label": "Ask for a review",
+     "fields": [
+      {
+       "arg": "p_subject",
+       "kind": "choice",
+       "name": "p_subject",
+       "label": "Subject",
+       "options": [
+        {
+         "label": "Mathematics",
+         "value": "Mathematics"
+        },
+        {
+         "label": "Reading",
+         "value": "Reading"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_reason",
+       "kind": "long",
+       "name": "p_reason",
+       "label": "What concerns you",
+       "required": false
+      }
+     ],
+     "submit": "Send the request"
+    }
+   ],
+   "allowed": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "17614833-f48c-4a42-b175-aa296cd89749",
+       "body": "Objective, materials, steps and checks for understanding. (Synthetic demo text.)",
+       "link": "https://drive.demo.example/regrouping-with-base-ten-blocks",
+       "title": "Regrouping with base-ten blocks",
+       "detail": "A hands-on lesson on regrouping in addition and subtraction within 1,000 (synthetic).",
+       "link_label": "Open the material"
+      }
+     ],
+     "empty": "Nothing to show for this class.",
+     "title": "Math, Grade 3 (period 1)"
+    },
+    {
+     "rows": [],
+     "empty": "Nothing to show for this class.",
+     "title": "Reading, Grade 3 (period 2)"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Registration": {
+   "intro": "Register a child, or ask for another campus.",
+   "screen": "Registration",
+   "actions": [
+    {
+     "id": "move",
+     "args": {
+      "p_student": "d5000000-0000-0000-0000-000000000001"
+     },
+     "call": "ask_transfer",
+     "done": "Sent. The answer comes back here.",
+     "intro": "Nothing changes until you say yes to an offer. The district's rules are on this screen.",
+     "label": "Ask for another campus",
+     "fields": [
+      {
+       "arg": "p_year",
+       "kind": "choice",
+       "name": "p_year",
+       "label": "School year",
+       "options": [
+        {
+         "label": "2026-27",
+         "value": "da000000-0000-0000-0000-000000000001"
+        },
+        {
+         "label": "2027-28",
+         "value": "da000000-0000-0000-0000-000000000002"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_campus",
+       "kind": "choice",
+       "name": "p_campus",
+       "label": "Campus you are asking for",
+       "options": [
+        {
+         "label": "Cypress Creek Elementary",
+         "value": "f0df11c0-2300-475d-b260-f7e9a5356586"
+        },
+        {
+         "label": "Founders High",
+         "value": "aa22db06-7cb9-497e-8a77-c323366ed9f8"
+        },
+        {
+         "label": "Lakeview Middle",
+         "value": "fd149fb1-d46d-4047-bcff-00942031ffde"
+        },
+        {
+         "label": "Riverbend Elementary",
+         "value": "d069eb7b-a549-4cf6-aa66-6d996a5e4717"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_reason",
+       "help": "Only the people who decide can open what you write, and each opening is recorded.",
+       "kind": "long",
+       "name": "p_reason",
+       "label": "Why you are asking",
+       "required": true
+      }
+     ],
+     "submit": "Send the request"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [],
+     "empty": "Nothing here. Online registration isn't open right now.",
+     "title": "Registration"
+    },
+    {
+     "rows": [],
+     "empty": "You haven't asked for another campus.",
+     "title": "Another campus"
+    },
+    {
+     "text": "Demo rules, written for this sample district. A family may ask once a year for another campus. Seats go to the campus's own families first. A transfer lasts one school year.",
+     "title": "The district's rules for transfers"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000001/Family": {
+   "intro": "The adults on file for this student, and family you invited.",
+   "screen": "Family",
+   "actions": [
+    {
+     "id": "invite",
+     "args": {
+      "p_scopes": [],
+      "p_student": "d5000000-0000-0000-0000-000000000001"
+     },
+     "call": "invite_family",
+     "done": "Invited. The link is good for {expires_in_days} days.",
+     "intro": "Choose what they can see. You can change or remove this any time. It never changes a parent's own rights.",
+     "label": "Invite family",
+     "fields": [
+      {
+       "arg": "p_email",
+       "kind": "email",
+       "name": "p_email",
+       "label": "Their email",
+       "required": true
+      },
+      {
+       "arg": "p_relationship",
+       "help": "Grandparent, sitter, tutor and so on",
+       "kind": "text",
+       "name": "p_relationship",
+       "label": "How they are related",
+       "required": true
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "grades",
+       "kind": "yesno",
+       "name": "grades",
+       "label": "Grades",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "attendance",
+       "kind": "yesno",
+       "name": "attendance",
+       "label": "Attendance",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "fees_view",
+       "kind": "yesno",
+       "name": "fees_view",
+       "label": "See fees and lunch",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "fees_pay",
+       "kind": "yesno",
+       "name": "fees_pay",
+       "label": "Pay fees and lunch",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "discipline",
+       "kind": "yesno",
+       "name": "discipline",
+       "label": "Discipline",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "messages",
+       "kind": "yesno",
+       "name": "messages",
+       "label": "Messages with teachers",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "flag",
+       "arg": "p_scopes",
+       "item": "transportation",
+       "kind": "yesno",
+       "name": "transportation",
+       "label": "Bus",
+       "value": "No",
+       "required": false
+      }
+     ],
+     "submit": "Send the invitation"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "student": "Mia",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "d6000000-0000-0000-0000-000000000001",
+       "facts": [
+        [
+         "Email",
+         "maria.rivera@demo.example"
+        ],
+        [
+         "Phone",
+         "281-555-0101"
+        ],
+        [
+         "Address",
+         "410 Demo Lane"
+        ]
+       ],
+       "title": "Maria Rivera",
+       "detail": "Parent · Primary"
+      },
+      {
+       "id": "d6000000-0000-0000-0000-000000000002",
+       "facts": [],
+       "title": "Daniel Rivera",
+       "detail": "Parent"
+      }
+     ],
+     "title": "On file",
+     "footer": "The campus office keeps this list. Ask them to change it."
+    },
+    {
+     "rows": [
+      {
+       "id": "d8000000-0000-0000-0000-000000000002",
+       "title": "Rosa Rivera",
+       "detail": "Grades, Attendance",
+       "actions": [
+        {
+         "id": "change",
+         "args": {
+          "p_grant": "d8000000-0000-0000-0000-000000000002",
+          "p_scopes": []
+         },
+         "call": "change_family_access",
+         "done": "Saved.",
+         "intro": "With every answer on No, they can't see anything any more.",
+         "label": "Change what they see",
+         "fields": [
+          {
+           "as": "flag",
+           "arg": "p_scopes",
+           "item": "grades",
+           "kind": "yesno",
+           "name": "grades",
+           "label": "Grades",
+           "value": "Yes",
+           "required": false
+          },
+          {
+           "as": "flag",
+           "arg": "p_scopes",
+           "item": "attendance",
+           "kind": "yesno",
+           "name": "attendance",
+           "label": "Attendance",
+           "value": "Yes",
+           "required": false
+          },
+          {
+           "as": "flag",
+           "arg": "p_scopes",
+           "item": "fees_view",
+           "kind": "yesno",
+           "name": "fees_view",
+           "label": "See fees and lunch",
+           "value": "No",
+           "required": false
+          },
+          {
+           "as": "flag",
+           "arg": "p_scopes",
+           "item": "fees_pay",
+           "kind": "yesno",
+           "name": "fees_pay",
+           "label": "Pay fees and lunch",
+           "value": "No",
+           "required": false
+          },
+          {
+           "as": "flag",
+           "arg": "p_scopes",
+           "item": "discipline",
+           "kind": "yesno",
+           "name": "discipline",
+           "label": "Discipline",
+           "value": "No",
+           "required": false
+          },
+          {
+           "as": "flag",
+           "arg": "p_scopes",
+           "item": "messages",
+           "kind": "yesno",
+           "name": "messages",
+           "label": "Messages with teachers",
+           "value": "No",
+           "required": false
+          },
+          {
+           "as": "flag",
+           "arg": "p_scopes",
+           "item": "transportation",
+           "kind": "yesno",
+           "name": "transportation",
+           "label": "Bus",
+           "value": "No",
+           "required": false
+          }
+         ]
+        },
+        {
+         "id": "remove",
+         "args": {
+          "p_grant": "d8000000-0000-0000-0000-000000000002",
+          "p_scopes": []
+         },
+         "call": "change_family_access",
+         "done": "Removed.",
+         "label": "Remove them",
+         "style": "destructive",
+         "fields": [],
+         "confirm": "Remove this person? They stop seeing anything at once."
+        }
+       ]
+      }
+     ],
+     "empty": "No one yet.",
+     "title": "Family you invited"
+    },
+    {
+     "rows": [],
+     "empty": "No invitations are waiting.",
+     "title": "Waiting for an answer"
+    }
+   ]
+  },
+  "School news": {
+   "intro": "What the district and your campuses sent to every family.",
+   "screen": "School news",
+   "allowed": true,
+   "sections": [
+    {
+     "read": true,
+     "rows": [],
+     "empty": "Nothing yet.",
+     "title": "Newest first"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Class": {
+   "ref": "13fb38e4-eed2-45de-8633-c77fa14ab578",
+   "back": {
+    "label": "Grades",
+    "screen": "Grades"
+   },
+   "intro": "Taught by Lena Ortiz (synthetic).",
+   "tiles": [
+    {
+     "label": "Average",
+     "value": "83.2"
+    },
+    {
+     "label": "Waiting to be graded",
+     "value": "2"
+    }
+   ],
+   "title": "Kindergarten (period AM)",
+   "screen": "Class",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "87be2335-db1b-430c-b4c4-aabef4631939",
+       "open": {
+        "ref": "87be2335-db1b-430c-b4c4-aabef4631939",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "34398cfd-394c-4b8e-b25b-1a73c9688249",
+       "open": {
+        "ref": "34398cfd-394c-4b8e-b25b-1a73c9688249",
+        "screen": "Work"
+       },
+       "tone": "bad",
+       "title": "Practice set 2",
+       "detail": "Due Sat, Dec 19, 4:00 PM",
+       "status": "Missing"
+      },
+      {
+       "id": "787150ab-7a4d-4302-9b90-7c0492df04ac",
+       "open": {
+        "ref": "787150ab-7a4d-4302-9b90-7c0492df04ac",
+        "screen": "Work"
+       },
+       "title": "Paper quiz",
+       "detail": "Due Mon, Dec 14, 4:00 PM",
+       "status": "Not graded yet"
+      },
+      {
+       "id": "9f255680-4a09-4f4f-8d1e-68b931ba5d80",
+       "open": {
+        "ref": "9f255680-4a09-4f4f-8d1e-68b931ba5d80",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Unit quiz",
+       "value": "41 of 50",
+       "detail": "Due Fri, Dec 11, 4:00 PM",
+       "status": "Graded"
+      },
+      {
+       "id": "ab1715bb-58bd-44e1-83fe-8a0854d337f7",
+       "open": {
+        "ref": "ab1715bb-58bd-44e1-83fe-8a0854d337f7",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Practice set 1",
+       "value": "17 of 20",
+       "detail": "Due Thu, Dec 3, 4:00 PM",
+       "status": "Graded"
+      }
+     ],
+     "empty": "No work yet.",
+     "title": "Work"
+    }
+   ]
+  },
+  "d5000000-0000-0000-0000-000000000002/Work": {
+   "ref": "87be2335-db1b-430c-b4c4-aabef4631939",
+   "back": {
+    "label": "Grades",
+    "screen": "Grades"
+   },
+   "intro": "Kindergarten (period AM). Due Mon, Dec 28, 4:00 PM.",
+   "tiles": [
+    {
+     "label": "Where it stands",
+     "value": "Turned in"
+    },
+    {
+     "label": "Points",
+     "value": "20"
+    }
+   ],
+   "title": "Project check-in",
+   "screen": "Work",
+   "allowed": true,
+   "private": true,
+   "student": "Eli",
+   "sections": [
+    {
+     "read": true,
+     "rows": [
+      {
+       "id": "todo",
+       "body": "Demo assignment (synthetic).",
+       "title": "Project check-in"
+      }
+     ],
+     "empty": "No directions were written.",
+     "title": "What to do"
+    },
+    {
+     "read": true,
+     "rows": [
+      {
+       "id": "work",
+       "body": "Demo work turned in early (synthetic).",
+       "facts": [],
+       "title": "Turned in Mon, Dec 21, 6:28 AM"
+      }
+     ],
+     "title": "What was turned in"
+    }
+   ]
+  }
+ }
+};
+export const STUDENT = {
+ "app": {
+  "name": "Ben",
+  "grade": "10",
+  "campus": "Founders High (demo)",
+  "allowed": true,
+  "screens": [
+   {
+    "screen": "To do",
+    "symbol": "checklist"
+   },
+   {
+    "screen": "Classes",
+    "symbol": "graduationcap"
+   },
+   {
+    "screen": "Calendar",
+    "symbol": "calendar"
+   },
+   {
+    "screen": "Books and devices",
+    "symbol": "books.vertical"
+   }
+  ],
+  "district": "Demo ISD",
+  "registered": true
+ },
+ "screens": {
+  "To do": {
+   "intro": "What is due, and what is coming.",
+   "tiles": [
+    {
+     "tone": "bad",
+     "label": "Missing",
+     "value": "1"
+    },
+    {
+     "label": "Due this week",
+     "value": "2"
+    }
+   ],
+   "title": "Hello, Ben",
+   "screen": "To do",
+   "allowed": true,
+   "private": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "7afa19b7-e49f-4454-a58f-2cc805fb5753",
+       "open": {
+        "ref": "7afa19b7-e49f-4454-a58f-2cc805fb5753",
+        "screen": "Work"
+       },
+       "tone": "bad",
+       "title": "Practice set 2",
+       "detail": "Biology (period 4) · Due Sat, Dec 19, 4:00 PM",
+       "status": "Missing"
+      },
+      {
+       "id": "433d6109-c04b-4e5c-ad03-e36a6efd60fc",
+       "open": {
+        "ref": "433d6109-c04b-4e5c-ad03-e36a6efd60fc",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "U.S. History (period 1) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Not started"
+      },
+      {
+       "id": "07db98ba-f4af-43b4-a85b-0316f53d44b8",
+       "open": {
+        "ref": "07db98ba-f4af-43b4-a85b-0316f53d44b8",
+        "screen": "Work"
+       },
+       "title": "Cells: quick check",
+       "detail": "Biology (period 4) · Due Tue, Dec 29, 4:00 PM",
+       "status": "Not started"
+      }
+     ],
+     "empty": "Nothing to turn in right now.",
+     "title": "Do next"
+    },
+    {
+     "rows": [
+      {
+       "id": "13198509-ffb9-4a94-b314-7954e10f4623",
+       "open": {
+        "screen": "Books and devices"
+       },
+       "tone": "warn",
+       "title": "Library book: Rivers of the Gulf Coast (demo)",
+       "detail": "Due Sun, Dec 20",
+       "status": "Past due"
+      },
+      {
+       "id": "d06c20ab-8c60-46f5-b728-70df4f885dac",
+       "open": {
+        "screen": "Books and devices"
+       },
+       "title": "Biology, student book (demo)",
+       "detail": "Due Mon, Dec 28"
+      }
+     ],
+     "empty": "Nothing here.",
+     "title": "Bring back"
+    },
+    {
+     "rows": [
+      {
+       "id": "fd2e2c28-1905-4d37-8f42-d0a55bde6239",
+       "open": {
+        "ref": "fd2e2c28-1905-4d37-8f42-d0a55bde6239",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Practice set 2",
+       "value": "18 of 20",
+       "detail": "U.S. History (period 1) · Due Sat, Dec 19, 4:00 PM",
+       "status": "Graded"
+      },
+      {
+       "id": "b44522d1-a027-420d-84f5-90dc5bb0d852",
+       "open": {
+        "ref": "b44522d1-a027-420d-84f5-90dc5bb0d852",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Unit quiz",
+       "value": "42 of 50",
+       "detail": "U.S. History (period 1) · Due Fri, Dec 11, 4:00 PM",
+       "status": "Graded"
+      },
+      {
+       "id": "15cb502b-14d2-4ffe-a080-28e918b21614",
+       "open": {
+        "ref": "15cb502b-14d2-4ffe-a080-28e918b21614",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Unit quiz",
+       "value": "22 of 50",
+       "detail": "Biology (period 4) · Due Fri, Dec 11, 4:00 PM",
+       "status": "Graded"
+      },
+      {
+       "id": "73ace661-11c3-4e0e-9d46-2a3aafcb4f29",
+       "open": {
+        "ref": "73ace661-11c3-4e0e-9d46-2a3aafcb4f29",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Practice set 1",
+       "value": "18 of 20",
+       "detail": "U.S. History (period 1) · Due Thu, Dec 3, 4:00 PM",
+       "status": "Graded"
+      },
+      {
+       "id": "b4e8ad3c-4324-4c96-80bf-c9e3f37d480e",
+       "open": {
+        "ref": "b4e8ad3c-4324-4c96-80bf-c9e3f37d480e",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Practice set 1",
+       "value": "10 of 20",
+       "detail": "Biology (period 4) · Due Thu, Dec 3, 4:00 PM",
+       "status": "Graded"
+      }
+     ],
+     "empty": "Nothing graded yet.",
+     "title": "Graded lately"
+    },
+    {
+     "rows": [
+      {
+       "id": "day-2026-12-21",
+       "title": "Winter break",
+       "detail": "Mon, Dec 21 to Fri, Jan 1",
+       "status": "No school"
+      },
+      {
+       "id": "0e27173d-adcf-48fc-a98c-4012eb2e75a2",
+       "title": "Varsity football vs. Riverside",
+       "detail": "Wed, Dec 23, 7:00 PM · Stadium, home side",
+       "status": "Athletics"
+      },
+      {
+       "id": "gp-78072170-6301-4958-a0ea-c163bd7aa097",
+       "title": "Second nine weeks ends",
+       "detail": "Wed, Dec 30",
+       "status": "Grades"
+      },
+      {
+       "id": "e14bea46-c6b4-471f-a0dd-0da025746ac6",
+       "title": "Winter band concert",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
+       "status": "Fine arts"
+      },
+      {
+       "id": "48d516f7-d15a-4dea-92d2-6ea1dc27234b",
+       "body": "Buses run on their usual times.",
+       "title": "Classes start again",
+       "detail": "Tue, Jan 5",
+       "status": "Event"
+      }
+     ],
+     "empty": "Nothing on the calendar.",
+     "title": "Next two weeks"
+    }
+   ]
+  },
+  "Classes": {
+   "intro": "Your classes and your average in each.",
+   "screen": "Classes",
+   "allowed": true,
+   "private": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "30c8e874-7e80-4b13-bdbc-d1bde0d4ad9e",
+       "open": {
+        "ref": "30c8e874-7e80-4b13-bdbc-d1bde0d4ad9e",
+        "screen": "Class"
+       },
+       "title": "U.S. History (period 1)",
+       "value": "86.4",
+       "detail": "David Chen (synthetic) · 1 piece waiting to be graded"
+      },
+      {
+       "id": "cdeb9651-48ca-4773-a283-2ce59c1505e0",
+       "open": {
+        "ref": "cdeb9651-48ca-4773-a283-2ce59c1505e0",
+        "screen": "Class"
+       },
+       "tone": "bad",
+       "title": "Biology (period 4)",
+       "value": "46.4",
+       "detail": "Hannah Lee (synthetic) · 2 pieces waiting to be graded",
+       "status": "Below 70"
+      }
+     ],
+     "empty": "No classes yet.",
+     "title": "Classes"
+    }
+   ]
+  },
+  "Calendar": {
+   "ref": "2026-12",
+   "pick": {
+    "ref": "2026-12",
+    "label": "Month",
+    "options": [
+     {
+      "label": "December 2026",
+      "value": "2026-12"
+     },
+     {
+      "label": "January 2027",
+      "value": "2027-01"
+     },
+     {
+      "label": "February 2027",
+      "value": "2027-02"
+     },
+     {
+      "label": "March 2027",
+      "value": "2027-03"
+     },
+     {
+      "label": "April 2027",
+      "value": "2027-04"
+     },
+     {
+      "label": "May 2027",
+      "value": "2027-05"
+     },
+     {
+      "label": "June 2027",
+      "value": "2027-06"
+     },
+     {
+      "label": "July 2027",
+      "value": "2027-07"
+     },
+     {
+      "label": "August 2027",
+      "value": "2027-08"
+     },
+     {
+      "label": "September 2027",
+      "value": "2027-09"
+     }
+    ]
+   },
+   "intro": "Days off, events, games and work that is due.",
+   "screen": "Calendar",
+   "allowed": true,
+   "private": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "day-2026-12-21",
+       "title": "Winter break",
+       "detail": "Mon, Dec 21 to Fri, Jan 1",
+       "status": "No school"
+      },
+      {
+       "id": "0e27173d-adcf-48fc-a98c-4012eb2e75a2",
+       "title": "Varsity football vs. Riverside",
+       "detail": "Wed, Dec 23, 7:00 PM · Stadium, home side",
+       "status": "Athletics"
+      },
+      {
+       "id": "34a46fb5-e4ba-4d35-a090-ce18ca3d1e3b",
+       "open": {
+        "ref": "34a46fb5-e4ba-4d35-a090-ce18ca3d1e3b",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Biology (period 4) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "433d6109-c04b-4e5c-ad03-e36a6efd60fc",
+       "open": {
+        "ref": "433d6109-c04b-4e5c-ad03-e36a6efd60fc",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "U.S. History (period 1) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Not started"
+      },
+      {
+       "id": "07db98ba-f4af-43b4-a85b-0316f53d44b8",
+       "open": {
+        "ref": "07db98ba-f4af-43b4-a85b-0316f53d44b8",
+        "screen": "Work"
+       },
+       "title": "Cells: quick check",
+       "detail": "Biology (period 4) · Due Tue, Dec 29, 4:00 PM",
+       "status": "Not started"
+      },
+      {
+       "id": "gp-78072170-6301-4958-a0ea-c163bd7aa097",
+       "title": "Second nine weeks ends",
+       "detail": "Wed, Dec 30",
+       "status": "Grades"
+      },
+      {
+       "id": "e14bea46-c6b4-471f-a0dd-0da025746ac6",
+       "title": "Winter band concert",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
+       "status": "Fine arts"
+      }
+     ],
+     "empty": "Nothing on the calendar yet.",
+     "title": "Today and the rest of December"
+    }
+   ]
+  },
+  "Books and devices": {
+   "intro": "What you have from school, and when it is due back.",
+   "screen": "Books and devices",
+   "allowed": true,
+   "private": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "i1",
+       "tone": "warn",
+       "title": "Library book: Rivers of the Gulf Coast (demo)",
+       "value": "Due Dec 20",
+       "detail": "Book · LB-2204",
+       "status": "Past due"
+      },
+      {
+       "id": "i2",
+       "title": "Biology, student book (demo)",
+       "value": "Due Dec 28",
+       "detail": "Book · BK-0901-0001"
+      }
+     ],
+     "empty": "Nothing is checked out.",
+     "title": "Checked out"
+    }
+   ]
+  },
+  "Class": {
+   "ref": "30c8e874-7e80-4b13-bdbc-d1bde0d4ad9e",
+   "back": {
+    "label": "Classes",
+    "screen": "Classes"
+   },
+   "intro": "Taught by David Chen (synthetic).",
+   "tiles": [
+    {
+     "label": "Average",
+     "value": "86.4"
+    },
+    {
+     "label": "Waiting to be graded",
+     "value": "1"
+    }
+   ],
+   "title": "U.S. History (period 1)",
+   "screen": "Class",
+   "allowed": true,
+   "private": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "433d6109-c04b-4e5c-ad03-e36a6efd60fc",
+       "open": {
+        "ref": "433d6109-c04b-4e5c-ad03-e36a6efd60fc",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Due Mon, Dec 28, 4:00 PM",
+       "status": "Not started"
+      },
+      {
+       "id": "fd2e2c28-1905-4d37-8f42-d0a55bde6239",
+       "open": {
+        "ref": "fd2e2c28-1905-4d37-8f42-d0a55bde6239",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Practice set 2",
+       "value": "18 of 20",
+       "detail": "Due Sat, Dec 19, 4:00 PM",
+       "status": "Graded"
+      },
+      {
+       "id": "d0738a56-89ff-46a8-9a1e-045eb3eacf97",
+       "open": {
+        "ref": "d0738a56-89ff-46a8-9a1e-045eb3eacf97",
+        "screen": "Work"
+       },
+       "title": "Paper quiz",
+       "detail": "Due Mon, Dec 14, 4:00 PM",
+       "status": "Not graded yet"
+      },
+      {
+       "id": "b44522d1-a027-420d-84f5-90dc5bb0d852",
+       "open": {
+        "ref": "b44522d1-a027-420d-84f5-90dc5bb0d852",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Unit quiz",
+       "value": "42 of 50",
+       "detail": "Due Fri, Dec 11, 4:00 PM",
+       "status": "Graded"
+      },
+      {
+       "id": "73ace661-11c3-4e0e-9d46-2a3aafcb4f29",
+       "open": {
+        "ref": "73ace661-11c3-4e0e-9d46-2a3aafcb4f29",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Practice set 1",
+       "value": "18 of 20",
+       "detail": "Due Thu, Dec 3, 4:00 PM",
+       "status": "Graded"
+      }
+     ],
+     "empty": "No work yet.",
+     "title": "Work"
+    }
+   ]
+  },
+  "Work": {
+   "ref": "7afa19b7-e49f-4454-a58f-2cc805fb5753",
+   "back": {
+    "label": "To do",
+    "screen": "To do"
+   },
+   "intro": "Biology (period 4). Due Sat, Dec 19, 4:00 PM.",
+   "tiles": [
+    {
+     "tone": "bad",
+     "label": "Where it stands",
+     "value": "Missing"
+    },
+    {
+     "label": "Points",
+     "value": "20"
+    }
+   ],
+   "title": "Practice set 2",
+   "screen": "Work",
+   "allowed": true,
+   "private": true,
+   "sections": [
+    {
+     "read": true,
+     "rows": [
+      {
+       "id": "todo",
+       "body": "Demo assignment (synthetic).",
+       "title": "Practice set 2"
+      }
+     ],
+     "empty": "No directions were written.",
+     "title": "What to do"
     }
    ]
   }

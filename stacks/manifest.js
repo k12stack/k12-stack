@@ -818,6 +818,7 @@ export default {
       "modules": [
         "My classes",
         "Course pages",
+        "Family messages",
         "Gradebook",
         "Grade work",
         "Quizzes",
@@ -836,6 +837,7 @@ export default {
         "default": [
           "My classes",
           "Course pages",
+          "Family messages",
           "Gradebook",
           "Grade work",
           "Quizzes",
@@ -873,6 +875,7 @@ export default {
           "learning.library.approve"
         ],
         "Class tools": "learning.class.teach",
+        "Family messages": ["learning.class.teach", "learning.campus.view"],
         "Grade work": "learning.class.teach",
         "Quizzes": ["learning.class.teach", "learning.content.manage"],
         "Rubrics": ["learning.class.teach", "learning.content.manage"],
@@ -883,7 +886,7 @@ export default {
       "settingsCategories": ["Teaching and Learning"],
       "folders": ["stacks/learning"],
       "dbModules": ["learning"],
-      "pages": ["app/pages/learning.js", "app/pages/connections.js", "app/pages/classroom.js", "app/pages/quizzes.js"],
+      "pages": ["app/pages/learning.js", "app/pages/connections.js", "app/pages/classroom.js", "app/pages/quizzes.js", "app/pages/family-messages.js"],
       "mounts": [],
       "seeds": ["demo_learning.sql", "demo_classroom.sql"],
       "demoRoles": ["Teacher", "Principal", "Academic chief"],
@@ -899,9 +902,9 @@ export default {
       "sort": 27,
       "defaultChief": "cao",
       "inCatalog": true,
-      "modules": ["Students", "Families", "Enrollment", "Next year", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "Check-out", "Compare", "Data protection"],
+      "modules": ["Students", "Families", "Enrollment", "Next year", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "School events", "Check-out", "Compare", "Fees and lunch", "Data protection"],
       "menus": {
-        "default": ["Students", "Families", "Enrollment", "Next year", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "Check-out", "Compare", "Data protection", "Settings", "Import"]
+        "default": ["Students", "Families", "Enrollment", "Next year", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "School events", "Check-out", "Compare", "Fees and lunch", "Data protection", "Settings", "Import"]
       },
       "menuNeeds": {
         "Students": "campus.students.view",
@@ -919,9 +922,11 @@ export default {
         "Transfers": "campus.students.view",
         "Athletics": "sis.athletics.view",
         "Check-out": "sis.checkout.manage",
-        "Compare": "sis.calendar.manage"
+        "Compare": "sis.calendar.manage",
+        "Fees and lunch": "sis.fees.manage",
+        "School events": "sis.events.manage"
       },
-      "importKinds": ["places", "hand_over_answers", "students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "school_years", "grading_periods", "courses", "student_enrollments", "period_grades", "attendance_history", "past_credits", "transfer_seats", "book_copies", "student_checkouts", "enrollment_history", "enrollment_births", "planning_blocks", "past_enrollments", "past_grades", "past_absences", "schedule_sections", "course_requests"],
+      "importKinds": ["places", "hand_over_answers", "students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "school_years", "grading_periods", "courses", "student_enrollments", "period_grades", "attendance_history", "past_credits", "transfer_seats", "book_copies", "student_checkouts", "enrollment_history", "enrollment_births", "planning_blocks", "past_enrollments", "past_grades", "past_absences", "schedule_sections", "course_requests", "lunch_balances", "student_charges", "school_events"],
       "settingsCategories": ["Parent portal", "Student data protection", "Enrollment", "Attendance", "Scheduling", "Grades and transcripts", "Discipline", "Athletics"],
       "folders": ["stacks/student"],
       "dbModules": ["student"],
@@ -933,7 +938,7 @@ export default {
           "export": "checkoutPage"
         }
       ],
-      "seeds": ["demo_students.sql", "demo_sis.sql", "demo_student_record.sql", "demo_learning_screens.sql", "demo_attendance_follow_up.sql", "demo_rentals_transfers.sql", "demo_checkout.sql", "demo_forecast.sql"],
+      "seeds": ["demo_students.sql", "demo_sis.sql", "demo_student_record.sql", "demo_learning_screens.sql", "demo_attendance_follow_up.sql", "demo_rentals_transfers.sql", "demo_checkout.sql", "demo_forecast.sql", "demo_family.sql"],
       "demoRoles": ["Campus office", "General Counsel", "Principal", "Director of Student Services"],
       "tryThis": "As Principal, open Discipline and read an incident: the narrative is decrypted for you and the opening is logged against every student in it. Then open Data protection as Director of Student Services to see that log."
     },

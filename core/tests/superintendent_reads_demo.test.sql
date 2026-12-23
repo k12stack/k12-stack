@@ -92,11 +92,11 @@ select t_ok(not exists (
          and has_any_column_privilege('authenticated', c.oid, 'select')
          and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.policyname = 'record_notice')), 'none missing'));
 
-select t_ok((select count(*) from capabilities where app_id = 'student_records' and record_class is distinct from 'student' and key not in ('sis.outlook.manage', 'sis.areas.adopt')) = 0
+select t_ok((select count(*) from capabilities where app_id = 'student_records' and record_class is distinct from 'student' and key not in ('sis.outlook.manage', 'sis.areas.adopt', 'sis.events.manage')) = 0
             and (select record_class from capabilities where key = 'learning.class.teach') = 'student'
             and (select count(*) from capabilities where app_id in ('hr', 'technology', 'campus') and record_class is not null and key <> 'technology.checkout.manage') = 0
             and (select record_class from capabilities where key = 'technology.checkout.manage') = 'student',
-  'Every Student Records capability, the classroom ones that open a roster, and Technology''s check-out (0378), is marked as opening a student record; the enrollment outlook reads only counts');
+  'Every Student Records capability, the classroom ones that open a roster, and Technology''s check-out (0378), is marked as opening a student record; the enrollment outlook reads only counts, and school events name no student');
 
 -- The reviewed views that only read and write a log line or a refusal: the only ones that carry the reading mark. The API
 -- runs them where a change is possible (they write the log), so the mark is what lets the superintendent read there.

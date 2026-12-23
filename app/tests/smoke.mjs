@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 import { check as a11y } from './a11y.mjs';
 import * as classroom from './smoke-classroom.mjs';
+import { lens } from './smoke-family.mjs';
 import * as studentRecord from './smoke-student-record.mjs';
 import * as staffCourses from './smoke-staff-courses.mjs';
 const access = {};   // what a machine can find of WCAG 2.1 AA, on every screen, light and dark
@@ -2116,6 +2117,7 @@ ok((await calls('request_material_review'))[0].params.p_subject === 'Science', '
 await page.goto(base + '/#/d/demo/student'); await page.waitForSelector('.worktable');
 ok(/Hi, Mia/.test(await page.textContent('.hero h1')) && await page.locator('.worktable a[href*="/student/work/"]').count() > 0, 'The student portal shows Mia\'s to-do list, and each piece of work opens');
 await classroom.portal({ page, base, ok, shot, calls });
+await lens({ page, base, ok, shot, calls });
 
 // The public's own request page and the released records (0371, 0372)
 await page.goto(base + '/#/d/demo/records'); await page.waitForSelector('#ask');

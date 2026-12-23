@@ -8,13 +8,14 @@ export const WHO = {
   'business_office/Forecast': 'bo_ap_manager', 'business_office/Cash flow': 'bo_ap_manager', 'business_office/Similar districts': 'bo_ap_manager', 'business_office/Sealed bids': 'pur_manager',
   'student_records/Enrollment outlook': 'student_records_director', 'student_records/Attendance areas': 'student_records_director', 'projects/Daily reports': 'pm_director', 'projects/Site items': 'pm_director', 'projects/Site meetings': 'pm_director',
   'projects/Materials': 'pm_director', 'projects/Drawings': 'pm_director', 'projects/Contractors': 'pm_director', 'projects/Schedule': 'pm_director', 'projects/Closeout': 'pm_director', 'projects/Project cash': 'pm_director', 'projects/Capital plan': 'pm_director', 'projects/Facility plan': 'pm_director',
+  'learning/Family messages': 'learning_teacher', 'student_records/Fees and lunch': 'student_records_office', 'student_records/School events': 'student_records_principal',
 };
 const U = 'ef000000-0000-0000-0000-000000000002', q = s => `'${s.replace(/'/g, "''")}'`;
 const psql = input => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db], { input, encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 const ask = (persona, call) => JSON.parse(psql(`
 insert into auth.users (id) values ('${U}') on conflict do nothing;
 delete from demo_sessions where auth_user_id = '${U}';
-insert into demo_sessions (auth_user_id, persona) values ('${U}', '${persona}');
+insert into demo_sessions (auth_user_id, persona, org_id) values ('${U}', '${persona}', 'a0000000-0000-0000-0000-000000000001');
 select set_config('request.jwt.claims', '{"sub":"${U}"}', false) \\g /dev/null
 select set_config('request.jwt.claim.sub', '${U}', false) \\g /dev/null
 set role authenticated;
@@ -60,7 +61,21 @@ ${BIDS.map(([t, r]) => `select bidder_screen('demo', ${q(t)}, ${r ? q(r) : 'null
 rollback;`).split('\n').map(l => JSON.parse(l));
 const bidder = { home: bHome, board: bBoard, screens: Object.fromEntries(BIDS.map(([t, r], i) => [t + (r ? '#' : ''), cut(bScreens[i])])) };
 if (!bHome.bidder || bScreens.some(x => !x.allowed)) throw new Error('The bid page: a screen was refused');
+// The family and student pages (0553), as the demo's parent of two and its tenth grader
+const row = (j, screen) => { let r; const look = x => { if (r || !x || typeof x !== 'object') return; if (!Array.isArray(x) && x.open?.screen === screen) r = x.open.ref; Object.values(x).forEach(look); }; look(j); return r; };
+const fam = await (async () => { const app = ask('family_parent', 'family_app()'), kid = app.students[0].id, screens = {};
+  const at = (s, k, ref) => ask('family_parent', `family_screen(${k ? q(k) : 'null'}, ${q(s)}, ${ref ? q(ref) : 'null'}, null)`);
+  for (const k of app.students) for (const x of k.screens) screens[`${k.id}/${x.screen}`] = cut(at(x.screen, k.id));
+  for (const x of app.general) screens[x.screen] = cut(at(x.screen));
+  const grades = at('Grades', kid), cls = row(grades, 'Class'), one = at('Class', kid, cls), work = row(one, 'Work');
+  screens[`${kid}/Class`] = cut(one); if (work) screens[`${kid}/Work`] = cut(at('Work', kid, work));
+  return { app, screens }; })();
+const stu = (() => { const app = ask('student_high', 'student_app()'), screens = {}, at = (s, ref) => ask('student_high', `student_screen(${q(s)}, ${ref ? q(ref) : 'null'}, null)`);
+  for (const x of app.screens) screens[x.screen] = cut(at(x.screen));
+  const c = row(at('Classes'), 'Class'), w = row(at('To do'), 'Work'); if (c) screens.Class = cut(at('Class', c)); if (w) screens.Work = cut(at('Work', w));
+  return { app, screens }; })();
+for (const [k, x] of [...Object.entries(fam.screens), ...Object.entries(stu.screens)]) if (!x.allowed) throw new Error(`The family and student pages: ${k}: ${x.reason}`);
 psql(`delete from demo_sessions where auth_user_id = '${U}'; delete from auth.users where id = '${U}';`);
 writeFileSync(new URL('../app/tests/shared-screen-fixtures.js', import.meta.url),
-  '// Recorded by scripts/shared-screen-fixtures.mjs from the demo district. Do not edit by hand.\nexport const SCREENS = ' + JSON.stringify(out, null, 1) + ';\nexport const CONTRACTOR = ' + JSON.stringify(contractor, null, 1) + ';\nexport const BIDDER = ' + JSON.stringify(bidder, null, 1) + ';\n');
+  '// Recorded by scripts/shared-screen-fixtures.mjs from the demo district. Do not edit by hand.\nexport const SCREENS = ' + JSON.stringify(out, null, 1) + ';\nexport const CONTRACTOR = ' + JSON.stringify(contractor, null, 1) + ';\nexport const BIDDER = ' + JSON.stringify(bidder, null, 1) + ';\nexport const FAMILY = ' + JSON.stringify(fam, null, 1) + ';\nexport const STUDENT = ' + JSON.stringify(stu, null, 1) + ';\n');
 console.log(`Wrote app/tests/shared-screen-fixtures.js (${have.length} screens)`);

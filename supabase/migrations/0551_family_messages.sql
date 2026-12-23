@@ -255,6 +255,7 @@ end $$;
 
 select _register_provider('screen', 'learning.family_messages', 'learning', 'learning_family_messages_screen(jsonb)', 'learning/Family messages');
 select _register_provider('todo', 'learning.family_messages', 'learning', 'learning_family_message_todo(jsonb)', 'Messages from families');
-insert into app_menu_screens (stack, screen, needs) values ('learning', 'Family messages', array['cap:learning.class.teach', 'cap:learning.campus.view']::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('learning', 'Family messages', array['cap:learning.class.teach', 'cap:learning.campus.view']::text[]);
 select _register_app_screen('learning', 'Family messages', 'Teaching and Learning', 'Family messages', 'bubble.left.and.bubble.right', '_app_menu_may(text,text)', 18);
 select _hand_functions_to_app();

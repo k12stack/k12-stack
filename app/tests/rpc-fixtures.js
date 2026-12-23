@@ -35,7 +35,7 @@ import { FACILITIES } from './facilities-fixtures.js';
 import { WORK_ORDERS } from './work-orders-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
-import { SCREENS, CONTRACTOR, BIDDER } from './shared-screen-fixtures.js';
+import { SCREENS, CONTRACTOR, BIDDER, FAMILY, STUDENT } from './shared-screen-fixtures.js';
 import { STAFF_COURSES } from './staff-courses-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
 import { GOV_DESK } from './gov-desk-fixtures.js';
@@ -69,7 +69,7 @@ export const RPC = {
   ...WORK_ORDERS, 'work_order_job@wo_tech': WORK_ORDERS.job_tech, 'work_order_job@campus_teacher': WORK_ORDERS.job_done,
   ...DOCUMENTS,
   ...TIME,
-  shared_screen: SCREENS, contractor: CONTRACTOR, bidder: BIDDER,
+  shared_screen: SCREENS, contractor: CONTRACTOR, bidder: BIDDER, family: FAMILY, student: STUDENT,
   ...STAFF_COURSES,
   ...LEAVING,
   ...GOV_DESK,

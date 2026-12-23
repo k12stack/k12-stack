@@ -291,8 +291,13 @@ async function rentals(d) {
 }
 
 // ---------------------------------------------------------------- the family portal
+// In the demo, a visitor who chose the made-up parent or student opens this page as them, with no email of their own. Anyone else
+// who is only visiting is asked to sign in, as before.
+const demoLens = async (d, kind) => { if (d.slug !== 'demo') return null; const s = await session(); if (!s?.user?.is_anonymous) return null;
+  try { return ((await rpc('whoami'))?.lenses || []).some(l => l.kind === kind) ? s : null; } catch { return null; } };
+
 async function family(d, action, token) {
-  const s = await realSession();
+  const visitor = await demoLens(d, 'family'), s = visitor || await realSession();
   if (!s) {
     const why = action === 'welcome' ? 'Sign in with the email address your welcome came to. Your account links to your students automatically.'
       : action === 'invite' ? 'Sign in with the email address the invitation came to.'
@@ -311,10 +316,11 @@ async function family(d, action, token) {
       const r = await rpc('accept_family_invitation', { p_token: token });
       if (r.allowed === false) toast(r.reason, 'bad'); else toast('Invitation accepted.', 'ok');
       history.replaceState(null, '', `#/d/${d.slug}/family`);
-    } else {
+    } else if (!visitor) {
       await rpc('link_family_account', { p_district: d.slug });
     }
   } catch (e) { toast(e.message, 'bad'); }
+  if (await (await import('./portal-family.js')).familyPage({ d, s, shell, visitor: !!visitor })) return;
   let h;
   try { h = await rpc('family_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
   if (!h.registered) {
@@ -643,20 +649,22 @@ async function teacherPortal(d) {
 }
 
 async function studentPortal(d, inner, id) {
-  const s = await realSession();
+  const visitor = await demoLens(d, 'student'), s = visitor || await realSession();
   if (!s) {
     shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Students</h1>
       <p>Your to-do list across every class, turning in work, and your grades.</p>${signInBox('Sign in with your school account.')}</section>`);
     return wireSignIn(() => studentPortal(d, inner, id));
   }
-  try { await rpc('link_student_account', { p_district: d.slug }); } catch { /* shown below */ }
+  if (!visitor) try { await rpc('link_student_account', { p_district: d.slug }); } catch { /* shown below */ }
+  const tabs = inner ? null : await (await import('./portal-family.js')).studentTabs({ d, s, shell, visitor: !!visitor });
+  if (tabs?.drawn) return;
   let h;
   try { h = await rpc('student_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
   if (inner && h.registered) return (await import('./student-class.js')).studentPage({ d, s, shell }, inner, id);
   if (!h.registered) return shell(d, `<section class="hero"><h1>We couldn't find your student account</h1><p>${esc(h.reason || '')}</p></section>`, s);
   const todo = h.todo || [];
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)} · Students</div><h1>Hi, ${esc(h.name)}</h1>
-      <p>${todo.length ? `${todo.length} thing${todo.length === 1 ? '' : 's'} to do.` : 'You\'re all caught up.'}</p></section>
+      <p>${todo.length ? `${todo.length} thing${todo.length === 1 ? '' : 's'} to do.` : 'You\'re all caught up.'}</p></section>${tabs?.bar || ''}
     <section class="card"><h2>To do</h2><table class="worktable"><tbody>${todo.map(w => `<tr><td><b>${esc(w.title)}</b><div class="small muted">${esc(w.class_name)}</div></td>
       <td class="small">${w.due_at ? 'Due ' + esc(when(w.due_at)) : ''}</td><td>${workLabel(w)}</td>
       <td><a class="btn ghost sm" href="#/d/${esc(d.slug)}/student/${w.kind === 'quiz' ? 'quiz' : 'work'}/${esc(w.assignment)}">${w.kind === 'quiz' ? (w.state === 'draft' ? 'Go on with it' : 'Take the quiz') : w.state === 'returned' ? 'Fix it' : (w.submission_type || 'online') === 'online' ? 'Turn in' : 'Open'}</a></td></tr>`).join('') || '<tr><td>Nothing due.</td></tr>'}</tbody></table></section>

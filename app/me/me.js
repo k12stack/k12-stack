@@ -6,7 +6,7 @@ import { providerButtons, wireProviders } from '../signin.js';
 import { bellButton, wireBell } from '../notifications.js';
 import { logo, themeBtn, settingsBtn } from '../brand.js';
 import { STACK_NAMES } from '../stacks.js';
-import { roleGroups, roleOf, stacksOf } from '../roles.js';
+import { roleGroups, roleOf, stacksOf, LENS } from '../roles.js';
 import { mountAssistant } from './assistant.js';
 import { dashboard } from './dash.js';
 import { worker, badge, phoneRow } from './push.js';
@@ -33,6 +33,9 @@ async function boot() {
     const hat = (state.me.hats || []).find(h => h.level < 6);
     if (hat) { try { await rpc('switch_hat', { p_person: hat.person }); state.me = await rpc('whoami'); } catch (e) { return signIn(e.message); } }
   }
+  // A parent or a student has no staff side: their own page is the district's family or student page (0553)
+  const lens = !hasPerson(state.me) && (state.me?.lenses || []).find(l => l.kind === 'family' || l.kind === 'student');
+  if (lens && state.me.org?.slug) { location.replace(`/#/d/${/^sandbox-/.test(state.me.org.slug) ? 'demo' : state.me.org.slug}/${lens.kind}`); return; }
   if (!hasPerson(state.me)) return signIn(null, state.me?.signed_in ? await whyNot() : null);
   await shell();
 }
@@ -42,7 +45,7 @@ async function whyNot() { try { return (await rpc('check_sign_in'))?.staff_ended
 
 // ---------- sign-in: the demo's own providers, or one of the demo district's people ----------
 async function signIn(problem = null, ended = null) {
-  const people = roleGroups(state.personas).flatMap(g => g.list).filter(p => p.person && p.stack !== 'core');   // each person once
+  const people = roleGroups(state.personas).flatMap(g => g.list).filter(p => (p.person || LENS[p.key]) && p.stack !== 'core');   // each person once
   // The Orbit (docs/design/app.md, Look and motion): a core with four tilted rings, on true black in both themes
   $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin" data-theme="dark"><div>
     <div class="me-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
@@ -59,6 +62,7 @@ async function signIn(problem = null, ended = null) {
 }
 async function actAs(key) {
   try { const r = await rpc('start_demo', { p_persona: key }); if (r && r.allowed === false) return toast(r.reason, 'bad'); } catch (e) { return toast(e.message, 'bad'); }
+  if (LENS[key]) { location.href = `/#/d/demo/${LENS[key]}`; return; }
   await boot();
 }
 async function signOut() {
@@ -68,7 +72,7 @@ async function signOut() {
 
 // ---------- the shell ----------
 // The demo's people, each once however many stacks they work in (app/roles.js)
-function demoRoles() { demoRoles.all ||= roleGroups(state.personas); return demoRoles.all.flatMap(g => g.list).filter(p => p.person && p.stack !== 'core'); }
+function demoRoles() { demoRoles.all ||= roleGroups(state.personas); return demoRoles.all.flatMap(g => g.list).filter(p => (p.person || LENS[p.key]) && p.stack !== 'core'); }
 // The stacks this person works in: a demo person's logins, or the stacks a district turned on for them
 const myStacks = me => (isDistrict(me) ? (me.apps || []).filter(id => id !== 'core') : stacksOf(state.personas, state.personas.find(p => p.key === me.persona))).filter(id => STACK_NAMES[id]);
 let bar = { person: null, el: null };

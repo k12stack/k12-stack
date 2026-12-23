@@ -17,9 +17,10 @@ let seq = 0;
 
 /** A stored file's bytes: a sample drawing ships with the website; every other file is read as the signed-in person. */
 export async function getFile(path) {
-  if (/^sample\/[a-z0-9-]+\.pdf$/.test(path)) { const r = await fetch('/app/samples/' + path.slice(7)); if (!r.ok) throw new Error('It is not here.'); return r.blob(); }
-  const bid = path.startsWith('sealed-bids/');   // a file on a bid (0481) has a bucket of its own
-  const { data, error } = await sb.storage.from(bid ? 'sealed-bids' : 'district-documents').download(bid ? path.slice(12) : path);
+  if (/^sample\/[a-z0-9-]+\.(pdf|jpg)$/.test(path)) { const r = await fetch('/app/samples/' + path.slice(7)); if (!r.ok) throw new Error('It is not here.'); return r.blob(); }
+  // A file on a bid (0481) and a class's file (0400) each have a bucket of their own
+  const own = { 'sealed-bids/': 'sealed-bids', 'class-files/': 'learning-files' }, at = Object.keys(own).find(k => path.startsWith(k));
+  const { data, error } = await sb.storage.from(at ? own[at] : 'district-documents').download(at ? path.slice(at.length) : path);
   if (error || !data) throw new Error('It is not available to you, or it is no longer there.');
   return data;
 }
@@ -42,7 +43,7 @@ export const sharedPage = (stack, screen, extras = {}) => async () => {
 /** Draws a described screen into `root`: a stack's page, or the contractor's page of a district's portal (portal-contractor.js). */
 export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, title = '', heading, attach = fileAsStaff }) {
   const acts = [], why = a => a.disabled ? ` <span class="small muted sswhy">${esc(a.disabled)}</span>` : '', button = (a, small = true) => { acts.push(a); return `<button type="button" class="${a.style === 'primary' ? 'primary' : 'ghost'}${small ? ' sm' : ''}${a.style === 'destructive' ? ' danger' : ''}" data-act="${acts.length - 1}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)}</button>${why(a)}`; };
-  const rows = [];
+  const rows = [], files = [];
   const section = s => {
     const list = s.rows || [], steps = list.some(r => r.actions?.length || r.lines?.length), opens = list.some(r => r.open), same = s.table && list.length === s.table.rows.length && list.every((r, i) => plain(r.title) === plain(s.table.rows[i][0]));
     // A table that says the same as the list stands in for it, keeping each row's link and state; one that says something else (a comparison) goes under it
@@ -54,16 +55,20 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
           ...(list.some(r => r.value) ? [{ h: 'Figure', num: true, v: r => r.value ?? '' }] : []), ...(list.some(r => r.status) ? [{ h: 'Status', html: r => r.status ? pill(r.status, r.tone || '') : '' }] : []),
           ...(list.some(r => r.actions?.length || r.open) ? [{ h: '', html: r => (r.actions || []).slice(0, 2).map(a => button(a)).join(' ') + (r.open && more(r) ? ` <a href="${href(r.open)}">Open</a>` : '') }] : [])], { empty: s.empty || 'Nothing here.' }) + (both ? grid() : '')
         : s.text ? '' : `<div class="empty">${esc(s.empty || 'Nothing here.')}</div>`;
+    // A section to read (messages, directions, notices): the words themselves are on the page, not behind a press
+    if (s.read && list.length) return card(plain(s.title), list.map(r => `<article class="ssread"><h3>${esc(plain(r.title))}${r.status ? ' ' + pill(r.status, r.tone || '') : ''}</h3>${r.detail ? `<p class="small muted">${esc(plain(r.detail))}</p>` : ''}${r.body ? `<div class="ssbody">${esc(r.body)}</div>` : ''}${
+      r.facts?.length ? `<dl class="facts">${r.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}${
+      r.files?.length || r.actions?.length ? `<div class="ssacts">${(r.files || []).map(f => { files.push(f); return `<button type="button" class="ghost sm" data-file="${files.length - 1}">${esc(plain(f.title))}</button>`; }).join('')}${(r.actions || []).map(a => button(a)).join('')}</div>` : ''}</article>`).join('') + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : ''));
     return card(plain(s.title), (s.text ? `<p class="pad">${esc(s.text)}</p>` : '') + body + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : '') + (s.actions?.length ? `<div class="ssacts">${s.actions.map(a => button(a)).join('')}</div>` : ''));
   };
   const top = (j.actions || []).map(a => button(a, false)).join(' ');
-  root.innerHTML = (heading ? heading(j, top) : head(plain(j.title || title), esc(plain(j.intro || '')), top)) + (j.note ? `<p class="ssnote">${esc(j.note)}</p>` : '') +
+  root.innerHTML = (j.back ? `<p class="ssback"><a href="${href({ screen: j.back.screen })}">\u2190 ${esc(j.back.label)}</a></p>` : '') + (heading ? heading(j, top) : head(plain(j.title || title), esc(plain(j.intro || '')), top)) + (j.note ? `<p class="ssnote">${esc(j.note)}</p>` : '') +
     (j.pick?.options?.length || j.search ? `<div class="ssbar">${j.pick?.options?.length ? `<label>${esc(j.pick.label)}<select data-pick>${j.pick.none ? `<option value="">${esc(j.pick.none)}</option>` : ''}${j.pick.options.map(o => `<option value="${esc(o.value)}" ${o.value === (j.ref || j.pick.ref) ? 'selected' : ''}>${esc(plain(o.label))}</option>`).join('')}</select></label>` : ''}${
       j.search ? `<label>${esc(j.search.prompt)}<input type="search" data-search value="${esc(j.search.q || '')}"></label>` : ''}</div>` : '') +
     (j.tiles?.length ? kpis(j.tiles.map(t => ({ label: t.label, value: t.open ? `<a href="${href(t.open)}">${esc(t.value)}</a>` : esc(t.value), sub: t.detail ? esc(plain(t.detail)) : '', tone: t.tone }))) : '') +
     (extras.before ? extras.before(j) : '') + (j.drawing ? '<div class="card dw" data-drawing></div>' : '') + (j.map?.areas?.length || j.map?.draw ? '<div class="card" data-areas></div>' : '') + (j.chart ? card('', chart(j.chart)) : '') + (j.empty && !j.sections?.length ? `<div class="empty">${esc(j.empty)}</div>` : '') + (j.sections || []).map(section).join('') + (extras.after ? extras.after(j) : '');
   const wire = root => { bind('[data-act]', 'click', (e, b) => step(acts[+b.dataset.act], redraw, attach), root); bind('[data-file]', 'click', (e, b) => openFile(files[+b.dataset.file]), root); bind('[data-row]', 'click', (e, b) => record(rows[+b.dataset.row]), root); };
-  const files = [], record = r => openDialog(plain(r.title), `${r.detail ? `<p>${esc(plain(r.detail))}</p>` : ''}${r.status ? `<p>${pill(r.status, r.tone || '')}</p>` : ''}${
+  const record = r => openDialog(plain(r.title), `${r.detail ? `<p>${esc(plain(r.detail))}</p>` : ''}${r.status ? `<p>${pill(r.status, r.tone || '')}</p>` : ''}${
     r.facts?.length || r.value ? `<dl class="facts">${[...(r.value ? [['Figure', r.value]] : []), ...(r.facts || [])].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${
     r.lines?.length ? table(r.lines, [{ h: ' ', html: l => `${esc(plain(l.title))}${l.detail ? `<div class="small muted">${esc(plain(l.detail))}</div>` : ''}` }, { h: ' ', num: true, v: l => l.value || '' }], { search: false }) : ''}${r.body ? `<div class="ssbody pad">${esc(r.body)}</div>` : ''}${
     r.files?.length ? `<div class="ssacts">${r.files.map(f => { files.push(f); return `<button type="button" class="ghost sm" data-file="${files.length - 1}">${esc(plain(f.title))}</button>`; }).join('')}</div>` : ''}${

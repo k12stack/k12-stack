@@ -48,6 +48,7 @@ function whoami() {
     org: { kind: 'sandbox', name: 'Demo ISD (synthetic)', expires_at: new Date(Date.now() + 7 * 864e5).toISOString() },
     person: person && { id: person.id, name: person.full_name, title: person.title, level: person.level },
     renter_org: org && { id: org.id, name: org.name, status: org.status }, chief_of: [],
+    lenses: d.guardian_email ? [{ kind: 'family', name: 'Maria Rivera' }] : d.student_local_id ? [{ kind: 'student', name: 'Ben', grade: '10' }] : person ? [{ kind: 'staff', name: person.full_name }] : [],
     apps: T.stack_catalog.filter(c => c.status === 'live').map(c => c.app_id) };
 }
 export function createClient() {
@@ -58,7 +59,7 @@ export function createClient() {
       remove: async paths => { window.__calls.push({ fn: 'storage.remove', params: { bucket, paths } }); return { data: paths.map(name => ({ name })), error: null }; },
       createSignedUrl: async path => ({ data: { signedUrl: '#' + path }, error: null }) }) },
     auth: {
-      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon' } } } }),
+      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon', is_anonymous: ['family_parent', 'student_high'].includes(persona) } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
       signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
       // Supabase Auth's MFA API (0288): one verified authenticator app unless a test sets window.__factors.
@@ -113,6 +114,11 @@ export function createClient() {
       if (fn === 'bidder_home') return { data: structuredClone(RPC.bidder.home), error: null };
       if (fn === 'public_bids') return { data: structuredClone(RPC.bidder.board), error: null };
       if (fn === 'bidder_screen') return { data: structuredClone(RPC.bidder.screens[params.p_ref ? 'Out for bid#' : params.p_tab]), error: null };
+      // The demo's parent and student (0553); everyone else gets the older one-page portal, as a district without 0553 does
+      if (persona === 'family_parent' && fn === 'family_app') return { data: structuredClone(RPC.family.app), error: null };
+      if (persona === 'family_parent' && fn === 'family_screen') return { data: structuredClone(RPC.family.screens[(params.p_student ? params.p_student + '/' : '') + params.p_screen] || { allowed: false, reason: 'Not recorded' }), error: null };
+      if (persona === 'student_high' && fn === 'student_app') return { data: structuredClone(RPC.student.app), error: null };
+      if (persona === 'student_high' && fn === 'student_screen') return { data: structuredClone(RPC.student.screens[params.p_screen] || { allowed: false, reason: 'Not recorded' }), error: null };
       if (fn === 'contractor_home') return { data: structuredClone(RPC.contractor.home), error: null };
       if (fn === 'contractor_screen') return { data: structuredClone(RPC.contractor.tabs[params.p_tab]), error: null };
       const fk = [`${fn}^${params?.p_screen}^${params?.p_ref}`, `${fn}^${params?.p_screen}@${persona}`, `${fn}^${params?.p_screen}`, `${fn}#${params?.p_id}`, `${fn}~${params?.p_req}`, `${fn}|${params?.p_name}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too

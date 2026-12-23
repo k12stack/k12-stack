@@ -78,10 +78,17 @@ export const ROLES = [
     ['comm_director', 'Messages to approve and alerts to send.'],
     ['comm_specialist', 'Messages and alerts to draft.'],
   ] },
+  { group: 'Students and families', list: [
+    ['family_parent', 'Two children at one campus: grades, messages with teachers, the calendar, fees and lunch money.'],
+    ['student_high', 'What is due, your grades, the school calendar and the library books you still have.'],
+  ] },
   { group: 'From the community', list: [
     ['fr_renter', 'You want to book the gym for your group.'],
   ] },
 ];
+
+// The logins that open a family's or a student's own page, #/d/demo/<this>, and no staff screen (0550)
+export const LENS = { family_parent: 'family', student_high: 'student' };
 
 // Who a login is: the person, or the login itself for someone outside the district (the renter has no staff record)
 const who = p => p.person || p.key;
@@ -96,6 +103,6 @@ export function roleGroups(personas) {
   return out.filter(g => g.list.length);
 }
 // Every stack one person works in, by id, in the order their logins are listed
-export const stacksOf = (personas, p) => p ? [...new Set(personas.filter(x => who(x) === who(p)).map(x => x.stack))] : [];
+export const stacksOf = (personas, p) => p ? [...new Set(personas.filter(x => who(x) === who(p)).map(x => x.stack))].filter(Boolean) : [];
 // The entry on the front door for the login in use (a person's second login shows as the same person)
 export const roleOf = (groups, personas, key) => { const p = personas.find(x => x.key === key); return p && groups.flatMap(g => g.list).find(x => who(x) === who(p)); };
