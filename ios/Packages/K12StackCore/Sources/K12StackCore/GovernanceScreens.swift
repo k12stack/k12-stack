@@ -20,7 +20,7 @@ public enum GovernanceScreens {
     public static let governance: [String] = [
         "Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings",
         "Closed sessions", "Closed papers", "Packets", "Trustee questions", "Grievances", "Training", "Public page", "Law changes",
-        "Policy audit", "Calendar", "Records", "Legal holds",
+        "Policy audit", "Calendar", "Records", "Legal holds", "Limits to confirm",
     ]
 
     /// Every employee's Board screen: the policies the Board adopted (0362). Grievances and Legal holds open for the
@@ -67,10 +67,12 @@ public enum GovernanceScreens {
         .release_hold, .remove_closed_paper, .request_destruction, .review_hold, .send_grievance_back,
         .set_grievance_hearing, .set_grievance_named, .set_policy_public, .step_aside_from_grievance, .trustee_closed_paper,
         .trustee_paper, .withdraw_trustee_question,
+        // Counsel confirms a count or a limit (0375)
+        .decide_student_limit,
     ]
 
-    /// The screens of 0362 to 0364 a to-do can open by its website link, with the record it names.
-    static let deskScreens = ["Closed papers", "Grievances", "Records", "Legal holds", "District policies"]
+    /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
+    static let deskScreens = ["Closed papers", "Grievances", "Records", "Legal holds", "Limits to confirm", "District policies"]
 
     /// "#/governance/records?r=request:1" or "#/campus/legal-holds" as the phone's own screen; nil for any other link.
     public static func desk(_ link: String?) -> Open? {

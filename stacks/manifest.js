@@ -1375,7 +1375,8 @@ export default {
         "Closed papers",
         "Grievances",
         "Records",
-        "Legal holds"
+        "Legal holds",
+        "Limits to confirm"
       ],
       "menus": {
         "default": [
@@ -1399,6 +1400,7 @@ export default {
           "Calendar",
           "Records",
           "Legal holds",
+          "Limits to confirm",
           "Settings",
           "Import"
         ]

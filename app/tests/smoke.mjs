@@ -753,6 +753,11 @@ await page.goto(base + '/#/governance/records'); await settled();
   ok(sent.p_items.length >= 1 && sent.p_items.every(x => x.table && x.id) && !!sent.p_reason, 'Governance: asking to destroy records names each record and why'); }
 await page.goto(base + '/#/governance/legal-holds'); await settled();
 ok(/can't be destroyed by anyone/.test(await page.textContent('main')), 'Governance: legal holds say a hold stops everyone');
+await page.goto(base + '/#/governance/limits-to-confirm'); await settled();
+{ ok(/counts nothing until someone other than the person who entered it confirms it/.test(await page.textContent('main')), 'Governance: limits to confirm says a limit counts nothing until someone else confirms it');
+  await page.click('main button:has-text("Confirm") >> nth=0');
+  ok(/Read it at its source first/.test(await page.textContent('#dlg')), 'Governance: confirming a limit asks counsel to read it first');
+  await page.click('#govstep .primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_student_limit' && c.params.p_decision === 'Confirmed')); }
 await page.goto(base + '/#/governance/trustee-questions'); await settled();
 { const t = await page.textContent('main');
   ok(await page.locator('main table tbody tr').count() === 2 && await page.locator('main [data-ans]').count() === 1 && /goes to every trustee|every trustee/.test(t), 'Governance: trustee questions lists a waiting question and an answered one, and says every trustee sees the answer');

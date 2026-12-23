@@ -4,7 +4,7 @@
 //
 // needs: a screen shown only to people who play a part in the stack. The Core function stack_parts(stack) names the
 //   parts of the signed-in person: staff (works in a department that runs the stack), manager, head, chief,
-//   cabinet (a chief of any office), counsel, and work:<department> for each department they work in. Several in a
+//   cabinet (a chief of any office), counsel (any legal role), lawyer (the district's counsel, 0375), and work:<department> for each department they work in. Several in a
 //   list: any one opens the screen. A screen with no entry is open to everyone the stack opens for. These add to the
 //   capability and role needs in stacks/manifest.js (menuNeeds), which stay where they are.
 // brief: the short menu a reader starts on. A reader is the superintendent, who reads every screen; "All screens"
@@ -69,7 +69,7 @@ export default {
     needs: { ...each(CAB, ['Workspace', 'Meeting briefing', 'Agendas']),
       ...each(ST, ['Meetings', 'Directives', 'Policies', 'Recordings', 'Packets', 'Trustee questions', 'Training', 'Public page',
         'Law changes', 'Policy audit', 'Calendar', 'Import']),
-      'Closed sessions': MG, 'Closed papers': MG, Grievances: [MG, 'part:counsel'], Records: [...CAB, 'part:counsel'], 'Legal holds': 'part:counsel', Settings: MG },
+      'Closed sessions': MG, 'Closed papers': MG, Grievances: [MG, 'part:counsel'], Records: [...CAB, 'part:counsel'], 'Legal holds': 'part:counsel', 'Limits to confirm': 'part:lawyer', Settings: MG },
     brief: ['Command center', 'Meeting briefing', 'Agendas', 'Directives'],
   },
   public_information: {

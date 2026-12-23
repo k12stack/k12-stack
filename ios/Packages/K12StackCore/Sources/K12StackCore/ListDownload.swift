@@ -185,13 +185,6 @@ extension ListDownload {
         }
     }
 
-    public static func records(_ jobs: [HRScreens.Job]) -> [Record] {
-        jobs.map { job in
-            let facts: [[String]] = [["Campus", job.campus ?? ""], ["Hours", job.employmentType ?? ""], ["Pay", job.pay ?? ""]]
-            return Record(title: job.title, detail: job.category, facts: facts)
-        }
-    }
-
     public static func records(_ calendars: [HRScreens.WorkCalendar]) -> [Record] {
         calendars.map { calendar in
             let facts: [[String]] = [["School year", calendar.schoolYear], ["Contract days", String(calendar.contractDays)], ["Checks", String(calendar.checks)]]

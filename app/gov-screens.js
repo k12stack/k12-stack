@@ -93,7 +93,7 @@ export function draw(o, { href, again, back = '' }) {
   const rows = s => { const list = s.rows || [];
     if (!list.length) return s.text != null ? '' : s.empty ? `<div class="empty">${esc(s.empty)}</div>` : '';
     return table(list, [
-      { h: 'Name', html: r => `${r.open ? `<a href="${esc(href(r.open.screen || o.screen, r.open.ref))}"><b>${esc(plain(r.title))}</b></a>` : `<b>${esc(plain(r.title))}</b>`}${r.detail ? `<div class="small muted">${esc(plain(r.detail))}</div>` : ''}${more(r)}` },
+      { h: 'Name', html: r => `${r.open ? `<a href="${esc(href(r.open.screen || o.screen, r.open.ref))}"><b>${esc(plain(r.title))}</b></a>` : `<b>${esc(plain(r.title))}</b>`}${/^https:\/\//.test(r.link || '') ? ` <a class="small" href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a>` : ''}${r.detail ? `<div class="small muted">${esc(plain(r.detail))}</div>` : ''}${more(r)}` },
       ...(list.some(r => r.value) ? [{ h: 'Amount', num: true, v: r => r.value || '' }] : []),
       ...(list.some(r => r.status) ? [{ h: 'Status', html: r => r.status ? pill(plain(r.status), r.tone || '') : '' }] : []),
       ...(list.some(r => (r.actions || []).length) ? [{ h: 'Steps', html: r => btns(r.actions, r.title) }] : [])], { search: list.length > 8 }); };

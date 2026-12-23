@@ -79,7 +79,7 @@ final class GovernanceScreensTests: XCTestCase {
     private let sha = String(repeating: "ab", count: 32)
 
     func testEveryNewScreenIsDrawnAndTheStaffAndPublicOnesToo() {
-        for screen in ["Closed papers", "Grievances", "Records", "Legal holds", "District policies"] {
+        for screen in ["Closed papers", "Grievances", "Records", "Legal holds", "Limits to confirm", "District policies"] {
             XCTAssertTrue(GovernanceScreens.draws("governance", screen), screen)
         }
         XCTAssertTrue(GovernanceScreens.draws("portal", "Packet"))
@@ -94,6 +94,22 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertEqual(GovernanceScreens.desk("#/campus/legal-holds"), GovernanceScreens.Open(screen: "Legal holds"))
         XCTAssertNil(GovernanceScreens.desk("#/governance/agendas?m=1"), "Other links go where they went before")
         XCTAssertNil(GovernanceScreens.desk(nil))
+    }
+
+    func testCounselConfirmsALimitFromTheServersOwnStep() throws {
+        XCTAssertEqual(GovernanceScreens.desk("#/governance/limits-to-confirm"), GovernanceScreens.Open(screen: "Limits to confirm"))
+        let s = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "governance", "screen": "Limits to confirm", "title": "Limits to confirm", "sections": [{"title": "Waiting to be confirmed", "rows": [
+          {"id": "l-1", "title": "Any removal: no more than 3 days in the school year", "status": "Not in force", "tone": "warn", "link": "https://statutes.capitol.texas.gov/test", "link_label": "Open the official page",
+           "actions": [{"id": "ok", "label": "Confirm", "call": "decide_student_limit", "args": {"p_id": "l-1", "p_decision": "Confirmed"}, "confirm": "Read it at its source first.",
+                        "fields": [{"name": "c", "label": "Where your answer is kept", "kind": "text", "required": false, "arg": "p_counsel"}]}]}]}]}
+        """#))
+        let row = s.sections[0].rows[0]
+        XCTAssertEqual(row.linkLabel, "Open the official page")
+        XCTAssertEqual(row.actions.count, 1, "The step is one these screens may call")
+        XCTAssertFalse(row.actions[0].runsAtOnce, "It asks before it is in force")
+        XCTAssertEqual(try GovernanceScreens.arguments(row.actions[0], ["c": "Memo of June 1"]),
+                       json(#"{"p_id": "l-1", "p_decision": "Confirmed", "p_counsel": "Memo of June 1"}"#))
     }
 
     func testAPaperIsOpenedFromWhereTheServerSaysAndNowhereElse() throws {
