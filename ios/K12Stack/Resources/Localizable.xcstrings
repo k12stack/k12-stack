@@ -3742,6 +3742,46 @@
           }
         }
       }
+    },
+    "Change user": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar de usuario"
+          }
+        }
+      }
+    },
+    "Stacks": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stacks"
+          }
+        }
+      }
+    },
+    "Your changes stay in your own private copy of the demo district, whoever you choose.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus cambios se quedan en tu propia copia privada del distrito de demostración, elijas a quien elijas."
+          }
+        }
+      }
+    },
+    "K12 Stack did not answer. Check that the phone is online, then open this again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K12 Stack no respondió. Revisa que el teléfono tenga conexión y vuelve a abrir esto."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import manifest from '../../stacks/manifest.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ios = join(root, 'ios');
@@ -655,7 +656,7 @@ test('offline, only work order changes wait, kept locked on the phone and gone a
   assert.ok(/\.completeFileProtection/.test(store) && /isExcludedFromBackup = true/.test(store), 'kept locked and out of backups');
   assert.ok(!/UserDefaults|URLSession/.test(store));
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
-  for (const name of ['func signOut', 'func forgetServer']) {
+  for (const name of ['func leavePerson', 'func forgetServer']) {
     const body = new RegExp(`${name}\\(\\) async \\{([\\s\\S]*?)\\n    \\}`).exec(model)?.[1] ?? '';
     assert.ok(/OfflineStore\.forgetAll\(\)/.test(body), `${name} leaves nothing offline behind`);
   }
@@ -668,7 +669,7 @@ test('Spotlight finds work orders by number and campuses by name, and nothing an
   const index = code(read('ios/K12Stack/Services/SpotlightIndex.swift'));
   assert.ok(/protectionClass: \.complete/.test(index), 'the index is readable only while the phone is unlocked');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
-  for (const name of ['func signOut', 'func forgetServer']) {
+  for (const name of ['func leavePerson', 'func forgetServer']) {
     const body = new RegExp(`${name}\\(\\) async \\{([\\s\\S]*?)\\n    \\}`).exec(model)?.[1] ?? '';
     assert.ok(/SpotlightIndex\.clear\(\)/.test(body), `${name} empties Spotlight`);
   }
@@ -683,7 +684,7 @@ test('a shared photo is redrawn on the phone and the Share sheet sends nothing i
   assert.ok(!/Backend|ServerCall|URLSession|Keychain|SessionTokens/.test(share), 'the Share extension holds no sign-in and sends nothing');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   assert.ok(/func pickUpSharedPhoto\(\)[\s\S]*?guard phase == \.ready/.test(model), 'a shared photo waits until the person is signed in');
-  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  const body = /func leavePerson\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
   assert.ok(/SharedPhoto\.forget\(\)/.test(body), 'signing out drops a waiting photo');
   const server = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift'));
   assert.ok(/photoBucket = "work-order-photos"/.test(server), 'photos go only to the private work order bucket');
@@ -699,7 +700,7 @@ test('an arrival sends only the work order number, starts off, and stops on sign
   assert.ok(/\.call\(\.work_order_arrived, ArrivalPlan\.args\(id\)\)/.test(watcher), 'no place leaves the phone');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   assert.ok(/var arrivalNoticesOn = false/.test(model), 'arrival notices start off');
-  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  const body = /func leavePerson\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
   assert.ok(/ArrivalWatcher\.shared\.stop\(\)/.test(body), 'signing out stops watching for arrivals');
   const settings = code(read('ios/K12Stack/Views/SettingsView.swift'));
   assert.ok(/confirmationDialog\([\s\S]*?ArrivalPlan\.disclosure/.test(settings), 'the person reads what is sent before turning it on');
@@ -717,7 +718,7 @@ test('the Apple Watch holds no sign-in, reaches no server, and approves only on 
   const settings = read('ios/K12Stack/Services/LocalSettings.swift');
   assert.ok(/var watchApprovals: Bool \{\s*get \{ store\.bool\(/.test(settings), 'watch approvals start off');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
-  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  const body = /func leavePerson\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
   assert.ok(/LocalSettings\.watchApprovals = false/.test(body), 'signing out turns watch approvals off');
 });
 
@@ -841,4 +842,37 @@ test('a second sign-in step is asked for on the phone, never skipped, and backup
   assert.ok(/runNowRoute = "request"/.test(core) && routes.length > 0, 'Run now goes through district-backup');
   for (const r of routes) assert.ok(/^, route: BackupOverview\.runNowRoute,/.test(r), 'the phone reaches only Run now on district-backup');
   assert.ok(/BackupOverview\.websiteOnly/.test(views), 'the backups screen says what stays on the website');
+});
+
+// Thomas, Dec 22: "If you have visited before and it retains your login, you need a way to change user in the settings so
+// you can check them all out."
+test('Settings has Change user in the demo only, and it clears the last person first', () => {
+  const settings = code(read('ios/K12Stack/Views/SettingsView.swift'));
+  assert.match(settings, /if !me\.signedIn \{\s*NavigationLink \{\s*ChangeUserView\(\)/, 'only where nobody is signed in with their own account');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  const change = /func changeUser\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  assert.match(change, /guard me\?\.signedIn == false else \{ return \}/, 'a staff account can never use it');
+  assert.match(change, /forgetPersonOnScreen\(\)[\s\S]*await leavePerson\(\)[\s\S]*await startDemo\(person\)/, 'the last person\'s things go before the next one comes');
+  assert.doesNotMatch(change, /backend\.signOut|end_demo/, 'the visitor keeps the same private copy');
+  assert.match(/func loadDemoPeople\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /guard me\?\.signedIn == false/);
+  const leave = /func leavePerson\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  for (const step of ['Glances.clear()', 'SpotlightIndex.clear()', 'ArrivalWatcher.shared.stop()', 'ApprovalNotifier.forgetAll()', 'stopSharingBeforeLeaving()',
+                      'mileage.deleteEverything()', 'OfflineStore.forgetAll()', 'photoCache.removeAll()', 'SharedPhoto.forget()']) {
+    assert.ok(leave.includes(step), `leavePerson: ${step}`);
+  }
+  assert.match(/func signOut\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /await leavePerson\(\)/, 'signing out clears the same things');
+});
+
+// Thomas, Dec 22: the home screen's long list "needs to be collapsed into a nested menu... Let's call it Stacks instead of areas".
+test('the home screen lists Stacks, nested and closed, by the website\'s names', () => {
+  const swift = read('ios/Packages/K12StackCore/Sources/K12StackCore/AppAreas.swift');
+  const table = swift.slice(swift.indexOf('static let stackNames'), swift.indexOf('// end of stack names'));
+  const phone = Object.fromEntries([...table.matchAll(/"([a-z_]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(phone, Object.fromEntries(manifest.stacks.filter((s) => s.status === 'live').map((s) => [s.id, s.name.replace(/ Stack$/, '')])));
+  const view = code(read('ios/K12Stack/Views/PayrollViews.swift'));
+  const section = view.slice(view.indexOf('struct StacksSection'), view.indexOf('struct OnTheWebsiteFooter'));
+  assert.equal((section.match(/DisclosureGroup\(isExpanded:/g) || []).length, 2, 'Stacks opens to the stacks, and a stack to its screens');
+  assert.match(section, /@State private var showing = false/, 'closed until the person opens it');
+  assert.match(section, /NavigationLink\(value: Route\.screen\(screen\)\)/);
+  for (const f of appSwift) assert.doesNotMatch(readFileSync(f, 'utf8'), /"Areas"/, f);
 });

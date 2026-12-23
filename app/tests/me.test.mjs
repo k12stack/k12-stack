@@ -110,3 +110,20 @@ test('the sign-in screen carries the Orbit, on black, and it stops for people wh
   assert.equal([...css.matchAll(/animation:(?! none)/g)].length, 2, 'the rings and the core are the only things in the App that move');
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,6}\b/, 'the App\'s stylesheet sets no color of its own, the Orbit included');
 });
+
+// Thomas, Dec 22: "If you have visited before and it retains your login, you need a way to change user in the settings
+// so you can check them all out." Settings is on the App and on every stack's screens, and only the demo has Change user.
+test('Settings has Change user in the demo, and never for a district\'s own account', async () => {
+  const { isDemo, demoLine } = await import('../settings.js');
+  assert.equal(isDemo({ persona: 'campus_teacher', signed_in: false }), true);
+  for (const me of [null, {}, { signed_in: true, email: 'a@example.org' }, { signed_in: true, persona: 'campus_teacher' }]) {
+    assert.equal(isDemo(me), false); assert.equal(demoLine(me, 'Teacher'), '');
+  }
+  assert.match(demoLine({ persona: 'campus_teacher' }, 'Teacher <b>'), /Teacher &lt;b&gt;<\/b>\. <a href="\/#\/">Change user<\/a>/);
+  const settings = readFileSync(new URL('app/settings.js', root), 'utf8');
+  assert.match(settings, /demo \? `<p><button type="button" class="primary" id="changeuser">/);
+  assert.match(settings, /location\.href = '\/#\/'/, 'the list of people by its own address, which never sends a returning visitor to the App');
+  for (const f of ['app/app.js', 'app/me/me.js']) { const src = readFileSync(new URL(f, root), 'utf8'); assert.ok(src.includes('${settingsBtn}') && src.includes('.openSettings({'), f); }
+  // Leaving the demo from a stack ends the demo login only: signing out would throw away the visitor's private copy
+  assert.match(readFileSync(new URL('app/app.js', root), 'utf8'), /signOut: demo \? leaveDemo : signOut/);
+});

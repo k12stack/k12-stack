@@ -3,7 +3,7 @@
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big, loading } from './ui.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
-import { logo, themeBtn } from './brand.js';
+import { logo, themeBtn, settingsBtn } from './brand.js';
 import { stacksOf } from './roles.js';
 
 export { esc, table, rangeStart } from './ui.js';
@@ -63,6 +63,11 @@ async function signOut() {
   await sb.auth.signOut();
   state.me = null;
   if (location.hash && location.hash !== '#/') location.hash = '#/'; else boot();
+}
+// Leaving the demo keeps the visitor's private copy, so choosing a person again finds their changes
+async function leaveDemo() {
+  try { await rpc('end_demo'); } catch (e) { return toast(e.message, 'bad'); }
+  state.me = null; if (location.hash !== '#/') location.hash = '#/'; else boot();
 }
 // New districts can sign up only where the deployment says so: DISTRICT_SIGNUP=open (app/build-config.mjs). The public
 // demo leaves it off until K12 Stack is ready for real data; people whose district is already set up still sign in.
@@ -233,9 +238,9 @@ function renderShell(stack, menu) {
   const mine = demo ? stacksOf(state.personas, state.personas.find(p => p.key === me.persona)) : [];
   const acting = hats.length ? me.person?.id : me.persona;
   $('#app').innerHTML = `<aside class="side">
-      <a class="logo" href="#/" title="${demo ? 'Choose a role' : 'All stacks'}">${logo()}</a>
-      <a class="back" href="#/">← ${demo ? 'Choose a different role' : 'All stacks'}</a>
-      ${demo && me.person?.level < 6 ? `<nav class="mine" aria-label="Your work"><a href="/me">My to-dos</a>${mine.length > 1 ? (mine.length > 8 ? '<details><summary>Go to another area</summary>' : '') + mine.map(id => `<a href="#/${id}" class="${id === stack ? 'on' : ''}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('') + (mine.length > 8 ? '</details>' : '') : ''}</nav>` : ''}
+      <a class="logo" href="#/" title="${demo ? 'Change user' : 'All stacks'}">${logo()}</a>
+      <a class="back" href="#/">← ${demo ? 'Change user' : 'All stacks'}</a>
+      ${demo && me.person?.level < 6 ? `<nav class="mine" aria-label="Your work"><a href="/me">My to-dos</a>${mine.length > 1 ? (mine.length > 8 ? '<details><summary>Stacks</summary>' : '') + mine.map(id => `<a href="#/${id}" class="${id === stack ? 'on' : ''}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('') + (mine.length > 8 ? '</details>' : '') : ''}</nav>` : ''}
       <div class="stackname">${esc(STACK_NAMES[stack] || '')}</div>
       <nav id="nav">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}">${esc(v)}</a>`).join('')}</nav>
       ${ntk?.allScreens(state.shown) || ''}
@@ -248,7 +253,7 @@ function renderShell(stack, menu) {
       ${me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
-        : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}</div><main id="main"></main></div>`;
+        : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main"></main></div>`;
   $('#role').addEventListener('change', async e => {
     try {
       if (hats.length) await rpc('switch_hat', { p_person: e.target.value }); else await rpc('start_demo', { p_persona: e.target.value });
@@ -259,6 +264,7 @@ function renderShell(stack, menu) {
   $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
   ntk?.wireAllScreens(state.shown, boot);
   wireBell();   // CM-01
+  $('#settings').addEventListener('click', async () => (await import('./settings.js')).openSettings({ me, label: me.role_label || roles.find(r => r.key === acting)?.role_label, signOut: demo ? leaveDemo : signOut }));
   $('#scandoc')?.addEventListener('click', async () => (await import('./doc-scan.js')).scanDocument({ demo: !isDistrict(me) }));   // 0310
   $('#fsearch')?.addEventListener('submit', async e => {   // UX-05
     e.preventDefault(); const q = $('#fq').value.trim(); if (!q) return;
@@ -279,7 +285,8 @@ async function render() {
   const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
     : state.view === 'Signatures' ? (await import('./pages/signatures.js')).default.Signatures
     : (await pagesFor(ctx.stack))[state.view];
-  try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx); }
+  try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx);
+    if (state.view === 'Settings') { const { demoLine } = await import('./settings.js'); if (state.view === 'Settings') main().insertAdjacentHTML('afterbegin', demoLine(state.me, state.me.role_label)); } }
   catch (e) { main().innerHTML = head(state.view) + `<div class="notice">${esc(e.message)}</div>`; }
 }
 

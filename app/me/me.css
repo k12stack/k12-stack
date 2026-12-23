@@ -88,7 +88,8 @@ a.me-todo b { color: var(--brand); }
 .me-personas { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .me-personas button { text-align: left; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--brand); font: inherit; font-weight: 600; cursor: pointer; }
 .me-personas button span { display: block; font-size: 13px; font-weight: 400; color: var(--ink-secondary); }
-/* Where you work: the stacks this person uses, under their to-dos */
+/* The stacks this person uses, under their to-dos; more than eight are folded */
+.me-stacks { margin: 24px 0 8px; } .me-stacks summary { min-height: 44px; line-height: 44px; font-size: 18px; font-weight: 600; cursor: pointer; } .me-stacks .me-work { margin-top: 8px; }
 .me-workhead { margin: 24px 0 8px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0; }
 .me-work { display: flex; flex-wrap: wrap; gap: 8px; }
 .me-work a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--ink); font-weight: 600; text-decoration: none; }

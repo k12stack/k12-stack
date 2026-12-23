@@ -88,6 +88,12 @@ await page.waitForSelector('.role');
   ok((await calls('start_demo')).at(-1)?.params.p_persona === 'fr_renter' && await page.locator('.mine').count() === 0, 'The renter opens the rental screens, with no to-do list');
   await page.click('.side .back'); await page.waitForSelector('.role');
   ok(/Continue as Outside renter/.test(await page.textContent('.hero')), 'Going back offers to continue as the same person');
+  // Settings, on every stack's screens: Change user opens the same list of people (Thomas, Dec 22)
+  await page.locator('.hero [data-role]').click(); await page.waitForSelector('#settings'); await settled();
+  await page.click('#settings'); await page.waitForSelector('#dlg[open] #changeuser');
+  ok(/Outside renter/.test(await page.textContent('#dlg')) && await page.locator('#dlg #signout').innerText() === 'Leave the demo', 'Settings says who you are in the demo'); await shot('00-settings');
+  await page.click('#changeuser'); await page.waitForSelector('.role');
+  ok(await page.locator('#dlg[open]').count() === 0 && await page.locator('.role').count() === people.length, 'Change user in Settings opens the list of people');
   await page.route('**/me', route => route.fulfill({ contentType: 'text/html', body: '<title>App</title>' }));
   await page.click('.role[data-role="campus_principal"]'); await page.waitForURL('**/me');
   ok(true, 'Choosing the principal opens their to-dos (/me)');
@@ -151,7 +157,9 @@ await page.selectOption('#role', 'campus_principal'); await page.waitForFunction
   await page.click('.mine a[href="#/safety"]'); await page.waitForFunction(() => /^#\/safety/.test(location.hash) && document.querySelector('#role')?.value === 'safety_principal');
   ok(/Maya Ellison/.test(await page.textContent('.actas')), 'and opening another keeps the same person'); await settled(); }
 await page.goto(base + '/#/work_orders'); await page.waitForSelector('#role'); await page.selectOption('#role', 'supt_work_orders'); await page.waitForSelector('.mine details');
-ok(await page.locator('.mine details[open]').count() === 0 && await page.locator('.mine details a').count() > 10, 'The superintendent\'s areas are folded, so the menu stays short'); await settled();
+ok(await page.locator('.mine details[open]').count() === 0 && await page.locator('.mine details a').count() > 10, 'The superintendent\'s stacks are folded, so the menu stays short'); await settled();
+await page.goto(base + '/#/work_orders/settings'); await page.waitForSelector('#demoline');
+ok(await page.locator('#demoline a[href="/#/"]:text-is("Change user")').count() === 1, 'A stack\'s own Settings screen has Change user too'); await settled();
 
 // Each stack's own settings (work order task 8): Business and Finance shows only its own, with the law behind them
 await page.goto(base + '/#/business_office/settings'); await settled();
@@ -1931,6 +1939,7 @@ await page.waitForSelector('.me-todo');
 ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
 ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
 ok(await page.locator('.me-work a').count() === 1 && await page.locator('.me-work a').getAttribute('href') === '/#/work_orders', 'App: under the to-dos, the stacks this person works in');
+ok(await page.locator('.me-workhead').innerText() === 'Stacks' && await page.locator('.me-stacks').count() === 0, 'App: they are called Stacks, and a short list is not folded');
 ok(await page.locator('#actas option').count() === new Set(await page.locator('#actas option').evaluateAll(o => o.map(x => x.value))).size && await page.locator('#actas option:text-is("Superintendent")').count() === 1, 'App: Working as lists each person once');
 ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
 { const b = await page.locator('#scandoc').boundingBox();
@@ -1983,6 +1992,16 @@ if (SHOTS) await shot('app-me-file');
 await page.locator('[data-side="role"]').click();
 await page.waitForSelector('.me-todo');
 if (SHOTS) await shot('app-me-todos');
+{ // The tabs and their buttons still fit a phone, and Settings holds Change user and the way out
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'App: nothing runs off a phone\'s screen');
+  await page.click('#settings'); await page.waitForSelector('#dlg[open] #changeuser');
+  ok(await page.locator('#dlg #signout').innerText() === 'Leave the demo' && await page.locator('#dlg a[href="/#/me/security"]').count() === 0, 'App: Settings has Change user in the demo'); await shot('app-me-settings');
+  await page.click('#dlg .x');
+  // Someone with many stacks: one folded line, and every stack inside it
+  await page.selectOption('#actas', { label: 'Superintendent' }); await page.waitForSelector('.me-stacks');
+  ok(await page.locator('.me-stacks[open]').count() === 0 && await page.locator('.me-stacks a').count() > 10, 'App: the superintendent\'s stacks are folded into one line'); await shot('app-me-stacks');
+  await page.click('.me-stacks summary'); ok(await page.locator('.me-stacks a').first().isVisible(), 'and open with a tap');
+  await page.selectOption('#actas', { label: 'Director of Maintenance' }); await page.waitForSelector('.me-workhead'); }
 // Dashboard: the stacks' own measures; the App computes nothing and saves only the person's choice
 await page.locator('[data-tab="dash"]').click();
 await page.waitForSelector('.me-tile');

@@ -24,6 +24,14 @@ struct SettingsView: View {
                             if !me.roleLabel.isEmpty { LabeledContent("Role", value: me.roleLabel) }
                             if !me.district.isEmpty { LabeledContent("District", value: me.district) }
                             if let email = me.email, !email.isEmpty { LabeledContent("Account", value: email) }
+                            if !me.signedIn {
+                                NavigationLink {
+                                    ChangeUserView()
+                                        .environment(model)
+                                } label: {
+                                    Label("Change user", systemImage: "person.2")
+                                }
+                            }
                             Button(me.signedIn ? "Sign out" : "Leave the demo", role: .destructive) {
                                 dismiss()
                                 Task { await model.signOut() }

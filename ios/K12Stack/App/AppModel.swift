@@ -12,6 +12,8 @@ struct Me: Equatable, Sendable {
     var email: String?
     /// The person's id from whoami, so what the phone keeps for one person is never shown for another.
     var person: String? = nil
+    /// The demo login in use, by its key. Nil for a staff account.
+    var persona: String? = nil
 }
 
 /// One line of the conversation on the home screen.
@@ -81,7 +83,7 @@ enum Route: Hashable {
     case appraisal(String)
     case visitFeedback(String)
     case elevateConference(WorkItem)
-    /// One of the website's screens the phone has natively, from the person's Areas list (0272).
+    /// One of the website's screens the phone has natively, from the person's Stacks list (0272).
     case screen(AppArea.Screen)
     /// Payroll (0272): one pay run, and one person's part of Payroll. To read: Payroll's steps are on the website.
     case payRun(String)
@@ -243,7 +245,7 @@ final class AppModel {
     private var mileageShown: Set<String> = []
     /// What the server says about the person sharing their location with their supervisors (Core 0232).
     private(set) var sharing: LocationSharing?
-    /// The website's screens the phone has natively and this person may open, by area (0272).
+    /// The website's screens the phone has natively and this person may open, by stack (0272).
     private(set) var areas: [AppArea] = []
     /// The last position sent or taken back, and when the server said it was outside work hours. Only while the app runs.
     private var lastShared: LocationSharePolicy.Last?
@@ -345,7 +347,8 @@ final class AppModel {
                 district: who["org"]?["name"]?.string ?? who["district"]?.string ?? "",
                 signedIn: signedIn,
                 email: who["email"]?.string ?? session?.email,
-                person: who["person"]?["id"]?.string
+                person: who["person"]?["id"]?.string,
+                persona: signedIn ? nil : who["persona"]?.string
             )
             // Someone else on this phone (another demo login, a switched hat): nothing of the last person's stays.
             if me?.person != found.person || me == nil {
@@ -508,7 +511,7 @@ final class AppModel {
         } catch {}
         guard stillSignedIn(generation) else { return }
         offlineWords = nil
-        // The Areas list doesn't wait on the rest: it is asked for now, beside the other lists, not after them.
+        // The Stacks list doesn't wait on the rest: it is asked for now, beside the other lists, not after them.
         let areasLoaded = Task { await loadAreas() }
         await sendWaiting()
         if let found = try? await assistant.offers(), stillSignedIn(generation) {
@@ -529,7 +532,7 @@ final class AppModel {
         showDueMileage()
     }
 
-    /// The person's Areas list. A district whose database is older than the app has none yet. The list kept from the
+    /// The person's Stacks list. A district whose database is older than the app has none yet. The list kept from the
     /// last time shows at once, for the same person only, and the fresh one replaces it when it comes.
     func loadAreas() async {
         let generation = signInGeneration
@@ -1549,6 +1552,26 @@ final class AppModel {
         }
     }
 
+    /// The demo's people for Change user. The phone reopens on the last person, so the sign-in screen that lists them
+    /// may never have shown. Never asked for a staff account.
+    func loadDemoPeople() async {
+        guard me?.signedIn == false, demoPeople.isEmpty else { return }
+        demoPeople = await backend.demoPeople()
+    }
+
+    /// Change user, in Settings: another of the demo's people, in the visitor's same private copy. Everything the phone
+    /// kept for the last person goes first, as when signing out. A staff account is never offered this, and the
+    /// server's start_demo refuses one.
+    func changeUser(_ person: DemoPerson) async {
+        guard me?.signedIn == false else { return }
+        settingsOpen = false
+        guard person.key != me?.persona else { return }
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        await startDemo(person)
+    }
+
     func signOut() async {
         let wasSignedIn = me?.signedIn == true
         // Nothing of this person's stays on screen while signing out, and nothing still on its way is shown later.
@@ -1556,6 +1579,18 @@ final class AppModel {
         // Signed in but still owing the second step: there is no staff record yet, but there is a session to end.
         let owedSecondStep = phase == .secondStep
         phase = .loading
+        await leavePerson()
+        me = nil
+        if wasSignedIn || owedSecondStep {
+            await backend.signOut()
+        } else {
+            _ = try? await backend.call(.end_demo, .object([:]))
+        }
+        await refresh()
+    }
+
+    /// What this phone keeps, shows or runs for one person, cleared and stopped, so the next one starts with none of it.
+    private func leavePerson() async {
         waitingLink = nil
         await Glances.clear()
         await SpotlightIndex.clear()
@@ -1572,13 +1607,6 @@ final class AppModel {
         OfflineStore.forgetAll()
         photoCache.removeAll()
         SharedPhoto.forget()
-        me = nil
-        if wasSignedIn || owedSecondStep {
-            await backend.signOut()
-        } else {
-            _ = try? await backend.call(.end_demo, .object([:]))
-        }
-        await refresh()
     }
 
     // MARK: A second sign-in step (Core 0288)

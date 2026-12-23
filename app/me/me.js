@@ -4,7 +4,7 @@
 import { sb, $, esc, rpc, sel, toast, day, money, rec, openDialog, closeDialog } from '../ui.js';
 import { providerButtons, wireProviders } from '../signin.js';
 import { bellButton, wireBell } from '../notifications.js';
-import { logo, themeBtn } from '../brand.js';
+import { logo, themeBtn, settingsBtn } from '../brand.js';
 import { STACK_NAMES } from '../stacks.js';
 import { roleGroups, roleOf, stacksOf } from '../roles.js';
 import { mountAssistant } from './assistant.js';
@@ -94,7 +94,7 @@ async function shell() {
   await (file ? employeeFile() : roleSide());
   // A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)
   document.querySelectorAll('#main a[href^="/#/"]').forEach(a => a.addEventListener('click', () => keep.set('k12.from', 'app')));
-  $('#signout')?.addEventListener('click', signOut);
+  $('#settings')?.addEventListener('click', async () => (await import('../settings.js')).openSettings({ me, label: title, signOut }));
   await wireBell();
   // The assistant: where this person can go in the App, and whatever their stacks let them ask for (assistant.js)
   const to = (side, tab) => async () => { state.side = side; if (tab) state.tab = tab; keep.set('k12.me.side', side); keep.set('k12.me.tab', state.tab); await shell(); };
@@ -107,7 +107,7 @@ async function shell() {
     { label: 'your dashboard', words: ['dashboard', 'measures', 'numbers', 'how many'], run: to('role', 'dash') },
     { label: 'your employee file', words: ['employee file', 'pay stub', 'pay stubs', 'paystub', 'leave balance', 'my pay', 'paid'], run: to('file') }] });
 }
-const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}<button class="themebtn" id="signout" type="button" aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></span>`;
+const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}${settingsBtn}</span>`;
 
 // ---------- My role: two tabs. To-dos come straight from my_work() (Core, 0208); nothing can be ticked off here. ----------
 const appOf = link => (String(link || '').match(/^#\/([a-z_]+)/) || [])[1];
@@ -126,7 +126,10 @@ async function roleSide() {
 // Signatures wait in this list (0299): a document, your timesheet, an agreement offered to you, and the papers signed
 // on the website. Each opens its own signing page; the envelopes a person sent are one link away.
 const SIGNING = new Set(['core.signatures', 'people.timesheet_sign', 'learning.agreements', 'core.signoffs']);
-const workRow = () => { const l = myStacks(state.me); return l.length ? `<h2 class="me-workhead">Where you work</h2><nav class="me-work" aria-label="Where you work">${l.map(id => `<a href="/#/${esc(id)}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('')}</nav>` : ''; };
+// The stacks this person works in, one tap apart. A long list is folded, as the phone app's Stacks list is.
+const workRow = () => { const l = myStacks(state.me); if (!l.length) return '';
+  const nav = `<nav class="me-work" aria-label="Stacks">${l.map(id => `<a href="/#/${esc(id)}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('')}</nav>`;
+  return l.length > 8 ? `<details class="me-stacks"><summary>Stacks <span class="muted">${l.length}</span></summary>${nav}</details>` : `<h2 class="me-workhead">Stacks</h2>${nav}`; };
 function toDos(w) {
   const items = Array.isArray(w.items) ? w.items : [];
   dueStyles();
