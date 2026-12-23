@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-346 functions:
+374 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -26,9 +26,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `activity_balance`
 - `activity_in_scope`
 - `add_authority_rule`
+- `add_drawing_sheet`
+- `add_field_report_note`
 - `add_journal_template_line`
 - `add_meter_site`
 - `add_opening_balance_line`
+- `add_project_file`
 - `add_to_deposit`
 - `add_work_order_photo`
 - `ai_internal_server_remove`
@@ -71,12 +74,14 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `capital_app_project`
 - `capital_app_projects`
 - `capital_app_rfis`
+- `change_contractor_access`
 - `change_enrollment_figure`
 - `check_investment`
 - `chief_head_over`
 - `classify_ai_interaction`
 - `classify_record`
 - `clear_my_location`
+- `close_field_item`
 - `co_cap_problem`
 - `communications_app_screen`
 - `compare_pay_run`
@@ -84,6 +89,16 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `confirm_lti_deletion`
 - `connection_check`
 - `contract_review_saved`
+- `contractor_add_file`
+- `contractor_add_mark`
+- `contractor_ask`
+- `contractor_file_ok`
+- `contractor_fix_item`
+- `contractor_save_report`
+- `contractor_save_sub_payment`
+- `contractor_send_pay_app`
+- `contractor_send_submittal`
+- `contractor_sign_report`
 - `control_account`
 - `core_admin`
 - `court_orders_due_for_review`
@@ -120,11 +135,10 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `extend_hold_scope`
 - `family_contacts`
 - `federal_requirement_card`
-- `finance_cash_answer`
-- `finance_forecast_answer`
-- `finance_peers_answer`
 - `finance_staff`
+- `finish_site_action`
 - `fiscal_year_start`
+- `fix_field_item`
 - `fmla_eligibility`
 - `fp_attach_upload`
 - `fp_close_grant`
@@ -157,6 +171,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `import_open_po`
 - `import_pay_stub`
 - `import_time_punch`
+- `invite_contractor`
 - `invoice_exception_card`
 - `is_investment_officer`
 - `is_school_day`
@@ -248,7 +263,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `release_key_status`
 - `remittance_for`
 - `remove_cash_date`
+- `remove_drawing_mark`
 - `remove_forecast_raise`
+- `remove_model_link`
 - `remove_peer_group`
 - `remove_release_key`
 - `remove_solicitation_evaluator`
@@ -266,6 +283,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `reports_to_me`
 - `request_destruction`
 - `requisition_coding_card`
+- `resend_contractor_invite`
 - `resolve_age18_review`
 - `resolve_sync_conflict`
 - `restrict_contact`
@@ -283,18 +301,25 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_enrollment_births`
 - `save_enrollment_count`
 - `save_fc_history`
+- `save_field_item`
+- `save_field_report`
 - `save_forecast_raise`
 - `save_history_summary`
 - `save_local_report_rule`
+- `save_model_link`
 - `save_peer_district`
 - `save_peer_group`
 - `save_peer_money`
 - `save_record`
 - `save_schedule_of_values`
 - `save_session`
+- `save_site_action`
+- `save_site_material`
+- `save_site_meeting`
 - `save_standard`
 - `save_student`
 - `save_student_family`
+- `save_sub_payment`
 - `set_arrival_notices`
 - `set_board_threshold`
 - `set_campus_address`
@@ -308,9 +333,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_primary_caregiver`
 - `set_role_limit`
 - `set_stack_enabled`
+- `share_drawing_sheet`
 - `share_enrollment_outlook`
 - `share_location_with_supervisors`
 - `share_my_location`
+- `sign_field_report`
 - `signature_challenge`
 - `signature_file_access`
 - `sis_ai_allowed`
@@ -344,6 +371,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `use_shared_enrollment`
 - `vendor_12mo`
 - `verify_guardian`
+- `withdraw_field_item`
 - `wo_app_assets`
 - `wo_app_campus_health`
 - `wo_app_inspections`

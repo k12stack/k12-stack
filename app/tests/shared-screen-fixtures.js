@@ -2048,7 +2048,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "e9f00f28-2042-4775-ba25-c3beae741f23",
+      "id": "e8be1277-1bee-4158-b42a-b65cb9958ed9",
       "tone": "bad",
       "facts": [
        [
@@ -2072,7 +2072,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "e9f00f28-2042-4775-ba25-c3beae741f23"
+         "p_id": "e8be1277-1bee-4158-b42a-b65cb9958ed9"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2082,7 +2082,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "988e7b54-2ffc-4327-97ff-754ca50167d0",
+      "id": "4c485938-08a2-4011-970e-191107baa782",
       "tone": "bad",
       "facts": [
        [
@@ -2106,7 +2106,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "988e7b54-2ffc-4327-97ff-754ca50167d0"
+         "p_id": "4c485938-08a2-4011-970e-191107baa782"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2116,7 +2116,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "b6b533ef-8c61-43a9-81b3-06cb3f60caa0",
+      "id": "7d03a0a3-c823-4f32-9dca-e7f9f1dfe63b",
       "tone": "bad",
       "facts": [
        [
@@ -2144,7 +2144,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "b6b533ef-8c61-43a9-81b3-06cb3f60caa0"
+         "p_id": "7d03a0a3-c823-4f32-9dca-e7f9f1dfe63b"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2234,7 +2234,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "294135d5-bb27-42e1-9596-6d8c78e1bd5b",
+      "id": "c38973f1-0b2f-4fde-a8e6-2898b85a1303",
       "tone": "warn",
       "facts": [
        [
@@ -2273,7 +2273,7 @@ export const SCREENS = {
        {
         "id": "back",
         "args": {
-         "p_id": "294135d5-bb27-42e1-9596-6d8c78e1bd5b",
+         "p_id": "c38973f1-0b2f-4fde-a8e6-2898b85a1303",
          "p_seal": false
         },
         "call": "decide_forecast_version",
@@ -2313,22 +2313,22 @@ export const SCREENS = {
   ]
  },
  "business_office/Similar districts": {
-  "ref": "51562416-1570-4a91-b40a-b1922fd9f790",
+  "ref": "ee629431-a824-4596-962b-17759fbe43aa",
   "pick": {
-   "ref": "51562416-1570-4a91-b40a-b1922fd9f790",
+   "ref": "ee629431-a824-4596-962b-17759fbe43aa",
    "label": "Compare with",
    "options": [
     {
      "label": "About our size",
-     "value": "51562416-1570-4a91-b40a-b1922fd9f790"
+     "value": "ee629431-a824-4596-962b-17759fbe43aa"
     },
     {
      "label": "Our region",
-     "value": "433f06f3-b15b-41cd-bcee-40897718cade"
+     "value": "04bae57a-d1fc-4418-839b-719dea1d06c2"
     },
     {
      "label": "Growing suburbs",
-     "value": "098ca449-f929-4526-a6af-08c3fcc9fc95"
+     "value": "178daa19-2ae8-4463-b855-ff74f57f8802"
     }
    ]
   },
@@ -2478,7 +2478,7 @@ export const SCREENS = {
    {
     "id": "drop",
     "args": {
-     "p_id": "51562416-1570-4a91-b40a-b1922fd9f790"
+     "p_id": "ee629431-a824-4596-962b-17759fbe43aa"
     },
     "call": "remove_peer_group",
     "done": "Taken out.",
@@ -3005,6 +3005,3744 @@ export const SCREENS = {
     "empty": "No district on file fits this group.",
     "title": "In this group",
     "footer": "Within 25% of your enrollment. Source: Made-up file for the demo."
+   }
+  ]
+ },
+ "projects/Contractors": {
+  "ref": "CP-DEMO1",
+  "note": null,
+  "pick": {
+   "ref": "CP-DEMO1",
+   "label": "Project",
+   "options": [
+    {
+     "label": "Cypress Creek roof replacement",
+     "value": "CP-DEMO3"
+    },
+    {
+     "label": "District-wide camera upgrade",
+     "value": "CP-DEMO4"
+    },
+    {
+     "label": "Lakeview Middle classroom addition",
+     "value": "CP-DEMO2"
+    },
+    {
+     "label": "Riverbend Elementary renovation",
+     "value": "CP-DEMO1"
+    }
+   ]
+  },
+  "empty": "No contracts on this project yet.",
+  "intro": "Who from each firm can sign in, to their own contract only, and what each firm has paid its subcontractors.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "label": "People with a sign-in",
+    "value": "2"
+   },
+   {
+    "label": "Paid to subcontractors",
+    "value": "$9.67 million"
+   },
+   {
+    "label": "To certified small businesses",
+    "value": "$5.96 million",
+    "detail": "51.4% of what was billed"
+   },
+   {
+    "tone": "ok",
+    "label": "Goal",
+    "value": "30%"
+   }
+  ],
+  "screen": "Contractors",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "be1ae7c1-aea8-442e-8b57-5d29ce3f852d",
+      "tone": "ok",
+      "facts": [
+       [
+        "Invited",
+        "Demo Construction Director, Dec 22, 2026"
+       ],
+       [
+        "First signed in",
+        "Dec 2, 2026, 11:25 PM"
+       ],
+       [
+        "Accepted the terms",
+        "Dec 2, 2026, 11:25 PM"
+       ]
+      ],
+      "title": "Marisol Trent (demo)",
+      "detail": "marisol.trent@gulfcoastbuilders.example",
+      "status": "Through Aug 19, 2027",
+      "actions": [
+       {
+        "id": "until",
+        "args": {
+         "p_id": "be1ae7c1-aea8-442e-8b57-5d29ce3f852d"
+        },
+        "call": "change_contractor_access",
+        "done": "Saved.",
+        "label": "Change the last day",
+        "fields": [
+         {
+          "arg": "p_ends_on",
+          "kind": "date",
+          "name": "p_ends_on",
+          "label": "Last day",
+          "value": "2027-08-19",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "again",
+        "args": {
+         "p_id": "be1ae7c1-aea8-442e-8b57-5d29ce3f852d"
+        },
+        "call": "resend_contractor_invite",
+        "done": "Sent.",
+        "label": "Send the invitation again",
+        "fields": [],
+        "confirm": "Email marisol.trent@gulfcoastbuilders.example another invitation?"
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "be1ae7c1-aea8-442e-8b57-5d29ce3f852d",
+         "p_end": true
+        },
+        "call": "change_contractor_access",
+        "done": "Ended.",
+        "label": "End their access",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "End this person's access now? What they sent stays on file."
+       }
+      ]
+     },
+     {
+      "id": "612bf7ec-43d1-4dd6-a705-d19938959988",
+      "tone": "warn",
+      "facts": [
+       [
+        "Invited",
+        "Demo Construction Director, Dec 22, 2026"
+       ]
+      ],
+      "title": "Owen Pike (demo)",
+      "detail": "owen.pike@gulfcoastbuilders.example",
+      "status": "Invited, not signed in yet",
+      "actions": [
+       {
+        "id": "until",
+        "args": {
+         "p_id": "612bf7ec-43d1-4dd6-a705-d19938959988"
+        },
+        "call": "change_contractor_access",
+        "done": "Saved.",
+        "label": "Change the last day",
+        "fields": [
+         {
+          "arg": "p_ends_on",
+          "kind": "date",
+          "name": "p_ends_on",
+          "label": "Last day",
+          "value": "2027-04-21",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "again",
+        "args": {
+         "p_id": "612bf7ec-43d1-4dd6-a705-d19938959988"
+        },
+        "call": "resend_contractor_invite",
+        "done": "Sent.",
+        "label": "Send the invitation again",
+        "fields": [],
+        "confirm": "Email owen.pike@gulfcoastbuilders.example another invitation?"
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "612bf7ec-43d1-4dd6-a705-d19938959988",
+         "p_end": true
+        },
+        "call": "change_contractor_access",
+        "done": "Ended.",
+        "label": "End their access",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "End this person's access now? What they sent stays on file."
+       }
+      ]
+     }
+    ],
+    "empty": "Nobody from this firm has a sign-in.",
+    "title": "Gulf Coast Builders (demo)",
+    "footer": "CC-100 · Construction · $28,000,000.00 · Active",
+    "actions": [
+     {
+      "id": "invite-CC-100",
+      "args": {
+       "p_cc": "CC-100"
+      },
+      "call": "invite_contractor",
+      "done": "Invited.",
+      "label": "Invite someone",
+      "title": "Invite someone from Gulf Coast Builders (demo)",
+      "fields": [
+       {
+        "arg": "p_name",
+        "kind": "text",
+        "name": "p_name",
+        "label": "Name",
+        "required": true
+       },
+       {
+        "arg": "p_email",
+        "kind": "email",
+        "name": "p_email",
+        "label": "Their own work email",
+        "required": true
+       },
+       {
+        "arg": "p_ends_on",
+        "kind": "date",
+        "name": "p_ends_on",
+        "label": "Last day",
+        "value": "2028-06-14",
+        "required": true
+       }
+      ],
+      "confirm": "Email {=p_email} an invitation? They will see only this contract."
+     }
+    ]
+   },
+   {
+    "rows": [
+     {
+      "id": "CC-100Coastal Mechanical (demo)",
+      "facts": [],
+      "lines": [
+       {
+        "title": "November 2026",
+        "value": "$1,121,000.00"
+       },
+       {
+        "title": "October 2026",
+        "value": "$1,239,000.00"
+       },
+       {
+        "title": "September 2026",
+        "value": "$1,357,000.00"
+       }
+      ],
+      "title": "Coastal Mechanical (demo)",
+      "value": "$3,717,000.00",
+      "detail": "Heating and cooling · Last in November 2026"
+     },
+     {
+      "id": "CC-100Lone Pine Drywall (demo)",
+      "tone": "ok",
+      "facts": [
+       [
+        "Certificate",
+        "Regional certification agency, SB-2093 (made up)"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "November 2026",
+        "value": "$675,000.00"
+       },
+       {
+        "title": "October 2026",
+        "value": "$746,000.00"
+       },
+       {
+        "title": "September 2026",
+        "value": "$817,000.00"
+       }
+      ],
+      "title": "Lone Pine Drywall (demo)",
+      "value": "$2,238,000.00",
+      "detail": "Drywall and ceilings · Last in November 2026",
+      "status": "Certified small business"
+     },
+     {
+      "id": "CC-100Bayou Electric (demo)",
+      "tone": "ok",
+      "facts": [
+       [
+        "Certificate",
+        "Regional certification agency, SB-4471 (made up)"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "November 2026",
+        "value": "$608,000.00"
+       },
+       {
+        "title": "October 2026",
+        "value": "$672,000.00"
+       },
+       {
+        "title": "September 2026",
+        "value": "$736,000.00"
+       }
+      ],
+      "title": "Bayou Electric (demo)",
+      "value": "$2,016,000.00",
+      "detail": "Electrical · Last in November 2026",
+      "status": "Certified small business"
+     },
+     {
+      "id": "CC-100Prairie Concrete (demo)",
+      "tone": "ok",
+      "facts": [
+       [
+        "Certificate",
+        "Regional certification agency, SB-3315 (made up)"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "November 2026",
+        "value": "$513,000.00"
+       },
+       {
+        "title": "October 2026",
+        "value": "$567,000.00"
+       },
+       {
+        "title": "September 2026",
+        "value": "$621,000.00"
+       }
+      ],
+      "title": "Prairie Concrete (demo)",
+      "value": "$1,701,000.00",
+      "detail": "Concrete · Last in November 2026",
+      "status": "Certified small business"
+     }
+    ],
+    "empty": "Nothing reported yet.",
+    "title": "Paid to subcontractors",
+    "footer": "51.4% of the $11.58 million billed so far went to certified small businesses. The goal is 30%.",
+    "actions": [
+     {
+      "id": "sub-CC-100",
+      "args": {
+       "p_cc": "CC-100"
+      },
+      "call": "save_sub_payment",
+      "done": "Saved.",
+      "label": "Enter a payment",
+      "title": "Paid by Gulf Coast Builders (demo)",
+      "fields": [
+       {
+        "arg": "p_month",
+        "help": "Any day in the month.",
+        "kind": "date",
+        "name": "p_month",
+        "label": "Month",
+        "value": "2026-11-01",
+        "required": true
+       },
+       {
+        "arg": "p_firm",
+        "kind": "text",
+        "name": "p_firm",
+        "label": "Subcontractor",
+        "required": true
+       },
+       {
+        "as": "number",
+        "arg": "p_amount",
+        "kind": "number",
+        "name": "p_amount",
+        "label": "Paid that month",
+        "required": true
+       },
+       {
+        "arg": "p_work",
+        "kind": "text",
+        "name": "p_work",
+        "label": "Work",
+        "required": false
+       },
+       {
+        "as": "bool",
+        "arg": "p_small",
+        "kind": "yesno",
+        "name": "p_small",
+        "label": "Certified small business?",
+        "value": "No",
+        "required": false
+       },
+       {
+        "arg": "p_certificate",
+        "kind": "text",
+        "name": "p_certificate",
+        "when": {
+         "is": "Yes",
+         "field": "p_small"
+        },
+        "label": "Who certified it, and the number",
+        "required": false
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "projects/Daily reports": {
+  "ref": "CP-DEMO1",
+  "pick": {
+   "ref": "CP-DEMO1",
+   "label": "Project",
+   "options": [
+    {
+     "label": "Cypress Creek roof replacement",
+     "value": "CP-DEMO3"
+    },
+    {
+     "label": "District-wide camera upgrade",
+     "value": "CP-DEMO4"
+    },
+    {
+     "label": "Lakeview Middle classroom addition",
+     "value": "CP-DEMO2"
+    },
+    {
+     "label": "Riverbend Elementary renovation",
+     "value": "CP-DEMO1"
+    }
+   ]
+  },
+  "intro": "One report a day for each firm. Once it is signed it never changes; what someone learns later goes under it as a note.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "label": "People on site",
+    "value": "24",
+    "detail": "On Dec 21, 2026"
+   },
+   {
+    "label": "Hours worked, 30 days",
+    "value": "1,728"
+   },
+   {
+    "tone": "warn",
+    "label": "Hours lost, 30 days",
+    "value": "9"
+   },
+   {
+    "tone": "warn",
+    "label": "Not signed yet",
+    "value": "1"
+   }
+  ],
+  "screen": "Daily reports",
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_client": "{new}",
+     "p_project": "CP-DEMO1"
+    },
+    "call": "save_field_report",
+    "done": "Saved. Sign it when it is finished.",
+    "label": "Write today's report",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_day",
+      "kind": "date",
+      "name": "p_day",
+      "label": "Day",
+      "value": "2026-12-22",
+      "required": true
+     },
+     {
+      "arg": "p_cc",
+      "kind": "choice",
+      "name": "p_cc",
+      "none": "The district's own report",
+      "label": "Firm",
+      "options": [
+       {
+        "label": "Gulf Coast Builders (demo)",
+        "value": "CC-100"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_fields.weather",
+      "kind": "text",
+      "name": "weather",
+      "label": "Weather",
+      "required": false
+     },
+     {
+      "arg": "p_fields.high",
+      "kind": "number",
+      "name": "high",
+      "label": "High, degrees",
+      "required": false
+     },
+     {
+      "arg": "p_fields.low",
+      "kind": "number",
+      "name": "low",
+      "label": "Low, degrees",
+      "required": false
+     },
+     {
+      "arg": "p_fields.work",
+      "kind": "long",
+      "name": "work",
+      "label": "Work done",
+      "required": true
+     },
+     {
+      "arg": "p_fields.crews",
+      "help": "One a line: trade, people, hours. For example: Concrete, 12, 96",
+      "kind": "long",
+      "name": "crews",
+      "label": "Crews",
+      "required": false
+     },
+     {
+      "arg": "p_fields.equipment",
+      "help": "One a line: what, how many. For example: Crane, 1",
+      "kind": "long",
+      "name": "equipment",
+      "label": "Equipment",
+      "required": false
+     },
+     {
+      "arg": "p_fields.deliveries",
+      "help": "One a line: what, how many.",
+      "kind": "long",
+      "name": "deliveries",
+      "label": "Deliveries",
+      "required": false
+     },
+     {
+      "arg": "p_fields.delays",
+      "kind": "long",
+      "name": "delays",
+      "label": "Delays",
+      "required": false
+     },
+     {
+      "arg": "p_fields.delay_hours",
+      "kind": "number",
+      "name": "delay_hours",
+      "label": "Hours lost",
+      "required": false
+     },
+     {
+      "arg": "p_fields.safety",
+      "help": "Anything unsafe, or a near miss.",
+      "kind": "long",
+      "name": "safety",
+      "label": "Safety",
+      "required": false
+     },
+     {
+      "arg": "p_fields.visitors",
+      "kind": "text",
+      "name": "visitors",
+      "label": "Visitors",
+      "required": false
+     }
+    ],
+    "offline": true
+   }
+  ],
+  "allowed": true,
+  "offline": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "DR-108",
+      "body": "Poured the ramp at the bus loop. Primed the east classrooms.",
+      "tone": "warn",
+      "facts": [
+       [
+        "High and low",
+        "68 and 46 degrees"
+       ],
+       [
+        "Delays",
+        "Rain kept the crew off the bus loop until noon."
+       ],
+       [
+        "Hours lost",
+        "3"
+       ],
+       [
+        "Written by",
+        "Demo Construction Director"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Drywall",
+        "value": "11 people, 88 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Electrical",
+        "value": "6 people, 48 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Carpentry",
+        "value": "4 people, 32 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Plumbing",
+        "value": "3 people, 24 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Scissor lift",
+        "value": "3",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Forklift",
+        "value": "1",
+        "detail": "Equipment"
+       }
+      ],
+      "title": "Dec 21, 2026",
+      "detail": "Gulf Coast Builders (demo) · 24 people · Rain in the morning",
+      "status": "Not signed yet",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_cc": "CC-100",
+         "p_day": "2026-12-21",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_field_report",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_fields.weather",
+          "kind": "text",
+          "name": "weather",
+          "label": "Weather",
+          "value": "Rain in the morning",
+          "required": false
+         },
+         {
+          "arg": "p_fields.high",
+          "kind": "number",
+          "name": "high",
+          "label": "High, degrees",
+          "value": "68",
+          "required": false
+         },
+         {
+          "arg": "p_fields.low",
+          "kind": "number",
+          "name": "low",
+          "label": "Low, degrees",
+          "value": "46",
+          "required": false
+         },
+         {
+          "arg": "p_fields.work",
+          "kind": "long",
+          "name": "work",
+          "label": "Work done",
+          "value": "Poured the ramp at the bus loop. Primed the east classrooms.",
+          "required": true
+         },
+         {
+          "arg": "p_fields.crews",
+          "help": "One a line: trade, people, hours. For example: Concrete, 12, 96",
+          "kind": "long",
+          "name": "crews",
+          "label": "Crews",
+          "value": "Drywall, 11, 88\nElectrical, 6, 48\nCarpentry, 4, 32\nPlumbing, 3, 24",
+          "required": false
+         },
+         {
+          "arg": "p_fields.equipment",
+          "help": "One a line: what, how many. For example: Crane, 1",
+          "kind": "long",
+          "name": "equipment",
+          "label": "Equipment",
+          "value": "Scissor lift, 3\nForklift, 1",
+          "required": false
+         },
+         {
+          "arg": "p_fields.deliveries",
+          "help": "One a line: what, how many.",
+          "kind": "long",
+          "name": "deliveries",
+          "label": "Deliveries",
+          "required": false
+         },
+         {
+          "arg": "p_fields.delays",
+          "kind": "long",
+          "name": "delays",
+          "label": "Delays",
+          "value": "Rain kept the crew off the bus loop until noon.",
+          "required": false
+         },
+         {
+          "arg": "p_fields.delay_hours",
+          "kind": "number",
+          "name": "delay_hours",
+          "label": "Hours lost",
+          "value": "3",
+          "required": false
+         },
+         {
+          "arg": "p_fields.safety",
+          "help": "Anything unsafe, or a near miss.",
+          "kind": "long",
+          "name": "safety",
+          "label": "Safety",
+          "required": false
+         },
+         {
+          "arg": "p_fields.visitors",
+          "kind": "text",
+          "name": "visitors",
+          "label": "Visitors",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "photo",
+        "args": {
+         "p_ref": "DR-108",
+         "p_about": "report"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a photo or file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it shows",
+          "required": false
+         }
+        ],
+        "document_kind": "site_photo"
+       },
+       {
+        "id": "sign",
+        "args": {
+         "p_id": "DR-108"
+        },
+        "call": "sign_field_report",
+        "done": "Signed.",
+        "label": "Sign it",
+        "style": "primary",
+        "fields": [],
+        "confirm": "Sign this report? After that it never changes."
+       }
+      ]
+     },
+     {
+      "id": "DR-107",
+      "body": "Ran conduit above the ceiling grid in the library. Taped drywall in rooms 104 to 108.",
+      "tone": "ok",
+      "facts": [
+       [
+        "High and low",
+        "61 and 41 degrees"
+       ],
+       [
+        "Written by",
+        "Demo Construction Director"
+       ],
+       [
+        "Signed",
+        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Drywall",
+        "value": "10 people, 80 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Electrical",
+        "value": "6 people, 48 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Carpentry",
+        "value": "4 people, 32 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Plumbing",
+        "value": "3 people, 24 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Scissor lift",
+        "value": "3",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Forklift",
+        "value": "1",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Ceiling grid",
+        "value": "40",
+        "detail": "Delivery"
+       }
+      ],
+      "title": "Dec 18, 2026",
+      "detail": "Gulf Coast Builders (demo) · 23 people · Cloudy",
+      "status": "Signed",
+      "actions": [
+       {
+        "id": "note",
+        "args": {
+         "p_id": "DR-107"
+        },
+        "call": "add_field_report_note",
+        "done": "Added.",
+        "label": "Add a note",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "DR-106",
+      "body": "Hung drywall in the east classrooms. Set door frames in the main corridor.",
+      "tone": "ok",
+      "facts": [
+       [
+        "High and low",
+        "69 and 45 degrees"
+       ],
+       [
+        "Written by",
+        "Demo Construction Director"
+       ],
+       [
+        "Signed",
+        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Drywall",
+        "value": "12 people, 96 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Electrical",
+        "value": "6 people, 48 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Carpentry",
+        "value": "4 people, 32 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Plumbing",
+        "value": "3 people, 24 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Scissor lift",
+        "value": "3",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Forklift",
+        "value": "1",
+        "detail": "Equipment"
+       }
+      ],
+      "title": "Dec 17, 2026",
+      "detail": "Gulf Coast Builders (demo) · 25 people · Clear",
+      "status": "Signed",
+      "actions": [
+       {
+        "id": "note",
+        "args": {
+         "p_id": "DR-106"
+        },
+        "call": "add_field_report_note",
+        "done": "Added.",
+        "label": "Add a note",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "DR-105",
+      "body": "Set the rooftop unit curbs. Started ceiling grid in rooms 101 to 103.",
+      "tone": "ok",
+      "facts": [
+       [
+        "High and low",
+        "62 and 49 degrees"
+       ],
+       [
+        "Written by",
+        "Demo Construction Director"
+       ],
+       [
+        "Signed",
+        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Drywall",
+        "value": "11 people, 88 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Electrical",
+        "value": "6 people, 48 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Carpentry",
+        "value": "4 people, 32 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Plumbing",
+        "value": "3 people, 24 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Scissor lift",
+        "value": "3",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Forklift",
+        "value": "1",
+        "detail": "Equipment"
+       }
+      ],
+      "title": "Dec 16, 2026",
+      "detail": "Gulf Coast Builders (demo) · 24 people · Clear and cold",
+      "status": "Signed",
+      "actions": [
+       {
+        "id": "note",
+        "args": {
+         "p_id": "DR-105"
+        },
+        "call": "add_field_report_note",
+        "done": "Added.",
+        "label": "Add a note",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "DR-104",
+      "body": "Poured the ramp at the bus loop. Primed the east classrooms.",
+      "tone": "warn",
+      "facts": [
+       [
+        "High and low",
+        "70 and 44 degrees"
+       ],
+       [
+        "Delays",
+        "Rain kept the crew off the bus loop until noon."
+       ],
+       [
+        "Hours lost",
+        "3"
+       ],
+       [
+        "Visitors",
+        "City inspector"
+       ],
+       [
+        "Written by",
+        "Demo Construction Director"
+       ],
+       [
+        "Signed",
+        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Drywall",
+        "value": "10 people, 80 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Electrical",
+        "value": "6 people, 48 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Carpentry",
+        "value": "4 people, 32 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Plumbing",
+        "value": "3 people, 24 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Scissor lift",
+        "value": "3",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Forklift",
+        "value": "1",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Ceiling grid",
+        "value": "40",
+        "detail": "Delivery"
+       }
+      ],
+      "title": "Dec 15, 2026",
+      "detail": "Gulf Coast Builders (demo) · 23 people · Rain in the morning",
+      "status": "3 hours lost",
+      "actions": [
+       {
+        "id": "note",
+        "args": {
+         "p_id": "DR-104"
+        },
+        "call": "add_field_report_note",
+        "done": "Added.",
+        "label": "Add a note",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "DR-103",
+      "body": "Ran conduit above the ceiling grid in the library. Taped drywall in rooms 104 to 108.",
+      "tone": "ok",
+      "facts": [
+       [
+        "High and low",
+        "63 and 48 degrees"
+       ],
+       [
+        "Written by",
+        "Demo Construction Director"
+       ],
+       [
+        "Signed",
+        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Drywall",
+        "value": "12 people, 96 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Electrical",
+        "value": "6 people, 48 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Carpentry",
+        "value": "4 people, 32 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Plumbing",
+        "value": "3 people, 24 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Scissor lift",
+        "value": "3",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Forklift",
+        "value": "1",
+        "detail": "Equipment"
+       }
+      ],
+      "title": "Dec 14, 2026",
+      "detail": "Gulf Coast Builders (demo) · 25 people · Cloudy",
+      "status": "Signed",
+      "actions": [
+       {
+        "id": "note",
+        "args": {
+         "p_id": "DR-103"
+        },
+        "call": "add_field_report_note",
+        "done": "Added.",
+        "label": "Add a note",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "DR-102",
+      "body": "Set the rooftop unit curbs. Started ceiling grid in rooms 101 to 103.",
+      "tone": "ok",
+      "facts": [
+       [
+        "High and low",
+        "64 and 47 degrees"
+       ],
+       [
+        "Written by",
+        "Demo Construction Director"
+       ],
+       [
+        "Signed",
+        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Drywall",
+        "value": "10 people, 80 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Electrical",
+        "value": "6 people, 48 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Carpentry",
+        "value": "4 people, 32 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Plumbing",
+        "value": "3 people, 24 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Scissor lift",
+        "value": "3",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Forklift",
+        "value": "1",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Ceiling grid",
+        "value": "40",
+        "detail": "Delivery"
+       }
+      ],
+      "title": "Dec 10, 2026",
+      "detail": "Gulf Coast Builders (demo) · 23 people · Clear and cold",
+      "status": "Signed",
+      "actions": [
+       {
+        "id": "note",
+        "args": {
+         "p_id": "DR-102"
+        },
+        "call": "add_field_report_note",
+        "done": "Added.",
+        "label": "Add a note",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "DR-101",
+      "body": "Poured the ramp at the bus loop. Primed the east classrooms.",
+      "tone": "warn",
+      "facts": [
+       [
+        "High and low",
+        "72 and 42 degrees"
+       ],
+       [
+        "Delays",
+        "Rain kept the crew off the bus loop until noon."
+       ],
+       [
+        "Hours lost",
+        "3"
+       ],
+       [
+        "Written by",
+        "Demo Construction Director"
+       ],
+       [
+        "Signed",
+        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Drywall",
+        "value": "12 people, 96 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Electrical",
+        "value": "6 people, 48 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Carpentry",
+        "value": "4 people, 32 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Plumbing",
+        "value": "3 people, 24 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Scissor lift",
+        "value": "3",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Forklift",
+        "value": "1",
+        "detail": "Equipment"
+       }
+      ],
+      "title": "Dec 9, 2026",
+      "detail": "Gulf Coast Builders (demo) · 25 people · Rain in the morning",
+      "status": "3 hours lost",
+      "actions": [
+       {
+        "id": "note",
+        "args": {
+         "p_id": "DR-101"
+        },
+        "call": "add_field_report_note",
+        "done": "Added.",
+        "label": "Add a note",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "DR-100",
+      "body": "Ran conduit above the ceiling grid in the library. Taped drywall in rooms 104 to 108.",
+      "tone": "ok",
+      "facts": [
+       [
+        "High and low",
+        "65 and 46 degrees"
+       ],
+       [
+        "Visitors",
+        "City inspector"
+       ],
+       [
+        "Written by",
+        "Demo Construction Director"
+       ],
+       [
+        "Signed",
+        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Drywall",
+        "value": "11 people, 88 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Electrical",
+        "value": "6 people, 48 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Carpentry",
+        "value": "4 people, 32 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Plumbing",
+        "value": "3 people, 24 hours",
+        "detail": "Crew"
+       },
+       {
+        "title": "Scissor lift",
+        "value": "3",
+        "detail": "Equipment"
+       },
+       {
+        "title": "Forklift",
+        "value": "1",
+        "detail": "Equipment"
+       }
+      ],
+      "title": "Dec 8, 2026",
+      "detail": "Gulf Coast Builders (demo) · 24 people · Cloudy",
+      "status": "Signed",
+      "actions": [
+       {
+        "id": "note",
+        "args": {
+         "p_id": "DR-100"
+        },
+        "call": "add_field_report_note",
+        "done": "Added.",
+        "label": "Add a note",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "No reports yet.",
+    "title": "Reports"
+   },
+   {
+    "rows": [
+     {
+      "id": "m2026-12-11CC-100",
+      "title": "Dec 11, 2026",
+      "detail": "Gulf Coast Builders (demo)"
+     }
+    ],
+    "empty": "Every work day of the last two weeks has a report.",
+    "title": "Work days with no report",
+    "footer": "The last two weeks, Monday to Friday, after a firm's first report."
+   }
+  ]
+ },
+ "projects/Drawings": {
+  "ref": "CP-DEMO1",
+  "pick": {
+   "ref": "CP-DEMO1",
+   "label": "Project",
+   "options": [
+    {
+     "label": "Cypress Creek roof replacement",
+     "value": "CP-DEMO3"
+    },
+    {
+     "label": "District-wide camera upgrade",
+     "value": "CP-DEMO4"
+    },
+    {
+     "label": "Lakeview Middle classroom addition",
+     "value": "CP-DEMO2"
+    },
+    {
+     "label": "Riverbend Elementary renovation",
+     "value": "CP-DEMO1"
+    }
+   ]
+  },
+  "intro": "The newest issue of every sheet. Open one to read it, mark it, or pin a question or a punch item to a place on it.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "label": "Sheets",
+    "value": "3"
+   },
+   {
+    "label": "Newest issue",
+    "value": "Dec 2, 2026"
+   },
+   {
+    "label": "Open questions and items pinned",
+    "value": "2"
+   }
+  ],
+  "screen": "Drawings",
+  "search": {
+   "q": null,
+   "prompt": "Find a sheet by number or title"
+  },
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_project": "CP-DEMO1"
+    },
+    "call": "add_drawing_sheet",
+    "done": "{say}",
+    "kind": "attach",
+    "intro": "One PDF for each sheet, up to 10 MB.",
+    "label": "Add a sheet",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_number",
+      "help": "As printed on the sheet, like A-101.",
+      "kind": "text",
+      "name": "p_number",
+      "label": "Sheet number",
+      "required": true
+     },
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Title",
+      "required": true
+     },
+     {
+      "arg": "p_discipline",
+      "kind": "choice",
+      "name": "p_discipline",
+      "label": "Discipline",
+      "value": "Architectural",
+      "options": [
+       {
+        "label": "General",
+        "value": "General"
+       },
+       {
+        "label": "Civil",
+        "value": "Civil"
+       },
+       {
+        "label": "Landscape",
+        "value": "Landscape"
+       },
+       {
+        "label": "Structural",
+        "value": "Structural"
+       },
+       {
+        "label": "Architectural",
+        "value": "Architectural"
+       },
+       {
+        "label": "Interiors",
+        "value": "Interiors"
+       },
+       {
+        "label": "Equipment",
+        "value": "Equipment"
+       },
+       {
+        "label": "Fire protection",
+        "value": "Fire protection"
+       },
+       {
+        "label": "Plumbing",
+        "value": "Plumbing"
+       },
+       {
+        "label": "Mechanical",
+        "value": "Mechanical"
+       },
+       {
+        "label": "Electrical",
+        "value": "Electrical"
+       },
+       {
+        "label": "Technology",
+        "value": "Technology"
+       },
+       {
+        "label": "Other",
+        "value": "Other"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_issue",
+      "help": "Like Issued for construction, or Addendum 2.",
+      "kind": "text",
+      "name": "p_issue",
+      "label": "Issue",
+      "required": true
+     },
+     {
+      "arg": "p_issued_on",
+      "kind": "date",
+      "name": "p_issued_on",
+      "label": "Issued on",
+      "required": true
+     },
+     {
+      "as": "bool",
+      "arg": "p_shared",
+      "kind": "yesno",
+      "name": "p_shared",
+      "label": "Let the project's contractors see it?",
+      "value": "Yes",
+      "required": false
+     }
+    ],
+    "document_kind": "drawing"
+   },
+   {
+    "id": "model",
+    "args": {
+     "p_project": "CP-DEMO1"
+    },
+    "call": "save_model_link",
+    "done": "Added.",
+    "label": "Add a model link",
+    "fields": [
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Name",
+      "required": true
+     },
+     {
+      "arg": "p_link",
+      "kind": "url",
+      "name": "p_link",
+      "label": "Web address",
+      "required": true
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "b5fd36b9-2f74-45c3-a690-b1407ea1f7e6",
+      "open": {
+       "ref": "sheet:b5fd36b9-2f74-45c3-a690-b1407ea1f7e6"
+      },
+      "title": "C-100 Site and paving plan",
+      "detail": "Issued for construction, Aug 24, 2026"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "Civil"
+   },
+   {
+    "rows": [
+     {
+      "id": "55d97d29-cb29-471a-8bb6-e756733645c2",
+      "open": {
+       "ref": "sheet:55d97d29-cb29-471a-8bb6-e756733645c2"
+      },
+      "tone": "warn",
+      "title": "A-101 First floor plan, east wing",
+      "detail": "Addendum 2, Dec 2, 2026",
+      "status": "2 open pins"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "Architectural"
+   },
+   {
+    "rows": [
+     {
+      "id": "5797f2e8-f539-4a59-bbeb-2f05bd210982",
+      "open": {
+       "ref": "sheet:5797f2e8-f539-4a59-bbeb-2f05bd210982"
+      },
+      "title": "E-101 First floor power plan",
+      "detail": "Issued for construction, Aug 24, 2026"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "Electrical"
+   },
+   {
+    "rows": [
+     {
+      "id": "d3d695f1-e2b2-44ac-9f6e-749ed3ca31b5",
+      "link": "https://k12stack.org",
+      "title": "East wing model (demo)",
+      "actions": [
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "d3d695f1-e2b2-44ac-9f6e-749ed3ca31b5"
+        },
+        "call": "remove_model_link",
+        "done": "Taken out.",
+        "label": "Take it out",
+        "fields": [],
+        "confirm": "Take this link out?"
+       }
+      ],
+      "link_label": "Open the model"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "Models"
+   }
+  ]
+ },
+ "projects/Materials": {
+  "ref": "CP-DEMO1",
+  "pick": {
+   "ref": "CP-DEMO1",
+   "label": "Project",
+   "options": [
+    {
+     "label": "Cypress Creek roof replacement",
+     "value": "CP-DEMO3"
+    },
+    {
+     "label": "District-wide camera upgrade",
+     "value": "CP-DEMO4"
+    },
+    {
+     "label": "Lakeview Middle classroom addition",
+     "value": "CP-DEMO2"
+    },
+    {
+     "label": "Riverbend Elementary renovation",
+     "value": "CP-DEMO1"
+    }
+   ]
+  },
+  "intro": "Materials that take time to arrive, and the last day each can be ordered.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "label": "Being tracked",
+    "value": "4"
+   },
+   {
+    "tone": "bad",
+    "label": "Need attention",
+    "value": "1"
+   },
+   {
+    "label": "Next to order",
+    "value": "Dec 27, 2026"
+   }
+  ],
+  "screen": "Materials",
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_project": "CP-DEMO1"
+    },
+    "call": "save_site_material",
+    "done": "Added.",
+    "label": "Add a material",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_item",
+      "kind": "text",
+      "name": "p_item",
+      "label": "Material",
+      "required": true
+     },
+     {
+      "arg": "p_submittal",
+      "kind": "choice",
+      "name": "p_submittal",
+      "none": "None",
+      "label": "Submittal",
+      "options": [
+       {
+        "label": "SUB-100, Cast-in-place concrete mix designs",
+        "value": "SUB-100"
+       },
+       {
+        "label": "SUB-101, Structural steel shop drawings",
+        "value": "SUB-101"
+       },
+       {
+        "label": "SUB-102, TPO roofing system and warranty",
+        "value": "SUB-102"
+       },
+       {
+        "label": "SUB-103, Door hardware schedule",
+        "value": "SUB-103"
+       },
+       {
+        "label": "SUB-104, Packaged rooftop units",
+        "value": "SUB-104"
+       },
+       {
+        "label": "SUB-105, Luxury vinyl tile",
+        "value": "SUB-105"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_cc",
+      "kind": "choice",
+      "name": "p_cc",
+      "none": "The district buys it",
+      "label": "Firm",
+      "options": [
+       {
+        "label": "Gulf Coast Builders (demo)",
+        "value": "CC-100"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_needed_on",
+      "kind": "date",
+      "name": "p_needed_on",
+      "label": "Needed on site",
+      "required": false
+     },
+     {
+      "as": "number",
+      "arg": "p_lead_weeks",
+      "kind": "number",
+      "name": "p_lead_weeks",
+      "label": "Weeks from order to delivery",
+      "required": false
+     },
+     {
+      "arg": "p_ordered_on",
+      "kind": "date",
+      "name": "p_ordered_on",
+      "label": "Ordered",
+      "required": false
+     },
+     {
+      "arg": "p_expected_on",
+      "kind": "date",
+      "name": "p_expected_on",
+      "label": "Expected",
+      "required": false
+     },
+     {
+      "arg": "p_delivered_on",
+      "kind": "date",
+      "name": "p_delivered_on",
+      "label": "Delivered",
+      "required": false
+     },
+     {
+      "arg": "p_note",
+      "kind": "long",
+      "name": "p_note",
+      "label": "Note",
+      "required": false
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "96c25aff-4631-4065-97bf-ab1918293531",
+      "tone": "bad",
+      "facts": [
+       [
+        "Weeks from order to delivery",
+        "18"
+       ],
+       [
+        "Ordered",
+        "Nov 2, 2026"
+       ],
+       [
+        "Expected",
+        "Mar 6, 2027"
+       ],
+       [
+        "Note",
+        "The maker moved the ship date by two weeks."
+       ]
+      ],
+      "title": "Packaged rooftop units",
+      "detail": "Gulf Coast Builders (demo) · Needed Feb 20, 2027 · SUB-104, submitted",
+      "status": "Comes after it is needed",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "96c25aff-4631-4065-97bf-ab1918293531",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_site_material",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_item",
+          "kind": "text",
+          "name": "p_item",
+          "label": "Material",
+          "value": "Packaged rooftop units",
+          "required": true
+         },
+         {
+          "arg": "p_submittal",
+          "kind": "choice",
+          "name": "p_submittal",
+          "none": "None",
+          "label": "Submittal",
+          "value": "SUB-104",
+          "options": [
+           {
+            "label": "SUB-100, Cast-in-place concrete mix designs",
+            "value": "SUB-100"
+           },
+           {
+            "label": "SUB-101, Structural steel shop drawings",
+            "value": "SUB-101"
+           },
+           {
+            "label": "SUB-102, TPO roofing system and warranty",
+            "value": "SUB-102"
+           },
+           {
+            "label": "SUB-103, Door hardware schedule",
+            "value": "SUB-103"
+           },
+           {
+            "label": "SUB-104, Packaged rooftop units",
+            "value": "SUB-104"
+           },
+           {
+            "label": "SUB-105, Luxury vinyl tile",
+            "value": "SUB-105"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_cc",
+          "kind": "choice",
+          "name": "p_cc",
+          "none": "The district buys it",
+          "label": "Firm",
+          "value": "CC-100",
+          "options": [
+           {
+            "label": "Gulf Coast Builders (demo)",
+            "value": "CC-100"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_needed_on",
+          "kind": "date",
+          "name": "p_needed_on",
+          "label": "Needed on site",
+          "value": "2027-02-20",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_lead_weeks",
+          "kind": "number",
+          "name": "p_lead_weeks",
+          "label": "Weeks from order to delivery",
+          "value": "18",
+          "required": false
+         },
+         {
+          "arg": "p_ordered_on",
+          "kind": "date",
+          "name": "p_ordered_on",
+          "label": "Ordered",
+          "value": "2026-11-02",
+          "required": false
+         },
+         {
+          "arg": "p_expected_on",
+          "kind": "date",
+          "name": "p_expected_on",
+          "label": "Expected",
+          "value": "2027-03-06",
+          "required": false
+         },
+         {
+          "arg": "p_delivered_on",
+          "kind": "date",
+          "name": "p_delivered_on",
+          "label": "Delivered",
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "value": "The maker moved the ship date by two weeks.",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ac5a8c39-50e4-4567-ae75-30f610c6bd84",
+      "tone": "warn",
+      "facts": [
+       [
+        "Order by",
+        "Dec 27, 2026"
+       ],
+       [
+        "Weeks from order to delivery",
+        "10"
+       ]
+      ],
+      "title": "Door hardware for the secure vestibule",
+      "detail": "Gulf Coast Builders (demo) · Needed Mar 7, 2027 · SUB-103, submitted",
+      "status": "Order within two weeks",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "ac5a8c39-50e4-4567-ae75-30f610c6bd84",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_site_material",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_item",
+          "kind": "text",
+          "name": "p_item",
+          "label": "Material",
+          "value": "Door hardware for the secure vestibule",
+          "required": true
+         },
+         {
+          "arg": "p_submittal",
+          "kind": "choice",
+          "name": "p_submittal",
+          "none": "None",
+          "label": "Submittal",
+          "value": "SUB-103",
+          "options": [
+           {
+            "label": "SUB-100, Cast-in-place concrete mix designs",
+            "value": "SUB-100"
+           },
+           {
+            "label": "SUB-101, Structural steel shop drawings",
+            "value": "SUB-101"
+           },
+           {
+            "label": "SUB-102, TPO roofing system and warranty",
+            "value": "SUB-102"
+           },
+           {
+            "label": "SUB-103, Door hardware schedule",
+            "value": "SUB-103"
+           },
+           {
+            "label": "SUB-104, Packaged rooftop units",
+            "value": "SUB-104"
+           },
+           {
+            "label": "SUB-105, Luxury vinyl tile",
+            "value": "SUB-105"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_cc",
+          "kind": "choice",
+          "name": "p_cc",
+          "none": "The district buys it",
+          "label": "Firm",
+          "value": "CC-100",
+          "options": [
+           {
+            "label": "Gulf Coast Builders (demo)",
+            "value": "CC-100"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_needed_on",
+          "kind": "date",
+          "name": "p_needed_on",
+          "label": "Needed on site",
+          "value": "2027-03-07",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_lead_weeks",
+          "kind": "number",
+          "name": "p_lead_weeks",
+          "label": "Weeks from order to delivery",
+          "value": "10",
+          "required": false
+         },
+         {
+          "arg": "p_ordered_on",
+          "kind": "date",
+          "name": "p_ordered_on",
+          "label": "Ordered",
+          "required": false
+         },
+         {
+          "arg": "p_expected_on",
+          "kind": "date",
+          "name": "p_expected_on",
+          "label": "Expected",
+          "required": false
+         },
+         {
+          "arg": "p_delivered_on",
+          "kind": "date",
+          "name": "p_delivered_on",
+          "label": "Delivered",
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "7f3fffbf-0ba5-4650-a18b-17c5547dd256",
+      "tone": "",
+      "facts": [
+       [
+        "Weeks from order to delivery",
+        "5"
+       ],
+       [
+        "Ordered",
+        "Dec 12, 2026"
+       ],
+       [
+        "Expected",
+        "Jan 15, 2027"
+       ]
+      ],
+      "title": "Luxury vinyl tile",
+      "detail": "Gulf Coast Builders (demo) · Needed Jan 31, 2027 · SUB-105, approved",
+      "status": "Ordered",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "7f3fffbf-0ba5-4650-a18b-17c5547dd256",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_site_material",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_item",
+          "kind": "text",
+          "name": "p_item",
+          "label": "Material",
+          "value": "Luxury vinyl tile",
+          "required": true
+         },
+         {
+          "arg": "p_submittal",
+          "kind": "choice",
+          "name": "p_submittal",
+          "none": "None",
+          "label": "Submittal",
+          "value": "SUB-105",
+          "options": [
+           {
+            "label": "SUB-100, Cast-in-place concrete mix designs",
+            "value": "SUB-100"
+           },
+           {
+            "label": "SUB-101, Structural steel shop drawings",
+            "value": "SUB-101"
+           },
+           {
+            "label": "SUB-102, TPO roofing system and warranty",
+            "value": "SUB-102"
+           },
+           {
+            "label": "SUB-103, Door hardware schedule",
+            "value": "SUB-103"
+           },
+           {
+            "label": "SUB-104, Packaged rooftop units",
+            "value": "SUB-104"
+           },
+           {
+            "label": "SUB-105, Luxury vinyl tile",
+            "value": "SUB-105"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_cc",
+          "kind": "choice",
+          "name": "p_cc",
+          "none": "The district buys it",
+          "label": "Firm",
+          "value": "CC-100",
+          "options": [
+           {
+            "label": "Gulf Coast Builders (demo)",
+            "value": "CC-100"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_needed_on",
+          "kind": "date",
+          "name": "p_needed_on",
+          "label": "Needed on site",
+          "value": "2027-01-31",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_lead_weeks",
+          "kind": "number",
+          "name": "p_lead_weeks",
+          "label": "Weeks from order to delivery",
+          "value": "5",
+          "required": false
+         },
+         {
+          "arg": "p_ordered_on",
+          "kind": "date",
+          "name": "p_ordered_on",
+          "label": "Ordered",
+          "value": "2026-12-12",
+          "required": false
+         },
+         {
+          "arg": "p_expected_on",
+          "kind": "date",
+          "name": "p_expected_on",
+          "label": "Expected",
+          "value": "2027-01-15",
+          "required": false
+         },
+         {
+          "arg": "p_delivered_on",
+          "kind": "date",
+          "name": "p_delivered_on",
+          "label": "Delivered",
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "44b51f51-88bf-476e-afc2-622a89db2fe0",
+      "tone": "ok",
+      "facts": [
+       [
+        "Weeks from order to delivery",
+        "12"
+       ],
+       [
+        "Ordered",
+        "Aug 14, 2026"
+       ],
+       [
+        "Expected",
+        "Nov 18, 2026"
+       ],
+       [
+        "Delivered",
+        "Nov 17, 2026"
+       ]
+      ],
+      "title": "Structural steel",
+      "detail": "Gulf Coast Builders (demo) · Needed Nov 22, 2026 · SUB-101, approved as noted",
+      "status": "Delivered",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "44b51f51-88bf-476e-afc2-622a89db2fe0",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_site_material",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_item",
+          "kind": "text",
+          "name": "p_item",
+          "label": "Material",
+          "value": "Structural steel",
+          "required": true
+         },
+         {
+          "arg": "p_submittal",
+          "kind": "choice",
+          "name": "p_submittal",
+          "none": "None",
+          "label": "Submittal",
+          "value": "SUB-101",
+          "options": [
+           {
+            "label": "SUB-100, Cast-in-place concrete mix designs",
+            "value": "SUB-100"
+           },
+           {
+            "label": "SUB-101, Structural steel shop drawings",
+            "value": "SUB-101"
+           },
+           {
+            "label": "SUB-102, TPO roofing system and warranty",
+            "value": "SUB-102"
+           },
+           {
+            "label": "SUB-103, Door hardware schedule",
+            "value": "SUB-103"
+           },
+           {
+            "label": "SUB-104, Packaged rooftop units",
+            "value": "SUB-104"
+           },
+           {
+            "label": "SUB-105, Luxury vinyl tile",
+            "value": "SUB-105"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_cc",
+          "kind": "choice",
+          "name": "p_cc",
+          "none": "The district buys it",
+          "label": "Firm",
+          "value": "CC-100",
+          "options": [
+           {
+            "label": "Gulf Coast Builders (demo)",
+            "value": "CC-100"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_needed_on",
+          "kind": "date",
+          "name": "p_needed_on",
+          "label": "Needed on site",
+          "value": "2026-11-22",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_lead_weeks",
+          "kind": "number",
+          "name": "p_lead_weeks",
+          "label": "Weeks from order to delivery",
+          "value": "12",
+          "required": false
+         },
+         {
+          "arg": "p_ordered_on",
+          "kind": "date",
+          "name": "p_ordered_on",
+          "label": "Ordered",
+          "value": "2026-08-14",
+          "required": false
+         },
+         {
+          "arg": "p_expected_on",
+          "kind": "date",
+          "name": "p_expected_on",
+          "label": "Expected",
+          "value": "2026-11-18",
+          "required": false
+         },
+         {
+          "arg": "p_delivered_on",
+          "kind": "date",
+          "name": "p_delivered_on",
+          "label": "Delivered",
+          "value": "2026-11-17",
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "No materials yet.",
+    "title": "Materials"
+   }
+  ]
+ },
+ "projects/Site items": {
+  "ref": "CP-DEMO1",
+  "pick": {
+   "ref": "CP-DEMO1",
+   "label": "Project",
+   "options": [
+    {
+     "label": "Cypress Creek roof replacement",
+     "value": "CP-DEMO3"
+    },
+    {
+     "label": "District-wide camera upgrade",
+     "value": "CP-DEMO4"
+    },
+    {
+     "label": "Lakeview Middle classroom addition",
+     "value": "CP-DEMO2"
+    },
+    {
+     "label": "Riverbend Elementary renovation",
+     "value": "CP-DEMO1"
+    }
+   ]
+  },
+  "intro": "What people found on the job: an observation, an issue or a punch item. One person marks it fixed and another closes it.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "label": "Open",
+    "value": "6"
+   },
+   {
+    "tone": "bad",
+    "label": "Late",
+    "value": "1"
+   },
+   {
+    "tone": "warn",
+    "label": "Waiting for a check",
+    "value": "2"
+   },
+   {
+    "label": "Days to close, on average",
+    "value": "4"
+   }
+  ],
+  "screen": "Site items",
+  "search": {
+   "q": null,
+   "prompt": "Find by words, room or firm"
+  },
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_client": "{new}",
+     "p_project": "CP-DEMO1"
+    },
+    "call": "save_field_item",
+    "done": "Added.",
+    "label": "Add an item",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_kind",
+      "kind": "choice",
+      "name": "p_kind",
+      "label": "What is it?",
+      "value": "Punch item",
+      "options": [
+       {
+        "label": "Observation",
+        "value": "Observation"
+       },
+       {
+        "label": "Issue",
+        "value": "Issue"
+       },
+       {
+        "label": "Punch item",
+        "value": "Punch item"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "In a few words",
+      "required": true
+     },
+     {
+      "arg": "p_place",
+      "help": "Building, room or area.",
+      "kind": "text",
+      "name": "p_place",
+      "label": "Where",
+      "required": false
+     },
+     {
+      "arg": "p_detail",
+      "kind": "long",
+      "name": "p_detail",
+      "label": "More about it",
+      "required": false
+     },
+     {
+      "arg": "p_cc",
+      "kind": "choice",
+      "name": "p_cc",
+      "none": "The district",
+      "label": "Who fixes it",
+      "options": [
+       {
+        "label": "Gulf Coast Builders (demo)",
+        "value": "CC-100"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_due_on",
+      "kind": "date",
+      "name": "p_due_on",
+      "label": "Due",
+      "required": false
+     },
+     {
+      "as": "bool",
+      "arg": "p_safety",
+      "kind": "yesno",
+      "name": "p_safety",
+      "label": "Is it unsafe right now?",
+      "value": "No",
+      "required": false
+     }
+    ],
+    "offline": true
+   }
+  ],
+  "allowed": true,
+  "offline": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "FI-104",
+      "tone": "warn",
+      "facts": [
+       [
+        "Latest note",
+        "Done and cleaned up."
+       ],
+       [
+        "Found by",
+        "Demo Construction Director, Dec 16, 2026"
+       ],
+       [
+        "Fixed by",
+        "Demo Project Manager, Dec 22, 2026"
+       ]
+      ],
+      "title": "Outlet cover is missing",
+      "detail": "Punch item · Room 108, by the sink · Gulf Coast Builders (demo)",
+      "status": "Fixed, needs a check",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "FI-104",
+         "p_ok": true
+        },
+        "call": "close_field_item",
+        "done": "Closed.",
+        "label": "It is fixed, close it",
+        "style": "primary",
+        "fields": [],
+        "confirm": "Close this item?"
+       },
+       {
+        "id": "back",
+        "args": {
+         "p_id": "FI-104",
+         "p_ok": false
+        },
+        "call": "close_field_item",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What is still wrong",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "photo",
+        "args": {
+         "p_ref": "FI-104",
+         "p_about": "item"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a photo or file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it shows",
+          "required": false
+         }
+        ],
+        "document_kind": "site_photo"
+       },
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "FI-104"
+        },
+        "call": "withdraw_field_item",
+        "done": "Taken back.",
+        "label": "Take it back",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FI-103",
+      "tone": "warn",
+      "facts": [
+       [
+        "Latest note",
+        "Done and cleaned up."
+       ],
+       [
+        "Found by",
+        "Demo Construction Director, Dec 16, 2026"
+       ],
+       [
+        "Fixed by",
+        "Demo Project Manager, Dec 22, 2026"
+       ]
+      ],
+      "title": "Ceiling tile is chipped",
+      "detail": "Punch item · Room 102 · Gulf Coast Builders (demo)",
+      "status": "Fixed, needs a check",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "FI-103",
+         "p_ok": true
+        },
+        "call": "close_field_item",
+        "done": "Closed.",
+        "label": "It is fixed, close it",
+        "style": "primary",
+        "fields": [],
+        "confirm": "Close this item?"
+       },
+       {
+        "id": "back",
+        "args": {
+         "p_id": "FI-103",
+         "p_ok": false
+        },
+        "call": "close_field_item",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What is still wrong",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "photo",
+        "args": {
+         "p_ref": "FI-103",
+         "p_about": "item"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a photo or file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it shows",
+          "required": false
+         }
+        ],
+        "document_kind": "site_photo"
+       },
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "FI-103"
+        },
+        "call": "withdraw_field_item",
+        "done": "Taken back.",
+        "label": "Take it back",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is waiting for a check.",
+    "title": "Waiting for a check"
+   },
+   {
+    "rows": [
+     {
+      "id": "FI-102",
+      "tone": "bad",
+      "facts": [
+       [
+        "Safety",
+        "Yes"
+       ],
+       [
+        "Found by",
+        "Demo Construction Director, Dec 16, 2026"
+       ]
+      ],
+      "title": "Extension cord across the open corridor",
+      "detail": "Issue · East corridor by the library · Gulf Coast Builders (demo)",
+      "status": "Due Dec 22, 2026",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "FI-102"
+        },
+        "call": "fix_field_item",
+        "done": "Marked. Someone else checks it.",
+        "label": "Mark it fixed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What was done",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "photo",
+        "args": {
+         "p_ref": "FI-102",
+         "p_about": "item"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a photo or file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it shows",
+          "required": false
+         }
+        ],
+        "document_kind": "site_photo"
+       },
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "FI-102"
+        },
+        "call": "withdraw_field_item",
+        "done": "Taken back.",
+        "label": "Take it back",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FI-101",
+      "tone": "bad",
+      "facts": [
+       [
+        "Found by",
+        "Demo Construction Director, Dec 16, 2026"
+       ]
+      ],
+      "title": "Door does not latch",
+      "detail": "Punch item · Room 106 · Gulf Coast Builders (demo)",
+      "status": "Late, due Dec 20, 2026",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "FI-101"
+        },
+        "call": "fix_field_item",
+        "done": "Marked. Someone else checks it.",
+        "label": "Mark it fixed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What was done",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "photo",
+        "args": {
+         "p_ref": "FI-101",
+         "p_about": "item"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a photo or file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it shows",
+          "required": false
+         }
+        ],
+        "document_kind": "site_photo"
+       },
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "FI-101"
+        },
+        "call": "withdraw_field_item",
+        "done": "Taken back.",
+        "label": "Take it back",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FI-108",
+      "facts": [
+       [
+        "Found by",
+        "Demo Construction Director, Dec 16, 2026"
+       ]
+      ],
+      "title": "Handrail bracket is loose",
+      "detail": "Issue · Bus loop ramp · Gulf Coast Builders (demo)",
+      "status": "Due Dec 27, 2026",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "FI-108"
+        },
+        "call": "fix_field_item",
+        "done": "Marked. Someone else checks it.",
+        "label": "Mark it fixed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What was done",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "photo",
+        "args": {
+         "p_ref": "FI-108",
+         "p_about": "item"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a photo or file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it shows",
+          "required": false
+         }
+        ],
+        "document_kind": "site_photo"
+       },
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "FI-108"
+        },
+        "call": "withdraw_field_item",
+        "done": "Taken back.",
+        "label": "Take it back",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FI-100",
+      "facts": [
+       [
+        "Found by",
+        "Demo Construction Director, Dec 16, 2026"
+       ]
+      ],
+      "title": "Paint is thin above the chalk rail",
+      "detail": "Punch item · Room 104, north wall · Gulf Coast Builders (demo)",
+      "status": "Due Dec 28, 2026",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "FI-100"
+        },
+        "call": "fix_field_item",
+        "done": "Marked. Someone else checks it.",
+        "label": "Mark it fixed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What was done",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "photo",
+        "args": {
+         "p_ref": "FI-100",
+         "p_about": "item"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a photo or file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it shows",
+          "required": false
+         }
+        ],
+        "document_kind": "site_photo"
+       },
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "FI-100"
+        },
+        "call": "withdraw_field_item",
+        "done": "Taken back.",
+        "label": "Take it back",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FI-109",
+      "facts": [
+       [
+        "Found by",
+        "Demo Construction Director, Dec 22, 2026"
+       ]
+      ],
+      "title": "Patch the wall at the old thermostat",
+      "detail": "Punch item · Sheet A-101, Issued for construction · Gulf Coast Builders (demo)",
+      "status": "Due Dec 29, 2026",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "FI-109"
+        },
+        "call": "fix_field_item",
+        "done": "Marked. Someone else checks it.",
+        "label": "Mark it fixed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What was done",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "photo",
+        "args": {
+         "p_ref": "FI-109",
+         "p_about": "item"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a photo or file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it shows",
+          "required": false
+         }
+        ],
+        "document_kind": "site_photo"
+       },
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "FI-109"
+        },
+        "call": "withdraw_field_item",
+        "done": "Taken back.",
+        "label": "Take it back",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FI-107",
+      "facts": [
+       [
+        "Found by",
+        "Demo Construction Director, Dec 16, 2026"
+       ]
+      ],
+      "title": "Threshold sits high at the door",
+      "detail": "Punch item · Main entry · Gulf Coast Builders (demo)",
+      "status": "Due Dec 31, 2026",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "FI-107"
+        },
+        "call": "fix_field_item",
+        "done": "Marked. Someone else checks it.",
+        "label": "Mark it fixed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What was done",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "photo",
+        "args": {
+         "p_ref": "FI-107",
+         "p_about": "item"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a photo or file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it shows",
+          "required": false
+         }
+        ],
+        "document_kind": "site_photo"
+       },
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "FI-107"
+        },
+        "call": "withdraw_field_item",
+        "done": "Taken back.",
+        "label": "Take it back",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is open.",
+    "title": "Open"
+   },
+   {
+    "rows": [
+     {
+      "id": "FI-105",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety",
+        "Yes"
+       ],
+       [
+        "Latest note",
+        "Done and cleaned up."
+       ],
+       [
+        "Found by",
+        "Demo Construction Director, Dec 16, 2026"
+       ],
+       [
+        "Fixed by",
+        "Demo Project Manager, Dec 22, 2026"
+       ],
+       [
+        "Closed by",
+        "Demo Construction Director, Dec 20, 2026"
+       ]
+      ],
+      "title": "Material is stacked in front of the fire extinguisher",
+      "detail": "Observation · East corridor · Gulf Coast Builders (demo)",
+      "status": "Closed",
+      "actions": []
+     },
+     {
+      "id": "FI-106",
+      "tone": "ok",
+      "facts": [
+       [
+        "Latest note",
+        "Done and cleaned up."
+       ],
+       [
+        "Found by",
+        "Demo Construction Director, Dec 16, 2026"
+       ],
+       [
+        "Fixed by",
+        "Demo Project Manager, Dec 22, 2026"
+       ],
+       [
+        "Closed by",
+        "Demo Construction Director, Dec 20, 2026"
+       ]
+      ],
+      "title": "Caulk is missing at the window",
+      "detail": "Punch item · Room 101 · Gulf Coast Builders (demo)",
+      "status": "Closed",
+      "actions": []
+     }
+    ],
+    "empty": "Nothing is closed yet.",
+    "title": "Closed"
+   }
+  ]
+ },
+ "projects/Site meetings": {
+  "ref": "CP-DEMO1",
+  "pick": {
+   "ref": "CP-DEMO1",
+   "label": "Project",
+   "options": [
+    {
+     "label": "Cypress Creek roof replacement",
+     "value": "CP-DEMO3"
+    },
+    {
+     "label": "District-wide camera upgrade",
+     "value": "CP-DEMO4"
+    },
+    {
+     "label": "Lakeview Middle classroom addition",
+     "value": "CP-DEMO2"
+    },
+    {
+     "label": "Riverbend Elementary renovation",
+     "value": "CP-DEMO1"
+    }
+   ]
+  },
+  "intro": "Site meetings, what was said, and who does what next. An action item for someone at the district is on their own to-do list until it is done.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "label": "Open action items",
+    "value": "2"
+   },
+   {
+    "tone": "bad",
+    "label": "Late",
+    "value": "1"
+   }
+  ],
+  "screen": "Site meetings",
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_project": "CP-DEMO1"
+    },
+    "call": "save_site_meeting",
+    "done": "Saved.",
+    "label": "New meeting",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Meeting",
+      "value": "Weekly site meeting",
+      "required": true
+     },
+     {
+      "arg": "p_held_on",
+      "kind": "date",
+      "name": "p_held_on",
+      "label": "Day",
+      "required": true
+     },
+     {
+      "arg": "p_starts",
+      "kind": "text",
+      "name": "p_starts",
+      "label": "Time",
+      "required": false
+     },
+     {
+      "arg": "p_place",
+      "kind": "text",
+      "name": "p_place",
+      "label": "Where",
+      "required": false
+     },
+     {
+      "arg": "p_people",
+      "kind": "long",
+      "name": "p_people",
+      "label": "Who was there",
+      "required": false
+     },
+     {
+      "arg": "p_notes",
+      "kind": "long",
+      "name": "p_notes",
+      "label": "Notes",
+      "required": false
+     },
+     {
+      "as": "bool",
+      "arg": "p_shared",
+      "kind": "yesno",
+      "name": "p_shared",
+      "label": "Let the project's contractors read it?",
+      "value": "No",
+      "required": false
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "6356d483-1274-4821-b914-95cdaf23eb7d",
+      "tone": "bad",
+      "title": "Send the revised schedule for the west wing",
+      "detail": "Gulf Coast Builders · Weekly site meeting, Dec 15, 2026",
+      "status": "Late, due Dec 21, 2026",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_id": "6356d483-1274-4821-b914-95cdaf23eb7d"
+        },
+        "call": "finish_site_action",
+        "done": "Done.",
+        "label": "It is done",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "eb1c372c-fb45-4137-9f1b-3d503f480d93",
+      "title": "Confirm the move dates with the campus",
+      "detail": "Demo Project Manager · Weekly site meeting, Dec 15, 2026",
+      "status": "Due Dec 25, 2026",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_id": "eb1c372c-fb45-4137-9f1b-3d503f480d93"
+        },
+        "call": "finish_site_action",
+        "done": "Done.",
+        "label": "It is done",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is open.",
+    "title": "Open action items"
+   },
+   {
+    "rows": [
+     {
+      "id": "MT-101",
+      "facts": [
+       [
+        "Who was there",
+        "District, city inspector, mechanical, electrical"
+       ],
+       [
+        "Contractors can read it",
+        "Yes"
+       ]
+      ],
+      "title": "Above-ceiling walk",
+      "detail": "Dec 24, 2026 · 1:30 PM · East wing",
+      "status": "Coming up",
+      "actions": [
+       {
+        "id": "act",
+        "args": {
+         "p_meeting": "MT-101"
+        },
+        "call": "save_site_action",
+        "done": "Added.",
+        "label": "Add an action item",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_what",
+          "kind": "text",
+          "name": "p_what",
+          "label": "What has to be done",
+          "required": true
+         },
+         {
+          "arg": "p_owner",
+          "kind": "choice",
+          "name": "p_owner",
+          "none": "Someone else",
+          "label": "Someone at the district",
+          "options": [
+           {
+            "label": "Demo Construction Director",
+            "value": "d0000000-0000-0000-0000-000000000008"
+           },
+           {
+            "label": "Demo Project Manager",
+            "value": "d0000000-0000-0000-0000-00000000000d"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_owner_name",
+          "kind": "text",
+          "name": "p_owner_name",
+          "label": "Or a name outside the district",
+          "required": false
+         },
+         {
+          "arg": "p_due_on",
+          "kind": "date",
+          "name": "p_due_on",
+          "label": "Due",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "MT-101",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_site_meeting",
+        "done": "Saved.",
+        "label": "Change the notes",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Meeting",
+          "value": "Above-ceiling walk",
+          "required": true
+         },
+         {
+          "arg": "p_held_on",
+          "kind": "date",
+          "name": "p_held_on",
+          "label": "Day",
+          "value": "2026-12-24",
+          "required": true
+         },
+         {
+          "arg": "p_starts",
+          "kind": "text",
+          "name": "p_starts",
+          "label": "Time",
+          "value": "1:30 PM",
+          "required": false
+         },
+         {
+          "arg": "p_place",
+          "kind": "text",
+          "name": "p_place",
+          "label": "Where",
+          "value": "East wing",
+          "required": false
+         },
+         {
+          "arg": "p_people",
+          "kind": "long",
+          "name": "p_people",
+          "label": "Who was there",
+          "value": "District, city inspector, mechanical, electrical",
+          "required": false
+         },
+         {
+          "arg": "p_notes",
+          "kind": "long",
+          "name": "p_notes",
+          "label": "Notes",
+          "required": false
+         },
+         {
+          "as": "bool",
+          "arg": "p_shared",
+          "kind": "yesno",
+          "name": "p_shared",
+          "label": "Let the project's contractors read it?",
+          "value": "Yes",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "file",
+        "args": {
+         "p_ref": "MT-101",
+         "p_about": "meeting"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it is",
+          "required": false
+         }
+        ],
+        "document_kind": "site_meeting"
+       }
+      ]
+     },
+     {
+      "id": "MT-100",
+      "body": "Drywall is two days behind in the west wing.\nThe architect will answer the flooring question this week.\nThe next inspection is the above-ceiling walk.",
+      "facts": [
+       [
+        "Who was there",
+        "District, architect, general contractor, electrical"
+       ],
+       [
+        "Contractors can read it",
+        "Yes"
+       ]
+      ],
+      "lines": [
+       {
+        "title": "Confirm the move dates with the campus",
+        "value": "Due Dec 25, 2026",
+        "detail": "Demo Project Manager"
+       },
+       {
+        "title": "Send the revised schedule for the west wing",
+        "value": "Due Dec 21, 2026",
+        "detail": "Gulf Coast Builders"
+       }
+      ],
+      "title": "Weekly site meeting",
+      "detail": "Dec 15, 2026 · 9:00 AM · Site trailer",
+      "actions": [
+       {
+        "id": "act",
+        "args": {
+         "p_meeting": "MT-100"
+        },
+        "call": "save_site_action",
+        "done": "Added.",
+        "label": "Add an action item",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_what",
+          "kind": "text",
+          "name": "p_what",
+          "label": "What has to be done",
+          "required": true
+         },
+         {
+          "arg": "p_owner",
+          "kind": "choice",
+          "name": "p_owner",
+          "none": "Someone else",
+          "label": "Someone at the district",
+          "options": [
+           {
+            "label": "Demo Construction Director",
+            "value": "d0000000-0000-0000-0000-000000000008"
+           },
+           {
+            "label": "Demo Project Manager",
+            "value": "d0000000-0000-0000-0000-00000000000d"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_owner_name",
+          "kind": "text",
+          "name": "p_owner_name",
+          "label": "Or a name outside the district",
+          "required": false
+         },
+         {
+          "arg": "p_due_on",
+          "kind": "date",
+          "name": "p_due_on",
+          "label": "Due",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "MT-100",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_site_meeting",
+        "done": "Saved.",
+        "label": "Change the notes",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Meeting",
+          "value": "Weekly site meeting",
+          "required": true
+         },
+         {
+          "arg": "p_held_on",
+          "kind": "date",
+          "name": "p_held_on",
+          "label": "Day",
+          "value": "2026-12-15",
+          "required": true
+         },
+         {
+          "arg": "p_starts",
+          "kind": "text",
+          "name": "p_starts",
+          "label": "Time",
+          "value": "9:00 AM",
+          "required": false
+         },
+         {
+          "arg": "p_place",
+          "kind": "text",
+          "name": "p_place",
+          "label": "Where",
+          "value": "Site trailer",
+          "required": false
+         },
+         {
+          "arg": "p_people",
+          "kind": "long",
+          "name": "p_people",
+          "label": "Who was there",
+          "value": "District, architect, general contractor, electrical",
+          "required": false
+         },
+         {
+          "arg": "p_notes",
+          "kind": "long",
+          "name": "p_notes",
+          "label": "Notes",
+          "value": "Drywall is two days behind in the west wing.\nThe architect will answer the flooring question this week.\nThe next inspection is the above-ceiling walk.",
+          "required": false
+         },
+         {
+          "as": "bool",
+          "arg": "p_shared",
+          "kind": "yesno",
+          "name": "p_shared",
+          "label": "Let the project's contractors read it?",
+          "value": "Yes",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "file",
+        "args": {
+         "p_ref": "MT-100",
+         "p_about": "meeting"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Add a file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it is",
+          "required": false
+         }
+        ],
+        "document_kind": "site_meeting"
+       }
+      ]
+     }
+    ],
+    "empty": "No meetings yet.",
+    "title": "Meetings"
    }
   ]
  },
@@ -4085,7 +7823,7 @@ export const SCREENS = {
        ],
        [
         "On",
-        "Dec 22, 2026, 11:03 PM"
+        "Dec 22, 2026, 11:25 PM"
        ]
       ],
       "title": "Kindergarten, 2028-29",

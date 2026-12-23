@@ -828,6 +828,28 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case withdraw_agenda_item
     case withdraw_board_packet
     // Screens described once for the website and the phone (0450): the reader, then the website's own steps
+    case save_field_report
+    case sign_field_report
+    case add_field_report_note
+    case save_field_item
+    case fix_field_item
+    case close_field_item
+    case withdraw_field_item
+    case add_project_file
+    case save_site_meeting
+    case save_site_action
+    case finish_site_action
+    case save_site_material
+    case add_drawing_sheet
+    case share_drawing_sheet
+    case add_drawing_mark
+    case remove_drawing_mark
+    case save_model_link
+    case remove_model_link
+    case invite_contractor
+    case change_contractor_access
+    case resend_contractor_invite
+    case save_sub_payment
     case shared_screen
     case start_enrollment_outlook
     case change_enrollment_figure
@@ -1198,6 +1220,13 @@ public struct ServerRequests: Sendable, Equatable {
     public static let documentBucket = "district-documents"
 
     /// A storage path document_upload_path gave: "<org>/<sha256>.<ext>" with a kind the bucket takes, nothing else.
+    /// A made-up drawing of the demo district ships with the website, so it opens in every copy of the demo. Nil for any
+    /// other path.
+    public static func sampleURL(_ path: String) -> URL? {
+        guard path.range(of: #"^sample/[a-z0-9-]+\.pdf$"#, options: .regularExpression) != nil else { return nil }
+        return URL(string: "https://app.k12stack.org/app/samples/" + path.dropFirst(7))
+    }
+
     public static func isDocumentPath(_ path: String) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil else { return false }

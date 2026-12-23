@@ -62,9 +62,9 @@ declare a jsonb := authorize('finance.cash.plan', dept_for('accounts_payable'));
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into p from fc_plans where org_id = current_org() and id = p_plan and status <> 'Put away';
-  if not found then return refuse('finance.cash.plan', 'Choose the forecast the year''s totals come from.', p_plan); end if;
-  if p_year is null or p_year not between p.base_year and p.base_year + p.years then return refuse('finance.cash.plan', format('That forecast covers %s to %s.', _fy(p.base_year), _fy(p.base_year + p.years))); end if;
-  if p_opening is null or length(trim(coalesce(p_source, ''))) < 3 then return refuse('finance.cash.plan', 'Enter the cash on the first day of the year and where the figure is from.'); end if;
+  if not found then return refuse('finance.cash.plan', 'No forecast was chosen. Choose the one the year''s totals come from.', p_plan); end if;
+  if p_year is null or p_year not between p.base_year and p.base_year + p.years then return refuse('finance.cash.plan', format('That forecast covers %s to %s. Choose a year inside it.', _fy(p.base_year), _fy(p.base_year + p.years))); end if;
+  if p_opening is null or length(trim(coalesce(p_source, ''))) < 3 then return refuse('finance.cash.plan', 'The opening cash is missing. Enter the cash on the first day of the year and where the figure is from.'); end if;
   insert into cash_years (fiscal_year, opening, opening_source, plan, saved_by) values (p_year, p_opening, trim(p_source), p_plan, current_person_id())
     on conflict (org_id, fiscal_year) do update set opening = excluded.opening, opening_source = excluded.opening_source, plan = excluded.plan, saved_by = excluded.saved_by, saved_at = now();
   return a;
@@ -74,9 +74,9 @@ declare a jsonb := authorize('finance.cash.plan', dept_for('accounts_payable'));
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into l from _cash_lines() where line = p_line or lower(label) = lower(trim(coalesce(p_line, '')));
-  if not found then return refuse('finance.cash.plan', 'Choose one of: ' || (select string_agg(label, ', ' order by sort) from _cash_lines()) || '.', p_line); end if;
-  if m is null or m >= date_trunc('month', current_date)::date then return refuse('finance.cash.plan', 'Enter what happened once the month is over.'); end if;
-  if p_amount is null then return refuse('finance.cash.plan', 'Enter the amount, or 0.'); end if;
+  if not found then return refuse('finance.cash.plan', format('That is not a line of the cash plan. Choose one of these: %s.', (select string_agg(label, ', ' order by sort) from _cash_lines())), p_line); end if;
+  if m is null or m >= date_trunc('month', current_date)::date then return refuse('finance.cash.plan', 'That month is not over yet. Enter what happened once it is.'); end if;
+  if p_amount is null then return refuse('finance.cash.plan', 'The amount is missing. Enter it, or 0.'); end if;
   insert into cash_months (fiscal_year, month, line, amount, source, saved_by) values (fiscal_year(m), m, l.line, p_amount, coalesce(nullif(trim(p_source), ''), 'Entered by the district'), current_person_id())
     on conflict (org_id, month, line) do update set amount = excluded.amount, source = excluded.source, saved_by = excluded.saved_by, saved_at = now();
   return a || jsonb_build_object('said', format('%s, %s: %s', to_char(m, 'FMMonth YYYY'), l.label, money_text(p_amount)));
@@ -88,9 +88,9 @@ create function save_cash_date(p_on date, p_line text, p_what text, p_amount num
 declare a jsonb := authorize('finance.cash.plan', dept_for('accounts_payable'));
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if not exists (select 1 from _cash_lines() where line = p_line) then return refuse('finance.cash.plan', 'Choose what kind of money it is.', p_line); end if;
-  if p_on is null or coalesce(p_amount, 0) <= 0 or length(trim(coalesce(p_what, ''))) < 3 then return refuse('finance.cash.plan', 'Enter the date, what it is and the amount.'); end if;
-  if length(trim(coalesce(p_source, ''))) < 3 then return refuse('finance.cash.plan', 'Say where the date and amount are from.'); end if;
+  if not exists (select 1 from _cash_lines() where line = p_line) then return refuse('finance.cash.plan', 'Nothing was chosen. Choose what kind of money it is.', p_line); end if;
+  if p_on is null or coalesce(p_amount, 0) <= 0 or length(trim(coalesce(p_what, ''))) < 3 then return refuse('finance.cash.plan', 'Something is missing. Enter the date, what it is and the amount.'); end if;
+  if length(trim(coalesce(p_source, ''))) < 3 then return refuse('finance.cash.plan', 'The date and amount have no source. Say where they are from.'); end if;
   insert into cash_dates (fiscal_year, on_date, line, what, amount, source, saved_by) values (fiscal_year(p_on), p_on, p_line, trim(p_what), p_amount, trim(p_source), current_person_id());
   return a;
 end $$;

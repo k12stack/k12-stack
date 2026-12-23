@@ -239,12 +239,12 @@ language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('finance.forecast.edit', dept_for('accounts_payable')); g text; k text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if p_year is null or p_year not between 1990 and 2100 then return refuse('finance.forecast.edit', 'Enter the fiscal year as the year it ends, like 2026.'); end if;
-  if coalesce(p_fund, '') !~ '^[0-9]{3}$' then return refuse('finance.forecast.edit', 'Enter a three-digit fund.', p_fund); end if;
+  if p_year is null or p_year not between 1990 and 2100 then return refuse('finance.forecast.edit', 'That is not a fiscal year. Enter the year it ends, like 2026.'); end if;
+  if coalesce(p_fund, '') !~ '^[0-9]{3}$' then return refuse('finance.forecast.edit', 'That is not a fund. Enter its three digits, like 199.', p_fund); end if;
   select x.grp, x.kind into g, k from _fc_groups() x where x.grp = p_group or x.grp = _fc_group(p_group) order by x.grp = p_group desc limit 1;
   if g is null then return refuse('finance.forecast.edit', 'That object group is not one the forecast uses. Enter an object code, like 6119, or its group.', p_group); end if;
-  if p_kind is not null and p_kind <> k then return refuse('finance.forecast.edit', format('Object group %s is %s, not %s.', g, k, p_kind)); end if;
-  if p_amount is null then return refuse('finance.forecast.edit', 'Enter the amount.'); end if;
+  if p_kind is not null and p_kind <> k then return refuse('finance.forecast.edit', format('Object group %s is %s, not %s. Check the object code.', g, k, p_kind)); end if;
+  if p_amount is null then return refuse('finance.forecast.edit', 'The amount is missing. Enter it in dollars.'); end if;
   insert into fc_history (fiscal_year, fund, kind, function, grp, amount, source, saved_by) values (p_year, p_fund, k, case when k = 'spending' then lpad(coalesce(nullif(p_function, ''), '00'), 2, '0') else '00' end, g, p_amount, coalesce(nullif(trim(p_source), ''), 'Loaded by the district'), current_person_id())
     on conflict (org_id, fiscal_year, fund, kind, function, grp) do update set amount = excluded.amount, source = excluded.source, saved_by = excluded.saved_by, saved_at = now();
   return a || jsonb_build_object('said', format('%s, fund %s, %s %s', _fy(p_year), p_fund, (select label from _fc_groups() x where x.grp = g), money_text(p_amount)));
@@ -258,14 +258,14 @@ language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('finance.forecast.edit', dept_for('accounts_payable')); fs text[]; b int; id_ text; note_ text := ''; y int; src text; bv budget_versions;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if length(trim(coalesce(p_name, ''))) < 2 then return refuse('finance.forecast.edit', 'Give the forecast a name.'); end if;
-  if coalesce(p_years, 5) not between 1 and 10 then return refuse('finance.forecast.edit', 'Look ahead between 1 and 10 years.'); end if;
+  if length(trim(coalesce(p_name, ''))) < 2 then return refuse('finance.forecast.edit', 'The forecast has no name. Give it one.'); end if;
+  if coalesce(p_years, 5) not between 1 and 10 then return refuse('finance.forecast.edit', 'That is too many or too few years. Look ahead between 1 and 10.'); end if;
   fs := array(select trim(x) from unnest(string_to_array(coalesce(nullif(trim(p_funds), ''), '199'), ',')) x);
-  if exists (select 1 from unnest(fs) f where f !~ '^[0-9]{3}$') then return refuse('finance.forecast.edit', 'Enter three-digit funds, separated by commas, like 199.', p_funds); end if;
+  if exists (select 1 from unnest(fs) f where f !~ '^[0-9]{3}$') then return refuse('finance.forecast.edit', 'Those are not funds. Enter three-digit funds, separated by commas, like 199.', p_funds); end if;
   src := split_part(coalesce(p_from, ''), ':', 1);
   if src = 'copy' then
     select base_year into b from fc_plans where org_id = current_org() and id = split_part(p_from, ':', 2);
-    if b is null then return refuse('finance.forecast.edit', 'No such forecast to copy.', p_from); end if;
+    if b is null then return refuse('finance.forecast.edit', 'No such forecast to copy. Choose one from the list.', p_from); end if;
     insert into fc_plans (name, base_year, years, funds, base_from, base_note, opening_balance, opening_source, created_by)
       select trim(p_name), base_year, coalesce(p_years, years), funds, base_from, base_note, coalesce(p_opening, opening_balance), opening_source, current_person_id() from fc_plans where org_id = current_org() and id = split_part(p_from, ':', 2) returning id into id_;
     insert into fc_base (plan, fund, kind, function, grp, amount) select id_, fund, kind, function, grp, amount from fc_base where org_id = current_org() and plan = split_part(p_from, ':', 2);
@@ -274,10 +274,10 @@ begin
   elsif src = 'budget' then b := split_part(p_from, ':', 2)::int;
   elsif src = 'version' then
     select * into bv from budget_versions where org_id = current_org() and id = split_part(p_from, ':', 2);
-    if not found then return refuse('finance.forecast.edit', 'No such budget version.', p_from); end if;
+    if not found then return refuse('finance.forecast.edit', 'No such budget version. Choose one from the list.', p_from); end if;
     b := bv.fiscal_year;
   elsif src = 'year' then b := split_part(p_from, ':', 2)::int;
-  else return refuse('finance.forecast.edit', 'Choose where it starts: a budget or a closed year.', p_from); end if;
+  else return refuse('finance.forecast.edit', 'The forecast has nothing to start from. Choose a budget or a closed year.', p_from); end if;
   insert into fc_plans (name, base_year, years, funds, base_from, opening_balance, opening_source, created_by) values (trim(p_name), b, coalesce(p_years, 5), fs, p_from, p_opening, case when p_opening is not null then 'Typed when the forecast was started' end, current_person_id()) returning id into id_;
   if src = 'year' then insert into fc_base (plan, fund, kind, function, grp, amount) select id_, fund, kind, function, grp, sum(amount) from _fc_year(b, fs) group by 2, 3, 4, 5 having sum(amount) <> 0;
   else
@@ -317,17 +317,17 @@ begin
   select * into p from fc_plans where org_id = current_org() and id = p_plan;
   if p.status = 'Shared' then return refuse('finance.forecast.edit', 'This forecast is shared, so it stays as it is. Make a copy and change that.', p_plan); end if;
   select * into k from _fc_keys() where key = p_key;
-  if not found then return refuse('finance.forecast.edit', 'Choose what to assume.', p_key); end if;
+  if not found then return refuse('finance.forecast.edit', 'Nothing was chosen. Choose what to assume.', p_key); end if;
   ys := case when p_years = 'all' then array(select generate_series(p.base_year + case when p_key = 'enrollment' then 0 else 1 end, p.base_year + p.years)) else array[p_years::int] end;
-  if exists (select 1 from unnest(ys) y where y not between p.base_year and p.base_year + p.years or (y = p.base_year and p_key <> 'enrollment')) then return refuse('finance.forecast.edit', format('Choose a year from %s to %s.', _fy(p.base_year + 1), _fy(p.base_year + p.years))); end if;
+  if exists (select 1 from unnest(ys) y where y not between p.base_year and p.base_year + p.years or (y = p.base_year and p_key <> 'enrollment')) then return refuse('finance.forecast.edit', format('That year is not in this forecast. Choose one from %s to %s.', _fy(p.base_year + 1), _fy(p.base_year + p.years))); end if;
   if p_value is null then
     delete from fc_assumptions where org_id = current_org() and plan = p_plan and key = p_key and fiscal_year = any (ys);
     return jsonb_build_object('allowed', true, 'say', k.label || ' is held flat again.');
   end if;
-  if length(trim(coalesce(p_source, ''))) < 3 then return refuse('finance.forecast.edit', 'Say where the figure is from.'); end if;
+  if length(trim(coalesce(p_source, ''))) < 3 then return refuse('finance.forecast.edit', 'The figure has no source. Say where it is from.'); end if;
   if k.unit = 'percent' and abs(p_value) > 50 then return refuse('finance.forecast.edit', 'That is a change of more than 50 percent in a year. Enter 3 for 3 percent.'); end if;
-  if k.unit = 'rate' and p_value not between 0 and 100 then return refuse('finance.forecast.edit', 'Enter a percent from 0 to 100.'); end if;
-  if k.unit = 'rate100' and p_value not between 0 and 5 then return refuse('finance.forecast.edit', 'Enter the rate for each $100 of value, like 0.7575.'); end if;
+  if k.unit = 'rate' and p_value not between 0 and 100 then return refuse('finance.forecast.edit', 'That percent will not work here. Enter one from 0 to 100.'); end if;
+  if k.unit = 'rate100' and p_value not between 0 and 5 then return refuse('finance.forecast.edit', 'That is not a tax rate. Enter the rate for each $100 of value, like 0.7575.'); end if;
   insert into fc_assumptions (plan, key, fiscal_year, value, source, set_by) select p_plan, p_key, y, p_value, trim(p_source), current_person_id() from unnest(ys) y
     on conflict (org_id, plan, key, fiscal_year) do update set value = excluded.value, source = excluded.source, set_by = excluded.set_by, set_at = now();
   return jsonb_build_object('allowed', true, 'say', format('%s: %s for %s.', k.label, _fc_say(k.unit, p_value), case when p_years = 'all' then 'every year' else _fy(p_years::int) end));
@@ -339,7 +339,7 @@ begin
   if bad is not null then return bad; end if;
   select * into p from fc_plans where org_id = current_org() and id = p_plan;
   if p.status = 'Shared' then return refuse('finance.forecast.edit', 'This forecast is shared, so it stays as it is. Make a copy and change that.', p_plan); end if;
-  if p_amount is null or length(trim(coalesce(p_source, ''))) < 3 then return refuse('finance.forecast.edit', 'Enter the fund balance and where it is from, like last year''s audit.'); end if;
+  if p_amount is null or length(trim(coalesce(p_source, ''))) < 3 then return refuse('finance.forecast.edit', 'The fund balance needs an amount and a source. Enter both, like last year''s audit.'); end if;
   update fc_plans set opening_balance = p_amount, opening_source = trim(p_source) where org_id = current_org() and id = p_plan;
   return jsonb_build_object('allowed', true);
 end $$;
@@ -350,13 +350,13 @@ begin
   if bad is not null then return bad; end if;
   select * into p from fc_plans where org_id = current_org() and id = p_plan;
   if p_what = 'share' then
-    if p.status = 'Shared' then return refuse('finance.forecast.share', 'It is already shared.'); end if;
+    if p.status = 'Shared' then return refuse('finance.forecast.share', 'It is already shared. Start a new forecast to change it.'); end if;
     update fc_plans set status = 'Shared', shared_by = current_person_id(), shared_at = now() where org_id = current_org() and id = p_plan;
   elsif p_what = 'compare' then
     if not p.compare and (select count(*) from fc_plans where org_id = current_org() and compare and status <> 'Put away') >= 4 then return refuse('finance.forecast.edit', 'Four forecasts are side by side already. Take one out first.'); end if;
     update fc_plans set compare = not compare where org_id = current_org() and id = p_plan;
   elsif p_what = 'put away' then update fc_plans set status = 'Put away', compare = false where org_id = current_org() and id = p_plan;
-  else return refuse('finance.forecast.edit', 'Choose what to do with it.', p_what); end if;
+  else return refuse('finance.forecast.edit', 'Nothing was chosen. Choose what to do with it.', p_what); end if;
   return jsonb_build_object('allowed', true);
 end $$;
 create function save_forecast_raise(p_plan text, p_name text, p_percent numeric, p_flat numeric, p_step numeric) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -365,8 +365,8 @@ begin
   bad := _fc_open(p_plan, 'finance.forecast.edit');
   if bad is not null then return bad; end if;
   select * into p from fc_plans where org_id = current_org() and id = p_plan;
-  if length(trim(coalesce(p_name, ''))) < 2 then return refuse('finance.forecast.edit', 'Name the option, like 3 percent.'); end if;
-  if coalesce(p_percent, p_flat, p_step) is null then return refuse('finance.forecast.edit', 'Enter a percent, a flat amount or a step.'); end if;
+  if length(trim(coalesce(p_name, ''))) < 2 then return refuse('finance.forecast.edit', 'The option has no name. Give it one, like 3 percent.'); end if;
+  if coalesce(p_percent, p_flat, p_step) is null then return refuse('finance.forecast.edit', 'The raise has no size. Enter a percent, a flat amount or a step.'); end if;
   if (select count(*) from fc_raises where org_id = current_org() and plan = p_plan) >= 6 then return refuse('finance.forecast.edit', 'Six options are on this forecast already. Take one out first.'); end if;
   insert into fc_raises (plan, name, percent, flat, step, created_by) values (p_plan, trim(p_name), p_percent, p_flat, p_step, current_person_id());
   return jsonb_build_object('allowed', true);
@@ -392,7 +392,7 @@ begin
   bad := _fc_open(p_plan, 'finance.forecast.edit');
   if bad is not null then return bad; end if;
   select * into p from fc_plans where org_id = current_org() and id = p_plan;
-  if length(trim(coalesce(p_name, ''))) < 2 then return refuse('finance.forecast.edit', 'Name the version, like January workshop.'); end if;
+  if length(trim(coalesce(p_name, ''))) < 2 then return refuse('finance.forecast.edit', 'The version has no name. Give it one, like January workshop.'); end if;
   j := jsonb_build_object('plan', p.id, 'plan_name', p.name, 'base', p.base_from, 'base_year', p.base_year, 'funds', p.funds, 'opening', p.opening_balance, 'opening_source', p.opening_source,
     'years', (select jsonb_agg(to_jsonb(y) order by y.fiscal_year) from _fc_years(p_plan) y),
     'assumptions', (select coalesce(jsonb_agg(jsonb_build_object('key', a.key, 'year', a.fiscal_year, 'value', a.value, 'source', a.source) order by a.key, a.fiscal_year), '[]') from fc_assumptions a where a.org_id = current_org() and a.plan = p_plan),
@@ -404,8 +404,8 @@ create function decide_forecast_version(p_id uuid, p_seal boolean) returns jsonb
 declare v fc_versions; a jsonb;
 begin
   select * into v from fc_versions where org_id = current_org() and id = p_id for update;
-  if not found then return jsonb_build_object('allowed', false, 'reason', 'No such version.'); end if;
-  if v.status <> 'Waiting' then return refuse('finance.forecast.seal', 'This version is already ' || lower(v.status) || '.', p_id::text); end if;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'No such version. Choose one from the list.'); end if;
+  if v.status <> 'Waiting' then return refuse('finance.forecast.seal', format('This version is already %s. Propose a new one to change it.', lower(v.status)), p_id::text); end if;
   if not coalesce(p_seal, false) and v.proposed_by = current_person_id() then update fc_versions set status = 'Taken back' where id = p_id; return jsonb_build_object('allowed', true); end if;
   a := authorize('finance.forecast.seal', dept_for('accounts_payable'), null, array[v.proposed_by]);
   if not (a ->> 'allowed')::boolean then return a; end if;
@@ -434,7 +434,7 @@ begin
   insert into fc_assumptions (plan, key, fiscal_year, value, source, set_by) select p_plan, 'enrollment', e.fiscal_year, e.middle, 'Student Records, outlook ' || e.outlook, current_person_id() from fc_enrollment e where e.org_id = current_org() and e.fiscal_year between p.base_year and p.base_year + p.years
     on conflict (org_id, plan, key, fiscal_year) do update set value = excluded.value, source = excluded.source, set_by = excluded.set_by, set_at = now();
   get diagnostics n = row_count;
-  if n = 0 then return refuse('finance.forecast.edit', 'Student Records has not shared an outlook for these years.'); end if;
+  if n = 0 then return refuse('finance.forecast.edit', 'Student Records has not shared an outlook for these years. Ask them to share one, or enter the figures here.'); end if;
   return jsonb_build_object('allowed', true, 'years', n);
 end $$;
 

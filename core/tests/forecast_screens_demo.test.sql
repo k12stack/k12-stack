@@ -48,7 +48,7 @@ select save_forecast_raise(:'h', 'Five percent', 5, null, null);
 select t_ok((select r ->> 'value' from jsonb_array_elements(fc_s('Forecast', :'h') -> 'sections') s, jsonb_array_elements(s -> 'rows') r where r ->> 'title' = 'Five percent') = '$110', 'A 5 percent raise on 2,000 of pay costs 100 and 10 percent more in retirement: 110');
 select set_forecast_assumption(:'h', 'state_aid', '2022', null, null);
 select t_ok(fc_line(:'h', 2022, '58') = 2100, 'A figure taken out is held flat again');
-select t_ok(set_forecast_assumption(:'h', 'raise_percent', '2021', 3, '') ->> 'reason' like '%where the figure is from%', 'A figure with no source is refused');
+select t_ok(set_forecast_assumption(:'h', 'raise_percent', '2021', 3, '') ->> 'reason' like '%Say where it is from%', 'A figure with no source is refused');
 select t_ok(set_forecast_assumption(:'h', 'raise_percent', '2021', 60, 'Typo') ->> 'reason' like '%50 percent%', 'and so is a percent that looks like a typing mistake');
 
 -- ===== 2. Who may do what =====
@@ -111,7 +111,7 @@ select t_ok((select sum(amount) = 2100 and count(*) filter (where amount > 0) = 
 select t_ok((select round(ends, 2) = 500 + 3330 - 3120 from _cash_ends(2021) order by month desc limit 1), 'The year ends with the opening cash and what is left over');
 set role authenticated;
 select fc_as('bo_ap_manager');
-select t_ok(save_cash_month((current_date + 40)::date, 'state', 5, 'x') ->> 'reason' like '%month is over%', 'What happened is not entered before it happens');
+select t_ok(save_cash_month((current_date + 40)::date, 'state', 5, 'x') ->> 'reason' like '%month is not over yet%', 'What happened is not entered before it happens');
 
 -- ===== 6. Similar districts =====
 select t_ok((fc_s('Similar districts') -> 'tiles' -> 1 ->> 'value') ~ '^\d of \d$', 'The district sees where it stands in its group');

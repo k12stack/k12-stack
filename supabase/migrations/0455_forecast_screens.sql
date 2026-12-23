@@ -78,4 +78,6 @@ insert into import_kinds (kind, title, description, who, columns, sort) values
 on conflict (kind) do update set title = excluded.title, description = excluded.description,
   who = excluded.who, columns = excluded.columns, sort = excluded.sort;
 
+-- An answer is reached only through my_answers() and answer_step()
+revoke execute on function finance_forecast_answer(jsonb), finance_cash_answer(jsonb), finance_peers_answer(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();

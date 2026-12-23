@@ -125,6 +125,7 @@ struct GovernanceScreenView: View {
     let title: String
     var ref: String?
 
+    @Environment(AppModel.self) private var model
     @State private var answer: GovernanceScreens.Screen?
     @State private var problem: String?
     @State private var note: String?
@@ -221,6 +222,18 @@ struct GovernanceScreenView: View {
                 }
             }
         }
+        if let drawing = answer.drawing {
+            Section {
+                NavigationLink {
+                    DrawingView(drawing: drawing) { words in
+                        note = words
+                        Task { await load() }
+                    }
+                } label: {
+                    Label("Open the drawing", systemImage: "ruler").fontWeight(.semibold)
+                }
+            }
+        }
         if !answer.tiles.isEmpty {
             Section {
                 ForEach(answer.tiles) { tile in
@@ -281,11 +294,18 @@ struct GovernanceScreenView: View {
 
     private func load() async {
         guard let reader = GovernanceScreens.reader(stack) else { return }
+        let key = OfflineCopy.screenKey(stack, screen, chosen)
         do {
             let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-            answer = GovernanceScreens.Screen(json: try await Backend.shared.call(reader,
-                GovernanceScreens.args(screen: screen, ref: chosen, q: q.isEmpty ? nil : q, stack: stack)))
+            let reply = try await Backend.shared.call(reader, GovernanceScreens.args(screen: screen, ref: chosen, q: q.isEmpty ? nil : q, stack: stack))
+            answer = GovernanceScreens.Screen(json: reply)
             problem = nil
+            if q.isEmpty { model.keepScreen(reply, for: key) }
+        } catch where Outbox.isOffline(error) && model.keptScreen(key) != nil {
+            if let (kept, at) = model.keptScreen(key) {
+                answer = GovernanceScreens.Screen(json: kept)
+                problem = "You're offline. This is what K12 Stack sent at \(at.formatted(date: .abbreviated, time: .shortened))."
+            }
         } catch {
             problem = Assistant.message(error)
         }
@@ -402,6 +422,9 @@ struct GovernanceRecordView: View {
                         Text(text).font(.callout).textSelection(.enabled)
                     }
                 }
+                if !row.files.isEmpty {
+                    RecordFilesSection(files: row.files, header: "Photos and files")
+                }
             }
         }
         .glassList()
@@ -460,6 +483,8 @@ struct GovernanceActionForm: View {
     @State private var pickingCaptions = false
     @State private var revealed: JSONValue?
     @State private var revealedWords = ""
+    /// What was last sent, so a step kept for a signal is the very one the server may already have done.
+    @State private var tried: JSONValue?
 
     var body: some View {
         Form {
@@ -626,6 +651,7 @@ struct GovernanceActionForm: View {
                 for (k, v) in Captions.args(captions) { object[k] = v }
                 args = .object(object)
             }
+            tried = args
             let reply = try await Backend.shared.call(action.call, args)
             if let refused = GovernanceScreens.refusal(reply) {
                 problem = refused
@@ -643,8 +669,21 @@ struct GovernanceActionForm: View {
             problem = said.words
         } catch UploadProblem.said(let words) {
             problem = words
+        } catch where action.offline && action.kind == .form && Outbox.isOffline(error) {
+            keepForLater()
         } catch {
             problem = Assistant.message(error)
+        }
+    }
+
+    /// No signal on the job site: the report or the item stays on the phone and goes out by itself.
+    private func keepForLater() {
+        guard let args = tried else { return }
+        if let stopped = model.keepForLater(action.call, args) {
+            problem = stopped
+        } else {
+            problem = nil
+            finished(Outbox.savedWords)
         }
     }
 

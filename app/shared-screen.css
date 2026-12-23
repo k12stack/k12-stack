@@ -23,4 +23,17 @@
 .ssrow:hover { text-decoration: underline; }
 .ssbody { white-space: pre-wrap; }
 .ssacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; }
+.cptabs { display: flex; flex-wrap: wrap; gap: 4px 18px; border-bottom: 1px solid var(--line); margin: 0 0 18px; }
+.cptabs a { padding: 8px 0; color: var(--ink-secondary); text-decoration: none; } .cptabs a[aria-current] { color: var(--brand); font-weight: 600; box-shadow: inset 0 -2px var(--brand); }
+.cphead { margin: 0 0 14px; } .cphead h2 { margin: 0 0 4px; } .cphead p { margin: 0 0 10px; }
+.dwbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; }
+.dwbar [aria-pressed="true"] { background: var(--brand); color: var(--on-brand); }
+.dwwrap { overflow: auto; max-height: 78vh; border-top: 1px solid var(--line); }
+.dwpage { position: relative; margin: 0 auto; background: white; }
+.dwpage canvas, .dwpage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dwpage.marking svg { cursor: crosshair; touch-action: none; }
+.dwpin circle { fill: var(--ink-muted); stroke: white; stroke-width: 2; } .dwpin circle.in { fill: white; stroke: none; }
+.dwpin.warn circle:first-child { fill: var(--warning); } .dwpin.bad circle:first-child { fill: var(--danger); } .dwpin.ok circle:first-child { fill: var(--success); }
+.dwline polyline, .dwlive { fill: none; stroke: var(--viz-3); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.dwpin:focus circle:first-child, .dwline:focus polyline { stroke: var(--brand); stroke-width: 4; } .dwpin:focus, .dwline:focus { outline: none; }
 @media (max-width: 700px) { .ssbar select, .ssbar input { min-width: 0; width: 100%; } .ssbar label { width: 100%; } }

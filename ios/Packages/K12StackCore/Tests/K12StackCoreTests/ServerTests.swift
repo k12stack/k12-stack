@@ -216,6 +216,10 @@ final class ServerTests: XCTestCase {
             "pir_search_records", "pir_queue_search", "pir_cancel_search", "pir_explain_sources", "pir_decide_suggestion", "pir_suggest",
             "pir_review_items", "pir_save_connector", "pir_verify_connector", "pir_save_source", "pir_retire_source",
             "shared_screen", "start_enrollment_outlook", "change_enrollment_figure", "save_enrollment_births", "share_enrollment_outlook",
+            "save_field_report", "sign_field_report", "add_field_report_note", "save_field_item", "fix_field_item", "close_field_item",
+            "withdraw_field_item", "add_project_file", "save_site_meeting", "save_site_action", "finish_site_action", "save_site_material",
+            "add_drawing_sheet", "share_drawing_sheet", "add_drawing_mark", "remove_drawing_mark", "save_model_link", "remove_model_link",
+            "invite_contractor", "change_contractor_access", "resend_contractor_invite", "save_sub_payment",
             "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
             "backup_overview",
         ])

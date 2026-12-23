@@ -210,6 +210,37 @@ final class GovernanceScreensTests: XCTestCase {
         }
     }
 
+    func testADrawingSheetCarriesItsMarksAndTheStepsForANewOne() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "projects", "screen": "Drawings", "drawing": {"id": "s1", "title": "A-101 Plan", "path": "sample/a-101.pdf",
+          "pin": {"id": "pin", "label": "Pin something here", "call": "add_drawing_mark", "args": {"p_sheet": "s1"}, "fields": [{"name": "p_note", "label": "About", "required": true}]},
+          "marks": [{"id": "m1", "page": 1, "kind": "pin", "points": [[0.25, 0.5]], "note": "Which way?", "about": "RFI-9", "status": "Open", "tone": "warn"},
+                    {"id": "m2", "page": 1, "kind": "cloud", "points": [[0.1, 0.1], [2, 0.2]]}, {"id": "m3", "page": 1, "kind": "pin", "points": []}]}}
+        """#))
+        let sheet = try XCTUnwrap(made.drawing)
+        XCTAssertEqual(sheet.marks.map(\.id), ["m1", "m2"])
+        XCTAssertEqual(sheet.marks[0].words, "Which way?, RFI-9, Open")
+        XCTAssertEqual(sheet.marks[1].points[1].x, 1, "A mark never leaves the page")
+        XCTAssertNil(sheet.draw)
+        let step = GovernanceScreens.Drawing.placed(try XCTUnwrap(sheet.pin), kind: "pin", points: [.init(x: 0.333333, y: 0.5)], page: 1)
+        let args = try GovernanceScreens.arguments(step, ["p_note": "Here"])
+        XCTAssertEqual(args, json(#"{"p_sheet": "s1", "p_points": [[0.3333, 0.5]], "p_page": 1, "p_kind": "pin", "p_note": "Here"}"#))
+        XCTAssertNil(ServerRequests.sampleURL("sample/../secret.pdf"))
+        XCTAssertEqual(ServerRequests.sampleURL("sample/a-101.pdf")?.absoluteString, "https://app.k12stack.org/app/samples/a-101.pdf")
+    }
+
+    func testAStepThatMayWaitForASignalCarriesItsOwnReference() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "offline": true, "actions": [{"id": "new", "label": "Add an item", "call": "save_field_item", "offline": true, "args": {"p_project": "CP-1", "p_client": "{new}"}, "fields": []}]}
+        """#))
+        XCTAssertTrue(made.offline)
+        let step = try XCTUnwrap(made.actions.first)
+        XCTAssertTrue(step.offline)
+        let one = try GovernanceScreens.arguments(step, [:])["p_client"]?.string, two = try GovernanceScreens.arguments(step, [:])["p_client"]?.string
+        XCTAssertNotNil(one.flatMap { UUID(uuidString: $0) })
+        XCTAssertNotEqual(one, two)
+    }
+
     func testACaptionFileIsReadIntoCaptions() {
         let vtt = Captions.parse("WEBVTT\n\n00:00:05.000 --> 00:00:09.500\n<v Elena Whitfield>The meeting is called to order.\n\nNOTE a note\n\n00:01:02.000 --> 00:01:04.000\nA quorum is present &amp; ready.")
         XCTAssertEqual(vtt.format, "WebVTT")

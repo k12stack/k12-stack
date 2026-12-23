@@ -41,6 +41,11 @@ public enum GovernanceScreens {
         .withdraw_agenda_item, .withdraw_board_packet,
         // Shared screens (0450). Business and Finance is view only on the phone, so none of its steps is here.
         .start_enrollment_outlook, .change_enrollment_figure, .save_enrollment_births, .share_enrollment_outlook,
+        .save_field_report, .sign_field_report, .add_field_report_note, .save_field_item, .fix_field_item,
+        .close_field_item, .withdraw_field_item, .add_project_file, .save_site_meeting, .save_site_action,
+        .finish_site_action, .save_site_material, .add_drawing_sheet, .share_drawing_sheet, .add_drawing_mark,
+        .remove_drawing_mark, .save_model_link, .remove_model_link, .invite_contractor, .change_contractor_access,
+        .resend_contractor_invite, .save_sub_payment,
     ]
 
     /// The reader for a stack's screens, or nil for a stack these screens are not.
@@ -56,6 +61,7 @@ public enum GovernanceScreens {
     /// by stack and website menu name. app/tests/shared-screen.test.mjs holds this to the migrations' own list.
     public static let shared: [String: [String]] = [
         "business_office": ["Forecast", "Cash flow", "Similar districts"],
+        "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors"],
         "student_records": ["Enrollment outlook"],
     ]
 
@@ -285,6 +291,8 @@ public enum GovernanceScreens {
         public var reveal: [Reveal]
         public var link: URL?
         public var documentKind: String?
+        /// Whether the step may wait on the phone for a signal (Outbox.mayWait), such as a daily report from a job site.
+        public var offline: Bool
 
         public static func == (a: Action, b: Action) -> Bool {
             a.id == b.id && a.label == b.label && a.call == b.call && a.args == b.args && a.fields == b.fields && a.confirm == b.confirm
@@ -320,6 +328,7 @@ public enum GovernanceScreens {
             }
             link = GovernanceScreens.text(json["link"]).flatMap(GovernanceScreens.safeLink)
             documentKind = GovernanceScreens.text(json["document_kind"])
+            offline = json["offline"]?.bool ?? false
         }
 
         /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
@@ -346,9 +355,11 @@ public enum GovernanceScreens {
         public var linkLabel: String
         public var open: Open?
         public var actions: [Action]
+        /// The photos and files on the record, each opened on the phone.
+        public var files: [RecordFile] = []
 
         /// Whether opening the record shows anything more than its row.
-        public var hasMore: Bool { !facts.isEmpty || !lines.isEmpty || body != nil || !actions.isEmpty || link != nil }
+        public var hasMore: Bool { !files.isEmpty || !facts.isEmpty || !lines.isEmpty || body != nil || !actions.isEmpty || link != nil }
     }
 
     public struct Section: Sendable, Equatable, Identifiable {
@@ -377,6 +388,69 @@ public enum GovernanceScreens {
         public var q: String?
     }
 
+    /// A drawing sheet with its marks in a layer of their own (0461): where the file is, the marks, and the steps for a new one.
+    public struct Drawing: Sendable, Equatable {
+        public struct Mark: Sendable, Equatable, Identifiable {
+            public var id: String
+            public var page: Int
+            public var isPin: Bool
+            /// Each place as a share of the page, 0 to 1 from the top left, the way the website keeps it.
+            public var points: [Place]
+            public var words: String
+            public var tone: Tone
+        }
+
+        public struct Place: Sendable, Equatable {
+            public var x: Double
+            public var y: Double
+            public init(x: Double, y: Double) {
+                self.x = min(1, max(0, x))
+                self.y = min(1, max(0, y))
+            }
+        }
+
+        public var id: String
+        public var title: String
+        public var path: String
+        public var marks: [Mark]
+        public var pin: Action?
+        public var draw: Action?
+
+        init?(_ json: JSONValue?, lists: [String: [Option]]) {
+            guard let json, let id = GovernanceScreens.text(json["id"]), let path = GovernanceScreens.text(json["path"]),
+                  ServerRequests.isDocumentPath(path) || ServerRequests.sampleURL(path) != nil else { return nil }
+            self.id = id
+            self.path = path
+            title = GovernanceScreens.text(json["title"]) ?? "Drawing"
+            pin = json["pin"].flatMap { Action($0, lists: lists) }
+            draw = json["draw"].flatMap { Action($0, lists: lists) }
+            marks = (json["marks"]?.array ?? []).compactMap { m in
+                guard let id = GovernanceScreens.text(m["id"]) else { return nil }
+                let points: [Place] = (m["points"]?.array ?? []).compactMap { p in
+                    guard let xy = p.array, xy.count == 2, let x = xy[0].number, let y = xy[1].number else { return nil }
+                    return Place(x: x, y: y)
+                }
+                guard !points.isEmpty else { return nil }
+                let words = [m["note"], m["about"], m["status"]].compactMap { GovernanceScreens.text($0) }.joined(separator: ", ")
+                return Mark(id: id, page: Int(m["page"]?.number ?? 1), isPin: m["kind"]?.string == "pin", points: points,
+                            words: words.isEmpty ? "A drawn mark" : words, tone: Tone(m["tone"]))
+            }
+        }
+
+        /// The step with the new mark's place in it. A drawn line keeps no more points than it needs.
+        public static func placed(_ action: Action, kind: String, points: [Place], page: Int) -> Action {
+            var made = action
+            let step = max(1, Int((Double(points.count) / 200).rounded(.up)))
+            let kept = points.enumerated().filter { $0.offset % step == 0 || $0.offset == points.count - 1 }.map(\.element)
+            var args = action.args.object ?? [:]
+            args["p_points"] = .array(kept.map { .array([.number(($0.x * 10000).rounded() / 10000), .number(($0.y * 10000).rounded() / 10000)]) })
+            args["p_page"] = .number(Double(page))
+            args["p_kind"] = .string(kind)
+            made.args = .object(args)
+            return made
+        }
+    }
+
     /// One screen's answer.
     public struct Screen: Sendable, Equatable {
         public var allowed: Bool
@@ -395,6 +469,9 @@ public enum GovernanceScreens {
         public var tiles: [Tile]
         public var actions: [Action]
         public var sections: [Section]
+        public var drawing: Drawing?
+        /// Whether the phone keeps this answer to show without a signal.
+        public var offline: Bool
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? false
@@ -425,6 +502,8 @@ public enum GovernanceScreens {
                             tone: Tone(t["tone"]), open: Open(t["open"]))
             }
             actions = (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }
+            drawing = Drawing(json["drawing"], lists: lists)
+            offline = json["offline"]?.bool ?? false
             sections = (json["sections"]?.array ?? []).enumerated().map { index, s in
                 Section(index: index, title: GovernanceScreens.text(s["title"]).map(GovernanceScreens.plain) ?? "",
                         footer: GovernanceScreens.text(s["footer"]), empty: GovernanceScreens.text(s["empty"]),
@@ -461,7 +540,7 @@ public enum GovernanceScreens {
         return Row(id: id, title: plain(title), detail: text(json["detail"]).map(plain), value: text(json["value"]),
                    status: text(json["status"]), tone: Tone(json["tone"]), facts: facts, lines: lines, body: text(json["body"]),
                    link: text(json["link"]).flatMap(safeLink), linkLabel: text(json["link_label"]) ?? "Open",
-                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) })
+                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, files: RecordFile.list(json["files"]))
     }
 
     /// A name as the website shows it, without the demo marker.
@@ -497,6 +576,10 @@ public enum GovernanceScreens {
     /// The call's arguments: the step's own, with each answer put where its field says.
     public static func arguments(_ action: Action, _ values: [String: String]) throws -> JSONValue {
         var args = action.args
+        // "{new}" is a mark of this one attempt, so a step sent again after the phone was offline is done once.
+        for (key, value) in args.object ?? [:] where value.string == "{new}" {
+            set(&args, path: key, .string(UUID().uuidString.lowercased()))
+        }
         for f in action.fields {
             let raw = f.asked(values) ? (values[f.name] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : ""
             let names = f.arg.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }

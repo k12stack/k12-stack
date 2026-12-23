@@ -1319,6 +1319,21 @@ final class AppModel {
         }
     }
 
+    /// Keeps a job site screen the server just sent, when the server says it may be kept (0460).
+    func keepScreen(_ reply: JSONValue, for key: String) {
+        guard reply["offline"]?.bool == true else { return }
+        keepCopy { $0.keep(screen: reply, for: key) }
+    }
+
+    /// A job site screen as last read, and when, for a phone with no signal.
+    func keptScreen(_ key: String) -> (JSONValue, Date)? {
+        guard let copy = OfflineStore.copy, copy.isUsable(), copy.belongs(to: me?.person), let kept = copy.screens?[key] else { return nil }
+        return (kept, copy.savedAt)
+    }
+
+    /// Keeps a daily report or a site item on the phone until there is a signal. Returns what stopped it, or nil when kept.
+    func keepForLater(_ call: ServerCall, _ args: JSONValue) -> String? { wait(call, args) }
+
     /// Runs one of the stack's own functions. Returns what stopped it, in the stack's words, or nil when it was done.
     func act(_ call: ServerCall, _ args: JSONValue) async -> String? {
         lastActWaited = false
@@ -1336,7 +1351,7 @@ final class AppModel {
         }
     }
 
-    /// Keeps a work order change on the phone until there is a signal. Returns what stopped it, or nil when kept.
+    /// Keeps a change on the phone until there is a signal. Returns what stopped it, or nil when kept.
     private func wait(_ call: ServerCall, _ args: JSONValue) -> String? {
         guard Outbox.mayWait(call, args) else { return Outbox.notWhileOfflineWords }
         guard let list = Outbox.adding(PendingChange(call: call, args: args), to: OfflineStore.pending) else {

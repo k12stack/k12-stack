@@ -19,7 +19,7 @@ public struct RecordFile: Sendable, Equatable, Identifiable, Hashable {
     init?(json: JSONValue) {
         guard let title = json["title"]?.string else { return nil }
         let path = json["path"]?.string
-        self.init(title: title, path: path.flatMap { ServerRequests.isDocumentPath($0) ? $0 : nil },
+        self.init(title: title, path: path.flatMap { ServerRequests.isDocumentPath($0) || ServerRequests.sampleURL($0) != nil ? $0 : nil },
                   datedOn: json["dated_on"]?.string, note: json["note"]?.string)
     }
 

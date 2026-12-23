@@ -38,7 +38,7 @@ create function save_peer_district(p_fields jsonb) returns jsonb language plpgsq
 declare a jsonb := authorize('finance.forecast.edit', dept_for('accounts_payable')); n text := lpad(regexp_replace(coalesce(p_fields ->> 'number', ''), '\D', '', 'g'), 6, '0');
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if n = '000000' or (p_fields ->> 'year')::int is null or coalesce(p_fields ->> 'name', '') = '' or coalesce((p_fields ->> 'enrollment')::int, 0) <= 0 then return refuse('finance.forecast.edit', 'Each district needs its six-digit number, the year, its name and its enrollment.', p_fields ->> 'number'); end if;
+  if n = '000000' or (p_fields ->> 'year')::int is null or coalesce(p_fields ->> 'name', '') = '' or coalesce((p_fields ->> 'enrollment')::int, 0) <= 0 then return refuse('finance.forecast.edit', 'Something is missing. Each district needs its six-digit number, the year, its name and its enrollment.', p_fields ->> 'number'); end if;
   insert into peer_districts (number, year, name, region, enrollment, value_per_student, teachers, teacher_pay, fund_balance, source, saved_by)
     values (n, (p_fields ->> 'year')::int, p_fields ->> 'name', p_fields ->> 'region', (p_fields ->> 'enrollment')::int, (p_fields ->> 'value_per_student')::numeric, (p_fields ->> 'teachers')::numeric, (p_fields ->> 'teacher_pay')::numeric, (p_fields ->> 'fund_balance')::numeric, coalesce(p_fields ->> 'source', 'Loaded by the district'), current_person_id())
     on conflict (org_id, number, year) do update set name = excluded.name, region = coalesce(excluded.region, peer_districts.region), enrollment = excluded.enrollment, value_per_student = coalesce(excluded.value_per_student, peer_districts.value_per_student), teachers = coalesce(excluded.teachers, peer_districts.teachers),
@@ -49,9 +49,9 @@ create function save_peer_money(p_number text, p_year int, p_basis text, p_funct
 declare a jsonb := authorize('finance.forecast.edit', dept_for('accounts_payable')); n text := lpad(regexp_replace(coalesce(p_number, ''), '\D', '', 'g'), 6, '0'); g text := _fc_group(regexp_replace(coalesce(p_object, ''), '\D', '', 'g'));
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if not exists (select 1 from peer_districts where org_id = current_org() and number = n and year = p_year) then return refuse('finance.forecast.edit', 'Load the district and its enrollment for that year first.', p_number); end if;
-  if p_basis is null or p_basis not in ('Budget', 'Actual') then return refuse('finance.forecast.edit', 'Say whether it is Budget or Actual.', p_basis); end if;
-  if not exists (select 1 from _fc_groups() where grp = g and kind = 'spending') then return refuse('finance.forecast.edit', 'Enter a spending object, 6100 to 6600.', p_object); end if;
+  if not exists (select 1 from peer_districts where org_id = current_org() and number = n and year = p_year) then return refuse('finance.forecast.edit', 'That district is not on file for that year. Load it and its enrollment first.', p_number); end if;
+  if p_basis is null or p_basis not in ('Budget', 'Actual') then return refuse('finance.forecast.edit', 'The kind of figure is missing. Say whether it is Budget or Actual.', p_basis); end if;
+  if not exists (select 1 from _fc_groups() where grp = g and kind = 'spending') then return refuse('finance.forecast.edit', 'That is not a spending object. Enter one from 6100 to 6600.', p_object); end if;
   insert into peer_money (number, year, basis, function, grp, amount, source, saved_by) values (n, p_year, p_basis, lpad(coalesce(p_function, '00'), 2, '0'), g, coalesce(p_amount, 0), coalesce(nullif(trim(p_source), ''), 'Loaded by the district'), current_person_id())
     on conflict (org_id, number, year, basis, function, grp) do update set amount = excluded.amount, source = excluded.source, saved_by = excluded.saved_by, saved_at = now();
   return a || jsonb_build_object('said', format('%s, %s %s, function %s', n, _fy(p_year), lower(p_basis), p_function));
@@ -73,14 +73,14 @@ create function save_peer_group(p_name text, p_picked_by text, p_within numeric 
 declare a jsonb := authorize('finance.forecast.edit', dept_for('accounts_payable')); ms text[]; bad text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if length(trim(coalesce(p_name, ''))) < 2 then return refuse('finance.forecast.edit', 'Name the group.'); end if;
-  if p_picked_by is null or p_picked_by not in ('Enrollment', 'Region', 'Property value', 'By hand') then return refuse('finance.forecast.edit', 'Choose how the group is picked.'); end if;
-  if p_picked_by in ('Enrollment', 'Property value') and coalesce(p_within, 0) not between 1 and 100 then return refuse('finance.forecast.edit', 'Say how close: within 1 to 100 percent of your district.'); end if;
+  if length(trim(coalesce(p_name, ''))) < 2 then return refuse('finance.forecast.edit', 'The group has no name. Give it one.'); end if;
+  if p_picked_by is null or p_picked_by not in ('Enrollment', 'Region', 'Property value', 'By hand') then return refuse('finance.forecast.edit', 'Nothing was chosen. Choose how the group is picked.'); end if;
+  if p_picked_by in ('Enrollment', 'Property value') and coalesce(p_within, 0) not between 1 and 100 then return refuse('finance.forecast.edit', 'The group needs a limit. Say how close: within 1 to 100 percent of your district.'); end if;
   if p_picked_by = 'By hand' then
     ms := array(select lpad(regexp_replace(x, '\D', '', 'g'), 6, '0') from unnest(string_to_array(coalesce(p_members, ''), ',')) x where trim(x) <> '');
     select string_agg(m, ', ') into bad from unnest(ms) m where not exists (select 1 from peer_districts d where d.org_id = current_org() and d.number = m);
     if coalesce(array_length(ms, 1), 0) = 0 or bad is not null then return refuse('finance.forecast.edit', case when bad is null then 'Enter the six-digit numbers, separated by commas.' else 'Not on file: ' || bad || '. Load them first.' end); end if;
-    if length(trim(coalesce(p_reason, ''))) < 5 then return refuse('finance.forecast.edit', 'Say why these districts, so a reader can judge the comparison.'); end if;
+    if length(trim(coalesce(p_reason, ''))) < 5 then return refuse('finance.forecast.edit', 'The group has no reason. Say why these districts, so a reader can judge the comparison.'); end if;
   end if;
   insert into peer_groups (name, picked_by, within, members, reason, created_by) values (trim(p_name), p_picked_by, case when p_picked_by in ('Enrollment', 'Property value') then p_within end, coalesce(ms, '{}'), nullif(trim(p_reason), ''), current_person_id());
   return a;

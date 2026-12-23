@@ -287,7 +287,7 @@ export default {
       "id": "projects",
       "name": "Project Management Stack",
       "tag": "Capital and bond",
-      "blurb": "Bond program tracking from authorization to closeout: budgets by cost code, change orders under the 25 percent rule, pay applications with retainage paid through AP, RFIs, submittals and the monthly board report.",
+      "blurb": "Bond program tracking from authorization to closeout: budgets by cost code, change orders under the 25 percent rule, pay applications with retainage paid through AP, RFIs, submittals and the monthly board report. Daily reports, punch items, drawings with pins and a sign-in for contractors keep the job site in the same place.",
       "group": "operations",
       "status": "live",
       "sort": 3,
@@ -298,6 +298,12 @@ export default {
         "Change orders",
         "Pay applications",
         "RFIs and submittals",
+        "Daily reports",
+        "Site items",
+        "Drawings",
+        "Site meetings",
+        "Materials",
+        "Contractors",
         "Board report",
         "Funding"
       ],
@@ -308,6 +314,12 @@ export default {
           "Change orders",
           "Pay applications",
           "RFIs and submittals",
+          "Daily reports",
+          "Site items",
+          "Drawings",
+          "Site meetings",
+          "Materials",
+          "Contractors",
           "Board report",
           "Funding",
           "Settings",
@@ -331,11 +343,13 @@ export default {
       ],
       "pages": [
         "app/pages/projects.js",
-        "app/pages/construction.js"
+        "app/pages/construction.js",
+        "app/pages/sites.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo.sql"
+        "demo.sql",
+        "demo_sites.sql"
       ],
       "demoRoles": [
         "Director of Construction",

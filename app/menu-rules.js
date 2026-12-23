@@ -31,7 +31,7 @@ export default {
   },
   projects: {
     needs: { ...each(PROJ, ['Projects', 'Pay applications', 'Board report', 'Funding']),
-      ...each(ST, ['Change orders', 'RFIs and submittals', 'Import']), Settings: MG },
+      ...each(ST, ['Change orders', 'RFIs and submittals', 'Daily reports', 'Site items', 'Drawings', 'Site meetings', 'Materials', 'Contractors', 'Import']), Settings: MG },
     brief: ['Overview', 'Projects', 'Board report', 'Funding'],
   },
   energy: {

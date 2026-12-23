@@ -57,18 +57,18 @@ update settings set value = to_jsonb(30) where key = 'sis_attendance_teacher_day
 
 create temp table sr9_all (screen text);
 insert into sr9_all values ('Students'), ('Families'), ('Enrollment'), ('Attendance'), ('Scheduling'), ('Report cards'),
-  ('Discipline'), ('Special programs'), ('Data protection');
+  ('Discipline'), ('Special programs'), ('Data protection'), ('Enrollment outlook');
 grant select on sr9_all to authenticated;
 
 -- ===================================================================== The screens
 select t_ok((select count(*) from app_screens where stack = 'student_records' and area = 'Student Records' and sort < 900
-              and may = '_app_menu_may(text,text)'::regprocedure) = 9,
-            'Nine Student Records screens are registered in the Student Records area, following the website''s menu');
+              and may = '_app_menu_may(text,text)'::regprocedure) = 10,
+            'Ten Student Records screens are registered in the Student Records area, following the website''s menu');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'student_records' and sort < 900)
-              = array['Students', 'Families', 'Enrollment', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
+              = array['Students', 'Families', 'Enrollment', 'Enrollment outlook', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
                       'Special programs', 'Data protection'],
             'in the website''s menu order, with Settings and Import after them');
-select t_ok((select count(*) from app_menu_screens m join sr9_all a on a.screen = m.screen where m.stack = 'student_records') = 9,
+select t_ok((select count(*) from app_menu_screens m join sr9_all a on a.screen = m.screen where m.stack = 'student_records') = 10,
             'and each has the website menu''s row, so the phone shows it to the same people');
 select t_ok(not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace
                           and (proname like 'sr\_app\_%' or proname like '\_sr\_%' or proname like 'public\_%student%')),

@@ -7,7 +7,10 @@ import Foundation
 //     with the time it was read so nobody mistakes it for live;
 //   * changes to work orders made while offline, sent in order as soon as the phone is back online.
 //
-// Only work order changes may wait. Starting, holding, noting and closing a work order sets its status and note, so
+// A job site has the same trouble, so a daily report and a site item may wait too (0460): each carries its own client
+// reference, which the server uses to do it once. The report or item is never signed or closed while offline.
+//
+// Of everything else, only work order changes may wait. Starting, holding, noting and closing a work order sets its status and note, so
 // sending the same change twice leaves it the same; a new work order carries its own client reference, which the
 // server uses to return the one already made (_open_work_order, 0004). Approvals, money and anything else never
 // wait: they need a fresh look at the checks, so they say the phone is offline instead.
@@ -52,6 +55,9 @@ public enum Outbox {
             guard let ref = args["p_client_ref"]?.text, !ref.isEmpty,
                   let title = args["p_title"]?.string, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             else { return false }
+            return true
+        case .save_field_report, .save_field_item:
+            guard let ref = args["p_client"]?.text, !ref.isEmpty else { return false }
             return true
         default:
             return false
@@ -111,7 +117,12 @@ public enum Outbox {
         let reason = reply["reason"]?.string ?? "K12 Stack did not allow it."
         // Closing a work order someone else closed first leaves it closed, which is what the person wanted.
         if change.args["p_status"]?.string == "Completed", reason.hasSuffix("is completed.") { return .done }
-        let what = change.workOrder.map { "Your change to \($0) was not saved: " } ?? "Your new work order was not saved: "
+        let what: String
+        switch change.serverCall {
+        case .save_field_report: what = "Your daily report was not saved: "
+        case .save_field_item: what = "Your site item was not saved: "
+        default: what = change.workOrder.map { "Your change to \($0) was not saved: " } ?? "Your new work order was not saved: "
+        }
         return .refused(what + reason)
     }
 }
@@ -129,6 +140,8 @@ public struct OfflineCopy: Codable, Sendable, Equatable {
     public var cards: [String: JSONValue]?
     /// The person's Areas list as my_app_areas last sent it: which screens they may open, never what is in them.
     public var areas: JSONValue?
+    /// Job site screens the person opened, as the server sent them, so they still open where there is no signal (0460).
+    public var screens: [String: JSONValue]?
     /// Whose copy this is (the person's id from whoami). A copy with no person, kept by an earlier build, or with
     /// another person's id, is never shown.
     public var person: String?
@@ -171,6 +184,20 @@ public struct OfflineCopy: Codable, Sendable, Equatable {
         }
         while kept.count > Self.mostCards, let key = kept.keys.sorted().first(where: { $0 != id }) { kept[key] = nil }
         cards = kept
+    }
+
+    /// The most job site screens kept.
+    public static let mostScreens = 12
+
+    public static func screenKey(_ stack: String, _ screen: String, _ ref: String?) -> String { "\(stack)/\(screen)/\(ref ?? "")" }
+
+    /// Keeps a screen the server just sent, when the server says it may be kept, dropping others past the limit.
+    public mutating func keep(screen: JSONValue, for key: String) {
+        guard screen["allowed"]?.bool == true, screen["offline"]?.bool == true else { return }
+        var kept = screens ?? [:]
+        kept[key] = screen
+        while kept.count > Self.mostScreens, let other = kept.keys.sorted().first(where: { $0 != key }) { kept[other] = nil }
+        screens = kept
     }
 
     /// The person's work orders as last read, with the changes still waiting shown on them.
