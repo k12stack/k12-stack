@@ -56,7 +56,7 @@ begin
   end loop;
   -- The disposed firewall is one Technology still has
   insert into capital_asset_links (org_id, asset, list, node, note, linked_by)
-    select t, c.asset, 'Technology', e.ref, 'Same serial number on the old invoice (demo)', clerk from capital_assets c, it_equipment e where c.org_id = t and c.tag = 'FA-DEMO-0007' and e.tag = 'DC-FW-2'
+    select t, c.asset, 'Technology', n.id, 'Same serial number on the old invoice (demo)', clerk from capital_assets c, net_nodes n where c.org_id = t and n.org_id = t and c.tag = 'FA-DEMO-0007' and n.hostname = 'DC-FW-2'
   on conflict do nothing;
   -- The air handler was counted at another campus than Maintenance has
   insert into capital_asset_counts (org_id, id, asset, fiscal_year, found, location, note, counted_by, counted_at)
@@ -89,7 +89,7 @@ begin
     select t, v.id, v.step, v.note, today - v.ago, clerk, now() - make_interval(days => v.ago) from (values
       ('PMT-DEMO-OLD1', 'Called', 'Left a message at the front desk (demo)', 60), ('PMT-DEMO-OLD1', 'Letter sent', 'To the address on the W-9 (demo)', 45),
       ('PMT-DEMO-OLD2', 'Called', 'Their bookkeeper is looking for it (demo)', 12)) v(id, step, note, ago)
-     where exists (select 1 from payments where id = v.id) and not exists (select 1 from old_check_steps s where s.org_id = t and s.payment = v.id and s.step = v.step);
+     where exists (select 1 from payments where org_id = t and id = v.id) and not exists (select 1 from old_check_steps s where s.org_id = t and s.payment = v.id and s.step = v.step);
 
   -- ---------------------------------------------------------------- a full copy, asked for and waiting
   if not exists (select 1 from district_copies where org_id = t) and exists (select 1 from demo_personas where key = 'it_chief') then
