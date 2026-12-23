@@ -10,3 +10,6 @@ create or replace function t_allowed(r jsonb) returns boolean language sql as $$
 create or replace function t_rec(p_kind text, p_key text) returns uuid language sql stable as $$
   select id from records where kind = p_kind and key = p_key
 $$;
+-- Sign-ups are closed on a real server until the owner opens them (0500). Tests sign districts up, so they are open here;
+-- core/tests/start_a_district.test.sql closes them again to test the door itself.
+do $$ begin if to_regclass('public.signup_doors') is not null then update signup_doors set mode = 'open'; end if; end $$;

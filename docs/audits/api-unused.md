@@ -267,6 +267,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_alert_template`
 - `save_class`
 - `save_comm_audience`
+- `save_cost_code`
 - `save_history_summary`
 - `save_local_report_rule`
 - `save_record`
