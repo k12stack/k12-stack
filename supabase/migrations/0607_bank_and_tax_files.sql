@@ -25,11 +25,11 @@ select _org_table('district_filing');
 create policy office_reads on district_filing for select to authenticated using ((select payroll_staff()) or (select finance_staff()));
 
 create function save_district_filing(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare why text; e text := _digits(p ->> 'ein'); r text := _digits(p ->> 'bank_routing'); mode text := _numbers_mode();
+declare bad text; e text := _digits(p ->> 'ein'); r text := _digits(p ->> 'bank_routing'); mode text := _numbers_mode();
 begin
   if not (chief_over(current_person_id(), 'payroll') or chief_over(current_person_id(), 'accounts_payable')) then return refuse('finance.filing.save', 'The chief over Payroll or Finance sets this. Ask them to check it against the district''s own papers.'); end if;
   if mode <> 'off' and not _mfa_fresh() then return refuse('finance.filing.save', 'Enter a code from your authenticator app again first. Then do this step once more.'); end if;
-  why := case
+  bad := case
     when exists (select 1 from unnest(array['legal_name', 'street', 'city', 'state', 'zip', 'contact_name', 'contact_phone', 'contact_email']) k where coalesce(trim(p ->> k), '') = '') then 'Something is missing. The files need the district''s legal name, address, and a contact''s name, phone and email.'
     when p ->> 'state' !~ '^[A-Za-z]{2}$' or p ->> 'zip' !~ '^[0-9]{5}(-?[0-9]{4})?$' then 'The state is two letters and the ZIP is five or nine digits. Fix the address.'
     when p ->> 'contact_email' !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(_digits(p ->> 'contact_phone')) <> 10 then 'The contact needs a ten-digit phone number and an email address. Fix it and save again.'
@@ -38,7 +38,7 @@ begin
     when p ->> 'bank_origin' <> '' and p ->> 'bank_origin' !~ '^[0-9A-Za-z]{9,10}$' or p ->> 'bank_company_id' <> '' and p ->> 'bank_company_id' !~ '^[0-9A-Za-z]{9,10}$' then 'The bank gives each of those as nine or ten letters and digits. Copy them from its set-up letter.'
     when coalesce(p ->> 'trs_number', '') !~ '^([0-9]{1,4})?$' then 'The TRS employer number has up to four digits. Find it on any TRS report.'
     else _number_problem(case when mode = 'made-up' then 'made-up' else 'real' end, 'tax', 'ein', jsonb_build_object('number', e)) end;
-  if why is not null then return refuse('finance.filing.save', why); end if;
+  if bad is not null then return refuse('finance.filing.save', bad); end if;
   insert into district_filing (legal_name, ein, street, street2, city, state, zip, contact_name, contact_phone, contact_email, ssa_user_id, bank_name, bank_routing, bank_origin, bank_company, bank_company_id, trs_number, saved_by)
     values (trim(p ->> 'legal_name'), e, trim(p ->> 'street'), nullif(trim(p ->> 'street2'), ''), trim(p ->> 'city'), upper(p ->> 'state'), _digits(p ->> 'zip'), trim(p ->> 'contact_name'), _digits(p ->> 'contact_phone'), trim(p ->> 'contact_email'),
             nullif(trim(p ->> 'ssa_user_id'), ''), nullif(trim(p ->> 'bank_name'), ''), nullif(r, ''), nullif(p ->> 'bank_origin', ''), nullif(trim(p ->> 'bank_company'), ''), nullif(p ->> 'bank_company_id', ''), nullif(p ->> 'trs_number', ''), current_person_id())
@@ -366,14 +366,14 @@ end $$;
 
 create function _csv(p text) returns text language sql immutable set search_path = public as $$ select case when p ~ '[",\r\n]' then '"' || replace(p, '"', '""') || '"' else coalesce(p, '') end $$;
 create function make_1099_file(p_year int, p_form text, p_part int default 1, p_again text default null) returns jsonb language plpgsql security definer set search_path = public set statement_timeout = '60s' as $$
-declare a jsonb; f district_filing; why text; txt text; left_ jsonb; n int; total numeric; parts int; src text := p_year || ' ' || p_form || ' ' || coalesce(p_part, 1); head text;
+declare a jsonb; f district_filing; bad text; txt text; left_ jsonb; n int; total numeric; parts int; src text := p_year || ' ' || p_form || ' ' || coalesce(p_part, 1); head text;
 begin
   a := _file_stop('finance.file.make', null);
   if a is not null then return a; end if;
   if coalesce(p_form, '') not in ('NEC', 'MISC') then return refuse('finance.file.make', 'Choose 1099-NEC or 1099-MISC. Each goes in its own file.'); end if;
   if not exists (select 1 from information_return_limits where tax_year = p_year) then return refuse('finance.file.make', 'The IRS amount for that year is not loaded yet. Nothing was made.'); end if;
-  why := _made_before('1099', src);
-  if why is not null and coalesce(trim(p_again), '') = '' then return refuse('finance.file.make', why) || '{"again": true}'; end if;
+  bad := _made_before('1099', src);
+  if bad is not null and coalesce(trim(p_again), '') = '' then return refuse('finance.file.make', bad) || '{"again": true}'; end if;
   select * into f from district_filing;
   drop table if exists pg_temp.nr_;
   create temp table nr_ on commit drop as

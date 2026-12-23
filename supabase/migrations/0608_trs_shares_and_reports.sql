@@ -48,54 +48,46 @@ create function _trs_grant_fund(p_fund text, p_list jsonb) returns boolean langu
   select coalesce(p_fund ~ '^[0-9]{3}$' and exists (select 1 from jsonb_array_elements_text(p_list) r where p_fund between split_part(r, '-', 1) and coalesce(nullif(split_part(r, '-', 2), ''), r)), false)
 $$;
 
--- One person's shares for a run, worked out on the whole month so far and less what the month's earlier runs already
--- figured, so two checks in a month come to the same as one.
-create function _trs_shares(p_run text, p_person uuid, p_date date, p_tw numeric, p_member boolean, p_year text) returns void language plpgsql security definer set search_path = public as $$
-declare t trs_people; r trs_rates; g numeric := 0; funds jsonb := _setting('trs_grant_funds'); m0 date := date_trunc('month', p_date)::date; w numeric; gm numeric; fresh boolean; district boolean := coalesce(_setting('trs_employer_kind') #>> '{}', 'district') = 'district';
-        base numeric; prior jsonb; pay numeric; hrs numeric;
+-- The district's shares for a run, for everyone on it at once or for one person. Each is worked out on the whole month so
+-- far and less what the month's earlier runs already figured, so two checks in a month come to the same as one. None of
+-- it comes out of anyone's pay, so it is added after the rest of the run is built.
+create function _trs_shares(p_run text, p_person uuid, p_date date, p_year text) returns void language plpgsql security definer set search_path = public set jit = off set enable_nestloop = off set enable_seqscan = on as $$
+declare r trs_rates; funds jsonb := coalesce(_setting('trs_grant_funds'), '[]'); m0 date := date_trunc('month', p_date)::date; worked date := date_trunc('month', p_date - 15)::date; district boolean := coalesce(_setting('trs_employer_kind') #>> '{}', 'district') = 'district';
 begin
-  select * into t from trs_people where person = p_person;
-  if p_member is not true then
-    if t.retired_on is null or t.retired_on < date '2005-09-01' then return; end if;
-    select * into r from trs_rates where school_year = p_year;
-    pay := (select coalesce(sum(l.amount), 0) from pay_run_lines l join earning_codes e on e.code = l.code where l.run = p_run and l.person = p_person and l.kind = 'earning' and e.trs_creditable);
-    if t.over_limit then
-      if pay > 0 then insert into pay_run_lines (run, person, kind, code, amount, inputs, explanation) values (p_run, p_person, 'employer', 'TRS_SUR', round(pay * r.pension_surcharge_rate, 2), jsonb_build_object('rate', r.pension_surcharge_rate, 'wage', pay, 'source', r.source_id),
-        format('TRS pension surcharge for a retiree over the monthly limit: %s%% of %s (%s).', trim_scale(r.pension_surcharge_rate * 100), to_char(pay, 'FM$999,990.00'), r.source_ref)); end if;
-      if t.care_enrolled and not exists (select 1 from pay_run_lines l join pay_runs x on x.id = l.run where l.person = p_person and l.code = 'TRS_CARE_SUR' and x.status = 'Released' and x.id <> p_run and date_trunc('month', x.pay_date) = m0) then
-        insert into pay_run_lines (run, person, kind, code, amount, inputs, explanation) values (p_run, p_person, 'employer', 'TRS_CARE_SUR', r.care_surcharge_monthly, jsonb_build_object('source', r.source_id), format('TRS-Care surcharge for a retiree over the monthly limit, once a month (%s). If another TRS employer paid this retiree too, each owes an equal part; correct it with TRS.', r.source_ref));
-      end if;
-    else
-      select sum(regular_hours + overtime_hours) into hrs from pay_hours where person = p_person and status = 'Approved' and week_end >= date_trunc('month', p_date - 15) and week_end < date_trunc('month', p_date - 15) + interval '1 month';
-      if hrs > 92 then insert into pay_run_exceptions (run, person, kind, blocking, message) values (p_run, p_person, 'retiree_hours', false, format('This TRS retiree has %s hours in %s. Over 92 in a month, the district owes TRS surcharges. If that is right, turn on "Over the monthly limit" in their TRS details and build the run again.', trim_scale(hrs), to_char(p_date - 15, 'FMMonth'))); end if;
-    end if;
-    return;
-  end if;
-  if p_tw <= 0 then return; end if;
-  if jsonb_array_length(coalesce(funds, '[]')) > 0 then
-    select coalesce(p_tw * sum(l.amount) filter (where _trs_grant_fund(a.data -> 'fasrg' ->> 'fund', funds)) / nullif(sum(l.amount), 0), 0) into g
-      from pay_run_lines l join earning_codes e on e.code = l.code left join payroll_people pp on pp.person = l.person left join records a on a.id = coalesce(l.account, pp.account) where l.run = p_run and l.person = p_person and l.kind = 'earning' and e.trs_creditable;
-  end if;
-  if t.person is null and g = 0 then return; end if;   -- the plain shares already there are right
   select * into r from trs_rates where school_year = p_year;
-  select coalesce(jsonb_object_agg(code, a), '{}'), coalesce(sum(wage), 0), coalesce(sum(gr), 0) into prior, w, gm from (
-    select l.code, sum(l.amount) as a, sum((l.inputs ->> 'wage')::numeric) filter (where l.code = 'TRS') as wage, sum((l.inputs ->> 'grant')::numeric) filter (where l.code = 'TRS_ER') as gr
-      from pay_run_lines l join pay_runs x on x.id = l.run where l.person = p_person and l.code like 'TRS%' and x.status = 'Released' and x.id <> p_run and x.pay_date >= m0 and x.pay_date < m0 + interval '1 month'
-       and not exists (select 1 from paychecks c where c.run = l.run and c.person = l.person and c.status = 'Voided') group by 1) q;
-  w := w + p_tw; gm := round(gm + g, 2);
-  fresh := t.first_day is not null and m0 between date_trunc('month', t.first_day)::date and date_trunc('month', t.first_day + 89)::date;
-  base := case when district and t.state_minimum is not null then least(w, t.state_minimum) else w end;
-  update pay_run_lines set amount = round(base * r.employer_rate, 2) - coalesce((prior ->> 'TRS_ER')::numeric, 0), inputs = inputs || jsonb_build_object('wage', base, 'grant', round(g, 2)),
-         explanation = format('TRS Public Education Employer contribution, district share: %s%% of %s%s (TRS of Texas, %s, %s).', trim_scale(r.employer_rate * 100), to_char(base, 'FM$999,990.00'), case when base < w then ', which is the state minimum for this job' else ' of TRS pay this month' end, r.source_ref, r.source_id)
-   where run = p_run and person = p_person and code = 'TRS_ER';
+  -- members
+  with tw as materialized (select l.person, (l.inputs ->> 'wage')::numeric as tw from pay_run_lines l where l.run = p_run and l.code = 'TRS' and (p_person is null or l.person = p_person)),
+  fd as (select a.id from records a where a.kind = 'account_code' and _trs_grant_fund(a.data -> 'fasrg' ->> 'fund', funds)),
+  gr as (select l.person, sum(l.amount) filter (where fd.id is not null) / nullif(sum(l.amount), 0) as part from pay_run_lines l join tw using (person) join earning_codes e on e.code = l.code left join payroll_people pp on pp.person = l.person left join fd on fd.id = coalesce(l.account, pp.account)
+          where l.run = p_run and l.kind = 'earning' and e.trs_creditable group by 1),
+  pr as (select l.person, sum((l.inputs ->> 'wage')::numeric) filter (where l.code = 'TRS') as w, sum((l.inputs ->> 'grant')::numeric) filter (where l.code = 'TRS_ER') as g, sum(l.amount) filter (where l.code = 'TRS_ER') as er, sum(l.amount) filter (where l.code = 'TRS_NEW') as nw, sum(l.amount) filter (where l.code = 'TRS_SM') as sm,
+                sum(l.amount) filter (where l.code = 'TRS_GRANT') as gs, sum(l.amount) filter (where l.code = 'TRS_GRANT_CARE') as gc
+           from pay_run_lines l join pay_runs x on x.id = l.run join tw using (person) where l.code in ('TRS', 'TRS_ER', 'TRS_NEW', 'TRS_SM', 'TRS_GRANT', 'TRS_GRANT_CARE') and x.status = 'Released' and x.id <> p_run and x.pay_date >= m0 and x.pay_date < m0 + interval '1 month'
+            and not exists (select 1 from paychecks c where c.run = l.run and c.person = l.person and c.status = 'Voided') group by 1),
+  m as (select tw.person, round(tw.tw * coalesce(gr.part, 0), 2) as g1, coalesce(pr.w, 0) + tw.tw as w, coalesce(pr.g, 0) + round(tw.tw * coalesce(gr.part, 0), 2) as g, t.state_minimum as lo,
+               coalesce(m0 between date_trunc('month', t.first_day)::date and date_trunc('month', t.first_day + 89)::date, false) as fresh, pr
+          from tw left join gr using (person) left join pr on pr.person = tw.person left join trs_people t on t.person = tw.person where t.person is not null or gr.part > 0),
+  c as (select m.*, case when district and lo is not null then least(w, lo) else w end as base from m),
+  up as (update pay_run_lines l set amount = round(c.base * r.employer_rate, 2) - coalesce((c.pr).er, 0), inputs = l.inputs || jsonb_build_object('wage', c.base, 'grant', c.g1),
+           explanation = format('TRS Public Education Employer contribution, district share: %s%% of %s%s (TRS of Texas, %s, %s).', trim_scale(r.employer_rate * 100), to_char(c.base, 'FM$999,990.00'), case when c.base < c.w then ', which is the state minimum for this job' else ' of TRS pay this month' end, r.source_ref, r.source_id)
+         from c where l.run = p_run and l.person = c.person and l.code = 'TRS_ER')
   insert into pay_run_lines (run, person, kind, code, amount, inputs, explanation)
-    select p_run, p_person, 'employer', x.c, x.target - coalesce((prior ->> x.c)::numeric, 0), jsonb_build_object('rate', x.rate, 'wage', x.on_, 'source', r.source_id), format('%s: %s%% of %s (TRS of Texas, %s).', x.n, trim_scale(x.rate * 100), to_char(x.on_, 'FM$999,990.00'), r.source_id)
-      from (select v.c, v.rate, v.on_, v.n, round(v.on_ * v.rate, 2) as target from (values
-              ('TRS_NEW', r.state_rate, case when fresh then w else 0 end, 'TRS for a new member''s first 90 days, paid by the district in the state''s place'),
-              ('TRS_SM', r.state_rate, case when fresh or t.state_minimum is null then 0 else greatest(w - greatest(t.state_minimum, gm), 0) end, 'TRS statutory minimum, on pay above the state minimum' || case when gm > t.state_minimum then ' and the grant''s part' else '' end),
-              ('TRS_GRANT', r.state_rate, case when fresh then 0 else gm end, 'TRS on pay from federal funds or private grants'),
-              ('TRS_GRANT_CARE', r.federal_care_rate, gm, 'TRS-Care on pay from federal funds or private grants')) v(c, rate, on_, n)) x
-     where x.target - coalesce((prior ->> x.c)::numeric, 0) <> 0;
+    select p_run, x.person, 'employer', x.code, x.due - x.had, jsonb_build_object('rate', x.rate, 'wage', x.on_, 'source', r.source_id), format('%s: %s%% of %s (TRS of Texas, %s).', x.name, trim_scale(x.rate * 100), to_char(x.on_, 'FM$999,990.00'), r.source_id)
+      from (select c.person, v.code, v.rate, v.on_, v.name, round(v.on_ * v.rate, 2) as due, coalesce(v.had, 0) as had from c cross join lateral (values
+              ('TRS_NEW', r.state_rate, case when fresh then w else 0 end, 'TRS for a new member''s first 90 days, paid by the district in the state''s place', (pr).nw),
+              ('TRS_SM', r.state_rate, case when fresh or lo is null then 0 else greatest(w - greatest(lo, g), 0) end, 'TRS statutory minimum, on pay above the state minimum' || case when g > lo then ' and the grant''s part' else '' end, (pr).sm),
+              ('TRS_GRANT', r.state_rate, case when fresh then 0 else g end, 'TRS on pay from federal funds or private grants', (pr).gs),
+              ('TRS_GRANT_CARE', r.federal_care_rate, g, 'TRS-Care on pay from federal funds or private grants', (pr).gc)) v(code, rate, on_, name, had)) x where x.due <> x.had;
+  -- working retirees
+  with t as materialized (select t.person, t.over_limit, t.care_enrolled, coalesce(sum(l.amount) filter (where e.trs_creditable), 0) as pay from trs_people t join payroll_people pp on pp.person = t.person and pp.trs_eligible is not true join pay_run_lines l on l.run = p_run and l.person = t.person and l.kind = 'earning' left join earning_codes e on e.code = l.code
+                           where t.retired_on >= date '2005-09-01' and (p_person is null or t.person = p_person) group by 1, 2, 3),
+  sur as (insert into pay_run_lines (run, person, kind, code, amount, inputs, explanation)
+            select p_run, person, 'employer', 'TRS_SUR', round(pay * r.pension_surcharge_rate, 2), jsonb_build_object('rate', r.pension_surcharge_rate, 'wage', pay, 'source', r.source_id), format('TRS pension surcharge for a retiree over the monthly limit: %s%% of %s (%s).', trim_scale(r.pension_surcharge_rate * 100), to_char(pay, 'FM$999,990.00'), r.source_ref) from t where over_limit and pay > 0
+            union all select p_run, person, 'employer', 'TRS_CARE_SUR', r.care_surcharge_monthly, jsonb_build_object('source', r.source_id), format('TRS-Care surcharge for a retiree over the monthly limit, once a month (%s). If another TRS employer paid this retiree too, each owes an equal part; correct it with TRS.', r.source_ref) from t
+             where over_limit and care_enrolled and not exists (select 1 from pay_run_lines l join pay_runs x on x.id = l.run where l.person = t.person and l.code = 'TRS_CARE_SUR' and x.status = 'Released' and x.id <> p_run and date_trunc('month', x.pay_date) = m0))
+  insert into pay_run_exceptions (run, person, kind, blocking, message)
+    select p_run, t.person, 'retiree_hours', false, format('This TRS retiree has %s hours in %s. Over 92 in a month, the district owes TRS surcharges. If that is right, turn on "Over the monthly limit" in their TRS details and build the run again.', trim_scale(h.hrs), to_char(worked, 'FMMonth'))
+      from t join lateral (select sum(regular_hours + overtime_hours) as hrs from pay_hours where person = t.person and status = 'Approved' and not premium and week_end >= worked and week_end < worked + interval '1 month') h on h.hrs > 92 where not t.over_limit;
 end $$;
 
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
@@ -107,15 +99,13 @@ end $$;
 do $do$ declare f regprocedure; begin
   select oid::regprocedure into f from pg_proc where proname = '_payroll_build' and pronargs = 2 and pronamespace = 'public'::regnamespace;
   perform pg_temp.swap(f, 'declare r pay_runs; g pay_groups;', 'declare ntrs int; r pay_runs; g pay_groups;');
-  perform pg_temp.swap(f, '    -- federal income tax: Publication 15-T, Worksheet 1A, on taxable pay less', '    if trs.school_year is not null then perform _trs_shares(p_run, pp.person, r.pay_date, tw, pp.trs_eligible, trs.school_year); end if;
-
-    -- federal income tax: Publication 15-T, Worksheet 1A, on taxable pay less');
   perform pg_temp.swap(f, $$  if trs_lines and p_person is null then
     insert into pay_run_exceptions (run, kind, blocking, message) values (p_run, 'trs_not_figured', false,
       format('TRS: the member, member TRS-Care, Public Education Employer and district TRS-Care contributions are figured (TRS of Texas, %s). Not figured here: '
              'the statutory minimum on pay above the state minimum salary, the district''s payment for a new member''s first 90 days, contributions on '
              'federal or private grant pay, and the surcharges for working retirees. Check them on the TRS report.', trs.source_ref));
-  end if;$$, $$  if trs_lines and p_person is null then
+  end if;$$, $$  if trs.school_year is not null then perform _trs_shares(p_run, p_person, r.pay_date, trs.school_year); end if;
+  if trs_lines and p_person is null then
     ntrs := (select count(distinct l.person) from pay_run_lines l where l.run = p_run and l.code = 'TRS' and not exists (select 1 from trs_people t where t.person = l.person));
     if ntrs > 0 then
       insert into pay_run_exceptions (run, kind, blocking, message) values (p_run, 'trs_not_figured', false,
@@ -174,11 +164,14 @@ language sql stable security definer set search_path = public set jit = off as $
                coalesce(sum(l.amount) filter (where l.code = 'TRS_NEW'), 0) as nm, coalesce(sum(l.amount) filter (where l.code = 'TRS_ER'), 0) as er, coalesce(sum(l.amount) filter (where l.code = 'TRS_SM'), 0) as sm, coalesce(sum(l.amount) filter (where l.code = 'TRS_SUR'), 0) as ps, coalesce(sum(l.amount) filter (where l.code = 'TRS_CARE_SUR'), 0) as cs
           from ln l group by 1),
   h as (select h.person, sum(h.regular_hours + h.overtime_hours) as hrs from pay_hours h, b where h.status = 'Approved' and not h.premium and h.week_end >= b.d1 and h.week_end < b.d2 group by 1),
-  k as (select c.code, c.school_year, d from payroll_calendars c cross join lateral unnest(c.days) d, b where d >= b.d1 and d < b.d2),
-  dy as (select w.person, case when w.calendar is not null and exists (select 1 from payroll_calendars c where c.code = w.calendar) then (select count(*) from k where k.code = w.calendar and k.d >= coalesce(w.starts, k.d) and k.d <= coalesce(w.ends, k.d))
-                               else (select count(*) from b, generate_series(b.d1, b.d2 - 1, interval '1 day') g where extract(isodow from g) < 6 and g::date >= coalesce(w.starts, g::date) and g::date <= coalesce(w.ends, g::date)) end
-                          + coalesce((select round(sum(q.amount) / nullif(w.daily_rate, 0)) from ln q where q.person = w.person and q.code = 'DOCK'), 0) as n, w.pay_type, w.status, w.ends
-           from payroll_people w where w.person in (select person from s))
+  -- school days in the month: on the person's own calendar where there is one, and otherwise its weekdays
+  cal as (select distinct code from payroll_calendars),
+  k as materialized (select c.code, array_agg(distinct x) as days from payroll_calendars c cross join lateral unnest(c.days) x, b where x >= b.d1 and x < b.d2 group by 1
+                     union all select null, array_agg(g::date) from b, generate_series(b.d1, b.d2 - 1, interval '1 day') g where extract(isodow from g) < 6),
+  dk as (select l.person, sum(l.amount) as amt from ln l where l.code = 'DOCK' group by 1),
+  dy as (select w.person, case when w.starts <= b.d1 is not false and w.ends is null then coalesce(cardinality(k.days), 0) else (select count(*) from unnest(k.days) x where x >= coalesce(w.starts, x) and x <= coalesce(w.ends, x)) end
+                          + coalesce(round(dk.amt / nullif(w.daily_rate, 0)), 0) as n, w.pay_type, w.status, w.ends
+           from payroll_people w cross join b left join cal on cal.code = w.calendar left join k on k.code is not distinct from cal.code left join dk on dk.person = w.person where w.person in (select person from s))
   select s.person, p.full_name, w.employee_id, w.trs_eligible is not true and t.retired_on is not null, s.gross, s.elig, s.mem, s.mc, s.rc, s.gp, s.gs, s.gc, s.nm, s.er, case when s.elig > 0 and s.nm = 0 then coalesce(t.state_minimum, 0) else 0 end, s.sm, s.ps, s.cs, t.position_code, t.employment_type,
          case when t.employment_type = 'S' and w.trs_eligible then 0 when m.hours is not null then m.hours when dy.pay_type = 'Hourly' then least(coalesce(round(h.hrs), 0), 999)::int else 0 end,
          case when t.employment_type = 'S' or dy.pay_type = 'Hourly' or m.hours is not null then 0 else least(coalesce(round(t.hours_week), 40), 99)::int end,
