@@ -31,7 +31,7 @@ Read `CLAUDE.md` (the project brief) first, then `stacks/README.md` ("Adding a s
 3. Every write passes the server's authority check. No one approves their own work.
 4. Rules, laws and district policy are data with a citation, not code.
 5. The web app and the iPhone app stay in sync: a change to one names the matching change to the other.
-6. Personal information is filtered out before anything leaves the system, and each district brings its own AI key.
+6. Every call that leaves the system goes through the outbound gate, which replaces personal details before text reaches an outside AI service (`docs/security.md` says what it catches and what it still misses). Each district brings its own AI key.
 7. Synthetic data only outside a district's own server.
 8. Plain-language screens: short sentences, sentence case, and the law or policy behind each rule.
 

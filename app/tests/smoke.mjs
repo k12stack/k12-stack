@@ -1490,7 +1490,19 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // Sign up: the start page, the wizard, your organization, and hats
 await page.setViewportSize({ width: 1280, height: 900 });
+// New districts can't sign up unless the deployment says so (DISTRICT_SIGNUP): off here, as on the public demo
+await page.goto(base + '/#/'); await page.waitForSelector('.launch-wrap .hero');
+ok(await page.locator('.hero .cta').first().textContent() === 'Tell us how your district works' && /k12stack\.org\/community/.test(await page.locator('.hero .cta').first().getAttribute('href')),
+   'With sign-up off, the front page asks how a district works and links the community page');
+ok(!/pilot/i.test(await page.textContent('.hero')) && await page.textContent('.lnav .signin') === 'Sign in', 'and offers no pilot');
+ok(await page.locator('.lfoot a[href$="/k12-stack/wiki"]').count() === 1, 'The front page links the guide');
 await page.goto(base + '/#/start'); await page.waitForSelector('.signin-box [data-provider=google]');
+ok(/Sign in to your district/.test(await page.textContent('h1')) && /once it's ready for real data/.test(await page.textContent('#signup-paused')), 'People whose district exists can still sign in, and new sign-ups say they are paused');
+await page.evaluate(() => { window.__signedIn = true; location.hash = '#/start?paused'; });
+await page.waitForFunction(() => /No district is linked/.test(document.querySelector('h1')?.textContent || ''));
+ok(await page.locator('#wizard').count() === 0 && await page.locator('#signup-paused').count() === 1, 'and a signed-in person gets no setup wizard');
+await page.evaluate(() => { window.__signedIn = false; window.K12_CONFIG.districtSignup = true; location.hash = '#/start'; });
+await page.waitForSelector('.signin-box [data-provider=google]');
 ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service/.test(await page.textContent('.signin-box')), 'Signed out, the start page offers Google sign-in and links the terms');
 ok(await page.locator('.signin-box [data-provider=azure]').count() === 1 && /Microsoft/.test(await page.textContent('.signin-box [data-provider=azure]')),
    'and a Microsoft button beside it (ID-01)');

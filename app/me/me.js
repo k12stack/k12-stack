@@ -47,7 +47,7 @@ async function signIn(problem = null) {
     ${state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district\'s System Architect, or try the demo below.</div>' : await providerButtons()}
     ${people.length ? `<h2 class="dh">Or try the demo district as</h2><div class="me-personas">${people.map(p =>
       `<button type="button" data-persona="${esc(p.key)}">${esc(p.role_label || p.label)}<span>${esc(STACK_NAMES[p.stack] || p.label)}</span></button>`).join('')}</div>` : ''}
-    <p class="small muted">No passwords. The demo district is synthetic, and your copy of it is private to you.</p></div></main></div>`;
+    <p class="small muted">No passwords. The demo district is synthetic, and your copy of it is private to you. <a href="https://github.com/k12stack/k12-stack/wiki" target="_blank" rel="noopener">Guide</a></p></div></main></div>`;
   wireProviders($('#app'), () => keep.set('k12.after.path', '/me'));   // the provider returns to /, which sends the person back here
   document.querySelectorAll('[data-persona]').forEach(b => b.addEventListener('click', () => actAs(b.dataset.persona)));
 }

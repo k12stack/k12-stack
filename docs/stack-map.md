@@ -60,6 +60,8 @@ Stacks never call each other. One publishes an event; another subscribes and act
 | Human Resource | `people.employee.hired`, `people.employee.terminated`, `people.final_pay.figured`, `people.position.vacated` | Business and Finance | Adds to payroll; the last check, from the days worked; releases the salary encumbrance |
 | Human Resource | `people.employee.hired` | Information Technology | Creates accounts |
 
+**Not built yet (0340):** Information Technology neither removes a leaver's access nor creates a new hire's accounts, and nothing publishes `procurement.contract.limit_reached`. Core, Stacks says so on those three lines. A purchase request at or above the Board threshold is proposed as a Board item.
+
 Inside the Business and Finance Stack, Purchasing and Accounts Payable also talk through events (PO released → encumber budget; goods received → three-way match; invoice matched → payment run; payment released → general ledger).
 
 ## Stack catalog (long-range)
