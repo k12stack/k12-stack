@@ -205,6 +205,7 @@ final class ServerTests: XCTestCase {
             "save_obligation", "save_policy", "save_policy_revision", "save_recording", "save_training_requirement", "send_alert",
             "send_revision_to_board", "set_aside_law_change", "set_impact_policy", "set_minutes_status", "set_trustee_access", "strike_mark",
             "strike_motion", "strike_trustee_training", "submit_message", "verify_law_change", "withdraw_agenda_item", "withdraw_board_packet", "hold_meeting",
+            "pir_set_decide", "pir_deliver", "pir_delivery_end", "pir_set_pull_back",
             "planning_app_screen", "pir_app_screen", "planning_app_record_meeting", "pir_attach_upload", "delegate_task", "pf_create_plan",
             "pf_submit_plan", "pf_revise_plan", "pf_copy_plan_forward", "pf_record_board_action", "pf_save_need", "pf_save_goal",
             "pf_save_objective", "pf_save_strategy", "pf_save_funding", "pf_withdraw_funding", "pf_save_action", "pf_set_strategy_status",

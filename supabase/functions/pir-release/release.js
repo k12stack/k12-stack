@@ -11,10 +11,18 @@ export async function sha256Hex(bytes) {
  *  Answers { status, error } or { status: 200, bytes, name }. */
 export async function fileFor({ ask, load }, { token, pass, file }) {
   if (![token, pass, file].every(x => typeof x === 'string' && x.length > 0 && x.length < 300)) return { status: 400, error: 'Open the records from the link in your email.' };
-  const { data, error } = await ask(token, pass, file);
+  return checked(await ask(token, pass, file), load);
+}
+/** The same for a member of staff on the phone: ask(file, which) calls pir_file_open as the signed-in person. */
+export async function staffFile({ ask, load }, { file, which }) {
+  if (typeof file !== 'string' || !/^[0-9a-f-]{36}$/i.test(file) || !['original', 'released'].includes(which)) return { status: 400, error: 'Choose a file of the set.' };
+  return checked(await ask(file, which), load);
+}
+async function checked({ data, error }, load) {
   if (error) return { status: 400, error: 'The records could not be opened. Try again.' };
   if (!data?.allowed) return { status: 403, error: data?.reason ?? 'Not allowed' };
-  if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f]{64}\.pdf$/.test(data.path)) return { status: 502, error: 'This file is not kept here.' };
+  // the district's private store, or a demo paper served with the app
+  if (!/^([0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f]{64}|sample:[a-z0-9-]+)\.pdf$/.test(data.path)) return { status: 502, error: 'This file is not kept here.' };
   const bytes = await load(data.path);
   // the bytes a second person approved, and no others
   if (await sha256Hex(bytes) !== data.sha256) return { status: 502, error: 'The stored file is not the one that was approved. Tell the district.' };

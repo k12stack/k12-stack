@@ -896,6 +896,11 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case pir_verify_connector
     case pir_save_source
     case pir_retire_source
+    // Release (0371): decide a set another person prepared, send it, end a link, pull a set back
+    case pir_set_decide
+    case pir_deliver
+    case pir_delivery_end
+    case pir_set_pull_back
     // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before
     // the last app is removed, the district's rule (read only on the phone), and a reset two administrators approve.
     // The authenticator apps themselves are added and removed with the sign-in service's own MFA API.
@@ -1227,6 +1232,15 @@ public struct ServerRequests: Sendable, Equatable {
         guard token.count <= 200, token.range(of: #"^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)?$"#, options: .regularExpression) != nil else { return nil }
         let url = endpoint("/functions/v1/\(EdgeFunction.signatures.rawValue)", query: [URLQueryItem(name: "do", value: "file"), URLQueryItem(name: "t", value: token)])
         var made = request("GET", url, accessToken: accessToken)
+        made.setValue("application/pdf", forHTTPHeaderField: "Accept")
+        return made
+    }
+
+    /// One file of a set of records to release (0371): the original, or what goes out, from the district's pir-release
+    /// service, which asks the database as this person and logs that it was opened. Nil if the id is not one.
+    public func releaseFile(_ file: String, which: String, accessToken: String) -> URLRequest? {
+        guard UUID(uuidString: file) != nil, which == "original" || which == "released" else { return nil }
+        var made = function(.pirReleaseStaff, body: .object(["file": .string(file), "which": .string(which)]), accessToken: accessToken)
         made.setValue("application/pdf", forHTTPHeaderField: "Accept")
         return made
     }

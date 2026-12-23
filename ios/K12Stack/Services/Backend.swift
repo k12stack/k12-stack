@@ -245,6 +245,21 @@ actor Backend: ServerTransport {
         }
     }
 
+    /// One file of a set of records to release, as the signed-in person: the original, or what goes out (0371).
+    func downloadReleaseFile(_ file: String, which: String) async throws -> Data {
+        let requests = try endpoints()
+        let access = try await accessToken()
+        guard let made = requests.releaseFile(file, which: which, accessToken: access) else { throw ServerError.unreadable }
+        do {
+            return try await Self.send(made, on: slowNetwork)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.releaseFile(file, which: which, accessToken: fresh) else { throw ServerError.unreadable }
+            return try await Self.send(again, on: slowNetwork)
+        }
+    }
+
     /// The document a signer signs, by the signing link's token, as the signed-in person.
     func downloadSignatureFile(token: String) async throws -> Data {
         let requests = try endpoints()

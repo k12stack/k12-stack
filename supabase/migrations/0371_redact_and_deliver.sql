@@ -339,7 +339,7 @@ begin
   path := case p_which when 'original' then f.original_path when 'released' then case f.treatment when 'As it is' then f.original_path when 'Pictures' then f.released_path end end;
   if path is null then return jsonb_build_object('allowed', false, 'reason', case when f.treatment = 'Withheld' then 'This file is withheld. Nothing of it goes out.' else 'The copy that goes out has not been made yet.' end); end if;
   perform _pir_rlog(f.request, f.set_id, f.id, null, case p_which when 'original' then 'Original opened' else 'Released copy opened' end, case when path = f.original_path then f.original_sha256 else f.released_sha256 end);
-  return jsonb_build_object('allowed', true, 'bucket', 'public-records', 'path', path, 'sample', case when path like 'sample:%' then substr(path, 8) end, 'sha256', case when path = f.original_path then f.original_sha256 else f.released_sha256 end, 'title', f.title);
+  return jsonb_build_object('allowed', true, 'bucket', 'public-records', 'path', path, 'pictures', p_which = 'released' and f.treatment = 'Pictures', 'name', 'record.pdf', 'sample', case when path like 'sample:%' then substr(path, 8) end, 'sha256', case when path = f.original_path then f.original_sha256 else f.released_sha256 end, 'title', f.title);
 end $$;
 
 -- ------------------------------------------------------------------ approval

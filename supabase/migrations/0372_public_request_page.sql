@@ -143,6 +143,12 @@ do $$ declare d text := replace(pg_get_functiondef('_district_portals()'::regpro
 $x$ || k);
 end $$;
 
+-- a district that signs up starts with the page off and no address of the demo's (0352)
+do $$ declare d text := replace(pg_get_functiondef('_settings_start_unanswered()'::regprocedure), E'\r', ''); k text := $x$('public_bond_dashboard', 'false'),$x$; begin
+  if position(k in d) = 0 then raise exception '_settings_start_unanswered changed; update this migration'; end if;
+  execute replace(d, k, k || $x$ ('pir_public_page', 'false'), ('pir_public_ways', '""'),$x$);
+end $$;
+
 -- ================================================================================================ the Release screen on the phone
 -- Approving, sending back, sending, ending a link, pulling back, the ledger, and reading each file as it goes out. Marking is on the
 -- website only: it needs the page, a pointer and the copy built from it.
@@ -218,7 +224,9 @@ do $$ declare d text := pg_get_functiondef('pir_app_screen(text, jsonb)'::regpro
   execute replace(d, k, $x$    when 'Release' then _pp_pi_release(a)
 $x$ || k);
 end $$;
-insert into app_menu_screens (stack, screen, needs) values ('public_information', 'Release', array['part:staff', 'part:counsel']);
+insert into app_menu_screens (stack, screen, needs) values
+  ('public_information', 'Release', array['part:staff', 'part:counsel']::text[])
+on conflict (stack, screen) do update set needs = excluded.needs;
 select _register_app_screen('public_information', 'Release', 'Public Information', 'Release', 'paperplane', '_app_menu_may(text,text)', 45);
 
 -- ------------------------------------------------------------------ grants
