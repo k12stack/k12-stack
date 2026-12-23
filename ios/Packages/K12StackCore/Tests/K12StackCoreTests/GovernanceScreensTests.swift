@@ -282,7 +282,7 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertEqual(GovernanceScreens.reader("communications"), .communications_app_screen)
         XCTAssertNil(GovernanceScreens.reader("business_office"))
         XCTAssertEqual(GovernanceScreens.args(screen: "Policies", q: "  purchase "), json(#"{"p_screen": "Policies", "p_ref": null, "p_q": "purchase"}"#))
-        XCTAssertEqual(GovernanceScreens.governance.count, 16)
+        XCTAssertEqual(GovernanceScreens.governance.count, 21)
         XCTAssertEqual(GovernanceScreens.communications.count, 5)
     }
 
