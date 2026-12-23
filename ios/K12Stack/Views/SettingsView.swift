@@ -33,6 +33,14 @@ struct SettingsView: View {
                                     Label("Change user", systemImage: "person.2")
                                 }
                             }
+                            if me.practice {
+                                Button {
+                                    dismiss()
+                                    Task { await model.leavePractice() }
+                                } label: {
+                                    Label("Back to the demo", systemImage: "arrow.uturn.backward")
+                                }
+                            }
                             if me.privateCopy {
                                 Button {
                                     startingOver = true
@@ -59,6 +67,8 @@ struct SettingsView: View {
                     SignInSecuritySection(settingUp: $settingUp, reloadToken: securityReload)
 
                     ArchitectSection()
+
+                    SetupSection()
 
                     Section {
                         Picker("Language", selection: $language) {

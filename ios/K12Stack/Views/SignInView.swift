@@ -60,6 +60,7 @@ struct SignInView: View {
                                 Text("No role matches that. Try another word.")
                                     .foregroundStyle(.secondary)
                             }
+                            StartDistrictLink()
                         } header: {
                             Text("Try the demo district")
                         } footer: {
@@ -174,6 +175,9 @@ struct ChangeUserView: View {
                     }
                 } footer: {
                     Text("Your changes stay in your own private copy of the demo district, whoever you choose.")
+                }
+                if !model.demoPeople.isEmpty {
+                    Section { StartDistrictLink() }
                 }
                 ForEach(DemoPerson.sections(found), id: \.area) { section in
                     Section(section.area) {

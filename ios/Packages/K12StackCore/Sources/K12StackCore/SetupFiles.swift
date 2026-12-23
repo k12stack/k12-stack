@@ -528,6 +528,20 @@ public enum SetupWords {
         let words = name.replacingOccurrences(of: "_", with: " ")
         return words.prefix(1).uppercased() + words.dropFirst()
     }
+
+    /// A moment as the server writes it: "2026-12-30T03:33:38.123402-06:00".
+    public static func moment(_ text: String?) -> Date? {
+        guard let text else { return nil }
+        // The server's fractions of a second come in any length, and the parser takes only some of them
+        let plain = text.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+        return ISO8601DateFormatter().date(from: plain)
+    }
+
+    /// The day in words, from a day or a moment, or nothing when there is none.
+    public static func day(_ text: String?) -> String {
+        guard let date = moment(text) ?? text.flatMap({ UploadDates.date(String($0.prefix(10))) }) else { return "" }
+        return date.formatted(date: .abbreviated, time: .omitted)
+    }
 }
 
 // MARK: - Excel

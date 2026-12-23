@@ -19,6 +19,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
                         offline
+                        PracticePane()
                         scanDocument
                         secondStepSoon
                         sharingNote
@@ -136,7 +137,9 @@ struct HomeView: View {
                 case let .appraisal(id): AppraisalView(id: id, mine: false)
                 case let .visitFeedback(id): VisitFeedbackView(id: id)
                 case let .elevateConference(item): ConferenceView(item: item)
-                case let .screen(screen): AreaScreenView(screen: screen)
+                case let .screen(screen):
+                    AreaScreenView(screen: screen)
+                        .modifier(SetupHintBar(app: screen.stack, screen: screen.screen))
                 case let .payRun(id): PayRunView(id: id)
                 case let .payrollPerson(id): PayrollPersonView(id: id)
                 case let .cleanlinessCampus(id): CleanlinessCampusView(location: id)
@@ -144,6 +147,7 @@ struct HomeView: View {
                 case let .safetyDoors(id): SafetyDoorsView(campus: id)
                 case let .safetyReports(id): SafetyReportsView(campus: id)
                 case let .safetyReport(id): SafetyReportsView(campus: nil, report: id)
+                case .setup: SetupBoardView()
                 case let .signing(item): SignatureToDoView(item: item)
                 }
             }
@@ -160,7 +164,7 @@ struct HomeView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text([me.roleLabel, me.district].filter { !$0.isEmpty }.joined(separator: ", "))
                     .foregroundStyle(.secondary)
-                if !me.signedIn {
+                if !me.signedIn, !me.practice {
                     Text("Demo district. Nothing here is a real record.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

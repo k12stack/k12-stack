@@ -106,6 +106,12 @@ enum LocalSettings {
         }
     }
 
+    /// The day this visitor's practice district is deleted (0500), so the demo's first screen can offer the way back to it.
+    static var practiceUntil: Date? {
+        get { (store.object(forKey: "k12.practice.until") as? Date).flatMap { $0 > Date() ? $0 : nil } }
+        set { store.set(newValue, forKey: "k12.practice.until") }
+    }
+
     /// Off unless the person turns it on. A budget answer's amounts are on the card either way.
     static var sayAmounts: Bool {
         get { store.bool(forKey: amountsKey) }

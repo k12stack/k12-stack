@@ -16,6 +16,9 @@ struct Me: Equatable, Sendable {
     var persona: String? = nil
     /// The demo district here is the visitor's own private copy, so they may throw it away.
     var privateCopy = false
+    /// The visitor's own practice district (0500), and the day it is deleted.
+    var practice = false
+    var practiceUntil: String? = nil
 }
 
 /// One line of the conversation on the home screen.
@@ -98,6 +101,8 @@ enum Route: Hashable {
     case safetyDoors(String?)
     case safetyReports(String?)
     case safetyReport(String)
+    /// Start your district (0540): what each stack needs, who has it and what is there.
+    case setup
     /// A document waiting on the person's signature, from their work list: read it, agree, sign with Face ID (0299).
     case signing(WorkItem)
 
@@ -339,7 +344,10 @@ final class AppModel {
                     }
                 }
             }
-            let isDistrict = signedIn && who["org"]?["kind"]?.string == "district"
+            // A practice district opens as its System Architect, like a district somebody just started. The phone is for
+            // the work, so it takes their other role there, the Director, who is still the one setting it up.
+            let practice = !signedIn && who["org"]?["practice"]?.bool == true
+            let isDistrict = practice || signedIn && who["org"]?["kind"]?.string == "district"
             if isDistrict, !Self.hasPerson(who),
                let hat = (who["hats"]?.array ?? []).first(where: { ($0["level"]?.number ?? 0) < 6 }),
                let person = hat["person"], !person.isNull {
@@ -360,8 +368,10 @@ final class AppModel {
                 signedIn: signedIn,
                 email: who["email"]?.string ?? session?.email,
                 person: who["person"]?["id"]?.string,
-                persona: signedIn ? nil : who["persona"]?.string,
-                privateCopy: !signedIn && who["org"]?["kind"]?.string == "sandbox"
+                persona: signedIn || practice ? nil : who["persona"]?.string,
+                privateCopy: !signedIn && !practice && who["org"]?["kind"]?.string == "sandbox",
+                practice: practice,
+                practiceUntil: practice ? who["org"]?["expires_at"]?.string : nil
             )
             // Someone else on this phone (another demo login, a switched hat): nothing of the last person's stays.
             if me?.person != found.person || me == nil {
@@ -1588,6 +1598,65 @@ final class AppModel {
         await startDemo(person)
     }
 
+    // MARK: A practice district (0500)
+
+    /// Start your district: a practice district with the stacks the visitor picked. Returns what stopped it, in the
+    /// server's words, or nil when it is open. A staff account never starts one here, and the server refuses it.
+    func startPractice(_ args: JSONValue) async -> String? {
+        guard me?.signedIn != true else { return nil }
+        do {
+            try await backend.signInAsVisitor()
+            let reply = try await backend.callPatiently(.start_practice, args)
+            guard reply["allowed"]?.bool == true else {
+                return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+            }
+            LocalSettings.practiceUntil = SetupWords.moment(reply["expires_at"]?.string)
+            await enterPractice()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Back to the practice district this visitor started, while it lasts.
+    func resumePractice() async -> String? {
+        guard me?.signedIn != true else { return nil }
+        do {
+            try await backend.signInAsVisitor()
+            let reply = try await backend.call(.use_practice, .object(["p_on": .bool(true)]))
+            guard reply["allowed"]?.bool == true else {
+                LocalSettings.practiceUntil = nil
+                return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+            }
+            await enterPractice()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    private func enterPractice() async {
+        settingsOpen = false
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        me = nil
+        await refresh()
+        if me?.practice == true { path = [.setup] }
+    }
+
+    /// Back to the demo. The practice district stays as it is until its last day.
+    func leavePractice() async {
+        guard me?.practice == true else { return }
+        settingsOpen = false
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        me = nil
+        _ = try? await backend.call(.use_practice, .object(["p_on": .bool(false)]))
+        await refresh()
+    }
+
     // MARK: Working as System Architect (0354)
 
     /// When the turn ends, while the System Architect screen is open. The server ends it at the hour either way.
@@ -1659,6 +1728,7 @@ final class AppModel {
 
     func signOut() async {
         let wasSignedIn = me?.signedIn == true
+        let inPractice = me?.practice == true
         // Nothing of this person's stays on screen while signing out, and nothing still on its way is shown later.
         forgetPersonOnScreen()
         // Signed in but still owing the second step: there is no staff record yet, but there is a session to end.
@@ -1669,6 +1739,7 @@ final class AppModel {
         if wasSignedIn || owedSecondStep {
             await backend.signOut()
         } else {
+            if inPractice { _ = try? await backend.call(.use_practice, .object(["p_on": .bool(false)])) }
             _ = try? await backend.call(.end_demo, .object([:]))
         }
         await refresh()

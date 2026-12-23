@@ -103,6 +103,12 @@ actor Backend: ServerTransport {
         }
     }
 
+    /// A server function that can take longer than most: starting a practice district, or loading a whole sheet.
+    func callPatiently(_ function: ServerCall, _ args: JSONValue) async throws -> JSONValue {
+        let token = try await accessToken()
+        return try JSONValue.parse(try await Self.send(try endpoints().rpc(function, args: args, accessToken: token), on: slowNetwork))
+    }
+
     /// One of the district's own services (EdgeFunction), as the signed-in person. Like a server function, it goes
     /// only to the district's own server; the service decides what, if anything, goes further.
     func call(_ function: EdgeFunction, _ body: JSONValue) async throws -> JSONValue {

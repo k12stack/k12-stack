@@ -99,7 +99,7 @@ private struct SettingRow: View {
     }
 }
 
-private struct SettingEditor: View {
+struct SettingEditor: View {
     let setting: StackSetting
     let done: (String) -> Void
     @Environment(\.dismiss) private var dismiss

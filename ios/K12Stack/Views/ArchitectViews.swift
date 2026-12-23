@@ -42,6 +42,8 @@ struct ArchitectView: View {
     @State private var working = false
     @State private var note: String?
     @State private var problem: String?
+    /// Opened over this screen and not after it, because leaving this screen steps out.
+    @State private var open: ArchitectScreen?
 
     var body: some View {
         Form {
@@ -78,6 +80,23 @@ struct ArchitectView: View {
         .onDisappear {
             Task { await model.stopArchitect() }
         }
+        .onChange(of: model.architectUntil) { _, until in
+            if until == nil { open = nil }
+        }
+        .sheet(item: $open) { screen in
+            NavigationStack {
+                Group {
+                    switch screen {
+                    case .setup: SetupBoardView()
+                    case .api: APISettingsView()
+                    }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { open = nil } }
+                }
+            }
+            .environment(model)
+        }
     }
 
     @ViewBuilder private var before: some View {
@@ -107,6 +126,15 @@ struct ArchitectView: View {
             }
         } footer: {
             Text("Leaving this screen goes back too. The org chart, accounts, approval paths and connections are set up on the website.")
+        }
+        Section("Core settings") {
+            ForEach(ArchitectScreen.allCases) { screen in
+                Button {
+                    open = screen
+                } label: {
+                    Label(LocalizedStringKey(screen.title), systemImage: screen.symbol)
+                }
+            }
         }
         if let list {
             people(list)
@@ -203,4 +231,13 @@ struct ArchitectView: View {
         note = done
         list = await model.architects()
     }
+}
+
+/// The parts of Core an architect sets on the phone while the turn is on.
+enum ArchitectScreen: String, CaseIterable, Identifiable {
+    case setup, api
+
+    var id: String { rawValue }
+    var title: String { self == .setup ? "Set up your district" : "API" }
+    var symbol: String { self == .setup ? "checklist" : "key.horizontal" }
 }
