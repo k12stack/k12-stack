@@ -59,7 +59,7 @@ export function gather(box, start, where, { links = true, onChange = () => {}, n
     const add = box.querySelector('.linkadd');
     box.querySelector('[data-addlink]')?.addEventListener('click', () => { add.hidden = !add.hidden; if (!add.hidden) add.querySelector('input').focus(); });
     const go = () => { const [u, t] = add.querySelectorAll('input'), url = u.value.trim();
-      if (!/^https:\/\/\S+\.\S+$/.test(url)) return toast('A link starts with https:// and has no spaces.', 'bad');
+      if (!/^https:\/\/[a-z0-9.-]+\.[a-z0-9-]+(:\d+)?([/?#]\S*)?$/i.test(url)) return toast('A link starts with https:// and has no spaces.', 'bad');
       got.links.push({ url, label: t.value.trim() || url.replace(/^https:\/\//, '').slice(0, 60) }); draw(); onChange(got); };
     box.querySelector('[data-linkgo]')?.addEventListener('click', go);
     add?.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }));

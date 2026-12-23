@@ -163,6 +163,7 @@ begin
   return jsonb_build_object('allowed', true);
 end $$;
 
+-- A date to open on means it opens then, by itself
 create or replace function save_unit(p_class uuid, p_title text, p_summary text default null, p_published boolean default false, p_publish_at timestamptz default null, p_id uuid default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare uid uuid;
@@ -171,10 +172,10 @@ begin
   if coalesce(trim(p_title), '') = '' then return jsonb_build_object('allowed', false, 'reason', 'Name the unit.'); end if;
   if p_id is null then
     insert into class_units (class, title, summary, published, publish_at, position)
-    values (p_class, left(trim(p_title), 200), nullif(trim(p_summary), ''), coalesce(p_published, false), p_publish_at,
+    values (p_class, left(trim(p_title), 200), nullif(trim(p_summary), ''), (coalesce(p_published, false) or p_publish_at is not null), p_publish_at,
             coalesce((select max(position) + 1 from class_units where class = p_class), 1)) returning id into uid;
   else
-    update class_units set title = left(trim(p_title), 200), summary = nullif(trim(p_summary), ''), published = coalesce(p_published, false), publish_at = p_publish_at
+    update class_units set title = left(trim(p_title), 200), summary = nullif(trim(p_summary), ''), published = (coalesce(p_published, false) or p_publish_at is not null), publish_at = p_publish_at
      where id = p_id and class = p_class returning id into uid;
     if uid is null then return jsonb_build_object('allowed', false, 'reason', 'That unit isn''t on this page.'); end if;
   end if;
@@ -227,10 +228,10 @@ begin
   if p_id is null then
     insert into class_items (class, unit, kind, title, body, files, links, assignment, material, published, publish_at, created_by, position)
     values (p_class, p_unit, p_kind, ttl, nullif(p_body, ''), f, l, case when p_kind = 'work' then p_assignment end, case when p_kind = 'material' then p_material end,
-            coalesce(p_published, false), p_publish_at, current_person_id(),
+            (coalesce(p_published, false) or p_publish_at is not null), p_publish_at, current_person_id(),
             coalesce((select max(position) + 1 from class_items where class = p_class and unit is not distinct from p_unit), 1)) returning id into iid;
   else
-    update class_items set unit = p_unit, title = ttl, body = nullif(p_body, ''), files = f, links = l, published = coalesce(p_published, false), publish_at = p_publish_at, updated_at = now()
+    update class_items set unit = p_unit, title = ttl, body = nullif(p_body, ''), files = f, links = l, published = (coalesce(p_published, false) or p_publish_at is not null), publish_at = p_publish_at, updated_at = now()
      where id = p_id and class = p_class and kind = p_kind returning id into iid;
     if iid is null then return jsonb_build_object('allowed', false, 'reason', 'That isn''t on this page.'); end if;
   end if;

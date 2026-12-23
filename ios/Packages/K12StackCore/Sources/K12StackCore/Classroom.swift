@@ -109,14 +109,18 @@ public enum Classroom {
         public var url: String
         public var label: String
 
-        public init(url: String, label: String) {
+        /// Everything the server said about it. A link picked from Drive or Microsoft carries marks that a save must send back.
+        public var whole: [String: JSONValue]
+
+        public init(url: String, label: String, whole: [String: JSONValue] = [:]) {
             self.url = url
             self.label = label
+            self.whole = whole
         }
 
         init?(json: JSONValue) {
             guard let url = LearningScreens.text(json["url"]) else { return nil }
-            self.init(url: url, label: LearningScreens.text(json["label"]) ?? url)
+            self.init(url: url, label: LearningScreens.text(json["label"]) ?? url, whole: json.object ?? [:])
         }
 
         /// Only an https address opens.
@@ -125,7 +129,7 @@ public enum Classroom {
             return u
         }
 
-        public var asked: JSONValue { .object(["url": .string(url), "label": .string(label)]) }
+        public var asked: JSONValue { .object(whole.merging(["url": .string(url), "label": .string(label)]) { _, new in new }) }
     }
 
     public static func files(_ json: JSONValue?) -> [ClassFile] { many(json).compactMap { ClassFile(json: $0) } }
@@ -134,7 +138,7 @@ public enum Classroom {
     /// A link the person typed, or nil when it isn't one: https and no spaces, as the website asks.
     public static func link(_ address: String?, _ words: String?) -> ClassLink? {
         guard let a = address?.trimmingCharacters(in: .whitespacesAndNewlines),
-              a.range(of: #"^https://\S+\.\S+$"#, options: .regularExpression) != nil else { return nil }
+              a.range(of: #"^https://[A-Za-z0-9.-]+\.[A-Za-z0-9-]+(:[0-9]+)?([/?#]\S*)?$"#, options: .regularExpression) != nil else { return nil }
         let w = words?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return ClassLink(url: a, label: w.isEmpty ? String(a.dropFirst(8).prefix(60)) : w)
     }
@@ -242,7 +246,7 @@ public enum Classroom {
         /// "Draft", "Hidden", "Opens Jan 5, 2027", or nil when students see it.
         public var hiddenWords: String? {
             guard !isOpen else { return nil }
-            if let publishAt { return "Opens \(HRScreens.moment(publishAt))" }
+            if let publishAt, Classroom.later(publishAt) { return "Opens \(HRScreens.moment(publishAt))" }
             return work == nil ? "Hidden" : "Draft"
         }
 
@@ -276,7 +280,7 @@ public enum Classroom {
 
         public var drafts: [Item] { items.filter { $0.work?.isDraft == true } }
         public var hiddenWords: String? {
-            open ? nil : (publishAt.map { "Opens \(HRScreens.moment($0))" } ?? "Hidden from students")
+            open ? nil : (publishAt.flatMap { Classroom.later($0) ? "Opens \(HRScreens.moment($0))" : nil } ?? "Hidden from students")
         }
         /// Something in it, or the unit itself, is not on students' screens yet.
         public var canPost: Bool { !open || items.contains { !$0.isOpen } }
@@ -365,10 +369,16 @@ public enum Classroom {
     static let whoSees: [Option] = [Option("no", "Hidden for now"), Option("yes", "Students see it now"), Option("on", "Open it on a date")]
 
     static func openFields(published: Bool, publishAt: String?, new: Bool) -> [Field] {
-        let now = new || published ? "yes" : (publishAt == nil ? "no" : "on")
+        let waits = published && later(publishAt)
+        let now = waits ? "on" : (new || published ? "yes" : "no")
         return [Field("open", "Who sees it", .choice(whoSees), required: true, value: now),
                 Field("on", "Opens on", .date, help: "Only for \"Open it on a date\". It opens at 6 AM.",
-                      value: publishAt.flatMap { SafetyScreens.date(timestamp: $0) }.map { SafetyScreens.day($0) })]
+                      value: waits ? publishAt.flatMap { SafetyScreens.date(timestamp: $0) }.map { SafetyScreens.day($0) } : nil)]
+    }
+
+    /// A time that has not come yet.
+    static func later(_ at: String?, now: Date = Date()) -> Bool {
+        at.flatMap { SafetyScreens.date(timestamp: $0) }.map { $0 > now } ?? false
     }
 
     /// The two arguments for who sees it, or nil while a day is still needed.
@@ -376,7 +386,7 @@ public enum Classroom {
         let open = LearningScreens.answer(v, "open")
         guard open == "on" else { return ["p_published": .bool(open == "yes"), "p_publish_at": .null] }
         guard let day = LearningScreens.answer(v, "on"), let noon = SafetyScreens.date(day: day, in: zone) else { return nil }
-        return ["p_published": .bool(false), "p_publish_at": .string(SafetyScreens.timestamp(noon.addingTimeInterval(-6 * 3600)))]
+        return ["p_published": .bool(true), "p_publish_at": .string(SafetyScreens.timestamp(noon.addingTimeInterval(-6 * 3600)))]
     }
 
     static func ids(_ files: [ClassFile]) -> JSONValue { .array(files.map(\.asked)) }
@@ -606,11 +616,11 @@ public enum Classroom {
     }
 
     public static func undoForm(_ b: Brought) -> Form {
-        Form("Undo this import?", intro: "What came from \(b.source) is taken out. Assignments that students have started stay.", submit: "Undo it",
+        Form("Undo this import?", intro: "What came from \(b.source) is taken out. Work that students have started, or that you have posted or changed since, stays.", submit: "Undo it",
              confirm: "Take out what came from \(b.source)?", steps: LearningScreens.one(.undo_course_import, ["p_import": .string(b.id)]),
              done: { r in
                  let kept = LearningScreens.int(r["work_kept"])
-                 return kept > 0 ? "Taken out. \(LearningScreens.count(kept, "assignment", "assignments")) stayed, because students have started them." : "Taken out."
+                 return kept > 0 ? "Taken out. \(LearningScreens.count(kept, "assignment", "assignments")) stayed, because you have posted or changed them, or students have started them." : "Taken out."
              })
     }
 
@@ -925,6 +935,30 @@ public enum Classroom {
         /// The comments on one file, or on the whole piece when file is nil.
         public func comments(on file: String?) -> [WorkComment] { comments.filter { $0.file == file } }
 
+        /// What the rubric alone gives, once every row has a level.
+        var rubricScore: Double? {
+            let rows = assignment.rubric
+            guard let points = assignment.points, !rows.isEmpty, rows.allSatisfy({ marks[$0.id] != nil }) else { return nil }
+            let top = rows.reduce(0) { $0 + $1.top }
+            guard top > 0 else { return nil }
+            return (rows.reduce(0) { $0 + (marks[$1.id] ?? 0) } / top * points * 100).rounded() / 100
+        }
+
+        /// The score the teacher typed over the rubric, or with no rubric. A save that left it out would drop it.
+        public var typedScore: Double? {
+            guard let score else { return nil }
+            if let rubricScore, abs(rubricScore - score) < 0.005 { return nil }
+            return score
+        }
+
+        /// A mastery level the teacher set by hand: one the rubric would not have given.
+        public func handLevel(_ standard: String, of most: Int) -> Int? {
+            guard let level = levels[standard] else { return nil }
+            if let row = assignment.rubric.last(where: { $0.standard == standard && marks[$0.id] != nil }), row.top > 0,
+               max(1, Int(((marks[row.id] ?? 0) / row.top * Double(most)).rounded())) == level { return nil }
+            return level
+        }
+
         public var gradeWords: String {
             guard let score else { return "Not graded" }
             let of = assignment.points.map { " of \(LearningScreens.figure($0))" } ?? ""
@@ -936,18 +970,17 @@ public enum Classroom {
     /// levels the rubric doesn't set, feedback, or missing or excused instead.
     public static func gradeForm(_ d: Desk, _ w: StudentWork) -> Form {
         let a = w.assignment
-        let scored = a.rubric.contains { w.marks[$0.id] != nil }
         var fields: [Field] = a.rubric.map { c in
             Field("r_" + c.id, c.title, .choice(c.levels.map { Option(LearningScreens.figure($0.points), $0.words) }), help: c.about, value: w.marks[c.id].map { LearningScreens.figure($0) })
         }
         if let points = a.points {
             fields.append(Field("sc", "Score out of \(LearningScreens.figure(points))", help: a.rubric.isEmpty ? "A number, such as 17 or 17.5." : "Leave it empty to use the rubric.",
-                                value: scored ? nil : w.score.map { LearningScreens.figure($0) }))
+                                value: w.typedScore.map { LearningScreens.figure($0) }))
         }
         for t in a.teks {
             let byRubric = a.rubric.contains { $0.standard == t.id }
             fields.append(Field("t_" + t.id, "\(t.code) level", .choice((1...max(d.levels, 1)).map { Option(String($0), String($0)) }),
-                                help: byRubric ? "None takes it from the rubric." : t.statement, value: byRubric ? nil : w.levels[t.id].map { String($0) }))
+                                help: byRubric ? "None takes it from the rubric." : t.statement, value: w.handLevel(t.id, of: d.levels).map { String($0) }))
         }
         fields.append(Field("fb", "Feedback", .longText, value: w.feedback))
         fields.append(Field("st", "Instead of a score", .choice([Option("missing", "Mark it missing"), Option("excused", "Excuse it (not counted)")]),

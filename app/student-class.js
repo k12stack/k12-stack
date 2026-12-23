@@ -32,6 +32,12 @@ function drawPages(root, w) {
   bindFiles(root, [...list(w.assignment.files), ...list(w.work?.files)]);
 }
 
+/** Saves what is waiting when the person leaves: another page here, another tab, or the phone put away. */
+function onLeave(form, save) {
+  const go = e => { if (e.type === 'hashchange' || document.hidden) save(); if (!form.isConnected || e.type === 'hashchange') { document.removeEventListener('visibilitychange', go); window.removeEventListener('hashchange', go); } };
+  document.addEventListener('visibilitychange', go); window.addEventListener('hashchange', go);
+}
+
 /** The student portal's inner pages. ctx: { d, s, shell } from portal.js. */
 export async function studentPage(ctx, kind, id) {
   const home = `#/d/${ctx.d.slug}/student`, back = '<p><a href="' + esc(home) + '">Back to my classes</a></p>';
@@ -57,9 +63,10 @@ async function workPage(x, id) {
   const f = root.querySelector('#ti'); if (!f) return;
   let timer = null, sending = false;
   const args = () => ({ p_assignment: id, p_body: f.body.value, p_files: got.files.map(y => ({ id: y.id })), p_links: got.links, p_note: f.note.value });
-  const save = async () => { clearTimeout(timer); if (sending || !f.isConnected) return; const say = f.querySelector('#saved');
+  const save = async (leaving = false) => { clearTimeout(timer); timer = null; if (sending || !(leaving || f.isConnected)) return; const say = f.querySelector('#saved');
     try { await rpc('save_draft', args()); say.textContent = `Saved ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. Not turned in yet.`; } catch (e) { say.textContent = `Not saved: ${e.message}`; } };
   const soon = () => { clearTimeout(timer); timer = setTimeout(save, 1500); };
+  onLeave(f, () => { if (timer) save(true); });
   const got = gather(f.querySelector('#gat'), { files: s.files, links: s.links }, { assignment: id }, { onChange: soon, note: `Up to ${w.file_mb || 25} MB each. A photo of your paper is fine.` });
   f.addEventListener('input', e => { if (e.target.name) soon(); });
   f.addEventListener('submit', async e => { e.preventDefault(); if (got.busy) return toast('A file is still uploading. Wait a moment.', 'bad');
@@ -84,13 +91,13 @@ async function quizPage(x, id) {
     try { const r = await rpc('start_quiz', { p_assignment: id, p_code: f.code?.value || null }); takeQuiz(x, id, q, r.attempt); } catch (err) { b.disabled = false; toast(err.message, 'bad'); } });
 }
 function takeQuiz(x, id, q, t) {
-  const qs = list(t.questions); let left = t.closes_at ? Math.max(0, Math.round((new Date(t.closes_at) - Date.now()) / 1000)) : null, dirty = new Set(), timer = null, tick = null, done = false;
+  const qs = list(t.questions); let left = t.seconds_left ?? null, dirty = new Set(), timer = null, tick = null, done = false;
   x.page(`<section class="hero"><h1>${esc(q.title)}</h1></section><div class="qclock"><span>${left != null ? '<b id="left"></b> left' : 'No time limit'}</span><span class="small muted" id="qsave" role="status">Your answers save as you go.</span></div>
     <form id="quiz">${qs.map((k, i) => questionForm(k, i + 1, t.answers?.[k.id])).join('')}<p id="empty" class="notice" hidden></p><div class="formactions"><button class="primary">Turn it in</button></div></form>`);
   const f = $('#quiz'), say = m => { const s = $('#qsave'); if (s) s.textContent = m; }, live = () => f.isConnected && !done;
   const ended = () => { done = true; clearInterval(tick); clearTimeout(timer); };
   const clock = () => { const c = $('#left'); if (c) c.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; };
-  const save = async () => { clearTimeout(timer); if (!live()) return; const all = readAnswers(f, qs), send = Object.fromEntries([...dirty].map(k => [k, all[k] ?? null])); dirty = new Set();
+  const save = async (leaving = false) => { clearTimeout(timer); if (done || !(leaving || f.isConnected)) return; const all = readAnswers(f, qs), send = Object.fromEntries([...dirty].map(k => [k, all[k] ?? null])); dirty = new Set();
     try { const r = await rpc('save_quiz_answers', { p_attempt: t.id, p_answers: send }); if (r.seconds_left != null) { left = r.seconds_left; clock(); } say(`Saved ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`); }
     catch (e) { if (/turned in/i.test(e.message)) { ended(); toast(e.message); return quizPage(x, id); } Object.keys(send).forEach(k => dirty.add(k)); say('Not saved. Check your connection. We will keep trying.'); timer = setTimeout(save, 5000); } };
   const hand = async () => { if (done) return; const all = readAnswers(f, qs); ended(); f.querySelector('button.primary').disabled = true;
@@ -99,7 +106,9 @@ function takeQuiz(x, id, q, t) {
     catch (e) { done = false; f.querySelector('button.primary').disabled = false; toast(`${e.message} Your answers are still here. Try again.`, 'bad'); start(); } };
   const start = () => { if (left == null) return; clock(); tick = setInterval(() => { if (!f.isConnected) return ended(); left = Math.max(0, left - 1); clock(); if (left === 300) say('Five minutes left'); if (left === 0) hand(); }, 1000); };
   wireQuestions(f, qs, k => { dirty.add(k); clearTimeout(timer); timer = setTimeout(save, 1200); }); start(); if (left != null) save();
-  document.addEventListener('visibilitychange', function leave() { if (!live()) return document.removeEventListener('visibilitychange', leave); if (document.hidden && dirty.size) save(); });
+  onLeave(f, () => { if (dirty.size) save(true); });
+  // Enter in a box is not turning it in
+  f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); });
   f.addEventListener('submit', e => { e.preventDefault(); const have = readAnswers(f, qs), none = qs.map((k, i) => k.id in have ? null : i + 1).filter(Boolean), box = $('#empty');
     if (none.length && box.hidden) { box.hidden = false; box.textContent = `You haven't answered ${none.length === 1 ? 'question' : 'questions'} ${none.join(', ')}. Press Turn it in again if you are done.`; return; } hand(); });
 }

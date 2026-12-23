@@ -216,9 +216,35 @@ begin
   return case when coalesce((q ->> 'partial')::boolean, true) or f = 1 then f else 0 end;
 end $$;
 
+-- A choice's own id gives its place in the key away (put these in order: c1, c2, c3). So on a student's paper every
+-- choice goes out under a code that only that paper's hidden salt explains, and answers come back the same way.
+create or replace function _code(p_salt text, p_id text) returns text language sql immutable set search_path = public as $$
+  select 'k' || left(encode(sha256(convert_to(p_salt || ':' || p_id, 'UTF8')), 'hex'), 12)
+$$;
+create or replace function _coded(p_salt text, p_choices jsonb) returns jsonb language sql immutable set search_path = public as $$
+  select coalesce(jsonb_agg(c || jsonb_build_object('id', _code(p_salt, c ->> 'id')) order by n), '[]') from jsonb_array_elements(p_choices) with ordinality x(c, n)
+$$;
+-- One answer from codes to ids (p_out false) or from ids to codes. A code this paper never had is left blank.
+create or replace function _answer_coded(q jsonb, a jsonb, p_out boolean) returns jsonb
+language plpgsql immutable set search_path = public as $$
+declare m jsonb;
+begin
+  if not q ? 'salt' or a is null or q ->> 'kind' not in ('choice', 'multi', 'match', 'order') then return a; end if;
+  select coalesce(jsonb_object_agg(case when p_out then i else _code(q ->> 'salt', i) end, case when p_out then _code(q ->> 'salt', i) else i end), '{}') into m
+    from (select c ->> 'id' i from jsonb_array_elements(coalesce(q -> 'choices', '[]') || coalesce(q -> 'options', '[]')) c) x;
+  return case jsonb_typeof(a)
+    when 'string' then coalesce(m -> (a #>> '{}'), '""')
+    when 'array' then (select coalesce(jsonb_agg(coalesce(m -> (v #>> '{}'), '""') order by n), '[]') from jsonb_array_elements(a) with ordinality e(v, n))
+    when 'object' then (select coalesce(jsonb_object_agg(m ->> k, m -> (v #>> '{}')), '{}') from jsonb_each(a) e(k, v) where m ? k and m ? (v #>> '{}'))
+    else 'null'::jsonb end;
+end $$;
+
 -- What a student gets: the question and its choices, never the key
 create or replace function _question_shown(q jsonb) returns jsonb language sql immutable set search_path = public as $$
-  select (q - 'answer' - 'feedback' - 'standards' - 'from') || case when q ->> 'kind' = 'blank' then jsonb_build_object('blanks', jsonb_array_length(q -> 'answer')) else '{}'::jsonb end
+  select (q - 'answer' - 'feedback' - 'standards' - 'from' - 'salt')
+      || case when q ? 'salt' and jsonb_typeof(q -> 'choices') = 'array' then jsonb_build_object('choices', _coded(q ->> 'salt', q -> 'choices')) else '{}'::jsonb end
+      || case when q ? 'salt' and jsonb_typeof(q -> 'options') = 'array' then jsonb_build_object('options', _coded(q ->> 'salt', q -> 'options')) else '{}'::jsonb end
+      || case when q ->> 'kind' = 'blank' then jsonb_build_object('blanks', jsonb_array_length(q -> 'answer')) else '{}'::jsonb end
 $$;
 create or replace function _mixed(p jsonb) returns jsonb language sql volatile set search_path = public as $$
   select coalesce(jsonb_agg(x order by random()), '[]') from jsonb_array_elements(p) x
@@ -432,9 +458,11 @@ end $$;
 
 -- ---------------------------------------------------------------- taking it
 create or replace function _attempt_json(t quiz_attempts, p_keys boolean) returns jsonb language sql stable set search_path = public as $$
-  select jsonb_build_object('id', t.id, 'number', t.number, 'started_at', t.started_at, 'closes_at', t.closes_at, 'submitted_at', t.submitted_at, 'ran_out', t.ran_out, 'waiting', t.waiting,
-    'score', t.score, 'possible', t.possible, 'answers', t.answers,
-    'questions', (select jsonb_agg(case when p_keys then q || jsonb_build_object('mark', t.marks -> (q ->> 'id')) else _question_shown(q) end order by n) from jsonb_array_elements(t.paper) with ordinality x(q, n)))
+  select jsonb_build_object('id', t.id, 'number', t.number, 'started_at', t.started_at, 'closes_at', t.closes_at,
+    'seconds_left', case when t.closes_at is not null and t.submitted_at is null then greatest(0, extract(epoch from t.closes_at - now())::int) end, 'submitted_at', t.submitted_at, 'ran_out', t.ran_out, 'waiting', t.waiting,
+    'score', t.score, 'possible', t.possible, 'answers', case when p_keys then t.answers else
+      (select coalesce(jsonb_object_agg(q ->> 'id', _answer_coded(q, t.answers -> (q ->> 'id'), true)), '{}') from jsonb_array_elements(t.paper) q where t.answers ? (q ->> 'id')) end,
+    'questions', (select jsonb_agg(case when p_keys then (q - 'salt') || jsonb_build_object('mark', t.marks -> (q ->> 'id')) else _question_shown(q) end order by n) from jsonb_array_elements(t.paper) with ordinality x(q, n)))
 $$;
 
 create or replace function _quiz_grade(p_assignment uuid, p_student uuid) returns void
@@ -493,6 +521,8 @@ begin
               || case when i ? 'partial' then jsonb_build_object('partial', i -> 'partial') else '{}'::jsonb end || case when i ? 'exact_case' then jsonb_build_object('exact_case', i -> 'exact_case') else '{}'::jsonb end
               || case when i ? 'choices' then jsonb_build_object('choices', (select jsonb_agg(coalesce((select w from jsonb_array_elements(i -> 'choices') w where w ->> 'id' = c ->> 'id'), c) order by k)
                                                                              from jsonb_array_elements(q -> 'choices') with ordinality y(c, k))) else '{}'::jsonb end
+              || case when i ? 'options' then jsonb_build_object('options', (select jsonb_agg(coalesce((select w from jsonb_array_elements(i -> 'options') w where w ->> 'id' = c ->> 'id'), c) order by k)
+                                                                             from jsonb_array_elements(q -> 'options') with ordinality y(c, k))) else '{}'::jsonb end
          from jsonb_array_elements(z.items) i where i ->> 'id' = q ->> 'id' and not i ? 'draw'), q) order by n) from jsonb_array_elements(t.paper) with ordinality x(q, n))
    where id = t.id;
   if t.submitted_at is not null then perform _attempt_mark(t.id); perform _quiz_grade(t.assignment, t.student); end if;
@@ -557,10 +587,11 @@ begin
   select count(*) into used from quiz_attempts where assignment = a.id and student = me;
   allowed_ := _tries_allowed(a.id, me); due := _due_for(a.id, me);
   select percent into pct from class_extra_time where class = a.class and student = me;
-  keys := _grade_released(a.id, me) and (z.show = 'answers' or (z.show = 'answers_after_due' and due < now()));
   why := case when exists (select 1 from quiz_attempts where assignment = a.id and student = me and submitted_at is null) then null
               when a.status = 'closed' then 'This quiz is closed.' when used >= allowed_ then 'You have used every try.'
               when due < now() and not a.late_allowed then 'The due date has passed. Talk to your teacher.' end;
+  -- Never the key to someone who can still take it: not with a try open, nor with one left
+  keys := why is not null and _grade_released(a.id, me) and (z.show = 'answers' or (z.show = 'answers_after_due' and due < now()));
   return jsonb_build_object('allowed', true, 'id', a.id, 'class', a.class, 'title', a.title, 'instructions', a.instructions, 'points', a.points, 'due_at', due,
     'minutes', case when z.minutes is not null then ceil(z.minutes * (1 + coalesce(pct, 0) / 100.0)) + coalesce(ov.extra_minutes, 0) end,
     'questions', (select coalesce(sum(case when i ? 'draw' then (i -> 'draw' ->> 'count')::int else 1 end), 0) from jsonb_array_elements(z.items) i),
@@ -600,8 +631,9 @@ begin
       end loop;
     else paper_ := paper_ || jsonb_build_array(i); end if;
   end loop;
+  if paper_ = '[]' then return jsonb_build_object('allowed', false, 'reason', 'This quiz has no questions ready yet. Tell your teacher.'); end if;
   -- Mixed up now, so this student's order stays the same each time they come back
-  paper_ := (select jsonb_agg(p || case when p ->> 'kind' = 'order' or (z.shuffle_choices and p ->> 'kind' in ('choice', 'multi')) then jsonb_build_object('choices', _mixed(p -> 'choices'))
+  paper_ := (select jsonb_agg(p || jsonb_build_object('salt', gen_random_uuid()) || case when p ->> 'kind' = 'order' or (z.shuffle_choices and p ->> 'kind' in ('choice', 'multi')) then jsonb_build_object('choices', _mixed(p -> 'choices'))
                                        when p ->> 'kind' = 'match' then jsonb_build_object('options', _mixed(p -> 'options')) else '{}'::jsonb end order by n)
                from jsonb_array_elements(paper_) with ordinality e(p, n));
   mins := ceil(z.minutes * (1 + coalesce((select percent from class_extra_time where class = a.class and student = me), 0) / 100.0))
@@ -615,8 +647,8 @@ exception when unique_violation then      -- pressed twice
 end $$;
 
 create or replace function _answers_in(t quiz_attempts, p_answers jsonb) returns jsonb language sql immutable set search_path = public as $$
-  select t.answers || coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(case when jsonb_typeof(p_answers) = 'object' then p_answers else '{}' end) e
-     where exists (select 1 from jsonb_array_elements(t.paper) q where q ->> 'id' = e.key) and length(e.value::text) <= 60000), '{}')
+  select t.answers || coalesce((select jsonb_object_agg(e.key, _answer_coded(q, e.value, false)) from jsonb_each(case when jsonb_typeof(p_answers) = 'object' then p_answers else '{}' end) e
+     join jsonb_array_elements(t.paper) q on q ->> 'id' = e.key where length(e.value::text) <= 60000), '{}')
 $$;
 create or replace function save_quiz_answers(p_attempt uuid, p_answers jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -647,6 +679,18 @@ begin
   return jsonb_build_object('allowed', true, 'submitted_at', t.submitted_at, 'waiting', t.waiting, 'ran_out', t.ran_out, 'score', case when shown then t.score end, 'possible', case when shown then t.possible end,
     'receipt', (select left(receipt, 12) from submissions where assignment = t.assignment and student = me));
 end $$;
+
+-- What a student or family has been given in a class: files on work they can see, on updates, on pages that are open, and on
+-- this student's own quiz papers. Families read the pages only when the teacher shares them (as in family_class_page).
+create or replace function _class_file_shown(f learning_files, p_student uuid, p_family boolean) returns boolean
+language sql stable security definer set search_path = public as $$
+  with w as (select jsonb_build_array(jsonb_build_object('id', f.id)) x)
+  select exists (select 1 from assignments a, w where a.class = f.class and _visible(a) and a.files @> x)
+      or exists (select 1 from class_updates u, w where u.class = f.class and u.removed_at is null and u.files @> x)
+      or ((not p_family or (select family_page from classes where id = f.class)) and exists (select 1 from class_items i, w where i.class = f.class and i.files @> x and _item_open(i)))
+      or (not p_family and exists (select 1 from quiz_attempts t join assignments a on a.id = t.assignment, w
+                                    where a.class = f.class and t.student = p_student and t.paper @> jsonb_build_array(jsonb_build_object('files', x))))
+$$;
 
 -- ---------------------------------------------------------------- the teacher tries it first: nothing is saved
 create or replace function preview_quiz(p_assignment uuid) returns jsonb
@@ -796,5 +840,5 @@ end $$;
 
 revoke all on function _as_number(text), _same_words(text), _question_read(jsonb), _mark_answer(jsonb, jsonb), _question_shown(jsonb), _mixed(jsonb), _adopt_files(jsonb, uuid, boolean), _bank_seen(question_banks),
   _quiz_points(jsonb), _attempt_json(quiz_attempts, boolean), _quiz_grade(uuid, uuid), _attempt_mark(uuid), _attempt_correct(uuid), _attempt_close(uuid, boolean), _quiz_time_sweep(uuid, uuid), quiz_time_sweep_all(),
-  _tries_allowed(uuid, uuid), _answers_in(quiz_attempts, jsonb) from public, anon, authenticated;
+  _tries_allowed(uuid, uuid), _answers_in(quiz_attempts, jsonb), _code(text, text), _coded(text, jsonb), _answer_coded(jsonb, jsonb, boolean) from public, anon, authenticated;
 select _hand_functions_to_app();

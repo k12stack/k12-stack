@@ -45,7 +45,7 @@ async function coursePages() {
       : i.kind === 'work' ? `<h3>${teacher ? `<a href="#/learning/${w?.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(w?.id)}">${esc(i.title)}</a>` : esc(i.title)}</h3><p class="small muted">${w?.kind === 'quiz' ? 'Quiz' : 'Work'} · ${dueLine(w?.due_at)}${w?.points != null ? ` · ${+w.points} points` : ''}</p>`
       : i.kind === 'material' ? `<h3>${esc(i.title)}</h3><p class="small muted">From the library</p>${i.material?.summary ? `<p>${esc(i.material.summary)}</p>` : ''}${linkList(i.material?.links)}`
       : `<details><summary><b>${esc(i.title)}</b> <span class="small muted">${esc(plainWords(i.body, 90))}</span></summary>${richText(i.body, 3)}${fileList(i.files)}${linkList(i.links)}</details>`;
-    return `<li><div class="what">${body}</div>${teacher && !asStudent && !open ? pill(i.publish_at ? `Opens ${day(i.publish_at)}` : w ? 'Draft' : 'Hidden') : ''}${tools}</li>`; };
+    return `<li><div class="what">${body}</div>${teacher && !asStudent && !open ? pill(later(i.publish_at) ? `Opens ${day(i.publish_at)}` : w ? 'Draft' : 'Hidden') : ''}${tools}</li>`; };
   const items = xs => list(xs).length ? `<ul class="uitems">${list(xs).map((x, k, a) => item(x, k, a.length)).join('')}</ul>` : `<p class="small muted">Nothing in it yet.</p>`;
   const units = list(p.units).filter(u => !asStudent || u.open);
   const loose = list(p.other_work).filter(w => !asStudent || w.status !== 'draft');
@@ -58,7 +58,7 @@ async function coursePages() {
     (p.class.intro ? card('', richText(p.class.intro, 2)) : '') +
     (list(p.top).length ? card('', items(p.top)) : '') +
     (edit ? '<p class="gatherbar"><button class="ghost" id="addunit">Add a unit</button><button class="ghost" id="additem">Add to the page</button></p>' : '') +
-    units.map((u, k) => `<section class="unit ${u.open ? '' : 'closed'}"><div class="cardhead"><h2>${esc(u.title)}</h2>${edit ? `<div class="gatherbar">${u.open ? '' : pill(u.publish_at ? `Opens ${day(u.publish_at)}` : 'Hidden from students')}
+    units.map((u, k) => `<section class="unit ${u.open ? '' : 'closed'}"><div class="cardhead"><h2>${esc(u.title)}</h2>${edit ? `<div class="gatherbar">${u.open ? '' : pill(later(u.publish_at) ? `Opens ${day(u.publish_at)}` : 'Hidden from students')}
         ${k > 0 ? `<button class="ghost sm" data-umove="${esc(u.id)}|-1" aria-label="Move ${esc(u.title)} up">Up</button>` : ''}${k < units.length - 1 ? `<button class="ghost sm" data-umove="${esc(u.id)}|1" aria-label="Move ${esc(u.title)} down">Down</button>` : ''}
         <button class="ghost sm" data-uadd="${esc(u.id)}">Add</button><button class="ghost sm" data-uedit="${esc(u.id)}">Edit</button>${u.open && !list(u.items).some(i => i.kind === 'work' ? i.work?.status === 'draft' : !i.open) ? '' : `<button class="primary sm" data-upost="${esc(u.id)}">Post it</button>`}</div>` : ''}</div>
       ${u.summary ? `<p class="muted">${esc(u.summary)}</p>` : ''}${items(u.items)}</section>`).join('') +
@@ -89,9 +89,10 @@ async function coursePages() {
     if (o) act('arrange_class_page', { p_class: id, p_items: o.map(y => ({ id: y, unit: i.unit || null })) }, 'Moved'); });
 }
 
-const openChoice = (i, what) => `<label>Who sees it<select name="open"><option value="no" ${i && !i.published && !i.publish_at ? 'selected' : ''}>Hidden for now</option><option value="yes" ${!i || i.published ? 'selected' : ''}>Students see ${what} now</option><option value="on" ${i?.publish_at && !i.published ? 'selected' : ''}>Open it on a date</option></select></label>
-  <label>Opens on<input type="date" name="on" value="${i?.publish_at ? esc(new Date(i.publish_at).toLocaleDateString('en-CA')) : ''}"></label>`;
-const openArgs = f => ({ p_published: f.open.value === 'yes', p_publish_at: f.open.value === 'on' && f.on.value ? new Date(f.on.value + 'T06:00:00').toISOString() : null });
+const later = at => !!at && new Date(at) > new Date();
+const openChoice = (i, what) => `<label>Who sees it<select name="open"><option value="no" ${i && !i.published ? 'selected' : ''}>Hidden for now</option><option value="yes" ${!i || (i.published && !later(i.publish_at)) ? 'selected' : ''}>Students see ${what} now</option><option value="on" ${i?.published && later(i.publish_at) ? 'selected' : ''}>Open it on a date</option></select></label>
+  <label>Opens on<input type="date" name="on" value="${later(i?.publish_at) ? esc(new Date(i.publish_at).toLocaleDateString('en-CA')) : ''}"></label>`;
+const openArgs = f => ({ p_published: f.open.value !== 'no', p_publish_at: f.open.value === 'on' && f.on.value ? new Date(f.on.value + 'T06:00:00').toISOString() : null });
 const dated = f => f.open.value !== 'on' || f.on.value || (toast('Choose the day it opens.', 'bad'), false);
 
 function unitForm(c, u) {
@@ -160,7 +161,7 @@ async function bringCourse(c) {
     cp?.from.addEventListener('change', () => { cp.a.value = src.find(s => s.id === cp.from.value)?.starts_on || ''; });
     cp?.addEventListener('submit', async e => { e.preventDefault(); const go = cp.querySelector('.primary'); go.disabled = true;
       await act('copy_class', { p_from: cp.from.value, p_to: c.id, p_shift_days: cp.a.value && cp.b.value ? Math.round((new Date(cp.b.value) - new Date(cp.a.value)) / 864e5) : null }, x => `Copied ${tally(x)}. It is all still a draft.`); go.disabled = false; });
-    d.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', () => act('undo_course_import', { p_import: b.dataset.undo }, x => x.work_kept ? `Taken out. ${n1(x.work_kept, 'assignment')} stayed, because students have started them.` : 'Taken out')));
+    d.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', () => dialogForm('Take this import back out?', '<p class="full">The pages, work, quizzes and question banks it brought in are deleted. Anything a student has started, and anything you have posted or changed since, stays.</p>', 'Take it out', () => act('undo_course_import', { p_import: b.dataset.undo }, x => x.work_kept ? `Taken out. ${n1(x.work_kept, 'assignment')} stayed, because you have posted or changed them, or students have started them.` : 'Taken out'))));
     d.querySelector('#cc').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const say = d.querySelector('#ccsay'); say.textContent = 'Reading the file…';
       try { const { importScreen } = await import('../course-import.js'); await importScreen(f, c, d.querySelector('#ccbox'), t => { say.textContent = t; }, () => { closeDialog(); coursePages(); }); }
       catch (err) { say.textContent = ''; d.querySelector('#ccbox').innerHTML = `<div class="notice">${esc(err.message)}</div>`; } });
@@ -187,7 +188,12 @@ async function desk(id, sid) {
   if (!cur) { main().innerHTML = head(a.title, 'No students in this class yet.'); return; }
   let w = await guard(a.title, () => rpc('student_work', { p_assignment: id, p_student: cur.id })); if (!w) return;
   const g = w.grade || {}, k = st.indexOf(cur), rub = list(a.rubric), sub = w.work || {}, go = s => { location.hash = `#/learning/grade-work/${id}/${s.id}`; };
-  const rubDone = list(rub).some(c => g.rubric?.[c.id]);
+  // What the rubric alone would give, so a score or a level the teacher set by hand is put back in its box and kept
+  const most = c => Math.max(...c.levels.map(l => +l.points)), rubDone = rub.some(c => g.rubric?.[c.id]), rubAll = rub.length && rub.every(c => g.rubric?.[c.id]);
+  const fromRub = rubAll && a.points != null ? Math.round(rub.reduce((n, c) => n + +g.rubric[c.id].points, 0) / rub.reduce((n, c) => n + most(c), 0) * +a.points * 100) / 100 : null;
+  const typedScore = g.score != null && !(rubDone && fromRub != null && Math.abs(fromRub - +g.score) < 0.005) ? +g.score : '';
+  const rubLevel = t => { const c = rub.filter(x => x.standard === t && g.rubric?.[x.id]).pop(); return c && most(c) > 0 ? Math.max(1, Math.round(+g.rubric[c.id].points / most(c) * (+d.levels || 4))) : null; };
+  const handLevel = t => { const v = +g.levels?.[t] || null; return v && v !== rubLevel(t) ? v : null; };
   let spot = null;                                                  // where the comment being written points
   main().innerHTML = head(a.title, `<a href="#/learning/grade-work">Grade work</a> · ${esc(strip(a.class_name))} · ${esc(dueLine(a.due_at))}${a.points != null ? ` · ${+a.points} points` : ''}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
       teacher ? '<button class="ghost" id="scores">Enter a column of scores</button><button class="ghost" id="setup">Files and rubric</button>' : '') +
@@ -199,8 +205,8 @@ async function desk(id, sid) {
         ${list(sub.files).map(f => `<h3>${esc(f.name)} <button class="linkbtn small" data-file="${esc(f.id)}">Open</button></h3><div class="fpages" data-pages="${esc(f.id)}"></div>`).join('')}
         ${list(w.history).length > 1 ? `<details><summary>Earlier tries</summary>${list(w.history).filter(h => h.attempt !== sub.attempt).map(h => `<div class="gradeclass"><p class="small muted">Try ${h.attempt} · ${esc(when(h.submitted_at))}</p>${h.body ? richText(h.body) : ''}${fileList(h.files)}${linkList(h.links)}</div>`).join('')}</details>` : ''}`)}</div>
       <div class="deskside">${teacher ? card('Grade', `<form id="gf">${rub.map(c => `<fieldset class="rub"><legend>${esc(c.title)}</legend>${c.about ? `<span class="small muted">${esc(c.about)}</span>` : ''}<div class="rublevels">${c.levels.map(l => `<label title="${esc(l.about || '')}"><input type="radio" name="r_${esc(c.id)}" value="${+l.points}" ${g.rubric?.[c.id] && +g.rubric[c.id].points === +l.points ? 'checked' : ''}> <b>${esc(l.label)}</b><span class="small">${+l.points}${l.about ? ` · ${esc(l.about)}` : ''}</span></label>`).join('')}</div></fieldset>`).join('')}
-          ${a.points != null ? `<label>Score out of ${+a.points}<input type="number" name="sc" min="0" step="0.5" value="${rubDone ? '' : esc(g.score != null ? +g.score : '')}" placeholder="${rub.length ? 'From the rubric' : ''}"></label>${rub.length ? `<p class="small muted" id="rsum" role="status"></p>` : ''}` : ''}
-          ${list(a.teks).map(t => `<label title="${esc(t.statement)}">${esc(t.code)} level<select name="t_${esc(t.id)}" data-was="${esc(g.levels?.[t.id] ?? '')}"><option value="">${rub.some(c => c.standard === t.id) ? 'From the rubric' : 'No evidence'}</option>${Array.from({ length: +d.levels || 4 }, (_, i) => `<option ${!rub.some(c => c.standard === t.id) && +g.levels?.[t.id] === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>`).join('')}
+          ${a.points != null ? `<label>Score out of ${+a.points}<input type="number" name="sc" min="0" step="0.5" value="${esc(typedScore)}" placeholder="${rub.length ? 'From the rubric' : ''}"></label>${rub.length ? `<p class="small muted" id="rsum" role="status"></p>` : ''}` : ''}
+          ${list(a.teks).map(t => `<label title="${esc(t.statement)}">${esc(t.code)} level<select name="t_${esc(t.id)}" data-was="${esc(g.levels?.[t.id] ?? '')}"><option value="">${rub.some(c => c.standard === t.id) ? 'From the rubric' : 'No evidence'}</option>${Array.from({ length: +d.levels || 4 }, (_, i) => `<option ${handLevel(t.id) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>`).join('')}
           <label>Feedback<textarea name="fb" rows="4">${esc(g.feedback || '')}</textarea></label>
           <label>Or<select name="st"><option value="">Use the score</option><option value="missing" ${g.missing ? 'selected' : ''}>Mark it missing</option><option value="excused" ${g.excused ? 'selected' : ''}>Excuse it (not counted)</option></select></label>
           <div class="formactions">${sub.attempt ? '<button type="button" class="ghost" id="back">Send it back</button>' : ''}<button class="primary">Save${st.some(s => s !== cur && waits(s)) ? ' and next' : ''}</button></div>
@@ -238,8 +244,9 @@ async function desk(id, sid) {
   const gf = main().querySelector('#gf'), marks = () => Object.fromEntries(rub.map(c => [c.id, gf.elements[`r_${c.id}`]?.value]).filter(([, v]) => v !== '' && v != null).map(([c, v]) => [c, { points: +v, ...(g.rubric?.[c]?.note ? { note: g.rubric[c].note } : {}) }]));
   const top = rub.reduce((n, c) => n + Math.max(...c.levels.map(l => +l.points)), 0);
   const sum = () => { const m = marks(), box = gf.querySelector('#rsum'); if (!box) return; const got = Object.values(m).reduce((n, x) => n + x.points, 0), left = rub.length - Object.keys(m).length;
-    box.textContent = left ? `${got} of ${top} so far. ${n1(left, 'row')} left.` : `${got} of ${top}, which is ${Math.round(got / top * +a.points * 100) / 100} of ${+a.points}.`; };
-  gf.addEventListener('change', sum); sum();
+    box.textContent = left ? `${got} of ${top} so far. ${n1(left, 'row')} left.` : `${got} of ${top}, which is ${Math.round(got / top * +a.points * 100) / 100} of ${+a.points}.`;
+    if (gf.sc?.value && Object.keys(m).length) box.textContent += ' The score you typed counts instead. Empty that box to use the rubric.'; };
+  gf.addEventListener('input', sum); sum();
   gf.addEventListener('submit', async e => { e.preventDefault(); const m = marks(), typed = gf.sc?.value ?? '', how = gf.st.value;
     const levels = Object.fromEntries(list(a.teks).map(t => [t.id, gf.elements[`t_${t.id}`].value]).filter(([, v]) => v).map(([t, v]) => [t, +v]));
     const r = await rpc('grade_work', { p_assignment: a.id, p_student: cur.id, p_score: how || typed === '' ? null : +typed, p_feedback: gf.fb.value || null, p_levels: levels, p_excused: how === 'excused', p_missing: how === 'missing', p_rubric: !how && Object.keys(m).length ? m : null }).catch(x => { toast(x.message, 'bad'); });

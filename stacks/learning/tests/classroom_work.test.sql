@@ -94,6 +94,8 @@ select who(:'SA');
 select my_work_detail(:'a1') as d \gset
 select t_ok(:'d'::jsonb ->> 'state' = 'graded' and :'d'::jsonb -> 'grade' -> 'rubric' -> 'r101' ->> 'note' = 'Almost' and not (:'d'::jsonb ->> 'can_turn_in')::boolean, 'Ava sees her score, the row and the note');
 select t_ok(not t_allowed(submit_work(:'a1', 'Sneaking in more')), 'Graded work isn''t turned in again unless the teacher sends it back');
+select t_ok(not t_allowed(save_draft(:'a1', 'Changing what was graded')) and my_work_detail(:'a1')::text not like '%Changing what%', 'nor changed under the grade');
+select t_ok(not learning_file_access(concat_ws('/', :'ORG', repeat('-', 36), 'shared', repeat('a', 64) || '.pdf'), false), 'A made-up place for a file is a plain no');
 select who(:'GA');
 select t_ok(family_work_detail(:'AVA', :'a1') -> 'grade' ->> 'score' = '15.00' and learning_file_access(:'p1', false), 'and so does her parent, with the files');
 select who(:'TCH');
@@ -109,6 +111,8 @@ select t_ok((class_gradebook(:'cls') -> 'students' -> 0 ->> 'average')::numeric 
 select t_ok((enter_scores(:'a1', jsonb_build_array(jsonb_build_object('student', :'AVA', 'score', '18'), jsonb_build_object('student', :'BO', 'score', ''))) ->> 'saved')::int = 1, 'A column of scores saves what was typed and leaves blanks alone');
 select t_ok((student_work(:'a1', :'AVA') -> 'grade' ->> 'feedback') = 'Better' and student_work(:'a1', :'AVA') -> 'grade' -> 'rubric' <> '{}', 'and keeps the feedback and the rubric');
 select t_ok(jsonb_array_length(enter_scores(:'a1', jsonb_build_array(jsonb_build_object('student', :'BO', 'score', '99'))) -> 'problems') = 1, 'A score that can''t be is named');
+
+reset role; select t_ok(_web_links('[{"url": "https://example.org?doc=1"}, {"url": "https://example.org#top"}]') is not null and _web_links('[{"url": "javascript:x"}]') is null, 'A link may go straight to a question mark'); set role authenticated;
 
 -- ===== Held grades =====
 reset role; update settings set value = '"manual"' where key = 'lms_grade_release'; set role authenticated;

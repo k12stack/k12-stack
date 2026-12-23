@@ -216,7 +216,7 @@ begin
   return jsonb_build_object('allowed', true, 'counts', m.counts, 'left_out', m.left_out);
 end $$;
 
--- Take back what an import or a copy brought, except work a student has started and pages the teacher has changed since.
+-- Take back what an import brought, except work a student has started and anything the teacher has changed since.
 create or replace function undo_course_import(p_import uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare m course_imports; kept int; work uuid[]; tags text[];
@@ -226,6 +226,7 @@ begin
   if m.undone_at is not null then return jsonb_build_object('allowed', false, 'reason', 'That import is already undone.'); end if;
   if m.kind = 'copy' then return jsonb_build_object('allowed', false, 'reason', 'Take a copied unit off the page with Remove. Its assignments stay as drafts in the gradebook.'); end if;
   work := array(select a.id from assignments a where a.class = m.class and a.source_id = 'import:' || m.id and a.status = 'draft'
+                  and (m.finished_at is null or (a.updated_at <= m.finished_at and not exists (select 1 from quizzes z where z.assignment = a.id and z.updated_at > m.finished_at)))
                   and not exists (select 1 from submissions s where s.assignment = a.id) and not exists (select 1 from grades g where g.assignment = a.id) and not exists (select 1 from quiz_attempts t where t.assignment = a.id));
   select count(*) into kept from assignments a where a.class = m.class and a.source_id = 'import:' || m.id and not a.id = any (work);
   delete from class_items where class = m.class and source_id = 'import:' || m.id and (kind <> 'work' or assignment = any (work)) and updated_at <= created_at;

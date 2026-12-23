@@ -446,6 +446,13 @@ public enum Quizzes {
             public var title: String
             public var count: String
             public var points: String
+
+            public init(bank: String, title: String, count: String, points: String) {
+                self.bank = bank
+                self.title = title
+                self.count = count
+                self.points = points
+            }
         }
 
         public var id: String
@@ -703,8 +710,8 @@ public enum Quizzes {
         }
 
         public static let keepChoices = [Option("highest", "The best one"), Option("latest", "The last one")]
-        public static let showChoices = [Option("score", "Their score"), Option("answers", "Their score and the right answers"),
-                                         Option("answers_after_due", "Their score now, the right answers after the due date")]
+        public static let showChoices = [Option("score", "Their score"), Option("answers", "Their score, and the right answers when no tries are left"),
+                                         Option("answers_after_due", "Their score now, the right answers after the due date when no tries are left")]
 
         /// "8 questions, 17 points".
         public var sumWords: String {

@@ -14,7 +14,7 @@ const at = n => location.hash.split('/')[2 + n] || '';
 const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const go = h => { location.hash = `#/learning/quizzes${h ? '/' + h : ''}`; };
 const guard = async (title, work) => { try { return await work(); } catch (e) { main().innerHTML = head(title) + `<div class="notice">${esc(e.message)}</div>`; return null; } };
-const SHOW = { score: 'Their score', answers: 'Their score and the right answers', answers_after_due: 'Their score now, the right answers after the due date' };
+const SHOW = { score: 'Their score', answers: 'Their score, and the right answers when no tries are left', answers_after_due: 'Their score now, the right answers after the due date when no tries are left' };
 let teksList = null;
 const teks = async () => (teksList ||= (await sel('standards', 'id,code,statement,active', q => q.order('code')).catch(() => [])).filter(s => s.active));
 

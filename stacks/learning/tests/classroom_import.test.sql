@@ -35,8 +35,13 @@ select t_ok(not exists (select 1 from submissions s join assignments a on a.id =
 select t_ok((select rubric -> 0 ->> 'title' from assignments where class = :'nxt' and kind = 'work') = 'Clear', 'The rubric is');
 select path as np from learning_files where class = :'nxt' limit 1 \gset
 set role authenticated;
-select who(:'SB');
-select t_ok(learning_file_access(:'np', false), 'A student in the new class can open the copied file');
+-- Bo is in this year's class too, where the page is open, so ask about the new class's copy alone
+reset role;
+select t_ok(not exists (select 1 from learning_files f where f.class = :'nxt' and _class_file_shown(f, :'BO', false)), 'A copied file waits with its draft page');
+set role authenticated; select who(:'TCH'); select post_unit((:'p'::jsonb -> 'units' -> 0 ->> 'id')::uuid); reset role;
+select t_ok((select _class_file_shown(f, :'BO', false) from learning_files f where f.class = :'nxt' limit 1), 'and opens once its unit is posted');
+set role authenticated; select who(:'SB');
+select t_ok(learning_file_access(:'np', false), 'A student in the class can open it');
 select who(:'TCH'); select save_class_page(:'cls', null, false, true);
 select who(:'TCH2');
 select copy_class(:'cls', :'tina') as c2 \gset
@@ -69,3 +74,18 @@ select undo_course_import(:'imp') as u \gset
 select t_ok((:'u'::jsonb ->> 'work_kept')::int = 1 and (select count(*) from assignments where class = :'cls') = 3, 'Undone, the draft quiz is gone and the assignment already posted stays');
 select t_ok(class_page(:'cls') -> 'units' -> 1 -> 'items' -> 0 ->> 'title' = 'Essay' and my_question_banks()::text not like '%Schoology bank%', 'on the page where it was');
 select t_ok(t_allowed(start_course_import(:'cls', 'again.imscc', repeat('a', 64))), 'and the file can come in again');
+
+-- Undo leaves what the teacher has rewritten since
+select start_course_import(:'cls', 'second.imscc', repeat('b', 64)) ->> 'import' as imp2 \gset
+select add_import_unit(:'imp2', jsonb_build_object('title', 'Second file', 'items', jsonb_build_array(
+  jsonb_build_object('kind', 'work', 'title', 'Left alone', 'body', 'x', 'points', '10'), jsonb_build_object('kind', 'work', 'title', 'Rewrite me', 'body', 'x', 'points', '10'),
+  jsonb_build_object('kind', 'quiz', 'title', 'Quiz to change', 'questions', '[{"kind": "true_false", "prompt": "Yes?", "answer": true}]'::jsonb),
+  jsonb_build_object('kind', 'quiz', 'title', 'Quiz left alone', 'questions', '[{"kind": "true_false", "prompt": "Yes?", "answer": true}]'::jsonb))));
+select finish_course_import(:'imp2');
+select id as rw from assignments where class = :'cls' and title = 'Rewrite me' \gset
+select id as rq from assignments where class = :'cls' and title = 'Quiz to change' \gset
+select save_assignment(:'cls', 'Rewrite me', 'My own directions now', 'Daily work', 10, null, null, '{}', false, null, :'rw');
+select save_quiz(:'cls', 'Quiz to change', '[{"id": "q1", "kind": "true_false", "prompt": "Really?", "answer": false}]', '{}', null, 'Assessments', null, null, false, :'rq');
+select undo_course_import(:'imp2') as u \gset
+select t_ok((:'u'::jsonb ->> 'work_kept')::int = 2 and (select array_agg(title order by title) from assignments where class = :'cls' and title in ('Left alone', 'Rewrite me', 'Quiz to change', 'Quiz left alone')) = array['Quiz to change', 'Rewrite me'],
+  'Undo takes back what came in as it came, and leaves what Terry has rewritten');

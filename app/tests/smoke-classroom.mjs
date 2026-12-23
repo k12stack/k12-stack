@@ -3,6 +3,8 @@
 import { CLASSROOM as C, CLASSROOM_STUDENT as S } from './classroom-fixtures.js';
 
 const CLS = C.class_page.class.id, WORK = C.grading_desk.assignment.id, QUIZ = C.quiz_editor.id, BANK = C.question_bank.bank.id;
+// The unit that waits for its day is always two weeks off, whenever this runs
+for (const u of C.class_page.units) if (u.publish_at) u.publish_at = new Date(Date.now() + 12096e5).toISOString();
 const last = async (calls, fn) => (await calls(fn)).at(-1)?.params;
 
 /** A zip with nothing squeezed, small enough to write by hand. */
@@ -29,7 +31,7 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   // Course pages
   await go(`course-pages/${CLS}`);
   let t = await page.textContent('main');
-  ok(/Unit 4: Fractions/.test(t) && /Bring your folded paper strips/.test(t) && /Opens Jan/.test(t), 'A class page shows its units, its updates, and when a hidden unit opens');
+  ok(/Unit 4: Fractions/.test(t) && /Bring your folded paper strips/.test(t) && /Opens [A-Z][a-z]{2} \d/.test(t), 'A class page shows its units, its updates, and when a hidden unit opens');
   ok(await page.locator('main .rich b', { hasText: 'fractions' }).count() > 0, 'and its words keep their bold');
   await page.click('main details summary >> nth=0'); await shot('classroom-page');
   await page.click('#upd'); await page.fill('#cform textarea[name=b]', 'Quiz on Friday'); await page.check('#cform input[name=p]'); await page.click('#cform button.primary');
@@ -38,6 +40,10 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   ok(p.p_classes.length === 1 && p.p_body === 'Quiz on Friday' && p.p_pinned === true, 'An update goes to the class that is open, pinned when asked');
   await settled(); await page.click('[data-move] >> nth=0'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'arrange_class_page'));
   ok(new Set((await last(calls, 'arrange_class_page')).p_items.map(i => i.id)).size === C.class_page.units[0].items.length, 'Moving an item sends the whole unit in its new order, nothing lost');
+  await settled(); await page.click('#addunit'); await page.fill('#cform input[name=t]', 'Unit 6'); await page.selectOption('#cform select[name=open]', 'on'); await page.fill('#cform input[name=on]', '2031-01-06'); await page.click('#cform button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_unit'));
+  p = await last(calls, 'save_unit');
+  ok(p.p_published === true && /^2031-01-06T/.test(p.p_publish_at), 'A unit set to open on a date is sent so that it opens by itself');
   await settled(); await page.click('#as'); await settled();
   t = await page.textContent('main');
   ok(/This is what your students see/.test(t) && !/Unit 5: Area/.test(t) && await page.locator('[data-edit]').count() === 0, 'See it as a student hides what students can\'t see, and every button that changes it');
@@ -71,6 +77,13 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   await go(`grade-work/${WORK}/${C.student_work.student.id}`); await page.click('#scores'); await page.fill('.scorecol >> nth=1', '17'); await page.click('#cform button.primary');
   await page.waitForFunction(() => window.__calls.some(c => c.fn === 'enter_scores'));
   ok((await last(calls, 'enter_scores')).p_rows.length === 1, 'A column of scores sends only the ones typed');
+
+  // A score typed over the rubric comes back in its box, so the next save keeps it
+  const over = structuredClone(C.student_work); Object.assign(over.grade, { score: 19.5, rubric: Object.fromEntries(over.assignment.rubric.map(c => [c.id, { points: +c.levels[0].points }])) });
+  await page.evaluate(w => { window.__answers = { ...window.__answers, student_work: w }; }, over);
+  await go('grade-work'); await go(`grade-work/${WORK}/${C.student_work.student.id}`); await page.waitForSelector('#gf');
+  ok(await page.inputValue('#gf input[name=sc]') === '19.5' && /counts instead/.test(await page.textContent('#rsum')), 'A score typed over the rubric is still there when the work opens again');
+  await page.evaluate(w => { window.__answers = { ...window.__answers, student_work: w }; }, C.student_work);
 
   // Rubrics
   await go('rubrics'); await page.click('#new'); await page.waitForSelector('.rubedit'); await shot('classroom-rubric');
@@ -113,7 +126,7 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
 
 export async function portal({ page, base, ok, shot, calls }) {
   const at = base + '/#/d/demo/student', open = async (h, sel) => { await page.goto(at + h); await page.waitForSelector(sel); };
-  const later = q => ({ ...q, attempt: { ...q.attempt, closes_at: new Date(Date.now() + 15e5).toISOString() } });
+  const later = q => ({ ...q, attempt: { ...q.attempt, closes_at: new Date(Date.now() + 15e5).toISOString(), seconds_left: 1500 } });
   await page.evaluate(a => { window.__answers = a; }, { my_work_detail: S.sent_back, class_page: S.class_page, my_quiz: S.my_quiz, start_quiz: later(S.start_quiz), family_work_detail: S.graded, family_class_page: S.class_page,
     submit_work: { allowed: true, submitted_at: new Date().toISOString(), late: false, receipt: 'abc123', files: [], links: [] }, save_draft: { allowed: true }, save_quiz_answers: { allowed: true, seconds_left: 1490 }, hand_in_quiz: { allowed: true, receipt: 'q1w2' } });
   await open(`/work/${WORK}`, '#ti'); await shot('student-work');
@@ -122,13 +135,20 @@ export async function portal({ page, base, ok, shot, calls }) {
   ok(/Not turned in yet/.test(await page.textContent('#saved')), 'What a student writes saves by itself, and says it isn\'t turned in yet');
   await page.click('#ti button.primary'); await page.waitForSelector('.okbox');
   ok((await last(calls, 'submit_work')).p_body === 'My answer' && /receipt abc123/.test(await page.textContent('.okbox')), 'Turning in work sends it to submit_work and gives a receipt');
+  // Leaving right after typing still saves
+  await open(`/class/${CLS}`, '.unit'); await open(`/work/${WORK}`, '#ti'); await page.fill('#ti textarea[name=body]', 'Typed and left'); await page.evaluate(c => { location.hash = `#/d/demo/student/class/${c}`; }, CLS);
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_draft' && c.params.p_body === 'Typed and left'));
+  ok(true, 'Leaving the page right after typing still saves the work');
   await open(`/quiz/${QUIZ}`, '#go'); await page.click('#go button.primary'); await page.waitForSelector('#quiz .qbox'); await shot('student-quiz');
   ok(!/Right answer|feedback/.test(await page.textContent('#quiz')) && /^\d+:\d\d$/.test(await page.textContent('#left')), 'A quiz opens with its clock and no key');
-  await page.check('#quiz input[type=radio] >> nth=2'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_quiz_answers' && c.params.p_answers.q1 === 'c'));
+  await page.check('#quiz input[type=radio] >> nth=2'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_quiz_answers' && c.params.p_answers.q1));
+  const third = S.start_quiz.attempt.questions[0].choices[2].id;
+  await page.locator('#quiz input[type=text]').first().press('Enter');
+  ok(await page.locator('#empty[hidden]').count() === 1 && (await calls('hand_in_quiz')).length === 0, 'Enter in a box does not turn the quiz in');
   await page.click('#quiz button.primary'); await page.waitForSelector('#empty:not([hidden])');
   ok((await calls('hand_in_quiz')).length === 0 && /haven't answered questions/.test(await page.textContent('#empty')), 'Turning in a quiz with empty questions asks once first');
   await page.click('#quiz button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'hand_in_quiz'));
-  ok((await last(calls, 'hand_in_quiz')).p_answers.q1 === 'c', 'and then it goes with every answer on the page');
+  ok((await last(calls, 'hand_in_quiz')).p_answers.q1 === third && !/^[a-z]\d?$/.test(third), 'and then it goes with every answer on the page, under this paper\'s own codes');
   await open(`/class/${CLS}`, '.unit'); await shot('student-class');
   ok(/Unit 4: Fractions/.test(await page.textContent('#app')) && await page.locator(`#app a[href$="/work/${WORK}"]`).count() > 0, 'A student opens the class page, and their work from it');
   await page.setViewportSize({ width: 390, height: 844 }); await open(`/work/${WORK}`, '#ti');

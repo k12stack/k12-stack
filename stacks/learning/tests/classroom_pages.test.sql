@@ -15,7 +15,9 @@ select who(:'TCH2');
 select t_ok(not t_allowed(save_unit(:'cls', 'Mine')) and not t_allowed(save_class_item(:'cls', 'page', 'x')) and not t_allowed(remove_unit(:'u1')) and not t_allowed(class_page(:'cls')) and not t_allowed(post_class_update(array[:'cls']::uuid[], 'Hi')), 'Another teacher can''t open or change it');
 
 -- Drafts
+select concat_ws('/', :'ORG', :'cls', 'shared', encode(sha256('notes'::bytea), 'hex') || '.pdf') as notes \gset
 select who(:'SA');
+select t_ok(not learning_file_access(:'notes', false), 'A file on a page nobody has posted can''t be opened by a student');
 select class_page(:'cls') as p \gset
 select t_ok(:'p'::jsonb ->> 'viewer' = 'student' and :'p'::jsonb -> 'units' = '[]' and :'p'::jsonb -> 'other_work' = '[]', 'Students see nothing of a draft unit');
 select who(:'TCH');
@@ -35,6 +37,18 @@ select who(:'SA');
 select t_ok(jsonb_array_length(class_page(:'cls') -> 'units' -> 0 -> 'items') = 2, 'A page set for a later day waits for it');
 select t_ok(class_page(:'cls') -> 'other_work' -> 0 ->> 'title' = 'Pop quiz on paper', 'Work posted from the gradebook still shows on the page');
 
+-- A date to open on, sent the way the first screens did (not posted, with a date) and the way they do now
+select who(:'TCH');
+select save_unit(:'cls', 'Unit 9: Opens by itself', null, false, now() + interval '3 days') ->> 'id' as u9 \gset
+select put_file('later.pdf', 'later', 4000, null, :'cls') as f9 \gset
+select save_class_item(:'cls', 'page', 'Opens with it', :'u9', 'Soon', ids(:'f9'), '[]', null, null, true);
+select concat_ws('/', :'ORG', :'cls', 'shared', encode(sha256('later'::bytea), 'hex') || '.pdf') as later \gset
+select who(:'SA');
+select t_ok(class_page(:'cls')::text not like '%Opens by itself%' and not learning_file_access(:'later', false), 'A unit with a later date waits, and so do its files');
+reset role; update class_units set publish_at = now() - interval '1 minute' where id = :'u9'; set role authenticated;
+select t_ok(class_page(:'cls')::text like '%Opens with it%' and learning_file_access(:'later', false), 'When the day comes it opens with nobody pressing anything');
+select who(:'TCH'); select remove_unit(:'u9');
+
 -- Order
 select who(:'TCH');
 select t_ok(t_allowed(arrange_class_page(:'cls', array[:'u2', :'u1']::uuid[], jsonb_build_array(jsonb_build_object('id', :'i2', 'unit', :'u1'), jsonb_build_object('id', :'i1', 'unit', null)))), 'The whole order saves at once');
@@ -51,6 +65,18 @@ select who(:'GA');
 select family_class_page(:'AVA', :'cls') as p \gset
 select t_ok(:'p'::jsonb -> 'updates' -> 0 ->> 'body' like 'Field day%' and :'p'::jsonb -> 'top' = '[]' and (:'p'::jsonb ->> 'page_shared')::boolean = false, 'Ava''s parent sees the update, and not the page until the teacher shares it');
 select t_ok(not learning_file_access((select concat_ws('/', :'ORG', :'cls', 'shared', encode(sha256('notes'::bytea), 'hex') || '.pdf')), false), 'nor its files');
+select who(:'TCH');
+select put_file('form.pdf', 'form', 4000, null, :'cls') as ff \gset
+select put_file('hand.pdf', 'hand', 4000, null, :'cls') as fh \gset
+select post_class_update(array[:'cls']::uuid[], 'The form is here', '[]', ids(:'ff'));
+select set_assignment_files(:'a1', ids(:'fh'));
+select who(:'GA');
+select t_ok(learning_file_access((select concat_ws('/', :'ORG', :'cls', 'shared', encode(sha256('form'::bytea), 'hex') || '.pdf')), false)
+  and learning_file_access((select concat_ws('/', :'ORG', :'cls', 'shared', encode(sha256('hand'::bytea), 'hex') || '.pdf')), false), 'but a file on an update or handed out with her child''s work opens');
+select who(:'TCH');
+select remove_class_update(id) from (select (x ->> 'id')::uuid id from jsonb_array_elements(class_page(:'cls') -> 'updates') x where x ->> 'body' = 'The form is here') y;
+select who(:'GA');
+select t_ok(not learning_file_access((select concat_ws('/', :'ORG', :'cls', 'shared', encode(sha256('form'::bytea), 'hex') || '.pdf')), false), 'until the update is taken down');
 select t_ok(not t_allowed(family_class_page(:'BO', :'cls')), 'nor another child''s class through that child');
 select who(:'TCH');
 select save_class_page(:'cls', 'Welcome to Room 12', true);

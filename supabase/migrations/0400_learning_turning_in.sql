@@ -89,6 +89,23 @@ $$;
 -- Set on a class by its teacher (0401 adds the screens): families may read the course page
 alter table classes add column if not exists family_page boolean not null default false;
 
+-- When what an assignment asks was last changed. Undoing an import leaves alone work a teacher has rewritten since (0403).
+alter table assignments add column if not exists updated_at timestamptz not null default now();
+create or replace function _assignment_changed() returns trigger language plpgsql set search_path = public as $$
+begin
+  if (new.title, new.instructions, new.points, new.rubric, new.files, new.links, new.standards, new.due_at)
+     is distinct from (old.title, old.instructions, old.points, old.rubric, old.files, old.links, old.standards, old.due_at) then new.updated_at := now(); end if;
+  return new;
+end $$;
+create trigger assignment_changed before update on assignments for each row execute function _assignment_changed();
+
+-- A class file a student or family has been given: handed out with work they can see. 0402 adds updates, pages and quizzes.
+-- A file on a draft or a hidden page is the teacher's alone.
+create or replace function _class_file_shown(f learning_files, p_student uuid, p_family boolean) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from assignments a where a.class = f.class and _visible(a) and a.files @> jsonb_build_array(jsonb_build_object('id', f.id)))
+$$;
+
 -- district/class/work/assignment/student/hash.ext, or district/class/shared/hash.ext
 create or replace function learning_file_access(p_name text, p_write boolean) returns boolean
 language plpgsql stable security definer set search_path = public as $$
@@ -97,11 +114,11 @@ declare p text[] := string_to_array(coalesce(p_name, ''), '/'); n int := array_l
 begin
   if n is null or n not in (4, 6) or p[1] is distinct from current_org()::text
      or p[n] !~ ('^[0-9a-f]{64}\.(' || array_to_string(_file_kinds(), '|') || ')$')
-     or p[2] !~ '^[0-9a-f-]{36}$' or p[3] <> (case n when 4 then 'shared' else 'work' end) then return false; end if;
+     or p[2] !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or p[3] <> (case n when 4 then 'shared' else 'work' end) then return false; end if;
   cls := p[2]::uuid;
   if p_write then
     if n = 4 then return _teaches(cls); end if;
-    if p[4] !~ '^[0-9a-f-]{36}$' or p[5] is distinct from current_student_id()::text then return false; end if;
+    if p[4] !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or p[5] is distinct from current_student_id()::text then return false; end if;
     select * into a from assignments where id = p[4]::uuid and class = cls;
     return _work_open(a, current_student_id());
   end if;
@@ -110,9 +127,10 @@ begin
   for f in select * from learning_files where path = p_name loop
     if _teaches(f.class) or (_campus_learning(f.class, 'learning.campus.view') and record_notice_pass('student')) then return true; end if;
     if f.student is not null then return coalesce(f.student = current_student_id(), false) or _portal_may(f.student, 'grades'); end if;
-    if _enrolled(f.class, current_student_id())
-       or exists (select 1 from classes c join class_enrollments e on e.class = c.id
-                   where c.id = f.class and c.family_page and (e.ends_on is null or e.ends_on >= current_date) and _portal_may(e.student, 'grades')) then return true; end if;
+    if _enrolled(f.class, current_student_id()) and _class_file_shown(f, current_student_id(), false) then return true; end if;
+    if current_guardian_id() is not null
+       and exists (select 1 from class_enrollments e where e.class = f.class and (e.ends_on is null or e.ends_on >= current_date)
+                      and _portal_may(e.student, 'grades') and _class_file_shown(f, e.student, true)) then return true; end if;
   end loop;
   return false;
 end $$;
@@ -189,7 +207,7 @@ $$;
 -- Links a person adds: a web address and what to call it. Null when one isn't a web address.
 create or replace function _web_links(p_links jsonb) returns jsonb
 language sql immutable set search_path = public as $$
-  select case when count(*) filter (where coalesce(trim(e.x ->> 'url'), '') !~* '^https?://[a-z0-9.-]+(:[0-9]+)?(/\S*)?$' or length(e.x ->> 'url') > 2000) > 0 or count(*) > 50 then null
+  select case when count(*) filter (where coalesce(trim(e.x ->> 'url'), '') !~* '^https?://[a-z0-9.-]+(:[0-9]+)?([/?#]\S*)?$' or length(e.x ->> 'url') > 2000) > 0 or count(*) > 50 then null
               else coalesce(jsonb_agg((e.x - 'url' - 'label') || jsonb_build_object('url', trim(e.x ->> 'url'),
                      'label', left(coalesce(nullif(trim(e.x ->> 'label'), ''), trim(e.x ->> 'url')), 200)) order by e.n), '[]') end
     from jsonb_array_elements(case when jsonb_typeof(p_links) = 'array' then p_links else '[]' end) with ordinality e(x, n)
@@ -268,6 +286,9 @@ begin
     if f is null then return jsonb_build_object('allowed', false, 'reason', 'A file didn''t finish uploading. Attach it again.'); end if; end if;
   if p_links is not null then l := _web_links(p_links);
     if l is null then return jsonb_build_object('allowed', false, 'reason', 'A link starts with https:// and has no spaces.'); end if; end if;
+  if _work_state(a.id, me) in ('graded', 'excused') and not coalesce((select redo from submissions where assignment = a.id and student = me), false) then
+    return jsonb_build_object('allowed', false, 'reason', 'Your teacher has already graded this. To fix it, ask your teacher to send it back.');
+  end if;
   insert into submissions (assignment, student, body, files, links, note) values (a.id, me, p_body, coalesce(f, '[]'), coalesce(l, '[]'), nullif(trim(p_note), ''))
   on conflict (org_id, assignment, student) do update set body = coalesce(p_body, submissions.body), files = coalesce(f, submissions.files),
     links = coalesce(l, submissions.links), note = case when p_note is null then submissions.note else nullif(trim(p_note), '') end, updated_at = now()
@@ -324,6 +345,7 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := current_student_id(); s submissions; a assignments;
 begin
   select * into a from assignments where id = p_assignment;
+  if a.kind <> 'work' then return jsonb_build_object('allowed', false, 'reason', 'A quiz that is turned in stays turned in.'); end if;
   select * into s from submissions where assignment = p_assignment and student = me for update;
   if s.id is null or s.state <> 'submitted' then
     return jsonb_build_object('allowed', false, 'reason', case when exists (select 1 from grades where assignment = p_assignment and student = me)
@@ -755,5 +777,6 @@ end $$;
 select _mark_reading('grading_desk(uuid)'), _mark_reading('student_work(uuid,uuid)');
 
 revoke all on function _file_most(), _file_kinds(), _file_json(learning_files), _portal_may(uuid, text), _work_open(assignments, uuid), _work_files(jsonb, uuid, uuid),
-  _class_files(jsonb, uuid), _web_links(jsonb), _rubric_points(jsonb), _rubric_read(jsonb), _work_detail(uuid, uuid, text) from public, anon, authenticated;
+  _class_files(jsonb, uuid), _web_links(jsonb), _rubric_points(jsonb), _rubric_read(jsonb), _work_detail(uuid, uuid, text),
+  _class_file_shown(learning_files, uuid, boolean), _assignment_changed() from public, anon, authenticated;
 select _hand_functions_to_app();

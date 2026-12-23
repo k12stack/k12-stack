@@ -25,6 +25,10 @@ select t_ok(mk(:'QE', '"Because"') is null and mk(:'QE', '""') = 0, 'An essay wa
 select t_ok((select bool_and(_question_read(x) ? 'reason') from jsonb_array_elements('[{"kind": "choice", "prompt": "x", "choices": [{"id": "a", "text": "1"}, {"id": "b", "text": "2"}]}, {"kind": "number", "prompt": "x", "answer": {"value": "abc"}},
   {"kind": "match", "prompt": "x", "choices": [{"id": "a", "text": "1"}, {"id": "b", "text": "2"}], "options": [{"id": "r", "text": "1"}, {"id": "s", "text": "1"}], "answer": {"a": "r"}}, {"kind": "blank", "prompt": "x", "answer": [""]}, {"kind": "true_false", "prompt": "x"}, {"kind": "essay", "prompt": " "}, {"kind": "poem", "prompt": "x"}, 5]') x),
   'A question without its key isn''t a question');
+-- What a student picks, found by its words, since a paper's choices carry codes
+create function pick(p_attempt jsonb, p_q text, p_text text) returns text language sql as $$
+  select c ->> 'id' from jsonb_array_elements(coalesce(p_attempt -> 'attempt', p_attempt) -> 'questions') q, jsonb_array_elements(coalesce(q -> 'choices', '[]') || coalesce(q -> 'options', '[]')) c where q ->> 'id' = p_q and c ->> 'text' = p_text $$;
+grant execute on function pick(jsonb, text, text) to authenticated;
 set role authenticated;
 
 -- ===== Banks =====
@@ -58,7 +62,8 @@ select (:'st'::jsonb -> 'attempt' ->> 'id') as t1 \gset
 select t_ok(:'st' not like '%"answer":%' and :'st' not like '%Look for equal parts%' and :'st' not like '%feedback%', 'The paper never has the key or the marking notes');
 select t_ok(my_quiz(:'z1')::text not like '%Look for equal parts%', 'nor does her quiz page');
 select t_ok((start_quiz(:'z1') ->> 'resumed')::boolean and start_quiz(:'z1') -> 'attempt' ->> 'id' = :'t1', 'Coming back opens the same try');
-select t_ok((save_quiz_answers(:'t1', '{"q1": "b", "nope": 1}') ->> 'seconds_left')::int between 1100 and 1200, 'Answers save as she goes');
+select t_ok((save_quiz_answers(:'t1', jsonb_build_object('q1', pick(:'st', 'q1', '1/2'), 'nope', 1)) ->> 'seconds_left')::int between 1100 and 1200, 'Answers save as she goes');
+select t_ok(start_quiz(:'z1') -> 'attempt' -> 'answers' ->> 'q1' = pick(:'st', 'q1', '1/2'), 'and are there when she comes back');
 select who(:'SB');
 select t_ok(not t_allowed(save_quiz_answers(:'t1', '{"q1": "a"}')) and not t_allowed(hand_in_quiz(:'t1')), 'Bo can''t touch her try');
 select who(:'SA');
@@ -95,8 +100,9 @@ select t_ok((student_work(:'z1', :'AVA') -> 'grade' ->> 'score')::numeric = 90, 
 select t_ok(t_allowed(set_extra_time(:'cls', :'BO', 50)) and not t_allowed(set_extra_time(:'cls', :'BO', 900)), 'Bo gets half again as long, with no reason stored');
 select who(:'SB');
 select t_ok(my_quiz(:'z1') ->> 'minutes' = '30', 'and sees 30 minutes');
-select start_quiz(:'z1') -> 'attempt' ->> 'id' as t2 \gset
-select save_quiz_answers(:'t2', '{"q1": "b"}');
+select start_quiz(:'z1') as st \gset
+select (:'st'::jsonb -> 'attempt' ->> 'id') as t2 \gset
+select save_quiz_answers(:'t2', jsonb_build_object('q1', pick(:'st', 'q1', '1/2')));
 reset role; update quiz_attempts set started_at = now() - interval '40 minutes', closes_at = now() - interval '5 minutes' where id = :'t2'; set role authenticated;
 select t_ok((save_quiz_answers(:'t2', '{"q1": "a", "q2": "0.75"}') ->> 'closed')::boolean, 'After time is up nothing more saves');
 select t_ok((my_quiz(:'z1') -> 'attempts' -> 0 ->> 'ran_out')::boolean, 'and what was saved is turned in');
@@ -106,6 +112,7 @@ select t_ok((allow_quiz_try(:'z1', :'BO') ->> 'tries')::int = 2, 'Terry gives Bo
 select who(:'SB');
 select start_quiz(:'z1') -> 'attempt' ->> 'id' as t3 \gset
 select t_ok(:'t3' <> :'t2', 'which he starts');
+select t_ok(my_quiz(:'z1')::text not like '%"answer":%', 'With a try open, the answers to his last one are put away again');
 reset role; update quiz_attempts set closes_at = now() - interval '5 minutes' where id = :'t3';
 select t_ok(quiz_time_sweep_all() = 1, 'Left open, it is turned in by itself'); set role authenticated;
 select set_config('k12.org', :'ORG', false);
@@ -128,3 +135,27 @@ select t_ok((my_quiz(:'z2') ->> 'may_start')::boolean, 'and he may try again');
 select t_ok(my_quiz(:'z2')::text not like '%"answer":%' and my_quiz(:'z2') -> 'attempts' -> 0 ->> 'score' = '0.00', 'This quiz shows the score only');
 select t_ok(t_error('select * from quizzes') is not null and t_error('select * from quiz_attempts') is not null and t_error('select * from questions') is not null, 'Nobody reads quizzes or keys from the tables');
 select t_ok(t_error(format('select _question_read(%L)', '{}')) is not null and t_error(format('select _attempt_close(%L, true)', :'t2')) is not null, 'or runs the marking by hand');
+
+-- ===== The paper gives nothing away =====
+select who(:'TCH');
+select save_quiz(:'cls', 'Order and match', jsonb_build_array(
+    '{"id": "o", "kind": "order", "prompt": "Smallest first", "points": 3, "choices": [{"id": "c1", "text": "one"}, {"id": "c2", "text": "two"}, {"id": "c3", "text": "three"}]}'::jsonb,
+    '{"id": "m", "kind": "match", "prompt": "Match", "points": 2, "choices": [{"id": "c1", "text": "Cat"}, {"id": "c2", "text": "Dog"}], "options": [{"id": "m1", "text": "Meow"}, {"id": "m2", "text": "Woof"}, {"id": "m3", "text": "Moo"}], "answer": {"c1": "m1", "c2": "m2"}}'::jsonb),
+  '{"attempts": 2, "show": "answers"}', null, 'Daily work', null, null, true) ->> 'id' as z3 \gset
+select who(:'SA');
+select start_quiz(:'z3') as st \gset
+select (:'st'::jsonb -> 'attempt' ->> 'id') as t4 \gset
+select t_ok(:'st' not like '%"c1"%' and :'st' not like '%"m1"%' and :'st' not like '%salt%', 'Choices to put in order or match come under codes, not in the key''s order');
+select save_quiz_answers(:'t4', '{"q1001": ["c1", "c2", "c3"], "q1002": {"c1": "m1", "c2": "m2"}}');
+select t_ok(start_quiz(:'z3') -> 'attempt' ->> 'answers' not like '%c1%', 'and guessing at the old names earns nothing');
+select hand_in_quiz(:'t4', jsonb_build_object('q1001', jsonb_build_array(pick(:'st', 'q1001', 'one'), pick(:'st', 'q1001', 'three'), pick(:'st', 'q1001', 'two')), 'q1002', jsonb_build_object(pick(:'st', 'q1002', 'Cat'), pick(:'st', 'q1002', 'Meow'), pick(:'st', 'q1002', 'Dog'), pick(:'st', 'q1002', 'Moo')))) as h \gset
+select t_ok((:'h'::jsonb ->> 'score')::numeric = 2 and (:'h'::jsonb ->> 'possible')::numeric = 5, 'Her own answers are marked right: one of three places, one of two pairs');
+select t_ok(my_quiz(:'z3')::text not like '%"answer":%' and my_quiz(:'z3') -> 'attempts' -> 0 ->> 'score' = '2.00', 'With a try left she gets her score and not the answers');
+select who(:'TCH');
+select t_ok(quiz_attempt(:'t4') -> 'attempt' -> 'answers' -> 'q1002' = '{"c1": "m1", "c2": "m3"}' and quiz_attempt(:'t4')::text not like '%salt%', 'The teacher reads what she chose');
+select quiz_editor(:'z3') as e \gset
+select save_quiz(:'cls', 'Order and match', jsonb_set(:'e'::jsonb -> 'items', '{1,answer}', '{"c1": "m1", "c2": "m3"}'), :'e'::jsonb -> 'settings', null, 'Daily work', null, null, true, :'z3');
+select t_ok((quiz_attempt(:'t4') -> 'attempt' ->> 'score')::numeric = 3, 'and a fixed key still finds it');
+select who(:'SA'); select start_quiz(:'z3') as st \gset
+select hand_in_quiz((:'st'::jsonb -> 'attempt' ->> 'id')::uuid);
+select t_ok(my_quiz(:'z3') -> 'attempts' -> 1 -> 'questions' -> 1 -> 'answer' = '{"c1": "m1", "c2": "m3"}', 'Every try used, she sees the answers');
