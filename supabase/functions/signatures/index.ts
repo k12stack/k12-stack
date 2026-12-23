@@ -1,5 +1,5 @@
 // Supabase Edge Function: Core › Signatures (migration 0204, docs/design/signatures.md).
-//   GET  /signatures?do=file&t=<link>   (no sign-in) the PDF a signing link may see: the original while it is out for
+//   GET  /signatures?do=file&t=<link>   the PDF a signing link may see (a staff signer also sends their sign-in, link.js): the original while it is out for
 //        signature, the sealed copy once it exists. The database decides (public_signature_file), as the link holder;
 //        this function only fetches the bytes it was told it may, with the service key.
 //   POST /signatures?do=seal            (the database only: KICK_SECRET, like email-send) builds the sealed copy of every
@@ -13,6 +13,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import * as PDFLib from 'npm:pdf-lib@1.17.1';
 import { buildSealedPdf, sameFile, sha256Hex } from './finalize.js';
+import { fileForLink } from './link.js';
 import { makeIdentity, addPlaceholder, signBytes } from './seal.js';
 import forge from 'npm:node-forge@1.4.3';
 import { pdflibAddPlaceholder } from 'npm:@signpdf/placeholder-pdf-lib@3.3.0';
@@ -102,12 +103,11 @@ Deno.serve(async (req) => {
     }
     if (req.method === 'GET' && what === 'file') {
       const token = url.searchParams.get('t') ?? '';
-      // ask as the link holder, never as the service: the database applies the link's checks
-      const asLink = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), { auth: { persistSession: false },
-        global: { headers: { 'x-forwarded-for': req.headers.get('x-forwarded-for') ?? '', 'user-agent': req.headers.get('user-agent') ?? '' } } });
-      const { data: f, error } = await asLink.rpc('public_signature_file', { p_token: token });
-      if (error) return reply(400, { error: error.message });
-      if (!f?.allowed) return reply(403, { error: f?.reason ?? 'Not allowed' });
+      // ask as the link holder, with their own sign-in if they sent one, never as the service: the database applies the link's checks
+      const ask = (headers: Record<string, string>, t: string) => createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'),
+        { auth: { persistSession: false }, global: { headers } }).rpc('public_signature_file', { p_token: t });
+      const { status, error, file: f } = await fileForLink(ask, req.headers, token);
+      if (!f) return reply(status, { error });
       const bytes = await bytesOf(f.path);
       const name = String(f.name || 'document.pdf').replace(/["\r\n]/g, '');
       return new Response(new Blob([bytes as BlobPart], { type: "application/pdf" }), { headers: { ...cors, 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store',

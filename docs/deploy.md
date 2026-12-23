@@ -95,7 +95,7 @@ not have the approval yet. A district that does not want devices fetching from H
 ## 3. Vercel (about 5 minutes)
 1. Sign in at vercel.com with GitHub. Click **Add New → Project** and import `k12-stack`.
 2. Settings: Framework Preset **Other**, Root Directory `./`, no build command. `vercel.json` already sends the home page to the prototype.
-3. Under **Settings › Environment Variables**, add `SUPABASE_URL` (Project URL) and `SUPABASE_PUBLISHABLE_KEY` (the publishable/anon key). `app/build-config.mjs` writes them into the page at build time and refuses a secret key. Then **Deploy**. The home page is the app; the old prototype stays at `/prototype/`.
+3. Under **Settings › Environment Variables**, add `SUPABASE_URL` (Project URL) and `SUPABASE_PUBLISHABLE_KEY` (the publishable/anon key). `app/build-config.mjs` writes them into the page at build time and refuses a secret key. Leave `DISTRICT_SIGNUP` unset on the public demo: new districts can't sign up there until pilots open. Set it to `open` where a new district is meant to set itself up, such as a district's own server. Then **Deploy**. The home page is the app; the old prototype stays at `/prototype/`.
 4. Never add the service-role key to Vercel. Server code that needs it runs in Supabase (Edge Functions, scheduled jobs).
 5. If the demo shouldn't be public, turn on deployment protection in the project settings.
 6. From now on, every push to `main` redeploys automatically, and every pull request gets its own preview link to review before merging.

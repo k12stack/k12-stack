@@ -5,13 +5,14 @@ Free, open-source operations software that school districts own: one sign-in, sh
 - **Get your copy:** fork this repository or download it (**Code › Download ZIP**), then run it on your own servers or cloud account. It comes with a made-up district to test with. It isn't ready for real records yet.
 - **What's in it:** Core and 17 live stacks (December 2026). The stacks, their status and what belongs to each are in `stacks/manifest.js` and the table in `docs/stack-map.md`. The original prototype is at `prototype/index.html`.
 - **Website and news:** [k12stack.org](https://www.k12stack.org) and K12 Stack on [LinkedIn](https://www.linkedin.com/company/k12stack) and [Facebook](https://www.facebook.com/k12stack).
+- **Guide:** the [wiki](https://github.com/k12stack/k12-stack/wiki), for district staff.
 - **Read first:** `CLAUDE.md` (the project brief), `docs/stack-map.md` (stacks, Core, events), `docs/deploy.md` (GitHub, Supabase, Vercel).
 - **Database:** `supabase/migrations/` (run in number order). Core services and tests: `core/README.md`.
 
 Status: in development and pilot. Core and 17 live stacks, with the District AI Assistant coming; `stacks/manifest.js` is the current count. The current work is `docs/work-orders/`; anything else waits in `docs/backlog.md`. Security rules: `docs/security.md`.
 
 ## Free, and yours
-K12 Stack costs nothing to download, run or change. There is no per-seat license and no renewal. A district runs its own copy on its own servers or cloud account, keeps its own data, and brings its own AI key; personal information is filtered out before anything leaves the system.
+K12 Stack costs nothing to download, run or change. There is no per-seat license and no renewal. A district runs its own copy on its own servers or cloud account, keeps its own data, and brings its own AI key. Before text goes to an outside AI service, a filter replaces personal details such as names, emails and ID numbers. No filter catches everything: `docs/security.md` says what it catches and what it still misses.
 
 ## Help the next district find it
 - **Star** this repository, and **watch** it to hear about changes.

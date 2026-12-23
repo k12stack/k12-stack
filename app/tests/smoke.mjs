@@ -68,8 +68,34 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
   }
 }
 
-// The launcher: stacks, not job titles
+// The front of the demo: its people, each once, grouped by their work (app/front.js, owner 2026-12-22)
 await page.goto(base + '/');
+await page.waitForSelector('.role');
+{
+  const { roleGroups } = await import('file://' + join(root, 'app/roles.js'));
+  const people = roleGroups(JSON.parse(await readFile(join(root, 'app/tests/snapshot.json'), 'utf8')).demo_personas).flatMap(g => g.list);
+  ok(await page.locator('.role').count() === people.length, `The first page shows each demo person once (${people.length})`);
+  ok(await page.locator('.role b:text-is("Superintendent")').count() === 1, 'The superintendent, with a login in every stack, is one choice');
+  ok(await page.locator('.stack, input[type=password]').count() === 0, 'No list of stacks and no password on the first page');
+  await shot('00-roles');
+  await page.fill('#rolefind', 'bus driver');
+  ok(await page.locator('.role:visible').count() === 1 && await page.locator('.rolegroup:visible').count() === 1, 'Find a role narrows the list to the one asked for');
+  await page.fill('#rolefind', 'zzz');
+  ok(await page.locator('.role:visible').count() === 0 && await page.locator('#norole').isVisible(), 'and says so when nothing matches');
+  await page.fill('#rolefind', '');
+  // An outside renter has no to-dos, so the renter opens on the rental screens; everyone on staff opens on the App
+  await page.click('[data-role="fr_renter"]'); await page.waitForSelector('#nav a'); await settled();
+  ok((await calls('start_demo')).at(-1)?.params.p_persona === 'fr_renter' && await page.locator('.mine').count() === 0, 'The renter opens the rental screens, with no to-do list');
+  await page.click('.side .back'); await page.waitForSelector('.role');
+  ok(/Continue as Outside renter/.test(await page.textContent('.hero')), 'Going back offers to continue as the same person');
+  await page.route('**/me', route => route.fulfill({ contentType: 'text/html', body: '<title>App</title>' }));
+  await page.click('.role[data-role="campus_principal"]'); await page.waitForURL('**/me');
+  ok(true, 'Choosing the principal opens their to-dos (/me)');
+  await page.unroute('**/me');
+}
+
+// Browse by stack (#/all)
+await page.goto(base + '/#/all');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
 ok(liveN === 18, `The first page shows the Core Stack and seventeen live stacks (saw ${liveN})`);
@@ -88,7 +114,7 @@ ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .sta
 ok(await page.locator('.stack[data-s="business_office"]').count() === 1
    && await page.locator('.stack[data-s="purchasing"]').count() === 0, 'Purchasing is inside the Business and Finance Stack');
 const text = await page.textContent('#app');
-ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'No job-title logins on the first page');
+ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'The list of stacks has no job-title logins');
 ok(await page.locator('input[type=password]').count() === 0, 'There is no password login');
 await shot('00-launcher');
 
@@ -112,8 +138,20 @@ for (const [stack, menu] of Object.entries(MENUS)) {
     await shot(`${stack}-${slug(v)}`);
   }
   await page.click('.side .back');
+  await page.waitForSelector('.role');
+  await page.click('.browse a');
   await page.waitForSelector('.stack');
 }
+
+// One person, several stacks: the menu lists every stack they use, and moving between them never changes who they are
+await page.goto(base + '/#/campus'); await page.waitForSelector('#role');
+await page.selectOption('#role', 'campus_principal'); await page.waitForFunction(() => /Maya Ellison/.test(document.querySelector('.actas')?.textContent || '')); await settled();
+{ const links = await page.locator('.mine a[href^="#/"]').evaluateAll(as => as.map(a => a.getAttribute('href')));
+  ok(links.length >= 5 && links.includes('#/safety') && await page.locator('.mine a[href="/me"]').count() === 1, `The principal's menu lists their stacks and their to-dos (${links.length})`);
+  await page.click('.mine a[href="#/safety"]'); await page.waitForFunction(() => /^#\/safety/.test(location.hash) && document.querySelector('#role')?.value === 'safety_principal');
+  ok(/Maya Ellison/.test(await page.textContent('.actas')), 'and opening another keeps the same person'); await settled(); }
+await page.goto(base + '/#/work_orders'); await page.waitForSelector('#role'); await page.selectOption('#role', 'supt_work_orders'); await page.waitForSelector('.mine details');
+ok(await page.locator('.mine details[open]').count() === 0 && await page.locator('.mine details a').count() > 10, 'The superintendent\'s areas are folded, so the menu stays short'); await settled();
 
 // Each stack's own settings (work order task 8): Business and Finance shows only its own, with the law behind them
 await page.goto(base + '/#/business_office/settings'); await settled();
@@ -1395,13 +1433,13 @@ ok(/Your private sandbox/.test(await page.textContent('.topbar')), 'The top bar 
 page.once('dialog', d => d.accept());
 await page.click('#resetbox');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reset_sandbox'));
-await page.waitForSelector('.stack');
-ok(true, 'Start over clears the sandbox and returns to the stacks');
+await page.waitForSelector('.role');
+ok(true, 'Start over clears the sandbox and returns to the roles');
 
 // Phone width: no sideways scroll on the launcher
 await page.setViewportSize({ width: 390, height: 844 });
-await page.goto(base + '/'); await page.waitForSelector('.stack');
-ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'The launcher fits a phone screen');
+await page.goto(base + '/'); await page.waitForSelector('.role');
+ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'The roles fit a phone screen');
 await shot('phone-launcher');
 await page.goto(base + '/#/work_orders/overview'); await settled();
 ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'A stack screen fits a phone screen');
@@ -1490,7 +1528,19 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // Sign up: the start page, the wizard, your organization, and hats
 await page.setViewportSize({ width: 1280, height: 900 });
+// New districts can't sign up unless the deployment says so (DISTRICT_SIGNUP): off here, as on the public demo
+await page.goto(base + '/#/'); await page.waitForSelector('.launch-wrap .hero');
+ok(/k12stack\.org\/community/.test(await page.locator('.browse a:text-is("Tell us how your district works")').getAttribute('href')),
+   'With sign-up off, the front page asks how a district works and links the community page');
+ok(!/pilot|start your district/i.test(await page.textContent('#app')) && await page.locator('.lfoot a[href="#/start"]').textContent() === 'Account sign-in', 'and offers no pilot, only a sign-in link at the foot');
+ok(await page.locator('.lfoot a[href$="/k12-stack/wiki"]').count() === 1, 'The front page links the guide');
 await page.goto(base + '/#/start'); await page.waitForSelector('.signin-box [data-provider=google]');
+ok(/Sign in to your district/.test(await page.textContent('h1')) && /once it's ready for real data/.test(await page.textContent('#signup-paused')), 'People whose district exists can still sign in, and new sign-ups say they are paused');
+await page.evaluate(() => { window.__signedIn = true; location.hash = '#/start?paused'; });
+await page.waitForFunction(() => /No district is linked/.test(document.querySelector('h1')?.textContent || ''));
+ok(await page.locator('#wizard').count() === 0 && await page.locator('#signup-paused').count() === 1, 'and a signed-in person gets no setup wizard');
+await page.evaluate(() => { window.__signedIn = false; window.K12_CONFIG.districtSignup = true; location.hash = '#/start'; });
+await page.waitForSelector('.signin-box [data-provider=google]');
 ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service/.test(await page.textContent('.signin-box')), 'Signed out, the start page offers Google sign-in and links the terms');
 ok(await page.locator('.signin-box [data-provider=azure]').count() === 1 && /Microsoft/.test(await page.textContent('.signin-box [data-provider=azure]')),
    'and a Microsoft button beside it (ID-01)');
@@ -1707,6 +1757,13 @@ ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for t
 { const cards = await page.locator('.joblist .jobcard').count();
   ok(cards === 4 && await page.locator('.joblist .jobcard:has-text("Sample posting")').count() === cards && /jobs aren’t real and nobody is hiring/.test(await page.textContent('#samplejobs')),
      'and lists the demo jobs, each marked as a sample posting'); }
+// After a visitor opens the demo, the server answers with the name of their private copy. Links and lookups keep "demo"
+await page.evaluate(async () => { const { RPC } = await import('/app/tests/rpc-fixtures.js');
+  window.__answers = { ...window.__answers, district_portals: { ...RPC.district_portals, slug: 'sandbox-0123456789ab' } }; });
+await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
+await page.click('.portalcard[href="#/d/demo/jobs"]'); await page.waitForSelector('.joblist .jobcard');
+ok((await calls('public_jobs')).at(-1).params.p_district === 'demo' && await page.locator('#app a[href*="sandbox-"]').count() === 0, 'and still does for someone who has already opened the demo');
+await page.evaluate(() => { delete window.__answers.district_portals; });
 // The sample application (0330): filled in with a made-up person, with nothing to type or upload
 await page.click('.joblist .jobcard:has-text("Teacher, Grade 5")'); await page.waitForSelector('#sampleform');
 { const t = await page.textContent('#app');
@@ -1779,6 +1836,19 @@ await page.click('#finish');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'public_signature_submit'), null, { timeout: 5000 }).catch(() => {});
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_submit' && /^data:image\/png;base64,/.test(c.params.p_values.signature_png) && c.params.p_values.method === 'typed')),
    'Signing link: a typed signature is adopted and submitted as an image');
+// An uploaded PDF (not a demo paper) comes from the signatures function, which lets a staff signer's link open only for them
+await page.evaluate(async () => {
+  const real = window.fetch, v = (await import('/app/tests/rpc-fixtures.js')).RPC.public_signature_open;
+  window.__answers = { ...window.__answers, public_signature_open: { ...v, file: { name: 'agreement.pdf', pages: v.file.pages } } };
+  window.__unfetch = () => { window.fetch = real; delete window.__answers.public_signature_open; };
+  window.fetch = (url, o) => /\/functions\/v1\/signatures\?do=file&t=/.test(String(url))
+    ? (window.__sigfile = o?.headers, real('/app/samples/vendor-agreement.pdf')) : real(url, o);
+});
+await page.goto(base + '/#/sign/a0000000-0000-0000-0000-000000000001.' + 'y'.repeat(64));
+await page.waitForFunction(() => window.__sigfile && document.querySelector('.sigfield.mine'), null, { timeout: 15000 }).catch(() => {});
+ok(await page.evaluate(() => window.__sigfile?.Authorization === 'Bearer mock-sign-in') && await page.locator('.sigfield.mine').count() === 2,
+   'Signing link: an uploaded PDF is asked for with the signer\'s own sign-in, and opens with their fields');
+await page.evaluate(() => window.__unfetch());
 await page.goto(base + '/#/verify/demo'); await page.waitForSelector('#pick');
 await page.setInputFiles('#pick', join(root, 'app/samples/permission-slip.pdf'));
 await page.waitForSelector('.okbox', { timeout: 5000 }).catch(() => {});
@@ -1843,6 +1913,11 @@ await page.click('main .tabs button:text-is("What it checks")'); await settled()
 await page.goto(base + '/#/business_office/signatures'); await settled();
 ok(await page.locator('main h1').first().innerText() === 'Signatures' && await page.locator('#nav a', { hasText: 'Signatures' }).count() === 0,
    'Signatures: no stack\'s menu has it, and its page still opens from a link');
+await page.click('#new'); await page.fill('#dlgform [name=title]', 'Bus lease (demo)');
+await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'signature_envelope_save'), null, { timeout: 5000 }).catch(() => {});
+ok((await calls('signature_envelope_save')).at(-1)?.params?.p_fields?.title === 'Bus lease (demo)' && /signatures\?e=X-1$/.test(page.url()),
+   'Signatures: New envelope creates the draft and opens it');
 // ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(base + '/app/me/index.html');
@@ -1855,6 +1930,8 @@ await page.locator('[data-persona="wo_director"]').click();
 await page.waitForSelector('.me-todo');
 ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
 ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
+ok(await page.locator('.me-work a').count() === 1 && await page.locator('.me-work a').getAttribute('href') === '/#/work_orders', 'App: under the to-dos, the stacks this person works in');
+ok(await page.locator('#actas option').count() === new Set(await page.locator('#actas option').evaluateAll(o => o.map(x => x.value))).size && await page.locator('#actas option:text-is("Superintendent")').count() === 1, 'App: Working as lists each person once');
 ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
 { const b = await page.locator('#scandoc').boundingBox();
   ok(b && b.y + b.height <= 844 && b.height >= 44, 'App: Scan a document is in reach at the bottom of the list'); }

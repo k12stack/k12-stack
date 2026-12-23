@@ -85,8 +85,12 @@ export async function portalRoute(helpers) {
   // Visitors get an anonymous session, as everywhere else in the app; signing in later replaces it
   if (!(await session())) { try { await sb.auth.signInAnonymously(); } catch { /* the lookup below will say so */ } }
   let d;
-  try { d = await rpc('district_portals', { p_district: slug }); } catch { d = null; }
+  const asked = /^sandbox-[0-9a-f]{12}$/.test(slug) ? 'demo' : slug;
+  try { d = await rpc('district_portals', { p_district: asked }); } catch { d = null; }
   if (!d?.found) return notFound();
+  // Once a visitor has opened the demo, "demo" finds their own copy and the answer carries the copy's name. The public
+  // lookups only find a copy through "demo", so links and lookups keep that. Booking a room keeps the name it was given.
+  d.own = d.slug; d.slug = asked;
   const open = k => (d.portals || []).find(p => p.key === k && p.open);
   if (!portal) return directory(d);
   if (portal === 'staff') { location.hash = '#/start'; return; }
@@ -237,7 +241,7 @@ async function rentals(d) {
     e.preventDefault();
     const f = e.target;
     try {
-      const r = await rpc('register_renter', { p_org_name: f.org.value, p_contact_name: f.name.value, p_email: f.email.value, p_phone: f.phone.value || null, p_district: d.slug });
+      const r = await rpc('register_renter', { p_org_name: f.org.value, p_contact_name: f.name.value, p_email: f.email.value, p_phone: f.phone.value || null, p_district: d.own });
       if (r.allowed === false) return toast(r.reason, 'bad');
       toast('Registered. The district reviews new groups before the first booking.', 'ok');
       location.hash = '#/facility_rentals';

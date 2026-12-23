@@ -390,7 +390,7 @@ private struct HRPositionView: View {
                     Section {
                         Button("Record a separation", role: .destructive) { ask(SafetyAction(HRScreens.separationForm(p))) }
                     } footer: {
-                        Text("The position becomes vacant. Payroll gets the last day for the final check; Technology removes access.")
+                        Text("The position becomes vacant. Payroll gets the last day for the final check. Their accounts stay on until Technology turns them off.")
                     }
                 }
             }

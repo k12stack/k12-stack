@@ -1495,7 +1495,7 @@ export default {
       "id": "assistant",
       "name": "District AI Assistant",
       "tag": "AI chat",
-      "blurb": "A chat assistant inside every stack, on a model the district can host itself and trained for school operations. Until then, subscribers can connect an assistant they already use.",
+      "blurb": "A chat assistant inside every stack, on a model the district can host itself and trained for school operations. Until then, districts can connect an assistant they already use.",
       "group": "technology",
       "status": "coming_soon",
       "sort": 60,

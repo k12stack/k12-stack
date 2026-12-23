@@ -1262,12 +1262,32 @@
         }
       }
     },
-    "Pick someone to be. Each person sees and does only what their job allows, the same as on the web.": {
+    "Whose day do you want to see? Each person sees and does only what their job allows, the same as on the web.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige a quién ser. Cada persona ve y hace solo lo que su puesto permite, igual que en la web."
+            "value": "¿El día de quién quieres ver? Cada persona ve y hace solo lo que su puesto permite, igual que en la web."
+          }
+        }
+      }
+    },
+    "Find a role": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar un puesto"
+          }
+        }
+      }
+    },
+    "No role matches that. Try another word.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún puesto coincide. Prueba con otra palabra."
           }
         }
       }

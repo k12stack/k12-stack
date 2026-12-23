@@ -52,7 +52,7 @@ export function createClient() {
       upload: async (path, file) => { window.__uploads.push({ bucket, path, size: file?.size }); return { data: { path }, error: null }; },
       createSignedUrl: async path => ({ data: { signedUrl: '#' + path }, error: null }) }) },
     auth: {
-      getSession: async () => ({ data: { session: { user: { id: 'anon' } } } }),
+      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon' } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
       signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
       // Supabase Auth's MFA API (0288): one verified authenticator app unless a test sets window.__factors.
