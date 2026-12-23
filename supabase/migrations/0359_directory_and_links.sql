@@ -41,14 +41,13 @@ select _org_table('staff_contacts');
 select _org_table('staff_directory_left_out');
 revoke all on staff_contacts, staff_directory_left_out from anon, authenticated;   -- read through staff_directory()
 
-insert into authority_rules (org_id, action, role_min, department, note)
-select o.id, r.a, r.m, r.d, r.n from organizations o cross join (values
-  ('employee.directory.edit', 'Specialist', 'human_resources', 'Keep work phones and rooms in the directory'),
-  ('employee.directory.edit', 'Specialist', 'technology', 'Keep work phones and rooms in the directory'),
-  ('employee.directory.leave_out', 'Specialist', 'human_resources', 'Leave a person out of the directory, or put them back'),
-  ('technology.link.manage', 'Manager', 'technology', 'Keep the links to the district''s other systems')) r(a, m, d, n)
-where exists (select 1 from org_units u where u.org_id = o.id and u.id = r.d)
-  and not exists (select 1 from authority_rules x where x.org_id = o.id and x.action = r.a and x.department = r.d);
+-- No department on the rule: each function names its own, and a district that signs up later copies only rules without one
+insert into authority_rules (org_id, action, role_min, note)
+select o.id, r.a, r.m, r.n from organizations o cross join (values
+  ('employee.directory.edit', 'Specialist', 'Human Resources and Technology: keep work phones and rooms in the directory'),
+  ('employee.directory.leave_out', 'Specialist', 'Human Resources: leave a person out of the directory, or put them back'),
+  ('technology.link.manage', 'Manager', 'Technology: keep the links to the district''s other systems')) r(a, m, n)
+where not exists (select 1 from authority_rules x where x.org_id = o.id and x.action = r.a);
 
 create function _directory_editor() returns text      -- the department this person keeps phones and rooms for, or null
 language sql stable security definer set search_path = public as $$

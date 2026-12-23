@@ -3,6 +3,8 @@
 Work that is worth doing and is not in the current work order. One line each. Nothing here is approved to build: an item moves into a work order first.
 
 ## Core
+- Help desk, guides, directory and links (0358, 0359) follow-ons: a ticket by email (needs a mail service that receives; the owner chooses); a read-only feed of extensions from the phone system; tickets and guides for families and students, in Spanish too; pictures in a guide and a date to look at it again; office main numbers; staff news and a forms library.
+- A person left out of the directory (0359) is still in the name lists other screens read (`people`: name, title, work email). Give name pickers a server function, then close the table to staff.
 - Hand-offs (0355) follow-on: charging parts and supplies to the department that used them. The cost is on the work order or ticket; whether the ledger moves it is a district's choice.
 - Speed (0353) follow-ons: Human Resource › People a page at a time (3 MB for 5,000 staff today); measure 80,000 students, and the hosted database.
 - SR-04 First state collections (finance budget and actual, staff, payroll): need R-01, TEA's data standards. UNVERIFIED — LEGAL REVIEW REQUIRED until supplied.

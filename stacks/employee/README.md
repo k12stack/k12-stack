@@ -21,8 +21,16 @@ sends `people.extra_pay.reversed`.
 My team (0323) is shown to anyone who supervises people through HR's positions, or runs someone's second job: weeks to approve, second job
 hours, extra duty, grant time records and who is on the clock. Subs lists each substitute's days to confirm for pay.
 
+## Help for every employee
+My tickets, How-to guides and Directory (0358, 0359; `app/staff-help.js`) are for everyone on staff but substitutes. Guides are versions
+(`staff_guides`, `staff_guide_versions`, `staff_guide_marks`): a second person in the department approves one, and an approved version is never
+edited. The directory (`staff_contacts`, `staff_directory_left_out`) shows work email, work phone and place; Human Resources can leave a person
+out. Publishes `employee.guide.published` and `employee.guide.retired`. The tickets themselves are the Technology Stack's.
+
 ## Settings
 `subs_pay_account`: the account that pays substitutes. Blank uses the absent person's own account.
 
 ## Tests
+`tests/directory_demo.test.sql`: who may look, what they see, who is left out, and the links to other systems.
+
 `tests/employee_demo.test.sql`, on the demo district: a teacher can't approve an absence and the refusal is logged; the wall holds; the principal's campus overview answers.

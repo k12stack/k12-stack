@@ -102,6 +102,8 @@ For each department a chief owns, the workspace shows:
 | `finance.invoice.matched` | Finance | Finance queues payment for the next run |
 | `finance.invoice.approved` | Finance (0091, BF-02) | The general ledger posts the expenditure and the fund's accounts payable, from the posting rules |
 | `people.employee.terminated` | People (0350) | Raised after the last day. Core has already ended access, by the clock and not by this event. Payroll stops regular checks. Not built: TRS ED90, benefits COBRA, a Technology ticket for outside accounts |
+| `technology.ticket.replied` | Technology (0358) | Records that IT or the person who sent a ticket wrote on it. The other one is told by a notice. No stack has to act on it |
+| `employee.guide.published`, `employee.guide.retired` | Employee (0358) | A department's how-to guide was approved or taken down. No stack has to act on them |
 | `core.staff.assigned`, `core.staff.ended` | Core (people) | Records a role given or ended at a department or a campus (0351). No stack has to act on them |
 | `core.architect.named`, `core.architect.ended`, `core.architect.started` | Core (people) | A System Architect named or ended, and someone stepping in, the superintendent as backup or staff who are one of the two (0354). No stack has to act on them |
 | `core.task.assigned` | Core (tasks) | The assignee's queue and alerts update (any stack creates tasks through Core) |
