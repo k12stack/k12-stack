@@ -115,8 +115,14 @@ select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 select pg_temp.as_('board_secretary');
 select t_ok((set_policy_public(array[:'dec'::uuid], true) ->> 'changed')::int = 1 and governance_app_screen('Policies', :'dec')::text like '%Take it off the public page%', 'Board Services puts a policy on the page, from the website or the phone');
 select t_ok((district_portals(:'slug') -> 'portals') @> '[{"key": "policies", "open": true}]', 'The page is in the district''s list of public pages');
+select set_config('request.jwt.claims', '', false), set_config('k12.org', '', false); set role anon;
+select public_board_screen(:'slug', 'Policies') as pp, public_board_screen(:'slug', 'Policies', :'dec') as p1, public_board_screen(:'slug', 'Trustee') as pt, public_board_screen(:'slug', 'Packet', :'dec') as pk0, public_board_screen('no-such-district', 'Policies') as pn \gset
+reset role;
+select t_ok(:'pp' like '%"screen": "Policies"%' and (:'p1'::jsonb ->> 'allowed')::boolean and not (:'pn'::jsonb ->> 'allowed')::boolean, 'The phone reads the same public pages with no sign-in');
+select t_ok(:'pt'::jsonb ->> 'signin' is not null and :'pt'::jsonb -> 'sections' = '[]' and not (:'pk0'::jsonb ->> 'allowed')::boolean, 'and a stranger is shown a sign-in where the trustee portal would be, and nothing of it');
 
 -- ===== the demo =====
+select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false); select pg_temp.as_('board_secretary');
 select t_ok(start_demo('board_secretary') ->> 'sandbox' is not null, 'A visitor opens the demo');
 select set_config('k12.org', '', false);
 select trustee_home('demo') as h \gset
@@ -124,6 +130,9 @@ select t_ok((:'h'::jsonb ->> 'trustee')::boolean and :'h'::jsonb -> 'member' ->>
 select t_ok((select count(*) from jsonb_array_elements(:'h'::jsonb -> 'meetings') m where m -> 'packet' ->> 'id' is not null) = 1, 'with a packet to open');
 select (select m -> 'packet' ->> 'id' from jsonb_array_elements(:'h'::jsonb -> 'meetings') m where m -> 'packet' ->> 'id' is not null) as spk \gset
 select t_ok((trustee_paper('demo', :'spk', ((trustee_packet('demo', :'spk') -> 'items' -> 0 -> 'documents' -> 0) ->> 'id')::uuid) ->> 'allowed')::boolean, 'and its papers open in the copy too');
+select public_board_screen('demo', 'Trustee') as pt, public_board_screen('demo', 'Packet', :'spk') as pk1 \gset
+select t_ok(:'pt'::jsonb -> 'sections' -> 0 -> 'rows' @> jsonb_build_array(jsonb_build_object('open', jsonb_build_object('screen', 'Packet', 'ref', :'spk'))) and :'pt' like '%Closed-session papers%' and :'pt' like '%ask_trustee_question%', 'The phone draws the trustee portal: the packet, a place for closed-session papers, and a question');
+select t_ok((select count(*) from jsonb_array_elements(:'pk1'::jsonb -> 'sections' -> 0 -> 'rows') r, jsonb_array_elements(r -> 'actions') a where a ->> 'call' = 'trustee_paper' and a ->> 'kind' = 'paper') = 2, 'and the packet with a button to open each paper');
 insert into auth.users (id, is_anonymous) values ('e0000000-0000-0000-0000-0000000000a9', true);
 select set_config('request.jwt.claims', '{"sub": "e0000000-0000-0000-0000-0000000000a9", "role": "authenticated", "is_anonymous": true}', false), set_config('k12.org', '', false);
 select t_ok(not (trustee_home(:'slug') ->> 'trustee')::boolean, 'Someone with no copy of their own is no trustee');

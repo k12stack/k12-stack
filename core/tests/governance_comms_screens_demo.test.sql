@@ -207,7 +207,8 @@ select t_ok((select count(*) from app_screens a join gc7_all x on x.stack = a.st
             'Twenty-one screens are registered, each shown as the website''s menu shows it, in the area beside the stack''s Settings');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'governance')
               = array['Command center', 'Workspace', 'Meeting briefing', 'Agendas', 'Meetings', 'Directives', 'Policies', 'Recordings', 'Closed sessions',
-                      'Packets', 'Trustee questions', 'Training', 'Public page', 'Law changes', 'Policy audit', 'Calendar', 'Settings', 'Import']
+                      'Closed papers', 'Packets', 'Trustee questions', 'Grievances', 'Training', 'Public page', 'Law changes', 'Policy audit', 'Calendar',
+                      'Records', 'Legal holds', 'Settings', 'Import']
               and (select array_agg(screen order by sort) from app_screens where stack = 'communications')
               = array['Overview', 'Compose', 'Messages', 'Alerts', 'Audiences', 'Settings', 'Import'],
             'in the website''s menu order, with no Signatures screen (signatures wait in the work list, 0299)');

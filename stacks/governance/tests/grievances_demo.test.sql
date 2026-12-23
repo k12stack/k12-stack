@@ -147,6 +147,18 @@ select pg_temp.as_('campus_teacher');
 select t_ok((appeal_grievance((:'hr'::jsonb ->> 'id')::uuid, 'Still two weeks') ->> 'level')::int = 3, 'An employee appeals to the Board');
 select t_ok(exists (select 1 from agenda_items where title = 'Appeal of grievance ' || (:'hr'::jsonb ->> 'case_no') and status = 'Proposed'), 'which is proposed to the Board now');
 
+-- ===== the page, as the phone reads it =====
+select set_config('request.jwt.claims', '', false), set_config('k12.org', '', false); set role anon;
+select public_board_screen(:'slug', 'Grievance') as pg \gset
+reset role;
+select t_ok(:'pg'::jsonb ->> 'signin' is not null and :'pg'::jsonb -> 'actions' = '[]' and :'pg' like '%60 days to file%' and :'pg' not like '%Your grievances%', 'Anyone reads the steps and the days; filing asks for a sign-in');
+select pg_temp.signed(1, 'ana.lopez@families.example');
+select public_board_screen(:'slug', 'Grievance') as pg \gset
+select t_ok(:'pg'::jsonb -> 'actions' -> 0 ->> 'call' = 'file_public_grievance' and :'pg' like '%' || (:'f1'::jsonb ->> 'case_no') || '%' and :'pg' not like '%reminded to call home%', 'Signed in, a parent files and follows theirs, without what was corrected');
+select pg_temp.signed(2, 'other@families.example');
+select t_ok(public_board_screen(:'slug', 'Grievance')::text not like '%' || (:'f1'::jsonb ->> 'case_no') || '%', 'and never someone else''s');
+select pg_temp.home();
+
 -- ===== the draft for the State =====
 select pg_temp.as_('board_secretary');
 select grievance_state_draft('2026-06-01', '2027-05-31') as st \gset
@@ -160,3 +172,4 @@ update settings set value = 'false' where key = 'grievance_intake';
 select pg_temp.signed(1, 'ana.lopez@families.example');
 select t_ok(pg_temp.said(file_public_grievance(:'slug', pg_temp.form('{}'))) like '%doesn''t take grievances here yet%' and not (district_portals(:'slug') -> 'portals') @> '[{"key": "grievance", "open": true}]', 'With the setting off, nothing is taken and the page isn''t listed');
 select t_ok(jsonb_array_length(my_grievances(:'slug') -> 'grievances') > 0, 'but people still read the ones they filed');
+select t_ok(public_board_screen(:'slug', 'Grievance')::text like '%Your grievances%' and public_board_screen(:'slug', 'Grievance') -> 'actions' = '[]', 'on the page too, with no way to file a new one');

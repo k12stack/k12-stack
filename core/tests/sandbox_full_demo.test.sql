@@ -34,6 +34,7 @@
 \i supabase/seed/demo_time_pay.sql
 \i supabase/seed/demo_leaving.sql
 \i supabase/seed/demo_architects.sql
+\i supabase/seed/demo_board_desk.sql
 \set TPL 'a0000000-0000-0000-0000-000000000001'
 select t_ok((select count(*) from energy_budgets where org_id = :'TPL') > 0 and (select count(*) from legal_holds where org_id = :'TPL' and matter_type = 'public_information_request') > 0,
             'The demo district has monthly budgets and public information holds, the rows that stopped the copy');
@@ -73,7 +74,9 @@ select t_ok(pg_temp.same('energy_budgets', :'box0') and pg_temp.same('legal_hold
         and pg_temp.same('pir_found', :'box0') and pg_temp.same('pir_reviews', :'box0') and pg_temp.same('work_orders', :'box0'),
             'On the day it is seeded, a sandbox holds every row of the whole demo district');
 select t_ok((select count(*) = count(distinct hold_no) from legal_holds where org_id = :'box0')
-        and not exists (select 1 from legal_holds h where h.org_id = :'box0' and not exists (select 1 from tasks t where t.org_id = :'box0' and t.id = h.source_task)),
+        and not exists (select 1 from legal_holds h where h.org_id = :'box0' and h.source_task is not null and not exists (select 1 from tasks t where t.org_id = :'box0' and t.id = h.source_task))
+        -- a hold counsel placed belongs to no task (demo_board_desk.sql)
+        and (select count(*) from legal_holds where org_id = :'box0' and source_task is null) = (select count(*) from legal_holds where org_id = :'TPL' and source_task is null),
             'Each copied hold keeps its number and points at the copied task: copying a task places no second hold');
 
 select pg_temp.visit('00000000-0000-0000-0000-0000000000a6', 6) as box6 \gset
@@ -176,6 +179,7 @@ create temp table effects_box as select id from court_order_effects where org_id
 \i supabase/seed/demo_time_pay.sql
 \i supabase/seed/demo_leaving.sql
 \i supabase/seed/demo_architects.sql
+\i supabase/seed/demo_board_desk.sql
 create function pg_temp.cross_org() returns table(child text, col text, parent text, n bigint) language plpgsql as $$
 declare f record; k bigint;
 begin

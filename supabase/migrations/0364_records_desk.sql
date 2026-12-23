@@ -603,13 +603,148 @@ select _register_app_screen('campus', 'Legal holds', 'Employee', 'Legal holds', 
 select _register_app_screen('governance', 'Records', 'Board and Governance', 'Records and retention', 'archivebox', '_app_menu_may(text,text)', 170);
 select _register_app_screen('governance', 'Legal holds', 'Board and Governance', 'Legal holds', 'lock.shield', '_app_menu_may(text,text)', 175);
 
+-- ================================================================== The public side, one answer for the website and the phone
+-- The Board pages a person reaches from the district's own page: the public policies, the grievance path, and the trustee's
+-- portal and packets. Same shape as governance_app_screen. "signin" is said beside a sign-in box; nothing private comes with it.
+create function _gov_portal_grievances(p_district text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o jsonb := public_grievance_guide(p_district); m jsonb; acts jsonb := '[]'; secs jsonb := '[]'; d jsonb := o -> 'days';
+begin
+  if not (o ->> 'found')::boolean then return null; end if;
+  m := my_grievances(p_district);
+  -- Turned off, people still read the ones they filed
+  if not (o ->> 'open')::boolean and jsonb_array_length(coalesce(m -> 'grievances', '[]')) = 0 then
+    return jsonb_build_object('title', 'File a grievance', 'intro', 'This district doesn''t take grievances on this page. Ask its Board office how to file.', 'sections', '[]'::jsonb);
+  end if;
+  if (m ->> 'allowed')::boolean then
+    acts := case when not (o ->> 'open')::boolean then '[]'::jsonb else jsonb_build_array(_gc_a('file', 'File a grievance', 'file_public_grievance', jsonb_build_object('p_district', p_district), jsonb_build_array(
+      _gc_f('kind', 'I am a', 'choice', true, 'Parent or guardian', jsonb_build_object('arg', 'p_fields.filer_kind', 'options', _gc_words(array['Parent or guardian', 'Student', 'Community member']))),
+      _gc_f('name', 'Your name', 'text', true, null, '{"arg": "p_fields.name"}'), _gc_f('phone', 'Phone', 'text', false, null, '{"arg": "p_fields.phone"}'),
+      _gc_f('student', 'Student, if it is about one', 'text', false, null, '{"arg": "p_fields.student"}'),
+      _gc_f('campus', 'Campus', 'choice', false, null, jsonb_build_object('arg', 'p_fields.campus', 'none', 'Not about a campus', 'options', o -> 'campuses')),
+      _gc_f('knew', 'The day you learned of it', 'date', true, null, '{"arg": "p_fields.knew_on"}'),
+      _gc_f('inf', 'Did you first try to settle it by talking with the district?', 'yesno', true, 'No', '{"arg": "p_fields.informal", "as": "bool"}'),
+      _gc_f('told', 'The day the district told you how to file', 'date', false, null, '{"arg": "p_fields.told_on", "when": {"field": "inf", "is": "Yes"}, "blank": "omit", "help": "Leave it blank if it did not."}'),
+      _gc_f('title', 'Short title', 'text', true, null, '{"arg": "p_fields.title"}'), _gc_f('summary', 'What happened', 'long', true, null, '{"arg": "p_fields.summary"}'),
+      _gc_f('relief', 'What you ask the district to do', 'long', true, null, '{"arg": "p_fields.relief"}'),
+      _gc_f('about', 'Who it is about', 'text', false, null, '{"arg": "p_fields.about", "help": "Full names. No one named here hears it."}'),
+      _gc_f('head', 'Is it about the principal or the person in charge?', 'yesno', true, 'No', '{"arg": "p_fields.about_head", "as": "bool"}'),
+      _gc_f('open', 'If the Board hears it, do you ask for an open or a closed meeting?', 'choice', false, null, jsonb_build_object('arg', 'p_fields.wants_open', 'none', 'No choice yet', 'options', _gc_words(array['Open', 'Closed'])))),
+      '{"submit": "File it", "style": "primary", "confirm": "It goes to the district. The people who hear it, and the Board office, can read it. No one else can.", "done": "Filed as {case_no}. Follow it on this page."}')) end;
+    secs := jsonb_build_array(_gc_sec('Your grievances', (select coalesce(jsonb_agg(_gc_row(jsonb_build_object('id', g ->> 'id', 'title', (g ->> 'case_no') || ': ' || (g ->> 'title'),
+        'detail', concat_ws(' · ', 'Filed ' || _gc_day((g ->> 'filed_on')::date), 'Level: ' || (g ->> 'level')),
+        'status', case when g ->> 'status' = 'Decided' then 'Decided' || coalesce('. Appeal by ' || _gc_day((g ->> 'appeal_by')::date), '') else g ->> 'status' end, 'tone', case g ->> 'status' when 'Open' then 'warn' when 'Decided' then 'ok' end,
+        'facts', jsonb_build_array(jsonb_build_array('What happened', g ->> 'summary'), jsonb_build_array('What you asked for', g ->> 'relief')),
+        'lines', (select coalesce(jsonb_agg(jsonb_build_object('title', (s ->> 'level') || ': ' || (s ->> 'who'), 'detail', concat_ws('. ',
+              coalesce('Heard ' || _gc_day((s ->> 'heard_on')::date), 'Hearing ' || _gc_when((s ->> 'hearing_at')::timestamptz) || coalesce(', ' || (s ->> 'hearing_place'), ''), 'Hearing due by ' || _gc_day((s ->> 'hearing_due')::date)),
+              case when s ->> 'decided_on' is null then 'Decision due by ' || _gc_day((s ->> 'decision_due')::date) end,
+              (s ->> 'outcome') || ' on ' || _gc_day((s ->> 'decided_on')::date), s ->> 'decision', 'Granted: ' || nullif(s ->> 'relief', '')))), '[]') from jsonb_array_elements(g -> 'steps') s)
+          || (select coalesce(jsonb_agg(jsonb_build_object('title', case when (e ->> 'mine')::boolean then 'You: ' || lower(e ->> 'kind') else e ->> 'kind' end, 'detail', _gc_when((e ->> 'at')::timestamptz) || '. ' || (e ->> 'body'))), '[]') from jsonb_array_elements(g -> 'entries') e),
+        'actions', (select coalesce(jsonb_agg(_gc_a('paper-' || (f ->> 'id'), 'Open ' || (f ->> 'title'), 'my_grievance_file', jsonb_build_object('p_district', p_district, 'p_file', f ->> 'id'), '[]', '{"kind": "paper", "done": "Opened."}')), '[]') from jsonb_array_elements(g -> 'files') f)
+          || case when (g ->> 'can_add')::boolean then jsonb_build_array(
+               _gc_a('add', 'Add to it', 'my_grievance_step', jsonb_build_object('p_district', p_district, 'p_id', g ->> 'id', 'p_kind', 'Add'), jsonb_build_array(_gc_f('t', 'What you are adding', 'long', true, null, '{"arg": "p_text"}')), '{"submit": "Add it", "done": "Added."}'),
+               _gc_a('paper', 'Add a paper', 'add_my_grievance_file', jsonb_build_object('p_district', p_district, 'p_id', g ->> 'id'), jsonb_build_array(_gc_f('t', 'Title of the paper', 'text', true, null, '{"arg": "p_title"}')),
+                 jsonb_build_object('kind', 'upload', 'place', jsonb_build_object('kind', 'my_grievance', 'ref', g ->> 'id', 'district', p_district), 'submit', 'Add it', 'done', 'Added. The people hearing it can read it.'))) else '[]'::jsonb end
+          || case when (g ->> 'can_appeal')::boolean and g ->> 'status' = 'Decided' then jsonb_build_array(_gc_a('appeal', 'Appeal the decision', 'my_grievance_step', jsonb_build_object('p_district', p_district, 'p_id', g ->> 'id', 'p_kind', 'Appeal'),
+               jsonb_build_array(_gc_f('t', 'Why the decision should change', 'long', true, null, '{"arg": "p_text"}')), '{"submit": "Appeal", "style": "primary", "done": "Appealed. It goes to the next level."}')) else '[]'::jsonb end
+          || case when g ->> 'status' in ('Open', 'Decided') then jsonb_build_array(_gc_a('withdraw', 'Withdraw it', 'my_grievance_step', jsonb_build_object('p_district', p_district, 'p_id', g ->> 'id', 'p_kind', 'Withdraw'),
+               jsonb_build_array(_gc_f('t', 'Why, if you want to say', 'long', false, null, '{"arg": "p_text"}')), '{"submit": "Withdraw it", "style": "destructive", "confirm": "The district stops hearing it. The record is kept.", "done": "Withdrawn."}')) else '[]'::jsonb end)) order by n), '[]')
+      from jsonb_array_elements(m -> 'grievances') with ordinality y(g, n)), 'You have none here.'));
+  end if;
+  return jsonb_strip_nulls(jsonb_build_object('title', 'File a grievance', 'intro', 'A grievance is a formal complaint. The district hears it, decides in writing, and you can appeal each decision up to the Board of Trustees.',
+    'note', (o ->> 'note') || ' An employee files in the staff app, under My HR.', 'signin', case when not (m ->> 'allowed')::boolean then 'Sign in with your email to file, and to follow yours. Only you and the people hearing it can read it.' end, 'private', (m ->> 'allowed')::boolean))
+    || jsonb_build_object('actions', acts, 'sections', secs || jsonb_build_array(
+      _gc_sec('Who hears it', (select jsonb_agg(_gc_row(jsonb_build_object('id', 'l' || n, 'title', 'Step ' || n, 'detail', l)) order by n) from jsonb_array_elements_text(o -> 'levels') with ordinality y(l, n))),
+      _gc_sec('The days that count', jsonb_build_array(
+        _gc_row(jsonb_build_object('id', 'd1', 'title', format('%s days to file', d ->> 'file'), 'detail', format('Counted from the day you learned of it. If you first tried to settle it by talking, you have %s days, or %s days from the day the district told you how to file, whichever is later.', d ->> 'informal', d ->> 'told'))),
+        _gc_row(jsonb_build_object('id', 'd2', 'title', format('%s days to appeal', d ->> 'appeal'), 'detail', 'Counted from the day of the decision.')),
+        _gc_row(jsonb_build_object('id', 'd3', 'title', format('%s days to decide', d ->> 'decision'), 'detail', format('Counted from the hearing. The Board has %s days.', d ->> 'board_decide')))))));
+end $$;
+
+create function _gov_portal_trustee(p_district text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare h jsonb := trustee_home(p_district);
+begin
+  if not (h ->> 'trustee')::boolean then
+    return jsonb_build_object('title', 'Trustee portal', 'intro', 'Packets, questions for staff, and your own training record.', 'signin', 'Sign in with the email address Board Services has on file for you.', 'sections', '[]'::jsonb);
+  end if;
+  return jsonb_build_object('title', 'Trustee portal', 'private', true, 'intro', concat_ws(', ', h -> 'member' ->> 'name', h -> 'member' ->> 'office') || '.', 'note', 'Staff see how many times a packet was opened, never who opened it.',
+    'sections', jsonb_build_array(
+      _gc_sec('Upcoming meetings', (select coalesce(jsonb_agg(_gc_row(jsonb_build_object('id', m ->> 'id', 'title', _gc_day((m ->> 'date')::date) || ', ' || (m ->> 'kind') || ' meeting', 'detail', concat_ws(' · ', _gc_time((m ->> 'time')::time), m ->> 'place'),
+          'status', case when m -> 'packet' ->> 'id' is null then case when (m ->> 'agenda_published')::boolean then 'Agenda published, no packet yet' else 'No agenda yet' end
+                         else 'Packet version ' || (m -> 'packet' ->> 'version') || ', ' || _gc_n((m -> 'packet' ->> 'items')::int, 'item', 'items') || case when (m -> 'packet' ->> 'agenda_changed')::boolean then '. The agenda has changed since' when (m -> 'packet' ->> 'opened')::boolean then '. You opened it' else '' end end,
+          'tone', case when (m -> 'packet' ->> 'agenda_changed')::boolean then 'warn' when m -> 'packet' ->> 'id' is not null then 'ok' end, 'open', case when m -> 'packet' ->> 'id' is not null then jsonb_build_object('screen', 'Packet', 'ref', m -> 'packet' ->> 'id') end)) order by n), '[]')
+        from jsonb_array_elements(h -> 'meetings') with ordinality y(m, n)), 'No upcoming meeting is scheduled.', jsonb_build_object('actions', (select coalesce(jsonb_agg(_gc_a('ask-' || (m ->> 'id'), 'Ask about ' || _gc_day((m ->> 'date')::date), 'ask_trustee_question', jsonb_build_object('p_district', p_district, 'p_meeting', m ->> 'id', 'p_item', null),
+          jsonb_build_array(_gc_f('i', 'About', 'choice', false, null, jsonb_build_object('arg', 'p_item', 'none', 'The meeting in general', 'options', (select coalesce(jsonb_agg(jsonb_build_object('value', x ->> 'id', 'label', x ->> 'title')), '[]') from jsonb_array_elements(m -> 'items') x))),
+            _gc_f('q', 'Your question', 'long', true, null, '{"arg": "p_question"}')), '{"title": "Ask staff a question", "submit": "Send", "done": "Sent to Board Services.", "intro": "The answer goes to every trustee. Do not put anything from a closed session in a question."}') order by n), '[]') from jsonb_array_elements(h -> 'meetings') with ordinality y(m, n)))),
+      _gc_sec('Closed-session papers', (select coalesce(jsonb_agg(_gc_row(jsonb_build_object('id', c ->> 'id', 'title', c ->> 'title', 'detail', _gc_day((c ->> 'date')::date) || ' meeting. It closes when the meeting day is over. Do not share it.',
+          'actions', jsonb_build_array(_gc_a('open', 'Open the paper', 'trustee_closed_paper', jsonb_build_object('p_district', p_district, 'p_paper', c ->> 'id'), '[]', '{"kind": "paper", "done": "Opened."}'))))), '[]') from jsonb_array_elements(h -> 'closed_papers') c), 'None is open to you now.'),
+      _gc_sec('Questions', (select coalesce(jsonb_agg(_gc_row(jsonb_build_object('id', q ->> 'id', 'title', q ->> 'question', 'detail', concat_ws(' · ', q ->> 'asked_by', _gc_when((q ->> 'asked_at')::timestamptz), 'about ' || (q ->> 'item')), 'status', case when q ->> 'answer' is null then 'Waiting for an answer' else 'Answered ' || _gc_day((q ->> 'answered_at')::timestamptz::date) end,
+          'tone', case when q ->> 'answer' is null then 'warn' else 'ok' end, 'body', q ->> 'answer', 'actions', case when q ->> 'answer' is null and (q ->> 'mine')::boolean then jsonb_build_array(_gc_a('wd', 'Withdraw it', 'withdraw_trustee_question', jsonb_build_object('p_district', p_district, 'p_question', q ->> 'id'), '[]', '{"done": "Withdrawn."}')) else '[]'::jsonb end)) order by n), '[]')
+        from jsonb_array_elements(h -> 'questions') with ordinality y(q, n)), 'No questions yet.', '{"footer": "Every answer goes to every trustee."}'),
+      _gc_sec('Your training', (select coalesce(jsonb_agg(_gc_row(jsonb_build_object('id', 't' || n, 'title', t ->> 'name', 'detail', concat_ws(' · ', t ->> 'basis', (t ->> 'hours_done') || ' of ' || (t ->> 'hours_needed') || ' hours', 'due ' || _gc_day((t ->> 'due_on')::date)), 'status', t ->> 'status')) order by n), '[]')
+        from jsonb_array_elements(h -> 'training') with ordinality y(t, n)), 'No training is being tracked for you yet.', '{"footer": "Board Services records each completion. Ask them if something here is wrong."}')));
+end $$;
+
+create function _gov_portal_packet(p_district text, p_ref text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k jsonb;
+begin
+  if coalesce(p_ref, '') !~ '^[0-9a-f-]{36}$' then return null; end if;
+  k := trustee_packet(p_district, p_ref::uuid);
+  if not (k ->> 'allowed')::boolean then return k; end if;
+  return jsonb_build_object('title', 'Packet for ' || _gc_day((k -> 'meeting' ->> 'date')::date), 'private', true, 'intro', concat_ws(' ', k -> 'meeting' ->> 'kind', 'meeting. Version', k ->> 'version', 'published', _gc_day((k ->> 'published_at')::timestamptz::date) || '.', k ->> 'note'),
+    'note', case when (k ->> 'agenda_changed')::boolean then 'The agenda has changed since this packet was published. Board Services will publish a new one. ' else '' end || 'Opening it is counted, not named.'
+      || case when (k ->> 'closed_left_out')::int > 0 then ' ' || _gc_n((k ->> 'closed_left_out')::int, 'closed-session item is', 'closed-session items are') || ' not in it.' else '' end,
+    'sections', jsonb_build_array(_gc_sec('Items', (select coalesce(jsonb_agg(_gc_row(jsonb_build_object('id', i ->> 'item', 'title', (i ->> 'position') || '. ' || (i ->> 'title'), 'detail', concat_ws(' · ', i ->> 'section', _gc_item_type(i ->> 'action_type'), _gc_money((i ->> 'amount')::numeric), i ->> 'funding_source'),
+        'facts', jsonb_build_array(jsonb_build_array('Summary', i ->> 'summary'), jsonb_build_array('Background', i ->> 'background'), jsonb_build_array('Staff recommendation', i ->> 'recommendation')),
+        'lines', (select coalesce(jsonb_agg(jsonb_build_object('title', d ->> 'title', 'detail', 'No file is stored for this one. Ask Board Services.')), '[]') from jsonb_array_elements(coalesce(i -> 'documents', '[]')) d where not coalesce((d ->> 'file')::boolean, false)),
+        'actions', (select coalesce(jsonb_agg(_gc_a('paper-' || (d ->> 'id'), 'Open ' || (d ->> 'title'), 'trustee_paper', jsonb_build_object('p_district', p_district, 'p_packet', k ->> 'id', 'p_document', d ->> 'id'), '[]', '{"kind": "paper", "done": "Opened."}')), '[]') from jsonb_array_elements(coalesce(i -> 'documents', '[]')) d where (d ->> 'file')::boolean))) order by (i ->> 'position')::int), '[]')
+      from jsonb_array_elements(k -> 'items') i), 'This packet has no items.', jsonb_build_object('footer', 'Fingerprint (SHA-256): ' || coalesce(k ->> 'fingerprint', 'none')))));
+end $$;
+
+create function _gov_portal_policies(p_district text, p_ref text, p_q text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o jsonb; ps jsonb;
+begin
+  if p_ref is not null then
+    if p_ref !~ '^[0-9a-f-]{36}$' then return null; end if;
+    o := public_policy(p_district, p_ref::uuid);
+    if not (o ->> 'allowed')::boolean then return o; end if;
+    return jsonb_build_object('title', (o ->> 'code') || ' (' || upper(o ->> 'kind') || ') ' || (o ->> 'title'), 'intro', coalesce('Adopted ' || _gc_day((o ->> 'adopted_on')::date), 'No adoption date on file') || '. Version ' || (o ->> 'version') || ', in force.',
+      'sections', jsonb_build_array(_gc_sec('The policy', '[]', 'The text is not on file here. Ask the district for the adopted copy.', jsonb_build_object('text', o ->> 'body'))));
+  end if;
+  o := public_policies(p_district, p_q);
+  if not (o ->> 'found')::boolean then return null; end if;
+  ps := coalesce(o -> 'policies', '[]');
+  return jsonb_build_object('title', 'Board policies', 'intro', case when (o ->> 'open')::boolean then 'Policies the Board of Trustees has adopted and that are in force today.' else 'The district hasn''t put any policy on this page. Ask it for the one you need.' end,
+    'search', case when (o ->> 'open')::boolean then jsonb_build_object('prompt', 'Search codes, titles and text', 'q', o ->> 'q') end,
+    'sections', (select coalesce(jsonb_agg(_gc_sec('Section ' || sec, rws) order by sec), '[]') from (
+      select left(x ->> 'code', 1) sec, jsonb_agg(_gc_row(jsonb_build_object('id', x ->> 'id', 'title', (x ->> 'code') || ' (' || upper(x ->> 'kind') || ') ' || (x ->> 'title'),
+          'detail', concat_ws(' · ', coalesce('Adopted ' || _gc_day((x ->> 'adopted_on')::date), 'No adoption date on file'), case when x ->> 'found_in' = 'text' then 'Found in the text' end), 'open', jsonb_build_object('screen', 'Policies', 'ref', x ->> 'id'))) order by x ->> 'code') rws
+        from jsonb_array_elements(ps) x group by 1) z),
+    'empty', case when jsonb_array_length(ps) = 0 and (o ->> 'open')::boolean then 'No policy matches.' end);
+end $$;
+
+-- Anyone may ask: each part asks again who is there (_gov_trustee_for, _grievance_visitor), and the policies are the public ones
+create function public_board_screen(p_district text, p_screen text, p_ref text default null, p_q text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; ref text := nullif(trim(coalesce(p_ref, '')), ''); q text := left(nullif(trim(coalesce(p_q, '')), ''), 100);
+begin
+  r := case p_screen when 'Policies' then _gov_portal_policies(p_district, ref, q) when 'Grievance' then _gov_portal_grievances(p_district) when 'Trustee' then _gov_portal_trustee(p_district) when 'Packet' then _gov_portal_packet(p_district, ref) end;
+  if r is null then return jsonb_build_object('allowed', false, 'reason', 'That page is not here. Check the link, or ask the district.'); end if;
+  return jsonb_build_object('allowed', true, 'screen', p_screen, 'stack', 'portal', 'ref', ref) || r;
+end $$;
+
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('_records_office', '_record_kinds', '_record_can_go', '_record_label', '_record_words', '_record_date', '_retention_counts_from', 'classify_records',
       '_disposition_sign_as', '_disposition_ask_signers', 'cancel_destruction', '_disposition_may_run', '_record_file', 'disposed_file_access', 'confirm_copy_destroyed', 'disposition_certificate', '_hold_notice_sent', 'add_hold_custodians', 'review_hold', 'end_legal_role',
-      '_records_role_words', '_records_method_words', '_gov_desk_records', '_gov_hold_scope_words', '_gov_hold_fields', '_gov_desk_holds', 'execute_destruction', 'eligible_for_disposition') loop
+      '_records_role_words', '_records_method_words', '_gov_desk_records', '_gov_hold_scope_words', '_gov_hold_fields', '_gov_desk_holds', 'execute_destruction', 'eligible_for_disposition',
+      '_gov_portal_grievances', '_gov_portal_trustee', '_gov_portal_packet', '_gov_portal_policies', 'public_board_screen') loop
     execute format('revoke all on function %s from public, anon', f);
     if f::text !~ '^_' then execute format('grant execute on function %s to authenticated', f); end if;
   end loop;
 end $$;
+grant execute on function public_board_screen(text, text, text, text) to anon;
 
 select _hand_functions_to_app();
