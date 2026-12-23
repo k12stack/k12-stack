@@ -3120,6 +3120,42 @@
   ]
  },
  {
+  "kind": "transfer_seats",
+  "title": "Seats open to transfers",
+  "who": "Student Records (campus office and above)",
+  "description": "How many seats each campus opens to students asking to move from another campus, by school year and grade. A row already on file is replaced. Staff see what is left when they decide a request.",
+  "columns": [
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "The campus.",
+    "example": "RBE"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "Written as it is under Enrollment.",
+    "example": "2027-28"
+   },
+   {
+    "name": "grade",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "seats",
+    "required": true,
+    "type": "number",
+    "help": "0 means none.",
+    "example": "6"
+   }
+  ]
+ },
+ {
   "kind": "discipline_codes",
   "title": "Discipline behaviors and actions",
   "who": "Student Services (Assistant Director and above)",

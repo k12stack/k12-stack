@@ -564,6 +564,13 @@ KINDS = [
     col("kind", True, "absent | tardy | present", "", "absent"),
     col("excused", False, "yes | no", "Default no.", "no"),
     col("state_code", False, "text", "Blank if not confirmed.", "")]},
+ {"kind": "transfer_seats", "title": "Seats open to transfers", "who": "Student Records (campus office and above)",
+  "description": "How many seats each campus opens to students asking to move from another campus, by school year and grade. A row already on file is replaced. Staff see what is left when they decide a request.",
+  "columns": [
+    col("location_key", True, "location key", "The campus.", "RBE"),
+    col("school_year", True, "text", "Written as it is under Enrollment.", "2027-28"),
+    col("grade", True, "text", "", "3"),
+    col("seats", True, "number", "0 means none.", "6")]},
  {"kind": "discipline_codes", "title": "Discipline behaviors and actions", "who": "Student Services (Assistant Director and above)",
   "description": "Behaviors and actions from the district's Student Code of Conduct. Removal marks an action that takes the student out of class. The state code is the district's own mapping; leave it blank until it is confirmed.",
   "columns": [
