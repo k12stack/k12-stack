@@ -73,6 +73,7 @@ The sweep saves a daily snapshot to `campus_health_history` for trend lines.
 |---|---|
 | `finance.invoice.approved` | Put a vendor's invoice on the work order it was for (0360) |
 | `procurement.stock.low` | Show low stock on the technician's parts list (screen comes later) |
+| `capital.equipment.handed_over` | Take on the equipment a finished project hands over, with its warranty dates and preventive work (0471) |
 
 ## Not yet ported from MWOS
 Screens (technician home, supervisor zone analytics, dispatch map, offline queue, push alerts for emergencies) come with the chief workspace in step 5. AI troubleshooting chat and asset spec lookup come with the Core assistant. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.

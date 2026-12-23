@@ -275,6 +275,17 @@ const MAY_CALL = [
   'pir_release', 'pir_file_path', 'pir_file_add', 'pir_file_treat', 'pir_file_remove', 'pir_mark_add',
   'pir_mark_change', 'pir_released_copy', 'pir_set_submit', 'pir_set_take_back', 'pir_save_withhold_reason', 'pir_retire_withhold_reason',
   'pir_set_decide', 'pir_deliver', 'pir_delivery_end', 'pir_set_pull_back',
+  'shared_screen', 'start_enrollment_outlook', 'change_enrollment_figure', 'save_enrollment_births', 'share_enrollment_outlook',
+  'save_field_report', 'sign_field_report', 'add_field_report_note', 'save_field_item', 'fix_field_item', 'close_field_item',
+  'withdraw_field_item', 'add_project_file', 'save_site_meeting', 'save_site_action', 'finish_site_action', 'save_site_material',
+  'add_drawing_sheet', 'share_drawing_sheet', 'add_drawing_mark', 'remove_drawing_mark', 'save_model_link', 'remove_model_link',
+  'invite_contractor', 'change_contractor_access', 'resend_contractor_invite', 'save_sub_payment',
+  'save_facility_need', 'close_facility_need', 'find_facility_needs', 'save_unit_cost', 'save_capital_plan', 'set_plan_money',
+  'pick_plan_need', 'share_capital_plan', 'save_campus_capacity', 'save_facility_plan_part', 'remove_facility_plan_part', 'record_plan_presentation',
+  'save_project_cash', 'load_schedule', 'mark_key_date', 'start_closeout', 'save_closeout_item', 'decide_closeout_item',
+  'save_handover_equipment', 'hand_over_equipment',
+  'start_attendance_map', 'save_attendance_area', 'remove_attendance_area', 'load_attendance_areas', 'put_away_attendance_map', 'adopt_attendance_map',
+  'count_homes_into_blocks',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.

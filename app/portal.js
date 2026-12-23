@@ -13,6 +13,8 @@
 //   #/d/<district>/trustee    the trustee portal: packets and their papers, questions for staff, the trustee's own training record
 //   #/d/<district>/plans      the improvement plans a person put in public; plans/plan/<id> is one of them
 //   #/d/<district>/trustee/packet/<id>   one published packet
+//   #/d/<district>/contractor a firm's own contract: pay applications, questions, submittals and daily reports
+//   #/d/<district>/bids       what is out for bid, its package, and a firm's sealed bids
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
 import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
@@ -115,6 +117,8 @@ export async function portalRoute(helpers) {
   if (portal === 'plans') return (await import('./paper.js')).plansPortal(d, action === 'plan' ? token : null, shell);
   if (portal === 'records') return (await import('./portal-records.js')).recordsPortal({ d, shell });
   if (portal === 'trustee') return trustee(d, action === 'packet' ? token : null);
+  if (portal === 'contractor') return (await import('./portal-contractor.js')).contractorPortal(d, { shell, session, signInBox, wireSignIn });
+  if (portal === 'bids') return (await import('./portal-bids.js')).bidsPortal(d, { shell, session, signInBox, wireSignIn });
   return directory(d);
 }
 

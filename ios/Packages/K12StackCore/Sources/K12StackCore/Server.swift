@@ -974,6 +974,61 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case verify_law_change
     case withdraw_agenda_item
     case withdraw_board_packet
+    // Screens described once for the website and the phone (0450): the reader, then the website's own steps
+    case start_attendance_map
+    case save_attendance_area
+    case remove_attendance_area
+    case load_attendance_areas
+    case put_away_attendance_map
+    case adopt_attendance_map
+    case count_homes_into_blocks
+    case save_facility_need
+    case close_facility_need
+    case find_facility_needs
+    case save_unit_cost
+    case save_capital_plan
+    case set_plan_money
+    case pick_plan_need
+    case share_capital_plan
+    case save_campus_capacity
+    case save_facility_plan_part
+    case remove_facility_plan_part
+    case record_plan_presentation
+    case save_project_cash
+    case load_schedule
+    case mark_key_date
+    case start_closeout
+    case save_closeout_item
+    case decide_closeout_item
+    case save_handover_equipment
+    case hand_over_equipment
+    case save_field_report
+    case sign_field_report
+    case add_field_report_note
+    case save_field_item
+    case fix_field_item
+    case close_field_item
+    case withdraw_field_item
+    case add_project_file
+    case save_site_meeting
+    case save_site_action
+    case finish_site_action
+    case save_site_material
+    case add_drawing_sheet
+    case share_drawing_sheet
+    case add_drawing_mark
+    case remove_drawing_mark
+    case save_model_link
+    case remove_model_link
+    case invite_contractor
+    case change_contractor_access
+    case resend_contractor_invite
+    case save_sub_payment
+    case shared_screen
+    case start_enrollment_outlook
+    case change_enrollment_figure
+    case save_enrollment_births
+    case share_enrollment_outlook
     case hold_meeting
     // Planning and Funding and Public Information screens (0300): the two readers, and each website function the
     // screens' steps call (each checks again who may)
@@ -1429,13 +1484,28 @@ public struct ServerRequests: Sendable, Equatable {
     public static let documentBucket = "district-documents"
 
     /// A storage path document_upload_path gave: "<org>/<sha256>.<ext>" with a kind the bucket takes, nothing else.
+    /// A made-up drawing of the demo district ships with the website, so it opens in every copy of the demo. Nil for any
+    /// other path.
+    public static func sampleURL(_ path: String) -> URL? {
+        guard path.range(of: #"^sample/[a-z0-9-]+\.pdf$"#, options: .regularExpression) != nil else { return nil }
+        return URL(string: "https://app.k12stack.org/app/samples/" + path.dropFirst(7))
+    }
+
     public static func isDocumentPath(_ path: String) -> Bool {
-        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        // "<org>/<sha256>.<ext>", or a contractor's own folder between the two (0462)
+        var parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        if parts.count == 3, UUID(uuidString: String(parts[1])) != nil { parts.remove(at: 1) }
         guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil else { return false }
         let file = parts[1].split(separator: ".", omittingEmptySubsequences: false)
         guard file.count == 2, file[0].count == 64, file[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
               UploadedDocument.extensions.contains(String(file[1])) else { return false }
         return true
+    }
+
+    /// A file on an opened bid (0481): "sealed-bids/<org>/<firm>/<sha256>.<ext>", in a bucket of its own.
+    public static func isBidPath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        return parts.count == 4 && parts[0] == "sealed-bids" && UUID(uuidString: parts[2]) != nil && isDocumentPath(parts[1] + "/" + parts[3])
     }
 
     /// Store one document at the path document_upload_path gave, as the signed-in person. The bucket's own rule
@@ -1491,6 +1561,11 @@ public struct ServerRequests: Sendable, Equatable {
     /// Read one stored document, as the signed-in person. The bucket's own rule keeps it inside the person's district.
     /// Nil if the path is not one.
     public func downloadDocument(path: String, accessToken: String) -> URLRequest? {
+        if Self.isBidPath(path) {
+            var made = request("GET", endpoint("/storage/v1/object/authenticated/\(path)"), accessToken: accessToken)
+            made.timeoutInterval = Self.functionTimeout
+            return made
+        }
         guard Self.isDocumentPath(path) else { return nil }
         var made = request("GET", endpoint("/storage/v1/object/authenticated/\(Self.documentBucket)/\(path)"), accessToken: accessToken)
         made.setValue("*/*", forHTTPHeaderField: "Accept")

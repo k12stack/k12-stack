@@ -34,6 +34,13 @@ test('stops, depots and runs become map features; a stop with no point is not gu
   assert.deepEqual(g.points, [[-95.6, 29.6], [-95.61, 29.61], [-95.62, 29.62]]);
 });
 
+test('attendance areas carry a campus name and a colour, and nothing about students', () => {
+  const g = geo({ zones: [{ id: 'z1', name: 'Oak Park', color: 6, students: 412, shape: [[29.6, -95.6], [29.6, -95.5], [29.7, -95.5]] }, { id: 'z2', shape: [[1, 2]] }] });
+  assert.deepEqual(g.zones.features.map(f => f.properties), [{ id: 'z1', name: 'Oak Park', color: 1 }]);
+  assert.deepEqual(g.zones.features[0].geometry.coordinates[0], [[-95.6, 29.6], [-95.5, 29.6], [-95.5, 29.7], [-95.6, 29.6]], 'drawn longitude first, and closed');
+  assert.equal(g.points.length, 3, 'the map opens on them');
+});
+
 test('no feature carries a rider', () => {
   const text = JSON.stringify(geo({ ...data, riders: [{ name: 'Ava', home_lat: 29.5 }] }));
   assert.doesNotMatch(text, /Ava|home|29\.5\b/);

@@ -54,6 +54,14 @@ These apply to every stack. A pull request that breaks one should not merge.
 - **It is a different record, not a higher role.** `current_person_id()` answers with their System Architect record while it is on, so they read no records and approve
   nothing, and their own work can't be done as an architect. Both records count as one person wherever a second person is required (`_same_person`).
 
+## People outside the district (0462, 0481)
+- **A contractor and a bidder are not staff.** Each has a table of their own, a sign-in by an emailed code, and terms the district wrote. Both are off
+  until a district turns them on, and both check the terms again when they change.
+- **A sealed bid is read by no one until two people open it.** Its tables have no read rule, no function returns them, and a district's backup leaves
+  them out. Whoever runs the database server can still read any table; a district that needs more than that takes bids on paper.
+  The nightly full copy of the database (scripts/full-backup.sh) holds sealed bids and their files too, encrypted, so whoever holds its key can read them
+  before the opening. A district should know that before it turns electronic bids on.
+
 ## Second sign-in step (0288, docs/design/backups-and-mfa.md)
 - **Checked on the server.** `current_person_id()` refuses a staff branch while the session owes the second step (`_mfa_need`): the token's `aal` claim, signed by Supabase Auth, must be `aal2` for anyone in a group the district requires and for anyone who has turned it on. Screens follow `check_sign_in()`; they never decide.
 - **Who.** Administrators (System Architect, Superintendent, every chief; always) and finance (Purchasing, Payroll, Accounts Payable and their chief) by default; the district may add HR, Student Records, IT or everyone (`save_mfa_rules`, System Architect, fresh code). Every district gets 14 days to set it up.

@@ -234,6 +234,7 @@ actor Backend: ServerTransport {
     /// Read one stored document (federal documentation, a pay application), as the signed-in person. The bucket's own
     /// rule keeps it inside the person's district.
     func downloadDocument(path: String) async throws -> Data {
+        if let sample = ServerRequests.sampleURL(path) { return try await Self.send(URLRequest(url: sample), on: network) }
         let requests = try endpoints()
         let token = try await accessToken()
         guard let made = requests.downloadDocument(path: path, accessToken: token) else { throw ServerError.unreadable }

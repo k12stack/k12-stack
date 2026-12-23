@@ -56,6 +56,7 @@ struct HomeView: View {
             .alert("A change made offline wasn't saved",
                    isPresented: Binding(get: { model.offlineProblem != nil },
                                         set: { if !$0 { model.offlineProblem = nil } })) {
+                Button("Copy these words") { UIPasteboard.general.string = model.offlineProblem }
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(model.offlineProblem ?? "")

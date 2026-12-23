@@ -191,6 +191,12 @@ For each department a chief owns, the workspace shows:
 | `finance.opening_balance.posted` | Finance (0141, MG-01) | Nothing yet. Raised when a second person posts a fund's opening balance brought over from the district's current system |
 | `finance.cutover.signed` | Finance (0141, MG-03) | Nothing yet. Raised when the chief over finance signs off the cut-over checklist; the checklist is filed and hashed |
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
+| `capital.equipment.handed_over` | Capital Projects (0471) | Facilities makes the asset, with its warranty dates and preventive work |
+| `capital.campus_capacity.saved` | Capital Projects (0470) | Student Records keeps how many students each campus holds, for attendance areas |
+| `capital.field_report.signed` / `capital.field_item.raised` / `capital.question.asked` / `capital.drawing.added` / `capital.schedule.loaded` / `capital.plan.shared` | Capital Projects (0460 to 0471) | Nothing yet |
+| `student.enrollment_outlook.shared` | Student Records (0451) | Finance keeps the district's totals by year, for the forecast |
+| `student.attendance_map.adopted` | Student Records (0480) | Nothing yet. Raised when a person records that the Board adopted a map; it moves no student |
+| `procurement.bids.posted` / `procurement.bids.opened` | Procurement (0481) | Nothing yet. Raised when a bid package goes online, and when two people open its bids; carries the count and no firm or amount |
 | `communications.message.sent` / `communications.delivery.failed` | Communications (0147, CM-03) | Nothing yet. Raised when a message or alert goes out, and when a delivery fails |
 | `governance.item.proposed` | Board and Governance (0167) | Nothing yet. Raised when a rule proposes a Board item from another stack's event; the item is on no agenda |
 | `governance.policy.adopted` | Board and Governance (0169) | Nothing yet. Raised when a person records the carried motion that adopted a policy revision |

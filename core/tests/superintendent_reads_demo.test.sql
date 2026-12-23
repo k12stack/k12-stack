@@ -90,11 +90,11 @@ select t_ok(not exists (
          and has_any_column_privilege('authenticated', c.oid, 'select')
          and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.policyname = 'record_notice')), 'none missing'));
 
-select t_ok((select count(*) from capabilities where app_id = 'student_records' and record_class is distinct from 'student') = 0
+select t_ok((select count(*) from capabilities where app_id = 'student_records' and record_class is distinct from 'student' and key not in ('sis.outlook.manage', 'sis.areas.adopt')) = 0
             and (select record_class from capabilities where key = 'learning.class.teach') = 'student'
             and (select count(*) from capabilities where app_id in ('hr', 'technology', 'campus') and record_class is not null and key <> 'technology.checkout.manage') = 0
             and (select record_class from capabilities where key = 'technology.checkout.manage') = 'student',
-  'Every Student Records capability, the classroom ones that open a roster, and Technology''s check-out (0378), is marked as opening a student record');
+  'Every Student Records capability, the classroom ones that open a roster, and Technology''s check-out (0378), is marked as opening a student record; the enrollment outlook reads only counts');
 
 -- The reviewed views that only read and write a log line or a refusal: the only ones that carry the reading mark. The API
 -- runs them where a change is possible (they write the log), so the mark is what lets the superintendent read there.
@@ -162,8 +162,8 @@ select t_ok((select count(*) from students) = 0 and (select count(*) from guardi
   'Before the notice is acknowledged the superintendent reads no student, guardian, grade, roster, court order or submission');
 select t_ok(not sr_can('campus.students.view') and not sr_can('sis.discipline.manage')
             and not sr_can('learning.class.teach') and cardinality(student_campus_scope(current_person_id())) = 0
-            and my_capabilities('student_records') = '[]'::jsonb and not reads_all('student') and not reads_all('health'),
-  'Before the notice no student capability and no student campus opens for the superintendent');
+            and my_capabilities('student_records') <@ '["sis.outlook.manage", "sis.areas.adopt"]'::jsonb and not reads_all('student') and not reads_all('health'),
+  'Before the notice no student capability and no student campus opens for the superintendent; the enrollment outlook is counts, not students');
 select t_ok((record_notice('student') ->> 'needs_ack')::boolean and record_notice('student') ->> 'text' like 'Pause and confirm:%'
             and record_notice('student') ->> 'law' is null and record_notice('student') ->> 'kind' = 'student education record'
             and record_notice('health') ->> 'kind' = 'health record' and record_notice('health') ->> 'text' like 'Pause and confirm:%'

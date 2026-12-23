@@ -152,6 +152,7 @@ private struct GCActionButton: View {
         switch action.kind {
         case .attach: return "paperclip"
         case .captions: return "captions.bubble"
+        case .textfile: return "doc.badge.arrow.up"
         case .reveal: return "lock.open"
         case .paper: return "doc.richtext"
         case .upload: return "paperclip"
@@ -173,6 +174,7 @@ struct GovernanceScreenView: View {
     var district: String?
 
     @State private var paper: URL?
+    @Environment(AppModel.self) private var model
     @State private var answer: GovernanceScreens.Screen?
     @State private var problem: String?
     @State private var note: String?
@@ -181,6 +183,8 @@ struct GovernanceScreenView: View {
     @State private var chosen: String?
     @State private var started = false
     @State private var query = ""
+    /// What was showing before another record was chosen, to go back to when that one can't be read.
+    @State private var before: (ref: String?, answer: GovernanceScreens.Screen)?
 
     var body: some View {
         List {
@@ -269,6 +273,10 @@ struct GovernanceScreenView: View {
         if let pick = answer.pick, !pick.options.isEmpty {
             Section {
                 Picker(pick.label, selection: Binding(get: { chosen ?? answer.ref ?? "" }, set: { picked in
+                    // The record that was showing goes at once, with its steps, so nothing is filed under the wrong one
+                    before = (chosen, answer)
+                    self.answer = nil
+                    problem = nil
                     chosen = picked.isEmpty ? nil : picked
                     Task { await load() }
                 })) {
@@ -276,6 +284,18 @@ struct GovernanceScreenView: View {
                     ForEach(pick.options) { option in
                         Text(GovernanceScreens.plain(option.label)).tag(option.value)
                     }
+                }
+            }
+        }
+        if let drawing = answer.drawing {
+            Section {
+                NavigationLink {
+                    DrawingView(drawing: drawing) { words in
+                        note = words
+                        Task { await load() }
+                    }
+                } label: {
+                    Label("Open the drawing", systemImage: "ruler").fontWeight(.semibold)
                 }
             }
         }
@@ -290,10 +310,25 @@ struct GovernanceScreenView: View {
                 }
             }
         }
+        if let map = answer.map {
+            Section {
+                NavigationLink {
+                    ScreenMapView(map: map, title: GovernanceScreens.plain(answer.title ?? title)) { words in
+                        note = words
+                        Task { await load() }
+                    }
+                } label: {
+                    Label("Open the map", systemImage: "map").fontWeight(.semibold)
+                }
+            }
+        }
+        if let chart = answer.chart {
+            Section { ScreenChartView(chart: chart) }
+        }
         if !answer.actions.isEmpty {
             Section {
                 ForEach(answer.actions) { action in
-                    GCActionButton(action: action, ask: { acting = $0 }, run: { picked in Task { await run(picked) } })
+                    GCActionButton(action: action, ask: { acting = $0.once() }, run: { picked in Task { await run(picked) } })
                         .disabled(running)
                 }
             }
@@ -331,7 +366,7 @@ struct GovernanceScreenView: View {
                     })
                 }
                 ForEach(section.actions) { action in
-                    GCActionButton(action: action, ask: { acting = $0 }, run: { picked in Task { await run(picked) } })
+                    GCActionButton(action: action, ask: { acting = $0.once() }, run: { picked in Task { await run(picked) } })
                         .disabled(running)
                 }
             } header: {
@@ -344,41 +379,59 @@ struct GovernanceScreenView: View {
 
     private func load() async {
         guard let reader = GovernanceScreens.reader(stack) else { return }
+        let wanted = chosen
+        let key = OfflineCopy.screenKey(stack, screen, wanted)
         do {
             let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
             let reply: JSONValue
             if let district {
-                reply = try await Backend.shared.publicPage(reader, GovernanceScreens.portalArgs(district: district, screen: screen, ref: chosen, q: q))
+                reply = try await Backend.shared.publicPage(reader, GovernanceScreens.portalArgs(district: district, screen: screen, ref: wanted, q: q))
             } else {
-                reply = try await Backend.shared.call(reader, GovernanceScreens.args(screen: screen, ref: chosen, q: q.isEmpty ? nil : q))
+                reply = try await Backend.shared.call(reader, GovernanceScreens.args(screen: screen, ref: wanted, q: q.isEmpty ? nil : q, stack: stack))
             }
-            answer = GovernanceScreens.Screen(json: reply)
+            // A slow answer for a record someone has moved on from is dropped
+            guard wanted == chosen else { return }
+            let read = GovernanceScreens.Screen(json: reply)
+            answer = read
             problem = nil
+            if q.isEmpty { model.keepScreen(reply, for: key) }
+            // The one asked for was put away: the server showed the first one, so its steps and the list agree
+            if wanted != nil, GovernanceScreens.shared[stack] != nil, let ref = read.ref, ref != wanted { chosen = ref }
+        } catch where Outbox.isOffline(error) && model.keptScreen(key) != nil {
+            guard wanted == chosen else { return }
+            if let (kept, at) = model.keptScreen(key) {
+                answer = GovernanceScreens.Screen(json: kept)
+                problem = "You're offline. This is what K12 Stack sent at \(at.formatted(date: .abbreviated, time: .shortened))."
+            }
         } catch {
+            guard wanted == chosen else { return }
             problem = Assistant.message(error)
+            if answer == nil, let before {
+                chosen = before.ref
+                answer = before.answer
+                problem = "That one could not be opened, so this is still the one you had. \(Assistant.message(error))"
+            }
         }
     }
 
-    /// A step with nothing to ask, such as Mark ready: run it, say what happened, read the screen again.
+    /// A step with nothing to ask, such as Mark ready: run it, read the screen again, and say what happened after that,
+    /// so the reason the server gave stays on the screen.
     private func run(_ action: GovernanceScreens.Action) async {
         running = true
         defer { running = false }
+        var refused: String?
         do {
             let reply = try await Backend.shared.call(action.call, try GovernanceScreens.arguments(action, [:]))
-            if let refused = GovernanceScreens.refusal(reply) {
-                problem = refused
-                note = nil
-            } else {
-                if action.kind == .paper { paper = try await gcPaper(reply) }
-                note = GovernanceScreens.doneWords(action, reply: reply)
-                problem = nil
-            }
+            refused = GovernanceScreens.refusal(reply)
+            if refused == nil, action.kind == .paper { paper = try await gcPaper(reply) }
+            note = refused == nil ? GovernanceScreens.doneWords(action, reply: reply) : nil
         } catch let said as GovernanceScreens.Problem {
-            problem = said.words
+            refused = said.words
         } catch {
-            problem = Assistant.message(error)
+            refused = Assistant.message(error)
         }
         await load()
+        if let refused { problem = refused }
     }
 }
 
@@ -433,7 +486,7 @@ struct GovernanceRecordView: View {
                 if !row.actions.isEmpty {
                     Section {
                         ForEach(row.actions) { action in
-                            GCActionButton(action: action, ask: { acting = $0 }, run: { picked in Task { await run(picked) } })
+                            GCActionButton(action: action, ask: { acting = $0.once() }, run: { picked in Task { await run(picked) } })
                                 .disabled(running)
                         }
                     }
@@ -472,6 +525,9 @@ struct GovernanceRecordView: View {
                     Section {
                         Text(text).font(.callout).textSelection(.enabled)
                     }
+                }
+                if !row.files.isEmpty {
+                    RecordFilesSection(files: row.files, header: "Photos and files")
                 }
             }
         }
@@ -517,6 +573,12 @@ struct GovernanceRecordView: View {
 
 // MARK: - A step's form
 
+/// A text file chosen on the phone, such as a project schedule.
+private struct TextFile {
+    let name: String
+    let words: String
+}
+
 /// The website's dialog as a phone form. Nothing runs until the last button. A step that publishes, sends or reaches
 /// people says what it does first; a message or an alert names its audience and counts the people before that.
 struct GovernanceActionForm: View {
@@ -534,10 +596,14 @@ struct GovernanceActionForm: View {
     @State private var document: PickedDocument?
     @State private var captions: Captions.Parsed?
     @State private var captionName = ""
+    @State private var pickingText = false
+    @State private var textFile: TextFile?
     @State private var pickingCaptions = false
     @State private var revealed: JSONValue?
     @State private var revealedWords = ""
     @State private var paper: URL?
+    /// What was last sent, so a step kept for a signal is the very one the server may already have done.
+    @State private var tried: JSONValue?
 
     var body: some View {
         Form {
@@ -595,6 +661,18 @@ struct GovernanceActionForm: View {
         if action.kind == .upload {
             DocumentPickerSection(title: "The file", document: $document, office: true) { _ in }
         }
+        if action.kind == .textfile {
+            Section {
+                Button {
+                    pickingText = true
+                } label: {
+                    Label(textFile?.name ?? "Choose the \(action.fileLabel.lowercased())", systemImage: "doc.badge.arrow.up")
+                }
+            } footer: {
+                Text("The file is read on the phone, and its words are sent to K12 Stack.")
+            }
+            .fileImporter(isPresented: $pickingText, allowedContentTypes: [.item]) { readText($0) }
+        }
         if action.kind == .captions {
             Section {
                 Button {
@@ -645,6 +723,8 @@ struct GovernanceActionForm: View {
                     Text("Still needed: the file.")
                 } else if action.kind == .captions && (captions?.cues.isEmpty ?? true) {
                     Text("Still needed: a caption file.")
+                } else if action.kind == .textfile && textFile == nil {
+                    Text("Still needed: the \(action.fileLabel.lowercased()).")
                 }
             }
         }
@@ -655,6 +735,7 @@ struct GovernanceActionForm: View {
         if !GovernanceScreens.missing(action.fields, values).isEmpty { return false }
         if (action.kind == .attach || action.kind == .upload) && document == nil { return false }
         if action.kind == .captions && (captions?.cues.isEmpty ?? true) { return false }
+        if action.kind == .textfile && textFile == nil { return false }
         return true
     }
 
@@ -718,6 +799,13 @@ struct GovernanceActionForm: View {
                 for (k, v) in Captions.args(captions) { object[k] = v }
                 args = .object(object)
             }
+            if action.kind == .textfile, let textFile {
+                var object = args.object ?? [:]
+                object[action.textArg] = .string(textFile.words)
+                object[action.nameArg] = .string(textFile.name)
+                args = .object(object)
+            }
+            tried = args
             let reply = try await Backend.shared.call(action.call, args)
             if let refused = GovernanceScreens.refusal(reply) {
                 problem = refused
@@ -738,8 +826,21 @@ struct GovernanceActionForm: View {
             problem = said.words
         } catch UploadProblem.said(let words) {
             problem = words
+        } catch where action.offline && action.kind == .form && Outbox.isOffline(error) {
+            keepForLater()
         } catch {
             problem = Assistant.message(error)
+        }
+    }
+
+    /// No signal on the job site: the report or the item stays on the phone and goes out by itself.
+    private func keepForLater() {
+        guard let args = tried else { return }
+        if let stopped = model.keepForLater(action.call, args) {
+            problem = stopped
+        } else {
+            problem = nil
+            finished(Outbox.savedWords)
         }
     }
 
@@ -772,6 +873,26 @@ struct GovernanceActionForm: View {
         object["p_sha256"] = .string(document.sha256)
         object["p_path"] = .string(file.path)
         return .object(object)
+    }
+
+    private func readText(_ picked: Result<URL, Error>) {
+        switch picked {
+        case let .failure(error):
+            problem = error.localizedDescription
+        case let .success(url):
+            let opened = url.startAccessingSecurityScopedResource()
+            defer { if opened { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else {
+                problem = "That file could not be read."
+                return
+            }
+            guard data.count <= 12_000_000 else {
+                problem = "That file is larger than 12 MB. Ask for one project's schedule by itself."
+                return
+            }
+            textFile = TextFile(name: url.lastPathComponent, words: String(decoding: data, as: UTF8.self))
+            problem = nil
+        }
     }
 
     private func readCaptions(_ picked: Result<URL, Error>) {
