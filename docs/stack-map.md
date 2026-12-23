@@ -54,6 +54,7 @@ Stacks never call each other. One publishes an event; another subscribes and act
 | Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one |
 | Business and Finance | `finance.rental_refund.waiting` / `.decided` | Facility Rental | Shows where the deposit is, and tells whoever closed the event (0373) |
 | Student Records | `student.enrollment.started` / `.ended` | Teaching and Learning | Closes the classes a student left behind (0374) |
+| Student Records | `student.enrollment.ended` / `.started` | Information Technology | Lists the devices and books a student who left still has, as a to-do for the campus; closes the list if the student comes back (0378) |
 | Business and Finance | `procurement.po.released`, `finance.payment.released` | Project Management | Commits project POs; records project actuals |
 | Business and Finance | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
 | Board and Governance | `governance.item.approved` | Business and Finance, Project Management | Releases the purchase, raises the contract limit, or puts the Board's action on the award or change order (0355) |
@@ -148,6 +149,10 @@ For each department a chief owns, the workspace shows:
 | `student.family.restricted_invite` | Student Records (parent portal) | The campus office is alerted that a restricted address was invited |
 | `student.rights.transferred` | Student Records (18th-birthday review) | Reviewers' queues update; parent portal access to records pauses until the review is resolved |
 | `student.enrollment.started` / `student.enrollment.ended` | Student Records (campus office, 0153) | Rosters and nutrition can add or drop the student. Transportation hears both (0238): a newly enrolled student becomes a rider with no run, a change of campus ends the old runs and flags the rider for a person, and a withdrawal ends the runs |
+| `technology.item.checked_out` / `technology.item.checked_in` | Information Technology or the campus office (0378) | Nothing yet. Says the check-out, student, campus and condition, by id; never a name or a title |
+| `technology.item.lost` / `technology.item.damaged` / `technology.item.loss_taken_back` | Information Technology or the campus office (0378) | Nothing yet, and nothing is charged. The first two carry the amount proposed from the district's own price list, for family fees to read once they are built. The third says the item turned up or the record was wrong |
+| `technology.returns.listed` | Information Technology (`technology_on_student`, 0378) | Nothing yet. A student left with items still out; the campus office has the to-do |
+| `technology.count.closed` | Information Technology or the campus office (0378) | Nothing yet. A second person closed a count: the campus, the kind and how many were missing or short |
 | `student.registration.submitted` / `student.registration.approved` | Student Records (family portal or campus office, 0153) | The campus office's queue updates; approval creates the student and the enrollment |
 | `student.attendance.absent` | Student Records (teacher's roll or the attendance office, 0154) | Messaging can tell the family; the payload says only student, day and excused or not |
 | `student.schedule.published` | Student Records (counselor or campus administrator, 0155) | Teaching and Learning builds its classes, teachers of record and rosters from it (`learning_on_schedule_published`) |

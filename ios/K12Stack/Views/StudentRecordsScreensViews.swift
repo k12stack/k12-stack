@@ -72,7 +72,7 @@ private struct StudentRecordsFirst: View {
 
 /// The district's notice before a student education record, as the website shows it before each of these screens.
 /// When the notice can't be read the screen opens, as on the website, and the server still holds each read.
-private struct StudentRecordsNoticeGate<Content: View>: View {
+struct StudentRecordsNoticeGate<Content: View>: View {
     let title: String
     @ViewBuilder var content: () -> Content
     @State private var notice: TRRecordNotice?

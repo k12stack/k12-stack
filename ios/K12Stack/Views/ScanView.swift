@@ -417,8 +417,8 @@ struct NewWorkOrderSheet: View {
 }
 
 /// The live camera scanner (VisionKit). Codes come through `onCode`; for plates and invoices, everything the
-/// camera reads as text comes through `onText` and is worked out on the phone.
-private struct LiveScanner: UIViewControllerRepresentable {
+/// camera reads as text comes through `onText` and is worked out on the phone. Check-out (0378) scans with it too.
+struct LiveScanner: UIViewControllerRepresentable {
     let mode: ScanView.Mode
     var onCode: (String) -> Void
     var onText: (String) -> Void

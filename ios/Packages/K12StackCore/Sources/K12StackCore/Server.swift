@@ -788,6 +788,24 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case set_team_coach
     case set_team_player
     case record_athletic_item
+    // Devices, books and materials checked out to students (0378). A family sees its own in the family portal.
+    case check_out
+    case check_in
+    case checkout_overview
+    case checkout_students
+    case checkout_student
+    case checkout_item
+    case record_item_loss
+    case take_back_item_loss
+    case start_item_count
+    case count_items
+    case item_count
+    case close_item_count
+    case checkout_lists
+    case save_material_title
+    case save_material_copies
+    case save_checkout_price
+    case set_checkout_campus
     case withdraw_student
     // Attendance follow-up and discipline limits (0366, 0367)
     case add_packet_paper

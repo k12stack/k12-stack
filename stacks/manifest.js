@@ -1086,6 +1086,7 @@ export default {
         "Discipline",
         "Special programs",
         "Athletics",
+        "Check-out",
         "Data protection"
       ],
       "menus": {
@@ -1100,6 +1101,7 @@ export default {
           "Discipline",
           "Special programs",
           "Athletics",
+          "Check-out",
           "Data protection",
           "Settings",
           "Import"
@@ -1116,7 +1118,8 @@ export default {
         "Discipline": "sis.discipline.report",
         "Special programs": "sis.programs.refer",
         "Transfers": "campus.students.view",
-        "Athletics": "sis.athletics.view"
+        "Athletics": "sis.athletics.view",
+        "Check-out": "sis.checkout.manage"
       },
       "importKinds": [
         "students",
@@ -1127,7 +1130,9 @@ export default {
         "transfer_seats",
         "attendance_codes",
         "discipline_codes",
-        "graduation_requirements"
+        "graduation_requirements",
+        "book_copies",
+        "student_checkouts"
       ],
       "settingsCategories": [
         "Parent portal",
@@ -1150,13 +1155,20 @@ export default {
         "app/pages/sis.js",
         "app/pages/transfers.js"
       ],
-      "mounts": [],
+      "mounts": [
+        {
+          "view": "Check-out",
+          "from": "app/pages/checkout.js",
+          "export": "checkoutPage"
+        }
+      ],
       "seeds": [
         "demo_students.sql",
         "demo_sis.sql",
         "demo_learning_screens.sql",
         "demo_attendance_follow_up.sql",
-        "demo_rentals_transfers.sql"
+        "demo_rentals_transfers.sql",
+        "demo_checkout.sql"
       ],
       "demoRoles": [
         "Campus office",
@@ -1270,7 +1282,7 @@ export default {
       "id": "technology",
       "name": "Information Technology Stack",
       "tag": "Help desk and devices",
-      "blurb": "Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.",
+      "blurb": "Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, devices and books checked out to students, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.",
       "group": "technology",
       "status": "live",
       "sort": 30,
@@ -1279,6 +1291,7 @@ export default {
       "modules": [
         "Tickets",
         "Equipment",
+        "Check-out",
         "Supplies",
         "Replacement plan",
         "Purchasing",
@@ -1292,6 +1305,7 @@ export default {
           "Tickets",
           "My work",
           "Equipment",
+          "Check-out",
           "Supplies",
           "Replacement plan",
           "Purchasing",
@@ -1305,12 +1319,20 @@ export default {
         ]
       },
       "menuNeeds": {
+        "Check-out": [
+          "technology.checkout.manage",
+          "technology.checkout.setup"
+        ],
         "Network": "technology.network.view",
         "Cybersecurity": "technology.cyber.view",
         "Import": "technology.device.manage"
       },
       "importKinds": [
         "devices",
+        "book_titles",
+        "book_copies",
+        "checkout_prices",
+        "student_checkouts",
         "staff_guides",
         "district_links"
       ],
@@ -1326,6 +1348,7 @@ export default {
       "pages": [
         "app/pages/it.js",
         "app/pages/it-inventory.js",
+        "app/pages/checkout.js",
         "app/pages/it-network.js",
         "app/pages/it-network-map.js",
         "app/pages/it-cyber.js"
@@ -1336,7 +1359,8 @@ export default {
         "demo_it_network.sql",
         "demo_it_cyber.sql",
         "demo_procedures.sql",
-        "demo_help_desk.sql"
+        "demo_help_desk.sql",
+        "demo_checkout.sql"
       ],
       "demoRoles": [
         "Director of Technology",
