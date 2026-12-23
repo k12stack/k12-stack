@@ -1638,7 +1638,8 @@ public struct ServerRequests: Sendable, Equatable {
         guard let name = file.sampleName, let web = address.webLink("#/") else { return nil }
         var parts = URLComponents(url: web, resolvingAgainstBaseURL: false)
         parts?.fragment = nil
-        parts?.path = (parts?.path ?? "").replacingOccurrences(of: #"/+$"#, with: "", options: .regularExpression) + "/app/samples/" + name
+        let folder = (parts?.path ?? "").replacingOccurrences(of: #"/+$"#, with: "", options: .regularExpression)
+        parts?.path = folder + "/app/samples/" + name
         guard let url = parts?.url else { return nil }
         var made = URLRequest(url: url)
         made.timeoutInterval = 20

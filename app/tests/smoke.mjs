@@ -158,6 +158,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
+    if (!await page.locator(`#nav a:text-is("${v}")`).count()) { ok(false, `${stack}: ${v} is on the menu`); continue; }   // the rest still get their look
     await page.evaluate(() => { document.querySelector('main').dataset.stale = '1'; });
     await page.click(`#nav a:text-is("${v}")`);
     await page.waitForFunction(h => location.hash.endsWith(h) && !document.querySelector('main[data-stale]'), '/' + slug(v));
@@ -273,7 +274,7 @@ await page.goto(base + '/#/public_information/release'); await settled();
   await shot('public-information-release');
   await page.goto(base + '/#/public_information/release?f=ledger'); await settled();
   ok(/1 part on page 1: Education record/.test(await page.textContent('main')) && /1 time, 1 download/.test(await page.textContent('main')), 'Public Information: the ledger says what was given, what was withheld under what, and how often it was opened');
-  await page.goto(base + '/#/public_information/release?r=' + id); await settled();
+  await page.goto(base + '/#/public_information/release?r=' + id); await page.waitForSelector('main a:text-is("Read and mark")'); await settled();
   ok(await page.locator('main a:text-is("Read and mark")').count() === 1 && await page.locator('main #submit[disabled]').count() === 1 && /Say how each file goes out/.test(await page.textContent('main')), 'Public Information: a draft set says what is missing before it can be approved');
   await page.goto(base + '/#/public_information/release?r=' + id + '&file=' + file); await settled(); await page.waitForSelector('main [data-yes]');
   const m = await page.textContent('main');
@@ -748,9 +749,10 @@ await page.goto(base + '/#/governance/grievances'); await settled();
   ok(await page.locator('#dlg label:has-text("What they ask for")').count() === 1, 'Governance: a paper grievance is typed in');
   await page.click('#dlg .x'); }
 await page.goto(base + '/#/governance/records'); await settled();
-{ await page.click('main .kpi a >> nth=0'); await settled();
+{ await page.click('main .kpi a >> nth=0'); await page.waitForFunction(() => /Being on this list/.test(document.querySelector('main').textContent)); await settled();
   ok(/Being on this list is not permission/.test(await page.textContent('main')), 'Governance: the due list says being due is not permission');
   await page.click('main button:has-text("Ask to destroy these") >> nth=0');
+  await page.selectOption('#govstep [name=cat]', 'routine_administrative');
   await page.click('#govstep .primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'request_destruction'));
   const sent = (await calls('request_destruction'))[0].params;
   ok(sent.p_items.length >= 1 && sent.p_items.every(x => x.table && x.id) && !!sent.p_reason, 'Governance: asking to destroy records names each record and why'); }
