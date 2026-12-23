@@ -20,16 +20,17 @@ select t_ok(not t_allowed(create_organization('Smalltown ISD', '{purchasing}', t
 
 -- ===== Gina creates Smalltown ISD with Work Orders and Business and Finance =====
 select create_organization('Smalltown ISD', '{work_orders,business_office}', true) as made \gset
-select t_ok((:'made'::jsonb ->> 'allowed')::boolean and :'made'::jsonb ->> 'slug' = 'smalltown-isd', 'Gina creates Smalltown ISD');
+select t_ok((:'made'::jsonb ->> 'allowed')::boolean and :'made'::jsonb ->> 'slug' ~ '^smalltown-isd-[0-9a-f]{4}$', 'Gina creates Smalltown ISD');
 select :'made'::jsonb ->> 'org' as gina_org \gset
 select t_ok(current_org() = :'gina_org', 'She is working in it');
+select name_cfo('Fay Chief', 'cfo@smalltown-isd.example');
 select t_ok(whoami() -> 'org' ->> 'name' = 'Smalltown ISD' and whoami() -> 'apps' = '["work_orders", "business_office"]'::jsonb, 'Its stacks are the ones she picked');
 select t_ok(jsonb_array_length(whoami() -> 'hats') = 2 and whoami() -> 'person' ->> 'title' = 'System Architect'
             and whoami() -> 'person' ->> 'name' = 'Gina Ortiz', 'She starts as the System Architect, with a second hat');
 select t_ok((select value #>> '{}' from settings where key = 'district_name') = 'Smalltown ISD'
             and (select value #>> '{}' from settings where key = 'demo_mode') = 'false', 'The district''s name is set and demo logins are off');
 select t_ok((select count(*) from roles) >= 5 and exists (select 1 from authority_rules), 'It starts with job titles and approval rules');
-select t_ok((select count(*) from work_orders) = 0 and (select count(*) from people) = 2, 'It starts empty: none of the other districts'' records');
+select t_ok((select count(*) from work_orders) = 0 and (select count(*) from people) = 3, 'It starts empty: none of the other districts'' records');
 select t_ok((select count(*) from org_units where kind = 'department') = 4
             and (select count(*) from role_assignments where role = 'Director') = 4, 'Each stack has its departments (Business and Finance: Purchasing, Accounts Payable, Payroll), run by her Director hat');
 select t_ok((select array_agg(id order by id) from org_units where kind = 'chief') = '{cao,cco,cfo,chro,coo,cos,cto}'

@@ -18,3 +18,4 @@ body.setup legend { padding: 0; margin-bottom: 12px; font-size: 1.05rem; }
 .setup td .btn, .setup td button { margin: 2px 0; }
 @media (max-width: 640px) { body.setup main { padding: 16px 12px; } .setup .pickgroup { grid-template-columns: 1fr; } }
 .setup .checkline { display: flex; flex-direction: row; align-items: center; gap: 10px; } .setup .checkline input { width: 20px; height: 20px; margin: 0; flex: none; }
+.cfonote[hidden], #cfoform [hidden] { display: none; }

@@ -55,6 +55,7 @@ insert into auth.users (id, email, email_confirmed_at, is_anonymous) values ('10
 select set_config('k12.org', '', false), set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-0000000000a1","is_anonymous":false,"app_metadata":{"provider":"google"},"email":"gina@smalltown-isd.example","user_metadata":{"full_name":"Gina Ortiz"}}', false);
 set role authenticated;
 select t_ok(t_allowed(create_organization('Smalltown ISD', '{campus,hr,business_office,governance}', true)), 'A district signs up beside the demo');
+select t_ok(t_allowed(name_cfo('Fay Chief', 'cfo@smalltown-isd.example')), 'and names its CFO');
 reset role;
 select t_ok(coalesce(string_agg(s.key, ', '), '') = '', 'Its settings start as the migrations wrote them, not as the demo answered them: ' || coalesce(string_agg(s.key, ', '), 'none differ'))
   from settings s join before_demo b on b.key = s.key join organizations o on o.id = s.org_id

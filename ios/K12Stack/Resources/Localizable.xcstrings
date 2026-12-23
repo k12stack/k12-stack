@@ -7672,6 +7672,146 @@
           }
         }
       }
+    },
+    "Your CFO": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su director financiero (CFO)"
+          }
+        }
+      }
+    },
+    "Use a made-up CFO": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar un CFO ficticio"
+          }
+        }
+      }
+    },
+    "Name your CFO": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre a su CFO"
+          }
+        }
+      }
+    },
+    "Name a different CFO": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombrar a otro CFO"
+          }
+        }
+      }
+    },
+    "Business and Finance turns on when your CFO is named. Everything else you picked is ready now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negocios y Finanzas se activa cuando se nombra al CFO. Todo lo demás que eligió ya está listo."
+          }
+        }
+      }
+    },
+    "Only the CFO changes the finance settings and the Board's purchase limit.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el CFO cambia los ajustes financieros y el límite de compras de la Junta."
+          }
+        }
+      }
+    },
+    "Who is it?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quién es?"
+          }
+        }
+      }
+    },
+    "Someone not here yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alguien que aún no está aquí"
+          }
+        }
+      }
+    },
+    "Someone on your staff list": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alguien de su lista de personal"
+          }
+        }
+      }
+    },
+    "I am the CFO": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yo soy el CFO"
+          }
+        }
+      }
+    },
+    "They sign in with this email.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión con este correo."
+          }
+        }
+      }
+    },
+    "Name the CFO": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombrar al CFO"
+          }
+        }
+      }
+    },
+    "Your CFO is named.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su CFO ya está nombrado."
+          }
+        }
+      }
+    },
+    "Business and Finance needs your CFO, who alone changes the finance settings. You name them on the next screen, and it turns on then.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negocios y Finanzas necesita a su CFO, la única persona que cambia los ajustes financieros. Lo nombra en la siguiente pantalla y entonces se activa."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

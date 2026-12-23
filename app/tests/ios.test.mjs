@@ -106,7 +106,7 @@ const MAY_CALL = [
   'start_load', 'add_load_rows', 'stop_load', 'my_loads', 'load_problems',
   // Start your district (0500, 0540 to 0545): the board, any file matched to our sheets by its column names and shapes
   // (never a value), a practice district, taking a load back, lists to send, work for another program, the API's settings.
-  'setup_board', 'save_setup_task', 'open_stack', 'add_stacks', 'turn_off_stack', 'start_practice', 'use_practice',
+  'setup_board', 'save_setup_task', 'open_stack', 'add_stacks', 'turn_off_stack', 'start_practice', 'name_cfo', 'set_setup_choice', 'use_practice',
   'load_sample', 'made_up_papers', 'made_up_rows', 'setup_hint', 'match_file', 'save_match', 'setup_import', 'recent_loads', 'undo_load', 'my_exports',
   'export_list', 'export_history', 'hand_over_list', 'mark_handed', 'answer_hand_over', 'take_in_hand_overs',
   'api_screen', 'set_api', 'set_api_stack', 'set_api_person', 'make_api_key', 'answer_api_key', 'cancel_api_key',

@@ -44,13 +44,38 @@ async function starting(me) {
   shell(me, head('Start your district', 'Start with one thing or all of it. Every stack works by itself, and you can add the rest whenever you are ready.') +
     `<div class="notice" style="border-color:var(--brand);background:var(--brand-subtle)"><b>This is a practice district.</b> Only you can see it, it uses made-up data, and it is deleted after 7 days. ${state_.state === 'open' || state_.state === 'invited' ? 'Your real district starts from <a href="#/start">Sign in</a>.' : 'Real districts can\'t start here yet.'} A file you try is read on your device and is never sent.</div>
     <form id="new" class="card"><fieldset><legend><b>What do you want to do first?</b> Pick as many as you like.</legend><div class="pickgroup">${names.filter(n => by[n.app_id]).map(n =>
-      `<label class="pick"><input type="checkbox" name="s" value="${n.app_id}"><span><b>${esc(by[n.app_id].want)}</b><small>${esc(n.name)}</small></span></label>`).join('')}</div></fieldset>
+      `<label class="pick"><input type="checkbox" name="s" value="${n.app_id}"><span><b>${esc(by[n.app_id].want)}</b><small>${esc(n.name)}</small></span></label>`).join('')}</div><p class="notice cfonote" hidden>${CFO_SAYS}</p></fieldset>
       <p><label>Name your practice district<input name="name" required minlength="2" maxlength="108" placeholder="Smalltown ISD" autocomplete="off"></label></p>
       <p><button class="primary big">Start</button> <a class="btn ghost" href="#/">Back to the demo</a></p></form>`);
+  cfoNote($('#new'), 's');
   $('#new').addEventListener('submit', async e => { e.preventDefault(); const f = new FormData(e.target), s = f.getAll('s'), go = e.target.querySelector('button');
     if (!s.length) return toast('Pick at least one thing to do.', 'bad');
     go.disabled = true; go.textContent = 'Starting…';
     try { await rpc('start_practice', { p_name: f.get('name'), p_stacks: s }); location.hash = '#/setup'; } catch (err) { go.disabled = false; go.textContent = 'Start'; say(err); } });
+}
+
+// ---------- the CFO (0549) ----------
+/** What a starting form says while Business and Finance is picked. */
+export const cfoNote = (form, name) => { const n = form.querySelector('.cfonote'), show = () => { n.hidden = !form.querySelector(`input[name=${name}][value=business_office]:checked`); }; form.addEventListener('change', show); show(); };
+export const CFO_SAYS = 'Business and Finance needs your CFO, who alone changes the finance settings. You name them on the next screen, and it turns on then.';
+const cfoCard = (me, b) => { const c = b.cfo; if (!c) return '';
+  const why = c.waits ? 'Business and Finance turns on when your CFO is named. Everything else you picked is ready now.' : c.name ? '' : 'You can wait until you add Business and Finance. The finance settings in your other stacks stay as they are until then.';
+  if (c.name) return `<details class="card" id="cfo"><summary><b>Your CFO is ${esc(c.name)}</b><div class="small">Only the CFO changes the finance settings and the Board's purchase limit.</div></summary>${me.org?.practice ? '' : cfoForm(b)}</details>`;
+  return `<details class="card" id="cfo" ${c.waits ? 'open' : ''}><summary><b>Name your CFO</b> ${c.waits ? pill('Needed', 'warn') : ''}<div class="small">Only the CFO changes the finance settings and the Board's purchase limit.</div></summary><p>${why}</p>${me.org?.practice
+    ? '<p>A practice district uses a made-up CFO, and you can act as them.</p><p><button class="primary" id="cfo_made">Use a made-up CFO</button></p>' : cfoForm(b)}</details>`; };
+const cfoForm = b => `<form id="cfoform"><fieldset><legend>Who is it?</legend><label><input type="radio" name="how" value="new" checked> Someone not here yet</label>
+    ${b.helpers?.length ? '<label><input type="radio" name="how" value="staff"> Someone on your staff list</label>' : ''}<label><input type="radio" name="how" value="me"> I am the CFO</label></fieldset>
+  <div data-how="new"><label>Name<input name="name" maxlength="120" autocomplete="off"></label><label>Work email<input name="email" type="email" maxlength="200" autocomplete="off"></label><p class="small muted">They sign in with this email.</p></div>
+  ${b.helpers?.length ? `<div data-how="staff" hidden><label>Who<select name="who"><option value="">Choose</option>${b.helpers.map(h => `<option value="${h.id}">${esc(h.name)}${h.title ? `, ${esc(h.title)}` : ''}</option>`).join('')}</select></label></div>` : ''}
+  <p><button class="primary">Name the CFO</button></p></form>`;
+function wireCfo(me, again) {
+  const go = async (name = null, email = null, isMe = false, person = null) => { try { const r = await rpc('name_cfo', { p_name: name, p_email: email, p_me: isMe, p_person: person }); toast(r.say, 'ok'); await state0(me); await again(); } catch (e) { say(e); } };
+  $('#cfo_made')?.addEventListener('click', () => go());
+  const f = $('#cfoform'); if (!f) return; const how = () => new FormData(f).get('how');
+  f.addEventListener('change', () => f.querySelectorAll('[data-how]').forEach(d => { d.hidden = d.dataset.how !== how(); }));
+  f.addEventListener('submit', async e => { e.preventDefault(); const d = new FormData(f), h = how();
+    if (h === 'staff' && !d.get('who')) return toast('Choose someone on your staff list.', 'bad');
+    await (h === 'me' ? go(null, null, true) : h === 'staff' ? go(null, null, false, d.get('who')) : go(d.get('name'), d.get('email'))); });
 }
 
 // ---------- the board ----------
@@ -74,10 +99,11 @@ async function board(me) {
       ${table(s.edges, [{ h: 'When', k: 'when' }, { h: 'Goes out', html: e => e.on ? `<span class="muted">To ${esc(e.needs)}, by itself</span>` : esc(e.out || '') }, { h: 'Comes back', html: e => e.on ? '' : esc(e.back || '') }], { search: false })}
       <p><button class="primary" data-open="${s.app}">${s.opened_at ? 'Open the stack' : 'Open it to your people'}</button> <a class="btn ghost" href="#/setup/lists/${s.app}">Lists to send</a> <a class="btn ghost" href="#/setup/send/${s.app}">Work for another program</a>
         ${b.lead ? `<button class="ghost" data-off="${s.app}">Turn this stack off</button>` : ''}</p></details>`; };
-  shell(me, head('Set up your district', `${esc(b.district || me.org?.name || '')}. Load what you have, in any order. Skip what you don't need. Nothing here has to be finished today.`) + nav + b.stacks.map(stack).join('') +
+  shell(me, head('Set up your district', `${esc(b.district || me.org?.name || '')}. Load what you have, in any order. Skip what you don't need. Nothing here has to be finished today.`) + nav + (b.cfo?.waits ? cfoCard(me, b) : '') + b.stacks.map(stack).join('') + (b.cfo?.waits ? '' : cfoCard(me, b)) +
     (b.off?.length ? `<details class="card" ${b.stacks.length ? '' : 'open'}><summary><b>Add a stack</b><div class="small">Up to the full product, whenever you want it.</div></summary><form id="add"><div class="pickgroup">${b.off.map(o => `<label class="pick"><input type="checkbox" name="s" value="${o.app}"><span><b>${esc(o.name)}</b><small>${esc(o.want)}${o.was_on ? ' It was on before; everything it had is still there.' : ''}</small></span></label>`).join('')}</div><p><button class="primary">Add</button></p></form></details>` : '') + '<div id="recent"></div>');
   document.querySelectorAll('details[data-stack]').forEach(d => d.addEventListener('toggle', () => { if (d.open) sessionStorage.setItem('k12.setup', d.dataset.stack); }));
   const again = () => board(me).catch(say);
+  wireCfo(me, again);
   bind('[data-state]', 'click', async (e, x) => { const [app, kind, st] = x.dataset.state.split('|'); try { await rpc('save_setup_task', { p_app: app, p_kind: kind, p_state: st }); await again(); } catch (err) { say(err); } });
   bind('[data-give]', 'click', (e, x) => { const [app, kind] = x.dataset.give.split('|');
     if (!b.helpers?.length) return toast('Load your staff first. Then a sheet can be given to someone.', 'bad');
@@ -85,7 +111,7 @@ async function board(me) {
       <label>By<input type="date" name="due"></label><label>Note<input name="note" maxlength="500"></label><p><button class="primary">Give it</button></p></form>`, d => d.querySelector('#give').addEventListener('submit', async ev => { ev.preventDefault(); const f = new FormData(ev.target);
       try { await rpc('save_setup_task', { p_app: app, p_kind: kind, p_person: f.get('who'), p_due: f.get('due') || null, p_note: f.get('note') || null }); closeDialog(); toast('They are told, with a link to this sheet.', 'ok'); await again(); } catch (err) { say(err); } })); });
   bind('[data-use]', 'click', async (e, x) => { const c = b.stacks.find(s => s.app === x.dataset.app).choices.find(y => y.key === x.dataset.use);
-    try { await asEither(me, () => rpc('set_setting', { p_key: c.key, p_value: c.recommend })); toast('Set.', 'ok'); await again(); } catch (err) { say(err); } });
+    try { await rpc('set_setup_choice', { p_key: c.key, p_value: c.recommend }); toast('Set.', 'ok'); await again(); } catch (err) { say(err); } });
   bind('[data-open]', 'click', async (e, x) => { const app = x.dataset.open; const { data, error } = await sb.rpc('open_stack', { p_app: app, p_anyway: false });
     if (error) return toast(plainError(error), 'bad');
     if (data.allowed) { location.hash = `#/${app}`; return; }
@@ -96,6 +122,7 @@ async function board(me) {
     openDialog(`Turn off ${c.name}?`, `<p>${esc(c.say)}</p>${c.handed_over.length ? `<p>These go to a list to send instead:</p><ul>${c.handed_over.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}<form id="off"><label>Why (kept on file)<input name="why" maxlength="300"></label><p><button class="primary">Turn it off</button></p></form>`, d => d.querySelector('#off').addEventListener('submit', async ev => { ev.preventDefault();
       try { await rpc('turn_off_stack', { p_app: app, p_why: new FormData(ev.target).get('why'), p_check: false }); closeDialog(); toast('It is off. Everything it had is kept.', 'ok'); await again(); } catch (err) { say(err); } })); } catch (err) { say(err); } });
   $('#add')?.addEventListener('submit', async e => { e.preventDefault(); const s = new FormData(e.target).getAll('s'); if (!s.length) return toast('Pick a stack.', 'bad');
+    if (s.includes('business_office') && b.cfo && !b.cfo.name) { $('#cfo').open = true; $('#cfo').scrollIntoView({ block: 'center' }); return toast('Name your CFO first. Business and Finance turns on after that.', 'bad'); }
     try { await rpc('add_stacks', { p_app_ids: s }); toast('Added.', 'ok'); state0(me); await again(); } catch (err) { say(err); } });
   recent($('#recent'));
 }

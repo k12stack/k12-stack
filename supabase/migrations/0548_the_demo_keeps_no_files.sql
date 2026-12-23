@@ -39,7 +39,7 @@ $$;
 create table made_up_files (sha256 text primary key check (sha256 ~ '^[0-9a-f]{64}$'), file text not null unique);
 alter table made_up_files enable row level security;
 create policy anyone_reads on made_up_files for select to authenticated, k12_app using (true);
-revoke all on made_up_files from anon, authenticated;
+revoke all on made_up_files from anon, authenticated, k12_app, service_role;
 grant select on made_up_files to authenticated, k12_app, service_role;
 -- One line for each file in app/samples (app/tests/demo-files.test.mjs compares them)
 insert into made_up_files (sha256, file) values

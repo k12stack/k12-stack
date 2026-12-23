@@ -92,6 +92,7 @@ struct SetupBoardView: View {
     @ViewBuilder private func content(_ board: SetupBoard) -> some View {
         if board.practice { PracticeSection() }
         SetupNote(problem: problem, done: note)
+        if let cfo = board.cfo, cfo.waits { cfoSection(cfo, board) }
         Section {
             if board.stacks.isEmpty {
                 Text("Nothing is waiting on you here.").foregroundStyle(.secondary)
@@ -108,6 +109,7 @@ struct SetupBoardView: View {
         } footer: {
             Text("Start with one. Load what it needs, and its people can start while you work on the next.")
         }
+        if let cfo = board.cfo, !cfo.waits { cfoSection(cfo, board) }
         Section("Files and lists") {
             NavigationLink { SetupFileView(kind: nil, app: nil) { await desk.load() } } label: { Label("Load a file you already have", systemImage: "doc.badge.plus") }
             NavigationLink { RecentLoadsView(kinds: nil) { await desk.load() } } label: { Label("Files loaded lately", systemImage: "clock.arrow.circlepath") }
@@ -139,6 +141,50 @@ struct SetupBoardView: View {
         }
     }
 
+    /// Business and Finance waits for a CFO, who alone changes the finance settings (0549).
+    @ViewBuilder private func cfoSection(_ cfo: SetupBoard.CFO, _ board: SetupBoard) -> some View {
+        Section {
+            if let name = cfo.name { LabeledContent("Your CFO", value: name) }
+            if board.practice {
+                if cfo.name == nil {
+                    Button("Use a made-up CFO") { Task { await nameCFO(.object([:])) } }
+                }
+            } else {
+                NavigationLink {
+                    NameCFOView(helpers: board.helpers) { say in
+                        problem = nil
+                        note = say
+                        await refresh()
+                    }
+                } label: {
+                    Label(cfo.name == nil ? "Name your CFO" : "Name a different CFO", systemImage: "person.badge.key")
+                }
+            }
+        } header: {
+            Text("Your CFO")
+        } footer: {
+            if cfo.waits {
+                Text("Business and Finance turns on when your CFO is named. Everything else you picked is ready now.")
+            } else {
+                Text("Only the CFO changes the finance settings and the Board's purchase limit.")
+            }
+        }
+    }
+
+    private func nameCFO(_ args: JSONValue) async {
+        note = nil
+        let (reply, why) = await SetupServer.ask(.name_cfo, args, patiently: true)
+        problem = why
+        guard why == nil else { return }
+        note = reply?["say"]?.string
+        await refresh()
+    }
+
+    private func refresh() async {
+        await desk.load()
+        await model.loadAreas()
+    }
+
     private func add(_ off: SetupBoard.Off) async {
         adding = off.app
         defer { adding = nil }
@@ -148,6 +194,83 @@ struct SetupBoardView: View {
         note = String(localized: "\(off.name) is on.")
         await desk.load()
         await model.loadAreas()
+    }
+}
+
+/// Someone new, someone on the staff list, or the person setting up.
+private struct NameCFOView: View {
+    let helpers: [SetupBoard.Helper]
+    let named: (String) async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var how = SetupBoard.CFOChoice.new
+    @State private var name = ""
+    @State private var email = ""
+    @State private var person = ""
+    @State private var working = false
+    @State private var problem: String?
+
+    private var args: JSONValue? { SetupBoard.cfoArgs(how, name: name, email: email, person: person) }
+
+    var body: some View {
+        Form {
+            GlassRows {
+                Section {
+                    Picker("Who is it?", selection: $how) {
+                        Text("Someone not here yet").tag(SetupBoard.CFOChoice.new)
+                        if !helpers.isEmpty { Text("Someone on your staff list").tag(SetupBoard.CFOChoice.staff) }
+                        Text("I am the CFO").tag(SetupBoard.CFOChoice.me)
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text("Who is it?")
+                } footer: {
+                    Text("Only the CFO changes the finance settings and the Board's purchase limit.")
+                }
+                if how == .new {
+                    Section {
+                        TextField("Name", text: $name).textInputAutocapitalization(.words).autocorrectionDisabled()
+                        TextField("Work email", text: $email)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    } footer: {
+                        Text("They sign in with this email.")
+                    }
+                }
+                if how == .staff {
+                    Section {
+                        Picker("Who", selection: $person) {
+                            Text("Choose").tag("")
+                            ForEach(helpers) { helper in
+                                Text(verbatim: helper.title.isEmpty ? helper.name : "\(helper.name), \(helper.title)").tag(helper.id)
+                            }
+                        }
+                    }
+                }
+                SetupNote(problem: problem)
+                Section {
+                    Button("Name the CFO") { Task { await save() } }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(working || args == nil)
+                }
+            }
+        }
+        .glassList()
+        .navigationTitle("Name your CFO")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func save() async {
+        guard let args else { return }
+        working = true
+        defer { working = false }
+        let (reply, why) = await SetupServer.ask(.name_cfo, args, patiently: true)
+        problem = why
+        guard why == nil else { return }
+        await named(reply?["say"]?.string ?? String(localized: "Your CFO is named."))
+        dismiss()
     }
 }
 
@@ -311,7 +434,7 @@ struct SetupStackView: View {
         working = true
         defer { working = false }
         note = nil
-        problem = await SetupServer.ask(.set_setting, StackSettings.saveArgs(key: choice.setting.key, value: value)).problem
+        problem = await SetupServer.ask(.set_setup_choice, StackSettings.saveArgs(key: choice.setting.key, value: value)).problem
         if problem == nil { note = String(localized: "\(choice.setting.label) is saved.") }
         await desk.load()
     }

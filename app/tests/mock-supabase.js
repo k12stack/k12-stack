@@ -58,6 +58,7 @@ export function createClient() {
       remove: async paths => { window.__calls.push({ fn: 'storage.remove', params: { bucket, paths } }); return { data: paths.map(name => ({ name })), error: null }; },
       createSignedUrl: async path => ({ data: { signedUrl: '#' + path }, error: null }) }) },
     auth: {
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon' } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
       signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
@@ -98,6 +99,8 @@ export function createClient() {
       if (fn === 'stop_architect') { window.__arch = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'my_organizations') return { data: pilot.org ? [{ id: 'org1', name: pilot.org.name, role: 'owner' }] : [], error: null };
       if (fn === 'create_organization') { pilot.org = { id: 'org1', name: params.p_name, kind: 'district' }; pilot.apps = params.p_stacks; return { data: { allowed: true, org: 'org1' }, error: null }; }
+      if (fn === 'setup_board') return { data: { allowed: true, lead: true, district: pilot.org?.name, practice: false, cfo: { name: pilot.cfo || null, waits: !pilot.cfo }, stacks: [], off: [], helpers: [] }, error: null };
+      if (fn === 'name_cfo') { pilot.cfo = params.p_name; return { data: { allowed: true, name: params.p_name, turned_on: true, say: 'Your CFO is named, and Business and Finance is on.' }, error: null }; }
       if (fn === 'switch_hat') { pilot.hat = params.p_person; return { data: { allowed: true }, error: null }; }
       if (fn === 'add_stacks') { pilot.apps = [...pilot.apps, ...params.p_app_ids]; return { data: { allowed: true }, error: null }; }
       // Large files (0356)

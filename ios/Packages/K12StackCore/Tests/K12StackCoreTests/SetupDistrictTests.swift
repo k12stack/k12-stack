@@ -136,4 +136,15 @@ final class SetupDistrictTests: XCTestCase {
         XCTAssertEqual(calls.first?.rows, 40)
         XCTAssertEqual(calls.first?.what, "Buildings and equipment")
     }
+
+    func testTheCFO() throws {
+        let waiting = SetupBoard(json: json(#"{"allowed": true, "lead": true, "stacks": [], "cfo": {"name": null, "waits": true}}"#))
+        XCTAssertEqual(waiting.cfo, SetupBoard.CFO(name: nil, waits: true))
+        XCTAssertNil(SetupBoard(json: json(#"{"allowed": true, "stacks": [], "cfo": null}"#)).cfo, "A district that was here before names its chiefs on the org chart")
+        XCTAssertNil(SetupBoard.cfoArgs(.new, name: "Rae Ortiz", email: "rae"))
+        XCTAssertNil(SetupBoard.cfoArgs(.staff))
+        XCTAssertEqual(SetupBoard.cfoArgs(.new, name: " Rae Ortiz ", email: "rae@one.example"), json(#"{"p_name": "Rae Ortiz", "p_email": "rae@one.example"}"#))
+        XCTAssertEqual(SetupBoard.cfoArgs(.staff, person: "p1"), json(#"{"p_person": "p1"}"#))
+        XCTAssertEqual(SetupBoard.cfoArgs(.me), json(#"{"p_me": true}"#))
+    }
 }
