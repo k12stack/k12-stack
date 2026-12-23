@@ -666,7 +666,21 @@ struct FormVersionView: View {
     }
 
     private func submit(_ version: DistrictForms.Version) async {
-        await run(.submit_form, .object(["p_version": .string(version.version)]), "Sent. A second person in the department approves it.")
+        working = true
+        defer { working = false }
+        do {
+            let reply = try await Backend.shared.call(.submit_form, .object(["p_version": .string(version.version)]))
+            let result = CampusScreens.outcome(reply, DistrictForms.submittedWords(reply))
+            if result.ok {
+                done = result.words
+                problem = nil
+                await load()
+            } else {
+                problem = result.words
+            }
+        } catch {
+            problem = Assistant.message(error)
+        }
     }
 
     private func decide(_ version: DistrictForms.Version, approve: Bool) async {

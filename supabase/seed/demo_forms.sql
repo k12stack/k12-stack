@@ -50,7 +50,7 @@ begin
      {"id": "lunch", "kind": "choice", "label": "What will your student eat?", "required": true, "choices": ["School lunch", "Lunch from home"]}]},
     {"title": "Keeping your student well", "questions": [
      {"id": "medicine", "kind": "yesno", "label": "Does your student need medicine during the trip?", "required": true},
-     {"id": "medicine_what", "kind": "long", "label": "What medicine, and when?", "required": true, "help": "The nurse and the teacher read this.", "show_if": {"q": "medicine", "is": "Yes"}},
+     {"id": "medicine_what", "kind": "long", "label": "What medicine, and when?", "required": true, "help": "The teacher and the principal read this.", "show_if": {"q": "medicine", "is": "Yes"}},
      {"id": "ride", "kind": "short", "label": "A phone number for the day of the trip"}]}]';
   insert into forms (id, unit, title, made_by, made_at, org_id) values (trip, 'campus_rbe', 'Grade 3 science museum trip', teacher, now() - interval '6 days', t);
   insert into form_versions (id, form, no, status, title, intro, audience, consent, opens_on, closes_on, family_to, classes, sections, flags, sha256, made_by, made_at, decided_by, decided_at, org_id)

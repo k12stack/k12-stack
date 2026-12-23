@@ -53,7 +53,7 @@ select save_form(null, jsonb_build_object('unit', 'campus_rbe', 'title', 'Garden
   'sections', '[{"title": "S", "questions": [{"id": "shoes", "kind": "yesno", "label": "Old shoes at home?", "required": true}, {"id": "which", "kind": "short", "label": "Which size do you need?", "required": true, "show_if": {"q": "shoes", "is": "No"}}, {"id": "allergy", "kind": "long", "label": "Any allergies?"}]}]'::jsonb)) as r \gset
 select :'r'::jsonb ->> 'version' as gv, :'r'::jsonb ->> 'form' as gf \gset
 select t_ok(jsonb_array_length(:'r'::jsonb -> 'flags') = 1 and :'r'::jsonb -> 'flags' -> 0 ->> 'why' = 'Health', 'The allergy question is flagged for the approver');
-select t_ok(t_allowed(submit_form(:'gv')) and (submit_form(:'gv') ->> 'reason') like '%already been sent%', 'The teacher sends it for approval, once');
+select t_ok((submit_form(:'gv') ->> 'told')::int > 0 and (submit_form(:'gv') ->> 'reason') like '%already been sent%', 'The teacher sends it for approval, once, and someone is told');
 select t_ok(fo_why(decide_form(:'gv', true, null, true)) like 'You wrote this form%', 'and can''t approve it');
 select fo_as('campus_counselor');
 select t_ok(not t_allowed(decide_form(:'gv', true, null, true)), 'A counselor isn''t a second person');
