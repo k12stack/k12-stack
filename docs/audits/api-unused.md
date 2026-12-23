@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-353 functions:
+362 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -77,13 +77,16 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `capital_app_project`
 - `capital_app_projects`
 - `capital_app_rfis`
+- `change_po_lines`
 - `check_investment`
 - `chief_head_over`
 - `classify_ai_interaction`
 - `classify_record`
 - `classify_records`
 - `clear_my_location`
+- `close_po_rest`
 - `co_cap_problem`
+- `code_requisition_lines`
 - `communications_app_screen`
 - `compare_pay_run`
 - `complete_assignment`
@@ -129,6 +132,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `enter_grievance`
 - `enter_grievance_appeal`
 - `enter_inbox_invoice`
+- `enter_invoice_lines`
 - `er_staff`
 - `execute_destruction`
 - `extend_hold_scope`
@@ -220,6 +224,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `on_task`
 - `open_age18_reviews`
 - `open_closed_paper`
+- `order_lines`
 - `parent_permissions`
 - `payroll_app`
 - `payroll_manager`
@@ -244,6 +249,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `public_grievance_guide`
 - `public_policies`
 - `public_policy`
+- `purchase_split_note`
 - `purchase_thresholds_for`
 - `reads_all`
 - `receipt_account_check`
@@ -256,6 +262,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `record_maybe`
 - `record_notice_ok`
 - `record_notice_pass`
+- `record_return`
 - `record_training`
 - `recurring_not_posted`
 - `refund_effect`
@@ -287,6 +294,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `resolve_age18_review`
 - `resolve_sync_conflict`
 - `restrict_contact`
+- `resubmit_requisition_lines`
 - `retainage_held`
 - `retire_curriculum_item`
 - `return_inbox_invoice`
@@ -336,6 +344,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `step_aside_from_grievance`
 - `student_campus_scope`
 - `student_schedule`
+- `submit_requisition_lines`
 - `technology_app_automations`
 - `technology_app_overview`
 - `technology_app_plan_lines`

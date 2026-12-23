@@ -5435,5 +5435,104 @@
     "example": "WF-2291"
    }
   ]
+ },
+ {
+  "kind": "open_order_lines",
+  "title": "Open orders, line by line",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "Orders still open in the system the district is leaving, one row for each line. Rows with the same order number make one order, and its amount is what its lines add up to. Give only what is still to be paid for. Each line is set aside in its own account this fiscal year, and one order's accounts are all in one fund. An order is loaded here or on Open purchase orders, not both. Load vendors, the chart of accounts and contracts first.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The order number in the old system, the same on each of its lines.",
+    "example": "P2026-01190"
+   },
+   {
+    "name": "line",
+    "required": true,
+    "type": "number",
+    "help": "The line's number on that order: 1, 2, 3.",
+    "example": "1"
+   },
+   {
+    "name": "vendor_key",
+    "required": true,
+    "type": "vendor number",
+    "help": "",
+    "example": "V-1001"
+   },
+   {
+    "name": "department",
+    "required": true,
+    "type": "org unit id",
+    "help": "The department that placed the order.",
+    "example": "maintenance"
+   },
+   {
+    "name": "description",
+    "required": true,
+    "type": "text",
+    "help": "What it is.",
+    "example": "Air filter 20 x 25 x 2"
+   },
+   {
+    "name": "quantity",
+    "required": true,
+    "type": "number",
+    "help": "How many are still to be paid for.",
+    "example": "40"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "Each, box, case. Blank means each.",
+    "example": "each"
+   },
+   {
+    "name": "unit_price",
+    "required": true,
+    "type": "number",
+    "help": "The price of one.",
+    "example": "6.25"
+   },
+   {
+    "name": "account_key",
+    "required": true,
+    "type": "account key",
+    "help": "",
+    "example": "SUP"
+   },
+   {
+    "name": "deliver_to",
+    "required": false,
+    "type": "location key",
+    "help": "The campus or building it goes to.",
+    "example": "RBE"
+   },
+   {
+    "name": "received",
+    "required": false,
+    "type": "number",
+    "help": "How many of them have already come in. Blank means none.",
+    "example": "0"
+   },
+   {
+    "name": "issued_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-04"
+   },
+   {
+    "name": "contract_key",
+    "required": false,
+    "type": "contract number",
+    "help": "",
+    "example": ""
+   }
+  ]
  }
 ]
