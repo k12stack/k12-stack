@@ -602,7 +602,7 @@ insert into app_menu_screens (stack, screen, needs) values
   ('campus', 'Legal holds', array['part:custodian']::text[]),
   ('governance', 'Records', array['part:staff', 'part:cabinet', 'part:counsel']::text[]),
   ('governance', 'Legal holds', array['part:counsel']::text[]);
-select _register_app_screen('campus', 'Legal holds', 'Employee', 'Legal holds', 'lock.shield', '_campus_app_may(text,text)', 47);
+select _register_app_screen('campus', 'Legal holds', 'Employee', 'Legal holds', 'lock.shield', '_campus_app_may(text,text)', 66);
 select _register_app_screen('governance', 'Records', 'Board and Governance', 'Records and retention', 'archivebox', '_app_menu_may(text,text)', 170);
 select _register_app_screen('governance', 'Legal holds', 'Board and Governance', 'Legal holds', 'lock.shield', '_app_menu_may(text,text)', 175);
 

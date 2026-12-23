@@ -861,7 +861,7 @@ end $$;
 insert into app_menu_screens (stack, screen, needs) values
   ('campus', 'Grievances', array['part:hearer']::text[]),
   ('governance', 'Grievances', array['part:manager', 'part:counsel']::text[]);
-select _register_app_screen('campus', 'Grievances', 'Employee', 'Grievances to hear', 'person.wave.2', '_campus_app_may(text,text)', 46);
+select _register_app_screen('campus', 'Grievances', 'Employee', 'Grievances to hear', 'person.wave.2', '_campus_app_may(text,text)', 64);
 select _register_app_screen('governance', 'Grievances', 'Board and Governance', 'Grievances', 'person.wave.2', '_app_menu_may(text,text)', 115);
 
 do $$ declare f regprocedure; begin

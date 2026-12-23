@@ -479,7 +479,7 @@ end $$;
 insert into app_menu_screens (stack, screen, needs) values
   ('campus', 'District policies', array[]::text[]),
   ('governance', 'Closed papers', array['part:manager']::text[]);
-select _register_app_screen('campus', 'District policies', 'Employee', 'District policies', 'books.vertical', '_campus_app_may(text,text)', 45);
+select _register_app_screen('campus', 'District policies', 'Employee', 'District policies', 'books.vertical', '_campus_app_may(text,text)', 62);
 select _register_app_screen('governance', 'Closed papers', 'Board and Governance', 'Closed-session papers', 'lock.doc.fill', '_app_menu_may(text,text)', 95);
 
 revoke all on function _gov_docs_with_files(jsonb), _gov_file_name(text, text), _gov_packet_paper(uuid, uuid), trustee_paper(text, uuid, uuid), board_paper(uuid, uuid), trustee_file_access(text),
