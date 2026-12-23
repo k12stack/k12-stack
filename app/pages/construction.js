@@ -107,7 +107,7 @@ export function payAppTable(pas, ccs, inv, P, { project = true } = {}) {
 
 // ---------- a contract ----------
 // Where Purchasing is on, the contract is already on its list; where it is off, Construction records it here (0512)
-export async function newContract(project, lineOpts) {
+export async function newContract(project, lineOpts, save = act) {
   if (!lineOpts.length) return toast('Set a budget line on this project first. A contract is committed against one.', 'bad');
   const buying = stackOn('business_office'), known = buying ? await sel('records', 'key,name', q => q.eq('kind', 'contract').order('name')) : [];
   if (buying && !known.length) return toast('Purchasing loads the contract first. Then set it up on this project.', 'bad');
@@ -118,16 +118,16 @@ export async function newContract(project, lineOpts) {
     { name: 'rt', label: 'Retainage percent', type: 'number', step: '0.01', min: 0, value: '5' }, { name: 'l', label: 'Budget line', type: 'select', options: lineOpts, full: true },
     ...(buying ? [] : [{ name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true }, { name: 'b', label: 'Board action that approved it', required: true, full: true, placeholder: 'Minutes 2026-08-13, item 11' }])],
     'Set up the contract', f => { const [cc, fund] = f.l.split('|');
-      act('set_up_contract', { p_project: project.id, p_contract_number: f.k, p_vendor_name: f.v || null, p_kind: f.kd, p_amount: +f.m, p_retainage_pct: +f.rt || 0, p_cost_code: cc, p_fund: fund, p_starts: f.s || null, p_ends: f.e || null, p_board_action: f.b || null },
+      save('set_up_contract', { p_project: project.id, p_contract_number: f.k, p_vendor_name: f.v || null, p_kind: f.kd, p_amount: +f.m, p_retainage_pct: +f.rt || 0, p_cost_code: cc, p_fund: fund, p_starts: f.s || null, p_ends: f.e || null, p_board_action: f.b || null },
         r => `${r?.id || 'The contract'} is set up. Open it under Contracts to enter its schedule of values.`); },
     'The amount is committed against the budget line. Change orders and pay applications start from here.');
 }
 /** The lines a contractor bills against. They must add up to the contract; the server checks again. */
 export async function sovDialog(c, lines, after) {
   const codes = await sel('cost_codes', 'code,name', q => q.order('code'));
-  const row = (l = {}) => `<tr><td><input name="d" aria-label="Line" value="${esc(l.description || '')}" placeholder="Mobilization"></td>
-    <td><select name="k" aria-label="Cost code">${codes.map(x => `<option value="${esc(x.code)}" ${x.code === (l.cost_code || c.cost_code) ? 'selected' : ''}>${esc(x.code)} ${esc(x.name)}</option>`).join('')}</select></td>
-    <td><input name="v" aria-label="Value" type="number" step="0.01" min="0" value="${esc(l.scheduled_value ?? '')}" style="min-width:120px"></td></tr>`;
+  const row = (l = {}) => `<tr><td><input name="d" aria-label="Line" style="width:100%;min-width:120px" value="${esc(l.description || '')}" placeholder="Mobilization"></td>
+    <td><select name="k" aria-label="Cost code" style="width:130px;min-width:0">${codes.map(x => `<option value="${esc(x.code)}" ${x.code === (l.cost_code || c.cost_code) ? 'selected' : ''}>${esc(x.code)} ${esc(x.name)}</option>`).join('')}</select></td>
+    <td><input name="v" aria-label="Value" type="number" step="0.01" min="0" value="${esc(l.scheduled_value ?? '')}" style="width:110px;min-width:0"></td></tr>`;
   openDialog(`Schedule of values: ${c.id}`, `<p class="muted">List the lines of the contract. They add up to ${money(c.original_amount, true)} before the first pay application. To load a long one, use Schedule of values on Import.</p>
     <form id="sovf"><div class="tablewrap"><table><thead><tr><th scope="col">Line</th><th scope="col">Cost code</th><th scope="col">Value</th></tr></thead><tbody>${(lines.length ? lines : [{}, {}, {}, {}]).map(row).join('')}</tbody></table></div>
     <p id="sovleft" role="status" aria-live="polite"></p>
@@ -195,7 +195,7 @@ export const constructionPages = {
       sel('invoices', 'id,status', q => q.eq('category', 'Construction pay application')), peopleNames()]);
     const I = Object.fromEntries(inv.map(i => [i.id, i.status]));
     const ap = stackOn('business_office'), unpaid = pas.filter(p => ap ? p.invoice && I[p.invoice] !== 'Paid' : p.status === 'Approved');
-    main().innerHTML = head('Pay applications', 'Contractor billing against the schedule of values. Construction certifies the work is in place, the director approves, and ' + (ap ? 'the pay application becomes an Accounts Payable invoice' : 'your finance office pays it. Record the payment here') + ' with its prompt-payment date (Gov’t Code 2251.021).',
+    main().innerHTML = head('Pay applications', 'Contractor billing against the schedule of values. Construction certifies the work is in place, the director approves, and ' + (ap ? 'the pay application becomes an Accounts Payable invoice with its prompt-payment date (Gov’t Code 2251.021).' : 'your finance office pays it by its prompt-payment date (Gov’t Code 2251.021). Record the payment here.'),
         '<button class="primary" id="new">New pay application</button>' + (!ap && unpaid.length ? '<button class="ghost" id="topay">Download what to pay</button>' : '')) +
       kpis([{ label: 'To certify', value: pas.filter(p => p.status === 'Submitted').length, tone: 'warn' }, { label: 'To approve', value: pas.filter(p => p.status === 'Certified').length, tone: 'warn' },
             { label: ap ? 'In Accounts Payable' : 'Waiting to be paid', value: unpaid.length, sub: money(unpaid.reduce((a, p) => a + +p.amount_due, 0)) },

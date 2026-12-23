@@ -36,6 +36,8 @@ import { TIME } from './time-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
 
 export const RPC = {
+  parts_desk: { kept_by: 'Purchasing', may: false },   // 0510: the demo runs Purchasing, so the shelf is theirs
+  ss_no_campus: false,                                 // 0514
   ...SIS,
   ...ENERGY,
   ...PLANNING,

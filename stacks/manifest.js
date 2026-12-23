@@ -185,11 +185,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "assets",
-        "inspection_points",
-        "records"
-      ],
+      "importKinds": ["assets", "inspection_points", "records", "work_orders", "inventory"],
       "settingsCategories": [
         "Facilities"
       ],
@@ -253,11 +249,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "venues",
-        "blackouts",
-        "reservations"
-      ],
+      "importKinds": ["venues", "blackouts", "reservations", "rental_groups", "rental_equipment", "rental_payments"],
       "settingsCategories": [
         "Facility Rentals"
       ],
@@ -315,10 +307,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "capital_projects",
-        "project_budgets"
-      ],
+      "importKinds": ["capital_projects", "project_budgets", "capital_programs", "funding_sources", "bond_sales", "cost_codes", "construction_contracts", "schedule_of_values", "project_spending", "pay_app_payments"],
       "settingsCategories": [
         "Capital",
         "Capital Projects"
@@ -373,16 +362,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "utility_providers",
-        "energy_sites",
-        "utility_accounts",
-        "utility_meters",
-        "utility_bills",
-        "energy_equipment",
-        "energy_budgets",
-        "weather_days"
-      ],
+      "importKinds": ["utility_providers", "energy_sites", "utility_accounts", "utility_meters", "utility_bills", "energy_equipment", "energy_budgets", "weather_days", "utility_bill_payments", "meter_readings"],
       "settingsCategories": [
         "Energy"
       ],
@@ -447,13 +427,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "transportation_vehicles",
-        "transportation_stops",
-        "transportation_runs",
-        "transportation_drivers",
-        "transportation_riders"
-      ],
+      "importKinds": ["transportation_vehicles", "transportation_stops", "transportation_runs", "transportation_drivers", "transportation_riders", "driver_credentials", "transportation_depots", "transportation_bell_times", "transportation_checklist"],
       "settingsCategories": [
         "Transportation"
       ],
@@ -526,9 +500,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "safety_doors"
-      ],
+      "importKinds": ["safety_doors", "safety_campuses", "safety_equipment", "safety_drills"],
       "settingsCategories": [
         "Safety and Security"
       ],

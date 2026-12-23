@@ -4,6 +4,8 @@ import { constructionPages, contracts, contractDialog, changeOrderTable, bindCha
 
 const PHASES = ['Planning', 'Design', 'Procurement', 'Construction', 'Closeout', 'Complete'];
 let openProject = null, detailTab = 'Budget', keepOpen = false;
+// Saved from inside a project: stay on it
+const stay = async (...a) => { keepOpen = true; const r = await act(...a); if (!r) keepOpen = false; return r; };
 const DETAIL_TABS = ['Budget', 'Contracts', 'Change orders', 'Pay applications', 'RFIs and submittals'];
 const strip = s => String(s || '').replace(' (demo)', '').replace(' (synthetic)', '');
 
@@ -53,24 +55,24 @@ async function projectDetail(id) {
   bind('#line', 'click', () => formDialog('Set a budget line', [
     { name: 'c', label: 'Cost code', type: 'select', options: codeOpts }, { name: 'f', label: 'Funding source', type: 'select', options: fundOpts },
     { name: 'm', label: 'Budget for this line', type: 'number', step: '0.01', min: 0, required: true }, { name: 'r', label: 'Reason', required: true, full: true, placeholder: 'Original budget' }],
-    'Set the budget', f => act('set_project_budget', { p_project: id, p_cost_code: f.c, p_fund: f.f, p_amount: +f.m, p_reason: f.r }, 'Budget set'),
+    'Set the budget', f => stay('set_project_budget', { p_project: id, p_cost_code: f.c, p_fund: f.f, p_amount: +f.m, p_reason: f.r }, 'Budget set'),
     funds.length ? 'A line can’t go below what is already committed, and all the lines from a source can’t go over what it was authorized.' : 'Add a funding source on Funding first.'));
-  bind('#newcc', 'click', () => newContract(p, lineOpts));
+  bind('#newcc', 'click', () => newContract(p, lineOpts, stay));
   bind('#spend', 'click', () => formDialog('Record spending from your finance program', [
     { name: 'l', label: 'Budget line', type: 'select', options: lineOpts, full: true }, { name: 'm', label: 'Amount', type: 'number', step: '0.01', required: true }, { name: 'd', label: 'Paid on', type: 'date', required: true },
     { name: 'r', label: 'Check, voucher or journal number', required: true, full: true }],
-    'Record it', f => { const [cc, fund] = f.l.split('|'); act('record_project_spending', { p_project: id, p_cost_code: cc, p_fund: fund, p_amount: +f.m, p_paid_on: f.d, p_reference: f.r }, r => r?.already ? 'That one was already on file.' : 'Spending recorded'); },
+    'Record it', f => { const [cc, fund] = f.l.split('|'); stay('record_project_spending', { p_project: id, p_cost_code: cc, p_fund: fund, p_amount: +f.m, p_paid_on: f.d, p_reference: f.r }, r => r?.already ? 'That one was already on file.' : 'Spending recorded'); },
     'For a contractor’s pay application, open Pay applications and press Record the payment. To load many at once, use Project spending from finance on Import.'));
   bind('#xfer', 'click', () => formDialog('Transfer budget between cost codes', [
     { name: 'f', label: 'From cost code', type: 'select', options: lines.map(l => l.cost_code) }, { name: 't', label: 'To cost code', type: 'select', options: codes.map(c => ({ value: c.code, label: `${c.code} ${c.name}` })) },
     { name: 'fund', label: 'Funding source', type: 'select', options: [...new Set(lines.map(l => l.funding_source))] }, { name: 'm', label: 'Amount', type: 'number', required: true },
     { name: 'r', label: 'Reason', required: true, full: true }], 'Transfer',
-    f => act('transfer_project_budget', { p_project: id, p_from_code: f.f, p_to_code: f.t, p_fund: f.fund, p_amount: +f.m, p_reason: f.r }, 'Budget transferred'),
+    f => stay('transfer_project_budget', { p_project: id, p_from_code: f.f, p_to_code: f.t, p_fund: f.fund, p_amount: +f.m, p_reason: f.r }, 'Budget transferred'),
     'Transfers stay within one funding source (bond money stays with its proposition) and can’t take a line below what is already committed.'));
   bind('#commit', 'click', () => formDialog('Commit a contract to this project', [
     { name: 'k', label: 'Contract', type: 'select', options: R.$list('contract').map(c => ({ value: c.key, label: `${c.key} ${c.name}` })) },
     { name: 'l', label: 'Budget line', type: 'select', options: lineOpts }, { name: 'm', label: 'Amount', type: 'number', required: true }, { name: 'n', label: 'Note', full: true }],
-    'Commit', f => { const [cc, fund] = f.l.split('|'); act('commit_contract_to_project', { p_contract_key: f.k, p_project: id, p_cost_code: cc, p_fund: fund, p_amount: +f.m, p_note: f.n || null }, 'Committed'); }));
+    'Commit', f => { const [cc, fund] = f.l.split('|'); stay('commit_contract_to_project', { p_contract_key: f.k, p_project: id, p_cost_code: cc, p_fund: fund, p_amount: +f.m, p_note: f.n || null }, 'Committed'); }));
   bind('#co', 'click', () => newChangeOrder(ccs, codes));
   bind('#pa', 'click', () => newPayApp(ccs));
   bind('#req', 'click', () => formDialog('Capital requisition', [
